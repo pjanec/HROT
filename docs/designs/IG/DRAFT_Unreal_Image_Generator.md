@@ -1441,6 +1441,24 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-59 The sea past the terrain's edge, and HROT's paved surfaces *(unreal-ig, `2026-12-27`; build-state: BUILT, levels only)*
+
+🔒 User: *"Terrain lane remove apron for some cases where it does not make sense"* → *"Go"*. Terrain (`33b7d6b436`): CE-5505 the band past a sea edge is
+the sea bed (`band.seaLevel`), CE-5506 `hrot-ig-export surfaces` (a runway's strip and pads), CE-5507 / R-5081 no band past a sparse terrain's outer
+(`"beyond": "edge-held"`, top-level `seaLevel`). Our v2 reader needed no change (a part with no `over` is a root; the composite ranks by kind).
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ `seaApron` | `terrain-to-unreal` writes `frame.json` `seaApron {level, cell, inner, outer}` (local m): v1 — the band's rectangle round the core when `band.seaLevel` is set (cell = band cell / 2); v2 — the outer grown by `--sea-beyond` (default 8 000 m) when `seaLevel` is set and there is no band | HROT draws nothing past a sparse outer now — a 20 km sea would end on an edge in the sky. Look only: HROT's sea polygon stays the terrain's |
+| water sheet | `hrot_water_mesh.py` lays four strips round `inner` (each its own lattice from the terrain's edge outwards, the last cell clamped), flat at `level`, waves on; every body with a `level` is clipped (cells clamped) to `inner` | no coplanar overlap at the edge (two translucent sheets read as a darker line) |
+| wet bed outside the cover | `hrot_look` `textured_ground(uv=)`: with `--sea-bed-level`, ground OUTSIDE the cover map's UV square is the wet bed wherever it is under the sheet | 📌 the band past Peleliu's sea edge drew as a green meadow under clear water — the cover's clamped edge pixel is not the sea there |
+| ⭐ paved | `terrain-to-unreal --surfaces <surfaces.geojson>`: its `kind: paved` polygons (else the world's own `paved` surfaces) join the roads mask as asphalt areas | Peleliu's runway was a grass clearing; now HROT's strip — 45 m since CE-5509 (terrain `5a35ac6c59`: the runway fills its treeless band, capped at 45 m, woods 20 m back), re-imported the same day |
+| ⭐ the cover's PADDING is sea | `terrain-to-unreal` `write_look(apron=)`: cover-mask pixels outside `inner` get water (G) — the material still keeps a bed above `--sea-bed-level` dry | 📌 user: *"what are the green bands where there should be plain sea?"* — the cover map is padded 40–100 m past the core and that margin had no water drawn, so the bed under the apron sheet read as a green frame round every terrain |
+| `look.py --water-args` | the 20 km map passes its `--fine` boxes here as well as to the separate water run | look.py re-runs `hrot_water_mesh.py` itself, so its arguments decide the sheet the level gets |
+
+⏳ HROT's side ([NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Band_Past_A_Dry_Edge.md)): past a DRY core edge the band holds the land 4 km out —
+`arch-peleliu` 37 km² of invented land (a ribbon off the south tip, a plain to the north).
+
 ## ⭐ U-58 The archipelago drawn — `arch-karst`, `arch-peleliu`, `arch-lipe`, `archipelago` *(unreal-ig, `2026-12-27`; build-state: BUILT, levels only — no live run yet)*
 
 🔒 User: *"Archipelago ready, pls import"* (terrain's [landed note](../../blueprints/batches/NOTE_Terrain_To_UnrealIg_Archipelago_Landed.md), on `terrain`). Real islands
@@ -1633,6 +1651,7 @@ sequenceDiagram
 | ⭐ asked `2026-12-23` | HROT types + DIS for the ten kits above | 📄 [NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_New_Vehicle_Models.md) |
 | ⭐ 26 kits / kinds, no HROT type yet (`2026-12-24`, HrotUnreal `b8a1512`, `54a0d0a`: + the FFG-7 and Type 054A frigates on their water line, the T-72B3, the Harpoon and Angel Arrow missile kinds) | USVs Magura V5 / V3 (`Vehicles/NC`, CC-BY-NC) and Sea Baby on their WATER LINE (from the hull: the lowest surface per 2 cm cell vs the displaced sea water of a mass); the Sea Trident UUV, the Type 209 and a generic submarine, the 533 mm torpedo (also a missile kind) on their HULL AXIS; Orion-E, Chaklun, P1-SUN (drawn in forward flight); Puma, M-ATV, EQ240, Tigr, HEMTT, Foxhound (NC), S-400 (NC), Su-75, UH-1Y, V-22, the Pelican (a game vehicle's fan model) | Puma turret / gun (the turret 0.43 m left of the centre line), M-ATV turret, UH-1Y / V-22 rotors - 📄 [NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Usvs_Drones_And_Vehicles.md) |
 | ⭐ converter, `2026-12-24` | `hrot_gltf_kit.py`: a SKINNED mesh is baked in its bind pose through its joints (the node's own transform ignored, glTF spec - the Pelican); the size and the middle are measured on the vertices a triangle USES (a stray unreferenced vertex - the Sea Trident's 10 m spike - set the length); a part regex list is FIRST MATCH WINS, so the catch-all `.*` part goes LAST. `hrot_kit_assets.py` `"dest"` puts a kit's assets elsewhere (`Vehicles/NC/<name>`). A model turned per node in its file (the S-400: tractor and trailer yawed apart) is straightened by dropping those nodes' matrices | — |
+| ⭐ two jet skis (`2026-12-27`) | `Boats/DA_Boat_JetSki` ("Jet Ski (RWB)", KnightOwl, 3.40 m) · `DA_Boat_JetSki2` ("Jet-ski", COCO-3001, 3.30 m), 3 seats each (seat 0 the driver) from `hrot_small_boat_jobs.py`; ⭐ the water line now rasterises the hull's underside per 2 cm cell (📐 measured: sampling triangle centroids missed most cells of a low-poly hull — 0.37 → 0.27, the JetSki2 0.92 → 0.26) | 📄 [NOTE_UnrealIg_To_Backend_Jet_Ski.md](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Jet_Ski.md); ⏳ HROT type; ⚠ the 2026-12-23 small boats' water lines used the old sampling — to recheck |
 | ⏳ | C-RAM (stands on its end in its file - needs a pitch turn), the Kiev carrier, train carriages | not yet converted |
 
 Gaps: no horse death (only Horse2 has one, its mesh broken), no cow walk, no dog death.

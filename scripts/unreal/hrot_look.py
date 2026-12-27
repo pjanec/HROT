@@ -315,7 +315,7 @@ def step_ground_material():
             rs.set_editor_property("texture", state["roads_tex"]); rs.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
             link(uv, rs, "UVs")
         dug = ground_change(m, E, link, op, c1)   # U-21
-        bc, nrm_, rough_, ao_ = textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, rs, dug)
+        bc, nrm_, rough_, ao_ = textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, rs, dug, uv=uv)
         landscape_grass(m, E, link, op, c1, ts, steep, rs)
         MEL.connect_material_property(bc, "", unreal.MaterialProperty.MP_BASE_COLOR)
         MEL.connect_material_property(nrm_, "", unreal.MaterialProperty.MP_NORMAL)
@@ -428,7 +428,7 @@ def sand_mask(E, link, op, c1, ts, x, y):
     return sat
 
 
-def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, roads=None, dug=None):
+def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, roads=None, dug=None, uv=None):
     """Pass 3: the real Megascans surfaces, placed by OUR cover mask (R forest, G water) and the slope; world-aligned, two scales of
     meadow mixed by a large noise so the tiling does not show. Returns (base colour, normal, roughness, AO) expressions."""
     A = JOB["assets"]
@@ -512,6 +512,18 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
     # U-40 (user 2026-12-21: "some brown rock texture would help there"): a steep face inside the water mask is a bank, not water - its rock shows
     dry = E(unreal.MaterialExpressionOneMinus, -800, 1000); link(steep, dry, "")
     wet = op(unreal.MaterialExpressionMultiply, ts, dry, -650, 950, out_a="G")
+    if sea is not None and uv is not None:   # ⭐ U-59 (2026-12-27, arch-peleliu: HROT's band past a sea edge is now the sea bed, CE-5505): OUTSIDE the cover
+        # map (the band, a sparse terrain's outer beyond it) the bed is wet wherever it is under the sheet - the clamped edge pixel of the water mask is
+        # not the sea there (the band drew as a green meadow under clear water)
+        d_ = E(unreal.MaterialExpressionAbs, -900, 1250); link(op(unreal.MaterialExpressionSubtract, uv, c2(0.5, 0.5, -1000, 1300), -950, 1250), d_, "")
+        dx = E(unreal.MaterialExpressionComponentMask, -850, 1250); dy = E(unreal.MaterialExpressionComponentMask, -850, 1300)
+        for e_, ch in ((dx, "r"), (dy, "g")):
+            for p_ in ("r", "g", "b", "a"): e_.set_editor_property(p_, p_ == ch)
+            link(d_, e_, "")
+        outside = E(unreal.MaterialExpressionSaturate, -700, 1250)
+        link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, op(unreal.MaterialExpressionMax, dx, dy, -800, 1250), c1(0.5, -800, 1300), -750, 1250),
+                c1(10000.0, -750, 1300), -720, 1250), outside, "")
+        wet = op(unreal.MaterialExpressionMax, wet, op(unreal.MaterialExpressionMultiply, outside, dry, -650, 1250), -600, 950)
     if sea is not None:
         wz = E(unreal.MaterialExpressionComponentMask, -800, 1100)
         for p_, v in (("r", False), ("g", False), ("b", True), ("a", False)): wz.set_editor_property(p_, v)
