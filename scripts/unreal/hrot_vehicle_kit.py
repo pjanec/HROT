@@ -6,7 +6,7 @@
                                                                                                 "turretParts", "gunParts", "muzzle",
                                                                                                 "engineDeck", "flashSize", "flame": {"loc", "rot", "size"},
                                                                                                 "wingLeft", "wingRight" (pivots), "flapAmplitude", "flapRate",
-                                                                                                "seats", "skinned": {"mesh", "loc", "rot", "scale"}, "out" }
+                                                                                                "seats", "lights", "skinned": {"mesh", "loc", "rot", "scale"}, "out" }
     probe        hrot_level_probe.py's result for the vendor's showcase map (every part placed: the hull frame = the map origin)
     turret, gun  the pivots: the turret ring centre (hull space) and the trunnion (hull space) — here: where the vendor placed the
                  turret and the gun meshes (their pivots are the ring and the trunnion)
@@ -147,6 +147,14 @@ def main(JOB):
     if "flapRate" in JOB: kit.set_editor_property("flap_rate", float(JOB["flapRate"]))
     if "flapBob" in JOB: kit.set_editor_property("flap_bob", float(JOB["flapBob"]))
     if "seats" in JOB: kit.set_editor_property("seats", seats_of(JOB))
+    if "lights" in JOB:   # U-52b: lights inside (the Cinderella's garage) - [{"at": [x, y, z] hull cm, "intensity" cd, "radius" cm, "colour": [r, g, b]}]
+        Ls = []
+        for d in JOB["lights"]:
+            L = unreal.HrotVehicleLight(); L.set_editor_property("at", unreal.Vector(*d["at"]))
+            L.set_editor_property("intensity", float(d.get("intensity", 5000))); L.set_editor_property("radius", float(d.get("radius", 2500)))
+            if d.get("colour"): L.set_editor_property("colour", unreal.LinearColor(*d["colour"], 1))
+            Ls.append(L)
+        kit.set_editor_property("lights", Ls)
     sk = JOB.get("skinned")   # a skinned body (U-17l: the motorcycle): {"mesh", "loc", "rot", "scale"}
     if sk:
         kit.set_editor_property("skinned_body", unreal.load_asset(sk["mesh"]))

@@ -54,6 +54,9 @@ void AHrotDpsCamera::BeginPlay()
 		PC->ClientSetHUD(AHrotDpsHud::StaticClass());   // U-18m — the menu, the crosshair, the player's lines
 	}
 	FreeFov = Cam->FieldOfView;
+	// U-57: a camera asked for on the command line wins over HROT's map camera
+	const TCHAR* Cl = FCommandLine::Get(); FString S; int32 I = 0;
+	bStationViewTaken = FParse::Value(Cl, TEXT("HrotIgView="), S, false) || FParse::Value(Cl, TEXT("HrotIgFollow="), I) || FParse::Param(Cl, TEXT("HrotIgDirector"));
 	// no controller (Simulate, a test, a render node): the same HUD through the debug-draw service, onto the viewport looking through us
 	if (!Cast<APlayerController>(GetController()))
 		DebugHud = UDebugDrawService::Register(TEXT("Game"), FDebugDrawDelegate::CreateUObject(this, &AHrotDpsCamera::DrawDebugHud));
@@ -155,6 +158,35 @@ void AHrotDpsCamera::PlaceDirector(float Dt)
 	Cam->SetWorldLocationAndRotation(W->EnuMToUnreal(FVector(V.P)), HrotDpsMotion::ToUnreal(V.Q));
 }
 
+void AHrotDpsCamera::TakeStationViewOnce()
+{
+	// U-57 (user: "Hrot saves the initial camera location to scenario and this is the starting location for unreals camera when starting in its free
+	// flight mode" - "it should not depend on what camera hrot is switched to"): the scenario's saved camera is HROT's Map Camera entity (TKB 7201,
+	// R-260, NOTE_Ui_To_UnrealIg_Scenario_Initial_Camera), sent like any entity. The free camera starts there, once. ⛔ SUPERSEDED (same day): the first
+	// build took HROT's live View (CameraSuggestions) - that is whatever HROT's map shows, and it is sent only while HROT's map is 3-D.
+	// A scenario with no saved camera keeps the level's start; we stop waiting a few seconds after the first entity arrives.
+	if (bStationViewTaken) return;
+	if (Mode != EHrotCameraMode::Free || !FlyVelocity.IsNearlyZero()) { bStationViewTaken = true; return; }   // the user took the camera first
+	UHrotDpsWorld* W = UHrotDpsWorld::Get(this);
+	if (!W) return;
+	FVector P; FQuat Q;
+	if (!W->MapCameraNow(P, Q))
+	{
+		const double Since = W->SecondsSinceFirstEntity();
+		if (Since > MapCameraWaitSeconds)
+		{
+			bStationViewTaken = true;
+			UE_LOG(LogTemp, Display, TEXT("HROT camera: the scenario has no saved camera (no Map Camera entity %.0f s after the first entity) - the level's start kept"), Since);
+		}
+		return;
+	}
+	bStationViewTaken = true;
+	const FVector At = W->EnuMToUnreal(P);
+	const FQuat R = HrotDpsMotion::ToUnreal(Q);
+	PlaceAt(At, R, FreeFov);
+	UE_LOG(LogTemp, Display, TEXT("HROT camera: started at the scenario's saved camera %s, looking %s"), *At.ToString(), *R.Rotator().ToString());
+}
+
 void AHrotDpsCamera::Orbit(float YawDeg, float PitchDeg)
 {
 	if (FollowDistance < EyesBelow) { LookYawOffset += FMath::DegreesToRadians(YawDeg); LookPitchOffset = FMath::Clamp(LookPitchOffset + FMath::DegreesToRadians(PitchDeg), -1.2, 1.2); }
@@ -208,6 +240,7 @@ void AHrotDpsCamera::Tick(float Dt)
 		}
 	}
 	if (Mode == EHrotCameraMode::Player) { TickPlayer(Dt, Cast<APlayerController>(GetController())); NoteCarry(); return; }
+	TakeStationViewOnce();
 	TickInput(Dt);
 	if (Mode == EHrotCameraMode::Follow) PlaceFollow(Dt);
 	else if (Mode == EHrotCameraMode::Director) PlaceDirector(Dt);

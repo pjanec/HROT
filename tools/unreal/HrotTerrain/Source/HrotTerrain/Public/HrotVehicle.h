@@ -57,6 +57,18 @@ struct FHrotVehiclePart
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") bool bGear = false;
 };
 
+/** U-52b — a LIGHT inside the vehicle (user, the Cinderella: "There is no inner floor shown" - her garage is a closed box, unlit it drew black):
+ *  a point light on the hull at At (hull space, cm), no shadows; lit always (a ship's deck lights) */
+USTRUCT(BlueprintType)
+struct FHrotVehicleLight
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FVector At = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float Intensity = 5000.f;   // candela (Unreal's point light units)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float Radius = 2500.f;   // attenuation radius, cm
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FLinearColor Colour = FLinearColor(1.f, 0.95f, 0.85f);
+};
+
 UCLASS(BlueprintType)
 class HROTTERRAIN_API UHrotVehicleKit : public UPrimaryDataAsset
 {
@@ -117,6 +129,8 @@ public:
 	/** the material a paint colour is set on (null = the slot's own) — ⚠ measured: the City Sample paint takes its colour from a palette
 	 *  texture while its static switch "Paint Variation" is on, so BaseColor did nothing; this is a child with that switch off (hrot_car_paint.py) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") TObjectPtr<UMaterialInterface> PaintMaterial;
+	/** U-52b — lights inside (a garage, a hold); none for most kits */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") TArray<FHrotVehicleLight> Lights;
 };
 
 UCLASS()
@@ -197,6 +211,7 @@ public:
 
 private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> PartComps;
+	UPROPERTY(Transient) TArray<TObjectPtr<class UPointLightComponent>> LightComps;   // U-52b: the kit's Lights
 	UPROPERTY(Transient) TObjectPtr<USkeletalMeshComponent> SkinnedComp;
 	UPROPERTY(Transient) TArray<TObjectPtr<UFXSystemComponent>> DamageFx;
 	UPROPERTY(Transient) TObjectPtr<class UHrotFlamethrower> Flame;
