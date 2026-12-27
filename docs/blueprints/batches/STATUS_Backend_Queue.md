@@ -379,3 +379,11 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ⭐ **F-3 = CE-3906** filed (user ruling R-3135): any house burns (its rooms' contents), fire spreads room to room through `BuildingPortal`s — next after CE-3903 spread lands.
 - ✅ **F-1 done** (reviewed report): `4d9b9dc803` W1–W3 (CE-3900–3902, CE-3904: hose 1117, fire engine 170, `WaterCannon` category, one stream reader, `StreamArc`) · `ae8ad3a64a` W5 spread (CE-3903, deterministic: age × intensity × wind, no dice). Douse cuts INTENSITY by L/m² (out < 5 %), fuel untouched; building + ground + wreck fire are ONE `FireState`. Scenarios fw-hose-douses-house 6/6, fw-fire-engine-monitor 6/6, fw-fire-spreads-wood 8/8; smoke 75/75; stepped-hash 1/4/8 equal. ⚠ `fl-timber-house` "never caught by the jet" red at base `e56dfbddbf` too (pre-existing).
 - ▶ **F-3 / CE-3906** dispatched to the same session.
+
+## 2026-12-27 — F-3 / CE-3906 done (room-by-room house fire, R-3135)
+
+- `d090267213`: any house burns its rooms' assumed contents (900 s, timber shell +600); one fire spot per room on the building's damage record; spread through portals by age × intensity ≥ delay (open door 60 s · shut 600 · stair up 30 · down 180, door state live); rooms vent onto the ground through windows / gaps / open doors after 90 s; a timber shell also burns through its walls. Design: `DESIGN_Flame_Weapons.md` §10 (supersedes §7c B-1 / B-4).
+- Scenarios: `fw-house-burns-room-by-room` ✅, `fw-hose-holds-at-door` ✅, `fw-fire-spreads-wood` ✅ (house rows re-read at floor height). `fl-timber-house` red is older (fails at `e56dfbddbf`).
+- Gates (worker's report): `RoomFireTests` 6/6, 6 mutations red · fire rails 39/39, 25 with the parallel checks · stepped-hash 1/4/8 identical · smoke 75/75 · rulings 894/894.
+- Review note: `BuildingFires.Burnable(world)` now builds every building's layout on its first call (cached per thread) — watch the first-call cost on big terrains.
+- Notes sent to ui and unreal-ig: one fire spot per burning room, each at its own height.
