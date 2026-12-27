@@ -3076,7 +3076,9 @@ bearings today, and the handoff asks to fill them; · drawing the row last in th
 
 ### 14.6.1 *Pick point on map* — a place kept as three numbers *(tutorial, `2026-12-27`, CE-18077; build-state: BUILT)*
 
-*Fire at point* saves its place as `x`, `y`, `z` (23 scenarios, scripts and the squad plays write it so). `[PointFields]` on the DTO gives its form a *Point* row right after `z`, built as §14.6's row (`PointPickRow`, `BehaviorParamsForm`); the pick writes `x` and `y`, and `z` only when the pick has a height. A new DTO uses a `PointLink` field instead, which has its own *Pick Map*.
+*Fire at point* saves its place as `x`, `y`, `z` (23 scenarios, scripts and the squad plays write it so). `[PointFields]` on the DTO gives its form a *Point* row right after `z`, built as §14.6's row (`PointPickRow`, `BehaviorParamsForm`); the pick writes `x` and `y`, and `z` only when the pick has a height, each rounded to 0.1 m (a click is not finer). A new DTO uses a `PointLink` field instead, which has its own *Pick Map*.
+
+⭐ **ONE row (`CE-13273`, ui, `2026-12-27`).** The all-lanes merge kept two rows for this one concept: drone's `PlacePickRow` (`CE-15024`, found by the float `X` / `Y` fields, whole-click rounding, always wrote `z`) and this `PointPickRow`. ⛔ `PlacePickRow` is deleted; `PointPickRow` is the row and took drone's 0.1 m rounding. Every params DTO with a bare `X` / `Y` carries `[PointFields]` (the five drone listed — *Fire at point*, *Suppress*, *Baton charge*, *Carry casualty*, *Door locksmith* — already did), and `CE18090_EveryPlaceKeptAsNumbers_OffersTheMapPick` keeps a new one from forgetting it — so finding the row by the fields bought nothing the attribute plus that rail does not. ⚠ `StopAtSignal` keeps no row: a checkpoint sends it, nobody authors it. Rails: `BehaviorParamsFormTests.CE18077_…`, `CE15024_…` (both rows' intents, one path), `CE18090_…`.
 
 ### 14.7 Every behaviour names its classes · authored assets may too · tests and demos only in developer mode *(ui, `2026-12-17`, CE-6558; build-state: BUILT — as built §14.7.1)*
 

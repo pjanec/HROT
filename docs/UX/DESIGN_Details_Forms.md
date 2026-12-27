@@ -388,7 +388,7 @@ not yet (§3 gaps above). Rails render `unit-form.png` / `unit-form-s5.png` / `c
 | **Stowed aboard** *(`CE-13114`)* | a unit | the squad and its men on a ship's list | [Water_And_Boats §10.12](../designs/naval/DESIGN_Water_And_Boats.md) |
 | **Driver's / Gunner's / Commander's seat** *(`CE-15032`, Crew & cargo, `2026-12-27`, T83)* | a carrier whose type has that seat EMPTY | the one embark order with the seat's role (`EmbarkOrders.Embark(…, SeatRole)`) | *Put aboard…* always asks for a passenger's seat ⇒ nobody could be put at the wheel. Filled ⇒ the line goes; *Seats* names him |
 
-⭐ **Place row** *(`CE-15024`, `2026-12-27`, T80)*: an order whose place is bare X / Y (/ Z) numbers (*Fire at point*, *Moor* …) shows **Place ▸ Pick on map** under them (`PlacePickRow`), one edit.
+⭐ **Place row** *(`CE-15024`, `2026-12-27`, T80)*: an order whose place is bare X / Y (/ Z) numbers (*Fire at point*, *Moor* …) shows **Point ▸ Pick point on map** under them (`PointPickRow`, `[PointFields]` on the DTO), one edit. ⚠ `CE-13273` (`2026-12-27`): drone's separate `PlacePickRow` was merged into it — one row, 0.1 m rounding, the height only when the pick has one (Orders Params §14.6.1).
 
 ### 4.1 AS-BUILT — D2 *(B-4, `2026-11-06`)*
 

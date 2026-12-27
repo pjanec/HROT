@@ -281,8 +281,8 @@ namespace Hrot.Presentation.Tests.Behavior
             }
         }
 
-        /// <summary>⭐ <c>CE-15024</c> (tutorial T80) — an order whose place is bare X / Y (/ Z) numbers takes it from the map: every such DTO there is, and only those.
-        /// 🔴 Red-proof: <c>drawer.AfterField = place.AfterField</c> not set ⇒ the pick is never consumed ⇒ 0 stays ⇒ red.</summary>
+        /// <summary>⭐ <c>CE-15024</c> (T80) / <c>CE-13273</c> — an order whose place is bare X / Y (/ Z) numbers takes it from the map through the ONE point row, in one edit,
+        /// rounded to 0.1 m; the height is written because the pick has one. 🔴 Red-proof: <c>drawer.AfterField = point.AfterField</c> not set ⇒ the pick is never consumed ⇒ 0 stays ⇒ red.</summary>
         [Fact]
         public void CE15024_BareXYNumbers_ArePickedOnTheMap_InOneEdit()
         {
@@ -290,15 +290,15 @@ namespace Hrot.Presentation.Tests.Behavior
             foreach (var type in bare)
             {
                 var session = BehaviorParamsForm.Open(ComponentEditServices.CreateBuilder().Build(), type, "{}");
-                var picks = new PickingContext { Location = new PointLink(new Fdp.Core.WorldPoint(299.04f, 252f, 0.4f)) };
+                var picks = new PickingContext { Location = new PointLink(new Fdp.Core.WorldPoint(299.04f, 252.06f, 0.43f)) };
                 DrawOneFrame(session, picks);
-                Assert.True(picks.AskedPaths.Contains(PlacePickRow.PickPath) || picks.AskedPaths.Contains(PointPickRow.PickPath), type.Name);   // ⚠ merge 2026-12-27: a [PointFields] type takes tutorial's row (CE-18077) — the two rows are one concept, to unify (NOTE_Coordinator_To_All_Lanes_Duplicate_Fixes_At_Merge)
+                Assert.Contains(PointPickRow.PickPath, picks.AskedPaths);
                 var dto = session.Commit();
-                Assert.Equal(299f, (float)type.GetField("X")!.GetValue(dto)!, 0.05f);   // ⚠ merge 2026-12-27: drone's row rounds to whole metres, tutorial's keeps the pick — to unify
-                Assert.Equal(252f, (float)type.GetField("Y")!.GetValue(dto)!, 0.05f);
-                if (type.GetField("Z") is { } z) Assert.Equal(0.4f, (float)z.GetValue(dto)!);
+                Assert.Equal(299.0f, (float)type.GetField("X")!.GetValue(dto)!, 0.001f);   // a click is not finer than 0.1 m
+                Assert.Equal(252.1f, (float)type.GetField("Y")!.GetValue(dto)!, 0.001f);
+                if (type.GetField("Z") is { } z) Assert.Equal(0.4f, (float)z.GetValue(dto)!, 0.001f);
             }
-            Assert.Null(PlacePickRow.For(typeof(FireAtTargetParamsJsonDto)));
+            Assert.Null(PointPickRow.For(typeof(FireAtTargetParamsJsonDto)));
         }
 
         /// <summary>⭐ P-7 7d — the pick scope of a task's form (what the retired <c>Task0</c> answered): a field <c>X</c> picks at <c>$.tasks[0].X</c>.</summary>
