@@ -13,8 +13,8 @@ namespace Hrot.Presentation.Forms;
 /// </summary>
 public static class AircraftStart
 {
-    /// <summary>Anything that flies: a plane, a helicopter, a drone.</summary>
-    public static bool Flies(EntityRepository w, Entity e) => w.HasComponent<SimTransform>(e) && Locomotions.IsAircraft(w, e);
+    /// <summary>Anything that flies: a plane, a helicopter, a drone — ⭐ CE-18082 and a bird (it is no aircraft; placed, it always sat on the ground).</summary>
+    public static bool Flies(EntityRepository w, Entity e) => w.HasComponent<SimTransform>(e) && (Locomotions.IsAircraft(w, e) || Fdp.Toolkit.Animals.AnimalSpeciesOf.IsBird(w, e));
 
     /// <summary>Its height above the ground under it (m).</summary>
     public static double HeightAboveGround(EntityRepository w, Entity e)

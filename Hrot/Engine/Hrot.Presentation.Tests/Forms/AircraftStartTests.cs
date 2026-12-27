@@ -9,6 +9,7 @@ using Fdp.Toolkit.Terrain;
 using Fdp.Toolkit.Tkb.Domain;
 using Hrot.Map.Definitions.Tkb;
 using Hrot.Presentation.Forms;
+using Hrot.Map.Common;
 using Xunit;
 
 namespace Hrot.Presentation.Tests.Forms;
@@ -26,7 +27,8 @@ public sealed class AircraftStartTests : IDisposable
         Hrot.Map.Common.HrotSharedComponentRegistry.RegisterAll(_w);
         if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.WeaponState>()) _w.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponState>();
         _w.SetSingletonManaged(TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":7},\"features\":[]}"));
-        _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(Map3D.Map3DTests.BuiltIn());
+        var tkb = Map3D.Map3DTests.BuiltIn(); Hrot.Core.Tkb.AnimalTkbCatalog.RegisterAll(tkb);   // the animals too, as HrotEnvironment registers them
+        _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
     }
 
     public void Dispose() => _w.Dispose();
@@ -58,6 +60,21 @@ public sealed class AircraftStartTests : IDisposable
         Assert.Equal((100.0, 50.0, 2007.0), (Math.Round(after.Position.X, 1), Math.Round(after.Position.Y, 1), Math.Round(after.Position.Z, 1)));
         Assert.Equal(before.Rotation, after.Rotation);
         Assert.True(row.TryReadNumber(_w, jet, out h)); Assert.Equal(2000.0, h, 1);
+    }
+
+    /// <summary>⭐ CE-18082 (tutorial T70) — a bird starts in the air too: a duck, a flock and a crow have the height row; a hen, a dog and a man have none. 🔴 Red-proof: birds left out of
+    /// <c>Flies</c> ⇒ no row, and a placed duck can only sit on the ground.</summary>
+    [Fact]
+    public void CE18082_ABirdHasTheHeightRow_AGroundAnimalHasNot()
+    {
+        var row = Row("Height above ground");
+        foreach (long bird in new long[] { TkbEntityTypes.Animal_Duck, TkbEntityTypes.Animal_DuckFlock, TkbEntityTypes.Animal_Bird, TkbEntityTypes.Animal_BirdFlock })
+            Assert.True(row.Has!(_w, Unit(bird, LocomotionClass.Pedestrian)), $"bird {bird}");
+        foreach (long ground in new long[] { TkbEntityTypes.Animal_Hen, TkbEntityTypes.Animal_Dog, 2002 })
+            Assert.False(row.Has!(_w, Unit(ground, LocomotionClass.Pedestrian)), $"ground {ground}");
+        var duck = Unit(TkbEntityTypes.Animal_Duck, LocomotionClass.Pedestrian);
+        Assert.Null(row.Apply!(_w, duck, 8.0, null));
+        Assert.Equal(15.0, _w.GetComponentRO<SimTransform>(duck).Position.Z, 1);   // 8 m over the 7 m ground
     }
 
     /// <summary>The first weapon's rounds are set as a number up to what it holds; an unarmed thing has no such row. 🔴 Red-proof: the row's attribute without its mount ⇒ nothing changes.</summary>

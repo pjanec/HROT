@@ -22,6 +22,10 @@ namespace Fdp.Toolkit.Animals
 
         private static readonly ConditionalWeakTable<ITkbDatabase, ConcurrentDictionary<long, int>> Tables = new();
 
+        /// <summary>⭐ CE-18082 — is it a bird: a lone bird, a duck, or a flock of either (they fly; a hen does not).</summary>
+        public static bool IsBird(EntityRepository world, Entity e)
+            => TryOf(world, e, out var s) && (s is AnimalSpecies.BirdFlock or AnimalSpecies.Bird or AnimalSpecies.Duck or AnimalSpecies.DuckFlock);
+
         /// <summary>The species of <paramref name="e"/>'s TKB type, asking the world's own TKB database; false when the world has none, the entity has no
         /// type, or the type is not an animal's.</summary>
         public static bool TryOf(EntityRepository world, Entity e, out AnimalSpecies species)
