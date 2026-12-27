@@ -1690,7 +1690,8 @@
       "scenarios/demos/devices/dv-replay-hud",
       "scenarios/demos/devices/dv-rws-paused",
       "scenarios/demos/devices/dv-steer-paused",
-      "scenarios/demos/devices/dv-steer-view-toggle"
+      "scenarios/demos/devices/dv-steer-view-toggle",
+      "scenarios/tutorials/tut-78c-replay-hud"
      ]
     },
     {
@@ -1709,7 +1710,8 @@
      "scenarios": [
       "scenarios/tests/tr-device-params-layers",
       "scenarios/tests/tr-device-params-range",
-      "scenarios/tests/tr-device-params-typo"
+      "scenarios/tests/tr-device-params-typo",
+      "scenarios/tutorials/tut-78-sights-and-huds"
      ]
     },
     {
@@ -1718,7 +1720,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/demos/devices/dv-rifle-sight-view",
-      "scenarios/demos/devices/dv-sight-device-view"
+      "scenarios/demos/devices/dv-sight-device-view",
+      "scenarios/tutorials/tut-78b-sights"
      ]
     },
     {

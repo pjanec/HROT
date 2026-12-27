@@ -1,10 +1,17 @@
 <!--STATUS
 state: LIVE — the ui lane's open questions for the coordinator / user (PROTOCOL_Autonomous_Lanes §3), newest at the top
-updated: 2026-11-18
+updated: 2026-12-27
 current-answer: the whole file
 -->
 
 # DECISIONS — ui
+
+## CE-6672 — how is a PLACED device's parameters block edited? *(ui, `2026-12-27`; found walking T78)*
+
+**Question:** a scenario-placed device keeps its own params (`"DeviceParams": {"zoom": 5}`, the top layer above the type) but no editor surface writes them. **Lean:** a
+*Parameters* section on the *Device* tab, drawn by `BehaviorParamsForm` over the device behaviour's params DTO (binoculars: zoom, sensors; rifle: sight height), saved
+as `DeviceParams`, checked by the behaviour's own validator; editor-only for now (in a live run the row is read-only, so no behaviour restart is needed). **The one call:**
+should a live edit restart the device's behaviour (lean: no — read-only while running). Needs a mockup first (R-4143). Nothing waits on it: T78 shows the type layer.
 
 ## CE-6605 — a squad marching trench → trench through a tunnel climbs out over the top and is stranded *(asked 2026-12-23)*
 
