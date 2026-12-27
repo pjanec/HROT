@@ -115,3 +115,24 @@ flies into rock. ⇒ **the capability is "author it correctly", not "it avoids t
 
 ⚠ **Stated plainly: this measurement did not reach its own condition.** ⭐ It still earns its place — it shows the carve is physical where it matters and it found a
 speed behaviour nobody had looked at — ⛔ but it must not be read as clearing 60 °/s at top speed.
+
+### 5.3 ⛔ The speed cap is NOT explained — **my code finding did not predict the behaviour**
+
+📐 Second run, asking for the craft's top speed explicitly (`params.speed = 30`):
+
+```
+✅ S29 · S25 · S18 · S10      it STILL never exceeds 10 m/s
+✅ W200 … W20                 swing still under 20 m
+```
+
+| ⭐ what I found, and why it is not the answer | |
+|---|---|
+| ⭐ **`CgfNodes.cs:169`: `DefaultMoveToSpeed = 15f`** — applied at `:193` as `Speed = authored.Speed > 0 ? authored.Speed : DefaultMoveToSpeed` | ⇒ a plain `MoveToLocation` asks for **15 m/s whatever the hull can do**, which looked like the cause |
+| ⛔⛔ **but asking for 30 changed NOTHING** — still ≤ 10 m/s | ⇒ 🔒 **the default is not (or not only) the cap.** ⚠ Either the `speed` param is not read for this behaviour under this spelling, or something downstream limits it |
+| ⚠ **so this is a NEGATIVE result, reported as one** | ⛔ I will not keep digging: ⭐ the craft, the move node and its params are **backend's**, and they have the context I lack |
+
+| 🔒 what stands after two runs | |
+|---|---|
+| ✅ **the carve is physical where it happens** — 10 m/s at ≤ 10 m radius ≈ **1.07 g**, the fleet's figure | ⇒ ⛔ no reason to change `CE-3899`'s `TurnRateDeg = 60` |
+| ⛔ **the 3.2 g worst case is STILL untested** | ⚠ and now known to be **hard to reach** — ⛔ not merely unmeasured |
+| ⭐⭐ **the open question for backend** | 🔒 **what holds a jet ski to ~10 m/s when its hull says 30 and the order asks for 30?** ⭐ `DefaultMoveToSpeed = 15` is a candidate but is NOT sufficient — ⚠ and **this, not the turn rate, is what would decide a race** |

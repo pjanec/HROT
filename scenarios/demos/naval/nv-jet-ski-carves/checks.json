@@ -1,5 +1,5 @@
 {
- "$doc": "aero measurement for backend's CE-3899: the jet ski's carve radius at top speed. The W rows bracket the swing; none of them is a defect if it fails - read which passes.",
+ "$doc": "aero measurement for backend's CE-3899: the jet ski's carve radius at top speed. The W rows bracket the swing; none of them is a defect if it fails - read which passes. SPEED 30 ASKED EXPLICITLY: MoveToLocation defaults to DefaultMoveToSpeed=15 (CgfNodes.cs:169), so the first run never asked for the craft top speed.",
  "runFor": 90,
  "golden": false,
  "do": [
@@ -16,7 +16,8 @@
       10000,
       17520,
       0
-     ]
+     ],
+     "speed": 30
     }
    }
   },
@@ -33,7 +34,8 @@
       10000,
       18120,
       0
-     ]
+     ],
+     "speed": 30
     }
    }
   }
@@ -52,40 +54,52 @@
    "atEnd": true
   },
   {
-   "name": "W40 it never swings more than 40 m off the north-south line",
+   "name": "W20 swing under 20 m (radius under 10 m)",
    "on": "field",
    "who": "Blue Jet Ski",
    "path": "SimTransform.Position.0",
    "op": "<",
-   "value": 10040,
-   "never": false
+   "value": 10020
   },
   {
-   "name": "W60 it never swings more than 60 m off the north-south line",
+   "name": "W40 swing under 40 m (radius under 20 m)",
    "on": "field",
    "who": "Blue Jet Ski",
    "path": "SimTransform.Position.0",
    "op": "<",
-   "value": 10060,
-   "never": false
+   "value": 10040
   },
   {
-   "name": "W80 it never swings more than 80 m off the north-south line",
+   "name": "W60 swing under 60 m (radius under 30 m)",
    "on": "field",
    "who": "Blue Jet Ski",
    "path": "SimTransform.Position.0",
    "op": "<",
-   "value": 10080,
-   "never": false
+   "value": 10060
   },
   {
-   "name": "W140 it never swings more than 140 m off the north-south line",
+   "name": "W80 swing under 80 m (radius under 40 m)",
    "on": "field",
    "who": "Blue Jet Ski",
    "path": "SimTransform.Position.0",
    "op": "<",
-   "value": 10140,
-   "never": false
+   "value": 10080
+  },
+  {
+   "name": "W140 swing under 140 m (radius under 70 m)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10140
+  },
+  {
+   "name": "W200 swing under 200 m (radius under 100 m)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10200
   },
   {
    "name": "S10 it NEVER exceeds 10 m/s",
@@ -118,14 +132,6 @@
    "path": "SimVelocity.Linear.1",
    "op": ">",
    "value": -29.0
-  },
-  {
-   "name": "W20 swing under 20 m (radius under 10 m)",
-   "on": "field",
-   "who": "Blue Jet Ski",
-   "path": "SimTransform.Position.0",
-   "op": "<",
-   "value": 10020
   }
  ]
 }
