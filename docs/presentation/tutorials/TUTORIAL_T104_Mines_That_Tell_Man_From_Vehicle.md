@@ -26,6 +26,17 @@ its **own egress/ingress translator pair** (`EntityMinefieldEgressTranslator`, `
 knows, Hostile never does"*, and it is the tutorial's deepest point: **a minefield is not a property of the ground, it is a fact plus who holds it.**
 ⚠ `label:"Class"` hides structs, fields and rules — the per-mine *fuze* rule that tells man from vehicle is **not** established by this query.
 
+### ⚠ Models — **3 of 4** *(`20261227-174803`; re-run after merging behaviors + backend: identical)*
+
+| | |
+|---|---|
+| ✅ `mf-at-vs-vehicle` **6/6** · ✅ `mf-way-round` **4/4** · ✅ **`mf-knowledge-survives` 15/15** | the discrimination, the detour, and the per-side knowledge across a load |
+| ⛔ `mf-no-way-round` **8 pass / 2 fail** | every SAFETY row passes *(halts short, never enters, no mine, nobody hurt)* — ⛔ but **`MinefieldAhead` is never raised** and it is **not still halted at the end** |
+
+⇒ ⭐⭐ **The outcome is right and the mechanism is not visible.** ⛔ With `MinefieldAhead` red the tutorial can show the squad stops, **but not that
+it stops BECAUSE it knows** — which is §1's third row. ⇒ that lesson is ⏳ until behaviors answers
+(`NOTE_Tutorial_To_Behaviors_T104_Minefield_Halt.md`).
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ Models checked at the start (PLAN §1), then the walk with `scripts/ui_walk.py`.
