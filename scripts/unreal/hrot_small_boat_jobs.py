@@ -5,7 +5,7 @@ The meshes come from hrot_gltf_kit.py (bow on +X, the lowest point at z 0) + hro
 Every number here is in HROT's boat frame: x FORWARD, y LEFT (port), z UP, metres, origin mid-length / mid-beam ON THE WATER LINE.
 A seat's z is the rider's HIPS (HROT's seat point, as the IG's other boats): standing = floor + 0.95, seated = cushion / tube top + 0.12.
 The kit wants Unreal cm with y = -HROT y."""
-import json, sys
+import json, os, sys
 
 SIT = "/Game/Hrot/People/Anims_USSoldier/RTG_Driving_mixamo_com.RTG_Driving_mixamo_com"
 HIP_STAND, HIP_SIT = 0.95, 0.12
@@ -54,6 +54,25 @@ BOATS = {
                ("jockey seat, aft", 0.20, 0.0, 0.48, "sit"), ("jockey seat, forward", 0.75, 0.0, 0.48, "sit"),
                ("stern bench", -1.45, 0.25, 0.32, "sit"), ("stern bench", -1.45, -0.25, 0.32, "sit"),
                ("on the port tube, forward", 1.40, 0.62, 0.45, "sit"), ("on the starboard tube, forward", 1.40, -0.62, 0.45, "sit")]),
+    "JetSki": dict(   # 2026-12-27 (user: "pls import ... and tell hrot the parameters where is waterline and the driving seat")
+        real="3-seat personal watercraft (a Kawasaki Ultra 310-class jet ski: 3.40 x 1.31 m, ~480 kg dry), a jet pump, no rudder",
+        credit='"Jet Ski (RWB)" by KnightOwl, CC-BY 4.0', role="a jet ski (new type): a driver astride the saddle + 2 behind him",
+        # water line: the hull's underside RASTERISED per 2 cm cell (every triangle sampled; the lowest z per cell) vs the displaced sea water of
+        # 630 kg (480 dry + 60 fuel + a 90 kg rider) = 0.271 above the keel (720 kg, two riders: 0.297). Above the keel: saddle top on the centre line
+        # 0.86..1.05, footwells 0.43, the bars' grips x +0.35 z 1.24
+        wl=0.27, box=dict(L=3.40, B=1.31, keel=-0.27, hull=0.16, top=0.98, console=0.97), floor=0.16,
+        seats=[("driver, astride the saddle behind the bars", -0.35, 0.0, 0.66, "sit"),
+               ("passenger, astride", -0.75, 0.0, 0.71, "sit"),
+               ("passenger, astride, on the raised rear seat", -1.05, 0.0, 0.78, "sit")]),
+    "JetSki2": dict(   # 2026-12-27 (user: "This one too")
+        real="3-seat personal watercraft (a Sea-Doo GTI-class jet ski: 3.30 x 1.24 m, ~360 kg dry), a jet pump, a swim platform aft",
+        credit='"Jet-ski" by COCO-3001, CC-BY 4.0', role="a jet ski (new type, or a 2nd look): a driver astride the saddle + 2 behind him",
+        # water line as above: 500 kg (360 dry + 50 fuel + a 90 kg rider) = 0.264 above the keel (590 kg, two riders: 0.295). Above the keel: saddle
+        # top 0.87..0.95 (x -0.2..-1.1), footwells ~0.40, swim platform 0.47 (x -1.2..-1.6), bars x +0.40 z 1.12
+        wl=0.26, box=dict(L=3.30, B=1.24, keel=-0.26, hull=0.14, top=0.86, console=0.86), floor=0.14,
+        seats=[("driver, astride the saddle behind the bars", -0.35, 0.0, 0.63, "sit"),
+               ("passenger, astride", -0.70, 0.0, 0.66, "sit"),
+               ("passenger, astride, at the saddle's back", -1.00, 0.0, 0.69, "sit")]),
 }
 
 
@@ -78,10 +97,10 @@ def kit_job(n, b, out):
 
 if __name__ == "__main__":
     OUT = sys.argv[1]
-    dirs = {"RHIB7": "rhib", "Inflatable": "infl", "AssaultBoat": "assault", "Zodiac": "zodiac"}
+    dirs = {"RHIB7": "rhib", "Inflatable": "infl", "AssaultBoat": "assault", "Zodiac": "zodiac", "JetSki": "jetski", "JetSki2": "jetski2"}
     table = {}
     for n, b in BOATS.items():
-        d = f"{OUT}/{dirs[n]}"
+        d = f"{OUT}/{dirs[n]}"; os.makedirs(d, exist_ok=True)
         json.dump(kit_job(n, b, d + "/kit-out.json"), open(d + "/kit.json", "w"), indent=1)
         table[n] = {"real": b["real"], "credit": b["credit"], "role": b["role"], "box": b["box"], "floor": b["floor"],
                     "seats": [[i, s[0], s[4], *hips(s, b)] for i, s in enumerate(b["seats"])]}
