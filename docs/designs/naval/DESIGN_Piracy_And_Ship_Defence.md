@@ -293,3 +293,120 @@ level. ⭐ The user has sanctioned exactly that (*"we can add inner building to 
 
 ⚠ **Still not measured:** whether a man in the water can ENTER that frame-local foot — he is not on the frame's mesh until something carries him there, which is
 route ②'s job. ⇒ ⭐ **① and ② compose: ② carries him to the foot, ① carries him up.** ⛔ Neither alone is the whole boarding.
+
+## 6b. ⭐⭐⭐ ROUTE ② — **the SIDE CLIMB: `TryBeginSideClimb`** *(ship, `2026-12-27`; `build-state: BUILDING`)*
+
+🔒 **User:** *"build the dynamic one"*. ⭐ The design's own lean, and now the only route that serves an opportunistic boarding.
+
+### The classes — ⭐ **everything but one method already exists**
+
+```mermaid
+classDiagram
+    class CarKinematicsSystem {
+        +TryBeginRampClimb(repo, entity, at, target) bool
+        +TryBeginSideClimb(repo, entity, at, target) bool
+        -BoardingReachM float
+    }
+    class FramePose {
+        +ToLocal(world) Vector3
+        +ToWorld(local) Vector3
+        +BoxHolds(world, margin) bool
+        +RampFloorAt(local, out z) bool
+        +Pieces FramePieces
+    }
+    class FramePieces {
+        +Local
+        +ConsiderPieces(x, y, z, hull, doors, ref floor, ref low, ref solid)
+    }
+    class LinkTraversals {
+        +Begin(kind, from, to, flags, t) LinkTraversal?
+        +Advance(ref c, dt, out on, out facing) bool
+    }
+    CarKinematicsSystem --> FramePose : walks _frames each step
+    FramePose --> FramePieces : its template
+    CarKinematicsSystem --> LinkTraversals : OverSide crossing
+    note for CarKinematicsSystem "TryBeginSideClimb is the ONLY new member.
+    Everything else is the ramp climb's own machinery (CE-3801)."
+```
+
+⭐ **What the picture shows that prose hid:** the new capability is **one method on an existing class** — ⛔ no new component, no new system, no new crossing kind, no bake. ⭐ `FramePieces.ConsiderPieces` is the general *"what is the deck z at this local point"* query (`TerrainWorld.FloorFrameAt` already uses it); the ramp climb only ever asked the **ramp-specific** `RampFloorAt`.
+
+### The sequence
+
+```mermaid
+sequenceDiagram
+    participant W as walker step
+    participant S as CarKinematicsSystem
+    participant F as FramePose
+    participant L as LinkTraversals
+    W->>S: TryBeginRampClimb(at, target)
+    S-->>W: false (no lowered ramp)
+    W->>S: TryBeginSideClimb(at, target)
+    S->>S: in water? not already Aboard? in the fight?
+    loop each frame near him
+        S->>F: BoxHolds(at)
+        S->>F: me = ToLocal(at)
+        S->>F: deck z at the point just INBOARD of him
+        S->>S: rise = deckZ - me.Z
+        alt rise <= StepHeight
+            S-->>W: false (he wades/walks up)
+        else rise > BoardingReachM
+            S-->>W: false (FREEBOARD refuses him)
+        else
+            S->>L: Begin(OverSide, at, ToWorld(onto))
+            L-->>S: crossing
+            S-->>W: true
+        end
+    end
+```
+
+⭐ **Caption:** the **two refusals are the design**, and they are the same question asked twice — *"is the rise more than a step?"* (else he just walks) and *"is it more than his reach?"* (else the freeboard beats him). ⇒ **P2 is not a separate feature; it is this method's upper bound.**
+
+### ⚠ What this slice does NOT do — stated so nobody reads more into it
+
+| | |
+|---|---|
+| ⛔ **the reach is a CONSTANT**, a man's own haul-over-the-gunwale | ⭐ a hooked ladder's 6–9 m (§1) is the **next slice**, sourcing the reach from the boarder's kit — ⚠ until then a laden bulker still refuses him, which is CORRECT but not yet the pirate scenario |
+| ⛔ steered, not planned | ⭐ no navmesh link ⇒ behaviour must bring him alongside; that is route ①'s advantage and why they compose |
+
+### ⛔⛔⛔ THE NODE-ROLE SPLIT — **the climb is MUSCLE; the intent to board is BRAIN** *(user, `2026-12-27`)*
+
+🔒 **User, verbatim:** *"keep on mind: all movements are on muscle , decision logic and intents are on brain"*.
+
+⭐⭐ **`CarKinematicsSystem` IS the muscle**, and the ramp climb already states the rule in its own comment — *"the MUSCLE sees it (this node owns his
+position — checked above — and reads the water, `R-2037`: **never the boarding node**)"*.
+
+| ⭐ so `TryBeginSideClimb` obeys it BY CONSTRUCTION | |
+|---|---|
+| ⭐⭐⭐ **it never decides to board** | ⛔ it starts no climb on its own initiative. ⭐ It fires only when the man's **own movement target** (`target`, set by the brain) already lies **inboard** of the side — exactly as the ramp climb tests *"his way is over the ramp"* |
+| ⭐⭐ **it owns only the MOVEMENT** — the crossing and the step up | ⭐ the decision *"board that ship"* stays a brain intent (an `Embark` order, a behaviour), and reaches the muscle only as a target |
+| ⭐ **it reads the water and his position**, which this node owns | ⛔ never another node's state (`R-2037`) |
+
+⇒ ⚠ **A reviewer's checkable test:** if the method can be made to start a climb for a man whose target is NOT aboard, it has taken a decision and is wrong.
+
+### ✅ §6b AS BUILT — `CE-16032` *(ship, `2026-12-27`; `build-state: BUILT`)*
+
+⭐ **One new method, as the class diagram said** — `CarKinematicsSystem.TryBeginSideClimb`, beside `TryBeginRampClimb`, tried after it at the same call site.
+⛔ No new component, no new system, no new crossing kind, no bake. ⭐ Rails: `FrameReaderTests.CE16032_…ClimbsOverHerSide_OrHerFreeboardRefusesHim`
+(3 rows, **51 / 51** in that suite).
+
+#### ⛔⛔ TWO DEVIATIONS FROM §6b's PICTURE — **both found by the RED-PROOF, and both were real defects**
+
+| # | what the first build did | 📐 what the red-proof measured |
+|---|---|---|
+| **①** | the frame search used the ramp climb's `BoxHolds(at, 2f)` | ⛔ **the 2 m box margin pre-empted the reach**: a deck further above him than the margin was skipped before the freeboard rule was ever asked ⇒ **the reach could never be the binding constraint.** ⭐ Fixed: `BoxHolds(at, BoardingReachM + 1f)` — the search must be WIDER than the reach it gates on |
+| **②** | the deck was probed as `SurfaceZ(goal, me.Z + BoardingReachM)` | ⛔⛔ **the hint WAS the gate**: a deck above his reach is simply **not found** (`SurfaceZ` answers the scratch ground −50), so the *"no deck here"* branch refused him and **`if (rise > BoardingReachM)` was DEAD CODE** — deleting it changed nothing and the rail still passed. ⭐ Fixed: probe at `FreeboardProbeM` (25 m, over any hull §1 names) and let the REACH decide |
+
+🔒 **Neither was visible from a green rail.** ⚠ The first mutation ran against ① and the suite stayed green; it was the SECOND mutation, after ① was fixed, that
+still stayed green and forced the instrumented read which found ②. ⇒ ⭐⭐ **a refusal rail that passes is worth nothing until the thing it refuses is removed and
+it goes red** — here it took two rounds to earn it. 📌 With the guard removed the row now reads *"climbed True, expected False"*.
+
+⇒ ⭐ **The design's own claim — *"the two refusals ARE the design"* — was right, and the first build had only ONE of them actually wired.**
+
+#### ⚠ What is built, and what is NOT
+
+| ✅ built | ⛔ not yet |
+|---|---|
+| the crossing to a point on her **own floor** (frame-local, retargeted by the existing step) — he ends up **walking** aboard | ⛔ the **ladder-sourced reach**: `BoardingReachM` is **1.8 m**, a man's own haul-over. ⚠ A real merchant (4–15 m, §1) is refused — **correct, and not yet the pirate scenario** |
+| **freeboard refuses him** above the reach, now genuinely (red-proved) | ⛔ a scenario (`R-4277`): this slice ships rails, not a feature test |
+| the **MUSCLE/BRAIN** split: the climb fires only where his own target already lies aboard | — |
