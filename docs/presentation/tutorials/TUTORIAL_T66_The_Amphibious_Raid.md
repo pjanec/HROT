@@ -44,7 +44,7 @@ landing lane on the map).
 
 ## 3. The answer key
 
-`scripts/scenario-regression.sh tut-66-amphibious-raid` — green (14 rows).
+`scripts/scenario-regression.sh tut-66-amphibious-raid` — green (15 rows).
 
 The ship launches two boats and both run onto the beach; the men step out onto dry ground, nobody swims; the gunboat covers the run-in, takes its fire off the beach
 before they land, never fires at a raider and never grounds; the platoon goes inland within three minutes; then the landing craft beaches, and gets off again.
