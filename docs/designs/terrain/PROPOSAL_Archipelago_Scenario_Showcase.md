@@ -134,3 +134,53 @@ scenario run.
 
 ⇒ ⭐⭐ **§4 step 1 is therefore NOT a question for terrain.** It is: generate `arch-karst` once, then fly the helicopter down a channel (the single unknown, §3 B),
 and author the three that need no engineering.
+
+## 5. ⭐⭐⭐ IS IT PHYSICALLY REALISTIC AMONG THE TOWERS? — **measured, and the answer shapes the scenario** *(user, `2026-12-27`)*
+
+🔒 **User:** *"If we want speed boat chasing and helicopter duel or speedboat vs helicopter is that realistic, i mean the speed of helicopter and speedboat is such
+environment among the towers?"*
+
+### 5.1 📐 The numbers, from the engine's own type data
+
+| craft | top speed | turn rate | **turn radius** | width it needs to weave (2r) | source |
+|---|---|---|---|---|---|
+| **Speedboat** | 18 m/s (35 kn) | 30 °/s | **34 m** | **69 m** | `NedTkbCatalog.cs` `Boat_Speed` |
+| **Assault RHIB** | 17 m/s | 35 °/s | **28 m** | **56 m** | `Boat_AssaultRhib` |
+| **CB90** | 20 m/s (39 kn) | 25 °/s | **46 m** | 92 m | `Boat_Cb90` |
+| **Swift** (patrol) | 13 m/s | 12 °/s | **62 m** | 124 m | `Boat_Swift` |
+| ⭐ **UH-60** | **70 m/s (136 kn)** | 30 °/s | **60 m** *(authored `TurnRadiusM`)* | **120 m** | `NedTkbCatalog.cs:2119` |
+| ⚠ UH-60 **at full speed by the formula** | 70 m/s | 30 °/s | **134 m** | **267 m** | `Flight.cs:72` — `MaxSpeedMps / TurnRateDeg` |
+
+### 5.2 ⭐⭐ The three facts that decide every scenario here
+
+| 🔒 | |
+|---|---|
+| ⭐⭐⭐ **the small boats are the AGILE ones** — a RHIB turns inside **28 m**, a speedboat **34 m** | ⇒ ⭐ **a channel of ~70 m lets a speedboat weave at full throttle.** Phang Nga's channels are comfortably that ⇒ 🔒 **the boat chase is not just realistic, the towers are exactly the terrain that flatters it** |
+| ⛔⛔ **the helicopter is nearly FOUR times faster** (70 vs 18 m/s, **3.9 : 1**) | ⇒ ⛔ **a stern chase is not a contest** — it closes the gap in seconds and then **OVERSHOOTS**. ⭐ A pursuit between them can only ever be the helicopter making **passes**, never following |
+| ⚠ **and at cruise it does not FIT** — 267 m of width at full speed | ⇒ ⭐ **to manoeuvre among towers it must SLOW DOWN to roughly boat speed**, where its circle shrinks toward the authored 60 m. 📌 That is exactly what real low-level flying does, so the constraint is a feature, not a limitation |
+
+### 5.3 ⭐⭐⭐ So: realistic — but it is an ASYMMETRIC hunt, not a duel
+
+⛔ **"Speedboat vs helicopter" as an even match is NOT realistic** and the engine's numbers say so plainly. ⭐ **What IS realistic — and is the better scene —**
+is the shape real maritime interdiction takes:
+
+| ⭐ the helicopter | ⭐ the boat |
+|---|---|
+| makes **firing passes** and **orbits** — 📐 one full orbit at 60 m radius takes **5.4 s** | **weaves between the towers to break the gun's line** — 📐 it crosses the helicopter's whole turn circle in **6.7 s** |
+| must slow to roughly the boat's speed to stay among the towers at all | uses the towers as **cover**: the engine already models line-of-fire and cover, so a tower between them genuinely stops the shot |
+| ⚠ holds **30 m AGL** (`HoverHeightM = 30`) — about the height of the karst tops | ⭐ its advantage is the one thing the helicopter cannot do: **turn inside 34 m without slowing** |
+
+⇒ 🔒 **The two timings above are what make it a contest**: the boat crosses the helicopter's turning circle (6.7 s) in about the time the helicopter needs to come
+round for another pass (5.4 s). ⭐ **That is a genuine cat-and-mouse, and it falls out of the measured numbers rather than being tuned for.**
+
+### 5.4 ⭐ What this changes in the catalogue
+
+| scenario | ⭐ revised shape |
+|---|---|
+| `ar-speedboat-chase` (§3 A) | ⭐ **boat vs boat is the real chase** — two craft of similar speed (a speedboat fleeing a CB90: 18 vs 20 m/s, a slow overhaul) ⇒ ⛔ do NOT make the pursuer a helicopter |
+| `ar-heli-hunts-the-boat` (NEW, replaces any "duel") | ⭐ the asymmetric hunt of §5.3: passes and orbits against a boat using the towers as cover. ⚠ **It needs §3 B first** — nothing yet keeps the helicopter off a tower |
+| `ar-heli-between-the-towers` (§3 B) | ⭐ **and now it has a SPEED to fly**: ⛔ not 70 m/s (needs 267 m), but ~20–25 m/s, where its circle approaches the authored 60 m |
+
+⚠ **What is NOT measured**: the actual gaps between the generated karst towers — ⛔ the synth caps an islet at **1 km²** and the design places *"1 island + 12 islets
+in a 4 × 4 km box"*, but the real OSM outlines decide the channels. ⇒ ⭐ **the one generation of `arch-karst` (§4a) answers it**, and the numbers above say what to
+measure: **is there a 70 m lane for the boat, and a 120 m one for the helicopter?**
