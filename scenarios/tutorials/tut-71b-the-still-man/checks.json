@@ -1,0 +1,41 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T71_Seeing_And_Hiding.md - the answer key of tutorial T71's second scene (CE-13241), built in the editor UI only on basic-desert (the model uses coast). What: an observer with binoculars, and 500 m away a walking man and a sniper who stands still in camouflage. Judge: the walker is seen first (A1), the sniper later (R1, A2). Rows from the model front-still-vs-recon.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the walking man is seen first",
+      "on": "perceives",
+      "who": "Observer (binoculars) 1",
+      "truth": "Insurgent 1",
+      "metric": "matched",
+      "op": ">=",
+      "value": 1,
+      "before": 4.5
+    },
+    {
+      "name": "R1 the still, camouflaged man is not seen as fast",
+      "never": {
+        "on": "perceives",
+        "who": "Observer (binoculars) 1",
+        "truth": "Sniper (M24) 1",
+        "metric": "matched",
+        "op": ">=",
+        "value": 1
+      },
+      "before": 3.5
+    },
+    {
+      "name": "A2 but he is seen in the end",
+      "on": "perceives",
+      "who": "Observer (binoculars) 1",
+      "truth": "Sniper (M24) 1",
+      "metric": "matched",
+      "op": ">=",
+      "value": 1,
+      "before": 30
+    }
+  ]
+}
