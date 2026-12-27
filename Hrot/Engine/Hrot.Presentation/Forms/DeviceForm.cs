@@ -60,7 +60,7 @@ public static class DeviceForm
             // D-182 — Carries: the device on THIS one's stacking station; Take off → the one unstack
             new FormList
             {
-                Label = "Carries", RowLabels = CarriesWords,
+                Label = "Carries", RowLabels = CarriesWords, Open = HrotForms.SelectItem,
                 Fill = (w, d, into) => { var top = DeviceEquip.StackedOn(w, d); if (!top.IsNull) into.Add(new FormListItem(CarriesWords[0], NameOf(w, top), top)); },
                 Footer = (w, d) => DeviceEquip.StackedOn(w, d).IsNull ? "nothing on its stacking station" : null,
                 RemoveLabel = "Take off",

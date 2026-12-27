@@ -167,6 +167,8 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.MapGraphic>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.PersonCarrier>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Core.CommandHierarchy.UnitEntity>();
+            // ⭐ CE-19052 (ship lane) — AmphibiousAssaultBehavior and CombatEffective ask whether a squad is still stowed aboard its ship; only the serial ShipToShoreSystem removes it
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Squad.Components.StowedAboard>();
         }
     }
 }

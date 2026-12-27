@@ -1043,7 +1043,7 @@ public sealed class TheUnitFormDrawsTests
         });
         Assert.Equal(2, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnWindRows);
         Assert.Equal(1, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnCloudRows);
-        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());
+        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Traffic", "Traffic", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());   // ⭐ CE-18040 — Traffic: the tick, or the line saying why there is none; never both
         var dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-frames");
         System.IO.Directory.CreateDirectory(dir);
         frame.Screenshot(System.IO.Path.Combine(dir, "ce4346-scenario-tab.png"));
@@ -1572,6 +1572,50 @@ public sealed class TheUnitFormDrawsTests
         world.Bus.SwapBuffers();
         var sent = Assert.Single(world.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
         Assert.Equal((man, squad, Fdp.Core.CommandHierarchy.TacticalDesignation.MachineGunner), (sent.Subordinate, sent.Commander, sent.Designation));
+    }
+
+    /// <summary>⭐ CE-18051 (tutorial T34) — what an aircraft has left to fly on is on its form, by its own name: <i>Battery (%)</i> on a drone, <i>Fuel (%)</i> on a plane, neither on a man; one state, one attribute.
+    /// 🔴 Red-proof (compiles): the Battery row's unmanned test dropped ⇒ the plane shows both ⇒ red.</summary>
+    [Fact]
+    public void CE18051_ADroneShowsItsBattery_APlaneItsFuel_AManNeither()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<Fdp.Toolkit.Motion.DroneBattery>();
+        HrotForms.EnsureRegistered();
+        var battery = HrotForms.Unit.Fields[FieldIdx("Battery (%)")]; var fuel = HrotForms.Unit.Fields[FieldIdx("Fuel (%)")];
+        Entity Air(byte category)
+        {
+            var e = Named(world, "Aircraft"); world.AddComponent(e, new Fdp.Toolkit.Motion.DroneBattery { Remaining01 = 0.03f });
+            world.SetDisType(e, new DISEntityType { Kind = DisCodes.Kind.Platform, Domain = DisCodes.Domain.Air, Category = category }); return e;
+        }
+        Entity drone = Air(DisCodes.AirCategory.Unmanned), plane = Air(2), man = Named(world, "Rifleman 3");
+        Assert.Equal((true, false), (battery.Has!(world, drone), fuel.Has!(world, drone)));
+        Assert.Equal((false, true), (battery.Has!(world, plane), fuel.Has!(world, plane)));
+        Assert.Equal((false, false), (battery.Has!(world, man), fuel.Has!(world, man)));
+        Assert.Equal(("Energy.Left", "Energy.Left"), (battery.Attribute, fuel.Attribute));
+    }
+
+    /// <summary>⭐ CE-18048 — the Fire team row under the Role: absent for a man with no commander and for a squad in a platoon; reads his team's word; a change re-sends the same commander and ROLE with the new team.
+    /// 🔴 Red-proof (compiles): <c>MemberRoles.SetTeam</c> passing no role ⇒ his role is lost ⇒ red.</summary>
+    [Fact]
+    public void CE18048_TheFireTeamRow_ShowsForAManInAUnit_AndKeepsHisRole()
+    {
+        using var world = RoleWorld();
+        var squad = Named(world, "Alpha 1"); world.AddComponent(squad, new Fdp.Core.CommandHierarchy.UnitRoster());
+        var man = Named(world, "Rifleman 3");
+        HrotForms.EnsureRegistered();
+        int at = FieldIdx("Fire team");
+        Assert.Equal(FieldIdx("Role") + 1, at);
+        var team = HrotForms.Unit.Fields[at];
+        Assert.Equal(("Commander", FieldKind.Choice), (team.AfterList, team.Kind));
+        Assert.False(team.Has!(world, man));
+        world.AddComponent(man, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = squad, Designation = Fdp.Core.CommandHierarchy.TacticalDesignation.Medic, FireTeam = Fdp.Core.CommandHierarchy.FireTeam.B });
+        Assert.True(team.Has!(world, man));
+        Assert.Equal("B", team.Choices![(int)Num(team, world, man)]);
+        Assert.Null(team.Apply!(world, man, 1, null));
+        world.Bus.SwapBuffers();
+        var sent = Assert.Single(world.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+        Assert.Equal((man, squad, Fdp.Core.CommandHierarchy.TacticalDesignation.Medic, Fdp.Core.CommandHierarchy.FireTeam.A), (sent.Subordinate, sent.Commander, sent.Designation, sent.FireTeam));
     }
 
     /// <summary>⭐ CE-4951 — the menu is the mockup's: three groups (Leads · Fights as · a rule, then Medic and Wingman), every entry a glyph in its own colour (the <c>role/…</c> keys), every word the squad plays read; Support (nothing reads it) is not offered,

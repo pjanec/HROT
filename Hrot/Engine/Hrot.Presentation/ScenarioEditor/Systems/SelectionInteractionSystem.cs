@@ -447,7 +447,11 @@ public sealed class SelectionInteractionSystem
         all.Reverse();   // the deepest first
         weapons.Reverse();
         all.InsertRange(0, weapons);   // ⭐ CE-15030 — a weapon goes with what carries it
-        foreach (var u in units) all.Add(u);
+        // ⭐ CE-18058 (ship; found walking tutorial T45) — what a placement brought goes with it (a deleted APC left its driver and gun): before their host, once each
+        var came = new List<Entity>();
+        foreach (var u in units) Hrot.Common.EntityCreation.SeatPresets.CameWith(world, u, came);
+        foreach (var c in came) if (!all.Contains(c)) all.Add(c);
+        foreach (var u in units) if (!all.Contains(u)) all.Add(u);
         bool bracket = all.Count > 1;
         if (bracket) Fdp.Toolkit.Replication.Edits.EditSteps.Begin(world, "Delete");
         try { foreach (var e in all) DeleteEntity(world, e); }

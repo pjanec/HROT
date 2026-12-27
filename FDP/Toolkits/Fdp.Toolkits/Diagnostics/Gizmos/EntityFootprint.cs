@@ -83,7 +83,9 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
                 lengthMetres = vp.Length;
                 widthMetres  = vp.Width;
             }
-            else if (template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() is { Length: > DefaultLengthMetres, Width: > 0f } hull)   // ⭐ CE-15025 — a ship's ghost is her hull
+            // ⭐ CE-18063 (ship) / CE-15025 (drone) — a boat or ship, or anything longer than the default box (a big aircraft): its hull, as the placed one is drawn
+            else if (template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() is { Length: > 0f, Width: > 0f } hull
+                     && (hull.Length > DefaultLengthMetres || template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.HullParamsDto>() is not null))
             {
                 lengthMetres = hull.Length;
                 widthMetres  = hull.Width;

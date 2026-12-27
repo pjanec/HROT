@@ -232,6 +232,36 @@ public static class AttributeIds
     /// actor's verb (<c>DoorCommandEvent</c>, which keeps its rules, its time and its reach). 504 measured free on behaviors, backend, coordinator and ui <c>2026-12-26</c>. <c>Int32</c>.</summary>
     public const ushort DoorState = 504;
 
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.TargetCars</c> on the traffic settings entity: how many cars SUMO keeps on the net. <c>Float64</c>.</summary>
+    public const ushort TrafficCars = 513;   // ⚠ was 504 until the merge: ui's DoorState has it
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.TargetPedestrians</c> on the traffic settings entity: how many pedestrians SUMO keeps walking. <c>Float64</c>.</summary>
+    public const ushort TrafficPedestrians = 505;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.Seed</c> on the traffic settings entity: the trip generator's seed. <c>Float64</c>.</summary>
+    public const ushort TrafficSeed = 506;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.StepSeconds</c> on the traffic settings entity: SUMO's step (s). <c>Float64</c>.</summary>
+    public const ushort TrafficStepSeconds = 507;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.ShotPanicRadius</c> on the traffic settings entity: a shot panics pedestrians within this many metres (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficShotPanicRadius = 508;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.BlastPanicRadius</c> on the traffic settings entity: a blast panics pedestrians within this many metres (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficBlastPanicRadius = 509;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.MaxConverted</c> on the traffic settings entity: at most this many pedestrians become our civilians (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficMaxConverted = 510;
+
+    /// <summary>⭐ CE-18040 (AQ93 §16) — <c>TrafficDemand.CarSpawnPerStep</c> on the traffic settings entity: cars added per step while below the target (0 = the default). <c>Float64</c>.</summary>
+    public const ushort TrafficCarsPerStep = 511;
+
+    /// <summary>⭐ CE-18051 — <c>DroneBattery.Remaining01</c>: a drone's battery, a plane's fuel — the fraction it has left (0 … 1). <c>Float64</c>.</summary>
+    public const ushort EnergyLeft = 512;
+
+    /// <summary>⭐ CE-18061 — <c>Cargo.DeRigSeconds</c>: how long two men take to free an air-dropped vehicle (s; 0 = the default, <c>CargoRig.DefaultDeRigSeconds</c>). Carried by a vehicle rigged for a drop (<c>CargoRig</c>).</summary>
+    public const ushort CargoDeRigSeconds = 514;
+
     /// <summary>⭐ CE-6657 — <c>SpawnArea.Site</c>: the training site (lane) a spawn point belongs to, as the site entity's NETWORK id (0 = none); a trainee spawned there is associated with it
     /// (stations E-20 / E-23). <c>Int64</c>.</summary>
     public const ushort SpawnAreaSite = 516;

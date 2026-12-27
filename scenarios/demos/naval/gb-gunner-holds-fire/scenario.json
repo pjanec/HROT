@@ -1,0 +1,478 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "beach-yard",
+    "description": "What: Two Swift boats lie 200 m off a beach, their gunners at their guns, an enemy standing on the sand ahead of each. Both boats are set to Hold fire; the second one's tub gunner has an order of his own to fire at will. At 25 s the first boat is set to Fire at will. Judge: (F1) that tub gunner fires - his own order wins; (R1) nobody on the first boat fires while she holds, (R2) nor does the second boat's aft gunner; (F2) the first boat's tub gunner opens fire once she is released."
+  },
+  "entities": {
+    "fb180541-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          80,
+          250,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Held Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 5,
+        "Passengers": [
+          "fb180541-0000-4000-8000-000000000002",
+          "fb180541-0000-4000-8000-000000000003",
+          "fb180541-0000-4000-8000-000000000004",
+          "fb180541-0000-4000-8000-000000000005",
+          "fb180541-0000-4000-8000-000000000006"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "fb180541-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          80.0,
+          254.6,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Held Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "fb180541-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          80.0,
+          252.7,
+          3.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Held Tub Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000001",
+        "Seat": 1
+      }
+    },
+    "fb180541-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          80.0,
+          245.6,
+          1.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Held Aft Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000001",
+        "Seat": 2
+      }
+    },
+    "fb180541-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          80.0,
+          253.3,
+          3.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Held Tub Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000001",
+        "Seat": 3
+      }
+    },
+    "fb180541-0000-4000-8000-000000000006": {
+      "SimTransform": {
+        "Position": [
+          80.0,
+          245.1,
+          1.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Held Aft Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000001",
+        "Seat": 4
+      }
+    },
+    "fb180541-0000-4000-8000-000000000007": {
+      "SimTransform": {
+        "Position": [
+          80,
+          500,
+          3
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Held Target",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "fb180541-0000-4000-8000-000000000008": {
+      "SimTransform": {
+        "Position": [
+          320,
+          250,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Own Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 5,
+        "Passengers": [
+          "fb180541-0000-4000-8000-000000000009",
+          "fb180541-0000-4000-8000-000000000010",
+          "fb180541-0000-4000-8000-000000000011",
+          "fb180541-0000-4000-8000-000000000012",
+          "fb180541-0000-4000-8000-000000000013"
+        ],
+        "Seats": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "fb180541-0000-4000-8000-000000000009": {
+      "SimTransform": {
+        "Position": [
+          320.0,
+          254.6,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Own Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000008",
+        "Seat": 0
+      }
+    },
+    "fb180541-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          320.0,
+          252.7,
+          3.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Own Tub Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000008",
+        "Seat": 1
+      },
+      "Roe": {
+        "Fire": "FireAtWill",
+        "Reactions": "React",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "fb180541-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          320.0,
+          245.6,
+          1.9
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Own Aft Gunner",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000008",
+        "Seat": 2
+      }
+    },
+    "fb180541-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          320.0,
+          253.3,
+          3.6
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Own Tub Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000008",
+        "Seat": 3
+      }
+    },
+    "fb180541-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          320.0,
+          245.1,
+          1.8
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 600
+      },
+      "EntityInfo": {
+        "Name": "Own Aft Gun",
+        "ForceId": "Friend"
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "fb180541-0000-4000-8000-000000000008",
+        "Seat": 4
+      }
+    },
+    "fb180541-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          320,
+          500,
+          3
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "Health": {
+        "Current": 100000,
+        "Max": 100000
+      },
+      "TkbIdentity": {
+        "TkbType": 2003
+      },
+      "EntityInfo": {
+        "Name": "Own Target",
+        "ForceId": "Hostile"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      }
+    }
+  }
+}

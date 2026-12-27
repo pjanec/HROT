@@ -5887,6 +5887,15 @@
      ]
     },
     {
+     "id": "GROUND-SQUAD-BOARDS-ONE",
+     "capability": "A squad boards one vehicle: an empty one's driver and gunner seats are taken by its men, a crewed one keeps its crew",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/demos/vehicles/hv-squad-boards-one"
+     ]
+    },
+
+    {
      "id": "GROUND-CONVOY-DISMOUNT",
      "capability": "Troops in a halted carrier dismount through its ramp and fight",
      "mechanism": "vehicles-riding",
@@ -5912,6 +5921,13 @@
    "mechanism": "water-boats",
    "capabilities": [
     {
+     "id": "BOAT-GUNNER-OBEYS-VEHICLE-RULE",
+     "capability": "A crewman follows the fire rule set on the vehicle he mans; his own order wins over it",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/naval/gb-gunner-holds-fire"
+     ]
+    },    {
      "id": "SEA-BOAT-DUEL",
      "capability": "A gunboat manoeuvres in a fight to keep its guns bearing and stay out of the enemy's arc, never stopping",
      "mechanism": "water-boats",

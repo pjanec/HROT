@@ -1,0 +1,32 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='860' height='250' viewBox='0 0 860 250'>
+<rect x='0' y='0' width='860' height='250' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>What an aircraft has left to fly on (CE-18051)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Full colour = SPECIFIED: the Battery / Fuel row. Grey = unchanged.</text>
+<rect x='20' y='80' width='400' height='120' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='20' y='80' width='400' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='28' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<path d='M26 127 L26 110 Q26 106 30 106 L70.4 106 Q74.4 106 74.4 110 L74.4 127 Z' fill='#3A3A48'/>
+<rect x='28' y='106' width='44.4' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='34' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Unit</text>
+<rect x='26' y='127' width='388' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='34' y='148' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Strength</text>
+<text x='154' y='148' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>20 / 20</text>
+<text x='34' y='176' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Battery (%)</text>
+<rect x='154' y='160' width='240' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<rect x='162.78' y='162' width='10' height='15' fill='#4296FA' rx='1' opacity='1'/>
+<text x='274.0' y='174' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>3 %</text>
+<rect x='440' y='80' width='400' height='120' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='440' y='80' width='400' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='448' y='94' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<path d='M446 127 L446 110 Q446 106 450 106 L490.4 106 Q494.4 106 494.4 110 L494.4 127 Z' fill='#3A3A48'/>
+<rect x='448' y='106' width='44.4' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<text x='454' y='121' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Unit</text>
+<rect x='446' y='127' width='388' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='454' y='148' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Strength</text>
+<text x='574' y='148' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>600 / 600</text>
+<text x='454' y='176' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Fuel (%)</text>
+<rect x='574' y='160' width='240' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<rect x='802.0' y='162' width='10' height='15' fill='#4296FA' rx='1' opacity='1'/>
+<text x='694.0' y='174' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>100 %</text>
+<text x='20' y='226' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>One state, named by what it is on this aircraft. A man or a car has no such row.</text>
+</svg>

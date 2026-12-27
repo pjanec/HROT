@@ -731,6 +731,23 @@ public class MissionControlExecutionSystemTests
         Assert.Equal(MissionPhaseOutcome.Done, q.Outcomes[0]);
     }
 
+    /// <summary>⭐ CE-18050 (tutorial T8a) — before the scenario ever ran, a task put in FRONT of the plan is where it starts; once the first task runs, the same insert leaves it running. 🔴 Red-proof (compiles):
+    /// <c>started</c> always true (as shipped) ⇒ the plan starts at its second task ⇒ red.</summary>
+    [Fact]
+    public void CE18050_BeforeTheFirstRun_AnInsertInFront_StartsThePlanThere()
+    {
+        using var repo = CreateWorld();
+        var (sys, e) = Unit(repo);
+        var move = Guid.NewGuid(); var wait = Guid.NewGuid();
+        long v = Commit(sys, repo, MakePlan(move), 0, out _);
+        v = Commit(sys, repo, MakePlan(wait, move), v, out _);
+        Assert.Equal(0, repo.GetComponentRO<MissionPlanQueue>(e).CurrentTask);
+
+        repo.GetComponentRW<MissionPlanQueue>(e).TaskElapsedSeconds = 3f;                  // now it runs its first task
+        Commit(sys, repo, MakePlan(Guid.NewGuid(), wait, move), v, out _);
+        Assert.Equal(1, repo.GetComponentRO<MissionPlanQueue>(e).CurrentTask);             // the running one goes on
+    }
+
     [Fact]
     public void CE4300_E7_AppendingToAFinishedPlan_MakesTheNewTaskCurrent()
     {

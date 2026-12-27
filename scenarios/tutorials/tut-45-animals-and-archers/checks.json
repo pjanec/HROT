@@ -1,0 +1,129 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T45_Animals_And_Archers.md - the answer key of tutorial T45 (CE-13215), built in the editor UI only on basic-desert. What: (A) two archers shoot five arrows each at straw targets, scored by a contest built in the Rules window; (B) a rifleman walks up to a rabbit; (C) two vehicles drive through a herd of twelve cattle. Judge: five arrows each, each ends in a target or the ground (A); the rabbit freezes, then bolts (B); the herd panics and nobody is run over (C). NOT judged: that the vehicles drive on afterwards - cattle can stand 'fleeing' on the spot and hold them for ever (CE-18059, open). Rows from the models bw-archery-contest, an-rabbit-bolts, audio-herd-road.",
+  "runFor": 180,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "A1 Archer 1 shoots his five arrows",
+      "on": "shot",
+      "by": "Archer 1",
+      "n": 5,
+      "before": 40
+    },
+    {
+      "name": "A2 Archer 2 shoots his five arrows",
+      "on": "shot",
+      "by": "Archer 2",
+      "n": 5,
+      "before": 40
+    },
+    {
+      "name": "A3 every arrow of Archer 1 ends in a target or the ground",
+      "on": "shot",
+      "by": "Archer 1",
+      "n": 5,
+      "where": {
+        "outcome": [
+          "in",
+          [
+            "Hit",
+            "StoppedByTerrain"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "A4 every arrow of Archer 2 ends in a target or the ground",
+      "on": "shot",
+      "by": "Archer 2",
+      "n": 5,
+      "where": {
+        "outcome": [
+          "in",
+          [
+            "Hit",
+            "StoppedByTerrain"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "R1 Archer 1 shoots no sixth",
+      "never": {
+        "on": "shot",
+        "by": "Archer 1",
+        "n": 6
+      }
+    },
+    {
+      "name": "R2 Archer 2 shoots no sixth",
+      "never": {
+        "on": "shot",
+        "by": "Archer 2",
+        "n": 6
+      }
+    },
+    {
+      "name": "B1 the rabbit freezes, crouched, as the man comes near",
+      "on": "field",
+      "who": "Rabbit 1",
+      "path": "AnimalState.Mode",
+      "op": "==",
+      "value": "Crouch"
+    },
+    {
+      "name": "B2 then it bolts",
+      "on": "field",
+      "who": "Rabbit 1",
+      "path": "AnimalState.Mode",
+      "op": "==",
+      "value": "Flee",
+      "after": "B1 the rabbit freezes, crouched, as the man comes near"
+    },
+    {
+      "name": "C1 the convoy panics the herd",
+      "on": "field",
+      "who": "*AnimalArea 1 ",
+      "path": "AnimalState.FearBand",
+      "op": ">=",
+      "value": 3,
+      "quantifier": "atLeast:3"
+    },
+    {
+      "name": "C2 the first vehicle drives in among them",
+      "on": "near",
+      "who": "MilitaryAPC 1",
+      "point": [
+        190,
+        248
+      ],
+      "within": 15
+    },
+    {
+      "name": "R3 no animal is run over",
+      "never": {
+        "on": "field",
+        "who": "*AnimalArea 1 ",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ],
+  "later": [
+    "AnimalArea 1 1",
+    "AnimalArea 1 2",
+    "AnimalArea 1 3",
+    "AnimalArea 1 4",
+    "AnimalArea 1 5",
+    "AnimalArea 1 6",
+    "AnimalArea 1 7",
+    "AnimalArea 1 8",
+    "AnimalArea 1 9",
+    "AnimalArea 1 10",
+    "AnimalArea 1 11",
+    "AnimalArea 1 12"
+  ]
+}

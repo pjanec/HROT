@@ -86,8 +86,8 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | vehicles-riding | `CREW-CABIN` | A crew trains in a shared vehicle cabin | 10 | 10 |
 | vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 8 |
 | vehicles-riding | `TANK-TACTICS` | Armoured fighting tactics | 7 | 5 |
-| vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 7 | 6 |
-| water-boats | `BOAT-COMBAT` | Fighting from and between boats | 8 | 4 |
+| vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 8 | 8 |
+| water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 5 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 7 |
 
@@ -1067,13 +1067,15 @@ Troops board, ride, fire from and dismount buses and APCs, and react when the ve
 - `GROUND-BUS-UNDER-FIRE` — Passengers under fire drop to the floor and leave on the side away from the gun · `bus-under-fire`
 - `GROUND-BUS-FIRE-FROM-MOVING` — Men fire out of a moving bus and incoming rounds damage its hull and reach occupants · `bus-firefight-moving`
 - `GROUND-BUS-WINDOWS` — A round breaks only the window pane it hits · `bus-window-shot`
+- `GROUND-SQUAD-BOARDS-ONE` — A squad boards one vehicle: an empty one's driver and gunner seats are taken by its men, a crewed one keeps its crew · `hv-squad-boards-one`
 - `GROUND-CONVOY-DISMOUNT` — Troops in a halted carrier dismount through its ramp and fight · `uc-convoy-hit`, `uc-urban-battle`
-- ⚠ `PEOPLE-APC-DROPOFF` — An APC carries a squad, drops it, the squad takes its objective and the APC withdraws · `tut-8a-apc-dropoff`
+- `PEOPLE-APC-DROPOFF` — An APC carries a squad, drops it, the squad takes its objective and the APC withdraws · `tut-8a-apc-dropoff`
 
 ## `BOAT-COMBAT` — Fighting from and between boats
 
 Gunboats manoeuvre and make firing passes, gunners respect mount arcs and men fight from moving decks and well decks.
 
+- `BOAT-GUNNER-OBEYS-VEHICLE-RULE` — A crewman follows the fire rule set on the vehicle he mans; his own order wins over it · `gb-gunner-holds-fire`
 - ⚠ `SEA-BOAT-DUEL` — A gunboat manoeuvres in a fight to keep its guns bearing and stay out of the enemy's arc, never stopping · `gb-duel`, `gb-duel-vs-rhib`
 - ⚠ `SEA-BOAT-DAMAGED-WITHDRAWS` — A badly damaged boat turns away from the fight · `gb-duel`
 - ⚠ `SEA-GUNBOAT-FIRING-PASSES` — A gunboat with no stand-off line of sight makes repeated firing passes past a hidden target · `sr-gun-run`

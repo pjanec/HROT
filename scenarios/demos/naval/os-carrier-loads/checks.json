@@ -79,7 +79,7 @@
   },
   {
    "name": "the jeep into the garage",
-   "at": 125,
+   "at": 65,
    "order": {
     "who": "Blue Jeep",
     "kind": "behavior",

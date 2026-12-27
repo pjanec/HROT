@@ -204,7 +204,7 @@ namespace Fdp.Toolkit.Terrain
                     if (states && repo.HasComponent<global::CarKinem.Core.VehicleState>(A.E)) repo.GetComponentRW<global::CarKinem.Core.VehicleState>(A.E).Speed = 0f;
                     _hulls[a].C = new Vector2(was.P.X, was.P.Y); _hulls[a].U = wasU;
                     VehicleStops++;
-                    if (outcome != VehicleContact.Push) Damage(repo, A.E, B.E, closing, now);
+                    if (outcome != VehicleContact.Push) Damage(repo, A.E, B.E, closing, now, DefaultVehicleMassKg);   // ⭐ CE-19052 — two hulls: the mover is no 20 t frame
                     break;
                 }
             }
@@ -360,14 +360,14 @@ namespace Fdp.Toolkit.Terrain
             return MathF.Min(1.2f, r * r * 2f * otherKg / MathF.Max(1f, selfKg + otherKg));
         }
 
-        private void Damage(EntityRepository repo, Entity frame, Entity vehicle, float closing, double now)
+        private void Damage(EntityRepository repo, Entity frame, Entity vehicle, float closing, double now, float moverDefaultKg = DefaultFrameMassKg)
         {
             int lo = Math.Min(frame.Index, vehicle.Index), hi = Math.Max(frame.Index, vehicle.Index);   // ⭐ CE-5078 — a head-on pair is hurt ONCE (both movers decide it)
             long key = ((long)lo << 32) | (uint)hi;
             if (_lastHit.TryGetValue(key, out double last) && now - last < RepeatSeconds) return;
             _lastHit[key] = now;
             if (!repo.Bus.IsRegistered<DamageAssessedEvent>()) return;
-            float mf = MassOr(repo, frame, DefaultFrameMassKg), mv = MassOr(repo, vehicle, DefaultVehicleMassKg);
+            float mf = MassOr(repo, frame, moverDefaultKg), mv = MassOr(repo, vehicle, DefaultVehicleMassKg);
             Hit(repo, vehicle, HarmFraction(closing, mv, mf), frame);
             Hit(repo, frame, HarmFraction(closing, mf, mv), vehicle);
         }
@@ -382,8 +382,18 @@ namespace Fdp.Toolkit.Terrain
         private static float MassOr(EntityRepository repo, Entity e, float otherwise)
         {
             float m = VehicleImpactSystem.MassOf(repo, e);
+            if (m <= 0f) m = DisplacementKg(repo, e);
             return m > 0f ? m : otherwise;
         }
+
+        /// <summary>The share of the box length × beam × draught a hull fills under water (its block coefficient; a design value between a planing boat's ~0.4 and a ship's ~0.6).</summary>
+        public const float BlockCoefficient = 0.5f;
+
+        /// <summary>⭐ <c>CE-19052</c> — what a boat or ship weighs (kg): the water it displaces, from its type's length, beam and draught (no boat states a mass); 0 for anything else.
+        /// 📐 Before, a 7 m RHIB, a landing craft and a ship all weighed the default, and of two equal boats the one that rammed counted 13 times heavier.</summary>
+        public static float DisplacementKg(EntityRepository repo, Entity e)
+            => CombatTkb.TryGetTemplate(repo, e, out var t) && t.GetDescriptor<HullParamsDto>() is { DraughtM: > 0f } hull && t.GetDescriptor<BodyGeometryDto>() is { Length: > 0f, Width: > 0f } g
+                ? 1000f * BlockCoefficient * g.Length * g.Width * hull.DraughtM : 0f;
 
         // ── ② a man left inside a frame: pushed out, or crushed ──────────────────────────────────
 

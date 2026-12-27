@@ -166,12 +166,20 @@ public sealed class FormView
 
     // ── ⭐ U-23 / D4 — a list with actions (the seats): rows, a per-row action, an add through the one pick context ───────────────────────────
 
+    private static readonly string[] WithParts = { Fdp.Presentation.Editing.IMapPickContext.PartsPreset };
+
     private void DrawList(int li, FormList list, EntityRepository world, Entity e, bool editable)
     {
         if (list.Has != null && !list.Has(world, e)) return;   // ⭐ SD-S5e — not this entity's list (a man with no kit station)
         string id = _listIds[li];
         if (editable && Pick != null && list.Add != null && Pick.TryConsumeEntityPick(id, out var picked) && picked.TryResolve(world, out var pickedEntity))
             _listProblem[li] = list.Add(world, e, pickedEntity);
+        if (editable && Pick != null && list.AddMany != null && Pick.TryConsumeEntityGroupPick(id, out var group))   // ⭐ CE-18047 — a row that stands for several (a fire team)
+        {
+            var several = new List<Entity>(group.Count);
+            for (int g = 0; g < group.Count; g++) if (new Fdp.Toolkit.Replication.EntityRef(group[g]).TryResolve(world, out var one)) several.Add(one);
+            _listProblem[li] = list.AddMany(world, e, several);
+        }
         if (editable && Pick != null && list.AddType != null && Pick.TryConsumeTypePick(id, out long pickedType))   // ⭐ SD-S5e — a type chosen in the gallery
             _listProblem[li] = list.AddType(world, e, pickedType);
         _items.Clear();
@@ -194,8 +202,15 @@ public sealed class FormView
             _listVersion[li]++;
         }
         ListBlock.Begin(_listGridIds[li], sums, _listOpts[li], _listVersion[li]);
-        for (int v = 0; v < ListBlock.VisibleCount; v++) { ListBlock.ItemBegin(ListBlock.VisibleIndex(v)); ListBlock.ItemEnd(); }
+        int opened = -1;
+        for (int v = 0; v < ListBlock.VisibleCount; v++)
+        {
+            int at = ListBlock.VisibleIndex(v);
+            if (ListBlock.ItemBegin(at) && list.Open != null) { ListBlock.SetOpen(at, false); opened = at; }   // ⭐ CE-18038 — a row with nothing of its own to unfold opens what it names
+            ListBlock.ItemEnd();
+        }
         var op = ListBlock.End();
+        if (opened >= 0 && opened < _items.Count) list.Open!(world, _items[opened]);
         if (editable)
         {
             if (op.Kind == ListOpKind.Delete && list.Remove != null && op.Index >= 0 && op.Index < _items.Count && !_items[op.Index].Passive) { list.Remove(world, _items[op.Index]); _listProblem[li] = null; }
@@ -214,7 +229,7 @@ public sealed class FormView
                 //   lists on one form that is whichever drew last, not the one you mean.
                 bool pressed = ImGui.SmallButton(list.ListLabel ?? "List...");
                 if (CaptureLayout) _listButtonRects.Add((list.ListLabel ?? "List...", ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
-                if (pressed) { Pick.RequestEntityListPick(id, null); _listProblem[li] = null; }
+                if (pressed) { Pick.RequestEntityListPick(id, list.AddMany != null ? WithParts : null); _listProblem[li] = null; }
             }   // ⭐ CE-18022 — the seats name it "From the ORBAT…": the only way to reach a UNIT, which has no body to click
         }
         if (_listProblem[li] is { } problem) RowMarks.ErrorLine(problem);
@@ -338,6 +353,7 @@ public sealed class FormView
         FieldKind.Text or FieldKind.Pick or FieldKind.Gauge or FieldKind.ListChoice => text.ToString(),
         FieldKind.Choice => field.Choices != null && (int)number >= 0 && (int)number < field.Choices.Count ? field.Choices[(int)number] : number.ToString(CultureInfo.InvariantCulture),
         FieldKind.Toggle => number != 0 ? "yes" : "no",
+        _ when field.Percent => (number * 100).ToString("0.##", CultureInfo.InvariantCulture) + " %",   // ⭐ CE-18052
         _ => number.ToString("0.##", CultureInfo.InvariantCulture) + (field.Unit == null ? "" : " " + field.Unit),
     };
 
@@ -666,9 +682,10 @@ public sealed class FormView
         double v = _editing == i ? _editNumber : s.Number;
         if (field.Slider)
         {
-            float f = (float)v;
-            ImGui.SliderFloat("##n", ref f, (float)field.Min, (float)field.Max, s.SliderFormat);
-            v = f;
+            float scale = field.Percent ? 100f : 1f;   // ⭐ CE-18052 — "(%)" rows showed 0.03 and refused a typed 3
+            float f = (float)v * scale;
+            ImGui.SliderFloat("##n", ref f, (float)field.Min * scale, (float)field.Max * scale, field.Percent ? "%.0f %%" : s.SliderFormat);
+            v = f / scale;
         }
         else ImGui.InputDouble("##n", ref v, 0, 0, s.NumberFormat ?? NumberInput.FormatFor(field.Unit));
         if (ImGui.IsItemActivated()) { _editing = i; _editNumber = s.Number; }

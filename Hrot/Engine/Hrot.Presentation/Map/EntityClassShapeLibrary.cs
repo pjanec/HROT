@@ -23,7 +23,7 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
         ["Helicopter"] = DefaultEntityShapeLibrary.RotaryWing,
         ["AirPlatform"] = DefaultEntityShapeLibrary.FixedWing,
         ["LandPlatform"] = DefaultEntityShapeLibrary.GroundVehicle,
-        ["SurfacePlatform"] = Vessel,      // ⭐ CE-15025 — a boat, a ship: her hull, the bow pointed (it was the unknown type's magenta box)
+        ["SurfacePlatform"] = Vessel,      // ⭐ CE-15025 — a boat, a ship: her hull, the bow pointed (it was the unknown type's magenta box, which never turned with the heading — CE-18063 too)
         ["SubsurfacePlatform"] = Vessel,
         ["Person"] = DefaultEntityShapeLibrary.Humanoid,
         ["CulturalFeature"] = DefaultEntityShapeLibrary.CulturalFeature,   // ⭐ CE-3148 — a static obstacle's footprint
@@ -60,6 +60,14 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
             Closed((-0.4f, -0.1f), (-0.3f, -0.05f), (-0.4f, 0.0f)), Closed((-0.1f, 0.3f), (0.0f, 0.35f), (-0.1f, 0.4f)), Closed((0.1f, -0.3f), (0.2f, -0.25f), (0.1f, -0.2f)),
             Closed((0.3f, 0.1f), (0.4f, 0.15f), (0.3f, 0.2f)), Closed((-0.2f, -0.35f), (-0.1f, -0.3f), (-0.2f, -0.25f)), Closed((0.0f, 0.0f), (0.1f, 0.05f), (0.0f, 0.1f)),
         } },
+    };
+
+    /// <summary>⭐ CE-18063 — a BOAT or SHIP from above: a square stern, straight sides, a pointed bow (the heading reads at a glance).</summary>
+    public const string Vessel = "vessel";
+
+    private static readonly EntityShapeProfile VesselOutline = new()
+    {
+        Name = Vessel, Elements = new[] { Closed((-0.50f, -0.42f), (-0.35f, -0.50f), (0.22f, -0.50f), (0.38f, -0.30f), (0.50f, 0f), (0.38f, 0.30f), (0.22f, 0.50f), (-0.35f, 0.50f), (-0.50f, 0.42f)) },
     };
 
     /// <summary>⭐ CE-3723 (NOTE_Backend_To_Ui_Placed_Ladders ②) — the PLACED LADDER's map icon: two rails and four rungs, long axis = the way the climber faces (toward the wall), so the icon also shows which side he starts from.</summary>
