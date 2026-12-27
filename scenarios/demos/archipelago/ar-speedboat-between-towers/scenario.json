@@ -6,15 +6,15 @@
  "header": {
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
-  "terrainName": "arch-karst",
-  "description": "What: On arch-karst (the real Ko Thalu cluster of Phang Nga Bay, islets from OSM and Copernicus), a speedboat between Ko Thalu Nai and Ko Raya Ring is ordered 2.2 km north-east, across the cluster: the straight line runs past Ko Raya Ring's tip and between Ko Thalu Nok and the Ko Thalu Ok group. Judge: (F1) the plan is whole and threads the channel between Ko Raya Ring's tip and Ko Thalu Nok; (F2) it arrives; (R1) it never runs aground; (R2) its move never fails; (R3) it never goes over an island. Fail: no plan, a plan round the outside, or a hull on a cliff. CE-5504, moved CE-5510."
+  "terrainName": "arch-phawt",
+  "description": "What: On arch-phawt (the real Ko Phawt group of the Mergui Archipelago, islands from OSM, Copernicus and WorldCover), a speedboat south of the islands is ordered 3.2 km north-north-east, through the channels: between the long south island and the east island, then between the east island and the two-lobed middle island. Judge: (F1) the plan is whole and takes the channel between the south and east islands; (F2) it arrives; (R1) it never runs aground; (R2) its move never fails; (R3) it never goes over an island. Fail: no plan, a plan round the outside, or a hull on a beach. CE-5504, moved to Ko Phawt CE-5510."
  },
  "entities": {
   "a5504000-0000-4000-8000-000000000001": {
    "SimTransform": {
     "Position": [
-     1300,
-     1300,
+     3700,
+     1200,
      0
     ],
     "Rotation": [

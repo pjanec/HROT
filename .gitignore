@@ -106,9 +106,9 @@ assets/terrain/coast/*
 assets/terrain/airfield/*
 !assets/terrain/airfield/preview.jpg
 # CE-5502 — the archipelago terrains import from their committed sources on first use; only their PREVIEW is git's (R-4135)
-!assets/terrain/arch-karst/
-assets/terrain/arch-karst/*
-!assets/terrain/arch-karst/preview.jpg
+!assets/terrain/arch-phawt/
+assets/terrain/arch-phawt/*
+!assets/terrain/arch-phawt/preview.jpg
 !assets/terrain/arch-peleliu/
 assets/terrain/arch-peleliu/*
 !assets/terrain/arch-peleliu/preview.jpg

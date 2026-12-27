@@ -13,8 +13,8 @@
     "params": {
      "arrivalRadius": 20,
      "target": [
-      3500,
-      3150,
+      1300,
+      2150,
       0
      ]
     }
@@ -30,12 +30,12 @@
    "before": 10,
    "planned": true,
    "ends": [
-    3500,
-    3150
+    1300,
+    2150
    ],
    "passes": [
-    3125,
-    3300
+    975,
+    2380
    ],
    "within": 140
   },
@@ -44,8 +44,8 @@
    "on": "near",
    "who": "Submarine",
    "point": [
-    3500,
-    3150
+    1300,
+    2150
    ],
    "within": 60,
    "before": 410
@@ -79,8 +79,8 @@
     "on": "near",
     "who": "Submarine",
     "point": [
-     3125,
-     3000
+     975,
+     2060
     ],
     "within": 100
    }
