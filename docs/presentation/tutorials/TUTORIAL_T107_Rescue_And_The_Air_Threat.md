@@ -59,4 +59,22 @@ which is why their ORDER can be asserted against the launch.
 | ⭐ **`Add Entity` is the one door** | ⚠ `Map Graphics...` is a SUBMENU of it, not a sibling — a right-click on bare ground offers only `Add Entity` and `Measurement Tool` |
 | ⭐ **a route is drawn, not placed** | ⛔ one click leaves nothing behind; ⭐ it is click-per-waypoint then **`Return`** |
 
-⏳ **Remaining:** set `Unload` + `HeightAgl` on the LZ waypoint *(T10 §3's gesture)*, then the SAM half.
+### ⛔ Where the walk STOPPED, and whose fault it is — **my harness, not the editor** *(CE-18104)*
+
+⭐ The LZ waypoint's `Unload` is set in the **waypoint editor**, and that panel is REAL and reachable: `editor_waypoint_editor`
+*(`Hrot/Engine/Hrot.Presentation/Windows/ScenarioPanelWindows.cs:58`)*, publishing exactly the fields T10 names —
+**`hold`**, **`holdSeconds`**, **`heightAgl`**, `kind` *(`Pass`)*, `positionX/Y/Z`, `targetSpeed`.
+
+⛔ **But it reports `hasSelection: false`, `selectedVertexIndex: -1`, and nothing I clicked changed that.** 📐 Measured: the route selected via
+`POST /selection`, the camera posed on it, and a `map_click` at each of the three authored vertices — ⛔ all three left the panel unselected.
+
+⭐⭐⭐ **That is MY HARNESS, not a defect.** 🔒 A waypoint is selected through the **`RouteWaypointGizmo`** *(`OnInteractionStarted(token, point)`)*, and
+`scripts/ui_walk.py` has **no gizmo support at all** — ⭐ the product's own rail
+**`RouteWaypointGizmoTests.CE1096_AClickedWaypointStaysSelected_AndThePanelsAirFieldsAreCommittedToTheRoute`** asserts the real thing works, *"the
+field the panel changes is COMMITTED to the route at once."* ⇒ ⛔ **filing an editor row here would have been my SEVENTH false alarm of the day.**
+
+⇒ ⭐ **CE-18104** *(tutorial)*: teach `ui_walk.py` to select and edit a route waypoint. ⏳ Until then T107's LZ half and the SAM half are unwalked.
+
+⚠ **One thing worth noting for `CE-18103`** *(the Location pick returns the surface)*: this panel has **BOTH** a `positionZ` **and** a separate
+`heightAgl` ⇒ ⭐ a waypoint already distinguishes *"where"* from *"how high above the ground"*. ⛔ That is a precedent the CE-18103 row should weigh
+before anyone adds a third way to say height.
