@@ -18,6 +18,8 @@ public static partial class BlockFigure
 
     /// <summary>Diameters (m): an RPG tube, a MANPADS tube.</summary>
     public const float RpgDiameter = 0.08f, ManpadsDiameter = 0.09f;
+    /// <summary>⭐ §9.7 V-6 — a hand line's nozzle (m).</summary>
+    public const float HoseNozzleLength = 0.42f, HoseNozzleDiameter = 0.085f;
 
     /// <summary>
     /// <paramref name="parts"/> with its weapon drawn as <paramref name="look"/> in <paramref name="posture"/>. <paramref name="handsAt"/>
@@ -26,6 +28,8 @@ public static partial class BlockFigure
     /// </summary>
     public static KitPart[] Held(KitPart[] parts, HeldLook look, WeaponPostureKind posture, Vector3? handsAt = null)
     {
+        // ⭐ §9.7 V-6 — a civilian's figure carries no weapon part: the nozzle gets one
+        if (look == HeldLook.Hose && parts.Length == WeaponIndex) parts = [.. parts, P(0.2f, 0f, 1.0f, 0.4f, 0.05f, 0.05f, ColourRole.Metal)];
         if (parts.Length <= WeaponIndex || look == HeldLook.Rifle) return parts;
         if (look == HeldLook.MissileTube && posture == WeaponPostureKind.Aimed) return Shouldered(parts);   // CE-1090 N-4, unchanged
         if (look is HeldLook.Bow or HeldLook.Crossbow) return BowHeld(parts, look, posture);   // ⭐ CE-1976 (BW-10)
@@ -76,6 +80,33 @@ public static partial class BlockFigure
                     var reach = hand - shoulder;
                     if (reach.Length() > ArmReach) hand = shoulder + Vector3.Normalize(reach) * ArmReach;
                     var elbow = (shoulder + hand) / 2f + new Vector3(0f, 0.07f * y, -0.06f);   // a little out and down
+                    held[upper] = Reshaped(parts[upper], shoulder, elbow, ArmWidth, ArmWidth);
+                    held[upper + 1] = Reshaped(parts[upper + 1], elbow, hand, ArmWidth * 0.9f, ArmWidth * 0.9f);
+                }
+                break;
+            }
+            case HeldLook.Hose:
+            {
+                // ⭐ CE-3902 look (flame §9.7 V-6) — the nozzle at his waist in both hands, pointing forward and up a little when in use, down at ease
+                var shoulderL = Ends(parts[6]).A;
+                var shoulderR = Ends(parts[8]).A;
+                var chest = (shoulderL + shoulderR) / 2f;
+                var grip = chest + new Vector3(0.28f, 0f, -0.38f);
+                var aim = posture == WeaponPostureKind.AtEase ? Vector3.Normalize(new Vector3(1f, 0f, -0.6f)) : Vector3.Normalize(new Vector3(1f, 0f, 0.12f));
+                held[WeaponIndex] = rifle with
+                {
+                    Shape = PartShape.Cylinder, Axis = PartAxis.X, Centre = (grip + aim * (HoseNozzleLength * 0.3f)) / S,
+                    Extent = new Vector3(HoseNozzleLength, 0f, HoseNozzleDiameter) / S, Colour = ColourRole.Metal,
+                };
+                for (int side = 0; side < 2; side++)
+                {
+                    int upper = side == 0 ? 6 : 8;
+                    float y = side == 0 ? 1f : -1f;
+                    var shoulder = side == 0 ? shoulderL : shoulderR;
+                    var hand = grip + aim * (side == 0 ? 0.10f : -0.02f) + new Vector3(0f, 0.05f * y, 0f);
+                    var reach = hand - shoulder;
+                    if (reach.Length() > ArmReach) hand = shoulder + Vector3.Normalize(reach) * ArmReach;
+                    var elbow = (shoulder + hand) / 2f + new Vector3(-0.04f, 0.09f * y, -0.05f);
                     held[upper] = Reshaped(parts[upper], shoulder, elbow, ArmWidth, ArmWidth);
                     held[upper + 1] = Reshaped(parts[upper + 1], elbow, hand, ArmWidth * 0.9f, ArmWidth * 0.9f);
                 }
@@ -143,6 +174,12 @@ public static partial class BlockFigure
         switch (inHands)
         {
             // a box part runs along its x (-0.5 stock … 0.5 muzzle); y across, z up — in fractions of the part
+            case HeldLook.Hose:
+                // the nozzle runs along its unit z (0 rear … 1 muzzle), x DOWN, in diameters: a brass tip and the hose trailing from its rear down to the ground
+                into.Add(new PartDetail(WeaponIndex, new(0f, 0f, 0.93f), new(1.30f, 1.30f, 0.14f), new Color(196, 160, 74, 255).ToRgba()));
+                into.Add(new PartDetail(WeaponIndex, new(1.6f, 0f, -0.18f), new(0.75f, 0.75f, 0.45f), new Color(30, 30, 32, 255).ToRgba()));
+                into.Add(new PartDetail(WeaponIndex, new(4.4f, 0f, -0.55f), new(0.75f, 0.75f, 0.55f), new Color(30, 30, 32, 255).ToRgba()));
+                break;
             case HeldLook.MachineGun:
                 into.Add(new PartDetail(WeaponIndex, new(-0.06f, 0f, -0.95f), new(0.13f, 1.5f, 1.1f), (olive).ToRgba()));    // the box magazine
                 into.Add(new PartDetail(WeaponIndex, new(0.36f, 0f, -0.70f), new(0.24f, 0.45f, 0.35f), (metal).ToRgba()));   // the bipod, folded

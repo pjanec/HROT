@@ -667,7 +667,7 @@ spread events never cross a node (the napalm precedent, N-3); the douse runs AFT
 | W5 spread — CE-3903 | ✅ as drawn (9.2 W-8…W-10): `Combat/Systems/FireSpreadSystem.cs` (+ `Terrain.GroundBurn`), registered after `WaterJetSystem`, before the record writers; `FireState`'s `ICellRecord.TryAdd` appends. ⭐ **Found by the scenario, fixed:** the building probe asked `BurnableAt(p, 5 m)`, so the burning house's own circle answered for the grass beside it and nothing ever spread from a building — it asks within 0 m now, and beside a footprint the ground decides. ⭐ The wind is read 2 m up (the log profile is 0 at the ground). Rails `FireSpreadTests` — red-proved: bare ground read as open · the delay dropped · the intensity left out · the wind's sign flipped · a ground record reusing a burnt slot |
 | scenarios | ✅ `fw-hose-douses-house` (6/6: both houses alight at 2.25 s, the hosed one out by 35 s, the unhosed one burning at 90 s) · ✅ `fw-fire-engine-monitor` (6/6: the monitor's arc lands 40 m out, the house out by 20 s) · ✅ `fw-fire-spreads-wood` (8/8 on test-town: into North Wood at 23 s, the unhosed house alight at 143 s, the wood at the hosed house at 163 s, the hosed house alight at 183 s and out by the end, never on the bare street) |
 
-### 9.7 The water look — as ui builds it *(ui, `2026-12-27`; [`NOTE_Backend_To_Ui_Water_Stream_And_Fire_Crew`](../../blueprints/batches/NOTE_Backend_To_Ui_Water_Stream_And_Fire_Crew.md); mockup [`UX/water-visuals.svg`](../../UX/water-visuals.svg), `scripts/gen-water-visuals-mockup.py`; `build-state: READY-TO-BUILD`)*
+### 9.7 The water look — as ui builds it *(ui, `2026-12-27`; [`NOTE_Backend_To_Ui_Water_Stream_And_Fire_Crew`](../../blueprints/batches/NOTE_Backend_To_Ui_Water_Stream_And_Fire_Crew.md); mockup [`UX/water-visuals.svg`](../../UX/water-visuals.svg), `scripts/gen-water-visuals-mockup.py`; `build-state: BUILT` — as built at the end; where it differs, the as-built wins)*
 
 **INVENTORY** — graph `search_graph name_pattern=".*(Water|Hose|Stream|Splash|Steam|Extingui|Douse).*" label=Class` (54: `FireStreams` = tracer streams,
 everything else water CROSSING / terrain) and `".*(FlameLook|FireStreamLook|StreamLook|EffectLayer|EffectRules|WaterLook).*"` (`EffectLayer`, `EffectRules`; no water
@@ -746,3 +746,22 @@ graph TD
   FL -.->|"calls the same Trace (presentation side, never writes)"| WJ
 ```
 *Who calls it:* nothing new is registered; the layer every map already draws each frame pulls the look, so no host can lack it.
+
+#### 9.7 as built *(ui, `2026-12-27`)*
+
+| item | as built |
+|---|---|
+| stream, splash, steam | `FlameLook` kinds `Water` / `Steam` (`FlameSpec.Velocity`, `.FlightSeconds`); `EffectLayer` draws `EffectKind.WaterStream` (`Effect_WaterStream` 7176): a translucent core over the 12 sim arc pieces, 56 flowing droplets, 24 spray drops, the splash disc (draped when on the ground); 2-D the same from above, over the flames |
+| the sim seam | `WaterJetSystem.Trace` (public, returns origin, velocity, flight time, landing) + `StreamArc.Landing(…, out pieces)` — the sim's `Execute` calls the same `Trace`; no second arc or wall test (cross-lane edit in backend's file) |
+| V-2 cache | per shooter; retaken on 0.25 m of nozzle / aim movement or after 1 s of sim time |
+| ⚠ **deviation from the mockup** | a MAN's stream leaves at his EYE, not at the nozzle he holds: `FlameJets.Origin` = `ShotOrigin.From`, which uses the eye when the type places no muzzle (1117 places none). It is the sim's own arc, so the look does not move it — asked of backend (NOTE) to place a muzzle on the mount. The engine's monitor (a placed muzzle) is right |
+| V-6 firefighter | `OutfitCatalog.Firefighter` (dark jacket and trousers, a new appended garment `OutfitOver.HiVisVest` — a lime reflective vest with a silver band, no pouches, yellow cap) on 1117; `HeldLook.Hose` — a nozzle held at the waist, brass tip, hose trailing; drawn although he is no soldier (`TypeLook.Hose`); no marking band |
+| V-7 fire engine | `CarBodyStyle.FireEngine` on 170 (`MapVisualDef.BodyStyle` is new, carried by `NedTkbBuilder.WithVisual`): red body and cab, silver-white shutters and roof ladder, an amber light bar, the roof monitor as turret + barrel placed from the TKB (`KitFromTkb`), so it turns with `TurretPose` |
+| V-5 doused fire | already fades — railed (`Water_V5`), nothing changed |
+| sound | none — CE-6681 |
+
+**Rails** (the flame suite): `EffectTests.WaterVisuals.cs` `Water_V1` (the landing equals the `FireDouseEvent`, droplets on the arc), `V2` (aim moved ⇒ traced again),
+`V4` (steam only where reached), `V5` (fade), `A2` (0 B steady with a terrain and a ticking world), `V6` (both types' looks, the monitor, the nozzle) +
+`FlameVisualsFrameRail.Water_AHose…` (GL, `DISPLAY`). Red-proved by mutation: straight to the aim (`V1`), reach test dropped (`V4`), intensity ignored (`V5`), style ignored for a
+utility (`V6`), the stream not drawn (frame), trace every frame (`A2`, 640 B).
+

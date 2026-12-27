@@ -101,10 +101,10 @@ fx, fy = ax + 70, ay + 330
 man(fx, fy, "#23262E", "#D9E021", "#F2C200")
 s.raw(f"<path d='M {fx + 8} {fy - 36} q -30 30 -52 34' fill='none' stroke='#2B2B2B' stroke-width='5'/>")   # hose on the ground
 s.rect(fx + 8, fy - 41, 26, 8, "#8A8F96")                                                           # the nozzle
-stream(fx + 34, fy - 37, ax + 500, ay + 244, 58, 6, 90, 11)
+stream(fx + 8, fy - 66, ax + 500, ay + 244, 40, 6, 90, 11)   # as built: a man's stream leaves at his EYE (FlameJets.Origin; 1117 places no muzzle)
 splash(ax + 498, ay + 252, 34, 12)
 puffs(ax + 516, ay + 228, 13, 9, 13, STEAM, 0.6, 5)
-s.callout(fx + 34, fy - 37, ax + 30, ay + 45, ["the stream: from FlameJets.Origin along StreamArc.Launch/Point,",
+s.callout(fx + 8, fy - 66, ax + 30, ay + 45, ["the stream: from FlameJets.Origin along StreamArc.Launch/Point,",
                                                "stopped where WaterJetSystem's trace says (the sim's own arc",
                                                "and wall test, never a second one)"])
 s.callout(ax + 498, ay + 254, ax + 60, ay + 378, ["splash: a translucent disc of jet.SplashRadiusM with spray where it lands"])

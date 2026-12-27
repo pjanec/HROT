@@ -57,14 +57,21 @@ namespace Fdp.Toolkit.Combat
         /// where the stream comes down — the start of the first blocked piece, else the arc's end — and the distance travelled along the arc to it.
         /// </summary>
         public static Vector3 Landing<TLine>(Vector3 origin, Vector3 velocity, float time, ref TLine clear, out float along) where TLine : struct, ILine
+            => Landing(origin, velocity, time, ref clear, out along, out _);
+
+        /// <inheritdoc cref="Landing{TLine}(Vector3, Vector3, float, ref TLine, out float)"/>
+        /// <summary>⭐ §9.7 V-1 — as above, also how many of the <see cref="Segments"/> pieces were flown before it came down (a renderer draws the arc that far).</summary>
+        public static Vector3 Landing<TLine>(Vector3 origin, Vector3 velocity, float time, ref TLine clear, out float along, out int pieces) where TLine : struct, ILine
         {
             along = 0f;
+            pieces = 0;
             var a = origin;
             for (int i = 1; i <= Segments; i++)
             {
                 var b = Point(origin, velocity, time * i / Segments);
                 if (!clear.Clear(a, b)) return a;
                 along += Vector3.Distance(a, b);
+                pieces = i;
                 a = b;
             }
             return a;

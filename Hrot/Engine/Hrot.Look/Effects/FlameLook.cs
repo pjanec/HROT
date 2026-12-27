@@ -2,6 +2,7 @@ using System.Numerics;
 using Fdp.Core;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Combat.Systems;
 using Fdp.Toolkit.Perception.Signatures;
 using Fdp.Toolkit.Replication.Components;
 
@@ -18,6 +19,11 @@ public enum FlameKind : byte
     BurningPerson,
     /// <summary>Scorched ground: a dark rectangle <see cref="FlameSpec.Rect"/> (length × width) along <see cref="FlameSpec.Heading"/>, centred at <see cref="FlameSpec.At"/> (z 0: lay it on the ground).</summary>
     Scorch,
+    /// <summary>⭐ CE-3901 look (flame §9.7) — a lit water stream: from the nozzle <see cref="FlameSpec.At"/> it flies at <see cref="FlameSpec.Velocity"/> under gravity
+    /// (<c>StreamArc.Point</c>) for <see cref="FlameSpec.FlightSeconds"/> and comes down at <see cref="FlameSpec.To"/>, splashing over <see cref="FlameSpec.Size"/> metres.</summary>
+    Water,
+    /// <summary>⭐ §9.7 V-4 — steam off a burning spot the water reaches: white puffs at <see cref="FlameSpec.At"/>, <see cref="FlameSpec.Size"/> wide, as strong as the spot.</summary>
+    Steam,
 }
 
 /// <summary>⭐ CE-11004 (RR-4) — one fire the map draws from STATE (not from an effect entity): its kind, where, how big, how far through its burn, how strong,
@@ -28,9 +34,13 @@ public struct FlameSpec
     /// <summary>The entity the fire belongs to (the holder, the jet's shooter, the burning man, the marks' record).</summary>
     public Entity Holder;
     public Vector3 At;
-    /// <summary>A jet's end (<see cref="FlameKind.Jet"/>).</summary>
+    /// <summary>A jet's end (<see cref="FlameKind.Jet"/>); where a water stream comes down (<see cref="FlameKind.Water"/>).</summary>
     public Vector3 To;
-    /// <summary>The flames' size, metres (<see cref="FlameKind.Spot"/> / <see cref="FlameKind.BurningPerson"/>).</summary>
+    /// <summary>A water stream's launch velocity (m/s).</summary>
+    public Vector3 Velocity;
+    /// <summary>A water stream's time in the air (s), to where it comes down.</summary>
+    public float FlightSeconds;
+    /// <summary>The flames' size, metres (<see cref="FlameKind.Spot"/> / <see cref="FlameKind.BurningPerson"/>); a splash's radius (<see cref="FlameKind.Water"/>); a steam's width.</summary>
     public float Size;
     /// <summary>How far through its burn, 0…1 (a spot); 0 otherwise.</summary>
     public float Phase;
@@ -77,6 +87,12 @@ public sealed class FlameLook
     /// <summary>A burning person's feet and height as the host draws him; false ⇒ his position and 1.8 m.</summary>
     public delegate bool BodyOf(EntityRepository world, Entity person, out Vector3 feet, out float height);
 
+    /// <summary>⭐ §9.7 V-2 — a water stream's trace is taken again when its nozzle or aim has moved this far (m)…</summary>
+    public const float StreamMovedM = 0.25f;
+    /// <summary>… and in any case after this much sim time (s): a wall may have gone. ⛔ Not every frame — the sim's sight service is built per tick (R-2084).</summary>
+    public const double StreamStaleSeconds = 1.0;
+
+    private readonly Dictionary<Entity, (Vector3 Origin, Vector3 Aim, float Speed, double At, WaterJetSystem.StreamTrace Trace)> _streams = new();
     private EntityRepository? _world;
     private EntityQuery? _fireQuery, _jetQuery, _burnQuery, _markQuery;
 
@@ -108,11 +124,55 @@ public sealed class FlameLook
         seed = spot.Seed ^ 0x5BD1E995;
     }
 
+    /// <summary>⭐ §9.7 — one lit water stream: its (cached) trace, its splash, and steam off every burning spot the landing reaches (<see cref="FireDousing.Reaches"/>,
+    /// the douse's own test).</summary>
+    private void Water(EntityRepository world, Entity shooter, in FlameJets.Jet jet, double now, List<FlameSpec> into, bool stream, bool steam)
+    {
+        var origin = FlameJets.Origin(world, shooter, in jet);
+        var aim = (Vector3)jet.AimPoint;
+        if (!_streams.TryGetValue(shooter, out var cached) || cached.Speed != jet.StreamSpeedMps || Math.Abs(now - cached.At) >= StreamStaleSeconds
+            || Vector3.DistanceSquared(cached.Origin, origin) > StreamMovedM * StreamMovedM || Vector3.DistanceSquared(cached.Aim, aim) > StreamMovedM * StreamMovedM)
+        {
+            var sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(world, null);
+            cached = (origin, aim, jet.StreamSpeedMps, now, WaterJetSystem.Trace(origin, aim, jet.StreamSpeedMps, sight));
+            _streams[shooter] = cached;
+        }
+        var trace = cached.Trace;
+        float splash = jet.SplashRadiusM;
+        if (stream)
+            into.Add(new FlameSpec
+            {
+                Kind = FlameKind.Water, Holder = shooter, At = trace.Origin, To = trace.Landing, Velocity = trace.Velocity, FlightSeconds = trace.FlightSeconds,
+                Size = splash, Intensity = 1f, Seed = shooter.Index * 8, Age = (float)MathF.Max(0f, (float)(now - jet.BurstStartedAt)),
+            });
+        if (!steam || _fireQuery == null) return;
+        foreach (var e in _fireQuery)
+        {
+            ref readonly var fire = ref world.GetComponentRO<FireState>(e);
+            int n = Math.Min((int)fire.Count, FireState.Capacity);
+            for (int i = 0; i < n; i++)
+            {
+                var spot = fire.Get(i);
+                if (!spot.IsBurning(now)) continue;
+                var centre = HolderPoint(world, e, spot.X, spot.Y, spot.Z);
+                if (!FireDousing.Reaches(centre, spot.Radius, trace.Landing.X, trace.Landing.Y, splash)) continue;
+                into.Add(new FlameSpec
+                {
+                    Kind = FlameKind.Steam, Holder = e, At = centre, Size = SpotSize(spot.Radius) * SteamShare,
+                    Intensity = spot.Intensity > 0f ? MathF.Min(spot.Intensity, 1f) : 1f, Seed = (e.Index * 8 + i) ^ 0x2F63, Age = (float)(now - spot.Since.Seconds),
+                });
+            }
+        }
+    }
+
+    /// <summary>A steam puff column as a fraction of the flames it rises off.</summary>
+    public const float SteamShare = 0.5f;
+
     /// <summary>
-    /// Every fire of the world at sim time <paramref name="now"/>, APPENDED to <paramref name="into"/> in the map's order: spots, jets, burning people, scorch.
+    /// Every fire of the world at sim time <paramref name="now"/>, APPENDED to <paramref name="into"/> in the map's order: spots, jets and water (with its steam), burning people, scorch.
     /// <paramref name="kinds"/> masks what is wanted (1 &lt;&lt; (int)<see cref="FlameKind"/>; the map asks only for the kinds whose TKB look exists).
     /// </summary>
-    public void Resolve(EntityRepository world, double now, List<FlameSpec> into, MuzzleOf? muzzleOf = null, BodyOf? bodyOf = null, int kinds = 0xF)
+    public void Resolve(EntityRepository world, double now, List<FlameSpec> into, MuzzleOf? muzzleOf = null, BodyOf? bodyOf = null, int kinds = 0x3F)
     {
         if (!ReferenceEquals(world, _world))
         {
@@ -123,6 +183,7 @@ public sealed class FlameLook
             _burnQuery = world.IsComponentTypeRegistered<EffectState>() ? world.Query().With<EffectState>().With<SimTransform>().Build() : null;
             _markQuery = world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.GroundHeatMarks>()
                 ? world.Query().With<Fdp.Toolkit.Terrain.GroundHeatMarks>().Build() : null;
+            _streams.Clear();
         }
 
         // ---- U-2 — every burning spot of every holder ----
@@ -144,11 +205,19 @@ public sealed class FlameLook
                 }
             }
 
-        // ---- U-1 — every lit flame jet ----
-        if (_jetQuery != null && (kinds & (1 << (int)FlameKind.Jet)) != 0)
+        // ---- U-1 — every lit stream: a flame jet, or (§9.7) water ----
+        bool wantJet = (kinds & (1 << (int)FlameKind.Jet)) != 0, wantWater = (kinds & (1 << (int)FlameKind.Water)) != 0;
+        bool wantSteam = (kinds & (1 << (int)FlameKind.Steam)) != 0;
+        if (_jetQuery != null && (wantJet || wantWater || wantSteam))
             foreach (var e in _jetQuery)
             {
-                if (!FlameJets.TryGet(world, e, now, out var jet)) continue;
+                if (!FlameJets.TryGetStream(world, e, now, out var jet)) continue;
+                if (jet.Kind == FlameJets.StreamKind.Water)
+                {
+                    if (wantWater || wantSteam) Water(world, e, in jet, now, into, wantWater, wantSteam);
+                    continue;
+                }
+                if (!wantJet) continue;
                 var muzzle = muzzleOf != null ? muzzleOf(world, e, jet.Mount, out var forward) : DefaultMuzzle(world, e, jet.Mount, out forward);
                 Vector3 aim = jet.AimPoint;
                 var to = aim - muzzle;

@@ -67,7 +67,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                                            bool Elderly = false, bool Toy = false, CarBodyStyle? Style = null,
                                            PersonSex Sex = PersonSex.Unspecified, Wardrobe? Wardrobe = null,
                                            Hrot.Look.Devices.DeviceKind Device = Hrot.Look.Devices.DeviceKind.Box,
-                                           Fdp.Toolkit.Tkb.Domain.ScoringFaceDto? Face = null, float FacePlane = 0f);   // ⭐ U-1b — a Target's face (THE face reader's) and where its plane lies in front of the prop's origin
+                                           Fdp.Toolkit.Tkb.Domain.ScoringFaceDto? Face = null, float FacePlane = 0f,   // ⭐ U-1b — a Target's face (THE face reader's) and where its plane lies in front of the prop's origin
+                                           bool Hose = false);   // ⭐ §9.7 V-6 — a man who carries a water cannon (a firefighter), soldier or not
 
     /// <summary>⭐ CE-1099 (§6q O-3) — a person shorter than this (m) is a child: drawn with a larger head.</summary>
     public const float ChildHeight = Hrot.Look.People.PersonLook.ChildHeight;   // ⭐ CE-4671 LK-S2
@@ -475,6 +476,12 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                     if (HeldWeapons.IsTube(inHands) && heldPosture == WeaponPostureKind.Aimed) _shouldering.Add(e);
                     else if (!heldLoad.IsNull) _loadInHands.Add(e);   // his carried launcher is in his hands: not drawn on his back
                 }
+                else if (look.Hose)   // ⭐ §9.7 V-6 — a firefighter is no soldier: his nozzle is drawn all the same
+                {
+                    heldPosture = PostureOf(world, e);
+                    inHands = HeldLook.Hose;
+                    parts = BlockFigure.Held(parts, inHands, heldPosture);
+                }
                 // ⭐ CE-1169 (People Display U7) — a pocket item or a throwable in his hand: the phone to his ear (in front while he
                 //   walks), the binoculars at his eyes, a stone or grenade low and ready; a gesture, a throw or a blow below wins
                 (parts, heldItem) = HeldItemShown(world, e, look.Soldier, carriage, parts, motion, tkb);
@@ -585,7 +592,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                 Outfits.Details(outfit.Value, seed, _details);
                 // ⭐ CE-1177 (People Display U16) — his face shows how he feels (pain, anger, fear, alarm), close up
                 _expression = BodySurface.Expression(Hrot.Common.Diagnostics.Gizmos.Marks.MoodOf(world, e));
-                if (look.Soldier) BlockFigure.WeaponDetails(inHands, slung, heldPosture, _details);   // ⭐ CE-1236
+                if (look.Soldier || inHands == HeldLook.Hose) BlockFigure.WeaponDetails(inHands, slung, heldPosture, _details);   // ⭐ CE-1236
                 if (look.Soldier && heldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.None)       // ⭐ CE-1173 / CE-1174 — a toy, a baton launcher
                     BlockFigure.MarkingDetail(HeldWeapons.MarkingOf(world, HeldWeapons.OwnMountInHands(world, e)), _details);
                 if (heldItem == Fdp.Toolkit.Combat.Components.HeldItemKind.Throwable
@@ -2493,7 +2500,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     public static ShapeKit KitOf(in TypeLook look)
         => look.Family == VisualFamily.Device ? DeviceKits.For(look.Device)   // ⭐ SD-S5d — the device's kind
            : look.Family == VisualFamily.Target && look.Face is { } face ? TargetKits.Stand(face.Width, face.Height, face.FaceCentreZ)   // ⭐ CE-4806 (§5b U1-1, U-1b) — the stand from the FACE's own numbers
-           : look.Family == VisualFamily.WheeledCar && look.Style is { } style ? CarKits.For(style) : ShapeKits.For(look.Family);
+           : look.Family is VisualFamily.WheeledCar or VisualFamily.WheeledUtility && look.Style is { } style ? CarKits.For(style) : ShapeKits.For(look.Family);
 
     /// <summary>The look of a template (null ⇒ an unknown box). Pure — the rail runs it over the whole built-in catalog.</summary>
     public static TypeLook Resolve(TkbTemplate? t)
@@ -2555,9 +2562,10 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                             Elderly: facts?.Elderly ?? false,
                             // ⭐ CE-1173 (People Display U12) — a weapon-system type that looks like a gun and fires nothing: drawn orange
                             Toy: family == VisualFamily.WeaponSystem && t.GetDescriptor<WeaponSuiteDto>()?.Mounts.Any(HeldWeapons.IsToy) == true,
-                            Style: family == VisualFamily.WheeledCar ? CarKits.Parse(t.GetDescriptor<VisualDefinitionDto>()?.BodyStyle) : null,   // ⭐ CE-1457
+                            Style: family is VisualFamily.WheeledCar or VisualFamily.WheeledUtility ? CarKits.Parse(t.GetDescriptor<VisualDefinitionDto>()?.BodyStyle) : null,   // ⭐ CE-1457
                             Sex: facts?.Sex ?? PersonSex.Unspecified,
-                            Wardrobe: facts?.Wardrobe);
+                            Wardrobe: facts?.Wardrobe,
+                            Hose: family == VisualFamily.Person && t.GetDescriptor<WeaponSuiteDto>() is { } arms && arms.Mounts.Any(m => m.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.WaterCannon));
     }
 
     /// <summary>

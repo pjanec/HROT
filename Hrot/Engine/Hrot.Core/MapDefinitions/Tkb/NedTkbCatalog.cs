@@ -3775,7 +3775,7 @@ namespace Hrot.Map.Definitions.Tkb
             engine.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 3.2f, Y = 0.55f, Z = 1.30f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
             builder
                 .DefineVehicle(TkbEntityTypes.Truck_FireEngine, "Fire engine")
-                .WithVisual(TkbEntityTypes.Truck_FireEngine, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#B22222"; v.ShowLabel = true; })
+                .WithVisual(TkbEntityTypes.Truck_FireEngine, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#B22222"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.FireEngine); })
                 .WithPhysics(TkbEntityTypes.Truck_FireEngine, p =>
                 {
                     p.Mass = 18_000; p.Length = 9.50f; p.Width = 2.50f; p.Height = 3.30f;

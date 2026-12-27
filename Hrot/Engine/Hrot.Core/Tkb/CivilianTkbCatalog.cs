@@ -84,6 +84,7 @@ namespace Hrot.Core.Tkb
             UrbanCombatTkbCatalog.Master(t, "Firefighter");
             Person(t, height: 1.80f, radius: 0.30f, runSpeed: 5.0f);
             t.AddDescriptor(new PersonDto { Age = AgeBand.Adult, Sex = PersonSex.Male });
+            t.AddDescriptor(OutfitCatalog.Firefighter);   // ⭐ CE-3902 look (flame §9.7 V-6)
             t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierTactical, BrainTier = BehaviorConstants.BrainTierBTree,
                                                     CanMove = true, CanShoot = true, CanInteract = true });
             t.AddDescriptor(new SensorCapabilitiesDto { VisionRange = UrbanCombatTkbCatalog.CivilianVisionRange,

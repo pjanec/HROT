@@ -73,6 +73,10 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
         public float Extent { get; init; }
         /// <summary>⭐ CE-4635 — a flame jet's half-angle (radians): it widens from the muzzle (<see cref="At"/>) to <see cref="Toward"/> by this much.</summary>
         public float HalfAngle { get; init; }
+        /// <summary>⭐ §9.7 — a water stream's launch velocity (m/s), its time in the air (s) and its splash radius (m).</summary>
+        public Vector3 Velocity { get; init; }
+        public float FlightSeconds { get; init; }
+        public float Splash { get; init; }
         /// <summary>⭐ CE-4635 (U-4) — a scorch mark's length × width (m); (0, 0) ⇒ an ordinary round decal. Lies at <see cref="At"/>, turned <see cref="Heading"/> (radians).</summary>
         public Vector2 Rect { get; init; }
         public float Heading { get; init; }
@@ -153,8 +157,10 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
 
     private ITkbDatabase? _looksTkb;
     private bool _looksSet;
-    private EffectVisualDto? _fireLook, _smokeLook, _jetLook, _scorchLook;
-    private Color _fireColour, _smokeColour, _jetColour, _scorchColour;
+    private EffectVisualDto? _fireLook, _smokeLook, _jetLook, _scorchLook, _waterLook;
+    private Color _fireColour, _smokeColour, _jetColour, _scorchColour, _waterColour;
+    /// <summary>⭐ §9.7 V-4 — steam's white.</summary>
+    public static readonly Color SteamColour = new(236, 238, 240, 190);
 
     /// <summary>The smoke a burning spot sends up, as a fraction of its flame size (a small plume: a napalm strike's big smoke is its cloud entity).</summary>
     public const float SpotSmokeShare = Hrot.Look.Effects.FlameLook.SpotSmokeShare;   // ⭐ CE-11004 (RR-4) — the shared rule
@@ -175,6 +181,8 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
         _smokeLook = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_Smoke);
         _jetLook = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_FlameJet);
         _scorchLook = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_DecalLarge);
+        _waterLook = EffectTkbCatalog.VisualOf(tkb, TkbEntityTypes.Effect_WaterStream);
+        _waterColour = ParseRgba(_waterLook?.ColorHex);
         _fireColour = ParseRgba(_fireLook?.ColorHex); _smokeColour = ParseRgba(_smokeLook?.ColorHex);
         _jetColour = ParseRgba(_jetLook?.ColorHex);
         _scorchColour = Fade(ParseRgba(_scorchLook?.ColorHex), 0.8f);   // a charred patch, the ground's grain still showing through
@@ -208,7 +216,9 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
         // ⭐ CE-11004 (RR-4) — WHERE and HOW BIG every fire is comes from the SHARED rule (Hrot.Look.Effects.FlameLook); the map adds its looks and colours
         int kinds = (_fireLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Spot | 1 << (int)Hrot.Look.Effects.FlameKind.BurningPerson : 0)
                   | (_jetLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Jet : 0)
-                  | (_scorchLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Scorch : 0);
+                  | (_scorchLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Scorch : 0)
+                  | (_waterLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Water : 0)
+                  | (_smokeLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Steam : 0);
         _flameSpecs.Clear();
         _flameMuzzle ??= (EntityRepository w, Entity e, int mount, out Vector3 forward) => MuzzleOf(w, e, mount, _tkb(), out forward);
         _flameBody ??= (EntityRepository w, Entity e, out Vector3 feet, out float height) =>
@@ -234,6 +244,12 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                     break;
                 case Hrot.Look.Effects.FlameKind.Scorch:
                     list.Add(new Resolved(_scorchLook!, f.At, Vector3.Zero, 0f, 1f, _scorchColour, Seed: f.Seed) { Rect = f.Rect, Heading = f.Heading });
+                    break;
+                case Hrot.Look.Effects.FlameKind.Water:
+                    list.Add(new Resolved(_waterLook!, f.At, f.To, 0f, f.Intensity, _waterColour, Seed: f.Seed, Age: f.Age) { Velocity = f.Velocity, FlightSeconds = f.FlightSeconds, Splash = f.Size });
+                    break;
+                case Hrot.Look.Effects.FlameKind.Steam:
+                    list.Add(new Resolved(_smokeLook!, f.At, Vector3.Zero, 0f, 0.8f * f.Intensity, SteamColour, Seed: f.Seed, Age: f.Age) { Extent = f.Size });
                     break;
             }
     }
@@ -308,7 +324,8 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
         int c = Order(x.Look.Kind).CompareTo(Order(y.Look.Kind));
         return c != 0 ? c : (y.Rect.X > 0f).CompareTo(x.Rect.X > 0f);
     };
-    private static readonly Comparison<Resolved> FireLast = (x, y) => IsFlame(x.Look.Kind).CompareTo(IsFlame(y.Look.Kind));
+    private static readonly Comparison<Resolved> FireLast = (x, y) => TopRank(x.Look.Kind).CompareTo(TopRank(y.Look.Kind));
+    private static int TopRank(EffectKind k) => k == EffectKind.WaterStream ? 2 : IsFlame(k) ? 1 : 0;   // ⭐ §9.7 — from above: the water over the flames it lands on
     private static bool IsFlame(EffectKind k) => k == EffectKind.Fire || k == EffectKind.FlameJet;
 
     // ⭐ CE-4432 — the draw passes' buffers (grown, never shrunk)
@@ -318,7 +335,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
 
     private static int Order(EffectKind k) => k switch
     {
-        EffectKind.Decal => 0, EffectKind.Explosion => 1, EffectKind.Fire => 2, EffectKind.FlameJet => 2, EffectKind.Smoke => 3, _ => 4,
+        EffectKind.Decal => 0, EffectKind.Explosion => 1, EffectKind.Fire => 2, EffectKind.FlameJet => 2, EffectKind.Smoke => 3, _ => 4,   // water (4) over the fire it lands on
     };
 
     /// <summary>
@@ -458,6 +475,29 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                 list.Add(new Puff(at, radius, Fade(colour, 0.9f * MathF.Pow(1f - t, 0.6f) * strength * r.Opacity)));
             }
         }
+        else if (r.Look.Kind == EffectKind.WaterStream)
+        {
+            // ⭐ CE-3901 look (flame §9.7 V-3) — droplets flowing along the SIM's arc (StreamArc.Point) from the nozzle to where it comes down, a loop of the flight
+            //   time each, spreading as they go; then the spray at the splash. Stateless like the fire (seed + age only).
+            float flight = r.FlightSeconds;
+            if (flight <= 0f) return;
+            for (int i = 0; i < WaterPuffs; i++)
+            {
+                float t = Frac(r.Age / flight + Hash(r.Seed, i));
+                var at = Fdp.Toolkit.Combat.StreamArc.Point(r.At, r.Velocity, t * flight);
+                float spread = 0.03f + 0.35f * t;
+                at += new Vector3(Hash(r.Seed, i + 101) - 0.5f, Hash(r.Seed, i + 211) - 0.5f, Hash(r.Seed, i + 307) - 0.5f) * spread;
+                list.Add(new Puff(at, size * 0.25f + 0.09f * t, Fade(r.Colour, r.Opacity)));
+            }
+            for (int i = 0; i < SplashPuffs; i++)
+            {
+                float t = Frac(r.Age / 0.45f + Hash(r.Seed, i + 401));
+                float a = Hash(r.Seed, i + 503) * MathF.Tau, rr = MathF.Sqrt(Hash(r.Seed, i + 601)) * r.Splash;
+                float height = 4f * t * (1f - t) * r.Splash * 0.5f * Hash(r.Seed, i + 701);
+                list.Add(new Puff(r.Toward + new Vector3(MathF.Cos(a) * rr * (0.4f + 0.6f * t), MathF.Sin(a) * rr * (0.4f + 0.6f * t), 0.05f + height),
+                                  0.07f + 0.05f * (1f - t), Fade(r.Colour, r.Opacity * (1f - 0.5f * t))));
+            }
+        }
         else if (r.Look.Kind == EffectKind.FlameJet)
         {
             // ⭐ CE-4635 (flame weapons §8 U-1) — a STREAM of tongues from the muzzle (At) to the end of the reach (Toward), widening to the cone's half-angle: each puff
@@ -519,6 +559,17 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                 list.Add(new Puff(at, radius, Fade(r.Colour, (1f - t) * r.Opacity)));
             }
         }
+    }
+
+    /// <summary>⭐ §9.7 — the droplets along a water stream and in its spray; the core tube's pieces (the sim's own arc sampling).</summary>
+    public const int WaterPuffs = 56, SplashPuffs = 24;
+    public const int WaterCorePieces = Fdp.Toolkit.Combat.StreamArc.Segments;
+
+    /// <summary>⭐ §9.7 V-3 — piece <paramref name="i"/> (0…<see cref="WaterCorePieces"/> − 1) of a water stream's core, on the sim's arc.</summary>
+    public static void WaterPiece(in Resolved r, int i, out Vector3 from, out Vector3 to)
+    {
+        from = Fdp.Toolkit.Combat.StreamArc.Point(r.At, r.Velocity, r.FlightSeconds * i / WaterCorePieces);
+        to = Fdp.Toolkit.Combat.StreamArc.Point(r.At, r.Velocity, r.FlightSeconds * (i + 1) / WaterCorePieces);
     }
 
     /// <summary>⭐ CE-4635 — the puffs of a flame jet, and how long the head of the stream takes to reach the end of the reach (s).</summary>
@@ -683,6 +734,21 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                 case EffectKind.Chaff:
                     Raylib.DrawCircleV(p, MathF.Max(size / 2f * Math.Clamp(r.Age / 1.5f, 0.15f, 1f), 3f * px), Fade(c, 0.45f));
                     break;
+                case EffectKind.WaterStream:   // ⭐ §9.7 — from above: the splash disc and rim, the arc's core, the droplets
+                {
+                    var down = new Vector2(r.Toward.X, r.Toward.Y);
+                    float radius = MathF.Max(r.Splash, 3f * px);
+                    Raylib.DrawCircleV(down, radius, Fade(c, 0.45f));
+                    Raylib.DrawRing(down, MathF.Max(0f, radius - 1.5f * px), radius, 0f, 360f, 32, c);
+                    for (int i = 0; i < WaterCorePieces; i++)
+                    {
+                        WaterPiece(r, i, out var from, out var to);
+                        Raylib.DrawLineEx(new Vector2(from.X, from.Y), new Vector2(to.X, to.Y), MathF.Max(size, 3f * px), Fade(c, 0.6f));
+                    }
+                    PuffsInto(r, _puffs); foreach (var puff in _puffs)
+                        Raylib.DrawCircleV(new Vector2(puff.At.X, puff.At.Y), MathF.Max(puff.Radius, 1.5f * px), puff.Colour);
+                    break;
+                }
                 case EffectKind.Fire:
                 case EffectKind.FlameJet:   // ⭐ CE-4635 — a jet: the same tongues, laid along its cone
                 case EffectKind.Smoke:
@@ -754,6 +820,23 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                     if (TracerSpan(r, out var t0, out var t1))
                         Raylib.DrawCylinderEx(HrotToRaylib.Position(t0), HrotToRaylib.Position(t1), size / 2f, size / 2f, 4, ctx.Emissive(c));   // ⭐ CE-1984
                     break;
+                case EffectKind.WaterStream:   // ⭐ §9.7 V-3 — the translucent core along the sim's arc, the droplets and spray, the splash disc
+                {
+                    var water = ctx.Heat(c, ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.DecalRiseK);
+                    var core = ctx.Heat(Fade(c, 0.55f), ctx.AirC + Fdp.Toolkit.Perception.Signatures.ThermalScene.DecalRiseK);
+                    for (int i = 0; i < WaterCorePieces; i++)
+                    {
+                        WaterPiece(r, i, out var from, out var to);
+                        float k0 = 0.5f + 0.5f * i / WaterCorePieces, k1 = 0.5f + 0.5f * (i + 1) / WaterCorePieces;
+                        Raylib.DrawCylinderEx(HrotToRaylib.Position(from), HrotToRaylib.Position(to), size * k0, size * k1, 6, core);
+                    }
+                    PuffsInto(r, _puffs); foreach (var puff in _puffs)
+                        Raylib.DrawSphereEx(HrotToRaylib.Position(puff.At), MathF.Max(0.04f, puff.Radius), 4, 6, water);
+                    var disc = Fade(water, 0.55f);
+                    if (IsOnGround(r.Toward)) DrawDrapedDisc(r.Toward, r.Splash, disc);
+                    else DrawSurfaceDisc(r.Toward, Vector3.UnitZ, r.Splash, disc);
+                    break;
+                }
                 case EffectKind.Fire:
                 case EffectKind.FlameJet:   // ⭐ CE-4635
                     PuffsInto(r, _puffs); foreach (var puff in _puffs)
@@ -855,7 +938,10 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
     /// <summary>⭐ CE-1129 — a mark lies on the GROUND (draped) when it faces up and sits within <see cref="GroundMarkBand"/> of it; a roof
     /// faces up too, but stands above the ground.</summary>
     public bool IsOnGround(in Resolved r)
-        => r.Normal.Z > 0.9f && MathF.Abs(r.At.Z - (GroundHeight?.Invoke(r.At.X, r.At.Y) ?? r.At.Z)) <= GroundMarkBand;
+        => r.Normal.Z > 0.9f && IsOnGround(r.At);
+
+    /// <summary>⭐ CE-1129 / §9.7 — is <paramref name="at"/> on the ground (within <see cref="GroundMarkBand"/>)?</summary>
+    public bool IsOnGround(Vector3 at) => MathF.Abs(at.Z - (GroundHeight?.Invoke(at.X, at.Y) ?? at.Z)) <= GroundMarkBand;
 
     /// <summary>⭐ CE-1129 — how far off the ground (m) a mark facing up still counts as on it.</summary>
     public const float GroundMarkBand = 0.3f;

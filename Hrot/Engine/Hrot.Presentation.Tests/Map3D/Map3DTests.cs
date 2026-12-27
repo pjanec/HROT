@@ -6186,7 +6186,7 @@ public sealed class Map3DTests
         Assert.All(kits, k =>
         {
             Assert.Contains(k.Parts, p => p.Colour == ColourRole.Glass);
-            Assert.Equal(4, k.Parts.Count(p => p.Shape == PartShape.Cylinder));   // four wheels
+            Assert.Equal(4, k.Parts.Count(p => p.Shape == PartShape.Cylinder && p.Axis == PartAxis.Y));   // four wheels (the fire engine's monitor barrel lies along x)
         });
         Assert.NotSame(ShapeKits.WheeledCar, CarKits.Bus);
 
