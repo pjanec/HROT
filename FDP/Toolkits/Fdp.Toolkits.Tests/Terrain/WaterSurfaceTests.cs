@@ -26,6 +26,33 @@ namespace Fdp.Toolkits.Tests.Terrain
 
         private static TerrainWorld Parse() => TerrainWorldParser.Parse(World);
 
+        /// <summary>
+        /// ⭐ <c>CE-5502</c> — the banded test of a long water ring answers exactly as <see cref="PolygonMath.Contains"/>, at random points and at points level with vertices.
+        /// 🔴 Red-proof: an edge registered only in its lower band ⇒ they differ.
+        /// </summary>
+        [Fact]
+        public void CE5502_ALongRingsBandedTest_AnswersAsTheWholeRingTest()
+        {
+            var rnd = new Random(7);
+            var ring = new Vector2[900];
+            for (int i = 0; i < ring.Length; i++)   // a jagged coast round (0, 0), quantised so many vertices share a Y
+            {
+                double a = i * 2 * Math.PI / ring.Length, r = 300 + 120 * Math.Sin(7 * a) + rnd.Next(-40, 40);
+                ring[i] = new Vector2(MathF.Round((float)(r * Math.Cos(a))), MathF.Round((float)(r * Math.Sin(a))));
+            }
+            var bands = new TerrainWater.EdgeBands(ring);
+            int inside = 0;
+            for (int k = 0; k < 20000; k++)
+            {
+                var p = k % 2 == 0 ? new Vector2(rnd.Next(-500, 500), ring[rnd.Next(ring.Length)].Y)
+                                   : new Vector2((float)(rnd.NextDouble() * 1000 - 500), (float)(rnd.NextDouble() * 1000 - 500));
+                bool whole = PolygonMath.Contains(ring, p);
+                Assert.True(whole == bands.Contains(p), $"at {p}: the ring says {whole}");
+                if (whole) inside++;
+            }
+            Assert.InRange(inside, 1000, 19000);   // the points are on both sides
+        }
+
         [Fact]
         public void CE13092_TheBedProfile_FallsAtTheKindsSlope_ToItsDeepest_AnAuthoredValueWins()
         {

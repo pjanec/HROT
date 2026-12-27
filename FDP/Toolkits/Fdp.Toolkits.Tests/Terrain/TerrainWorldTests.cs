@@ -39,6 +39,15 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         private static TerrainWorld Parse() => TerrainWorldParser.Parse(World);
 
+        /// <summary>⭐ <c>CE-5503</c> — a <c>sand</c> surface: parsed, and the surface type at a point on it. 🔴 Red-proof: the parser without its <c>"sand"</c> case refuses the world.</summary>
+        [Fact]
+        public void CE5503_ASandSurface_IsParsed_AndAnswersAtItsPoints()
+        {
+            var w = TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,100,100],"groundZ":0},"features":[{"type":"Feature","properties":{"kind":"surface","surface":"sand","label":"beach"},"geometry":{"type":"Polygon","coordinates":[[[10,10],[50,10],[50,30],[10,30],[10,10]]]}}]}""");
+            Assert.Equal(TerrainSurfaceType.Sand, w.SurfaceTypeAt(20f, 20f));
+            Assert.Equal(TerrainSurfaceType.Open, w.SurfaceTypeAt(80f, 80f));
+        }
+
         [Fact]
         public void CE3290_ADoorWhoseStateWasNeverSet_IsClosed()
         {
