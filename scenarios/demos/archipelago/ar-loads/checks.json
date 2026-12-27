@@ -1,0 +1,107 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - ar-loads: the composed set loads within R-5079, plans across the open sea, and one boat sails into an inset.",
+ "runFor": 150,
+ "golden": false,
+ "load": {
+  "maxSeconds": 30,
+  "maxMb": 4096
+ },
+ "do": [
+  {
+   "name": "far across the sea",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 20,
+     "target": [
+      15000,
+      11000,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "into the karst inset",
+   "at": 10,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 20,
+     "target": [
+      3397,
+      10209,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the plan across the open sea is whole",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "after": 2,
+   "before": 8,
+   "planned": true,
+   "ends": [
+    15000,
+    11000
+   ],
+   "within": 60
+  },
+  {
+   "name": "(F2) the plan into the inset is whole",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "after": 10,
+   "before": 16,
+   "planned": true,
+   "ends": [
+    3397,
+    10209
+   ],
+   "within": 60
+  },
+  {
+   "name": "(F3) it sails into the inset and arrives",
+   "on": "near",
+   "who": "Blue Speedboat",
+   "point": [
+    3397,
+    10209
+   ],
+   "within": 60,
+   "before": 145
+  },
+  {
+   "name": "(R) it never runs aground",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

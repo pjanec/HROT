@@ -822,7 +822,18 @@ namespace Fdp.Toolkit.Terrain
                             foreach (int wi in near)
                             {
                                 var after = pool.Set();
-                                foreach (var r in rest) SubtractBand(r, _waterTris[wi], NoFloorZ, NoCeilingZ, after, pool);
+                                // ⭐ CE-5502 — a water triangle that misses the piece removes NOTHING: keep the piece whole. Subtracting it split the piece along its
+                                //   edge lines for nothing, and the fragments multiply — a long sea ring ear-clips into slivers whose BOXES meet thousands of
+                                //   cells (📐 the composed archipelago's bake: 4.4 M clip polygons live, out of memory at 10 GB).
+                                foreach (var r in rest)
+                                    if (Misses(r, _waterTris[wi])) after.Add(r);
+                                    else SubtractBand(r, _waterTris[wi], NoFloorZ, NoCeilingZ, after, pool);
+                                // ⭐ CE-5502 — a fragment with no area is dropped HERE (the end drops it anyway): a piece lying on a shared edge is kept by both half-planes,
+                                //   so each following triangle doubled those (the fans of two seas meeting along a seam: millions of polygons, out of memory)
+                                int kept = 0;
+                                for (int i = 0; i < after.Count; i++)
+                                    if (Area2(after[i]) >= MinFanArea2) after[kept++] = after[i];
+                                after.RemoveRange(kept, after.Count - kept);
                                 rest = after;
                                 if (rest.Count == 0) break;
                             }
@@ -847,6 +858,27 @@ namespace Fdp.Toolkit.Terrain
                         t.Add(b0); t.Add(b0 + i); t.Add(b0 + i + 1); g?.Add(tag);
                     }
                 }
+            }
+
+            /// <summary>⭐ CE-5502 — is the convex <paramref name="p"/> wholly on the outer side of one edge of the counter-clockwise <paramref name="tri"/> (so their overlap has no area)?</summary>
+            private static bool Misses(List<Vector3> p, Vector2[] tri)
+            {
+                for (int e = 0; e < 3; e++)
+                {
+                    var side = new LeftOf(tri[e], tri[(e + 1) % 3]);
+                    bool all = true;
+                    for (int i = 0; i < p.Count && all; i++) all = side.At(p[i]) <= 0f;
+                    if (all) return true;
+                }
+                return false;
+            }
+
+            /// <summary>Twice the plan area of the convex <paramref name="p"/>.</summary>
+            private static float Area2(List<Vector3> p)
+            {
+                float area = 0f;
+                for (int i = 1; i + 1 < p.Count; i++) area += (p[i].X - p[0].X) * (p[i + 1].Y - p[0].Y) - (p[i + 1].X - p[0].X) * (p[i].Y - p[0].Y);
+                return MathF.Abs(area);
             }
 
             private List<Vector3> AboveSea(List<Vector3> piece, ClipPool pool)
