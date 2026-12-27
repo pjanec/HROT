@@ -43,6 +43,24 @@ type any tutorial in this batch touches. The rest are test doubles (`AggregateTe
 
 ⭐ All four are small — ⛔ no heavy terrain, unlike T94's `platoon-attack`.
 
+### ✅ Models — **4 of 4** *(`20261227-131546`)*
+
+| | |
+|---|---|
+| ✅ `agg-march-mounted` | routes by the roads · never enters the wood (both halves) · **its tail arrives within ±10 % of the predicted time** (44 s) |
+| ✅ `agg-route-dropped` | re-requested after cuts 1, 2, 3 (10.25 · 20.25 · 30.25 s) · marches again (31 s) · ⭐⭐ **and it GIVES UP correctly: no fourth re-request, the order ends, the unit stays `RouteFailed`** (70 s) |
+| ✅ `agg-forced-handover` | hands over at 250 m with **no Planning stage** and **no stochastic shot fired or man lost** · ⭐⭐ **and the CONTROL: at 450 m it DOES plan first, then hands over** |
+| ✅ `agg-squad-holds-house` | every man on a **stable key** `uuid5(unit, child:N)` · at the handover every man is **inside the house** (all four bounds) · **≥ 5 on the upper storey** · **≥ 5 on the wall facing the enemy** · `SquadDefend` within 3 s · **the men START on their posts** (no walk to a surveyed post) · still holding at 20 s |
+
+⭐⭐⭐ **Two of these are models of a kind the other tutorials do not have — they assert the NEGATIVE and the CONTROL:**
+
+| | |
+|---|---|
+| `agg-route-dropped` | ⭐ proves re-planning **and then proves it STOPS** — *no fourth re-request* ⇒ ⛔ a unit that re-planned forever would pass a naive "it re-plans" row |
+| `agg-forced-handover` | ⭐⭐ pairs *"inside 300 m ⇒ no planning time"* with *"at 450 m it DOES plan"* ⇒ ⛔ without the control, a unit that NEVER planned would pass |
+
+⇒ ⭐ **That is the pattern worth teaching in this tutorial**: a row that says *"X happens"* is half a test; the other half says *when X must NOT*.
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ Models checked green at the start (PLAN §1), then the walk. ⭐ Drive with `scripts/ui_walk.py`.
