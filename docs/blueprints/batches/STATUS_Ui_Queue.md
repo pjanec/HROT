@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — running HANDOFF_Coordinator_To_UI_Marksmanship_Views.md under PROTOCOL_Autonomous_Lanes.md
-updated: 2026-12-14
+updated: 2026-12-27
 current-answer: §1
 -->
 
@@ -9,6 +9,8 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
+
+✅ **BATCH 7 `2026-12-27`** ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_7.md)): T56 (CE-13226, 23/23 `61cfb08c3`) · T57 (CE-13227, 22/22 `eb8c5844b`) · T58 (CE-13228, 12/12 `1a2674301`) · T59 (CE-13229, 18/18 `82edf2f6d`). Fixed on the way CE-6665 (device chooser), CE-6666 (Controls picks), CE-6667 (boarding a crew weapon mans it). Open: CE-6668 (a saved half-built rule cannot be reopened — needs a decision). mk-qualification / mk-positions red before the batch ([NOTE → backend](NOTE_Ui_To_Backend_Mk_Qualification_And_Positions_Red.md)).
 
 ✅ **THE SIX DECIDED UI LEANS `2026-12-26`** ([DECISIONS_Ui](DECISIONS_Ui.md)): CE-6592 rename follow `3d3ca5de8` · stochastic task name `ea1a037ea` · CE-6639 lights `1300fb4a2` · CE-6636 recovery load + why a load failed `1feb3daa7` ([NOTE → backend](NOTE_Ui_To_Backend_Recovery_Load_And_Load_Failed.md)) · level in a location pick `055867de5` · houses in the Terrain strip `0d48c0a33`. Attribute ids renumbered to 516 / 517 / 518 `c708a3e21` (coordinator note on `coordinator` @17cb509dd). Idle after the smoke — waiting for a handoff.
 
