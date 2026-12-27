@@ -270,6 +270,19 @@ public static class ArchipelagoSynth
         }
         var trees = Gap(TreeClass, PathsOf(osmWoods), PathsOf(osmScrub), beaches);
         var shrubs = Gap(ShrubClass, PathsOf(osmWoods), PathsOf(osmScrub), beaches, trees);
+        // ⭐ CE-5511 — a beach along every low shore (ShoreSand): no tree, bush or wood stands on it
+        var beach = new PathsD();
+        for (int k = 0; k < island.Land.Count; k++)
+            if (island.KarstTop[k] <= 0)
+                beach.AddRange(ShoreSand.Band(island.Land[k], (x, y) => { var (la, lo) = island.ToGeo(x, y); return Math.Max(0.3, island.Dem.HeightAt(la, lo)); }));
+        beach = Clipper.Intersect(Clipper.Union(beach, new PathsD(), FillRule.NonZero, 2), new PathsD { box }, FillRule.NonZero, 2);
+        if (beach.Count > 0)
+        {
+            int kept = 0;
+            osmWoods = RunwayClearing.Cut(osmWoods, beach, ref kept); osmScrub = RunwayClearing.Cut(osmScrub, beach, ref kept);
+            trees = Clipper.Difference(trees, beach, FillRule.NonZero, 2); shrubs = Clipper.Difference(shrubs, beach, FillRule.NonZero, 2);
+            if (kept > 0) log.WriteLine($"{s.Name}: {kept} wood/scrub area(s) enclose a beach and keep it (an area cannot hold a hole)");
+        }
         // ⭐ CE-5509 — a runway fills its treeless band, and no tree or bush stands within RunwayClearing.Gap of its paving
         var vegetation = Clipper.Union(PathsOf(osmWoods), Clipper.Union(trees, PathsOf(osmScrub), FillRule.NonZero, 2), FillRule.NonZero, 2);
         runways = runways.Select(g => g.Mode == RunwayRules.Mode ? RunwayClearing.FitToBand(g, vegetation) : g).ToList();
@@ -281,7 +294,7 @@ public static class ArchipelagoSynth
         }
         f.Ground.AddRange(runways);
         foreach (var g in runways) log.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{s.Name}: {g.Label} {g.Width:0} m wide, woods held {RunwayClearing.Gap:0} m clear"));
-        f.Trees.AddRange(set.ReadTrees().Select(t => Move(t.X, t.Y)).Where(t => !RunwayClearing.Inside(clear, t.X, t.Y)));
+        f.Trees.AddRange(set.ReadTrees().Select(t => Move(t.X, t.Y)).Where(t => !RunwayClearing.Inside(clear, t.X, t.Y) && !RunwayClearing.Inside(beach, t.X, t.Y)));
         // bare ground along the shore is sand where OSM has no beach
         var shore = Clipper.Difference(land, Clipper.InflatePaths(land, -45, JoinType.Round, EndType.Polygon), FillRule.NonZero, 2);
         var bare = Clipper.Intersect(Gap(BareClass, beaches), shore, FillRule.NonZero, 2);
@@ -290,11 +303,11 @@ public static class ArchipelagoSynth
             .Select(p => new AreaFeature(p.Append(p[0]).Select(q => (Math.Round(q.x, 2), Math.Round(q.y, 2))).ToList(), kind, density)).ToList();
         f.Woods.AddRange(osmWoods); f.Woods.AddRange(AsAreas(trees, null, VegetationRules.DefaultDensityPerHa));
         f.Scrub.AddRange(osmScrub); f.Scrub.AddRange(AsAreas(shrubs, "scrub", null));
-        f.Sand.AddRange(AsAreas(beaches, "sand", null)); f.Sand.AddRange(AsAreas(bare, "sand", null));
+        f.Sand.AddRange(AsAreas(ShoreSand.WithoutHoles(Clipper.Union(Clipper.Union(beaches, bare, FillRule.NonZero, 2), beach, FillRule.NonZero, 2)), "sand", null));   // ⭐ CE-5511: OSM beaches, WorldCover bare shore and the shore band, one set
 
         static double Ha(PathsD p) => p.Sum(Clipper.Area) / 10000.0;
         log.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"{s.Name}: {buildings.Count} buildings, {runways.Count} runway(s); forest {Ha(PathsOf(osmWoods)):0.0} ha OSM + {Ha(trees):0.0} ha WorldCover; scrub {Ha(PathsOf(osmScrub)):0.0} ha OSM + {Ha(shrubs):0.0} ha WorldCover; sand {Ha(beaches):0.0} ha OSM + {Ha(bare):0.0} ha WorldCover"));
+            $"{s.Name}: {buildings.Count} buildings, {runways.Count} runway(s); forest {Ha(PathsOf(osmWoods)):0.0} ha OSM + {Ha(trees):0.0} ha WorldCover; scrub {Ha(PathsOf(osmScrub)):0.0} ha OSM + {Ha(shrubs):0.0} ha WorldCover; sand {Ha(beaches):0.0} ha OSM + {Ha(beach):0.0} ha shore band (CE-5511) + {Ha(bare):0.0} ha WorldCover"));
     }
 
     // WorldCover's pixels of one class inside a box, as squares (a row's run joined), composed coordinates
