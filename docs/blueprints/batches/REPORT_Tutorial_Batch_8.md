@@ -9,7 +9,7 @@ related-designs:
 -->
 # REPORT tutorial → coordinator: tutorial batch 8
 
-Branch `tutorial`. Scope frozen at `898ae790f2`. Ids used: CE-18082 … CE-18089; next free CE-18090.
+Branch `tutorial`. Scope frozen at `898ae790f2`. Ids used: CE-18082 … CE-18089.
 
 ## 1. The rows
 
@@ -41,8 +41,8 @@ Branch `tutorial`. Scope frozen at `898ae790f2`. Ids used: CE-18082 … CE-18089
 
 | id | what | owner |
 |---|---|---|
-| CE-18088 | a unit placed as one ignores *Hold fire* | backend (NOTE) |
-| no id | inside 300 m a fortified platoon falls before a prepared one | backend (NOTE, for information) |
+| ~~CE-18088~~ | a unit placed as one ignored *Hold fire*: ✅ fixed by backend the same day (CE-3896) | — |
+| CE-3897 | inside 300 m a fortified platoon falls before a prepared one | backend |
 | CE-18084 | hunters never hit the duck at a slow frame rate (about 12 a second) | backend |
 | CE-18078 · CE-18079 | a man on foot stops at a parked car; units weave at 8× speed-up | backend |
 
@@ -54,6 +54,6 @@ Branch `tutorial`. Scope frozen at `898ae790f2`. Ids used: CE-18082 … CE-18089
 
 | gate | result |
 |---|---|
-| the keys of §1, one run each on their final state | all pass |
+| the keys of §1, `tut-18` and the four `agg-*` models, re-run on the final code after the smoke | **24 / 24** |
 | registry rails and wire ids, after merging coordinator and backend | 3 / 3 · 417 / 417 · 2 / 2 · 4 / 4 · ids OK |
 | smoke | **77 / 77**, 0 void, about 55 min, on tree `f149e6fb11`; run in two parts (the container restarted after 20) |

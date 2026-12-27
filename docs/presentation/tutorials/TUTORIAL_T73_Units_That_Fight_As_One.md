@@ -20,7 +20,7 @@ related-designs:
 | 73.1 | 🖥 | a blank scenario on `basic-desert` · *Friendly* **Infantry Platoon**, footer **as one unit**, at (300, 250) · *Hostile* **Infantry Squad**, as one unit, at (300, 550) | Twenty-seven men. Nine men. Two symbols. | ✅ TKB 305 · 302 ⚠ from `POST /scenario/new`, as in T17 |
 | 73.2 | 🖥 | each ▸ **Defend** ▸ *Position ▸ Pick Map* its own place ▸ *Threat ▸ Pick Map* the other's | Hold here. They will come from there. | ✅ |
 | 73.3 | 🎬 | Preview | Both lose men. The small one breaks. | rows of the first key |
-| 73.4 | 🖥 | a second scenario · a squad as one unit ▸ *Unit ▸ Resolution ▸ Ammunition (%)* **5** · a platoon 270 m north, *Ammunition (%)* **0** · both **Defend** | A handful of rounds each. And the others have none. | ✅ ⭐ after CE-18087: a unit's ammunition had no row ⚠ *Hold fire* does nothing on such a unit yet (CE-18088) |
+| 73.4 | 🖥 | a second scenario · a squad as one unit ▸ *Unit ▸ Resolution ▸ Ammunition (%)* **5** · a platoon 270 m north, *Ammunition (%)* **0** · both **Defend** | A handful of rounds each. And the others have none. | ✅ ⭐ after CE-18087: a unit's ammunition had no row (walked before CE-3896, when *Hold fire* did nothing on such a unit) |
 | 73.5 | 🎬 | Preview | They fire until the last round. Then it is quiet. | rows of the second key |
 | 73.6 | 🖥 | a third scenario on `indirect-fire-range` · two platoons as one unit, 3 km apart ▸ *Prepared*: one **Prepared**, one **Fortified** ▸ **Defend** · an **Infantry Company** 500 m south of each ▸ **Attack** the platoon | The same attack twice. One of them has dug deeper. | ✅ TKB 306 |
 | 73.7 | 🎬 | Preview, the first 50 s | Digging in buys time. | rows of the third key ⭐ after CE-18089: in a second Preview no unit fought |
