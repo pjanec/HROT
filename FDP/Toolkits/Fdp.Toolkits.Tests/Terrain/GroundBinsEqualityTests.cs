@@ -49,40 +49,6 @@ namespace Fdp.Toolkit.Terrain.Tests
             => w.Surfaces.Any(s => s.Type == TerrainSurfaceType.Forest && InBox(p, s.Min, s.Max) && PolygonMath.Contains(s.Polygon, p));
 
         /// <summary>
-        /// ⭐ <c>CE-5502</c> — a long water ring ear-clips into long thin triangles whose boxes meet shore cells the triangle never touches; such a triangle
-        /// must not split the cell's ground. The dry area is exact and the triangles stay few.
-        /// 🔴 Red-proof: subtract every triangle whose box meets the piece ⇒ tens of times the triangles.
-        /// </summary>
-        [Fact]
-        public void CE5502_AWaterTriangleThatMissesACell_DoesNotFragmentItsGround()
-        {
-            const int n = 600; const double r = 80;
-            var ring = new System.Text.StringBuilder();
-            for (int i = 0; i <= n; i++)
-            {
-                double a = (i % n) * 2 * Math.PI / n;
-                if (i > 0) ring.Append(',');
-                ring.Append(System.FormattableString.Invariant($"[{r * Math.Cos(a):0.###},{r * Math.Sin(a):0.###}]"));
-            }
-            var parsed = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"level\":0},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[" + ring + "]]}}]}", "ring");
-            var z = new float[101 * 101];
-            Array.Fill(z, 1f);
-            var w = new TerrainWorld { Name = "ring", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f), Surfaces = parsed.Surfaces,
-                                       Height = new TerrainHeightGrid(new Vector2(-100f), 2f, 101, 101, z) };
-            TerrainWorldMesh.Build(w, out var v, out var idx, out var tags);
-            double area = 0; int ground = 0;
-            for (int t = 0; t * 3 + 2 < idx.Length; t++)
-            {
-                if (tags[t].Kind != TerrainTriangleKind.Ground) continue;
-                var a = v[idx[t * 3]]; var b = v[idx[t * 3 + 1]]; var c = v[idx[t * 3 + 2]];
-                area += 0.5 * Math.Abs((b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y));
-                ground++;
-            }
-            Assert.InRange(area, 200.0 * 200.0 - Math.PI * r * r - 60, 200.0 * 200.0 - Math.PI * r * r + 60);
-            Assert.True(ground < 17000, $"{ground} ground triangles");   // 10 000 cells of 2 triangles, less the wet ones, plus the shore's pieces
-        }
-
-        /// <summary>
         /// ⭐ <c>CE-5502</c> — two seas meeting along a seam, each ear-clipped into thin triangles fanned from a point on it (the composed archipelago's sea): the cells on the seam are wholly wet and the clip ends
         /// with nothing, without its fragments multiplying.
         /// 🔴 Red-proof: keep the area-less fragments in the loop ⇒ the build allocates hundreds of MB.

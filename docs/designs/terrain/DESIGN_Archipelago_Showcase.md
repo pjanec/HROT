@@ -131,7 +131,8 @@ sequenceDiagram
 |---|---|
 | generate / cold import | 114 s, 0.4 GB · **802 s, 1.8 GB peak** · terrain folder 235 MB |
 | stamped load (`ar-loads`, R-5079 ≤ 30 s / ≤ 4 GB) | **8.5 s / 1.7 GB** — the 20 × 20 km stays; ⛔ no shrink to 10 × 10 km |
-| the defect the first import found | out of memory at 10 GB: the sea is 141 polygons meeting along seams, each ear-clipped into thin triangles; in the ground clip a fragment on a shared edge is kept by both half-planes, so zero-area fragments doubled with every triangle. Fixed in `TerrainWorldMesh.GroundBins` (area-less fragments dropped in the loop; a triangle that misses the piece is skipped) |
+| the defect the first import found | out of memory at 10 GB: the sea is 141 polygons meeting along seams, each ear-clipped into thin triangles; in the ground clip a fragment on a shared edge is kept by both half-planes, so zero-area fragments doubled with every triangle. Fixed in `TerrainWorldMesh.GroundBins` (area-less fragments dropped in the loop, rail `CE5502_TwoSeas…` on the two real outlines) |
+| the first load after a first-use import | the importer now copies the committed `preview.jpg` into the temporary folder BEFORE the navmesh bake: the content hash reads it, so carried only after the swap (CE-14019) the bake stamp never matched and that load gathered every tile (31–87 s; now 2–8 s). ⚠ A preview shot AFTER an import still costs one such load |
 | outside the 1 m insets | coarse 50 m ground only: the islands' parts beyond their inset boxes (Phang Nga's other islets, Peleliu's north) have no woods, buildings or sand (Peleliu's roads do reach there) |
 
 ## 1. The map
