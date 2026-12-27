@@ -355,7 +355,7 @@ Rails: `ShipToShoreTests.CE19052_AWavesBoats_RunInAndBack_EachOnItsOwnStrip_InTh
 | scenario | what | rows |
 |---|---|---|
 | `sr-river-transit` | 2 RHIBs + the gunboat from the sea up the river into a lake point | F each reaches the lake point before T · R never Aground · R never over land · F the gunboat leads (ahead of both) on the river |
-| `sr-ship-raid-quiet` | the small ship launches 2 RHIBs; 2 squads land on an open beach and reach the beach exit | Water_And_Boats §10.6a rows 1–8 at raid scale (RHIBs, a platoon top commander) · F both RHIBs at the holding point after landing |
+| `sr-ship-raid-quiet` | the small ship launches 2 RHIBs; 2 squads land on an open beach and reach the beach exit | Water_And_Boats §10.6a rows 1–8 at raid scale (RHIBs, a platoon top commander) · F both RHIBs at the holding point after landing · ⭐ `2026-12-27` F2 judges each boat (both `Unloading` in one instant was a coincidence, R-3130) · R2 no RHIB is ever hurt (CE-19052) |
 | `sr-raid-opposed` | the same against an MG team in a house above the beach; the gunboat covers | F the gunboat fires on the house while the RHIBs run in · R no gunboat round within danger close of a friendly · F it shifts (no round at the landing point) once a RHIB is within 200 m · F both squads past the exit · outcome band: the MG team suppressed / hit |
 | `sr-call-for-fire` | a squad ashore meets a strongpoint and calls fire | F the gunboat fires on the strongpoint within 30 s of the request · R danger close |
 | `sr-river-ambush` | a column ambushed from the river bank | F return fire within 3 s · R never stopped inside the kill zone · F all boats beyond it before T |
