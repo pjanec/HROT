@@ -1,23 +1,31 @@
+using Clipper2Lib;
 using Hrot.Terrain.InputSet;
+using Hrot.Terrain.Osm;
+using Hrot.Terrain.Osm.Dem;
+using Hrot.Terrain.Osm.Roads;
 
 namespace Hrot.Tools.TerrainSynth;
 
 /// <summary>
-/// ⭐ <c>CE-5502</c> (docs/designs/terrain/DESIGN_Archipelago_Showcase.md) — the ARCHIPELAGO showcase: a 20 × 20 km sea at 50 m with four 1 m insets — a Phang Nga-style
-/// <c>karst</c> cluster of sheer towers, the <c>harbour</c> island (town, quay and 12 m basin, village, helipad, ridge, a 2 km runway), <c>beach</c> island A (with an
-/// 800 m strip) and <c>resort</c> island B — a deep channel, a reef, ~30 skerries and a ferry route. ⭐ ONE <see cref="Height"/> and one set of feature functions: the
-/// small cuts (<see cref="KarstMini"/>, <see cref="BeachMini"/>, <see cref="RunwayMini"/>; one grid at 1 m) crop them, never a second shape. Deterministic.
+/// ⭐ <c>CE-5502</c> / <c>CE-5504</c> (docs/designs/terrain/DESIGN_Archipelago_Showcase.md §0) — REAL islands: Peleliu (Palau: its runway and landing beaches), the Phang
+/// Nga karst and Ko Lipe, each from OSM, the Copernicus DEM and ESA WorldCover. Three STANDALONE terrains (<see cref="Peleliu"/>, <see cref="Karst"/>,
+/// <see cref="Lipe"/>: one grid at 1 m with a sea margin, at their true place on Earth) and the composed <see cref="Name"/>: the same three, placed by translation into
+/// one 20 × 20 km sea. An island's inset box goes through the existing OSM pipeline (<see cref="OsmTerrainPipeline"/>); this class adds what that lacks, ONCE for
+/// every island: the sea bed (designed), the karst's sheer sides, WorldCover where OSM maps no vegetation, and sand. Local coordinates are the same in a standalone
+/// terrain and in the composed one. The sources are committed (<c>assets/terrain-input/archipelago-sources</c>, scripts/archipelago-sources.py).
 /// </summary>
 public static class ArchipelagoSynth
 {
     public const string Name = "archipelago";
-    public const string KarstMini = "archipelago-karst-mini", BeachMini = "archipelago-beach-mini", RunwayMini = "archipelago-runway-mini";
-    public const double Half = 10000, OuterCell = 50, InsetCell = 1, RingM = 100;
+    public const string Peleliu = "arch-peleliu", Karst = "arch-karst", Lipe = "arch-lipe";
+    public const string SourcesFolder = "archipelago-sources";
+    public const double Half = 10000, OuterCell = 50, InsetCell = 1, RingM = 100, SeaMargin = 300;
 
-    /// <summary>The insets (input frame) — design §3.</summary>
-    public static readonly Box Karst = new(-8000, 2000, -4000, 5000), Harbour = new(1000, -2000, 6000, 1000), Beach = new(-5000, -6500, -3000, -5000), Resort = new(5000, 4500, 6500, 6000);
-    /// <summary>The cuts (input frame).</summary>
-    public static readonly Box KarstCut = new(-7000, 2500, -5000, 4500), BeachCut = new(-5000, -6750, -3000, -4750), RunwayCut = new(2100, -1500, 4900, -500);
+    /// <summary>The designed reef across the karst → Ko Lipe short cut (composed set only).</summary>
+    public static readonly Box Reef = new(-2200, 3000, -400, 3250);
+    /// <summary>The submarine's water in the karst: a deep pool and a reef bar standing in it from its south side.</summary>
+    public static readonly Box Pool = new(-7700, -80, -6300, 520), PoolBar = new(-7025, -500, -6975, 330);
+    public const double ReefDepth = 3, PoolDepth = 35;
 
     public readonly record struct Box(double MinX, double MinY, double MaxX, double MaxY)
     {
@@ -29,356 +37,374 @@ public static class ArchipelagoSynth
         }
     }
 
-    // ── the islands ─────────────────────────────────────────────────────────────────────────────────
-
-    /// <summary>A wobbled ellipse: <paramref name="Top"/> its hills' height, <paramref name="BeachSlope"/> its rise per metre from the coast.</summary>
-    public readonly record struct Island(double X, double Y, double A, double B, double Phase, double Top, double BeachSlope)
+    /// <summary>One island: its sources' folder name, its standalone terrain, the box the OSM pipeline is run on, and where the source point (<c>Lat, Lon</c>) lands.</summary>
+    public sealed record IslandSource(string Name, string Terrain, GeoBox Inset, double Lat, double Lon, double X, double Y, bool SheerKarst)
     {
-        private double Wobble(double theta) => 1 + 0.07 * Math.Sin(5 * theta + Phase) + 0.04 * Math.Sin(11 * theta);
-        /// <summary>&lt; 1 inside the coast, &gt; 1 outside.</summary>
-        public double Q(double x, double y)
+        public int Zone => (int)Math.Floor((Lon + 180) / 6) + 1;
+        /// <summary>The island's TRUE frame for composed coordinates: a local point + (E0, N0) is its place in its own UTM zone.</summary>
+        public UtmFrame TrueFrame
         {
-            double u = (x - X) / A, v = (y - Y) / B;
-            return Math.Sqrt(u * u + v * v) / Wobble(Math.Atan2(v, u));
+            get { var (e, n) = AreaFrame.ToLocal(new UtmFrame(Zone, false, 0, 0), Lat, Lon); return new UtmFrame(Zone, false, e - X, n - Y); }
         }
-        /// <summary>The point at angle <paramref name="degrees"/> (0 = east, counter-clockwise) and fraction <paramref name="q"/> of the coast.</summary>
-        public (double X, double Y) At(double degrees, double q)
+        /// <summary>The inset box in composed coordinates (the OSM pipeline's own bounds, moved).</summary>
+        public Box LocalBox
         {
-            double t = degrees * Math.PI / 180, w = Wobble(t) * q;
-            return (Math.Round(X + A * w * Math.Cos(t), 2), Math.Round(Y + B * w * Math.Sin(t), 2));
+            get
+            {
+                var b = AreaFrame.FromBox(Inset); var f = TrueFrame;
+                double dx = b.Frame.E0 - f.E0, dy = b.Frame.N0 - f.N0;
+                return new Box(Math.Ceiling(b.MinX + dx), Math.Ceiling(b.MinY + dy), Math.Floor(b.MaxX + dx), Math.Floor(b.MaxY + dy));
+            }
         }
-        public double Metres => Math.Min(A, B);
     }
 
-    public static readonly Island HarbourIsle = new(3500, -500, 2100, 1100, 0.7, 60, 0.05);
-    public static readonly Island BeachIsle = new(-4000, -5750, 800, 560, 2.1, 40, 0.035);
-    public static readonly Island ResortIsle = new(5750, 5250, 560, 500, 4.0, 35, 0.05);
-
-    // the harbour island's works
-    public static readonly Box Town = new(2300, -100, 3400, 260), Quay = new(2550, 220, 3150, 320), Basin = new(2650, 320, 3050, 1500);
-    public const double QuayTop = 2.0, TownTop = 2.5, BasinDepth = 12;
-    public static readonly (double X, double Y) Village = (4100, -750), Helipad = (3900, -150), Ridge = (4650, 0);
-    public const double VillageTop = 10, HelipadTop = 12, RidgeTop = 110;
-    public static readonly (double X, double Y) BeachVillage = (-4000, -5620);
-    public const double BeachVillageTop = 5;
-
-    // ── the runways (decision H) ──
-    /// <summary>The harbour island's runway: 2000 × 45 m, east–west, level; its parking pads lie south of it (right of A→B), the hangar beyond them.</summary>
-    public static readonly (double X, double Y) RunwayWest = (2500, -1100), RunwayEast = (4500, -1100);
-    public const double RunwayWidth = 45, RunwayTop = 4;
-    public static readonly Box RunwayGround = new(2350, -1290, 4650, -1020);
-    public static readonly (double X, double Y) Hangar = (2760, -1250);
-    /// <summary>Island A's strip for light aircraft: 800 × 30 m.</summary>
-    public static readonly (double X, double Y) StripWest = (-4400, -5900), StripEast = (-3600, -5900);
-    public const double StripWidth = 30, StripTop = 3;
-
-    /// <summary>The reef across the karst ↔ island A short cut: centre, half length (east–west), half width, depth.</summary>
-    public static readonly (double X, double Y) ReefCentre = (-5000, -1500);
-    public const double ReefHalfLength = 1400, ReefHalfWidth = 150, ReefDepth = 3;
-
-    /// <summary>The submarine's test water in the karst (design §5): a deep pool, a reef bar across it from its south edge, open at the north.</summary>
-    public static readonly Box Pool = new(-6900, 2550, -5100, 3150);
-    public const double PoolDepth = 35, BarX = -6000, BarHalf = 25, BarTopY = 2900, BarDepth = 3;
-
-    /// <summary>The speedboat run through the towers: no tower comes within 40 m of it.</summary>
-    public static readonly (double X, double Y)[] KarstRun = { (-7800, 3400), (-6950, 3650), (-6500, 3450), (-6000, 3700), (-5500, 3550), (-5050, 3700), (-4200, 3600) };
-
-    /// <summary>The ferry's way: the harbour basin → the resort's berth.</summary>
-    public static readonly (double X, double Y)[] FerryRoute = { (2850, 320), (2850, 1600), (3600, 2900), (4500, 4300), (4800, 5100), (5180, 5100) };
-
-    public readonly record struct Tower(double X, double Y, double Radius, double Height);
-    public static readonly IReadOnlyList<Tower> Towers = PlaceTowers();
-    public static readonly IReadOnlyList<(double X, double Y, double Radius, double Top)> Skerries = PlaceSkerries();
-
-    private static List<Tower> PlaceTowers()
+    public static readonly IslandSource[] Islands =
     {
-        var rng = new Rng(20261226);
-        var list = new List<Tower>();
-        // ten around the run inside the karst cut, the rest over the whole inset
-        for (int tries = 0; list.Count < 22 && tries < 100000; tries++)
-        {
-            var box = list.Count < 10 ? KarstCut : Karst;
-            double r = 40 + Unit(rng) * (list.Count < 10 ? 70 : 110);
-            double x = box.MinX + r + 30 + Unit(rng) * (box.MaxX - box.MinX - 2 * r - 60);
-            double y = box.MinY + r + 30 + Unit(rng) * (box.MaxY - box.MinY - 2 * r - 60);
-            if (list.Any(t => Distance(t.X, t.Y, x, y) < t.Radius + r + 35)) continue;
-            if (ToLine(KarstRun, x, y) < r + 40) continue;
-            if (Pool.DistanceTo(x, y) < r + 80) continue;
-            list.Add(new Tower(Math.Round(x), Math.Round(y), Math.Round(r), Math.Round(60 + Unit(rng) * 140)));
-        }
-        return list;
+        new("peleliu", Peleliu, new GeoBox(6.984, 134.214, 7.011, 134.250), 7.025, 134.240, 3000, -3300, false),
+        new("phangnga", Karst, new GeoBox(8.262, 98.474, 8.289, 98.511), 8.290, 98.500, -5000, 3000, true),
+        new("kolipe", Lipe, new GeoBox(6.476, 99.290, 6.497, 99.318), 6.490, 99.300, 5500, 5000, false),
+    };
+
+    private const float BareClass = 60, TreeClass = 10, ShrubClass = 20;   // ESA WorldCover
+    private const double KarstMaxArea = 1_000_000;                          // a karst islet; a larger island keeps the DEM's shape
+    private static readonly UtmFrame ComposedFrame = new(47, false, 500000, 1000000);
+
+    // ── one island, placed ──────────────────────────────────────────────────────────────────────────
+
+    private sealed class Placed
+    {
+        public required IslandSource Source;
+        public required UtmFrame True;
+        public required CopernicusDem Dem;
+        public required List<PathD> Land;      // composed frame, counter-clockwise
+        public required float[] KarstTop;      // per ring: the sheer top; 0 = keep the DEM
+        public (double Lat, double Lon) ToGeo(double x, double y) => AreaFrame.ToGeo(True, x, y);
+        public (double X, double Y) Local(double lat, double lon) => AreaFrame.ToLocal(True, lat, lon);
     }
 
-    private static List<(double, double, double, double)> PlaceSkerries()
+    private static Placed Place(IslandSource s, string sources)
     {
-        var rng = new Rng(77);
-        var list = new List<(double, double, double, double)>();
-        for (int tries = 0; list.Count < 30 && tries < 100000; tries++)
-        {
-            double r = 80 + Unit(rng) * 120, x = -Half + 400 + Unit(rng) * (2 * Half - 800), y = -Half + 400 + Unit(rng) * (2 * Half - 800);
-            if (new[] { Karst, Harbour, Beach, Resort }.Any(b => b.DistanceTo(x, y) < 700)) continue;
-            if (x > -2900 && x < 900) continue;                                   // the deep channel stays clear
-            if (ToLine(FerryRoute, x, y) < 600) continue;
-            if (Math.Abs(y - RunwayWest.Y) < 500) continue;                       // the runway's approaches stay open sea
-            if (Math.Abs(x - ReefCentre.X) < ReefHalfLength + 500 && Math.Abs(y - ReefCentre.Y) < 700) continue;
-            if (list.Any(s => Distance(s.Item1, s.Item2, x, y) < 700)) continue;
-            list.Add((Math.Round(x), Math.Round(y), Math.Round(r), Math.Round(4 + Unit(rng) * 21)));
-        }
-        return list;
-    }
-
-    private static double Unit(Rng rng) => (rng.NextU64() >> 11) * (1.0 / (1UL << 53));
-    private static double Distance(double ax, double ay, double bx, double by) => Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
-
-    private static double ToLine((double X, double Y)[] line, double x, double y)
-    {
-        double best = double.MaxValue;
-        for (int i = 0; i + 1 < line.Length; i++)
-        {
-            var (ax, ay) = line[i]; var (bx, by) = line[i + 1];
-            double dx = bx - ax, dy = by - ay, t = Math.Clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1);
-            best = Math.Min(best, Distance(x, y, ax + t * dx, ay + t * dy));
-        }
-        return best;
+        var frame = s.TrueFrame;
+        var model = OsmXmlReader.Read(Path.Combine(sources, s.Name + ".osm"), frame);
+        var land = CoastlineRules.Islands(model).Where(r => r.Count >= 3).ToList();
+        if (land.Count == 0) throw new InvalidDataException($"{s.Name}: no island outline in its OSM data");
+        var dem = new CopernicusDem(new FolderRangeSource(Path.Combine(sources, s.Name)));
+        var placed = new Placed { Source = s, True = frame, Dem = dem, Land = land, KarstTop = new float[land.Count] };
+        var all = Clipper.GetBounds(new PathsD(land));
+        var (s0, w0) = placed.ToGeo(all.left, all.top);
+        var (n0, e0) = placed.ToGeo(all.right, all.bottom);
+        dem.PrepareAsync(new GeoBox(Math.Min(s0, s.Inset.South), Math.Min(w0, s.Inset.West), Math.Max(n0, s.Inset.North), Math.Max(e0, s.Inset.East)),
+                         sources, null, CancellationToken.None).GetAwaiter().GetResult();
+        if (s.SheerKarst)
+            for (int i = 0; i < land.Count; i++)
+            {
+                if (Math.Abs(Clipper.Area(land[i])) > KarstMaxArea) continue;
+                var b = Clipper.GetBounds(new PathsD { land[i] });
+                float top = 0;
+                for (double y = b.top; y <= b.bottom; y += 10)
+                    for (double x = b.left; x <= b.right; x += 10)
+                        if (Polygons.Contains(land[i], x, y)) { var (la, lo) = placed.ToGeo(x, y); top = Math.Max(top, dem.HeightAt(la, lo)); }
+                placed.KarstTop[i] = Math.Clamp(top, 30, 220);
+            }
+        return placed;
     }
 
     // ── the ground ──────────────────────────────────────────────────────────────────────────────────
 
-    public static float Height(double x, double y)
+    /// <summary>The ground over a box: the islands' land from their outlines and DEM, the designed sea bed elsewhere. A pure function after construction.</summary>
+    private sealed class Ground
     {
-        // the open sea, 40–100 m; a deep channel south → north between the karst and the harbour island
-        double h = -70 + 18 * Math.Sin(x / 2300) * Math.Cos(y / 1700) + 9 * Math.Sin((x + y) / 900);
-        if (x > -2500 && x < 500) h = Math.Min(h, -45);
-        // the karst's shallow channels, 11–23 m, fading out over 500 m
-        double k = Math.Clamp(1 - Karst.DistanceTo(x, y) / 500, 0, 1);
-        if (k > 0) h += (-(17 + 6 * Math.Sin(x / 170) * Math.Cos(y / 210)) - h) * k;
+        private const double Cell = 10, BinM = 200;
+        private readonly List<Placed> _islands;
+        private readonly Box _area;
+        private readonly float[] _distance;   // to the nearest coast, a 10 m grid (20 m over the whole composed sea)
+        private readonly int _nx, _ny;
+        private readonly double _cell;
+        private readonly Dictionary<(int, int), List<(int Island, int Ring)>> _bins = new();
 
-        if (Math.Abs(x - ReefCentre.X) < ReefHalfLength + 200 && Math.Abs(y - ReefCentre.Y) < ReefHalfWidth + 400)
-            h = Math.Max(h, -ReefDepth - Math.Max(0, Math.Abs(y - ReefCentre.Y) - ReefHalfWidth) * 0.15 - Math.Max(0, Math.Abs(x - ReefCentre.X) - ReefHalfLength + 200) * 0.2);
-
-        foreach (var s in Skerries)
+        public Ground(List<Placed> islands, Box area)
         {
-            if (Math.Abs(x - s.X) > 1.3 * s.Radius || Math.Abs(y - s.Y) > 1.3 * s.Radius) continue;
-            double q = Distance(x, y, s.X, s.Y) / s.Radius;
-            if (q < 1.3) h = Math.Max(h, s.Top - (s.Top + 30) * (q / 1.3) * (q / 1.3));
+            _islands = islands; _area = area;
+            _cell = area.MaxX - area.MinX > 12000 ? 2 * Cell : Cell;
+            _nx = (int)((area.MaxX - area.MinX) / _cell) + 1; _ny = (int)((area.MaxY - area.MinY) / _cell) + 1;
+            _distance = new float[_nx * _ny];
+            Array.Fill(_distance, float.MaxValue);
+            for (int i = 0; i < islands.Count; i++)
+                for (int k = 0; k < islands[i].Land.Count; k++)
+                {
+                    var ring = islands[i].Land[k];
+                    var b = Clipper.GetBounds(new PathsD { ring });
+                    for (int by = (int)Math.Floor(b.top / BinM); by <= (int)Math.Floor(b.bottom / BinM); by++)
+                        for (int bx = (int)Math.Floor(b.left / BinM); bx <= (int)Math.Floor(b.right / BinM); bx++)
+                        {
+                            if (!_bins.TryGetValue((bx, by), out var list)) _bins[(bx, by)] = list = new();
+                            list.Add((i, k));
+                        }
+                    for (int p = 0; p < ring.Count; p++)
+                    {
+                        var a = ring[p]; var c = ring[(p + 1) % ring.Count];
+                        double len = Math.Sqrt((c.x - a.x) * (c.x - a.x) + (c.y - a.y) * (c.y - a.y));
+                        for (double t = 0; t <= len; t += _cell / 2)
+                        {
+                            double f = len > 0 ? t / len : 0;
+                            int gx = (int)Math.Round((a.x + (c.x - a.x) * f - area.MinX) / _cell), gy = (int)Math.Round((a.y + (c.y - a.y) * f - area.MinY) / _cell);
+                            if (gx >= 0 && gy >= 0 && gx < _nx && gy < _ny) _distance[gy * _nx + gx] = 0;
+                        }
+                    }
+                }
+            float s1 = (float)_cell, s2 = (float)(_cell * 1.41421356);
+            void Relax(int x, int y, int dx, int dy, float step)
+            {
+                int ox = x + dx, oy = y + dy;
+                if (ox < 0 || oy < 0 || ox >= _nx || oy >= _ny) return;
+                float v = _distance[oy * _nx + ox] + step;
+                if (v < _distance[y * _nx + x]) _distance[y * _nx + x] = v;
+            }
+            for (int y = 0; y < _ny; y++) for (int x = 0; x < _nx; x++) { Relax(x, y, -1, 0, s1); Relax(x, y, 0, -1, s1); Relax(x, y, -1, -1, s2); Relax(x, y, 1, -1, s2); }
+            for (int y = _ny - 1; y >= 0; y--) for (int x = _nx - 1; x >= 0; x--) { Relax(x, y, 1, 0, s1); Relax(x, y, 0, 1, s1); Relax(x, y, 1, 1, s2); Relax(x, y, -1, 1, s2); }
         }
 
-        h = Land(HarbourIsle, x, y, h);
-        h = Land(BeachIsle, x, y, h);
-        h = Land(ResortIsle, x, y, h);
-        h = HarbourWorks(x, y, h);
-
-        // island A: a flat for its village, its strip (and the strip's approaches), a jetty tongue on the east side
-        h = Flat(x, y, h, BeachVillage, 130, BeachVillageTop, BeachIsle);
-        h = Strip(x, y, h, StripWest, StripEast, StripTop, 40);
-        if (Math.Abs(y - (-5750)) <= 4 && x > -3420 && x < -3080) h = Math.Max(h, 1.5);
-        // island B: a cove opening south, and the ferry's far berth on the west side
-        if (Math.Abs(x - ResortIsle.X) < 120 && y < 4970 && y > 4500) h = Math.Min(h, -4);
-        if (x > 5000 && x < 5250 && Math.Abs(y - 5100) < 50) h = Math.Min(h, -10);
-
-        // the karst towers: sheer (the wall falls in 2 m), a domed top
-        foreach (var t in Towers)
+        private double DistanceToCoast(double x, double y)
         {
-            if (Math.Abs(x - t.X) > t.Radius + 2 || Math.Abs(y - t.Y) > t.Radius + 2) continue;
-            double d = Distance(x, y, t.X, t.Y);
-            if (d >= t.Radius + 2) continue;
-            double top = t.Height * (1 - 0.15 * Math.Min(1, d / t.Radius) * Math.Min(1, d / t.Radius));
-            h = Math.Max(h, d <= t.Radius ? top : top + (h - top) * (d - t.Radius) / 2);
+            double fx = Math.Clamp((x - _area.MinX) / _cell, 0, _nx - 1.001), fy = Math.Clamp((y - _area.MinY) / _cell, 0, _ny - 1.001);
+            int ix = (int)fx, iy = (int)fy; double tx = fx - ix, ty = fy - iy;
+            double At(int cx, int cy) => Math.Min(_distance[cy * _nx + cx], 100000f);
+            return (At(ix, iy) * (1 - tx) + At(ix + 1, iy) * tx) * (1 - ty) + (At(ix, iy + 1) * (1 - tx) + At(ix + 1, iy + 1) * tx) * ty;
         }
 
-        // the submarine's pool and its reef bar (last: the bar stands in the pool)
-        if (Pool.DistanceTo(x, y) < 40) h = Math.Min(h, -PoolDepth + (PoolDepth - 17) * Pool.DistanceTo(x, y) / 40);
-        if (Math.Abs(x - BarX) <= BarHalf && y >= KarstCut.MinY - 1 && y <= BarTopY) h = Math.Max(h, -BarDepth);
-        return (float)h;
-    }
-
-    // an island over the sea bed: a beach rising from the coast, hills inland; a shelf falling 1 : 20 outside
-    private static double Land(Island isle, double x, double y, double sea)
-    {
-        if (Math.Abs(x - isle.X) > isle.A * 1.15 + 1500 || Math.Abs(y - isle.Y) > isle.B * 1.15 + 1500) return sea;
-        double q = isle.Q(x, y);
-        if (q >= 1)
+        private static double ToRing(PathD ring, double x, double y)
         {
-            double output = (q - 1) * isle.Metres;
-            return output > 1200 ? sea : Math.Max(sea, -(0.4 + output * 0.05));
+            double best = double.MaxValue;
+            for (int p = 0; p < ring.Count; p++)
+            {
+                var a = ring[p]; var b = ring[(p + 1) % ring.Count];
+                double dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+                double t = l > 0 ? Math.Clamp(((x - a.x) * dx + (y - a.y) * dy) / l, 0, 1) : 0;
+                double ex = a.x + t * dx - x, ey = a.y + t * dy - y;
+                best = Math.Min(best, ex * ex + ey * ey);
+            }
+            return Math.Sqrt(best);
         }
-        double d = (1 - q) * isle.Metres;
-        double h = Math.Min(3, d * isle.BeachSlope);
-        if (d > 90) h += Math.Min(isle.Top, (d - 90) * 0.14) * (0.72 + 0.28 * Math.Sin(x / 300) * Math.Cos(y / 250));
-        return h;
-    }
 
-    private static double HarbourWorks(double x, double y, double h)
-    {
-        if (!Harbour.Contains(x, y)) return h;
-        h = Flat(x, y, h, Village, 160, VillageTop, HarbourIsle);
-        h = Flat(x, y, h, Helipad, 45, HelipadTop, HarbourIsle);
-        if (HarbourIsle.Q(x, y) < 0.9)
+        public float Height(double x, double y)
         {
-            double along = Math.Clamp(Math.Min(y - (Ridge.Y - 500), Ridge.Y + 500 - y) / 250, 0, 1);
-            h = Math.Max(h, RidgeTop * Math.Max(0, 1 - Math.Abs(x - Ridge.X) / 320) * along);
+            if (_bins.TryGetValue(((int)Math.Floor(x / BinM), (int)Math.Floor(y / BinM)), out var list))
+                foreach (var (i, k) in list)
+                {
+                    var island = _islands[i];
+                    if (!Polygons.Contains(island.Land[k], x, y)) continue;
+                    var (lat, lon) = island.ToGeo(x, y);
+                    double h = Math.Max(0.6, island.Dem.HeightAt(lat, lon));
+                    if (island.KarstTop[k] > 0)
+                    {
+                        // ⭐ the DEM smooths a karst tower into a low hill: sheer to near its top within 4 m of the outline, a domed top inland
+                        double d = ToRing(island.Land[k], x, y), top = island.KarstTop[k];
+                        h = Math.Max(h, top * (0.7 + 0.3 * Math.Min(1, d / 40)) * Math.Min(1, d / 4));
+                    }
+                    return (float)h;
+                }
+            // the designed bed: shelving 1 : 20 from the coast down to 35–55 m
+            double deep = 45 + 10 * Math.Sin(x / 1900) * Math.Cos(y / 2300);
+            double z = -Math.Min(deep, 0.6 + DistanceToCoast(x, y) * 0.05);
+            double reef = Reef.DistanceTo(x, y);
+            if (reef < 150) z = Math.Max(z, -ReefDepth - reef * 0.15);
+            double pool = Pool.DistanceTo(x, y);
+            if (pool < 60) z = Math.Min(z, -PoolDepth * (1 - pool / 60));
+            if (PoolBar.Contains(x, y)) z = Math.Max(z, -ReefDepth);
+            return (float)z;
         }
-        double town = Town.DistanceTo(x, y);
-        if (town < 80) h = TownTop + (h - TownTop) * town / 80;
-        if (Quay.Contains(x, y)) h = QuayTop;
-        if (Basin.Contains(x, y) && y > Quay.MaxY) h = Math.Min(h, -BasinDepth);
-        // the runway: its ground level (the pads and the hangar on it); its approaches cut to the runway's height, out to the sea
-        h = Strip(x, y, h, RunwayWest, RunwayEast, RunwayTop, 150);
-        if (RunwayGround.Contains(x, y)) h = RunwayTop;
-        return h;
-    }
-
-    // ground never higher than `top` within `half` of an east–west strip's line (its approaches), easing up 1 : 8 beyond; on the strip itself exactly `top`
-    private static double Strip(double x, double y, double h, (double X, double Y) a, (double X, double Y) b, double top, double half)
-    {
-        double off = Math.Abs(y - a.Y);
-        if (off > half + 400) return h;
-        h = Math.Min(h, top + Math.Max(0, off - half) / 8);
-        if (off <= half * 0.6 && x >= a.X - 60 && x <= b.X + 60) h = top;
-        return h;
-    }
-
-    // a level spot on an island, its edge eased over 60 m
-    private static double Flat(double x, double y, double h, (double X, double Y) c, double radius, double top, Island isle)
-    {
-        double d = Distance(x, y, c.X, c.Y);
-        if (d >= radius + 60 || isle.Q(x, y) >= 0.97) return h;
-        return d <= radius ? top : top + (h - top) * (d - radius) / 60;
     }
 
     // ── the features ────────────────────────────────────────────────────────────────────────────────
 
-    public static List<AreaFeature> Water(Box box) => new()
+    private sealed class Features
     {
-        new(new List<(double, double)> { (box.MinX, box.MinY), (box.MaxX, box.MinY), (box.MaxX, box.MaxY), (box.MinX, box.MaxY), (box.MinX, box.MinY) }, "sea") { Level = 0 },
-    };
-
-    // the band between two fractions of an island's coast, from one angle to another (counter-clockwise ring)
-    private static List<(double X, double Y)> Band(Island isle, double from, double to, double inner, double outer)
-    {
-        var ring = new List<(double X, double Y)>();
-        for (double a = from; a <= to + 1e-9; a += 5) ring.Add(isle.At(a, outer));
-        for (double a = to; a >= from - 1e-9; a -= 5) ring.Add(isle.At(a, inner));
-        ring.Add(ring[0]);
-        return ring;
+        public readonly List<Building> Buildings = new();
+        public readonly List<WallFeature> Walls = new();
+        public readonly List<(double X, double Y)> Trees = new();
+        public readonly List<AreaFeature> Woods = new(), Scrub = new(), Sand = new(), Water = new();
+        public readonly List<GroundFeature> Ground = new();
     }
 
-    public static List<AreaFeature> Woods()
+    // the island's inset box through the OSM pipeline, its features in composed coordinates, the vegetation gaps from WorldCover, the sand
+    private static void AddIsland(Placed island, string sources, string work, Box cover, Features f, TextWriter log)
     {
-        var list = new List<AreaFeature>
+        var s = island.Source;
+        var bounds = AreaFrame.FromBox(s.Inset);
+        var pipeline = new OsmTerrainPipeline(new FileOsmSource(Path.Combine(sources, s.Name + ".osm")), new CopernicusDem(new FolderRangeSource(Path.Combine(sources, s.Name))),
+            new NetconvertRoadBuilder(bounds.MinX, bounds.MinY, bounds.MaxX, bounds.MaxY), new DownloadCache(Path.Combine(work, "cache", s.Name)));
+        var folder = pipeline.WriteInputSetAsync(s.Inset, new OsmImportOptions { Name = s.Name }, Path.Combine(work, s.Name), null, CancellationToken.None).GetAwaiter().GetResult();
+        var set = InputSetReader.Open(folder);
+        var sf = set.Manifest.Frame;
+        if (sf.Zone != s.Zone) throw new InvalidDataException($"{s.Name}: the pipeline took UTM zone {sf.Zone}, the placement {s.Zone}");
+        (double X, double Y) Move(double x, double y) => (Math.Round(x + sf.E0 - island.True.E0, 2), Math.Round(y + sf.N0 - island.True.N0, 2));
+        var buildings = set.ReadBuildings();
+        f.Buildings.AddRange(buildings.Select(b => b with
         {
-            new(Band(HarbourIsle, 0, 60, 0.45, 0.86), "forest", Density: 0.6),      // the ridge's north-east
-            new(Band(HarbourIsle, 135, 190, 0.55, 0.86), "forest", Density: 0.5),   // the west hill
-            new(Band(BeachIsle, 25, 160, 0.4, 0.82), "forest", Density: 0.7),
-            new(Band(ResortIsle, 20, 160, 0.45, 0.82), "forest", Density: 0.6),
-        };
-        foreach (var t in Towers)
+            Id = s.Name + "-" + b.Id,
+            Footprint = b.Footprint.Select(p => Move(p.X, p.Y)).ToList(),
+            Openings = b.Openings.Select(o => { var (x, y) = Move(o.X, o.Y); return o with { X = x, Y = y }; }).ToList(),
+        }));
+        f.Walls.AddRange(set.ReadWalls().Select(w => w with { Line = w.Line.Select(p => Move(p.X, p.Y)).ToList() }));
+        f.Trees.AddRange(set.ReadTrees().Select(t => Move(t.X, t.Y)));
+        var runways = set.ReadGround();
+        f.Ground.AddRange(runways.Select(g => g with { Points = g.Points.Select(p => Move(p.X, p.Y)).ToList() }));
+        AreaFeature Moved(AreaFeature a) => a with { Ring = a.Ring.Select(p => Move(p.X, p.Y)).ToList() };
+        f.Water.AddRange(set.ReadAreas(InputSetLayout.Water).Where(a => a.Kind is not ("sea" or "stream")).Select(a => Moved(a) with { Level = null }));
+        var osmWoods = set.ReadAreas(InputSetLayout.Woods).Select(Moved).ToList();
+        var osmScrub = set.ReadAreas(InputSetLayout.Scrub).Select(Moved).ToList();
+
+        // OSM's beaches, the land in the box, then WorldCover where OSM maps nothing (OSM wins)
+        var model = OsmXmlReader.Read(Path.Combine(sources, s.Name + ".osm"), island.True);
+        var box = Polygons.Rect(cover.MinX, cover.MinY, cover.MaxX, cover.MaxY);   // ⭐ the whole written box: land in the sea margin is covered too
+        PathsD PathsOf(IEnumerable<AreaFeature> areas) => new(areas.Select(a => Polygons.Ccw(new PathD(a.Ring.Select(p => new PointD(p.X, p.Y))))));
+        PathsD InBox(PathsD p) => Clipper.Intersect(p, new PathsD { box }, FillRule.NonZero, 2);
+        var land = InBox(new PathsD(island.Land));
+        var beaches = InBox(new PathsD(new GeometryAssembler(model).Areas(t => OsmTags.Is(t, "natural", "beach") || OsmTags.Is(t, "natural", "sand"))
+            .SelectMany(a => a.Regions).Select(r => Polygons.Ccw(new PathD(r.Outer)))));
+        var classes = WorldCover(island, sources, cover);
+        PathsD Gap(float cls, params PathsD[] taken)
         {
-            var ring = new List<(double X, double Y)>();
-            for (int a = 0; a < 360; a += 30)
-                ring.Add((Math.Round(t.X + t.Radius * 0.85 * Math.Cos(a * Math.PI / 180), 2), Math.Round(t.Y + t.Radius * 0.85 * Math.Sin(a * Math.PI / 180), 2)));
-            ring.Add(ring[0]);
-            list.Add(new(ring, "forest", Density: 0.7));
+            var area = Clipper.Intersect(classes(cls), land, FillRule.NonZero, 2);
+            foreach (var t in taken) if (t.Count > 0) area = Clipper.Difference(area, t, FillRule.NonZero, 2);
+            return new PathsD(Clipper.SimplifyPaths(area, 6, true).Where(p => Math.Abs(Clipper.Area(p)) > 400));
         }
-        return list;
+        var trees = Gap(TreeClass, PathsOf(osmWoods), PathsOf(osmScrub), beaches);
+        var shrubs = Gap(ShrubClass, PathsOf(osmWoods), PathsOf(osmScrub), beaches, trees);
+        // bare ground along the shore is sand where OSM has no beach
+        var shore = Clipper.Difference(land, Clipper.InflatePaths(land, -45, JoinType.Round, EndType.Polygon), FillRule.NonZero, 2);
+        var bare = Clipper.Intersect(Gap(BareClass, beaches), shore, FillRule.NonZero, 2);
+        // ⚠ a hole ring (negative area) is dropped: the clearing inside an area is filled
+        List<AreaFeature> AsAreas(PathsD paths, string? kind, double? density) => paths.Where(p => Clipper.Area(p) > 400)
+            .Select(p => new AreaFeature(p.Append(p[0]).Select(q => (Math.Round(q.x, 2), Math.Round(q.y, 2))).ToList(), kind, density)).ToList();
+        f.Woods.AddRange(osmWoods); f.Woods.AddRange(AsAreas(trees, null, VegetationRules.DefaultDensityPerHa));
+        f.Scrub.AddRange(osmScrub); f.Scrub.AddRange(AsAreas(shrubs, "scrub", null));
+        f.Sand.AddRange(AsAreas(beaches, "sand", null)); f.Sand.AddRange(AsAreas(bare, "sand", null));
+
+        static double Ha(PathsD p) => p.Sum(Clipper.Area) / 10000.0;
+        log.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{s.Name}: {buildings.Count} buildings, {runways.Count} runway(s); forest {Ha(PathsOf(osmWoods)):0.0} ha OSM + {Ha(trees):0.0} ha WorldCover; scrub {Ha(PathsOf(osmScrub)):0.0} ha OSM + {Ha(shrubs):0.0} ha WorldCover; sand {Ha(beaches):0.0} ha OSM + {Ha(bare):0.0} ha WorldCover"));
     }
 
-    /// <summary>The beaches: (island, from, to) in degrees of its coast.</summary>
-    private static readonly (Island Isle, double From, double To)[] Beaches = { (HarbourIsle, 215, 325), (BeachIsle, 200, 340), (ResortIsle, 290, 350), (ResortIsle, 195, 250) };
-
-    public static List<AreaFeature> Sand() => Beaches.Select(b => new AreaFeature(Band(b.Isle, b.From, b.To, 1 - 45 / b.Isle.Metres, 1 + 4 / b.Isle.Metres), "sand")).ToList();
-
-    /// <summary>Palms along the beaches, about 25 m apart, behind the sand; none near a runway.</summary>
-    public static List<(double X, double Y, double Z)> Trees()
+    // WorldCover's pixels of one class inside a box, as squares (a row's run joined), composed coordinates
+    private static Func<float, PathsD> WorldCover(Placed island, string sources, Box box)
     {
-        var list = new List<(double, double, double)>();
-        foreach (var (isle, from, to) in Beaches)
+        var cog = CogReader.OpenAsync(new FolderRangeSource(Path.Combine(sources, island.Source.Name)), "worldcover.tif", CancellationToken.None).GetAwaiter().GetResult()
+                  ?? throw new FileNotFoundException($"{island.Source.Name}: worldcover.tif is missing");
+        cog.LoadWindowAsync(0, 0, cog.Width - 1, cog.Height - 1, CancellationToken.None).GetAwaiter().GetResult();
+        return cls =>
         {
-            double step = 25 / isle.Metres * 180 / Math.PI;
-            int i = 0;
-            for (double a = from; a <= to; a += step, i++)
+            var squares = new PathsD();
+            for (int r = 0; r < cog.Height; r++)
             {
-                var (x, y) = isle.At(a, 1 - (50 + 9 * (i % 3)) / isle.Metres);
-                if (Math.Abs(y - RunwayWest.Y) < 200 && x > 1000 || Math.Abs(y - StripWest.Y) < 70 && x < 0) continue;
-                list.Add((x, y, Math.Round(Height(x, y), 2)));
+                int from = -1;
+                for (int c = 0; c <= cog.Width; c++)
+                {
+                    bool hit = c < cog.Width && cog.Pixel(c, r) == cls;
+                    if (hit) { if (from < 0) from = c; continue; }
+                    if (from < 0) continue;
+                    var sw = island.Local(cog.OriginLat - (r + 0.5) * cog.StepLat, cog.OriginLon + (from - 0.5) * cog.StepLon);
+                    var ne = island.Local(cog.OriginLat - (r - 0.5) * cog.StepLat, cog.OriginLon + (c - 0.5) * cog.StepLon);
+                    from = -1;
+                    if (ne.X < box.MinX || sw.X > box.MaxX || ne.Y < box.MinY || sw.Y > box.MaxY) continue;
+                    squares.Add(Polygons.Rect(sw.X, sw.Y - 0.05, ne.X, ne.Y + 0.05));   // a hair over, so rows join
+                }
             }
+            return Clipper.Intersect(Clipper.Union(squares, new PathsD(), FillRule.NonZero, 2), new PathsD { Polygons.Rect(box.MinX, box.MinY, box.MaxX, box.MaxY) }, FillRule.NonZero, 2);
+        };
+    }
+
+    // ── composing and writing ───────────────────────────────────────────────────────────────────────
+
+    private sealed record Composed(Ground Ground, Features Features, string Sources, string Work, List<Placed> Islands);
+
+    private static Composed Compose(string dir, IReadOnlyList<IslandSource> which, Box area, TextWriter log)
+    {
+        string sources = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar))!, SourcesFolder);
+        if (!Directory.Exists(sources)) sources = Path.Combine(Netconvert.RepoRoot() ?? ".", "assets", "terrain-input", SourcesFolder);
+        var work = Path.Combine(Path.GetTempPath(), "hrot-archipelago-" + Guid.NewGuid().ToString("N")[..8]);
+        var islands = which.Select(s => Place(s, sources)).ToList();
+        var features = new Features();
+        foreach (var island in islands)
+        {
+            var b = island.Source.LocalBox;   // one island alone: its whole box and sea margin; in the composed sea: its inset and ring
+            double grow = which.Count == 1 ? SeaMargin : RingM;
+            AddIsland(island, sources, work, new Box(b.MinX - grow, b.MinY - grow, b.MaxX + grow, b.MaxY + grow), features, log);
         }
-        return list;
+        return new Composed(new Ground(islands, area), features, sources, work, islands);
     }
 
-    /// <summary>The runways as the terrain's own ground features (compiled on load, AF-16): the two thresholds and the width.</summary>
-    public static List<GroundFeature> Runways() => new()
+    /// <summary>Writes one island alone (<see cref="Peleliu"/> / <see cref="Karst"/> / <see cref="Lipe"/>): its box and a sea margin, ONE grid at 1 m, at its true place.</summary>
+    public static IReadOnlyList<string> WriteIsland(string dir, string terrain, TextWriter log)
     {
-        new(new List<(double, double)> { RunwayWest, RunwayEast }, false, "runway", null, RunwayWidth, "harbour-runway", 0),
-        new(new List<(double, double)> { StripWest, StripEast }, false, "runway", null, StripWidth, "beach-strip", 0),
-    };
-
-    public static IReadOnlyList<(RoadClass Class, IReadOnlyList<(double X, double Y)> Points)> Roads() => new (RoadClass, IReadOnlyList<(double X, double Y)>)[]
-    {
-        (RoadClass.Tertiary, new (double, double)[] { (2400, 160), (2850, 160), (3300, 160) }),                      // the quay road
-        (RoadClass.Tertiary, new (double, double)[] { (3300, 160), (3600, -100), (3850, -450), (Village.X, Village.Y) }),
-        (RoadClass.Unclassified, new (double, double)[] { (Village.X, Village.Y), (4350, -400), (Ridge.X - 80, Ridge.Y) }),
-        (RoadClass.Residential, new (double, double)[] { (2850, 160), (2850, -60) }),
-        (RoadClass.Unclassified, new (double, double)[] { (2400, 160), (2250, -500), (2280, -1250), (Hangar.X - 40, Hangar.Y) }),   // round the runway's west end to the hangar
-        (RoadClass.Residential, new (double, double)[] { (-3430, -5750), (-3700, -5690), (BeachVillage.X, BeachVillage.Y), (-4150, -5620) }),   // the jetty → the beach village
-        (RoadClass.Residential, new (double, double)[] { (5270, 5100), (5500, 5180), (5700, 5250) }),                // the resort's berth → its centre
-    };
-
-    public static List<Building> Buildings()
-    {
-        var list = new List<Building>();
-        void House(string id, double cx, double cy) => list.Add(SparseLandMiniSynth.House(id, cx, cy, Height));
-        for (int i = 0; i < 16; i++) House($"town-{i}", 2430 + (i % 8) * 55 + (i % 8 >= 7 ? 20 : 0), i < 8 ? 190 : 120);
-        for (int i = 0; i < 10; i++) House($"harbour-village-{i}", Village.X - 60 + (i % 5) * 28, Village.Y + (i < 5 ? 22 : -22));
-        for (int i = 0; i < 8; i++) House($"beach-village-{i}", BeachVillage.X - 45 + (i % 4) * 28, BeachVillage.Y + (i < 4 ? 25 : -20));
-        for (int i = 0; i < 4; i++) House($"resort-{i}", 5640 + i * 34, 5290);
-        var hangar = new List<(double, double)> { (Hangar.X - 20, Hangar.Y - 15), (Hangar.X + 20, Hangar.Y - 15), (Hangar.X + 20, Hangar.Y + 15), (Hangar.X - 20, Hangar.Y + 15), (Hangar.X - 20, Hangar.Y - 15) };
-        list.Add(new Building("hangar", hangar, RunwayTop, 10, "flat", null, new[] { RunwayTop }, Array.Empty<Opening>(), Enterable: false));
-        return list;
+        var island = Islands.FirstOrDefault(i => i.Terrain == terrain) ?? throw new ArgumentException($"'{terrain}' is not an island of the archipelago");
+        var inner = island.LocalBox;
+        var box = new Box(inner.MinX - SeaMargin, inner.MinY - SeaMargin, inner.MaxX + SeaMargin, inner.MaxY + SeaMargin);
+        Directory.CreateDirectory(dir);
+        var c = Compose(dir, new[] { island }, box, log);
+        try
+        {
+            var frame = island.TrueFrame;
+            Heights(dir, new LayoutPart(box.MinX, box.MinY, box.MaxX, box.MaxY, InsetCell, InputSetLayout.HeightsDir), 0, frame, c.Ground);
+            WriteFeatures(dir, c, box, frame, log);
+            WriteManifest(dir, terrain, new ManifestHead(terrain, frame, box.MinX, box.MinY, box.MaxX, box.MaxY));
+            return InputSetChecks.Check(dir);
+        }
+        finally { Delete(c.Work); }
     }
-
-    // ── writing ─────────────────────────────────────────────────────────────────────────────────────
-
-    private static readonly UtmFrame Frame = new(47, false, 430000, 920000);
 
     public static SetLayout Layout()
     {
-        LayoutInset Inset(string name, Box b) => new(name, b.MinX, b.MinY, b.MaxX, b.MaxY, InsetCell, InputSetLayout.InsetHeights(name));
-        return new SetLayout(new LayoutPart(-Half, -Half, Half, Half, OuterCell, InputSetLayout.OuterHeights), RingM,
-            new[] { Inset("karst", Karst), Inset("harbour", Harbour), Inset("beach", Beach), Inset("resort", Resort) });
+        var insets = Islands.Select(s => { var b = s.LocalBox; return new LayoutInset(s.Name, b.MinX, b.MinY, b.MaxX, b.MaxY, InsetCell, InputSetLayout.InsetHeights(s.Name)); }).ToArray();
+        return new SetLayout(new LayoutPart(-Half, -Half, Half, Half, OuterCell, InputSetLayout.OuterHeights), RingM, insets);
     }
 
-    /// <summary>Writes the whole sparse set to <paramref name="dir"/> and returns the format checks' findings.</summary>
+    /// <summary>Writes the composed sparse set (the three islands in one sea) to <paramref name="dir"/> and returns the format checks' findings.</summary>
     public static IReadOnlyList<string> Write(string dir, TextWriter log)
     {
         Directory.CreateDirectory(dir);
-        var layout = Layout();
-        SparseSeaMiniSynth.WriteHeights(dir, layout.Outer, 0, Frame, Height);
-        foreach (var inset in layout.Insets) SparseSeaMiniSynth.WriteHeights(dir, inset, layout.RingM, Frame, Height);
-        WriteFeatures(dir, new Box(-Half, -Half, Half, Half), log);
-        Manifest.Write(dir, new ManifestHead(Name, Frame, -Half, -Half, Half, Half) { Layout = layout }, "generator",
-            w => { w.WriteString("name", Name); w.WriteString("design", "docs/designs/terrain/DESIGN_Archipelago_Showcase.md"); });
-        return InputSetChecks.Check(dir);
-    }
-
-    /// <summary>Writes a cut of the archipelago: ONE grid at 1 m over its box, the same features clipped to it.</summary>
-    public static IReadOnlyList<string> WriteCut(string dir, string name, TextWriter log)
-    {
-        var box = name switch
+        var all = new Box(-Half, -Half, Half, Half);
+        var c = Compose(dir, Islands, all, log);
+        try
         {
-            KarstMini => KarstCut, BeachMini => BeachCut, RunwayMini => RunwayCut,
-            _ => throw new ArgumentException($"'{name}' is not a cut of the archipelago"),
-        };
-        Directory.CreateDirectory(dir);
-        SparseSeaMiniSynth.WriteHeights(dir, new LayoutPart(box.MinX, box.MinY, box.MaxX, box.MaxY, InsetCell, InputSetLayout.HeightsDir), 0, Frame, Height);
-        WriteFeatures(dir, box, log);
-        Manifest.Write(dir, new ManifestHead(name, Frame, box.MinX, box.MinY, box.MaxX, box.MaxY), "generator",
-            w => { w.WriteString("name", name); w.WriteString("source", Name); w.WriteString("design", "docs/designs/terrain/DESIGN_Archipelago_Showcase.md"); });
-        return InputSetChecks.Check(dir);
+            var layout = Layout();
+            Heights(dir, layout.Outer, 0, ComposedFrame, c.Ground);
+            foreach (var inset in layout.Insets) Heights(dir, inset, layout.RingM, ComposedFrame, c.Ground);
+            WriteFeatures(dir, c, all, ComposedFrame, log);
+            WriteManifest(dir, Name, new ManifestHead(Name, ComposedFrame, -Half, -Half, Half, Half) { Layout = layout });
+            return InputSetChecks.Check(dir);
+        }
+        finally { Delete(c.Work); }
     }
 
-    private static void WriteFeatures(string dir, Box box, TextWriter log)
+    private static void Delete(string dir)
     {
+        try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (IOException) { }
+    }
+
+    private static void Heights(string dir, LayoutPart p, double ring, UtmFrame frame, Ground ground)
+    {
+        // rows in parallel (a pure function), written in order, north first
+        double minX = p.MinX - ring, minY = p.MinY - ring, cell = p.CellM;
+        int cols = (int)Math.Round((p.MaxX + ring - minX) / cell) + 1, rows = (int)Math.Round((p.MaxY + ring - minY) / cell) + 1;
+        using var hw = new HeightsWriter(Path.Combine(dir, p.Heights), new HeightsInfo(minX, minY, cell, cols, rows, frame));
+        var block = new float[256][];
+        for (int i = 0; i < block.Length; i++) block[i] = new float[cols];
+        for (int r0 = 0; r0 < rows; r0 += block.Length)
+        {
+            int n = Math.Min(block.Length, rows - r0);
+            Parallel.For(0, n, k =>
+            {
+                double y = minY + (rows - 1 - (r0 + k)) * cell;
+                for (int c = 0; c < cols; c++) block[k][c] = ground.Height(minX + c * cell, y);
+            });
+            for (int k = 0; k < n; k++) hw.WriteRow(block[k]);
+        }
+    }
+
+    private static void WriteFeatures(string dir, Composed c, Box box, UtmFrame frame, TextWriter log)
+    {
+        var f = c.Features;
         List<AreaFeature> Clip(IEnumerable<AreaFeature> areas)
         {
             var kept = new List<AreaFeature>();
@@ -389,19 +415,87 @@ public static class ArchipelagoSynth
             }
             return kept;
         }
-        GeoJsonWriter.WriteBuildings(Path.Combine(dir, InputSetLayout.Buildings), Buildings().Where(b => b.Footprint.All(p => box.Contains(p.X, p.Y))).ToList());
+        // a building stands on the composed ground: its base the lowest under its corners, its storeys and openings with it
+        var buildings = f.Buildings.Where(b => b.Footprint.All(p => box.Contains(p.X, p.Y))).Select(b =>
+        {
+            double z = Math.Round(b.Footprint.Min(p => (double)c.Ground.Height(p.X, p.Y)), 2), up = z - b.BaseZ;
+            return b with
+            {
+                BaseZ = z, RidgeZ = b.RidgeZ + up, StoreyZ = b.StoreyZ.Select(v => Math.Round(v + up, 2)).ToList(),
+                Openings = b.Openings.Select(o => o with { Z = Math.Round(o.Z + up, 2) }).ToList(),
+            };
+        }).ToList();
+        GeoJsonWriter.WriteBuildings(Path.Combine(dir, InputSetLayout.Buildings), buildings);
         GeoJsonWriter.WriteUnassigned(Path.Combine(dir, InputSetLayout.Unassigned), new List<Opening>());
-        TreesCsv.Write(Path.Combine(dir, InputSetLayout.Trees), Trees().Where(t => box.Contains(t.X, t.Y)).ToList());
-        GeoJsonWriter.WriteWalls(Path.Combine(dir, InputSetLayout.Walls), new List<WallFeature>(), "none");
-        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), Water(box));
-        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Woods), Clip(Woods()));
-        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Sand), Clip(Sand()));
-        GeoJsonWriter.WriteGround(Path.Combine(dir, InputSetLayout.Ground), Runways().Where(r => r.Points.All(p => box.Contains(p.X, p.Y))).ToList());
-        var roads = Roads().Select(r => (r.Class, Points: (IReadOnlyList<(double X, double Y)>)r.Points.Where(p => box.Contains(p.X, p.Y)).ToList())).Where(r => r.Points.Count >= 2).ToList();
-        if (roads.Count == 0) return;
-        var net = RoadNetwork.FromPolylines(SynthProfile.Tiny, roads);
-        string rd = Path.Combine(dir, "roads");
-        SumoWriter.WritePlain(net, rd);
-        SumoWriter.TryNetconvert(rd, log);
+        TreesCsv.Write(Path.Combine(dir, InputSetLayout.Trees), f.Trees.Where(t => box.Contains(t.X, t.Y)).Select(t => (t.X, t.Y, Math.Round((double)c.Ground.Height(t.X, t.Y), 2))).ToList());
+        GeoJsonWriter.WriteWalls(Path.Combine(dir, InputSetLayout.Walls), f.Walls.Where(w => w.Line.All(p => box.Contains(p.X, p.Y))).ToList(), "no walls in this area");
+        var sea = new AreaFeature(new List<(double, double)> { (box.MinX, box.MinY), (box.MaxX, box.MinY), (box.MaxX, box.MaxY), (box.MinX, box.MaxY), (box.MinX, box.MinY) }, "sea") { Level = 0 };
+        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Water), Clip(f.Water).Prepend(sea).ToList());
+        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Woods), Clip(f.Woods));
+        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Scrub), Clip(f.Scrub));
+        GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Sand), Clip(f.Sand));
+        GeoJsonWriter.WriteGround(Path.Combine(dir, InputSetLayout.Ground), f.Ground.Where(g => g.Points.All(p => box.Contains(p.X, p.Y))).ToList());
+        WriteRoads(dir, c, box, frame, log);
     }
+
+    // every island's highways as ONE OSM file in the set's frame, through netconvert (the pipeline's own road builder)
+    private static void WriteRoads(string dir, Composed c, Box box, UtmFrame frame, TextWriter log)
+    {
+        Directory.CreateDirectory(c.Work);
+        var file = Path.Combine(c.Work, "roads.osm");
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var ways = new List<(long[] Nodes, IReadOnlyDictionary<string, string> Tags)>();
+        using (var w = System.Xml.XmlWriter.Create(file, new System.Xml.XmlWriterSettings { Indent = true }))
+        {
+            w.WriteStartElement("osm"); w.WriteAttributeString("version", "0.6");
+            long next = 1;
+            foreach (var island in c.Islands)
+            {
+                var model = OsmXmlReader.Read(Path.Combine(c.Sources, island.Source.Name + ".osm"), island.True);
+                var ids = new Dictionary<long, long>();
+                foreach (var way in model.Ways)
+                {
+                    if (!way.Tags.ContainsKey("highway")) continue;
+                    var pts = way.Nodes.Where(model.Nodes.ContainsKey).ToList();
+                    if (pts.Count < 2 || !pts.Any(id => box.Contains(model.Nodes[id].X, model.Nodes[id].Y))) continue;
+                    var at = new long[pts.Count];
+                    for (int i = 0; i < pts.Count; i++)
+                    {
+                        if (!ids.TryGetValue(pts[i], out var mine))
+                        {
+                            ids[pts[i]] = mine = next++;
+                            var (lat, lon) = AreaFrame.ToGeo(frame, model.Nodes[pts[i]].X, model.Nodes[pts[i]].Y);
+                            w.WriteStartElement("node"); w.WriteAttributeString("id", mine.ToString(inv)); w.WriteAttributeString("lat", lat.ToString("0.0000000", inv));
+                            w.WriteAttributeString("lon", lon.ToString("0.0000000", inv)); w.WriteAttributeString("version", "1"); w.WriteEndElement();
+                        }
+                        at[i] = mine;
+                    }
+                    ways.Add((at, way.Tags));
+                }
+            }
+            for (int k = 0; k < ways.Count; k++)
+            {
+                w.WriteStartElement("way"); w.WriteAttributeString("id", (k + 1).ToString(inv)); w.WriteAttributeString("version", "1");
+                foreach (var n in ways[k].Nodes) { w.WriteStartElement("nd"); w.WriteAttributeString("ref", n.ToString(inv)); w.WriteEndElement(); }
+                foreach (var (key, value) in ways[k].Tags) { w.WriteStartElement("tag"); w.WriteAttributeString("k", key); w.WriteAttributeString("v", value); w.WriteEndElement(); }
+                w.WriteEndElement();
+            }
+            w.WriteEndElement();
+        }
+        if (ways.Count == 0) return;
+        try
+        {
+            new NetconvertRoadBuilder(box.MinX, box.MinY, box.MaxX, box.MaxY).BuildAsync(file, frame, Path.GetFullPath(Path.Combine(dir, "roads")), CancellationToken.None).GetAwaiter().GetResult();
+            log.WriteLine($"roads: {ways.Count} ways");
+        }
+        catch (Exception e) when (e is not OperationCanceledException) { log.WriteLine("No roads were composed — " + e.Message); }
+    }
+
+    private static void WriteManifest(string dir, string name, ManifestHead head)
+        => Manifest.Write(dir, head, "generator", w =>
+        {
+            w.WriteString("name", name);
+            w.WriteString("design", "docs/designs/terrain/DESIGN_Archipelago_Showcase.md §0");
+            w.WriteString("attribution", "Map data © OpenStreetMap contributors (ODbL 1.0); Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC-BY 4.0)");
+        });
 }

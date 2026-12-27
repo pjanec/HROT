@@ -138,6 +138,8 @@ assets/terrain-input/*
 !assets/terrain-input/front-line/
 # CE-13104 — the synthesized COAST (hrot-terrain-synth --preset coast; DESIGN_Water_And_Boats §3b), committed on purpose
 !assets/terrain-input/coast/
+# CE-5502 — the archipelago's real source data (OSM answers, DEM and land-cover windows), from scripts/archipelago-sources.py
+!assets/terrain-input/archipelago-sources/
 # ⭐ a LIGHT real-water terrain for the boats' feature tests, cut from Stechovice (TerrainCrop; user 2026-12-22: lighter terrains for feature tests)
 !assets/terrain-input/vltava-reach/
 # CE-13132 — the synthesized AIRFIELD (hrot-terrain-synth --preset airfield), committed on purpose

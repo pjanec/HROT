@@ -36,7 +36,8 @@ internal static class TerrainFolderWriter
                                   IReadOnlyList<(string Structure, IReadOnlyList<Fdp.Toolkit.Terrain.DeckGeometry.Pier> Piers)>? piers = null,
                                   SparseGround? sparse = null,
                                   IReadOnlyList<IReadOnlyList<(double X, double Y)>>? builtUp = null,
-                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? sand = null)
+                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? sand = null,
+                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? scrub = null)
     {
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
         using var w = new Utf8JsonWriter(fs, new JsonWriterOptions { Indented = false });
@@ -99,6 +100,9 @@ internal static class TerrainFolderWriter
         int sn = 0;
         foreach (var ring in sand ?? Array.Empty<IReadOnlyList<(double X, double Y)>>())   // ⭐ CE-5503 — beaches: before the water, which wins where both hold a point
             Feature(() => { w.WriteString("kind", "surface"); w.WriteString("surface", "sand"); w.WriteString("label", "sand " + sn++); }, "Polygon", () => Ring(ring));
+        int sc = 0;
+        foreach (var ring in scrub ?? Array.Empty<IReadOnlyList<(double X, double Y)>>())   // ⭐ CE-5502 — the set's scrub areas (read and dropped before)
+            Feature(() => { w.WriteString("kind", "surface"); w.WriteString("surface", "scrub"); w.WriteString("label", "scrub " + sc++); }, "Polygon", () => Ring(ring));
         int i = 0;
         foreach (var body in water)
             Feature(() =>

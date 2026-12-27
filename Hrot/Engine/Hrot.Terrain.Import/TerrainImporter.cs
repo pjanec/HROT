@@ -205,15 +205,17 @@ public sealed partial class TerrainImporter : ITerrainImporter
             var earthworks = set.ReadGround().Select(g => g with { Points = g.Points.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList() }).ToList();
             rep.GroundFeatures = earthworks.Count;
             // ⭐ CE-5503 — sand areas (beaches), terrain-local
-            var sand = set.Has(InputSetLayout.Sand)
-                ? set.ReadAreas(InputSetLayout.Sand).Select(a => (IReadOnlyList<(double X, double Y)>)a.Ring.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList()).ToList()
+            List<IReadOnlyList<(double X, double Y)>>? Local(string layer) => set.Has(layer)
+                ? set.ReadAreas(layer).Select(a => (IReadOnlyList<(double X, double Y)>)a.Ring.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList()).ToList()
                 : null;
+            var sand = Local(InputSetLayout.Sand);
+            var scrub = Local(InputSetLayout.Scrub);   // ⭐ CE-5502
             progress?.Report(new ImportProgress("vegetation", 1));
             Stage("vegetation");
             ct.ThrowIfCancellationRequested();
 
             string worldFile = name + ".world.geojson";
-            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp, sand);
+            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp, sand, scrub);
             TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");
