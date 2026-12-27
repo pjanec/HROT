@@ -126,6 +126,26 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(1, standing);
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-3425 (§16 B3-7; 🔒 user `2026-12-27`: AimedShot is for a HUMAN trainee only, never for AI) — the production gate: an AI man's round fired AT the face makes no record, and neither does its STRIKE on the
+        /// face (the "born at the strike" path); the same man held by a station (<c>PossessedBy</c>) records both. 🔴 Red-proof (compiles): <c>Recorded</c> returning true ⇒ the AI rows read 1 ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3425_OnlyAHumansRound_IsRecorded_NeverAnAiMans()
+        {
+            _w.RegisterComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>();
+            var man = _w.CreateEntity();
+            var sys = new AimedShotSystem((_, s) => s == _weapon ? _device : Entity.Null, (_, s) => s == _weapon ? man : Entity.Null, humanOnly: true);
+            void Run() { _now += 1d / 60d; _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = 1f / 60f }); _w.Bus.SwapBuffers(); sys.Execute(_w, 1f / 60f); }
+            Fire(new Vector3(25f, 0f, 0f)); Run();                                                                     // AI: fired at the face
+            _w.Bus.Publish(new DetonationNotification { Shooter = _weapon, Round = _w.CreateEntity(), Target = _face, HitX = 25f, HitZ = 1f, TravelX = 1f }); Run();   // AI: a strike on the face
+            Assert.Equal(0, Count());
+            _w.AddComponent(man, new Fdp.Toolkit.Behavior.Possession.PossessedBy { Mode = Fdp.Toolkit.Behavior.Possession.PossessionMode.Fps });
+            Fire(new Vector3(25f, 0f, 0f)); Run();                                                                     // a human: fired at the face
+            _w.Bus.Publish(new DetonationNotification { Shooter = _weapon, Round = _w.CreateEntity(), Target = _face, HitX = 25f, HitZ = 1f, TravelX = 1f }); Run();   // a human: a strike with no record of its own
+            Assert.Equal(2, Count());
+        }
+
         /// <summary>No round flies ⇒ nothing is read and nothing is allocated (the military simulation's rounds cost one event read).</summary>
         [Fact]
         public void NoRoundFlies_AllocatesNothing_AndCreatesNothing()

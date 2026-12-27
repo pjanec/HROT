@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
 build-state: BUILT (L-2, CE-4364) — baselines below; L-4 adds its findings to §5
-updated: 2026-11-10 (§7.8 N-2 budget kept, egress by translator, replica probe · §7.7 P-1 parallel EQS built, the worker sweep · §7.6 C-1 + G-1 built and re-measured · §7 many-core Windows measurements · §6 world-query timings, recording off by default — backend) · 2026-11-09 (backend — first version)
+updated: 2026-12-27 (§8 — perf-stress 1 000 men on Windows after the December features: three regressions found and fixed, CE-3425 · coordinator) · 2026-11-10 (§7.8 N-2 budget kept, egress by translator, replica probe · §7.7 P-1 parallel EQS built, the worker sweep · §7.6 C-1 + G-1 built and re-measured · §7 many-core Windows measurements · §6 world-query timings, recording off by default — backend) · 2026-11-09 (backend — first version)
 stale-below: ⚠ every baseline dated before 2026-11-14 (§4, the scale-1 tables in §5, the §5.4 cost rows) was measured SERIAL — before the parallel programme merged (`e4af862f6`, 2026-11-14) — and as the ONE-SIDE march (`--sides 1`); history, not a comparison. ⭐ The current baseline is the 2026-11-19 two-side table in §5.4 (parallel simulation ON, threaded node off on these headless nodes)
-current-answer: §1 decisions · §3 how to run · §4 baselines · §5 findings (L-4) · §6 the world-query timings (CE-3427, the terrain's own cost) · ⭐ §7 on a physical many-core machine (2026-11-10, LATEST: the EQS cadence, the GC-bound bake, the frame split; §7.6 C-1 + G-1 built; §7.7 P-1 built)
+current-answer: ⭐ §8 the LATEST measurement (2026-12-27, Windows, perf-stress demo-city, 1 000 men fighting) · §1 decisions · §3 how to run · §4 baselines · §5 findings (L-4) · §6 the world-query timings (CE-3427, the terrain's own cost) · ⭐ §7 on a physical many-core machine (2026-11-10, LATEST: the EQS cadence, the GC-bound bake, the frame split; §7.6 C-1 + G-1 built; §7.7 P-1 built)
 related-designs:
   - docs/designs/group-maneuvers/DESIGN_City_Battle_Showcase.md — the ~1 000-man city battle: the showcase scenario sized to this rig's budget (R-4192), measured with it
   - DESIGN_Egress_Change_Detection.md — §7 OWNS the off-the-main-thread state egress designed from §7.8's measurements
@@ -531,3 +531,23 @@ is wide (73 vs 52 ms). The egress, not the solver, makes a bigger budget expensi
 ⇒ ⭐ **N-1 — the state egress on a per-frame replica (user's idea, `2026-11-10`) pays on the SimHost**: < 1 ms of sync for ≈ 15 ms of state
 egress moved off the main thread (an upper bound: a real egress replica syncs only what its translators read). Events (shots, hits) stay on the
 frame. ⏭ Designed: [Egress Change Detection §7](DESIGN_Egress_Change_Detection.md), switchable at runtime. The CGF's sync is 7× dearer — measure it with the egress mask first.
+
+
+## 8. ⭐ 1 000 men on Windows after the December features — three regressions found and fixed *(CE-3425, coordinator, `2026-12-27`)*
+
+📐 **Machine and run:** the Windows many-core machine (16 logical CPUs, Release, every node one process); `python scripts/perf-stress.py --men 1000 --cars 0 --fill-seconds 20 --seconds 60` (demo-city, two sides fighting, 1 127 authored entities). Work per frame = the scheduler's sum (§1). Each row is one run; ⚠ the nodes share one machine, and a faster CGF fires more rounds, so SimHost's numbers move with CGF's.
+
+| run | CGF work · frames/s | SimHost work · frames/s | CGF top | SimHost top |
+|---|---|---|---|---|
+| A — coordinator `24ec65db70` | **235 ms** · 8.7 | 83 ms · 8.1 | `AimedShotSystem` **77** · WeaponDispatcher 35 · UnderFireMove 24 · BrainTick 20 | Ballistics 29 · egress 13 |
+| B — + AimedShot for humans only | 162 ms · 17.6 | 219 ms · 16.0 | BrainTick 35 · WeaponDispatcher 30 · egress 15 + 10 | Ballistics **161** (more rounds) |
+| C — + the framed-building cache | 123 ms · 22.0 | 185 ms · 17.2 | BrainTick 24 · WeaponDispatcher 22 · egress 12 + 10 | Ballistics 130 |
+| D — + the ground-entry skip (trace run, 25 s) | 102 ms · 19.5 | **142 ms** · 19.8 | | Ballistics **90** |
+
+| # | regression — measured by a CPU trace (`perf-stress.py --trace`) | fixed |
+|---|---|---|
+| ① | ⛔ `AimedShot` (marksmanship B-3) recorded EVERY AI round near a man (E-1's site-0 figures): **7 758 records in 86 s**, replicated to every node, `AimedShotSystem` 77 ms on CGF | 🔒 user: only a HUMAN trainee's round ([Marksmanship §16 B3-7](designs/training/DESIGN_Marksmanship_Training.md), R-4452) — `AimedShotSystem.Recorded`; rail `CE3425_OnlyAHumansRound_IsRecorded_NeverAnAiMans` |
+| ② | ⛔ `FramePoses.Of` (moving buildings, CE-3605) is cached on "no transform written THIS frame" — on CGF men move every frame ⇒ EVERY `DoorStates.Of` (from `UnderFire.CoverNear` → `FrameCover.Append`) re-filled, walking every entity for no framed building: **7.1 s of a 15 s trace** | a world with NO framed building stays empty until one is ADDED (`ComponentsAddedOf`, the `AreaEffectClouds` precedent); rail `FramedBuildingTests.CE3425_NoFramedBuilding_MenMovingEveryFrame_FillsOnce_UntilOneIsAdded` |
+| ③ | ⛔ `IWorldQuery.GroundEntry` (CE-3744, 2026-12-21: a grazing round stops where it enters the ground) samples the ground every **1 m** of every round's segment (~50 m a tick) — **86 %** of `BallisticsSystem` | a 16-sample piece above `GroundCeiling` (the height grid's block maxima, `TerrainHeightGrid.HighestIn`) is skipped — the plain march's answer bit for bit (rail `BallisticsSystemTests.CE3425_GroundEntrysSkip_GivesThePlainMarchsAnswer`, 4 000 random segments) |
+
+⏭ **Left, measured (trace D):** ③ still costs **59 %** of `BallisticsSystem` — rounds that miss fly up to ~1.6 km, OUT of the 800 m terrain, where the ground is `BeyondGround` (the SUMO net's field + the hills, `DistanceToField` 66 % of it): `GroundCeiling` gives no bound there (the field has no known maximum). The lever is a terrain decision — a field that states its highest point, or a round that has left the terrain judged against a coarser ground. ⏭ Then: `BrainTickSystem` (utility scoring, §5.4's leads still stand), `WeaponDispatcherSystem`, egress (`EqsSensorConfig` ~13 % of CGF egress — the `HROT_EQS_CONFIG_GATE` gate, still off). ⚠ The rig's load call answers `NOT_SUPPORTED_HERE: time.drive` (the run still plays: `/sim/play` follows) — a script finding, not chased.

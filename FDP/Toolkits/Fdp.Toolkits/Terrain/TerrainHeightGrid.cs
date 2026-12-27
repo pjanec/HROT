@@ -129,6 +129,20 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-4596 — the highest post of the sight skip's block (<paramref name="bx"/>, <paramref name="by"/>) as held (rails compare it to a fresh recompute).</summary>
         public float BlockMaximum(int bx, int by) => _blockMax[by * _blocksX + bx];
 
+        /// <summary>
+        /// ⭐ CE-3425 — an UPPER BOUND of <see cref="Sample"/> over the rectangle (<paramref name="x0"/>, <paramref name="y0"/>)–(<paramref name="x1"/>, <paramref name="y1"/>): the highest block maximum
+        /// of the cells it covers (a triangle's height never exceeds its posts, and <see cref="Sample"/> clamps to the grid, so the clamped rectangle is exact). No allocation.
+        /// </summary>
+        public float HighestIn(float x0, float y0, float x1, float y1)
+        {
+            int c0 = Math.Clamp((int)((MathF.Min(x0, x1) - Origin.X) / CellSize), 0, Cols - 2), c1 = Math.Clamp((int)((MathF.Max(x0, x1) - Origin.X) / CellSize), 0, Cols - 2);
+            int r0 = Math.Clamp((int)((MathF.Min(y0, y1) - Origin.Y) / CellSize), 0, Rows - 2), r1 = Math.Clamp((int)((MathF.Max(y0, y1) - Origin.Y) / CellSize), 0, Rows - 2);
+            float hi = float.NegativeInfinity;
+            for (int by = r0 >> BlockShift; by <= r1 >> BlockShift; by++)
+                for (int bx = c0 >> BlockShift; bx <= c1 >> BlockShift; bx++) hi = MathF.Max(hi, _blockMax[by * _blocksX + bx]);
+            return hi;
+        }
+
         /// <summary>⭐ CE-4596 — the sight skip's block counts (rails).</summary>
         public (int X, int Y) BlockCount => (_blocksX, BlocksY);
 

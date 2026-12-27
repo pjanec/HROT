@@ -42,10 +42,29 @@ namespace Fdp.Toolkit.Combat.Systems
         private readonly Func<EntityRepository, Entity, Entity>? _consoleOf;  // ⭐ FC-2 — a rail's stand-in for weapon → the fire-control device commanding it (the real chain is ControlledBy, resolved by the device tick)
 
         private readonly bool _gateOnAuthority;
+        private readonly bool _humanOnly;   // ⭐ CE-3425 (§16 B3-7) — a shot is recorded only when a HUMAN fires it (his man held by a station: PossessedBy)
 
         /// <param name="gateOnAuthority">⭐ CE-3533 (§26 D-3) — the brain pack's one execution gate: when set, a shot is recorded only on the node owning its man.</param>
-        public AimedShotSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
-        internal AimedShotSystem(Func<EntityRepository, Entity, Entity> deviceOf, Func<EntityRepository, Entity, Entity>? manOf = null, Func<EntityRepository, Entity, Entity>? consoleOf = null) { _deviceOf = deviceOf; _manOf = manOf; _consoleOf = consoleOf; }
+        public AimedShotSystem(bool gateOnAuthority = false) { _gateOnAuthority = gateOnAuthority; _humanOnly = true; }
+        /// <param name="humanOnly">⭐ CE-3425 — the production gate (B3-7); the rails' stand-ins for the weapon → man chain default it off, a rail of the gate turns it on.</param>
+        internal AimedShotSystem(Func<EntityRepository, Entity, Entity> deviceOf, Func<EntityRepository, Entity, Entity>? manOf = null, Func<EntityRepository, Entity, Entity>? consoleOf = null, bool humanOnly = false) { _deviceOf = deviceOf; _manOf = manOf; _consoleOf = consoleOf; _humanOnly = humanOnly; }
+
+        /// <summary>
+        /// ⭐⭐ CE-3425 (§16 B3-7; 🔒 user `2026-12-27`: <i>"AimedShot is only useful for marksmanship training when a human trainee is shooting … not at all for game AI entities"</i>) — the man a round
+        /// was fired by is a HUMAN's: a station holds him (<see cref="Fdp.Toolkit.Behavior.Possession.PossessedBy"/>, any mode — a held body or an operated console). ⛔ An AI man's round makes no record and searches no face
+        /// or figure: measured at 1 000 men, the battle's rounds made 7 758 records in 86 s (each replicated to every node) and cost the CGF 77 ms a frame.
+        /// </summary>
+        private bool Recorded(EntityRepository repo, Entity man)
+            => !_humanOnly || (!man.IsNull && repo.IsAlive(man) && Fdp.Toolkit.Behavior.Possession.PossessionSystem.HolderOf(repo, man) != null);
+
+        /// <summary>The man who controls <paramref name="weapon"/>'s round: its controller, or — ⭐ FC-2 — the OPERATOR of the fire-control console commanding it.</summary>
+        private Entity ManOf(EntityRepository repo, Entity weapon, out Entity console)
+        {
+            var man = _manOf != null ? _manOf(repo, weapon) : WeaponSystems.ControllerOf(repo, weapon);
+            console = _consoleOf != null ? _consoleOf(repo, weapon) : _deviceOf != null ? Entity.Null : FireControls.Of(repo, weapon);
+            if (!console.IsNull && DeviceOperators.OperatorOf(repo, console) is { IsNull: false } operatorOf) man = operatorOf;
+            return man;
+        }
 
         /// <summary>⭐ CE-3533 — the record and the strike are the same SHOT: the same round where it is local, else the same shooter, request and burst index (a request id 0 is no identity).</summary>
         private static bool SameShot(in AimedShot r, Entity round, Entity shooter, uint requestId, byte burstIndex)
@@ -85,11 +104,10 @@ namespace Fdp.Toolkit.Combat.Systems
         private void OnFire(EntityRepository repo, in WeaponFireNotification f, double now)
         {
             if ((f.Round.IsNull && f.RequestId == 0) || f.Quantity <= 0 || f.Refusal != FireRefusal.None || f.Velocity.LengthSquared() < 1e-6f) return;   // ⭐ CE-3533 — a remote round is known by its shot
-            var dir = Vector3.Normalize(f.Velocity);
-            var man = _manOf != null ? _manOf(repo, f.Shooter) : WeaponSystems.ControllerOf(repo, f.Shooter);
             // ⭐ FC-2 (CE-4824) — a round fired through a FIRE-CONTROL DEVICE (a console commanding the weapon: FireControls.Of) names that device and its OPERATOR (DeviceOperators: the man in the seat that operates it): no new record, the same AimedShot
-            var console = _consoleOf != null ? _consoleOf(repo, f.Shooter) : _deviceOf != null ? Entity.Null : FireControls.Of(repo, f.Shooter);
-            if (!console.IsNull && DeviceOperators.OperatorOf(repo, console) is { IsNull: false } operatorOf) man = operatorOf;
+            var man = ManOf(repo, f.Shooter, out var console);
+            if (!Recorded(repo, man)) return;   // ⭐ CE-3425 (B3-7) — an AI man's round: nothing more
+            var dir = Vector3.Normalize(f.Velocity);
             if (_gateOnAuthority && !man.IsNull && !Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, man)) return;   // ⭐ D-3 — the brain owning the man records his shots
             int site = SiteOf(repo, man);
             bool late = f.Round.IsNull;   // ⭐ CE-3533 (§26 D-8) — a REMOTE fire: it may reach this node after the fall its own round caused ⇒ the faces are judged as they were AT the fire
@@ -235,6 +253,7 @@ namespace Fdp.Toolkit.Combat.Systems
             Entity rec = Entity.Null;
             for (int i = 0; i < _open.Count; i++)
                 if (repo.IsAlive(_open[i]) && SameShot(in repo.GetComponentRO<AimedShot>(_open[i]), d.Round, d.Shooter, d.RequestId, d.BurstIndex) && repo.GetComponentRO<AimedShot>(_open[i]).Outcome == AimedShotOutcome.Pending) { rec = _open[i]; break; }
+            if (rec.IsNull && !Recorded(repo, ManOf(repo, d.Shooter, out _))) return;   // ⭐ CE-3425 (B3-7) — no record is born for an AI man's strike
             bool onFace = !d.Target.IsNull && repo.IsAlive(d.Target) && repo.HasComponent<ScoringTarget>(d.Target);
             bool onMan = !onFace && Engagement.IsMan(repo, d.Target);   // ⭐ E-1 — a strike on a man
             if (onMan)
