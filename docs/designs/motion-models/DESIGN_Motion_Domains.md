@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-15 (§5h.2 CE-3573 / CE-3574 a dead body is no obstacle; a possessed man down ignores the operator; backend) · 2026-12-14 (§5k CE-2557 a path step held where the path leaves the mesh is taken · §5k CE-2552 the on-mesh guard never slides a walker back; behaviors, cross-lane) · 2026-11-23 (§5f CE-5052 the hull's edges are traced too; terrain, cross-lane) · 2026-11-18 (§5j CE-2450 a walker's bent step at a wall takes the path's step; backend) · 2026-11-08 (§5i CE-4345 the turn falls with speed — one steer limit, possessed and AI; backend) · 2026-10-22 (§5f.1 a corner's rise is from its own ground — the hill attack's ramp, CE-4041; behaviors, cross-lane) · 2026-10-21 (§5h.1 AQ99 C — a man down is stepped over where there is no way round; behaviors, cross-lane) · 2026-10-20 (§5h CE-2321 a man down is never pushed nor turned, R-3027 · §5g CE-3287 a wreck / a parked vehicle is never pushed · §5f CE-3286 decided and designed: the hull guard + the backing recovery, R-3025 · §5e measured) · 2026-10-16 (§5c CE-2206 a point inside the turning circle is reached · §5d CE-2211/CE-2213 the rotorcraft strike mode)
+updated: 2026-12-27 (§5m CE-18079 a long tick is integrated in substeps of at most 0.1 s — no weave at a speed-up; backend) · 2026-12-15 (§5h.2 CE-3573 / CE-3574 a dead body is no obstacle; a possessed man down ignores the operator; backend) · 2026-12-14 (§5k CE-2557 a path step held where the path leaves the mesh is taken · §5k CE-2552 the on-mesh guard never slides a walker back; behaviors, cross-lane) · 2026-11-23 (§5f CE-5052 the hull's edges are traced too; terrain, cross-lane) · 2026-11-18 (§5j CE-2450 a walker's bent step at a wall takes the path's step; backend) · 2026-11-08 (§5i CE-4345 the turn falls with speed — one steer limit, possessed and AI; backend) · 2026-10-22 (§5f.1 a corner's rise is from its own ground — the hill attack's ramp, CE-4041; behaviors, cross-lane) · 2026-10-21 (§5h.1 AQ99 C — a man down is stepped over where there is no way round; behaviors, cross-lane) · 2026-10-20 (§5h CE-2321 a man down is never pushed nor turned, R-3027 · §5g CE-3287 a wreck / a parked vehicle is never pushed · §5f CE-3286 decided and designed: the hull guard + the backing recovery, R-3025 · §5e measured) · 2026-10-16 (§5c CE-2206 a point inside the turning circle is reached · §5d CE-2211/CE-2213 the rotorcraft strike mode)
 build-state: BUILT (§5f, live 2026-10-20) · BUILT (v1) — 🔒 user, 2026-10-14: "MD-A to MD-H approved"; MD-B's ownership half AMENDED the same day (R-3005, CE-3199): ONE Muscle role, MuscleGround, owns every body's position (§5a)
-current-answer: ⭐ §5h.2 (CE-3573/CE-3574: a dead body is no obstacle to a walker; a possessed man down ignores the operator, R-3128) · §5k (CE-2552: the on-mesh guard never slides a walker back along his path — the path's step) · §5j (CE-2450: a walker's give-way never walks him into a wall — the path's step) · §5i (CE-4345: a vehicle turns wider at speed) · §5h (CE-2321: a man down lies where he fell, R-3027; §5h.1 stepped over where there is no way round, AQ99 C, R-2065) · §5g (CE-3287: a wreck never moves, a vehicle not driving is never pushed, R-3026) · §5f (CE-3286: a hull never enters a building and backs out of a wall, R-3025) · §5e (its measurement) · §3 (the proposal), §4 (decisions), §5 (as-built), §5a (the ownership decision, R-3005) and §5b (the ground model's arrival and walls, CE-2198) — §1 measured ground, §2 the requirement. · §5c (a point inside the turning circle, CE-2206) · §5d (the rotorcraft strike mode, CE-2211)
+current-answer: ⭐ §5m (CE-18079: a long tick — a speed-up, a slow frame — is cut into substeps of at most 0.1 s, at most 8; a structural change ends the tick's substeps) · §5h.2 (CE-3573/CE-3574: a dead body is no obstacle to a walker; a possessed man down ignores the operator, R-3128) · §5k (CE-2552: the on-mesh guard never slides a walker back along his path — the path's step) · §5j (CE-2450: a walker's give-way never walks him into a wall — the path's step) · §5i (CE-4345: a vehicle turns wider at speed) · §5h (CE-2321: a man down lies where he fell, R-3027; §5h.1 stepped over where there is no way round, AQ99 C, R-2065) · §5g (CE-3287: a wreck never moves, a vehicle not driving is never pushed, R-3026) · §5f (CE-3286: a hull never enters a building and backs out of a wall, R-3025) · §5e (its measurement) · §3 (the proposal), §4 (decisions), §5 (as-built), §5a (the ownership decision, R-3005) and §5b (the ground model's arrival and walls, CE-2198) — §1 measured ground, §2 the requirement. · §5c (a point inside the turning circle, CE-2206) · §5d (the rotorcraft strike mode, CE-2211)
 stale-below: nothing.
 known-rot: §5l's separate `NavLayerMask.Amphibious` layer is SUPERSEDED by ../naval/DESIGN_Vehicles_In_Water.md VW-11 (2026-12-24): an amphibian plans on the vehicle layer, which now holds the band's water; §5l's tasks A-1…A-3 are replaced by that design's §9.
   · §4 MD-B's "one ownership role per domain" is SUPERSEDED by R-3005 (one Muscle role) — the module-per-domain half stands.
@@ -780,3 +780,64 @@ hand · **the naval layer alone** — it has no ground: the amphibian could neve
 | A-2 MD-F's motion model | rail: it floats and drives by the surface below |
 | A-3 a scenario `amph-river-crossing` | F: across the river and up the far bank; R: never up a cliff bank, never sinks in water it can float on |
 
+## 5m. A long tick is integrated in SUBSTEPS — a body keeps its line and its speed at any speed-up — `CE-18079` (`2026-12-27`, backend)
+
+📌 Tutorial T62 (`tut-62-the-big-map`, [NOTE](../../blueprints/batches/NOTE_Tutorial_To_Backend_Slow_At_Eight_Times.md)): at 8× a tank made 5.3 m/s of 10 with ±3 m/s
+sideways, a man 3.4 of 6; boats were unaffected.
+
+```mermaid
+sequenceDiagram
+    participant C as MasterSyncController
+    participant K as CarKinematicsSystem
+    participant U as UpdateVehicle (per body)
+    participant O as UpdateVehicleOnce / Core
+    C->>K: Execute(dt = wall frame x time scale, uncapped)
+    K->>U: each body (serial, or ParallelEntities MoveJob)
+    U->>U: n = MotionSubsteps(dt) = ceil(dt / 0.1), at most 8, 1 in a crossing
+    loop i < n
+        U->>O: step h = dt / n (pursuit, aim, avoidance, integrate, FinishMove)
+        O-->>U: t_lastSubstep set? (crossing begun, aboard changed, momentum dropped, contact breach)
+        U->>U: set: stop, the change lands after the phase
+    end
+```
+*What the picture shows that prose hid: the step every follower is tuned for is now bounded inside the motion model, while the SIM step stays dynamic
+(the user's no-fixed-step rule, D-3); and the one exit from the loop — a structural change the body cannot see until the phase ends.*
+
+```mermaid
+classDiagram
+    class CarKinematicsSystem {
+        +MaxMotionStepSeconds = 0.1
+        +MaxMotionSubsteps = 8
+        +MotionSubsteps(dt) int
+        -t_lastSubstep [ThreadStatic]
+        -UpdateVehicle(dt)
+        -UpdateVehicleOnce(h)
+        -UpdateVehicleCore(h)
+    }
+    class PointMass {
+        +MaxSubstep = 1/240
+        +Step(dt)
+    }
+    note for PointMass "EXISTING precedent: RK4 in fixed substeps over any dynamic dt"
+```
+*The same pattern as the existing `PointMass` (devices B2-2): fixed substeps inside a model over the dynamic tick, never a second integrator.*
+
+| claim the design rests on | code — how it IS | design — how it was MEANT |
+|---|---|---|
+| the sim step at 8× is the wall frame × 8, uncapped | ✅ `MasterSyncController.cs:223` (`elapsedSeconds * _timeScale`, `UpdateContinuous` adds it as is) | ✅ `DESIGN_Threaded_Work_Inventory.md` D-3 withdrawn: a dynamic step, never a fixed one |
+| the followers weave from a 0.4 s step | ✅ measured (rail before the fix): tank 3 m off its path 10 → 5.49 m/s at 0.4 s, 4.57 at 0.8 s; man 6 → 5.43, 2.24; on the path itself no error at any step | ⛔ searched `docs/`, no design names a step bound for the ground followers |
+| ≤ 0.2 s is stable | ✅ measured: both hold speed and line at 0.1 and 0.2 s ⇒ 0.1 s is half the stable step | — |
+| the proven solution | substeps inside the model — the physics-engine pattern; here `PointMass.cs:20` (1/240 s RK4) | ✅ devices B2-2; `UX/Design_Question_30` C: *"a large dt is a classic source of integrator/nav breakage"* |
+| the regression runs are unchanged | ✅ they step 1/60 (`DESIGN_Scenario_Regression` §RH-3, `StepBy(1/60)`) ⇒ n = 1, byte-identical | — |
+| substeps are parallel-safe | ✅ a body writes only itself; neighbours are read from the tick-start view (N-15); structural writes are deferred, so `t_lastSubstep` ends the loop at the first | ✅ CLAUDE.md per-entity rule |
+
+| rejected | the one fact |
+|---|---|
+| a look-ahead that grows with dt | two followers (pursuit, a walker's `HumanGait.Aim`) plus the door funnel and avoidance each need their own rule, and the turn-first speed factor still slows a man — four tunings that drift |
+| a fixed sim step / capping dt | ⛔ the user's D-3: it spirals or falls behind real time under overload |
+| substep only the integrator | the aim and the cornering speed are computed from the tick-start pose — the overshoot is in the aim, not the integration |
+
+**Bounds.** At most 8 substeps: a tick longer than 0.8 s takes longer substeps (cost bounded, never a spiral). A body in a crossing (climb, ladder, lift) keeps one
+step — its own model owns its pace. A substep that begins a crossing, boards or leaves a frame, drops `FrameMomentum` or breaches on contact ends the tick's
+substeps (the rest of that tick's motion is skipped; the next tick carries on). Rails: `CarKinematicsSystemTests.CE18079_*` (red-proved: no substeps ⇒ the
+measured weave; 0 extra allocation per frame).
