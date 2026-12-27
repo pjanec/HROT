@@ -1,0 +1,83 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T73_Units_That_Fight_As_One.md - the answer key of tutorial T73's third scene (CE-13243), built in the editor UI only on indirect-fire-range (the model uses berlin). What: two companies attack two platoons from 500 m, 3 km apart; one platoon is Prepared, the other Fortified. Judge: at long range the prepared one loses its third man first (A2, R1). Checked with the two levels swapped as well (2026-12-27): the same rows hold, so it is the digging in and not the place; how much earlier depends on the place (22 s against more than 45 s, swapped 15 s against 22 s). What happens when the attacker has closed in is not judged. Rows from the model agg-prepared-defence.",
+  "runFor": 50,
+  "golden": {
+    "every": 5
+  },
+  "anchors": {
+    "the prepared platoon's third man": {
+      "on": "field",
+      "who": "Infantry Platoon 1",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 0.5,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 3
+    }
+  },
+  "expect": [
+    {
+      "name": "A1 the fortified platoon is in the fight too: a man is down",
+      "on": "field",
+      "who": "Infantry Platoon 2",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 0.5,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 1,
+      "before": 45
+    },
+    {
+      "name": "A2 the prepared platoon loses its third man",
+      "on": "field",
+      "who": "Infantry Platoon 1",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 0.5,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 3
+    },
+    {
+      "name": "R1 before the fortified one does",
+      "never": {
+        "on": "field",
+        "who": "Infantry Platoon 2",
+        "path": "UnitSlotTable.Slots.*.Health",
+        "op": "<",
+        "value": 0.5,
+        "where": {
+          "CompositeSlot": [
+            ">",
+            0
+          ]
+        },
+        "elements": 3
+      },
+      "before": "the prepared platoon's third man"
+    },
+    {
+      "name": "R2 it stays fortified",
+      "on": "field",
+      "who": "Infantry Platoon 2",
+      "path": "AggregateUnit.Prepared",
+      "op": "==",
+      "value": "Fortified",
+      "atEnd": true
+    }
+  ]
+}
