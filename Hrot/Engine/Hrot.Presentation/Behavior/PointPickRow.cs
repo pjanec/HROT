@@ -64,7 +64,11 @@ public sealed class PointPickRow
         ImGui.TreeNodeEx("Point##pointrow", ImGuiTreeNodeFlags.Leaf | ImGuiTreeNodeFlags.NoTreePushOnOpen | ImGuiTreeNodeFlags.SpanAvailWidth);
         ImGui.TableSetColumnIndex(1);
         if (picks.IsPickPendingFor(PickPath)) ImGui.TextColored(new Vector4(1f, 1f, 0f, 1f), "[Picking...]");
-        else if (ImGui.Button("Pick point on map##point")) picks.RequestLocationPick(PickPath);
+        else
+        {
+            if (ImGui.Button("Pick point on map##point")) picks.RequestLocationPick(PickPath);
+            NodeEditor.Core.Widgets.KitProbe.Set(NodeEditor.Core.Widgets.KitProbe.PickMap, ImGui.GetItemRectMin(), ImGui.GetItemRectMax());   // the place picks' one slot
+        }
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(_z == null ? "Sets x and y." : "Sets x and y. A click on the flat map leaves the height (z) as it is.");
     }
 }

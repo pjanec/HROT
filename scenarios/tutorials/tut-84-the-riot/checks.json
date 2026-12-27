@@ -1,0 +1,85 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T84_The_Riot.md - the answer key of tutorial T84 (CE-13254), built in the editor UI only on test-town. What: eight protesters of different tempers and three policemen, who walk up, hold the line for 15 seconds, charge with batons and hold again. Judge: it stays peaceful until the first blow (R1); then part of the crowd riots (A2, A3); the peaceful ones never do (R2, R3). Rows from the model ua-civ-provocation. The model holds for a minute, and there the police's presence alone tips the first man.",
+  "runFor": 120,
+  "golden": {
+    "every": 10
+  },
+  "anchors": {
+    "blow": {
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "EffectState.KnockedDownUntil",
+      "op": ">",
+      "value": "$now"
+    }
+  },
+  "expect": [
+    {
+      "name": "A1 the police walk up to the crowd",
+      "on": "near",
+      "who": "SecurityBaton 1",
+      "point": [
+        194,
+        265
+      ],
+      "within": 3
+    },
+    {
+      "name": "R1 nobody riots before the first blow",
+      "never": {
+        "on": "field",
+        "who": "*CivilianAdultMale",
+        "path": "CivilianState.Mode",
+        "op": "==",
+        "value": "Riot"
+      },
+      "before": "blow-0.3"
+    },
+    {
+      "name": "A2 the charge knocks a protester down",
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "EffectState.KnockedDownUntil",
+      "op": ">",
+      "value": "$now"
+    },
+    {
+      "name": "A3 a protester riots",
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Riot"
+    },
+    {
+      "name": "R2 the peaceful ones never do",
+      "never": {
+        "on": "field",
+        "who": "CivilianAdultMale 2",
+        "path": "CivilianState.Mode",
+        "op": "==",
+        "value": "Riot"
+      }
+    },
+    {
+      "name": "R3 nor does the third of them",
+      "never": {
+        "on": "field",
+        "who": "CivilianAdultMale 7",
+        "path": "CivilianState.Mode",
+        "op": "==",
+        "value": "Riot"
+      }
+    },
+    {
+      "name": "R4 nobody dies",
+      "never": {
+        "on": "field",
+        "who": "*CivilianAdultMale",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

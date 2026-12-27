@@ -110,7 +110,10 @@ public sealed class EditHistory : IUndoStepSink
     public void MarkSaved() { _savedAt = _at; Version++; }
 
     /// <summary>Forgets every step (a scenario opened / created, the station gone Live); the state now is the clean one.</summary>
-    public void Clear() { _done.Clear(); _at = 0; _savedAt = 0; Version++; }
+    public void Clear() { _done.Clear(); _at = 0; _savedAt = 0; Version++; Clears++; }
+
+    /// <summary>⭐ CE-18091 — how often it was cleared: a view that holds an unapplied edit of the scenario drops it when this moves.</summary>
+    public int Clears { get; private set; }
 
     private static bool Runs(Step s) => s.Available?.Invoke() ?? true;
 }
