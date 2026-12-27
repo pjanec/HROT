@@ -1,0 +1,55 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T74_Panic_In_The_Street.md - the answer key of tutorial T74's fourth scene (CE-13244), built in the editor UI only on test-town. What: two people ordered to idle stand beside a soldier who is shot at; the second one's standing procedure is InertSop. Judge: both take fright (A), only the first acts on it (A4, R). Rows from the model df-civilian-ordered.",
+  "runFor": 45,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 a soldier fires past them",
+      "on": "shot",
+      "by": "InfantrySoldier 2"
+    },
+    {
+      "name": "A2 the first man is frightened",
+      "on": "field",
+      "who": "CivilianAdultMale 1",
+      "path": "Fear.Value",
+      "op": ">",
+      "value": 0.3
+    },
+    {
+      "name": "A3 so is the second",
+      "on": "field",
+      "who": "CivilianAdultMale 2",
+      "path": "Fear.Value",
+      "op": ">",
+      "value": 0.3
+    },
+    {
+      "name": "A4 the first reacts, whatever he was told",
+      "on": "task",
+      "who": "CivilianAdultMale 1",
+      "is": "CivilianReact"
+    },
+    {
+      "name": "R1 the second, set inert, never does",
+      "never": {
+        "on": "task",
+        "who": "CivilianAdultMale 2",
+        "is": "CivilianReact"
+      }
+    },
+    {
+      "name": "R2 he stays where he was",
+      "on": "near",
+      "who": "CivilianAdultMale 2",
+      "point": [
+        210,
+        205
+      ],
+      "within": 1.5,
+      "atEnd": true
+    }
+  ]
+}
