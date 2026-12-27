@@ -338,3 +338,28 @@ archipelago needs. ⛔ **Not aero's to build** — but it is aero's finding, and
 
 ⚠ **The two probes are COMMITTED RED, deliberately** (`zz-gap-51`, `zz-gap-7`), as the evidence. ⛔ They are diagnostics, not feature tests — ⭐ delete them when
 the grid changes, and their `(P2)` row is the one that should turn green.
+
+## 9. ⛔⛔⛔ §8 CORRECTED — **I reported the FALLBACK as the limit** *(user, `2026-12-27`: "What 50m limit? Isnt the area an 1m inset?")*
+
+🔒 **The user was right to push back, and §8.3's conclusion does not follow from §8.2's observation.**
+
+| 📐 what is actually there — TWO routers | |
+|---|---|
+| ⭐⭐ **① the boats' NAVMESH LAYER** — `NavLayerMask.Naval = 4u` | the small craft's layer, built from **the terrain's real water** (the 1 m data), kept clear of the bank by half a beam. ⭐ `Ship = 16u` is the deep-draught one |
+| ⭐ **② the open-water grid, 50 m** (`CE-5092`) | reached only through `NavalMotion.cs:841`'s **`?? PlanOnOpenWater(...)`** ⇒ ⛔ **it is the FALLBACK**, for when the layer gives nothing — exactly what `NavalMotionTests.CE5092_ASmallCraftWhoseLayerGivesNothing_FallsBackToTheOpenWaterRoute` pins |
+
+⇒ ⛔⛔ **"the grid is 50 m, therefore a narrow channel cannot be routed" is WRONG.** ⭐ A boat should plan on the FINE layer; the coarse grid is what it falls back to.
+
+| ⭐ what survives, and what does not | |
+|---|---|
+| ✅ **the OBSERVATION stands** | the speedboat really did go round the 51 m and 6.7 m gaps, planning a route and reaching the far side — that was measured |
+| ⛔ **the EXPLANATION does not** | ⭐ the real question is **why it fell back to the open-water route at all** — did the Naval layer not cover those channels? was it not baked? is it kept clear of the bank by more than the gap allows? ⚠ **I did not ask.** I saw a 50 m grid in the log and stopped |
+| ⚠ **and the probes are now unrunnable** | they named `arch-karst`, which terrain's `CE-5510` has **deleted** in favour of `arch-phawt` ⇒ they must be re-pointed and re-run before anything is claimed |
+
+⭐ **`CE-14038` is re-opened as a QUESTION, not a blocker**, and terrain's note has been corrected. ⛔ **Nothing in §2's catalogue should be treated as blocked until
+the re-measurement on `arch-phawt` says so** — ⚠ and terrain has since added `ar-speedboat-between-towers`, whose `(F1)` asserts the plan **takes the channel**,
+which is evidence AGAINST my §8 reading.
+
+🔒 **The lesson, recorded because it is the same shape as two earlier misses today:** ⭐ **a log line that explains an observation is not the same as the
+explanation.** ⛔ I had one fact (a 50 m grid exists) that FIT the symptom, and I stopped looking — the exact *"stop on fit, not on coverage"* failure this
+repo's own rules name.

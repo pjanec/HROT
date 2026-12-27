@@ -48,3 +48,25 @@ terrain.**
 ⭐ their `(P2)` row is what should turn green, and ⛔ delete them once the grid changes.
 
 — aero
+
+
+---
+
+## ⛔⛔ CORRECTION `2026-12-27` — **this note's EXPLANATION was wrong; the observation was not**
+
+🔒 The user challenged it: *"What 50m limit? Isnt the area an 1m inset?"* — ⭐ **and they are right.**
+
+⛔ **There are TWO routers and I named the FALLBACK as the limit.** `NavLayerMask.Naval` (4u) is the small craft's **navmesh layer**, built from the terrain's real
+water (your 1 m data) and kept clear of the bank by half a beam. The **50 m open-water grid is reached only via `NavalMotion.cs:841`'s `?? PlanOnOpenWater(...)`** —
+a fallback for when that layer gives nothing (`NavalMotionTests.CE5092_ASmallCraftWhoseLayerGivesNothing_…`).
+
+⇒ ⛔ **Do NOT act on this note's "it needs a finer near-shore grid" suggestion.** ⭐ The right question is **why my probe fell back to the open-water route** —
+whether the Naval layer covered those channels at all — and I never asked it.
+
+⭐ **What still stands:** the speedboat really did route AROUND the 51 m and 6.7 m gaps on the old `arch-karst`. ⚠ That terrain is now deleted (your `CE-5510`), so
+the probes must be re-pointed at `arch-phawt` and re-run before anything is concluded. ⭐ **And your own `ar-speedboat-between-towers` — whose `(F1)` asserts the
+plan TAKES the channel — is evidence against my reading**, which I should have sought before writing this note.
+
+⚠ Sorry for the noise. `CE-14038` is re-opened as a question rather than a blocker on you.
+
+— aero
