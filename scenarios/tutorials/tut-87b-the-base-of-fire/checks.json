@@ -1,0 +1,56 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T87_Bounds_And_Rushes.md - the answer key of tutorial T87's second scene (CE-13257), built in the editor UI only on basic-desert. What: one squad with Support by fire keeps two men behind sandbags under fire from 115 m; a second squad goes for their flank with Fire and movement. Judge: the first squad stays and keeps firing (A1, A2, R1) while the second gets on (A3). The model rf-car-squads is red at the moment, so the rows are this scene's own.",
+  "runFor": 150,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the first squad opens fire",
+      "on": "shot",
+      "by": "*Infantry Squad 1 "
+    },
+    {
+      "name": "A2 it keeps firing: its 60th round",
+      "on": "shot",
+      "by": "*Infantry Squad 1 ",
+      "n": 60
+    },
+    {
+      "name": "A3 six men of the second squad are half way to the flank",
+      "on": "field",
+      "who": "*Infantry Squad 2 ",
+      "path": "SimTransform.Position.0",
+      "op": ">=",
+      "value": 205,
+      "quantifier": "atLeast:6"
+    },
+    {
+      "name": "A4 both enemies are out of the fight",
+      "on": "field",
+      "who": "*InfantrySoldier",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 25,
+      "quantifier": "all"
+    },
+    {
+      "name": "R1 the base of fire never leaves its place",
+      "never": {
+        "on": "field",
+        "who": "*Infantry Squad 1 ",
+        "path": "SimTransform.Position.0",
+        "op": ">",
+        "value": 165
+      }
+    },
+    {
+      "name": "R2 it hits none of its own",
+      "never": {
+        "on": "shot",
+        "by": "*Infantry Squad 1 ",
+        "hit": "*Infantry Squad 2 "
+      }
+    }
+  ]
+}
