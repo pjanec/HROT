@@ -106,6 +106,8 @@ Byte-identical output for the same terrain (the panels tool's rails are the mode
 | D-2 | the two old projects are REMOVED and their callers switched in the same change | keeping both names: two ways to do one thing |
 | D-3 | the verbs call the existing rules; the only new rule is `GroundExport` in `Fdp.Toolkits` (testable without the exe) | the grid walk in the exe: untestable, and Unreal's Python would be the only other copy |
 | D-4 | `all` writes every output for one terrain into one folder, one call per level build | Unreal's script calling three verbs: fine, but `all` is the common case |
+| D-5 | ⭐ `CE-5505` (`2026-12-27`, unreal-ig's ask) — beyond a SEA edge the band is the sea bed: `BeyondGround`'s hills fade out where the edge is under the terrain's sea level, and `ground.json` names that level (`band.seaLevel`) so the IG may lay its water sheet over the band (look only; HROT's sea polygon stays the terrain's) | masking the band in the IG: the band must be what a node stands units on · a shelf down to a fixed depth: invents a bed HROT never asks |
+| D-6 | ⭐ `CE-5506` — a `surfaces` verb (in `all` too) writes the LOADED world's surfaces with their kind and level, so the runway is HROT's own expansion | the IG expanding the centreline: a second runway maker · reading `world.geojson`: it holds the runway unexpanded and no kinds the IG can map one-to-one |
 
 ## 7. As built
 
