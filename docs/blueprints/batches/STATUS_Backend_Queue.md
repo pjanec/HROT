@@ -357,3 +357,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-27 08:4x` ⏸ PAUSED (user: "Pause hourly wakeup. Write resumption doc")
 - ⏸ the hourly self-wake-up `trig_01Tiv57vi46ehyxagfrY9one` is DISABLED (not deleted). ⭐ Resume from [RESUME_Backend_Lane.md](../RESUME_Backend_Lane.md) §0 — the open items in order: CE-18079 (8× weave), the review's two sim clocks, CE-3897 (waiting on tutorial), CE-3893, CE-18064.
+
+### `2026-12-27` merged coordinator (`7451ceaf9c`) — new notes to backend triaged
+- ✅ already done by the second backend session (RESUME_Backend_Lane §0.1): mk courses (CE-3895) · Hold fire (CE-3896 / CE-18088) · `agg-prepared-defence` row reworded (K-9) · CE-3897 asked tutorial, waiting.
+- ✅ resolved elsewhere: attribute id 505 — ui renumbered to 516–518 (`c708a3e21d`); `Cargo.DeRigSeconds` already in `TheFourRoutingTablesAgreeTests` · course time (CE-6655, fixed by ui) · ui's recovery load CE-6636 and coordinator's duplicate-fixes note: FYI.
+- ⭐ **M-1 = CE-3552** (drone's `NOTE_Drone_To_Backend_And_Ui_CE3552_Fix_Is_Backends.md`): `TraineeEvaluation.CloseFor` closes every instance on a dead subject, even one whose course says `onDeath: continue` — taken; proof `tr-episode-death-continue` 6/6; ui's T49 death case waits on it.
+- ⏳ still open from §0.2: CE-18079 (8× weave) · the two review clocks FYI (CE-11138) · CE-3893 · CE-18064.
