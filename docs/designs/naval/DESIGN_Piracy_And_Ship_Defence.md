@@ -202,3 +202,51 @@ not merely unsupported.** ⛔ **So the "lay a parented ladder in the scenario" r
 | ⭐⭐⭐ **the crossing, retargeted each tick** — the design's own lean, and now the ONLY candidate left | ⭐ `CarrySystem.cs:143-162` is the working precedent (**`CE-3737`**): when a man is seated in a boat but still in the water, `Embarkation.StartOverSide` begins a `LinkTraversal`, and **each tick `c.To = pos` retargets it** before `LinkTraversals.Advance` — *"retargeted each tick — the boat may move"* in its own comment |
 | ⚠ **but that precedent ends at a SEAT, and a pirate wants a DECK** | ⛔ `CE-3875` (`EmbarkNodes.cs:165`) refuses a boarding to a vessel with **no seat and no deck**, decided once at the order — so the deck case is where P1 has to join, and it is the same place **P2's freeboard check** belongs |
 | ⭐ **the ladder ENTITY may be a red herring** | 📌 Both of aero's routes tried to make a placed ladder serve. ⭐ The precedent needs **no ladder entity at all** — it is a crossing from where he is to where he is going. ⚠ A hooked ladder may be **presentation plus a reach limit**, not a navigation link |
+
+### 5.5 ⭐⭐⭐ **P1's MECHANISM IS BUILT — `TryBeginRampClimb` (CE-3801) — and the "ladder" was the wrong question** *(ship, `2026-12-27`)*
+
+🔒 **User, `2026-12-27`:** *"climbing up a ladder that requires a seat is weird anyway, isnt it? not just pirate wants a deck, everyone climbing up
+needs to roof of deck or something"* · *"..or a window of a building"*. ⭐ **That reframing is what found this**, and the code agrees with it twice over.
+
+#### ⛔ Two things this design (and ship's own first reading) had WRONG
+
+| claimed | 📐 measured |
+|---|---|
+| ⛔ *"the over-the-side precedent ends at a SEAT; a pirate wants a deck"* | 🔴 **FALSE.** `CarKinematicsSystem.TryBeginRampClimb` (`:1194-1228`, **CE-3801**) puts a man **in the water** onto a craft's **lowered ramp** — *"the one water-to-craft climb … his own step then walks up"*. ⭐ **No seat anywhere in it** |
+| ⛔ *"the deck destination is only in the enum's doc, not built"* | 🔴 **FALSE.** It is built — in `CarKinematicsSystem`, not `Embarkation`, which is why three greps for `StartOverSide` missed it. ⚠ **A fourth creator existed** |
+
+#### ⭐⭐⭐ What `TryBeginRampClimb` already does — **it is P1's shape, minus the ladder**
+
+| ⭐ | `file:line` |
+|---|---|
+| a man **in the water** (or out of his depth) who **cannot just step up** — the lip is over `TerrainWorld.StepHeight` | `:1203`, `:1216` |
+| gets an **`OverSide` crossing** from where he is **to a point on the frame's ramp** | `:1224` — `Begin(OverSide, at, f.ToWorld(onto), …)` |
+| the destination is built in the **FRAME'S OWN COORDINATES** and converted out — `f.ToLocal` / `f.ToWorld` | `:1209`, `:1221-1224` |
+| it walks the **per-tick frame poses**, so the craft may be MOVING | `:1205` `_frames`, and `:1526` retargets the crossing |
+| ⇒ he ends up **WALKING on the vessel**, not seated | `:1197` *"his own step then walks up"* |
+
+⇒ 🔒 **"a crossing to a walkable surface on a moving hull" is NOT unproven — it ships, and it is how a man boards a landing craft.**
+⚠ This **supersedes** `DESIGN_Undersea_Warfare` §48's *"no moving template has a ladder, so this is unproven"* **as far as the CROSSING is concerned**
+*(a baked LADDER LINK is still a different thing — see below)*.
+
+#### ⛔⛔ And why a LADDER can never serve a moving hull — **structural, not an oversight**
+
+| 📐 | |
+|---|---|
+| a ladder link's top is *"the **HIGHEST SURFACE** within the ladder's reach"*, via `TerrainWorld.SurfaceZ` | `LadderLinks.TryPlaced`, `:51-52` |
+| ⭐ `LadderLinks` calls the **3-argument** `SurfaceZ` at every site ⇒ `doors: null` ⇒ **`ConsiderFrames` never runs** | `LadderLinks.cs:27,28,51,52`; `TerrainWorld.cs:751`, `:883` |
+| ⚠ **and passing `doors` would NOT fix it**: `DoorStates.Frames` is `FramePoses.Of(view, …)` — *"the moving buildings, as this view sees them **this tick**"* | `TerrainObjects.cs:159`, `FramedBuildings.cs:441` |
+| ⇒ **a ladder link is a STATIC NAVMESH EDGE baked once; a hull's deck exists only per-tick** | `RecastNavmeshFactory.cs:65` — `LadderLinks.For(world)` at bake |
+| ⇒ beside a hull the bake's `SurfaceZ` finds only sea/ground, **below** the foot ⇒ under `MinRiseM` (1 m) ⇒ **no link, at ANY offset** | `LadderLinks.MinRiseM` |
+
+🔒 **That explains aero's five-offset sweep completely, and predicts its futility by construction** — ⛔ no placement can help when the surface up there
+is not in the world the bake reads. ⇒ ⭐⭐ **§5.1's result is CORRECT and its reason is now known.**
+
+#### ⇒ ⭐⭐⭐ P1 restated: **generalise the climb's DESTINATION, do not invent a mechanism**
+
+| ⭐ | |
+|---|---|
+| ⭐⭐⭐ **the seam** | `TryBeginRampClimb` gates on a **lowered ramp** (`f.RampDown`, `RampSin`, `RampAlong/Side/Hinge/Width`). ⭐ P1 wants the same crossing to a **boarding point on the rail**, gated on **reach** instead of ramp plan |
+| ⭐⭐ **that is exactly where P2 (freeboard) belongs** | ⭐ the climb already asks *"is the lip more than a step above his feet?"* — **freeboard is the same question with a bigger number**, and a hooked ladder's 6–9 m is the reach that answers it |
+| ⭐ **the ladder ENTITY is presentation + a reach number** | ⛔ not a navmesh link. 📌 Both of aero's routes tried to make a baked ladder serve; the built mechanism needs none |
+| ⚠ **still unmeasured** | whether a merchant hull is a **frame** with the ramp/deck machinery at all (the Damen LSV has a ramp; a bulker has none), and what a `FramedBuilding`-less vessel offers to stand on |
