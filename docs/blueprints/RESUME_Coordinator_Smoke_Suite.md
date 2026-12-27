@@ -50,9 +50,9 @@ RELEARN
 
 | question | lean given |
 |---|---|
-| where design docs belong (`docs/blueprints` holds most of them) | a placement rule, then move misfiled docs lazily with stubs (a bulk move = 497 files, 1 960 links) |
-| training management next steps | close CE-3567 (stale) · a test-health batch to backend · start the guided-missile training programme (CE-4830…4839) |
-| reclaim ~30 component ids (18 dead, 7 `Fake*` doubles, 5 `Bp*Demo`) — ids are 488 / 512 used | yes, with a recordings check first; and measure a 1 024-bit mask as a row |
+| where design docs belong | ✅ **DECIDED `2026-12-27`** (user: *"We leave design doc as they are for now"*) — no move |
+| training management next steps | ✅ **DECIDED** (user: *"No training management work, just close the stale item"*) — CE-3567 closed (its pages are built, T39 walked them) |
+| reclaim ~30 component ids | ✅ **DECIDED** (user: *"Reclaim unused component ids if really unused"*) — re-audit running (the earlier list was never written down); reclaim only what the evidence shows unused, recordings checked |
 
 **Ids now:** coordinator `CE-13268` next (tracker header); rulings next free **`R-4451`**. ⭐ Wire ids (attribute / component) have no lane blocks: collisions are resolved on merge (R-4448) — `python3 scripts/wire-id-check.py --ref origin/<lanes>` before every merge.
 
