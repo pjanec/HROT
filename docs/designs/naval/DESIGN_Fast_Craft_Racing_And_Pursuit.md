@@ -62,3 +62,38 @@ in the verify run it passes 25 m/s at 8.5 s. ⇒ ⛔ **the craft was never stuck
 
 🔒 **The lesson, recorded because it is the THIRD time today:** ⛔ a row that is true at t 0 passes for ever. ⭐ **A "never exceeds" is a `never` cue; an "it reached"
 is a once row — and I wrote the second where I meant the first**, in the LAG/OVER probes, in the ferry's stale gate, and here. ⚠ **Backend caught this one, not me.**
+
+## 4. ✅ THE 3.2 g QUESTION, MEASURED PROPERLY — **it never arises, and §1's clamp is why** *(aero, `2026-12-27`)*
+
+⭐ `nv-jet-ski-carve-g` (new, PASSES) — **every width row a `never` cue taken after 38 s**, so it sees the reversal and not the run-in. ⛔ The fix for exactly the
+once-row defect `CE-3905` caught.
+
+```
+✅ SPEED  it really did pass 25 m/s before the turn        (t 8.5 s)   ← a once row, ON PURPOSE: "did it ever"
+✅ W20    it NEVER swings more than 20 m off the line during the reversal
+   (W40 · W60 · W80 · W120 · W200 all hold too)
+```
+
+### 4.1 📐 What the 20 m swing means
+
+| if it turned at… | radius | lateral g |
+|---|---|---|
+| **30 m/s** (its speed on the straight) | ≤ 10 m | ⛔ **9.2 g — implausible** |
+| 30 m/s at its registered 60 °/s | 28.6 m | 3.2 g — ⛔ **but then the swing would be 57 m, and W20 holds** |
+| ⭐ **the clamp, 3 m/s** (`HardTurnSpeedMps`) at 60 °/s | **2.9 m** | ⭐ **0.32 g — and a 5.7 m swing, comfortably inside W20** |
+
+⇒ 🔒 **The ski does NOT carve at 30 m/s. It slows hard and pivots.** ⭐⭐ **The 3.2 g worry is unfounded** — the case never arises, because §1's flat clamp
+takes the speed away first.
+
+| ⚠ what is measured and what is inferred — stated plainly | |
+|---|---|
+| ✅ **measured** | it passed 25 m/s on the straight; its swing in the reversal never exceeded 20 m |
+| ⚠ **inferred** | **that it slowed to roughly the clamp.** 📐 The arithmetic leaves little room — 9.2 g is not a boat — ⛔ **but I measured the SWING, not the speed DURING the turn.** A row on speed-while-turning would close it |
+
+### 4.2 ⭐⭐ And this is direct evidence FOR R1
+
+🔒 **A 180° reversal at full throttle becomes a 3 m/s pivot.** ⇒ ⭐ that is §1's clamp, visible in a scenario rather than only in the source — ⛔ and it is exactly
+what makes racing impossible: **a racer carries speed through a bend; this craft stops to turn.**
+
+⇒ ⭐ **R1 is now supported by a VALID measurement**, which is what §3's retracted claim never had. ⚠ **Note the difference**: §3 claimed the clamp explained a cap
+that did not exist; **§4 shows the clamp doing something real and undesirable.**

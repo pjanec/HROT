@@ -1,0 +1,119 @@
+{
+ "$doc": "aero: the 3.2 g question, measured properly. EVERY width row is a NEVER cue taken after 38 s - my earlier once rows were true at t 0 and passed for ever, which is exactly what backend's CE-3905 caught. SPEED is a once row ON PURPOSE: it asks whether the ski EVER got fast, which is what a once row is for.",
+ "runFor": 110,
+ "golden": false,
+ "do": [
+  {
+   "name": "south at full throttle",
+   "at": 2,
+   "order": {
+    "who": "Blue Jet Ski",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "speed": 30,
+     "target": [
+      10000,
+      17220,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "reverse: back north",
+   "at": 40,
+   "order": {
+    "who": "Blue Jet Ski",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "speed": 30,
+     "target": [
+      10000,
+      18120,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "SPEED it really did get fast (past 25 m/s) before the turn",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimVelocity.Linear.1",
+   "op": "<",
+   "value": -25.0
+  },
+  {
+   "name": "W20 NEVER swings more than 20 m off the line during the reversal (radius under 10 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10020
+   },
+   "after": 38
+  },
+  {
+   "name": "W40 NEVER swings more than 40 m off the line during the reversal (radius under 20 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10040
+   },
+   "after": 38
+  },
+  {
+   "name": "W60 NEVER swings more than 60 m off the line during the reversal (radius under 30 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10060
+   },
+   "after": 38
+  },
+  {
+   "name": "W80 NEVER swings more than 80 m off the line during the reversal (radius under 40 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10080
+   },
+   "after": 38
+  },
+  {
+   "name": "W120 NEVER swings more than 120 m off the line during the reversal (radius under 60 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10120
+   },
+   "after": 38
+  },
+  {
+   "name": "W200 NEVER swings more than 200 m off the line during the reversal (radius under 100 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10200
+   },
+   "after": 38
+  }
+ ]
+}
