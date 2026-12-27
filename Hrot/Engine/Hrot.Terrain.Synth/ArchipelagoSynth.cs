@@ -246,9 +246,7 @@ public static class ArchipelagoSynth
             Openings = b.Openings.Select(o => { var (x, y) = Move(o.X, o.Y); return o with { X = x, Y = y }; }).ToList(),
         }));
         f.Walls.AddRange(set.ReadWalls().Select(w => w with { Line = w.Line.Select(p => Move(p.X, p.Y)).ToList() }));
-        f.Trees.AddRange(set.ReadTrees().Select(t => Move(t.X, t.Y)));
-        var runways = set.ReadGround();
-        f.Ground.AddRange(runways.Select(g => g with { Points = g.Points.Select(p => Move(p.X, p.Y)).ToList() }));
+        var runways = set.ReadGround().Select(g => g with { Points = g.Points.Select(p => Move(p.X, p.Y)).ToList() }).ToList();
         AreaFeature Moved(AreaFeature a) => a with { Ring = a.Ring.Select(p => Move(p.X, p.Y)).ToList() };
         f.Water.AddRange(set.ReadAreas(InputSetLayout.Water).Where(a => a.Kind is not ("sea" or "stream")).Select(a => Moved(a) with { Level = null }));
         var osmWoods = set.ReadAreas(InputSetLayout.Woods).Select(Moved).ToList();
@@ -271,6 +269,18 @@ public static class ArchipelagoSynth
         }
         var trees = Gap(TreeClass, PathsOf(osmWoods), PathsOf(osmScrub), beaches);
         var shrubs = Gap(ShrubClass, PathsOf(osmWoods), PathsOf(osmScrub), beaches, trees);
+        // ⭐ CE-5509 — a runway fills its treeless band, and no tree or bush stands within RunwayClearing.Gap of its paving
+        var vegetation = Clipper.Union(PathsOf(osmWoods), Clipper.Union(trees, PathsOf(osmScrub), FillRule.NonZero, 2), FillRule.NonZero, 2);
+        runways = runways.Select(g => g.Mode == RunwayRules.Mode ? RunwayClearing.FitToBand(g, vegetation) : g).ToList();
+        var clear = Clipper.Union(new PathsD(runways.Where(g => g.Mode == RunwayRules.Mode).SelectMany(g => RunwayClearing.Corridor(g))), new PathsD(), FillRule.NonZero, 2);
+        if (clear.Count > 0)
+        {
+            osmWoods = RunwayClearing.Cut(osmWoods, clear); osmScrub = RunwayClearing.Cut(osmScrub, clear);
+            trees = Clipper.Difference(trees, clear, FillRule.NonZero, 2); shrubs = Clipper.Difference(shrubs, clear, FillRule.NonZero, 2);
+        }
+        f.Ground.AddRange(runways);
+        foreach (var g in runways) log.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{s.Name}: {g.Label} {g.Width:0} m wide, woods held {RunwayClearing.Gap:0} m clear"));
+        f.Trees.AddRange(set.ReadTrees().Select(t => Move(t.X, t.Y)).Where(t => !RunwayClearing.Inside(clear, t.X, t.Y)));
         // bare ground along the shore is sand where OSM has no beach
         var shore = Clipper.Difference(land, Clipper.InflatePaths(land, -45, JoinType.Round, EndType.Polygon), FillRule.NonZero, 2);
         var bare = Clipper.Intersect(Gap(BareClass, beaches), shore, FillRule.NonZero, 2);

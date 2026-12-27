@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-26
+updated: 2026-12-27
 build-state: READY-TO-BUILD
 current-answer: ⭐ §0 REAL ISLANDS COMPOSED (v2, OVERRIDES §1–§3 and the synthetic generator of §4) · §2 rows E, F, H still hold · §5 scenarios · §6 build order as amended in §0
 stale-below: §1's map and §3's synthetic parts and the ArchipelagoSynth shapes in §4 — SUPERSEDED by §0 (user, 2026-12-26: real shapes, not synthetic)
@@ -122,6 +122,7 @@ sequenceDiagram
 | scrub | the importer carries scrub areas now (it skipped them); ⚠ other input sets with scrub gain scrub surfaces on their next import |
 | sand (CE-5503) | `TerrainSurfaceType.Sand`, `ground/sand.geojson`, thermal class `sand`, a 2-D map fill · ⚠ **not in `hrot-ig-export`**: the export carries no surface kinds at all (heights, roads, parts), so the IG reads sand, water and forest from the terrain's `*.world.geojson`; §2 E's "IG export of the kind" had no seam to extend |
 | runway | Peleliu's OSM `aeroway=runway` (1 819 m) as the terrain's own feature — scenarios need no runway entity |
+| runway width + clearing (CE-5509) | ⛔ ~~12 m as OSM maps it (`width=12`, `surface=gravel`)~~ — it read as a road down a ~65 m clearing (user `2026-12-27`). ⭐ `RunwayClearing.FitToBand`: the runway fills the treeless band (median free distance each side over the middle 80 %, re-centred on it; never narrowed) ⇒ **66 m**, paved (the world paves every runway: `paved`, asphalt grey) · `RunwayClearing.Corridor`: the strip and both pads (`TerrainRunway.Areas`, the shapes the world paves) grown by **20 m** — woods, scrub and OSM trees cut out of it. 📐 Measured after: nearest wood 53 m from the axis (33 + 20), 119 m beside the pads |
 | performance | `TerrainWater` tests long rings by Y bands (same answers): arch-karst import 11 min → 5 min; arch-peleliu stopped finishing without it |
 | ⛔ not built | palms (no species in OSM) |
 
