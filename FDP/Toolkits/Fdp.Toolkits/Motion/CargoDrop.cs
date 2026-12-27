@@ -14,6 +14,7 @@ namespace Fdp.Toolkit.Motion
     /// and how far it is de-rigged. While it is rigged it cannot move (<see cref="Holds"/>). Written by the node that owns its position alone (Muscle group), read everywhere. 0 in a figure = the default.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
+    [DataPolicy(DataPolicy.Default)]   // world state: recorded, and saved (a rigged vehicle is authored; a save mid-drop keeps its de-rig) — CE-13161, K-11
     [ComponentId(GlobalComponentIds.CargoRig)]
     public struct CargoRig
     {

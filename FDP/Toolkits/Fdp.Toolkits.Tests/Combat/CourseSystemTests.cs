@@ -74,7 +74,7 @@ namespace Fdp.Toolkits.Tests.Combat
         public void TheRows_RunInOrder_EachOneExposureFromNow_TheNextStartsAfterThePreviousFalls_DoneAfterTheLast()
         {
             var a = Target(1); var b = Target(2); var c = Target(3);
-            var course = Course(new CourseDefinition { Rows = { Row(1, 2f, 4f), Row(2, 1f, 4f), Row(3, 0f, 3f) } });
+            var course = Course(new CourseDefinition { Rows = new[] { Row(1, 2f, 4f), Row(2, 1f, 4f), Row(3, 0f, 3f) } });
             Step();                                                                  // the first tick builds the order
             Assert.Equal(1, P(course).Built); Assert.Equal(0, M(a).Up);
             RunTo(1.9); Assert.Equal(0, M(a).Up);                                    // row 1 starts 2 s after the course began
@@ -101,8 +101,9 @@ namespace Fdp.Toolkits.Tests.Combat
         {
             using var w = new EntityRepository();
             w.RegisterManagedComponent<CourseDefinition>();
-            var def = new CourseDefinition { Shuffle = shuffle, Seed = seed };
-            for (int i = 0; i < rows; i++) def.Rows.Add(new CourseRow { Group = i < groups.Length ? groups[i] : 1, Up = 5f });
+            var list = new System.Collections.Generic.List<CourseRow>();
+            for (int i = 0; i < rows; i++) list.Add(new CourseRow { Group = i < groups.Length ? groups[i] : 1, Up = 5f });
+            var def = new CourseDefinition { Shuffle = shuffle, Seed = seed, Rows = list };
             var p = new CourseProgress();
             CourseSystem.Build(ref p, def, 0d);
             var o = new int[rows];
@@ -132,7 +133,7 @@ namespace Fdp.Toolkits.Tests.Combat
         {
             var a = Target(1);
             var plain = _w.CreateEntity(); _w.AddComponent(plain, new NetworkIdentity { Value = 2 }); _map.Register(2, plain);                  // a target with no mechanism
-            var course = Course(new CourseDefinition { Rows = { Row(2, 0f, 3f), Row(9, 0f, 3f), Row(1, 0f, 1f) } });   // 9 names nothing
+            var course = Course(new CourseDefinition { Rows = new[] { Row(2, 0f, 3f), Row(9, 0f, 3f), Row(1, 0f, 1f) } });   // 9 names nothing
             RunTo(0.6);
             Assert.Equal(CourseProgress.Skipped, P(course).State[0]); Assert.Equal(CourseProgress.Skipped, P(course).State[1]);
             RunTo(2.0);
@@ -144,7 +145,7 @@ namespace Fdp.Toolkits.Tests.Combat
         public void ASteadyTick_AllocatesNothing()
         {
             Target(1); Target(2);
-            var course = Course(new CourseDefinition { Shuffle = true, Seed = 3, Rows = { Row(1, 1f, 5f, 1), Row(2, 1f, 5f, 1) } });
+            var course = Course(new CourseDefinition { Shuffle = true, Seed = 3, Rows = new[] { Row(1, 1f, 5f, 1), Row(2, 1f, 5f, 1) } });
             for (int i = 0; i < 100; i++) Step();                                    // warm: the order built, row 1 up
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 40; i++) { _now += 0.01; _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = 0.01f }); _w.Bus.SwapBuffers(); _course.Execute(_w, 0.01f); }

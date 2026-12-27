@@ -740,6 +740,88 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.NotEqual(crouched, hit.HitEntity);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ② (R-4446; Vehicles_With_Decks §5o) — THE HAND-OFF: a PERSON whose step takes his <see cref="Aboard"/> off a frame moving faster than 0.5 m/s keeps
+        /// its speed (<see cref="FrameMomentum"/>, from the frame's pose in the snapshot, fading by now + 1 s); a frame at 0.3 m/s gives nothing; a VEHICLE leaving gets nothing;
+        /// off a frame faster than 3 m/s he lands knocked down (the ordinary knock-down event, <c>Push</c>). 🔴 Red-proof: <c>KeepTheSpeed</c> not called ⇒ no momentum.
+        /// </summary>
+        [Theory]
+        [InlineData(5f, true, true, true)]
+        [InlineData(2f, true, true, false)]
+        [InlineData(0.3f, true, false, false)]
+        [InlineData(5f, false, false, false)]
+        public void CE3763_APersonSteppingOffAMovingFrame_KeepsItsSpeed(float speed, bool person, bool keeps, bool knockedDown)
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<FrameMomentum>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f, TotalTime = 20.0 });
+            var world = Flat();
+            repo.SetSingletonManaged(world);
+            var frame = Frame(repo, 3764, new Vector3(0f, 0f, 1f), Quaternion.Identity);
+            repo.AddComponent(frame, new SimVelocity { Linear = new Vector3(speed, 0f, 0f) });
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(50f, 0f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(man, VehiclePresets.GetPreset(person ? VehicleClass.Pedestrian : VehicleClass.PersonalCar));
+            repo.AddComponent(man, new Aboard { Frame = EntityRef.Of(repo, frame), Local = new Vector3(1f, 0f, 0f) });
+            var frames = FramePoses.Of(repo, world.FrameAssets);
+            Assert.Equal(new Vector3(speed, 0f, 0f), frames[0].Velocity);   // the snapshot carries the frame's velocity
+
+            AboardMarking.Mark(repo, man, frames, new Vector3(50f, 0f, 0f), 0f, 0.05f);   // he stands on the world's ground, 49 m off the deck: off it
+
+            Assert.False(repo.HasComponent<Aboard>(man));
+            Assert.Equal(keeps, repo.HasComponent<FrameMomentum>(man));
+            if (keeps)
+            {
+                var m = repo.GetComponent<FrameMomentum>(man);
+                Assert.Equal(new Vector2(speed, 0f), m.Velocity);
+                Assert.Equal(21.0, (double)m.Until, 3);
+            }
+            repo.Bus.SwapBuffers();
+            int downs = 0;
+            foreach (var e in repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) { downs++; Assert.Equal(Fdp.Toolkit.Combat.HitEffect.Push, e.Effect); Assert.Equal(man, e.HitEntity); }
+            Assert.Equal(knockedDown ? 1 : 0, downs);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3763</c> ② — THE DRIFT: a man standing on open ground with the speed he kept (5 m/s east, fading over 1 s) is carried ≈ 2.5 m by his OWN step, then the
+        /// component goes; a wall across his drift stops him short of it — never through. 🔴 Red-proof: <c>Drift</c> not applied ⇒ he does not move.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE3763_TheKeptSpeed_CarriesHimAbout2p5m_AndAWallStopsIt(bool wall)
+        {
+            using var repo = Repo();
+            repo.RegisterComponent<FrameMomentum>();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 1f / 60f, TimeScale = 1.0f, TotalTime = 20.0 });
+            var feats = wall ? """{"type":"Feature","properties":{"kind":"wall","label":"w","height":3.0,"material":"concrete","thickness":0.4},"geometry":{"type":"LineString","coordinates":[[1.5,-10],[1.5,10]]}}""" : "";
+            repo.SetSingletonManaged(TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-200,-200,200,200],"groundZ":0},"features":[""" + feats + "]}", "c4",
+                TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range"))));
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            repo.AddComponent(man, new NavState { Mode = KinematicsMode.None });
+            repo.AddComponent(man, new FrameMomentum { Velocity = new Vector2(5f, 0f), Until = (SimInstant)21.0 });
+            using var pool = new TrajectoryPoolManager();
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            for (int i = 0; i < 90; i++)   // 1.5 s
+            {
+                repo.Tick();
+                var gt = repo.GetSingletonUnmanaged<GlobalTime>(); gt.TotalTime = 20.0 + i * dt; repo.SetSingletonUnmanaged(gt);
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+            }
+            float x = repo.GetComponent<SimTransform>(man).Position.X;
+            if (wall) Assert.True(x > 0.5f && x < 1.35f, $"stopped short of the wall (its face at x 1.3): {x:0.00}");
+            else Assert.True(x > 2.2f && x < 2.8f, $"carried about 2.5 m (5 m/s fading over 1 s): {x:0.00}");
+            Assert.False(repo.HasComponent<FrameMomentum>(man), "the kept speed is gone after it faded");
+        }
+
         /// <summary>⭐ <c>CE-3747</c> (H-1, S1) — a type naming a deck layout gets its <see cref="FramedBuilding"/> from the translator (every node runs it: a ghost too);
         /// a type without one gets none, and an authored one is kept. 🔴 Red-proof: the translator injects nothing ⇒ red.</summary>
         [Fact]
