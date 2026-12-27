@@ -506,7 +506,7 @@ wave doctrine after any tank death.
 `LiveRank` = the count of live subordinates with a smaller `Entity.Index` (still stable across roster compaction);
 rank % 2 picks the wave. If `roster.Count <= 3` or fewer than 2 tanks live, all live tanks go in every wave.
 No live tank left ⇒ the dispatch FAILS ⇒ the wave loop breaks and the platoon returns to its baseline.
-📐 Why: `tests/hill-attack-close`'s tanks were entities 1, 13, 19 (+1) — all ODD ⇒ wave 0 was always empty, an empty
+📐 Why: `tests/hill-attack-close`'s tanks (that scenario RETIRED `2026-12-27` by the user, with `tests/hill-attack` kept only as a test fixture — flat Berlin had no hill; `ua-hill-attack` is the hill attack's scenario) were entities 1, 13, 19 (+1) — all ODD ⇒ wave 0 was always empty, an empty
 wave "completed" at once and the Repeater re-dispatched every tick (1 755 of 1 758 dispatches had `attackers=0`).
 
 ⛔ *SUPERSEDED:* ~~A tank with `subordinate.Index % 2 == 0` belongs to wave 0; `% 2 == 1` belongs to

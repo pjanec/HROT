@@ -6203,9 +6203,7 @@
      "capability": "A tank platoon attacks in alternating pairs from hull-down or baseline positions, firing and reversing back to new slots",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/platoons-and-vehicles/ua-hill-attack",
-      "scenarios/tests/hill-attack",
-      "scenarios/tests/hill-attack-close"
+      "scenarios/demos/platoons-and-vehicles/ua-hill-attack"
      ]
     },
     {
