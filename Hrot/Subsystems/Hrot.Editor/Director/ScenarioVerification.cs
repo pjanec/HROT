@@ -780,7 +780,7 @@ namespace Hrot.Editor.Director
         /// (a unit with no health — a boat, a squad — counts while it exists); <see cref="CheckCue.Quantifier"/> counts them (<c>any</c> · <c>atLeast:n</c>); under
         /// <c>never</c> it says "gone" (📌 "both landing craft are gone": <c>"never": {"on": "exists", "who": "*W1 LCM"}, "after": …</c>). Both tiers.
         /// </summary>
-        [ThreadStatic] private static System.Collections.Generic.List<System.Numerics.Vector3>? t_fires;
+        [ThreadStatic] private static System.Collections.Generic.List<System.Numerics.Vector4>? t_fires;
 
         /// <summary>
         /// ⭐ <c>CE-3904</c> (docs/designs/weapons/DESIGN_Flame_Weapons.md §9; DESIGN_Scenario_Regression §3) — <c>fire</c>: some fire spot burns within
@@ -790,12 +790,13 @@ namespace Hrot.Editor.Director
         private bool FireHolds(CheckCue c)
         {
             if (c.Spec.Point is not { } p || _w.World is not { } world) return false;
-            var fires = t_fires ??= new System.Collections.Generic.List<System.Numerics.Vector3>();
+            var fires = t_fires ??= new System.Collections.Generic.List<System.Numerics.Vector4>();
             fires.Clear();
-            Fdp.Toolkit.Combat.FireZones.Collect(world, Fdp.Toolkit.Combat.FireZones.NowOf(world), fires);
+            Fdp.Toolkit.Combat.FireZones.CollectSpots(world, Fdp.Toolkit.Combat.FireZones.NowOf(world), fires);
             for (int i = 0; i < fires.Count; i++)
             {
-                float dx = fires[i].X - p.X, dy = fires[i].Y - p.Y, r = c.Spec.Within + fires[i].Z;
+                if (c.Spec.PointZ is { } pz && MathF.Abs(fires[i].Z - pz) > c.Spec.Dz) continue;   // ⭐ CE-3906 — [x, y, z]: that floor's fire, not the room above or below
+                float dx = fires[i].X - p.X, dy = fires[i].Y - p.Y, r = c.Spec.Within + fires[i].W;
                 if (dx * dx + dy * dy <= r * r) return true;
             }
             return false;

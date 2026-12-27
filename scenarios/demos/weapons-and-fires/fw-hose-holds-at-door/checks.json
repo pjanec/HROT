@@ -1,0 +1,55 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-3906 (flame §10): a hose at a door holds the fire on its side.",
+  "runFor": 150,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the east room catches fire",
+      "on": "fire",
+      "point": [
+        107.5,
+        104,
+        1
+      ],
+      "within": 1,
+      "before": 15
+    },
+    {
+      "name": "the west room, behind the hose, never burns",
+      "never": {
+        "on": "fire",
+        "point": [
+          102.5,
+          104,
+          1
+        ],
+        "within": 0.5
+      }
+    },
+    {
+      "name": "the hose puts the east room out",
+      "never": {
+        "on": "fire",
+        "point": [
+          107.5,
+          104,
+          1
+        ],
+        "within": 1
+      },
+      "after": 60
+    },
+    {
+      "name": "the firefighter is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Firefighter",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ]
+}

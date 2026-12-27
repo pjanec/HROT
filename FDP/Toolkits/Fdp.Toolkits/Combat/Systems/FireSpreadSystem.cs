@@ -77,6 +77,8 @@ namespace Fdp.Toolkit.Combat.Systems
         private readonly List<Vector3> _taken = new();
         [Fdp.Core.WorldDerived("the burning spots that may spread, scratch reused per step")]
         private readonly List<(Vector3 Centre, float Intensity, float Age)> _sources = new();
+        [Fdp.Core.WorldDerived("the burning ROOMS that may spread, scratch reused per step")]
+        private readonly List<(Vector3 Centre, float Intensity, float Age, int Building)> _rooms = new();
         private EntityQuery? _holders;
         private EntityRepository? _repo;
         [Fdp.Core.WorldDerived("the whole second last stepped")]
@@ -108,24 +110,38 @@ namespace Fdp.Toolkit.Combat.Systems
             // ① every spot's place (burning or burnt — the burnt stays burnt), and the burning spots this node writes
             _taken.Clear();
             _sources.Clear();
+            _rooms.Clear();
+            bool records = repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.BuildingDamage>();
             foreach (var e in _holders!)
             {
                 ref readonly var fire = ref repo.GetComponentRO<FireState>(e);
                 ref readonly var xf = ref repo.GetComponentRO<SimTransform>(e);
                 bool mine = fire.IsBurning(now) && FireDousing.WritesHere(repo, e);
+                // ⭐ CE-3906 (§10 W-13 / W-14) — a building record's spots are ROOMS: they spread through the portals, never by the 8-way ground probe
+                int building = records && repo.HasComponent<Fdp.Toolkit.Terrain.BuildingDamage>(e) ? repo.GetComponentRO<Fdp.Toolkit.Terrain.BuildingDamage>(e).Building : -1;
                 for (int i = 0; i < fire.Count; i++)
                 {
                     var s = fire.Get(i);
                     if (!(s.Radius > 0f)) continue;
                     var c = FireZones.Centre(in xf, in s);
+                    if (building >= 0)
+                    {
+                        if (!(mine && s.IsBurning(now))) continue;
+                        _rooms.Add((c, s.Intensity, (float)(now - s.Since.Seconds), building));
+                        // ⭐ CE-3906 (§10 W-14) — a house whose WALLS burn (a timber shell) burns through them too: its rooms also light the ground around them, as a ground spot does
+                        if ((uint)building < (uint)terrain.Buildings.Count && Fdp.Toolkit.Terrain.BuildingFires.BurnSecondsOf(terrain, building) > 0f)
+                            _sources.Add((c, s.Intensity, (float)(now - s.Since.Seconds)));
+                        continue;
+                    }
                     _taken.Add(new Vector3(c.X, c.Y, s.Radius));
                     if (mine && s.IsBurning(now)) _sources.Add((c, s.Intensity, (float)(now - s.Since.Seconds)));
                 }
             }
-            if (_sources.Count == 0) return;
-
-            // ② each source, 8 directions
+            if (_sources.Count == 0 && _rooms.Count == 0) return;
             bool buildings = repo.Bus.IsRegistered<Fdp.Toolkit.Terrain.BuildingFireEvent>();
+            if (buildings && _rooms.Count > 0) SpreadRooms(repo, terrain, now);
+
+            // ② each ground / wreck source, 8 directions
             for (int n = 0; n < _sources.Count; n++)
             {
                 var (centre, intensity, age) = _sources[n];
@@ -157,19 +173,77 @@ namespace Fdp.Toolkit.Combat.Systems
             return false;
         }
 
-        /// <summary>⭐ A burnable building at the new spot's place (<c>BuildingFires.BurnableAt</c>, the one rule, within 0 m: its footprint holds the point, else its circle
-        /// does) is lit through the building record's writer instead of the ground. A building that already holds a fire (or held one) is never lit again, and the ground
-        /// over its footprint is never lit either; beside its footprint the ground decides (📌 the burning house's own circle must not hide the grass beside it).</summary>
+        /// <summary>⭐ <c>CE-3906</c> (§10 W-14 / W-15) — the ground probe reached a HOUSE (its footprint holds <paramref name="p"/>): the room there is lit (the building
+        /// writer keeps one fire per room), and the ground over a footprint is never lit. False when <paramref name="p"/> is in no house.</summary>
         private bool LightBuilding(EntityRepository repo, Fdp.Toolkit.Terrain.TerrainWorld terrain, Vector2 p, double now, float intensity)
         {
             int building = Fdp.Toolkit.Terrain.BuildingFires.BurnableAt(terrain, p, 0f);
             if (building < 0) return false;
             var b = terrain.Buildings[building];
-            var (c, r) = Fdp.Toolkit.Terrain.BuildingFires.Extent(b);
-            if (Taken(c.X, c.Y)) return b.Footprint.Length >= 3 && Fdp.Toolkit.Terrain.PolygonMath.Contains(b.Footprint, p);
-            if (Fdp.Toolkit.Terrain.BuildingFires.TryOf(terrain, building, now, intensity, out var fire)) repo.Bus.Publish(fire);
-            _taken.Add(new Vector3(c.X, c.Y, r));
+            if (b.Footprint.Length < 3 || !Fdp.Toolkit.Terrain.PolygonMath.Contains(b.Footprint, p)) return false;   // beside a house: the ground decides
+            if (Fdp.Toolkit.Terrain.BuildingFires.TryOf(terrain, building, now, intensity, out var fire, new Vector3(p, b.BaseZ + 1f))) repo.Bus.Publish(fire);
             return true;
+        }
+
+        /// <summary>A portal's delay (s, × intensity) before the fire crosses it from <paramref name="from"/> (W-13): an open door / a gap 60 · a shut or locked door 600 ·
+        /// a stair up 30, down 180; −1 = never (a window is a way out, not into another room).</summary>
+        public static float PortalDelay(in Fdp.Toolkit.Terrain.BuildingPortal portal, Fdp.Toolkit.Terrain.TerrainDoorState door, bool upward)
+            => portal.Kind switch
+            {
+                Fdp.Toolkit.Terrain.BuildingPortalKind.Stair => upward ? StairUpSeconds : StairDownSeconds,
+                Fdp.Toolkit.Terrain.BuildingPortalKind.Window => -1f,
+                Fdp.Toolkit.Terrain.BuildingPortalKind.Door => door is Fdp.Toolkit.Terrain.TerrainDoorState.Open or Fdp.Toolkit.Terrain.TerrainDoorState.Destroyed ? OpenDoorSeconds : ShutDoorSeconds,
+                _ => OpenDoorSeconds,
+            };
+
+        /// <summary>⭐ W-13 — the delays (age × intensity, s).</summary>
+        public const float OpenDoorSeconds = 60f, ShutDoorSeconds = 600f, StairUpSeconds = 30f, StairDownSeconds = 180f, VentSeconds = 90f, VentOutM = 3f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3906</c> (§10 W-13, W-14) — each burning ROOM this node writes crosses its portals: into the room beyond (a door by its LIVE state, a stair faster up
+        /// than down) once <c>age × intensity ≥</c> its delay; out of the house through a window, a gap or an open door after <see cref="VentSeconds"/>, lighting the ground
+        /// <see cref="VentOutM"/> beyond it through the ground rule (<c>GroundBurn</c>). The building writer keeps one fire per room, so a room already lit takes nothing.
+        /// </summary>
+        private void SpreadRooms(EntityRepository repo, Fdp.Toolkit.Terrain.TerrainWorld terrain, double now)
+        {
+            var doors = Fdp.Toolkit.Terrain.DoorStates.Of(repo, terrain);
+            for (int n = 0; n < _rooms.Count; n++)
+            {
+                var (centre, intensity, age, building) = _rooms[n];
+                if ((uint)building >= (uint)terrain.Buildings.Count) continue;
+                var layout = Fdp.Toolkit.Terrain.BuildingLayoutCache.Of(terrain, building);
+                int room = Fdp.Toolkit.Terrain.BuildingFires.RoomOf(layout, centre);
+                if (room < 0) continue;
+                float heat = age * intensity;
+                var portals = layout.Portals;
+                for (int k = 0; k < portals.Count; k++)
+                {
+                    var portal = portals[k];
+                    if (portal.RoomA != room && portal.RoomB != room) continue;
+                    int other = portal.RoomA == room ? portal.RoomB : portal.RoomA;
+                    var state = portal.Door >= 0 && doors != null && portal.Door < doors.Count ? doors[portal.Door] : Fdp.Toolkit.Terrain.TerrainDoorState.Open;
+                    if (other >= 0)
+                    {
+                        bool up = layout.Rooms[other].Level > layout.Rooms[room].Level;
+                        float delay = PortalDelay(in portal, state, up);
+                        if (delay < 0f || heat < delay) continue;
+                        if (Fdp.Toolkit.Terrain.BuildingFires.TryOfRoom(terrain, building, layout, other, now, intensity, out var fire)) { repo.Bus.Publish(fire); Spread++; }
+                        continue;
+                    }
+                    // ⭐ W-14 — out of the house: a window, a gap, an open door vents the fire onto the ground beyond
+                    if (portal.Kind == Fdp.Toolkit.Terrain.BuildingPortalKind.Stair || heat < VentSeconds) continue;
+                    if (portal.Kind == Fdp.Toolkit.Terrain.BuildingPortalKind.Door && state is Fdp.Toolkit.Terrain.TerrainDoorState.Closed or Fdp.Toolkit.Terrain.TerrainDoorState.Locked) continue;
+                    var outward = portal.Face >= 0 && portal.Face < layout.Faces.Count ? layout.Faces[portal.Face].Outward
+                                : Vector2.Normalize(new Vector2(portal.Centre.X - centre.X, portal.Centre.Y - centre.Y) + new Vector2(1e-4f, 0f));
+                    var g = new Vector2(portal.Centre.X, portal.Centre.Y) + outward * VentOutM;
+                    if (Taken(g.X, g.Y)) continue;
+                    float seconds = Fdp.Toolkit.Terrain.GroundBurn.SecondsAt(terrain, g.X, g.Y);
+                    if (!(seconds > 0f)) continue;
+                    repo.Bus.Publish(Fdp.Toolkit.Terrain.GroundFireEvent.Of(new FireSpot(g.X, g.Y, terrain.GroundHeightAt(g.X, g.Y), ChildRadiusM, (SimInstant)now, seconds, intensity)));
+                    _taken.Add(new Vector3(g.X, g.Y, ChildRadiusM));
+                    Spread++;
+                }
+            }
         }
     }
 }

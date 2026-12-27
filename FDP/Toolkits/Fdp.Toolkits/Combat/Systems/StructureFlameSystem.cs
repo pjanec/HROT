@@ -26,7 +26,7 @@ namespace Fdp.Toolkit.Combat.Systems
         private struct Exposure { public float Seconds; public double Last; }
 
         [Fdp.Core.WorldDerived("per-building flame exposure, cleared on a new world; not recorded by design (DESIGN_Flame_Weapons F-12, B-2)")]
-        private readonly Dictionary<int, Exposure> _exposure = new();
+        private readonly Dictionary<long, Exposure> _exposure = new();   // ⭐ CE-3906 — keyed by (building, room)
         private EntityQuery? _throwers;
         [Fdp.Core.WorldDerived("the world epoch last seen")]
         private int _epoch = -1;
@@ -46,7 +46,6 @@ namespace Fdp.Toolkit.Combat.Systems
             if (Fdp.Toolkit.Replay.ReplayState.IsActive(view) || deltaTime <= 0f) return;
             if (!repo.Bus.IsRegistered<BuildingFireEvent>() || !repo.HasSingletonManaged<TerrainWorld>() || repo.GetSingletonManaged<TerrainWorld>() is not { } terrain) return;
             var panels = BuildingFires.BurnablePanels(terrain);
-            if (panels.Count == 0) return;
             double now = HitModel.Now(repo);
             Fdp.Toolkit.Spatial.Eqs.ILosService? sight = null;
             bool sightAsked = false;
@@ -58,6 +57,31 @@ namespace Fdp.Toolkit.Combat.Systems
                 var toAim = (Vector3)jet.AimPoint - origin;
                 if (toAim.LengthSquared() < 1e-6f) continue;
                 var dir = Vector3.Normalize(toAim);
+                // ⭐⭐ CE-3906 (flame §10 W-15; R-3135) — a flame aimed INTO a room (its aim inside a house, a clear line to just short of it — through a window, a door,
+                //   a gap) exposes THAT room's contents, whatever the walls are made of
+                var aim = (Vector3)jet.AimPoint;
+                if (toAim.Length() <= jet.RangeM && terrain.Buildings.Count > 0 && Fdp.Toolkit.Terrain.BuildingLayoutCache.BuildingAt(terrain, new Vector2(aim.X, aim.Y), aim.Z) is var inside and >= 0)
+                {
+                    float la = toAim.Length();
+                    var endIn = la > ShortOfWallM ? origin + toAim * ((la - ShortOfWallM) / la) : origin;
+                    if (!sightAsked) { sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
+                    var layout = Fdp.Toolkit.Terrain.BuildingLayoutCache.Of(terrain, inside);
+                    // strictly INSIDE: half a metre in from every outer wall (a flame on a solid wall's face never reaches the contents), then the room there or beside it
+                    //   (a stair's cells belong to no room — 📌 house-2f's stair stands right behind its back door)
+                    int room = InsideBy(terrain.Buildings[inside].Footprint, new Vector2(aim.X, aim.Y), InsideM)
+                        ? layout.RoomNear(new Vector2(aim.X, aim.Y), Math.Max(0, layout.LevelAt(aim.Z - 1f)), 1f) : -1;
+                    if (room >= 0 && layout.Rooms[room].Indoors && (sight == null || sight.HasLineOfSight(origin, endIn)))
+                    {
+                        long key = Key(inside, room);
+                        if (Expose(key, deltaTime * jet.Intensity, now) >= Ignition.BuildingSeconds
+                            && BuildingFires.TryOfRoom(terrain, inside, layout, room, now, jet.Intensity, out var roomFire))
+                        {
+                            repo.Bus.Publish(roomFire);
+                            _exposure.Remove(key);
+                            Ignited++;
+                        }
+                    }
+                }
                 int lastBuilding = -1;
                 for (int k = 0; k < panels.Count; k++)
                 {
@@ -71,10 +95,12 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (!sightAsked) { sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
                     if (sight != null && !sight.HasLineOfSight(origin, end)) continue;
                     lastBuilding = p.Building;
-                    if (Expose(p.Building, deltaTime * jet.Intensity, now) < Ignition.BuildingSeconds) continue;
-                    if (!BuildingFires.TryOf(terrain, p.Building, now, jet.Intensity, out var fire)) continue;
+                    long wallKey = Key(p.Building, -1);
+                    if (Expose(wallKey, deltaTime * jet.Intensity, now) < Ignition.BuildingSeconds) continue;
+                    // ⭐ CE-3906 — the burning wall lights the ROOM behind it (half a metre on along the jet)
+                    if (!BuildingFires.TryOf(terrain, p.Building, now, jet.Intensity, out var fire, at + dir * 0.5f)) continue;
                     repo.Bus.Publish(fire);
-                    _exposure.Remove(p.Building);   // lit: a later stay counts again (the record keeps one fire at a time)
+                    _exposure.Remove(wallKey);   // lit: a later stay counts again
                     Ignited++;
                 }
             }
@@ -101,7 +127,26 @@ namespace Fdp.Toolkit.Combat.Systems
             return new Vector3(q, Math.Clamp(z, p.BaseZ + 0.1f, p.TopZ - 0.1f));
         }
 
-        private float Expose(int building, float amount, double now)
+        /// <summary>⭐ CE-3906 — how far inside a footprint a flame's aim must be to reach a room's contents (m).</summary>
+        public const float InsideM = 0.5f;
+
+        /// <summary>Is <paramref name="p"/> inside <paramref name="footprint"/> by at least <paramref name="by"/> from every edge?</summary>
+        public static bool InsideBy(Vector2[] footprint, Vector2 p, float by)
+        {
+            if (footprint.Length < 3 || !Fdp.Toolkit.Terrain.PolygonMath.Contains(footprint, p)) return false;
+            for (int i = 0; i < footprint.Length; i++)
+            {
+                var a = footprint[i]; var b = footprint[(i + 1) % footprint.Length];
+                var ab = b - a; float l2 = ab.LengthSquared();
+                float k = l2 > 1e-9f ? Math.Clamp(Vector2.Dot(p - a, ab) / l2, 0f, 1f) : 0f;
+                if (Vector2.DistanceSquared(p, a + ab * k) < by * by) return false;
+            }
+            return true;
+        }
+
+        private static long Key(int building, int room) => ((long)building << 16) | (uint)(room + 1);
+
+        private float Expose(long building, float amount, double now)
         {
             _exposure.TryGetValue(building, out var e);
             if (now - e.Last > Ignition.ExposureGapSeconds) e.Seconds = 0f;   // a new stay

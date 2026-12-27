@@ -41,7 +41,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | fire | `ANTI-ARMOUR` | Vehicle armour and weapon choice | 10 | 10 |
 | fire | `ARCHERY-MOUNTED` | Bows, crossbows and mounted warriors | 9 | 9 |
 | fire | `BOAT-DAMAGE-SINKING` | Boat damage and sinking | 5 | 5 |
-| fire | `FLAME-WEAPONS` | Flame weapons and burning | 15 | 14 |
+| fire | `FLAME-WEAPONS` | Flame weapons and burning | 16 | 15 |
 | fire | `FRIEND-FOE-TARGETING` | Who a soldier may shoot | 10 | 9 |
 | fire | `GRENADES` | Hand grenades | 4 | 4 |
 | fire | `GUIDED-MISSILE-OPERATION` | A trainee fires a guided missile | 7 | 7 |
@@ -486,6 +486,7 @@ Flamethrowers, firebombs and dragon breath set men, buildings, wrecks and ground
 - `FIRES-BUILDING-FIRE` — A flame sets a timber building alight and the fire kills those inside, while a brick one never burns. · `fl-timber-house`
 - `FIRES-HOSE-DOUSES` — A fire hose or a fire engine's roof monitor puts out a burning house; the unhosed house beside it burns on · `fw-hose-douses-house`, `fw-fire-engine-monitor`
 - ⚠ `FIRES-SPREAD` — A fire runs through a wood (faster downwind), never over bare ground, lights the timber houses in its path, and a hose keeps one of them · `fw-fire-spreads-wood`
+- `FIRES-ROOM-BY-ROOM` — Any house burns its rooms' contents, room by room through its doors and up its stair; a hose at a door holds the fire on its side · `fw-house-burns-room-by-room`, `fw-hose-holds-at-door`
 
 ## `FRIEND-FOE-TARGETING` — Who a soldier may shoot
 

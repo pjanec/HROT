@@ -2609,6 +2609,15 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/fw-fire-spreads-wood"
      ]
+    },
+    {
+     "id": "FIRES-ROOM-BY-ROOM",
+     "capability": "Any house burns its rooms' contents, room by room through its doors and up its stair; a hose at a door holds the fire on its side",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/weapons-and-fires/fw-house-burns-room-by-room",
+      "scenarios/demos/weapons-and-fires/fw-hose-holds-at-door"
+     ]
     }
    ]
   },

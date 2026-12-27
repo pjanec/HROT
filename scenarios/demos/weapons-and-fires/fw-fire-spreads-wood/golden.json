@@ -8,7 +8,7 @@
     "the fire spreads into the wood": 23.25,
     "the unhosed house catches fire from the burning wood": 143.25,
     "the burning wood reaches the hosed house": 163.25,
-    "the hosed house catches fire (the wood lights it)": 183.25
+    "the hosed house catches fire (the wood lights it)": 203.25
   },
   "shots": [],
   "blasts": [],
@@ -4543,7 +4543,7 @@
     "the fire spreads into the wood": 23.25,
     "the unhosed house catches fire from the burning wood": 143.25,
     "the burning wood reaches the hosed house": 163.25,
-    "the hosed house catches fire (the wood lights it)": 183.25,
+    "the hosed house catches fire (the wood lights it)": 203.25,
     "the hosed house is not burning at the end": null,
     "no fire on the bare street south of the edge house": null,
     "the firefighter is never hurt": null
