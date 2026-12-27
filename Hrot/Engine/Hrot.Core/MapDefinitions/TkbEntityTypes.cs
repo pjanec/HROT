@@ -137,6 +137,8 @@ namespace Hrot.Map.Common
         /// <c>DA_Boat_JetSki2</c> (3.30 m); three riders astride, seat 0 the driver. ⛔ Permanent wire values (168, 169 measured free on every origin branch, 2026-12-27).</summary>
         public const long Boat_JetSki = 168;
         public const long Boat_JetSki2 = 169;
+        /// <summary>⭐ <c>CE-3902</c> (DESIGN_Flame_Weapons §9 W-7) — a FIRE ENGINE: a civilian pumper with a roof monitor (a water cannon on munition 6082). ⛔ Permanent wire value (170 measured free on every origin branch, 2026-12-27).</summary>
+        public const long Truck_FireEngine = 170;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
@@ -634,6 +636,8 @@ namespace Hrot.Map.Common
         public const long Munition_SeaDroneCharge = 6076;
         /// <summary>⭐ <c>CE-19040</c> — the rounds of the Flak 88, the M-10 and the Fennek's grenade launcher. ⛔ Permanent (6077–6080 measured free, 2026-12-25).</summary>
         public const long Munition_88mmHe = 6077, Munition_88mmAp = 6078, Munition_152mmHowitzerHe = 6079, Munition_40mmHedp = 6080;
+        /// <summary>⭐ <c>CE-3901</c> (flame §9 W-7) — the WATER of a fire hose (a hand line) and of a fire engine's roof monitor. ⛔ Permanent wire values (6081, 6082 measured free on every origin branch, 2026-12-27).</summary>
+        public const long Munition_HoseWater = 6081, Munition_MonitorWater = 6082;
         /// <summary>⭐⭐ <c>CE-3247</c> (civilians B-17, TC-1…TC-5, R-3016; docs/DESIGN_Civilians_And_Crowd_Control.md §7.17) — a THROWING HATCHET: a
         /// <c>Kinetic</c> round on the throw's arc (the stone's path), struck by the first body on its line; it lies where it lands and is
         /// picked up again. ⛔ No throwing knife: a knife is melee (R-3016).</summary>
@@ -771,6 +775,8 @@ namespace Hrot.Map.Common
         public const long Civilian_AfghanGirl = 1114;
         public const long Civilian_AfghanElderlyMan = 1115;
         public const long Civilian_AfghanElderlyWoman = 1116;
+        /// <summary>⭐ <c>CE-3902</c> (flame §9 W-7) — a FIREFIGHTER: a civilian man with a hand line (a water cannon, munition <see cref="Munition_HoseWater"/>). ⛔ Permanent wire value (1117 measured free on every origin branch, 2026-12-27).</summary>
+        public const long Civilian_Firefighter = 1117;
         public const long Civilian_MiddleEastMan = 1105;
         public const long Civilian_MiddleEastWoman = 1106;
         public const long Civilian_MiddleEastBoy = 1107;

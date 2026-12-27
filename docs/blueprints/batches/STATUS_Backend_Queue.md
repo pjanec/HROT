@@ -369,3 +369,10 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-27` jet ski
 - ▶ **J-1** two jet skis (unreal-ig `NOTE_UnrealIg_To_Backend_Jet_Ski.md`, merged `2f01784a05`): TKB type(s) + DIS + water line + 3 seats (seat 0 the driver), mirroring the small boats CE-13178 — worker.
+
+### `2026-12-27` aero merged (`07f42280c3`)
+- ⭐ **F-1** aero `HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md` — TAKEN (user: "take it"): W1 ballistic stream (flame design v2) · W2 douse (mirror event to the cell-record writer) · W3 fire engine + fireman types · W5 fire spread; W4 push is NOT ours. Design first (Flame Weapons / fire spread), then stages.
+- ⭐ **F-2** aero `NOTE_Aero_To_Backend_The_Jet_Ski_Will_Not_Run_At_Its_Top_Speed.md` — our CE-3899: never above 10 m/s even with speed 30 — investigating.
+- 📥 aero `NOTE_Aero_To_Terrain_Backend_The_Maze_Is_Not_In_The_Routing.md` — the 50 m open-water grid (CE-5092) drops channels under ~100 m; owner check below.
+- ▶ F-1 → a background design+build session (Opus). F-2 → the worker.
+- 📥 aero maze note: `CE-5092` / `CE-14038` belong to the 5000 block (zones/terrain) — not ours, nothing taken.

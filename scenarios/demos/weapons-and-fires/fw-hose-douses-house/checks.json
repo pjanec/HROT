@@ -1,0 +1,70 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-3901 / CE-3900 (flame §9): a hose puts out a burning house; the unhosed one burns on.",
+  "runFor": 90,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the hosed house catches fire",
+      "on": "fire",
+      "point": [
+        304,
+        303
+      ],
+      "within": 1,
+      "before": 15
+    },
+    {
+      "name": "the unhosed house catches fire",
+      "on": "fire",
+      "point": [
+        304,
+        343
+      ],
+      "within": 1,
+      "before": 15
+    },
+    {
+      "name": "the firefighter spends water",
+      "on": "field",
+      "who": "Firefighter",
+      "path": "WeaponAmmo.Ammo0",
+      "op": "<",
+      "value": 6000,
+      "before": 10
+    },
+    {
+      "name": "the hose puts the hosed house out within half a minute of catching",
+      "never": {
+        "on": "fire",
+        "point": [
+          304,
+          303
+        ],
+        "within": 1
+      },
+      "after": 35
+    },
+    {
+      "name": "the unhosed house still burns at the end",
+      "on": "fire",
+      "point": [
+        304,
+        343
+      ],
+      "within": 1,
+      "atEnd": true
+    },
+    {
+      "name": "the firefighter is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Firefighter",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ]
+}

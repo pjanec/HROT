@@ -3769,6 +3769,40 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithSignatures(TkbEntityTypes.Car_DefenderPolice, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Car_DefenderPolice, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_DefenderPolice));
 
+            // ── ⭐ CE-3902 (DESIGN_Flame_Weapons §9 W-7) — a FIRE ENGINE (a 4×2 pumper, ~9.5 × 2.5 × 3.3 m, ~18 t; a driver and four): its ROOF MONITOR is a
+            //    water cannon on a turret (the monitor turns and elevates; 32 m/s, 30 L/s, munition 6082), fired by the ordinary FireAtPoint order; the civilian car's soft skin ──
+            var engine = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
+            engine.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 3.2f, Y = 0.55f, Z = 1.30f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            builder
+                .DefineVehicle(TkbEntityTypes.Truck_FireEngine, "Fire engine")
+                .WithVisual(TkbEntityTypes.Truck_FireEngine, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#B22222"; v.ShowLabel = true; })
+                .WithPhysics(TkbEntityTypes.Truck_FireEngine, p =>
+                {
+                    p.Mass = 18_000; p.Length = 9.50f; p.Width = 2.50f; p.Height = 3.30f;
+                    p.MaxSpeed = 25f; p.MaxSpeedRev = 5f; p.Acceleration = 1.5f; p.TurnRate = 15f; p.Mobility = TerrainMobility.Wheeled;
+                })
+                .WithCombat(TkbEntityTypes.Truck_FireEngine, c =>
+                {
+                    c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
+                    c.MaxHealth = 400; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 2.4f; c.SensorRange = 500;
+                    c.Weapons.Add(new WeaponMount
+                    {
+                        WeaponType = "roof monitor", Category = WeaponCategory.WaterCannon, TurretIndex = 0,
+                        Ammunition = Hrot.Core.Tkb.CivilianTkbCatalog.HoseShots, MagazineSize = Hrot.Core.Tkb.CivilianTkbCatalog.HoseShots,
+                        RateOfFire = Hrot.Core.Tkb.CivilianTkbCatalog.HoseShotsPerMinute,
+                        Range = Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps * Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps / 9.81f,
+                        MuzzleVelocity = Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps, MuzzleOffset = new System.Numerics.Vector3(0.6f, 0f, 0f),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_MonitorWater),
+                    });
+                })
+                .WithTurrets(TkbEntityTypes.Truck_FireEngine, new TurretDto { PivotX = 0.5f, PivotZ = 3.4f, TrunnionX = 0.1f,
+                    ElevationMinDeg = -15f, ElevationMaxDeg = 75f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 40f })
+                .WithCarrier(TkbEntityTypes.Truck_FireEngine, engine)
+                .WithFaction(TkbEntityTypes.Truck_FireEngine, 3)
+                .WithBehavior(TkbEntityTypes.Truck_FireEngine, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                .WithSignatures(TkbEntityTypes.Truck_FireEngine, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                .WithDisType(TkbEntityTypes.Truck_FireEngine, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Truck_FireEngine));
+
             // ── the S-400 launcher — the Patriot trailer's copy (static, canisters erect; RadarSam_Launcher stands for its missiles) ──
             builder
                 .DefineVehicle(TkbEntityTypes.AirDefence_S400, "S-400 launcher (5P85TE2)")

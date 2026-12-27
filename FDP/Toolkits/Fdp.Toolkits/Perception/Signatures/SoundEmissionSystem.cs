@@ -106,7 +106,7 @@ namespace Fdp.Toolkit.Perception.Signatures
                     a.ShotTimeLeft = SoundLingerSeconds;
                     a.ShotX = p.X; a.ShotY = p.Y; a.ShotZ = p.Z;
                     // ⭐ CE-4635 (ui NOTE flamethrower sound) — a fuel shot is part of one ROAR: heard once a second while the burst lasts
-                    if (Fdp.Toolkit.Combat.CombatTkb.MountOf(repo, shot.Shooter, shot.WeaponIndex) is { Category: Fdp.Toolkit.Tkb.Domain.WeaponCategory.Flamethrower })
+                    if (Fdp.Toolkit.Combat.CombatTkb.MountOf(repo, shot.Shooter, shot.WeaponIndex) is { } streamMount && Fdp.Toolkit.Tkb.Domain.WeaponCategories.IsStream(streamMount.Category))   // ⭐ CE-3901 — a hose's hiss is one sound too
                     {
                         if (a.RoarTimeLeft > 0f) continue;
                         a.RoarTimeLeft = FlameRoarSeconds;

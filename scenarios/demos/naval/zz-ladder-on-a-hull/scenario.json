@@ -1,0 +1,84 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "PROBE (aero, M1 of DESIGN_Piracy_And_Ship_Defence): can a PLACED LADDER (TKB 8827) be laid against a VESSEL's hull and climbed? On harbour-yard the Damen LSV lies at (250, 991.94) as in gw-gangway-boards; a ladder stands at (250, 984) against her SEAWARD side, away from the quay, and one boarder waits at (250, 980) on that side. At 3 s he is ordered to embark. Judge by L1: did a LADDER crossing ever happen (LinkTraversal.Kind == Ladder)? L1 PASS => ladders bake against a vessel and are climbed, and M1's moving case is worth testing. L1 FAIL with L2 PASS (he got aboard anyway) => he used her gangway, so the ladder was not needed or not preferred. BOTH FAIL => a ladder does not serve a hull. MEASUREMENT, not a feature test."
+ },
+ "entities": {
+  "ce190381-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     250,
+     991.94,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 163
+   },
+   "EntityInfo": {
+    "Name": "Blue LSV",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190381-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.0,
+     980.0,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190381-0000-4000-8000-00000000009a": {
+   "SimTransform": {
+    "Position": [
+     250.0,
+     984.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8827
+   },
+   "EntityInfo": {
+    "Name": "Ladder",
+    "ForceId": "Neutral"
+   }
+  }
+ }
+}

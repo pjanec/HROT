@@ -1,0 +1,134 @@
+{
+ "$doc": "aero measurement for backend's CE-3899: the jet ski's carve radius at top speed. The W rows bracket the swing; none of them is a defect if it fails - read which passes. SPEED 30 ASKED EXPLICITLY: MoveToLocation defaults to DefaultMoveToSpeed=15 (CgfNodes.cs:169), so the first run never asked for the craft top speed. CE-3905 (backend, 2026-12-27): the four S rows were once-rows ('SimVelocity.y > -10') that hold at t 0, so they passed whatever the speed - the ski was never held to 10 m/s (it runs 29.98 m/s). Replaced by F2 (exceeds 25 m/s) and R1/R2 (never above its top). The W rows have the same shape (x < 10000 + W holds at the start) and measure nothing as written.",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "run south, up to top speed",
+   "at": 2,
+   "order": {
+    "who": "Blue Jet Ski",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      10000,
+      17520,
+      0
+     ],
+     "speed": 30
+    }
+   }
+  },
+  {
+   "name": "reverse: back north",
+   "at": 30,
+   "order": {
+    "who": "Blue Jet Ski",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      10000,
+      18120,
+      0
+     ],
+     "speed": 30
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it gets back north to its start",
+   "on": "near",
+   "who": "Blue Jet Ski",
+   "point": [
+    10000,
+    18120,
+    0
+   ],
+   "within": 30,
+   "atEnd": true
+  },
+  {
+   "name": "W20 swing under 20 m (radius under 10 m)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10020
+  },
+  {
+   "name": "W40 swing under 40 m (radius under 20 m)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10040
+  },
+  {
+   "name": "W60 swing under 60 m (radius under 30 m)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10060
+  },
+  {
+   "name": "W80 swing under 80 m (radius under 40 m)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10080
+  },
+  {
+   "name": "W140 swing under 140 m (radius under 70 m)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10140
+  },
+  {
+   "name": "W200 swing under 200 m (radius under 100 m)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10200
+  },
+  {
+   "name": "(F2) on the run south it exceeds 25 m/s (its top is 30, CE-3905)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimVelocity.Linear.1",
+   "op": "<",
+   "value": -25.0,
+   "before": 30
+  },
+  {
+   "name": "(R1) it never runs faster than its top (30 m/s) southward",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimVelocity.Linear.1",
+    "op": "<",
+    "value": -30.5
+   }
+  },
+  {
+   "name": "(R2) it never runs faster than its top (30 m/s) northward",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimVelocity.Linear.1",
+    "op": ">",
+    "value": 30.5
+   }
+  }
+ ]
+}

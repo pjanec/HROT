@@ -199,6 +199,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterEvent<Fdp.Toolkit.Terrain.CraterEvent>();
         // ⭐ CE-3487 (flame FL-3) — a ground fire spot a napalm burst lays: the local event the cell's fire-record writer turns into FireState (dtFireState)
         world.RegisterEvent<Fdp.Toolkit.Terrain.GroundFireEvent>();
+        world.RegisterEvent<Fdp.Toolkit.Terrain.FireDouseEvent>();   // ⭐ CE-3900 (flame §9 W2) — water landed: the local event every fire holder's writer (FireDouseSystem) cools its spots by
         // ⭐ CE-4624 (minefields §3a, MS-T1) — the minefield (authored: parameters + lanes), its ground-truth strikes record and the per-side knowledge record (every node: KG-9),
         //   and the local events the trigger and the recon brain raise for the writers (§6.1)
         world.RegisterComponent<Fdp.Toolkit.Terrain.Minefield>();

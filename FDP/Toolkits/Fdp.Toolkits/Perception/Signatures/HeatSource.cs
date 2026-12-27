@@ -103,9 +103,13 @@ namespace Fdp.Toolkit.Perception.Signatures
         bool Fdp.Toolkit.Terrain.ICellRecord<FireSpot>.TryAdd(in FireSpot item, out bool full)
         {
             var local = item.Offset(-Fdp.Toolkit.Terrain.GroundDamages.Anchor(RecordCellX, RecordCellY, 0f));
-            bool added = TryAdd(in local, item.Since.Seconds);   // a slot whose spot has gone out by this one's ignition is reused
-            full = !added;
-            return added;
+            // ⭐⭐ CE-3903 (DESIGN_Flame_Weapons §9 W-10) — a ground record APPENDS, it never reuses a gone-out slot: the burnt spot stays where it burned (its
+            //   Seconds 0, its place kept), so the spread never lights the burnt ground again; full ⇒ the cell-record writer opens a second entity, as before
+            if (Count >= Capacity) { full = true; return false; }
+            Set(Count, in local);
+            Count++;
+            full = false;
+            return true;
         }
 
         /// <summary>Spots per holder (8 × 32 B + the count ≈ 260 B).</summary>
