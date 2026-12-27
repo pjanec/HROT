@@ -34,7 +34,7 @@ scenario so that way it is almost impossible to miss something"* · *"set up the
 | **smoke** | ✅ **v2 = the pinned list (`docs/smoke.json`, 14 pins incl. `front-line-terrain-short`): 76 / 76 PASS in 2 846 s (47 min) at `5eb60eb8e7`** |
 | the reds v0 found | 10 canaries, every one replaced by its feature's smallest PASSING scenario; 9 fail identically at `517d14d769` (the clone's oldest commit) ⇒ older, not bisectable from a clone. Notes: `NOTE_Coordinator_To_{Behaviors,Air,Aero,Backend}_Smoke*.md`; ours: CE-13206 (trench defenders upright in enemy sight) + CE-13207 (`mk-engage-record`: a missed round has no record) |
 | CI | ⭐ `.github/workflows/scenario-regression.yml`: the nightly = the smoke canaries, editor tier, on `coordinator` (the full set / a group / the cluster tier only on a manual dispatch); live on `main` since `2026-12-26` (`main` fast-forwarded to `4330b10bf8`). ⚠ A schedule runs `main`'s copy of the file |
-| ⭐ after EVERY merge | `python3 scripts/capability-catalogue.py --check` · `tracker-counts.py --check` · `rulings-check.py` · ⭐ `python3 scripts/wire-id-check.py` (R-4448 — a wire id given twice; before merging, `--ref origin/<lanes…>`) |
+| ⭐ after EVERY merge | `python3 scripts/capability-catalogue.py --check` · `tracker-counts.py --check` · `rulings-check.py` · ⭐ `scripts/registry-rails.sh` (R-4450, background — builds four test projects; ⚠ 2026-12-26: the two K-11 reds are known) · ⭐ `python3 scripts/wire-id-check.py` (R-4448 — a wire id given twice; before merging, `--ref origin/<lanes…>`) |
 | the hourly wake-up | `trig_01HKZGctjyzVMUPjouk2TD6a` (:39) into session `017kP9xr…`; the old `trig_01H5…` disabled. ⛔ Never delete either |
 
 ## 2a. Lanes (user, `2026-12-26`)

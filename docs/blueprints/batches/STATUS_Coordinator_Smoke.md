@@ -32,6 +32,23 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `23:50` — **ship done** (S-1 CE-18062, S-2 CE-18054 built; group run 58 / 63, five older reds filed — CE-16033 / 16034 / 16035 new; smoke 77 / 77) ⇒ CE-19052 to ship.
+  Ship caught my R-4447 scan missing `tutorial`'s `tut-44` (it sets *Hold fire* on a crewed boat) — corrected. **tutorial walked batch 7** (T60–T64, every key green) ⇒
+  **batch 8** (T70 Animals in the field · T71 Seeing and hiding · T72 What they hear · T73 Units that fight as one · T74 Panic in the street). ui on batch 7 (T56 23 / 23).
+
+- `23:20` — **registry rails, first run on `coordinator`** (R-4450): SimHost routing tables 362 / 362 · Fdp.Core component ids 2 / 2 · Toolkits registry audit 4 / 4 ·
+  ClusterRunner ⛔ 2 / 3 — the data-policy and immutable-records reds backend has as K-11. **Submarines:** the Type 209 exists (TKB 167, aero) — unreal-ig told NOT to lower
+  its mesh (HROT's origin is the hull axis, as the kit's); the generic small submarine → aero with its numbers worked out; the archipelago terrain → terrain.
+
+- `22:45` — **backend done** (K-9 not CE-168 — the new roster; K-10 split, CE-3763 ② BUILT, 1/4/8 threads equal; smoke 76 / 76). ⚠ It found two WHOLE-REGISTRY rails red on the
+  shared line for days — six components with no `[DataPolicy]` (five lanes, 12-17…12-25) and `CourseDefinition.Rows` mutable — because no lane's own gates include them
+  ⇒ [K-11 to backend](NOTE_Coordinator_To_Backend_Registry_Rails_And_CE18059.md); CE-18059 decided here (nudge at a walk after 8 s, no harm — animals only).
+  ui started batch 7; ship filed three older reds from its group run (CE-16033 `sr-gun-run` …); drone on T68.
+
+- `21:45` — wire ids clean across all lanes (behaviors merged ui's renumbering). backend building CE-3763 ② (R-4446); drone started T65; tutorial merged batch 7;
+  ship's group run found `sr-gun-run` red (the Swift grounds turning out at the cove's east end → NOTE to behaviors) — ⚠ also a model of drone's T67.
+  ⚠ ui: no commit since 20:08 and batch 7 not merged — its wake-up may have stopped.
+
 - `21:10` — **drone becomes a third tutorial walker (R-4449)**: its batch 1 — T65 The submarine · T66 The amphibious raid · T67 The gunboat fight · T68 Eject and evade ·
   T69 Free-fall teams (CE-13235…13239; every model checked free of FPV / bomber / swarm). ui is free with batch 7 waiting on `coordinator`; tutorial is on its
   batch-6 smoke run, batch 7 waiting.
