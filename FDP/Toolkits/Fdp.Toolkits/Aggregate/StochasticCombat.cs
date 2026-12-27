@@ -128,7 +128,9 @@ namespace Fdp.Toolkit.Aggregate
 
             /// <summary>The TARGETS' strength and position: nothing in phase A writes them.</summary>
             public void DeclareStableReads(Fdp.Core.Jobs.PhaseReadSet reads) => reads
-                .Unmanaged<UnitSlotTable>().Unmanaged<UnitHoldings>().Unmanaged<SimTransform>();
+                .Unmanaged<UnitSlotTable>().Unmanaged<UnitHoldings>().Unmanaged<SimTransform>()
+                // ⭐ CE-18088 — the ROE up the command chain (RoeOf): nothing in phase A writes either
+                .Unmanaged<Fdp.Toolkit.Behavior.Components.Roe>().Unmanaged<Fdp.Core.CommandHierarchy.UnitSubordinate>();
 
             public void ApplyDeferred(EntityRepository repo, in Fdp.Core.Jobs.Deferred d) { }
 
@@ -172,6 +174,9 @@ namespace Fdp.Toolkit.Aggregate
             var holdings = repo.HasComponent<UnitHoldings>(self) ? repo.GetComponentRO<UnitHoldings>(self) : default;
             ref readonly var det = ref repo.GetComponentRO<UnitDetections>(self);
             var at = (Vector3)repo.GetComponentRO<SimTransform>(self).Position;
+            // ⭐ CE-18088 (tutorial: a unit placed as one ignored Hold fire) — the unit obeys its ROE like a man does (AimAndFireExecutor.RoePermitsFire,
+            //   read the same way through RoeOf): Hold fire ⇒ no fire; Return fire ⇒ only when fired upon within its last 5 s (its own incoming ring).
+            if (!RoePermitsFire(repo, self, in u)) { u.Activity &= ~UnitActivity.Firing; return; }
             float fire = 1f - (1f - StochasticCombat.SuppressedFireFloor) * Math.Clamp(u.SuppressedShare, 0f, 1f);
             float dt = StochasticCombat.StepSeconds;
             bool fired = false;
@@ -197,6 +202,22 @@ namespace Fdp.Toolkit.Aggregate
             }
             if (fired) { u.Activity |= UnitActivity.Firing; u.LastFiredAt = now; }
             else u.Activity &= ~UnitActivity.Firing;
+        }
+
+        /// <summary>⭐ <c>CE-18088</c> — may the unit fire under its ROE (its own, else its commanders', RoeOf)? <see cref="RoeFire.ReturnFire"/> = rounds
+        /// came in during the unit's incoming window (<see cref="AggregateUnit.SuppressionWindowSteps"/> 1 s steps = the default 5 s return-fire window;
+        /// ⚠ a longer window set on the ROE is read as these 5 s — the ring holds no more).</summary>
+        internal static bool RoePermitsFire(EntityRepository repo, Entity self, in AggregateUnit u)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.Roe>()) return true;   // no ROE in this world ⇒ fire at will
+            switch (Fdp.Toolkit.Behavior.Components.RoeOf.Fire(repo, self))
+            {
+                case Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire: return false;
+                case Fdp.Toolkit.Behavior.Components.RoeFire.ReturnFire:
+                    for (int i = 0; i < AggregateUnit.SuppressionWindowSteps; i++) if (u.IncomingRounds[i] > 0f) return true;
+                    return false;
+                default: return true;
+            }
         }
 
         /// <summary>Splits <paramref name="systemSeconds"/> of one weapon type's effective fire over the reported contacts and their classes,
