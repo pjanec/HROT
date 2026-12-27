@@ -42,9 +42,15 @@ doorway → ship; the Type 209 submarine has no 3-D shape or picture, the plain 
 |---|---|---|
 | the fourteen keys | yes | all PASS, each in its final form |
 | the 20 model scenarios | yes | 19 PASS at the first check; `bus-stand-and-sit` red, PASS after CE-15033; re-run after it: `bus-ride`, `bus-under-fire`, `bus-firefight-moving` PASS |
-| touched suites, whole (toolkits, presentation, SimHost, editor shared, editor; xvfb) | test project built | running |
+| `dotnet test FDP/Toolkits/Fdp.Toolkits.Tests` (whole) | test project built | 6788 / 44 / 2 |
+| `dotnet test Hrot/Engine/Hrot.Presentation.Tests` (whole, xvfb) | " | 2493 / 24 / 7 |
+| `dotnet test Hrot/Editor/Hrot.Editor.AiShared.Tests` (whole, xvfb) | " | 2444 / 5 / 0 |
+| `dotnet test Hrot/Subsystems/Hrot.Editor.Tests` (whole, xvfb) | " | 1054 / 15 / 2, then the test host crashed |
+| `dotnet test Hrot/Subsystems/Hrot.SimHost.Tests` (whole, xvfb) | " | ⚠ NOT COMPLETE: stopped by my 40-minute limit; 12 reds seen until then |
+| ⭐ those reds against the base `dd6976aab4` (a clean worktree, the same classes) | built there | **none is this batch's.** All also red at the base, except: 2 toolkits, green alone (`SetComponent_MultipleTypes…`, `CE4518_…`); 5 seen only inside a full run, green in the class run (`EngineEditorTheme_GetFont…`, `CE4582_…`, `CE1039_…`, `CE3345_…`, `CE11082_…`); and `UtmEverywhereTests.TheEightCommittedTerrains…`, red here only because this checkout holds 7 downloaded, untracked terrains (one is 2·10⁻⁹° off) |
+| ⚠ the Editor test host's crash | — | not tracked down; the 15 failing classes run through at both commits |
 | red-proofs | — | CE-15024 … 15027, 15029 … 15033: each rail red under its mutation, sources restored |
-| ⭐ SMOKE | yes | running |
+| ⭐ SMOKE | yes | **77 / 77 PASS, 0 VOID**, 56 min of runs (resumed once, after a job time limit), tree `ce7ed0c018` |
 | `tracker-counts.py --check` | — | OK |
 | ids | — | CE-15024 … CE-15033 |
 
