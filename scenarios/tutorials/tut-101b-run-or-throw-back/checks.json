@@ -1,0 +1,28 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T101_Grenades_And_Suppressing_Fire.md - adapted from rf-grenade-reaction. The placed men have 25 health (the model's are immortal at 100000), so 'nobody lethally hurt' is 'all alive at the end'. No golden.",
+  "runFor": 30,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the Thrower throws",
+      "on": "shot",
+      "by": "Thrower",
+      "before": 2
+    },
+    {
+      "name": "a Blue man throws it back",
+      "on": "blast",
+      "by": "*Blue "
+    },
+    {
+      "name": "every Blue man is still alive",
+      "on": "field",
+      "who": "*Blue ",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "quantifier": "all",
+      "atEnd": true
+    }
+  ]
+}

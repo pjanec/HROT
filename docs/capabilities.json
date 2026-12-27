@@ -2721,7 +2721,9 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/bt-grenade-posture",
       "scenarios/demos/weapons-and-fires/rf-grenade-reaction",
-      "scenarios/demos/weapons-and-fires/ua-grenade-or-rifle"
+      "scenarios/demos/weapons-and-fires/ua-grenade-or-rifle",
+      "scenarios/tutorials/tut-101-grenades-and-suppressing-fire",
+      "scenarios/tutorials/tut-101b-run-or-throw-back"
      ]
     },
     {
@@ -2729,7 +2731,8 @@
      "capability": "Fragment injury depends on posture and cover: a standing man behind a low wall is hurt, a prone one is not.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/bt-grenade-posture"
+      "scenarios/demos/weapons-and-fires/bt-grenade-posture",
+      "scenarios/tutorials/tut-101-grenades-and-suppressing-fire"
      ]
     },
     {
@@ -2745,7 +2748,8 @@
      "capability": "Men near a landing grenade run clear or go prone, and one may pick it up and throw it back.",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/rf-grenade-reaction"
+      "scenarios/demos/weapons-and-fires/rf-grenade-reaction",
+      "scenarios/tutorials/tut-101b-run-or-throw-back"
      ]
     }
    ]
@@ -3051,7 +3055,8 @@
      "capability": "Riflemen size their bursts by range and fire longer suppressing bursts at unseen positions.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/rifle-bursts"
+      "scenarios/demos/weapons-and-fires/rifle-bursts",
+      "scenarios/tutorials/tut-101c-short-and-suppressing-bursts"
      ]
     },
     {
@@ -3060,7 +3065,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/weapons-and-fires/rifle-bursts",
-      "scenarios/demos/weapons-and-fires/ua-grenade-or-rifle"
+      "scenarios/demos/weapons-and-fires/ua-grenade-or-rifle",
+      "scenarios/tutorials/tut-101c-short-and-suppressing-bursts"
      ]
     },
     {
