@@ -50,7 +50,34 @@ related-designs:
 ⭐⭐ **`plan-held-by-order` is the richest of the four** — it asserts the hold *and* the release *and* that the plan's own task still completes
 afterwards. ⇒ the order does not cancel the plan, it **suspends** it, and the key says so in those three rows.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-27`, UI only**
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 93.1 | ✅ | **New scenario** on **`test-town`** | ⭐ a SMALL terrain, per *develop on minimal data* — the models use it too |
+| 93.2 | ✅ | **Place the two men** — *Add Entity ▸ Friendly… / Hostile… ▸* `Rifleman` | `Rifleman 1` (1002) and `Rifleman 2` (1003), **both TKB 200, verified against the model** |
+| 93.3 | ✅ | **Select the attacker ▸ Details ▸ Orders ▸ `+ Add task` ▸ `Attack`** | the task's own fields appear: **`Target (or position)` · `Position (or target)` · `Search radius` · `Speed` · `Hold back`** |
+| 93.4 | ✅ | **Point it at the enemy** — the target chip ▸ *Pick on the map* ▸ click him | ⭐⭐ saved as `Order.Attack` with **`Target: {NetworkId: 1003}`** — the order names the MAN, not a place |
+| 93.5 | ⏳ | give the order **while PAUSED** and step once | the model's own first lesson; the walk above authored it stopped, which is the same path |
+| 93.6 | ⏳ | an **operator order** over a running plan, then Resume | `plan-held-by-order`'s three rows |
+
+⭐ **Saved as `tut-93-orders-and-commanders`** — `scenarios/tutorials/tut-93-orders-and-commanders/`.
+
+### ⭐ What the walk showed that the models could not
+
+⭐⭐ **The Attack task offers a TARGET *or* a POSITION in one task** (`Target (or position)` / `Position (or target)`) — ⇒ *attack this man* and
+*attack that place* are **one order with two ways to say where**, not two orders. ⭐ `Hold back` and `Search radius` sit beside them, so the same
+form covers *"go for him"*, *"sweep there"* and *"do not close".*
+
+### ⚠ Two harness mistakes of mine, named so they are not read as defects
+
+⛔ **`POST /scenario/new` SUCCEEDED and I misread it** — the reply carries `created: <name>`, and I tested a key that is not in it, so I issued a
+redundant load that collided with the staging (`409 loading: staging the scenario`). ⭐ The editor behaved correctly throughout.
+⛔ **`pick_task_unit` already prefixes `task: `** — I passed the full label and got `the form has no field 'task: task: Target (or position)'`.
+⭐⭐ **That error names what WAS offered**, which is exactly why `ui_walk.py` is written that way *(`RESUME_Tutorial_Lane.md` §4)* — the miss cost
+one run, not an investigation.
+
+## 4 · Notes
 
 ⭐ The standing opening (`DESIGN_Simulated_User_Input.md`): pose the camera and **assert the map menu has items** *(the direct "the click landed
 nowhere" signal — ⛔ never arithmetic on `rect2D`, which is `[minX, minY, maxX, maxY]`)*; resolve every type through `GET /tkb/types/{tkbType}`
