@@ -115,6 +115,9 @@ assets/terrain/arch-peleliu/*
 !assets/terrain/arch-lipe/
 assets/terrain/arch-lipe/*
 !assets/terrain/arch-lipe/preview.jpg
+!assets/terrain/archipelago/
+assets/terrain/archipelago/*
+!assets/terrain/archipelago/preview.jpg
 # CE-10001 (air lane, R-10009) — the generated AIR-RANGE for the air-combat feature tests (scenarios/demos/air/ac-*): 2 x 2 km, written by
 #   scripts/gen-air-combat-scenarios.py from the same height function the checks are computed from — committed on purpose (~10 KB)
 !assets/terrain/air-range/

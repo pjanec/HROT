@@ -224,6 +224,9 @@ public sealed partial class TerrainImporter : ITerrainImporter
             // ⭐ CE-4393 — the whole navmesh into tmp/navtiles, BEFORE the swap: a cancelled or failed bake leaves no half-baked folder
             if (NavmeshPrefill != null)
             {
+                // ⭐ CE-5502 — the committed preview goes in BEFORE the bake: the bake's stamp holds the folder's content hash, which reads it; carried only after
+                //   the swap (CE-14019) the hash never matched again, and the first load gathered and hashed every tile (📐 arch-lipe: 87 s against 3 s)
+                CarryCommittedPreview(target, tmp, rep);
                 var navProgress = progress == null ? null : new Progress1(f => progress.Report(new ImportProgress("navmesh", f)));
                 var nav = NavmeshPrefill.Bake(tmp, navProgress, ct);
                 rep.NavmeshTiles = nav.Tiles; rep.NavmeshBaked = nav.Baked; rep.NavmeshFiles = nav.Files; rep.NavmeshBytes = nav.Bytes;
