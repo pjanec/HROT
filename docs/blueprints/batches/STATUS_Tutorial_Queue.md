@@ -125,6 +125,17 @@ models pin. ⭐⭐ **No silent corruption:** every type I placed is the right on
 `LastFieldRects` is `(Label, Min, Max)` per leaf field, `ClearLastFieldRects()` resets it. ⭐ The shape: with the flag on, one `DrawOneFrame`
 records a labelled rectangle per leaf (`Position` among them); with the flag off, a later frame records none.
 
+## 1d. ⭐ SEQUENCING, decided by me `2026-12-27` *(not escalated — a lean, per the wake-up's rule 7)*
+
+⭐ The three gaps of batch 10 are **investigated to the end**; only ONE still warrants a build. ⇒ **batch 11 goes first.**
+
+| | |
+|---|---|
+| ✅ **CE-18031** | **not a bug** — `GET /panels` answers `captureEnabled: true`, 85 registered / 5 captured; my probe read the object as a list |
+| ⬇ **CE-18103** | **P3, build NOT warranted** — the depth is typeable today (`DrawXyz` draws `##z`); only the PICK cannot reach it. T97 teaches the two-step instead |
+| 🔨 **CE-18102** | **the one real build** — a catalogue entry per aggregate type *(the Components alternative is ruled out: the editor has no add-component affordance at all)* |
+| ⭐⭐ **my lean, taken** | **batch 11 (T103–T107) first**, then CE-18102's build. ⭐ Why: the lane exists to walk tutorials and find gaps, batch 11 is five rows of that; CE-18102 is a sizeable editor feature whose investigation is already banked and will not rot. ⚠ What would change it: a user or coordinator word that aggregate authoring blocks something else |
+
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 
 | when | what it found | what I did |
