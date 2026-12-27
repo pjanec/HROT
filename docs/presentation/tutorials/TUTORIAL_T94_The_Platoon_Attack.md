@@ -43,7 +43,28 @@ not something the tutorial authors.
 terrain is warm"*. 📐 **I warmed it — and it is still unjudgeable.** ⇒ ⭐⭐ **warming is necessary but NOT sufficient**, which is the half nobody had
 measured. ⛔ The tutorial therefore rests on `cc-platoon-bound`, and `platoon-attack` stays the "on real terrain" showcase until CE-18101 lands.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-27`, UI only**
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 94.1 | ✅ | **New scenario** on **`test-town`** | `cc-platoon-bound`'s own ground — small, per *develop on minimal data* |
+| 94.2 | ✅ | **Place ONE thing: *Add Entity ▸ Friendly… ▸* `Infantry Platoon`** | ⭐⭐⭐ **one click spawns the WHOLE platoon** — 120 entities live, named down the chain of command: `Infantry Platoon 1` → `… Squad 1` → `… Squad 1 Leader`. Saved as **32** (the aggregate rows + their men): `305` ×1, `302` ×3, `201` ×3, `200` ×12, `207`/`216` ×6 |
+| 94.3 | ✅ | **Select the platoon ▸ Details ▸ Orders ▸ `+ Add task`** | ⭐ **32 tasks are offered to a platoon**, `Bound` first — also `Bounding overwatch`, `Platoon support by fire`, `Suppress and maneuver`, `Break contact`, `Urban movement`, the Stochastic-unit set |
+| 94.4 | ✅ | **`Bound` — its fields are `Position`, `Support point`, `Speed`** | ⭐⭐ **the whole lesson is TWO POINTS**: where the supporting squad sets, and where the moving squad goes |
+| 94.5 | ✅ | **Pick both from the map** | saved as **`Order.Bound`** with `SupportPoint [195,120,0]` and `Position [195,170,0]` |
+| 94.6 | ⏳ | run it and watch Bravo set before Alpha moves | `cc-platoon-bound`'s sequencing rows |
+
+⭐ **Saved as `tut-94-the-platoon-attack`** — `scenarios/tutorials/tut-94-the-platoon-attack/`.
+
+### ⭐⭐⭐ What the walk showed that the models could not
+
+⭐⭐ **The author does NOT compose the bound — they name two places.** The model asserts an elaborate sequence (Bravo ordered first, Alpha held,
+Alpha released at 51.5 s, `PlatoonHold` on contact, resume in the leg); ⭐ the UI for it is **`Position` + `Support point`**. ⇒ 🔒 **that gap is the
+tutorial**: a reader who has seen the two fields and then the sequence understands that the platoon's behaviour is *bought*, not *written*.
+
+⭐ **And the hierarchy arrives for free** — one placement, a whole chain of command. ⛔ Nothing in the models hints that the cast is a single click.
+
+## 4 · Notes
 
 ⭐ **Build on `cc-platoon-bound`'s ground** (`test-town`, 14 entities) — *develop on minimal data*: the sequencing lesson needs a platoon of two
 squads and a support point, not Stechovice's fifty men. ⭐ Drive with `scripts/ui_walk.py`; the Orders tab's task fields are published
