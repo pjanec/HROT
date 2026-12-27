@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-karst",
+  "description": "CE-14032-adjacent probe (aero): can a boat's water network thread Ko Thalu's 51 m gap between islets #4 and #8? P2 passes => the mesh threads it; P2 fails while P1/F1 pass => it went ROUND."
+ },
+ "entities": {
+  "c1312603-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     2643,
+     1388,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Blue Speedboat",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

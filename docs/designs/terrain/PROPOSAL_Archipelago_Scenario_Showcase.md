@@ -295,3 +295,46 @@ water the speedboat closes again. 🔒 **That is a real racing dynamic and it fa
 
 ⚠ **Not measured**: whether a 6.7 m gap is even navigable by the boat mesh *(the water network may not thread it)*, and whether `Hunt` takes a boat. ⭐ Both are
 one short run each, on a terrain that now exists.
+
+## 8. ⛔⛔⛔ THE MEASUREMENTS — **the maze is in the TERRAIN but NOT in the ROUTING** *(aero, `2026-12-27`)*
+
+### 8.1 ✅ `Hunt` does NOT take a boat — but `BoatDuel` already closes, so the chase needs no new behaviour
+
+| 📐 measured | |
+|---|---|
+| ⛔ **`Hunt` is people only** | `HunterBehavior.cs:70` — `Classes = { "Infantry", "SecurityForce", "Civilian" }` ⇒ **§3 A's candidate is dead** |
+| ⭐ a boat's WHOLE menu is five | `BoatDuel`, `BoatSupportByFire`, `DroneLaunchSwarm`, `FollowRoute`, `MoveToLocation` (class `SurfacePlatform`) ⇒ **no pursuit behaviour exists** |
+| ⭐⭐ **but `BoatDuel` CLOSES** | `BoatDuelBehavior.cs:19` — *"outside the band it closes with him 50° off … in the band it runs with him on the beam"* (band 600–900 m) ⇒ 🔒 **a chase is authorable TODAY: `BoatDuel` on the pursuer, `FollowRoute` on the quarry.** ⭐ §3 A drops from *"a build"* to **authoring** |
+| ⚠ what is still missing | a pursuit that wants to **intercept or board** rather than fight — ⛔ no boarding-at-sea behaviour exists |
+
+### 8.2 ⛔⛔⛔ The boat's water network CANNOT thread the tight gaps — **measured on the imported terrain**
+
+⭐ Imported Ko Thalu *(99 MB, 23 922 navmesh tiles, **226 s** — ⚠ and that is `CE-14034` in one line: the harness kills at 30 s)*, then ran two probes:
+
+| probe | a route planned? | **passes the gap?** | reaches the far side? |
+|---|---|---|---|
+| `zz-gap-51` — across the **51 m** gap | ✅ | ⛔ **NO** | ✅ |
+| `zz-gap-7` — across the **6.7 m** gap | ✅ | ⛔ **NO** | ✅ |
+
+🔒 **It goes AROUND, both times** — it gets there, but never through.
+
+### 8.3 ⭐⭐⭐ And the log says exactly why
+
+```
+[Terrain] open-water grid for 'arch-karst': 81 x 74 cells of 50 m (CE-5092)
+```
+
+🔒 **The boats' open-water route grid is 50 m cells.** ⇒ ⛔ **a 51 m gap is ONE cell and a 6.7 m gap is none** — ⭐ **any channel narrower than a couple of cells
+(~100–150 m) does not exist for boat routing, however real it is in the terrain.**
+
+| ⛔ what this costs the showcase | |
+|---|---|
+| ⛔⛔ **every "through the gaps" scenario fails today** — the ski race, the ski chase, the speedboat chase through the maze | ⭐ **and NOT because of the craft**: the hull, the draught and the turn radius are irrelevant. ⚠ **A jet ski would route round them exactly as the speedboat did** |
+| ⭐ what still works | everything in open water: the duel, the gun run, the landing, the ferry, all the air scenarios. ⭐ The islets remain **cover and scenery** — the engine's line-of-fire already uses them |
+| 🔒 **the irony worth stating** | ⭐ terrain's CE-5510 gave us the dense cluster the design asked for, and **the routing grid is what cannot use it** ⇒ ⛔ the showcase's best scene is blocked one layer below the terrain |
+
+⇒ ⭐⭐ **Filed as `CE-14038`** for whoever owns `CE-5092`: a finer near-shore route grid, or a shore-band water network like the swimmers', is what the dense
+archipelago needs. ⛔ **Not aero's to build** — but it is aero's finding, and it changes what can be promised.
+
+⚠ **The two probes are COMMITTED RED, deliberately** (`zz-gap-51`, `zz-gap-7`), as the evidence. ⛔ They are diagnostics, not feature tests — ⭐ delete them when
+the grid changes, and their `(P2)` row is the one that should turn green.

@@ -1,0 +1,56 @@
+{
+ "$doc": "The same for the 6.7 m gap between #4 and #6 - expected to be TOO TIGHT. P2 failing here while zz-gap-51 passes is the discriminator. (coords in the SCENARIO frame: the import re-origins the input set, so +8162/+391.)",
+ "runFor": 180,
+ "golden": false,
+ "do": [
+  {
+   "name": "across the gap",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      3038,
+      1173,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(P1) a route is PLANNED at all",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "planned": true,
+   "at": 8
+  },
+  {
+   "name": "(P2) the route PASSES the 25 m gap midpoint",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "passes": [
+    2860,
+    1262
+   ],
+   "within": 25,
+   "at": 8
+  },
+  {
+   "name": "(F1) it gets to the far side",
+   "on": "near",
+   "who": "Blue Speedboat",
+   "point": [
+    3038,
+    1173,
+    0
+   ],
+   "within": 30,
+   "atEnd": true
+  }
+ ]
+}

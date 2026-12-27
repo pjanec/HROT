@@ -1,0 +1,56 @@
+{
+ "$doc": "CE-14032-adjacent probe (aero): can a boat's water network thread Ko Thalu's 51 m gap between islets #4 and #8? P2 passes => the mesh threads it; P2 fails while P1/F1 pass => it went ROUND. (coords in the SCENARIO frame: the import re-origins the input set, so +8162/+391.)",
+ "runFor": 180,
+ "golden": false,
+ "do": [
+  {
+   "name": "across the gap",
+   "at": 2,
+   "order": {
+    "who": "Blue Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      3074,
+      1642,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(P1) a route is PLANNED at all",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "planned": true,
+   "at": 8
+  },
+  {
+   "name": "(P2) the route PASSES the 45 m gap midpoint",
+   "on": "route",
+   "who": "Blue Speedboat",
+   "passes": [
+    2764,
+    1459
+   ],
+   "within": 45,
+   "at": 8
+  },
+  {
+   "name": "(F1) it gets to the far side",
+   "on": "near",
+   "who": "Blue Speedboat",
+   "point": [
+    3074,
+    1642,
+    0
+   ],
+   "within": 30,
+   "atEnd": true
+  }
+ ]
+}
