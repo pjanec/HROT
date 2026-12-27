@@ -555,7 +555,16 @@ public sealed class ActionListFieldDrawer : IImGuiFieldDrawer, IDisposable
     /// </summary>
     internal static string? ArgsProblemOf(string act, string? argsJson)
     {
-        try { Fdp.Toolkit.ScenarioRules.Actions.ActionCatalogue.RunnerFor(act).CheckArgs(argsJson); return null; }
+        try
+        {
+            var runner = Fdp.Toolkit.ScenarioRules.Actions.ActionCatalogue.RunnerFor(act);
+            // ⭐ CE-18098 (tutorial T88) — the load lifts a nested "params" (an order's own settings, a macro's arguments) out before this check (ActionList.ExtractParams): so must the form.
+            //   ⛔ Without it every Order step with settings read "unknown property 'params'" and its rule could not be applied.
+            if (runner.TakesArgsRef && argsJson != null && System.Text.Json.Nodes.JsonNode.Parse(argsJson) is System.Text.Json.Nodes.JsonObject args
+                && args.Select(kv => kv.Key).FirstOrDefault(k => string.Equals(k, "params", StringComparison.OrdinalIgnoreCase)) is { } nested)
+            { args.Remove(nested); argsJson = args.ToJsonString(); }
+            runner.CheckArgs(argsJson); return null;
+        }
         catch (InvalidOperationException) { return null; }   // an unknown act is the row's own Problem
         catch (Exception ex) when (ex is FormatException or System.Text.Json.JsonException or ArgumentException)
         {

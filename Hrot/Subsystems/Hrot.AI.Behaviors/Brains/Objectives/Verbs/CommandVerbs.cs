@@ -105,7 +105,11 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
             if (name.StartsWith(prefix, StringComparison.Ordinal))
             {
                 var registry = ParamsDtoRegistry.Default;
-                var r = Hrot.Core.Tkb.OrderResolver.Resolve(Hrot.Core.Tkb.EntityClassTable.Default, world.GetDisType(target), name.Substring(prefix.Length), n => registry.TryGetBehavior(n, out _));
+                // ⭐ CE-18099 (tutorial T88) — by the ONE routing the receiver uses (TacticalIntentResolutionSystem): the unit's class AND its resolution. ⛔ The name rule alone knew no platoon's
+                //   Attack (its play is PlatoonAttack), so a rule could not order a platoon to attack: "no behaviour named InfantryPlatoonAttack".
+                var resolution = world.IsComponentTypeRegistered<Fdp.Toolkit.Aggregate.AggregateUnit>() && world.HasComponent<Fdp.Toolkit.Aggregate.AggregateUnit>(target)
+                    ? world.GetComponentRO<Fdp.Toolkit.Aggregate.AggregateUnit>(target).Effective : Fdp.Toolkit.Aggregate.AggregateResolution.Physical;
+                var r = Hrot.Core.Tkb.ResolutionRoutingTable.Default.Resolve(Hrot.Core.Tkb.EntityClassTable.Default, world.GetDisType(target), resolution, name.Substring(prefix.Length), n => registry.TryGetBehavior(n, out _));
                 if (r.Outcome != Hrot.Core.Tkb.OrderResolution.Resolved) return Fail(world, self, r.Detail);
                 runs = r.Behaviour;
             }

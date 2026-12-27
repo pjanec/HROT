@@ -1,0 +1,54 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T88_Macros_And_The_Director.md - the answer key of tutorial T88's second scene (CE-13258), built in the editor UI only on bt-range. What: one rule brings in an enemy platoon after 5 s and orders it, by its key, to attack a squad 100 m away. Judge: not before 5 s; the platoon arrives with its squads and carries the order out (A). Rows from the model test-macro-insert-order.",
+  "runFor": 60,
+  "golden": false,
+  "later": [
+    "Red QRF",
+    "Red QRF Squad 1",
+    "Red QRF Squad 2"
+  ],
+  "expect": [
+    {
+      "name": "R1 nobody comes before 5 s",
+      "never": {
+        "on": "field",
+        "who": "Red QRF",
+        "path": "UnitRoster.Count",
+        "op": ">=",
+        "value": 1
+      },
+      "before": 4.9
+    },
+    {
+      "name": "A1 the platoon arrives and takes the attack",
+      "on": "task",
+      "who": "Red QRF",
+      "is": "PlatoonAttack",
+      "after": 5,
+      "before": 20
+    },
+    {
+      "name": "A2 it has its squads",
+      "on": "field",
+      "who": "Red QRF",
+      "path": "UnitRoster.Count",
+      "op": ">=",
+      "value": 2,
+      "after": 5,
+      "before": 20
+    },
+    {
+      "name": "A3 one of its squads sets up a base of fire",
+      "on": "task",
+      "who": "*QRF Squad",
+      "is": "SquadDefend",
+      "after": 5,
+      "before": 40
+    },
+    {
+      "name": "A4 shots are fired at the squad",
+      "on": "shot",
+      "by": "*QRF Squad"
+    }
+  ]
+}

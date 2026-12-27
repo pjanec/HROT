@@ -76,7 +76,7 @@ public sealed class EntityAiDetailsView : IDetailsViewInstance, Hrot.Editor.AiSh
 
     /// <summary>⭐ CE-1023 — the pick context of one row's form: the editor's broker, scoped to the row (null ⇒ none).</summary>
     public Fdp.Presentation.Editing.IMapPickContext? PicksFor(string scope)
-        => _picks() is { } p ? new Fdp.Presentation.Editing.ScopedMapPickContext(p, scope) : null;
+        => _picks() is { } p ? Fdp.Presentation.Editing.ScopedMapPickContext.Of(p, scope) : null;
 
     /// <summary>⭐ CE-4210 P2 (MA-1, D) — the bind context of one params form of the selected entity: <c>ParamBindings</c> under <paramref name="prefix"/>
     /// (<c>"Behavior.Params"</c> for the task, <c>"Sop.Params"</c> for the SOP); null when this host has no world (⛔ the descriptor passes it — silent-default rule).</summary>

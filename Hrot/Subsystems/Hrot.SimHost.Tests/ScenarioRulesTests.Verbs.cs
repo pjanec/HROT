@@ -253,6 +253,20 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((TriggerState.Done, BehaviorOrigin.Superior), (Phase(w, t), w.Repo.GetComponentRO<BehaviorState>(unit).Origin));
         }
 
+        /// <summary>⭐ CE-18099 (tutorial T88) — a rule may order a PLATOON by order KIND: <c>Order.Attack</c> resolves through the routing table (→ PlatoonAttack), as an operator's order does, so the
+        /// step goes out and waits. 🔴 Red-proof: the name rule alone ⇒ "no behaviour named InfantryPlatoonAttack" ⇒ Failed at once.</summary>
+        [Fact]
+        public void CE18099_Order_OfAKind_ResolvesForAPlatoon_AsAnOperatorsDoes()
+        {
+            var w = new ObjWorld { ResolveIntents = false };
+            var platoon = w.Unit();
+            w.Repo.SetDisType(platoon, new DISEntityType { Kind = 11, Domain = 1, Country = 225, Category = 1, Subcategory = 4, Specific = 1 });
+            var src = Cond(w);
+            var t = Fire(w, src, Do(OrderStep(w, platoon, "Order.Attack", ",\"params\":{\"Position\":[150,160,0]}")));
+            w.Run(1); Flip(w, src, true); w.Tick(0.5); w.Tick(0.5);
+            Assert.Equal(TriggerState.Acting, Phase(w, t));   // out, waiting for PlatoonAttack
+        }
+
         /// <summary>SR-97 — an order nobody takes fails after 10 s of sim time with "not accepted" (and the Message after it never goes); a missing target and a target with no brain fail at once with their
         /// reasons. ✅ Red-proof: the timeout test removed ⇒ the trigger stays Acting for ever ⇒ red.</summary>
         [Fact]

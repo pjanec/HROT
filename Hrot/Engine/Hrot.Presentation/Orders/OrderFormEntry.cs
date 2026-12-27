@@ -17,6 +17,7 @@ namespace Hrot.Presentation.Orders;
 public sealed class OrderFormEntry : IDisposable
 {
     private readonly EntityRepository _world;
+    internal Fdp.Presentation.Editing.IMapPickContext? Picks;   // the form's scoped pick context (OrderForm.PicksFor)
     private readonly JsonObject _opened;   // the DTO as the session opened it — a field differing from it was CHANGED
 
     public OrderFormEntry(int id, OrderDraft draft, IComponentEditService editService, EntityRepository world)

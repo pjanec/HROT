@@ -435,6 +435,18 @@ public sealed class RuleEditorR5bTests : IDisposable
         Assert.Null(MacroPathFieldDrawer.ValueOf(new string('x', 64)));
     }
 
+    /// <summary>⭐ CE-18098 (tutorial T88) — an Order step WITH its settings, and a Bring-in with its macro's arguments, are fine: the nested <c>params</c> is what the load lifts out before its check.
+    /// An action that takes none still refuses it. 🔴 Red-proof: <c>params</c> left in ⇒ "unknown property 'params'" ⇒ the rule cannot be applied.</summary>
+    [Fact]
+    public void CE18098_AStepWithNestedParams_CanBeApplied()
+    {
+        _ = typeof(Hrot.AI.Behaviors.Brains.Objectives.ObjectiveStateKeepers).Assembly;
+        Assert.Null(ActionListFieldDrawer.ArgsProblemOf("Order", """{"Target":"@RedQRF","Behavior":"Order.Attack","params":{"Position":[150,170,0]}}"""));
+        Assert.Null(ActionListFieldDrawer.ArgsProblemOf("InsertMacro", """{"Macro":"forces/red-qrf","At":[150,60,0],"params":{"side":"Hostile"}}"""));
+        Assert.Contains("unknown property 'params'", ActionListFieldDrawer.ArgsProblemOf("EndExercise", """{"reason":"held","params":{}}"""));
+        Assert.Contains("unknown property 'nonsense'", ActionListFieldDrawer.ArgsProblemOf("Order", """{"nonsense":1,"params":{}}"""));
+    }
+
     /// <summary>⭐ CE-6638 (found walking tutorial T21) — a step whose args its action refuses (the check the scenario LOAD runs) says why under the row and blocks
     /// Apply (<see cref="ActionListFieldDrawer.StepsProblem"/>); a valid value clears it. ⛔ Before: <i>winner Friendly</i> was applied, saved, and the load refused the scenario.
     /// ✅ Red-proof (compiles): <c>ArgsProblemOf</c> returning null ⇒ red.</summary>
