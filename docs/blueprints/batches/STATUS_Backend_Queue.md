@@ -377,3 +377,5 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - ▶ F-1 → a background design+build session (Opus). F-2 → the worker.
 - 📥 aero maze note: `CE-5092` / `CE-14038` belong to the 5000 block (zones/terrain) — not ours, nothing taken.
 - ⭐ **F-3 = CE-3906** filed (user ruling R-3135): any house burns (its rooms' contents), fire spreads room to room through `BuildingPortal`s — next after CE-3903 spread lands.
+- ✅ **F-1 done** (reviewed report): `4d9b9dc803` W1–W3 (CE-3900–3902, CE-3904: hose 1117, fire engine 170, `WaterCannon` category, one stream reader, `StreamArc`) · `ae8ad3a64a` W5 spread (CE-3903, deterministic: age × intensity × wind, no dice). Douse cuts INTENSITY by L/m² (out < 5 %), fuel untouched; building + ground + wreck fire are ONE `FireState`. Scenarios fw-hose-douses-house 6/6, fw-fire-engine-monitor 6/6, fw-fire-spreads-wood 8/8; smoke 75/75; stepped-hash 1/4/8 equal. ⚠ `fl-timber-house` "never caught by the jet" red at base `e56dfbddbf` too (pre-existing).
+- ▶ **F-3 / CE-3906** dispatched to the same session.
