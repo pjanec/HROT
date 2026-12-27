@@ -46,8 +46,7 @@ internal static class VegetationStage
             rep.WoodsFromPoints = res.Woods.Count;
         }
         rep.LoneTrees = res.LoneTrees.Count;
-        rep.ScrubSkipped = set.Has(InputSetLayout.Scrub) ? set.ReadAreas(InputSetLayout.Scrub).Count : 0;
-        if (rep.ScrubSkipped > 0) rep.Warnings.Add($"{rep.ScrubSkipped} scrub polygons not imported (no scrub class yet, UTM §9.6 T-8)");
+        rep.ScrubPolygons = set.Has(InputSetLayout.Scrub) ? set.ReadAreas(InputSetLayout.Scrub).Count : 0;   // ⭐ CE-5502 — written as scrub surfaces by the world writer
         return res;
     }
 

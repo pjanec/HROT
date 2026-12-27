@@ -1,0 +1,55 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - Ko Lipe loads and is walked.",
+ "runFor": 150,
+ "golden": false,
+ "load": {
+  "maxSeconds": 30,
+  "maxMb": 4096
+ },
+ "do": [
+  {
+   "name": "go",
+   "at": 2,
+   "order": {
+    "who": "Walker",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 4,
+     "speed": 2,
+     "target": [
+      1813.1,
+      1580.0,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) he arrives",
+   "on": "near",
+   "who": "Walker",
+   "point": [
+    1813.1,
+    1580.0
+   ],
+   "within": 8,
+   "before": 145
+  },
+  {
+   "name": "(R) his move never fails",
+   "never": {
+    "on": "field",
+    "who": "Walker",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

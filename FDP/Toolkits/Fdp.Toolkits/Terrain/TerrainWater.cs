@@ -26,6 +26,7 @@ namespace Fdp.Toolkit.Terrain
         private readonly int _nx, _ny;
         private readonly int[]?[] _bins;
         private readonly TerrainSurface[] _water;
+        private readonly EdgeBands?[] _index = Array.Empty<EdgeBands?>();   // ⭐ CE-5502 — a long ring's edges by Y band (null: a short ring, tested whole)
 
         /// <summary>The index of <paramref name="world"/>'s water (built on first ask, then shared by every world with the same surface list — and, ⭐ CE-5098, the
         /// same outer ground when that carries a sea).</summary>
@@ -72,6 +73,9 @@ namespace Fdp.Toolkit.Terrain
             var water = new List<TerrainSurface>();
             for (int i = 0; i < surfaces.Count; i++) if (surfaces[i].Type == TerrainSurfaceType.Water) water.Add(surfaces[i]);
             _water = water.ToArray();
+            _index = new EdgeBands?[_water.Length];
+            for (int i = 0; i < _water.Length; i++)
+                if (_water[i].Polygon.Length >= EdgeBands.FromVertices) _index[i] = new EdgeBands(_water[i].Polygon);
             if (_water.Length == 0) { _bins = Array.Empty<int[]?>(); return; }
             var lo = _water[0].Min; var hi = _water[0].Max;
             foreach (var s in _water) { lo = Vector2.Min(lo, s.Min); hi = Vector2.Max(hi, s.Max); }
@@ -177,6 +181,54 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>Is <paramref name="p"/> inside a water POLYGON (the outer sea not counted)?</summary>
         public bool InPolygon(Vector2 p) => PolygonAt(p) != null;
 
+        /// <summary>
+        /// ⭐ <c>CE-5502</c> — <see cref="PolygonMath.Contains"/> over a long ring, the same crossing test on only the edges whose Y span holds the point's Y. A sea
+        /// ring cut round real islands has thousands of vertices, and every ground cell of a bake asks it (📐 arch-karst: the import's time was this loop).
+        /// </summary>
+        internal sealed class EdgeBands
+        {
+            public const int FromVertices = 64;
+            private readonly Vector2[] _poly;
+            private readonly int[][] _bands;   // each: the edges (by their first index i; the other end is i - 1) whose Y span meets the band
+            private readonly float _minY, _step;
+
+            public EdgeBands(Vector2[] poly)
+            {
+                _poly = poly;
+                float lo = float.MaxValue, hi = float.MinValue;
+                foreach (var q in poly) { lo = MathF.Min(lo, q.Y); hi = MathF.Max(hi, q.Y); }
+                int n = Math.Clamp(poly.Length / 4, 1, 4096);
+                _minY = lo; _step = MathF.Max((hi - lo) / n, 1e-3f);
+                var lists = new List<int>[n];
+                for (int b = 0; b < n; b++) lists[b] = new List<int>();
+                for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+                {
+                    int from = Band(MathF.Min(poly[i].Y, poly[j].Y), n), to = Band(MathF.Max(poly[i].Y, poly[j].Y), n);
+                    for (int b = from; b <= to; b++) lists[b].Add(i);
+                }
+                _bands = new int[n][];
+                for (int b = 0; b < n; b++) _bands[b] = lists[b].ToArray();
+            }
+
+            private int Band(float y, int count) => Math.Clamp((int)((y - _minY) / _step), 0, count - 1);
+
+            public bool Contains(Vector2 p)
+            {
+                bool inside = false;
+                foreach (int i in _bands[Band(p.Y, _bands.Length)])
+                {
+                    var a = _poly[i];
+                    var b = _poly[i == 0 ? _poly.Length - 1 : i - 1];
+                    if ((a.Y > p.Y) != (b.Y > p.Y))
+                    {
+                        float x = a.X + ((p.Y - a.Y) / (b.Y - a.Y) * (b.X - a.X));
+                        if (p.X < x) inside = !inside;
+                    }
+                }
+                return inside;
+            }
+        }
+
         private TerrainSurface? PolygonAt(Vector2 p)
         {
             if (_water.Length == 0) return null;
@@ -189,7 +241,7 @@ namespace Fdp.Toolkit.Terrain
             {
                 var s = _water[bin[k]];
                 if (p.X < s.Min.X || p.Y < s.Min.Y || p.X > s.Max.X || p.Y > s.Max.Y) continue;
-                if (PolygonMath.Contains(s.Polygon, p)) return s;
+                if (_index[bin[k]] is { } bands ? bands.Contains(p) : PolygonMath.Contains(s.Polygon, p)) return s;
             }
             return null;
         }
