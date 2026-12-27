@@ -4822,7 +4822,8 @@
      "capability": "A killed vehicle's wreck becomes an obstacle closing a gate, which a charge can reopen",
      "mechanism": "terrain-change",
      "scenarios": [
-      "scenarios/showcases/city-battle/features/wreck-blocks-street"
+      "scenarios/showcases/city-battle/features/wreck-blocks-street",
+      "scenarios/tutorials/tut-98b-the-wreck-in-the-gate"
      ]
     },
     {
@@ -4872,7 +4873,8 @@
      "capability": "A scenario edit turns a solid block into an enterable building.",
      "mechanism": "editor-tools",
      "scenarios": [
-      "scenarios/tests/te-make-enterable"
+      "scenarios/tests/te-make-enterable",
+      "scenarios/tutorials/tut-98-editing-the-built-world"
      ]
     },
     {
@@ -4880,7 +4882,8 @@
      "capability": "A scenario edit removes a baked building so men walk straight across its footprint.",
      "mechanism": "editor-tools",
      "scenarios": [
-      "scenarios/tests/te-remove-building"
+      "scenarios/tests/te-remove-building",
+      "scenarios/tutorials/tut-98-editing-the-built-world"
      ]
     }
    ]
