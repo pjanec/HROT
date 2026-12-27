@@ -7,9 +7,9 @@
     "7b031503-b8a6-4cbb-a05f-1fc721090f73": {
       "SimTransform": {
         "Position": [
-          807.903931,
-          125.58532,
-          111.990982
+          920.334229,
+          118.66909,
+          289.068298
         ],
         "Rotation": [
           -0.49955073,
@@ -2007,6 +2007,49 @@
       }
     },
     "03e11fb4-9706-493a-bb54-c25070dcf142": {
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "f3a22030-9866-43c4-b8ab-4bd6fce141c2",
+              "executingEngine": "",
+              "behaviorName": "Idle",
+              "behaviorParams": "",
+              "triggers": [
+                {
+                  "type": "Then",
+                  "params": {
+                    "$type": "PropertyMatch",
+                    "ComponentType": "MissionPlanQueue",
+                    "PropertyPath": "TaskElapsedSeconds.Seconds",
+                    "Operator": "Equals",
+                    "Predicate": {
+                      "$type": "Numeric",
+                      "MinValue": 83.99999856948853,
+                      "MaxValue": 1.7976931348623157e+308
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "taskId": "22fadb11-ccb4-4e39-a242-aa6fef93a250",
+              "executingEngine": "",
+              "behaviorName": "FireAtTarget",
+              "behaviorParams": {
+                "targetNetworkId": {
+                  "NetworkId": 1010,
+                  "Ref": "c2ff4e71-d82c-462b-b9a3-500c684b3c57"
+                },
+                "maxRounds": 30,
+                "cooldownSeconds": 0.8
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
       "TargetMemory": {
         "Entries": []
       },
@@ -2016,10 +2059,18 @@
         "Seats": [],
         "Modes": []
       },
+      "Roe": {
+        "Fire": "FireAtWill",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior",
+        "ReturnFireWindowSeconds": 0,
+        "ForceLevel": "ForceUnset",
+        "Incendiary": "IncendiaryUnset"
+      },
       "SimTransform": {
         "Position": [
-          811,
-          154,
+          811.5,
+          153,
           0
         ],
         "Rotation": [
@@ -2142,6 +2193,49 @@
       }
     },
     "2b6170f4-65e7-402a-8661-ee2c04de20c9": {
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "5d01d3e1-f5b8-4ea9-a0f3-5ecaea6aae27",
+              "executingEngine": "",
+              "behaviorName": "Idle",
+              "behaviorParams": "",
+              "triggers": [
+                {
+                  "type": "Then",
+                  "params": {
+                    "$type": "PropertyMatch",
+                    "ComponentType": "MissionPlanQueue",
+                    "PropertyPath": "TaskElapsedSeconds.Seconds",
+                    "Operator": "Equals",
+                    "Predicate": {
+                      "$type": "Numeric",
+                      "MinValue": 83.99999856948853,
+                      "MaxValue": 1.7976931348623157e+308
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "taskId": "8284c95e-2082-4b65-907c-746925d558e7",
+              "executingEngine": "",
+              "behaviorName": "FireAtTarget",
+              "behaviorParams": {
+                "targetNetworkId": {
+                  "NetworkId": 1010,
+                  "Ref": "c2ff4e71-d82c-462b-b9a3-500c684b3c57"
+                },
+                "maxRounds": 30,
+                "cooldownSeconds": 0.8
+              },
+              "triggers": []
+            }
+          ]
+        }
+      },
       "TargetMemory": {
         "Entries": []
       },
@@ -2151,10 +2245,18 @@
         "Seats": [],
         "Modes": []
       },
+      "Roe": {
+        "Fire": "FireAtWill",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior",
+        "ReturnFireWindowSeconds": 0,
+        "ForceLevel": "ForceUnset",
+        "Incendiary": "IncendiaryUnset"
+      },
       "SimTransform": {
         "Position": [
-          814,
-          150,
+          813,
+          150.5,
           0
         ],
         "Rotation": [

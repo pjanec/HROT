@@ -45,7 +45,7 @@ an order.
 
 | # | type | on screen — the gesture | subtitles | walked |
 |---|---|---|---|---|
-| 83.13 | 🖥 | `tut-83-the-bus` ▸ *Save As…* `tut-83c-on-the-move`; the bus' second stop moved on to (960, 110); the troopers' last *Move* deleted; *Neutral… ▸* **Barn** at (794, 148) beside the road, and two hostile **Rifleman** behind it, (811, 154) and (814, 150), `Red 1`, `Red 2`; its speed 14; Save; Play | The same ride. But somebody waits behind the barn. | ✅ |
+| 83.13 | 🖥 | `tut-83-the-bus` ▸ *Save As…* `tut-83c-on-the-move`; the bus' last stop moved on to (960, 110), its speed there 14; the troopers' last *Move* deleted; *Neutral… ▸* **Barn** at (794, 148) beside the road; two hostile **Rifleman** behind it, (811, 153) and (813, 150), `Red 1`, `Red 2` ▸ *Brain ▸ Assign ▸ Reactions* **Stay on task**; *Orders*: **Idle** 1.4 min · **Fire at target** `City Bus`, 30 rounds, *Cooldown* 0.8 ▸ **Apply**; Save; Play | The same kind of ride. But somebody waits behind the barn. | ✅ (first in the open: they opened fire at 400 m, on a bus still at its stop, and nobody got away) |
 | 83.14 | 🎬 | watch: the enemy · inside, along the windows · the second stop | They shoot. / It cannot stop here. So they shoot back, out of the windows. / And through. | §3 |
 
 ## 2. What the walk found
@@ -54,7 +54,8 @@ an order.
 |---|---|---|
 | CE-15032 | nothing in the editor could put a man at the wheel: *Put aboard…* always gives a passenger's seat | ✅ *Crew & cargo* shows a line for each empty crew seat: *Driver's*, *Gunner's*, *Commander's seat* |
 | CE-15033 | the first men out of a bus stopped half a metre from its door; the others could not get past — of eight, three got out, even under machine-gun fire (and the model `bus-stand-and-sit` was red) | ✅ a man who is out walks on to a place of his own clear of the door |
-| P3 | the picker says *CityBus* · a seat's row unfolds to nothing, and *Take off* is called *Delete* in its menu · *Stop the plan* does nothing while editing | noted |
+| P3 | the picker says *CityBus* · a seat's row unfolds to nothing, and *Take off* is called *Delete* in its menu · *Stop the plan* does nothing while editing · *Fire at target* calls its target *Target network id* | noted |
+| NOTE → ship | a bus under fire at its stop drives off while a man is still stepping through its door | [NOTE](../../blueprints/batches/NOTE_Drone_To_Behaviors_Aero_Tutorial_Walk_Findings.md) row 10 |
 
 ## 3. The answer keys
 
