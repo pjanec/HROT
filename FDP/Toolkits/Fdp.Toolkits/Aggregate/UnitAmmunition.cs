@@ -64,40 +64,6 @@ namespace Fdp.Toolkit.Aggregate
             return true;
         }
 
-        /// <summary>
-        /// ⭐ CE-18087 (tutorial T73) — SETS the share <see cref="TryShare"/> reads: every man in the fight gets that part of his role's basic load, every holding that part of
-        /// its own (a man or a holding with no known load is left alone). An authoring edit: a unit can start short of ammunition. False when nothing could be set.
-        /// </summary>
-        public static bool SetShare(EntityRepository world, Entity unit, float share)
-        {
-            if (!world.HasSingletonManaged<ITkbDatabase>() || world.GetSingletonManaged<ITkbDatabase>() is not { } db || !world.IsComponentTypeRegistered<UnitSlotTable>()) return false;
-            share = Math.Clamp(share, 0f, 1f);
-            bool any = false;
-            if (KillerVictimTkb.PersonalSoldiers is { } personal && world.HasComponent<UnitSlotTable>(unit))
-            {
-                ref var s = ref world.GetComponentRW<UnitSlotTable>(unit);
-                for (int i = 0; i < s.Count; i++)
-                {
-                    if (!s.IsUp(i) || !personal.TryGetValue(s.Slots[i].Role, out var soldier)) continue;
-                    int basic = BasicLoad(db, soldier);
-                    if (basic <= 0) continue;
-                    s.Slots[i].Ammo = (ushort)Math.Min(ushort.MaxValue, MathF.Round(basic * share)); any = true;
-                }
-            }
-            if (world.IsComponentTypeRegistered<UnitHoldings>() && world.HasComponent<UnitHoldings>(unit))
-            {
-                ref var h = ref world.GetComponentRW<UnitHoldings>(unit);
-                for (int i = 0; i < h.Count; i++)
-                {
-                    if (h.Items[i].Kind == HoldingKind.Sensor || h.Items[i].Operational == 0) continue;
-                    long basic = (long)BasicLoad(db, h.Items[i].Type) * h.Items[i].Operational;
-                    if (basic <= 0) continue;
-                    h.Items[i].Ammo = (uint)Math.Round(basic * (double)share); any = true;
-                }
-            }
-            return any;
-        }
-
         // ── ⭐ CE-8013 ③ (X-4) — a slot's rounds onto its soldier at the handover, and back at the merge ─────────────────────────────
 
         /// <summary>

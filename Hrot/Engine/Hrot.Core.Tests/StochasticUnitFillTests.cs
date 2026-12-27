@@ -104,6 +104,46 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(0, StochasticUnitFill.EchelonOf("Squad"));
         }
 
+        /// <summary>⭐ CE-18087 (tutorial T73) — a unit placed as one can start short of ammunition: it reads full before it has any slots; a tenth gives every man a tenth of his own load and sets
+        /// the platoon's echelon; the fill system then keeps it (and feeds the role → soldier map, without which its ammunition colour is unknown); a physical unit has no such share.
+        /// 🔴 Red-proofs: the slot loop of <c>SetAmmunition</c> dropped ⇒ still full; the system's authored arm dropped ⇒ no map.</summary>
+        [Fact]
+        public void CE18087_AUnitsAmmunitionIsAuthored_AndTheFillLeavesIt()
+        {
+            var before = KillerVictimTkb.PersonalSoldiers;
+            KillerVictimTkb.PersonalSoldiers = null;
+            try
+            {
+                using var w = new EntityRepository();
+                w.RegisterComponent<AggregateUnit>(); w.RegisterComponent<UnitSlotTable>(); w.RegisterComponent<UnitHoldings>(); w.RegisterComponent<TkbIdentity>();
+                w.SetSingletonManaged<ITkbDatabase>(Db());
+                Entity Unit(AggregateResolution r)
+                {
+                    var e = w.CreateEntity(); w.AddComponent(e, new AggregateUnit { Resolution = r });
+                    w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)TkbEntityTypes.Unit_InfantryPlatoon }); return e;
+                }
+                var platoon = Unit(AggregateResolution.Stochastic);
+                Assert.False(StochasticUnitFill.TryAmmunition(w, Unit(AggregateResolution.Physical), out _));
+                Assert.True(StochasticUnitFill.TryAmmunition(w, platoon, out float share)); Assert.Equal(1f, share);
+                StochasticUnitFill.Build(Db(), (TkbTypeId)TkbEntityTypes.Unit_InfantryPlatoon, out var full, out _);
+
+                Assert.True(StochasticUnitFill.SetAmmunition(w, platoon, 0.1f));
+                new StochasticUnitFillSystem().Execute(w, 0.1f);
+
+                var slots = w.GetComponentRO<UnitSlotTable>(platoon);
+                Assert.Equal(27, slots.Count);
+                for (int i = 0; i < slots.Count; i++) Assert.Equal((int)MathF.Round(full.Slots[i].Ammo * 0.1f), (int)slots.Slots[i].Ammo);
+                Assert.Equal(1, w.GetComponentRO<AggregateUnit>(platoon).Echelon);
+                Assert.NotNull(KillerVictimTkb.PersonalSoldiers);
+                Assert.True(UnitAmmunition.TryShare(w, platoon, out share)); Assert.Equal(0.1f, share, 2);
+                Assert.True(StochasticUnitFill.SetAmmunition(w, platoon, 1f)); Assert.True(StochasticUnitFill.TryAmmunition(w, platoon, out share)); Assert.Equal(1f, share, 2);
+
+                long bytes = System.GC.GetAllocatedBytesForCurrentThread(); StochasticUnitFill.TryAmmunition(w, platoon, out _);   // the form reads it every frame
+                Assert.Equal(0, System.GC.GetAllocatedBytesForCurrentThread() - bytes);
+            }
+            finally { KillerVictimTkb.PersonalSoldiers = before; }
+        }
+
         [Fact]
         public void TheSystem_FillsAnAuthoredStochasticUnit_Once_SetsItsEchelon_GivesItAContactPool_FeedsThePersonalWeapons_AndLeavesAPhysicalUnitAlone()
         {

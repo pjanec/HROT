@@ -191,9 +191,9 @@ public static class HrotForms
             new FormField { Label = "Heading", Attribute = "Aggregate.Heading", Min = 0, Max = 360, Has = UnitFacts.IsAggregate },
             new FormField { Label = "Prepared", Kind = FieldKind.Choice, Attribute = "Aggregate.Prepared", Choices = PreparedLevels, Has = UnitFacts.IsAggregate, ChoiceValue = i => AttributeValue.FromInt(i) },
             // ⭐ CE-18087 (tutorial T73) — the rounds its men start with: one share for the whole unit (a stochastic unit has no weapon of its own, so the Rounds row below never shows)
-            new FormField { Label = "Ammunition (%)", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => UnitFacts.IsAggregate(w, e) && Fdp.Toolkit.Aggregate.UnitAmmunition.TryShare(w, e, out _),
-                            ReadNumber = static (w, e) => Fdp.Toolkit.Aggregate.UnitAmmunition.TryShare(w, e, out float share) ? share : 0.0,
-                            Apply = static (w, e, v, _) => { Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Set the unit's ammunition", (sim, x) => Fdp.Toolkit.Aggregate.UnitAmmunition.SetShare(sim, x, (float)v)); return null; },
+            new FormField { Label = "Ammunition (%)", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => UnitFacts.IsAggregate(w, e) && Hrot.Core.Tkb.StochasticUnitFill.TryAmmunition(w, e, out _),
+                            ReadNumber = static (w, e) => Hrot.Core.Tkb.StochasticUnitFill.TryAmmunition(w, e, out float share) ? share : 0.0,
+                            Apply = static (w, e, v, _) => { Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Set the unit's ammunition", (sim, x) => Hrot.Core.Tkb.StochasticUnitFill.SetAmmunition(sim, x, (float)v)); return null; },
                             InfoTip = "What every man starts with, as a part of his full load. They fire it off and then stop." },
             // ⭐ CE-8615 (UI-9, mockup ⑤) — while the unit CHANGES resolution: what to what and who asked, the stage in thirds, the men created and the deadline
             new FormField { Label = "Changing", Kind = FieldKind.Text, Has = SplitProgress.IsChanging, ReadText = SplitProgress.ChangeText },
