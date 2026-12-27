@@ -1,0 +1,60 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T71_Seeing_And_Hiding.md - the answer key of tutorial T71's third scene (CE-13241), built in the editor UI only on solid-yard. What: two men in a dugout, an enemy walks over it; a man lies behind a fallen trunk and one stands beside it, an enemy 21 m away. Judge: the earth hides the first two (A1, R1, R2); the trunk is cover and the man behind it is not seen while the one beside it is (B, R3). ⚠ a man lying down at 21 m is not seen in the open either (CE-3588), so R3 alone does not prove the trunk; B1 does. Rows from the models ug-dugout-hidden, front-log-cover.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the enemy walks over the buried room",
+      "on": "near",
+      "who": "InfantrySoldier 3",
+      "point": [
+        320,
+        95,
+        0
+      ],
+      "within": 2,
+      "before": 25
+    },
+    {
+      "name": "R1 the first man in the room is never in his line of sight",
+      "never": {
+        "on": "exposed",
+        "who": "InfantrySoldier 1",
+        "by": "InfantrySoldier 3"
+      }
+    },
+    {
+      "name": "R2 nor the second",
+      "never": {
+        "on": "exposed",
+        "who": "InfantrySoldier 2",
+        "by": "InfantrySoldier 3"
+      }
+    },
+    {
+      "name": "B1 the trunk is cover: the lying man has a cover point within 1 m",
+      "on": "cover",
+      "who": "InfantrySoldier 4",
+      "is": "in",
+      "m": 1,
+      "after": 2
+    },
+    {
+      "name": "B2 the man standing beside the trunk is seen",
+      "on": "exposed",
+      "who": "InfantrySoldier 6",
+      "by": "InfantrySoldier 5",
+      "before": 3
+    },
+    {
+      "name": "R3 the man lying behind it never is",
+      "never": {
+        "on": "exposed",
+        "who": "InfantrySoldier 4",
+        "by": "InfantrySoldier 5"
+      }
+    }
+  ]
+}
