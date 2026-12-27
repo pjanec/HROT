@@ -133,6 +133,10 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-19010</c> (docs/designs/undersea/DESIGN_Undersea_Warfare.md §10) — the Type 209 submarine, unreal-ig's <c>Boats/DA_Sub_Type209</c>. ⛔ A permanent wire value (167 measured free on every
         /// origin branch, 2026-12-26).</summary>
         public const long Sub_Type209 = 167;
+        /// <summary>⭐ <c>CE-3899</c> (NOTE_UnrealIg_To_Backend_Jet_Ski) — unreal-ig's two JET SKIS, one per IG kit (the IG maps by TKB id and their sizes differ): <c>DA_Boat_JetSki</c> (3.40 m) and
+        /// <c>DA_Boat_JetSki2</c> (3.30 m); three riders astride, seat 0 the driver. ⛔ Permanent wire values (168, 169 measured free on every origin branch, 2026-12-27).</summary>
+        public const long Boat_JetSki = 168;
+        public const long Boat_JetSki2 = 169;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>

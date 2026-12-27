@@ -329,6 +329,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Boat_Cb90] = D(1, 3, 205, 7, 0, 0, 0),           // CB90 — SISO Sweden Light/Patrol Craft (Stridsbåt 90)
             [TkbEntityTypes.Boat_LandingCraft] = D(1, 3, 225, 11, 0, 0, 0),  // Landing craft — SISO US Landing Craft (LCM class)
             [TkbEntityTypes.Boat_Speed] = D(1, 3, 0, 84, 1, 0, 0),           // Speedboat — SISO Private Motorboat · Small (up to 7.9 m)
+            [TkbEntityTypes.Boat_JetSki] = D(1, 3, 0, 84, 200, 0, 0),        // ⭐ CE-3899 Jet ski (3.40 m) — HROT Private Motorboat · 200 = personal watercraft (the speedboat's category; SISO has no PWC subcategory in the repo)
+            [TkbEntityTypes.Boat_JetSki2] = D(1, 3, 0, 84, 201, 0, 0),       // ⭐ CE-3899 Jet ski (3.30 m) — HROT Private Motorboat · 201 = the second kit (R-1067: its own DIS)
             [TkbEntityTypes.Boat_AssaultRhib] = D(1, 3, 225, 18, 0, 0, 0),   // ⭐ CE-13118 Assault RHIB — SISO US Utility (⚠ the category is backend's pick: not a patrol craft's kit or zones)
             // ⭐ CE-13178 — the small boats: SISO v37 rows where SISO has the boat (category 65 Inflatable Boat; 101 Life-Saving Equipment is SISO's country-less one)
             [TkbEntityTypes.Boat_RescueInflatable] = D(1, 3, 0, 101, 3, 0, 0),   // Rescue inflatable — SISO Life-Saving Equipment · Generic MOB (man overboard) Boat

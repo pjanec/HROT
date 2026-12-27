@@ -5803,6 +5803,14 @@
      ]
     },
     {
+     "id": "SEA-JET-SKI-RIDE",
+     "capability": "A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899)",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/demos/naval/nv-jet-ski-ride"
+     ]
+    },
+    {
      "id": "SEA-BOARD-CRAFT-OVER-RAMP",
      "capability": "Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full",
      "mechanism": "vehicles-riding",
