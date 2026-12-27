@@ -93,7 +93,9 @@ namespace Hrot.Core.Tkb
             {
                 new WeaponMountDto { Category = WeaponCategory.WaterCannon, AmmoGuid = TkbEntityTypes.Munition_HoseWater, InitialAmmunition = HoseShots,
                                      RateOfFire = HoseShotsPerMinute, Range = MunitionTkbCatalog.HoseStreamMps * MunitionTkbCatalog.HoseStreamMps / 9.81f,
-                                     MuzzleVelocity = MunitionTkbCatalog.HoseStreamMps },
+                                     MuzzleVelocity = MunitionTkbCatalog.HoseStreamMps,
+                                     // ⭐ CE-3908 (ui's NOTE_Ui_To_Backend_Water_Stream_Drawn) — the nozzle at his hands, not his eye: the stream (sim and drawn) leaves it
+                                     MuzzleOffsetX = 0.6f, MuzzleOffsetZ = 1.05f },
             } });
             tkb.Register(t);
         }

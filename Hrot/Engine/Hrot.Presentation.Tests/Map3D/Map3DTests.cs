@@ -458,6 +458,11 @@ public sealed class Map3DTests
     [InlineData(TkbEntityTypes.Ship_CarFerryLct, VisualFamily.SmallShip)]   // ⭐ CE-5121
     [InlineData(TkbEntityTypes.Ship_CruiseFerry, VisualFamily.SmallShip)]
     [InlineData(TkbEntityTypes.Ship_Cutter, VisualFamily.CombatBoat)]
+    [InlineData(TkbEntityTypes.Ship_SuezTanker, VisualFamily.SmallShip)]   // ⭐ CE-3908 — the nearest hull until the tankers have their own
+    [InlineData(TkbEntityTypes.Ship_Tanker, VisualFamily.SmallShip)]
+    [InlineData(TkbEntityTypes.Ship_Coaster, VisualFamily.SmallShip)]
+    [InlineData(TkbEntityTypes.Boat_Patrol18, VisualFamily.CombatBoat)]    // ⭐ CE-3908 — patrol craft with a turret to turn
+    [InlineData(TkbEntityTypes.Boat_PatrolM21, VisualFamily.CombatBoat)]
     [InlineData(TkbEntityTypes.Ugv_Gun, VisualFamily.Ugv)]
     [InlineData(TkbEntityTypes.Ugv_Kamikaze, VisualFamily.Ugv)]
     [InlineData(TkbEntityTypes.Facility_DroneTeamPost, VisualFamily.DroneTeamPost)]
@@ -747,6 +752,7 @@ public sealed class Map3DTests
                         if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat or VisualFamily.AssaultRhib or VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84 or 18 or 16 or 1 or 65 or 101) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84) and the raid's (.18 the Assault RHIB, .16 the small ship — CE-6579), likewise
                         if ((now == VisualFamily.SmallShip && d.Category == 6 || now == VisualFamily.Motorboat && d.Category == 50) && d.Kind == 1 && d.Domain == 3) continue;   // ⭐ CE-13187 — the frigates (1.3.*.6) and the strike USVs (1.3.*.50), the nearest families, on purpose
                         if (now == VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category == 80) continue;   // ⭐ CE-5121 — the passenger vessels (1.3.*.80), the nearest family, on purpose
+                        if (now == VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category is 81 or 82) continue;   // ⭐ CE-3908 — the feeder (1.3.*.81) and the tankers (1.3.*.82), the nearest family, on purpose
                         if (now == VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 4 && d.Category == 5) continue;   // ⭐ CE-18074 — the submarine (1.4.*.5), the nearest hull, on purpose
                         if (now == VisualFamily.Jet && d.Kind == 1 && d.Domain == 2 && d.Category == 85) continue;   // ⭐ CE-3816 — the civil light aircraft (SISO air 85, the Cessna) are drawn as the nearest family, on purpose
                         if (now != OldFamily(d)) moved.Add($"{d}: {OldFamily(d)} -> {now}");

@@ -1,0 +1,58 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: CE-3908 (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) - an 18 m PATROL BOAT (TKB 174, top 15.4 m/s ~30 kn; a coxswain and a bow gunner; a 12.7 mm MG on a bow turret, the IG's ring at (6.09, 0, 2.90)) runs a leg and its bow gun engages. On sparse-sea-mini's open sea it lies at (9000, 12000), bow east; an empty hostile speedboat drifts at (10500, 12200). At 2 s the patrol boat is ordered 1 km east to (10000, 12000); at 100 s it is ordered to fire at the speedboat. Judge: (F1) it reaches (10000, 12000) within 30 m before 100 s; (F2) it runs over 14 m/s on the leg; (F3) its bow gun fires its fifth round within 30 s of the order; (R1) it never runs faster than its top (15.9 m/s); (R2) it never strays 30 m off the leg's line; (R3) its move never fails; (R4) it never fires on the run (no order, no fire). (O) the speedboat is hit (an outcome: never blocks). Fail: it does not reach its speed, swerves, or its gun never fires. Check: scripts/scenario-regression.sh nv-patrol-boat-engages"
+ },
+ "entities": {
+  "c3908000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     9000,
+     12000,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 174
+   },
+   "EntityInfo": {
+    "Name": "Blue Patrol Boat",
+    "ForceId": "Friend"
+   }
+  },
+  "c3908000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     10500,
+     12200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Red Speedboat",
+    "ForceId": "Hostile"
+   }
+  }
+ }
+}
