@@ -264,7 +264,7 @@ namespace Hrot.SimHost.Tests
         private (Vector2 At, Entity Boat)[] BoatOrders()
         {
             _w.Bus.SwapBuffers();
-            return _w.Bus.ReadManaged<AssignBehaviorEvent>().ToArray().Where(e => e.BehaviorName == BehaviorNames.MoveToLocation).Select(e =>
+            return _w.Bus.ReadManaged<AssignTacticalIntentEvent>().ToArray().Where(e => e.IntentId == BehaviorNames.MoveToLocation).Select(e =>
             {
                 var t = System.Text.Json.JsonDocument.Parse(e.JsonParams).RootElement.GetProperty("target");
                 return (new Vector2(t[0].GetSingle(), t[1].GetSingle()), e.Entity);
