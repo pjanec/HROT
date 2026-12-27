@@ -385,3 +385,21 @@ repo's own rules name.
 
 ⇒ ⭐⭐ **`CE-14038` should be closed as MOOT-and-unreproducible**, not as fixed. ⚠ **Its original explanation was wrong (§9) and its observation cannot be
 repeated** — ⛔ carrying it as an open blocker on another lane would be the worse error.
+
+### 10.1 ✅ CONFIRMED BY RUNNING TERRAIN'S OWN SCENARIOS
+
+```
+PASS  ar-speedboat-between-towers  (89 s)
+        ✅ (F1) the plan is whole and TAKES THE CHANNEL between the south and east islands   ← the row in question
+        ✅ (F2) it reaches the far side · (R1) never aground · (R2) its move never fails
+        ✅ (R3) never crosses the long south / east / middle island
+        ✅ load ≤ 30 s · load ≤ 4096 MB
+PASS  ar-sub-refuses-the-reef      (89 s)
+```
+
+🔒 **A boat plans THROUGH a Ko Phawt channel, measured, not predicted.** ⇒ ⭐ **§8's reading is finished**: the showcase's water scenes have no routing problem,
+and `CE-14038` is rightly closed moot.
+
+⚠ **One contrast worth noting, not chased**: the harness **generated the terrain itself in 38.7 s** and imported it on first use, and the run still passed its
+`load ≤ 30 s` row. 📌 That is the same shape as `CE-14034` *(a terrain build voiding a run against a 30 s kill)* **not biting here** ⇒ ⭐ CE-14034 may be narrower
+than its row claims. ⛔ Not re-opened on one contrary observation — ⚠ noted so the next session checks rather than assumes.
