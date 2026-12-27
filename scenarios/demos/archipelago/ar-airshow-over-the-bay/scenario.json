@@ -1,0 +1,195 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-phawt",
+  "description": "What: the SHOWCASE air display over arch-phawt (Ko Phawt). ONE MB-339 flies as-solo's whole solo programme along an EAST-WEST display line at y=2000 over the bay, between x=50 and x=5275: a loop (white smoke), an aileron roll (red), a half Cuban eight (green), a pass on edge, a half loop with a roll out on top (red), a pass upside down, a split-S (white) and a barrel roll (green), the smoke switched on and off at the waypoints that name the figures. The waypoints are scaled 0.55 along the line so the 9.5 km display fits the island group; the FIGURES keep their real size (a 1 000 m loop stays 1 000 m) and the line keeps its east-west heading, because as-solo's rows measure both. Judge: as-solo's own rows - each figure flown where its waypoint says, in order, with the right smoke."
+ },
+ "entities": {
+  "a5000501-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     -1380,
+     2000,
+     500
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 419
+   },
+   "EntityInfo": {
+    "Name": "Solo",
+    "ForceId": "Neutral"
+   },
+   "SimVelocity": {
+    "Linear": [
+     165,
+     0,
+     0
+    ]
+   },
+   "Health": {
+    "Current": 250,
+    "Max": 250
+   },
+   "DisplaySmoke": {
+    "On": 0,
+    "Rgba": 0,
+    "OwnRgba": 4294967295,
+    "Since": 0
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "a5000501-0000-4000-8000-000000000002",
+     "Speed": 165
+    },
+    "Origin": "Superior"
+   }
+  },
+  "a5000501-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     270,
+     2000,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Solo programme",
+    "ForceId": "Neutral"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 270,
+      "Y": 2000,
+      "Z": 500,
+      "TargetSpeed": 165
+     },
+     {
+      "X": 3020,
+      "Y": 2000,
+      "Z": 500,
+      "TargetSpeed": 165,
+      "Figure": "Loop",
+      "FigureSizeM": 1000,
+      "Smoke": "On",
+      "SmokeColor": "#FFFFFF"
+     },
+     {
+      "X": 3900,
+      "Y": 2000,
+      "Z": 500,
+      "TargetSpeed": 165,
+      "Figure": "AileronRoll",
+      "Smoke": "On",
+      "SmokeColor": "#D0202A"
+     },
+     {
+      "X": 5275,
+      "Y": 2000,
+      "Z": 500,
+      "TargetSpeed": 165,
+      "Figure": "HalfCuban",
+      "FigureSizeM": 1000,
+      "Smoke": "On",
+      "SmokeColor": "#009246"
+     },
+     {
+      "X": 3900,
+      "Y": 2000,
+      "Z": 500,
+      "TargetSpeed": 165,
+      "Smoke": "Off"
+     },
+     {
+      "X": 3185,
+      "Y": 2000,
+      "Z": 500,
+      "TargetSpeed": 165,
+      "Figure": "KnifeEdge",
+      "FigureSizeM": 600
+     },
+     {
+      "X": 1150,
+      "Y": 2000,
+      "Z": 500,
+      "TargetSpeed": 165,
+      "Figure": "Immelmann",
+      "FigureSizeM": 1000,
+      "Smoke": "On",
+      "SmokeColor": "#D0202A"
+     },
+     {
+      "X": 1975,
+      "Y": 2000,
+      "Z": 1650,
+      "TargetSpeed": 115,
+      "Smoke": "Off"
+     },
+     {
+      "X": 2800,
+      "Y": 2000,
+      "Z": 1900,
+      "TargetSpeed": 115,
+      "Figure": "Inverted",
+      "FigureSizeM": 600
+     },
+     {
+      "X": 4230,
+      "Y": 2000,
+      "Z": 1900,
+      "TargetSpeed": 115,
+      "Figure": "SplitS",
+      "FigureSizeM": 1300,
+      "Smoke": "On",
+      "SmokeColor": "#FFFFFF"
+     },
+     {
+      "X": 3240,
+      "Y": 2000,
+      "Z": 600,
+      "TargetSpeed": 165,
+      "Figure": "BarrelRoll",
+      "Smoke": "On",
+      "SmokeColor": "#009246"
+     },
+     {
+      "X": 1150,
+      "Y": 2000,
+      "Z": 500,
+      "TargetSpeed": 165,
+      "Smoke": "Off"
+     },
+     {
+      "X": 50,
+      "Y": 2000,
+      "Z": 500,
+      "TargetSpeed": 165
+     }
+    ],
+    "IsLoop": false
+   }
+  }
+ }
+}
