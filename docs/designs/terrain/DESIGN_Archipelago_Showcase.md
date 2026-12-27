@@ -46,6 +46,20 @@ one sparse set (outer 50 m sea + the designed bed) and keeps what the OSM pipeli
 vegetation from OSM woods / scrub / trees, its gaps (thinly mapped islands: 5–11 wood ways each) filled from **ESA WorldCover 10 m** (tree cover → forest, shrubland → scrub,
 bare on a shore → sand; OSM wins where both exist). The sand surface (§2 E, CE-5503) comes from OSM `natural=beach` / `natural=sand` first. Licence: ODbL (OSM), Copernicus, ESA WorldCover (CC-BY 4.0) — credited in the manifest.
 
+### 0.1 ⭐ Start small: THREE standalone island terrains first; the composed 20 km is the performance check *(user `2026-12-26`)*
+
+🔒 *"If too big we can cut to 3 main parts (we should do that anyway to start smaller and treat all of them together as the performance check)"*.
+
+| terrain | what | used by |
+|---|---|---|
+| `arch-peleliu` | Peleliu's airfield + landing beaches core (~4 × 3 km, the whole 1 829 m runway and its approaches), a sea margin, the designed bed | the beach landing, the runway take-off |
+| `arch-karst` | the James Bond / Ko Panyi tower cluster (~4 × 3 km), a deep pool and a reef | the speedboat run, the submarine refused the reef |
+| `arch-lipe` | Ko Lipe (~2.5 × 2 km) | resort / ferry / civil scenarios |
+| `archipelago` | the three composed into the 20 × 20 km sea | ⭐ the PERFORMANCE check only (`ar-loads`) — never a feature scenario |
+
+⇒ these three REPLACE §5's `archipelago-karst-mini` / `archipelago-beach-mini` cuts. ⭐ The sea-bed, karst, WorldCover and sand steps are written once and shared by the
+standalone terrains and the composer (⛔ never per island).
+
 ## 1. The map
 
 ![the archipelago — 20 × 20 km, input frame](archipelago-map.svg)
