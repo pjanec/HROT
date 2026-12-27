@@ -157,3 +157,21 @@ he cannot catch).
 | ✅ **the fight aboard** | **built** — `CE-3766` makes a boarding enemy hittable; deck riflemen fire over the side |
 
 ⇒ 🔒 **ONE thing stands between this scenario and existing parts: a way up the side.** ⛔ Everything else is built, nearly built, or authoring.
+
+### 5.3 ⛔ The FRAME-PARENTED ladder also gave nothing — ⚠ **with one caveat I could not close**
+
+📐 `zz-ladder-aboard`: the same probe with the ladder carrying an **`Aboard { Frame = her guid, Local = (0, −8, 0), LocalYaw = 0 }`** component — the
+frame-parented shape `DESIGN_Undersea_Warfare` §48 points at. ⭐ A scenario CAN name another entity in a component (measured: `dt-mf-motor` sets
+`"Vehicle": "<guid>"`), so this was authorable.
+
+```
+L1 a LADDER crossing   ⛔ never
+L2 aboard at the end    ⛔ no
+```
+
+⚠⚠ **The caveat: I did not verify the `Aboard` was APPLIED.** The scenario loaded and ran (not VOID), so the JSON parsed — ⛔ but whether the loader turned that
+component into a real carriage, or silently ignored a component scenarios never normally set, **is unmeasured**. ⇒ 🔒 **so this is "no crossing when authored this
+way", NOT "a frame-parented ladder cannot work".**
+
+⭐ **What would close it**: assert the ladder's own position tracks her once she moves (if it does, the carriage took; if it does not, the component was ignored and
+the probe says nothing). ⛔ Not run.
