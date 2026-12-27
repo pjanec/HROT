@@ -1,0 +1,70 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T70_Animals_In_The_Field.md - the answer key of tutorial T70's fourth scene (CE-13240), built in the editor UI only on farm. What: three men on each side fight across a pasture with eight cattle; six hens and three villagers are in the yard. Judge: the herd and the villagers panic (A2, A3) and no animal is ever a target (R1, R2). Who wins is not judged (R-3130). Rows from the model ua-animal-village-fight.",
+  "runFor": 90,
+  "golden": {
+    "every": 10
+  },
+  "later": [
+    "AnimalArea 1 1",
+    "AnimalArea 1 2",
+    "AnimalArea 1 3",
+    "AnimalArea 1 4",
+    "AnimalArea 1 5",
+    "AnimalArea 1 6",
+    "AnimalArea 1 7",
+    "AnimalArea 1 8",
+    "AnimalArea 2 1",
+    "AnimalArea 2 2",
+    "AnimalArea 2 3",
+    "AnimalArea 2 4",
+    "AnimalArea 2 5",
+    "AnimalArea 2 6"
+  ],
+  "expect": [
+    {
+      "name": "A1 the firefight starts",
+      "on": "shot",
+      "by": "*InfantrySoldier"
+    },
+    {
+      "name": "A2 the herd panics",
+      "on": "field",
+      "who": "*AnimalArea 1 ",
+      "path": "AnimalState.FearBand",
+      "op": ">=",
+      "value": 3,
+      "quantifier": "atLeast:3",
+      "after": "A1 the firefight starts"
+    },
+    {
+      "name": "A3 the villagers take fright",
+      "on": "field",
+      "who": "*CivilianAdultMale",
+      "path": "CivilianState.Mode",
+      "op": "in",
+      "value": [
+        "Panic",
+        "Shelter",
+        "Cower",
+        "Inside"
+      ],
+      "after": "A1 the firefight starts"
+    },
+    {
+      "name": "R1 nobody ever aims at a cow",
+      "never": {
+        "on": "shot",
+        "by": "*",
+        "at": "*AnimalArea 1 "
+      }
+    },
+    {
+      "name": "R2 nobody ever aims at a hen",
+      "never": {
+        "on": "shot",
+        "by": "*",
+        "at": "*AnimalArea 2 "
+      }
+    }
+  ]
+}
