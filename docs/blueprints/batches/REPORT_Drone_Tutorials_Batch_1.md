@@ -37,7 +37,7 @@ Handed over, not waited for: **CE-15016** (a *Move* order's height is ignored by
 
 | gate | `--no-build` | result |
 |---|---|---|
-| the eleven keys, coordinator merged (`dd6976aab4`) | yes | T65 9 + 8 · T66 15 (@@T66@@) · T67 10 + 10 + 7 · T68 11 + 8 · T69 27 + 39 + 5 rows — PASS |
+| the eleven keys, coordinator merged (`dd6976aab4`) | yes | T65 9 + 8 · T66 15 · T67 10 + 10 + 7 · T68 11 + 8 · T69 27 + 39 + 5 rows — PASS |
 | the 17 model scenarios | yes | 14 PASS; red: `sr-gun-run` (→ behaviors), `sr-raid-opposed`, `sr-ship-raid-quiet` (both known: *both RHIBs beached at once*) |
 | `NodeEditor.UI.Tests` Picker | test project built | 80 / 0 / 0 |
 | `Fdp.Toolkits.Tests` — wreck, descent, load sequence | " | 59 / 0 / 0 |
@@ -48,7 +48,7 @@ Handed over, not waited for: **CE-15016** (a *Move* order's height is ignored by
 | `Hrot.Editor.Tests` — task picker, scenario menu (xvfb) | " | 58 / 0 / 0 |
 | `Hrot.SimHost.Tests` — embark, squad manoeuvres, air drop, ship to shore | " | 555 / 0 / 0 |
 | red-proofs | — | CE-13114, 15012 … 15015, 15017 … 15022 each red under its mutation, sources restored, green again. CE-15023's rail was red before the number reader was added. ⚠ CE-15011 has no rail of its own: proven in the editor and by the keys |
-| ⭐ SMOKE | yes | @@SMOKE@@ |
+| ⭐ SMOKE | yes | **77 / 77 PASS, 0 VOID**, 57 min of runs (resumed once, after a container restart), tree `5a8bebda40` |
 | `tracker-counts.py --check` | — | OK |
 | ids | — | CE-15011 … CE-15023 |
 
