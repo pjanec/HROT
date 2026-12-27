@@ -46,6 +46,71 @@ one sparse set (outer 50 m sea + the designed bed) and keeps what the OSM pipeli
 vegetation from OSM woods / scrub / trees, its gaps (thinly mapped islands: 5–11 wood ways each) filled from **ESA WorldCover 10 m** (tree cover → forest, shrubland → scrub,
 bare on a shore → sand; OSM wins where both exist). The sand surface (§2 E, CE-5503) comes from OSM `natural=beach` / `natural=sand` first. Licence: ODbL (OSM), Copernicus, ESA WorldCover (CC-BY 4.0) — credited in the manifest.
 
+## 0.2 As built *(terrain, `2026-12-27`, branch `terrain-arch`; OVERRIDES §0.1 where it says so)*
+
+```mermaid
+classDiagram
+  class ArchipelagoSynth {
+    <<NEW>>
+    +Islands
+    +WriteIsland(dir, terrain)
+    +Write(dir) composed
+  }
+  class Ground {
+    <<NEW, inside>>
+    land from outlines and DEM, karst sheer, designed bed
+  }
+  class OsmTerrainPipeline {
+    <<existing>>
+    per island box: buildings, roads, woods, water, runway
+  }
+  class CoastlineRules {
+    <<existing + Islands()>>
+    place=island multipolygons
+  }
+  class CogReader {
+    <<existing + uint8>>
+    WorldCover
+  }
+  class TerrainImporter {
+    <<existing + sand, scrub>>
+  }
+  class TerrainWater {
+    <<existing + EdgeBands>>
+  }
+  ArchipelagoSynth --> OsmTerrainPipeline
+  ArchipelagoSynth --> Ground
+  ArchipelagoSynth ..> CoastlineRules : Islands
+  ArchipelagoSynth ..> CogReader
+  TerrainImporter ..> TerrainWater : the bake's water tests
+```
+
+```mermaid
+sequenceDiagram
+  participant S as scripts/archipelago-sources.py
+  participant A as ArchipelagoSynth (preset)
+  participant O as OsmTerrainPipeline
+  participant I as importer
+  S->>S: once: OSM /map (+ Peleliu relation) · Copernicus and WorldCover windows → committed
+  A->>O: each island's inset box (offline)
+  A->>A: features moved, WorldCover fills, sand, ground composed
+  A-->>I: input set
+  I->>I: import (islands cut from the sea, navmesh)
+```
+
+| as built | |
+|---|---|
+| sources | `assets/terrain-input/archipelago-sources/` (7.8 MB, committed), written by `scripts/archipelago-sources.py`; the sets are generated offline (`arch-*.synth.json`, `archipelago.synth.json`) |
+| standalone terrains | `arch-peleliu` (S 6.984–7.011, E 134.214–134.250), `arch-karst` (S 8.262–8.289, E 98.474–98.511; James Bond cluster — Ko Panyi lies 6 km north, outside), `arch-lipe` (S 6.476–6.497, E 99.290–99.318), each + 300 m sea, at its true UTM place; local coordinates = the composed set's minus its south-west corner |
+| Peleliu's outline | a `place=island` multipolygon, not coastline: `CoastlineRules.Islands` (the pipeline's sea cuts it too) |
+| ground | land: DEM (GLO-30, a surface model: tree canopy included), ≥ 0.3 m · karst islets < 1 km²: sheer within 4 m of the outline to 30–220 m · bed: from −0.1 m at the coast, 1 : 20, to 35–55 m |
+| vegetation | OSM woods, then WorldCover tree cover → forest, shrubland → scrub (none occurred) where OSM has none; bare shore → sand where OSM has no beach |
+| scrub | the importer carries scrub areas now (it skipped them); ⚠ other input sets with scrub gain scrub surfaces on their next import |
+| sand (CE-5503) | `TerrainSurfaceType.Sand`, `ground/sand.geojson`, thermal class `sand`, a 2-D map fill · ⚠ **not in `hrot-ig-export`**: the export carries no surface kinds at all (heights, roads, parts), so the IG reads sand, water and forest from the terrain's `*.world.geojson`; §2 E's "IG export of the kind" had no seam to extend |
+| runway | Peleliu's OSM `aeroway=runway` (1 819 m) as the terrain's own feature — scenarios need no runway entity |
+| performance | `TerrainWater` tests long rings by Y bands (same answers): arch-karst import 11 min → 5 min; arch-peleliu stopped finishing without it |
+| ⛔ not built | palms (no species in OSM) · the composed `archipelago` is generated but not yet measured |
+
 ## 1. The map
 
 ![the archipelago — 20 × 20 km, input frame](archipelago-map.svg)

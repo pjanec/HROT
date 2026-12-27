@@ -105,6 +105,16 @@ assets/terrain/coast/*
 !assets/terrain/airfield/
 assets/terrain/airfield/*
 !assets/terrain/airfield/preview.jpg
+# CE-5502 — the archipelago terrains import from their committed sources on first use; only their PREVIEW is git's (R-4135)
+!assets/terrain/arch-karst/
+assets/terrain/arch-karst/*
+!assets/terrain/arch-karst/preview.jpg
+!assets/terrain/arch-peleliu/
+assets/terrain/arch-peleliu/*
+!assets/terrain/arch-peleliu/preview.jpg
+!assets/terrain/arch-lipe/
+assets/terrain/arch-lipe/*
+!assets/terrain/arch-lipe/preview.jpg
 # CE-10001 (air lane, R-10009) — the generated AIR-RANGE for the air-combat feature tests (scenarios/demos/air/ac-*): 2 x 2 km, written by
 #   scripts/gen-air-combat-scenarios.py from the same height function the checks are computed from — committed on purpose (~10 KB)
 !assets/terrain/air-range/

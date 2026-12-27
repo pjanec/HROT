@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "arch-peleliu",
-  "description": "What: On arch-peleliu, a landing craft lies beached bow-east on the island's western shore by the village (OSM buildings). At 2 s its seated trooper is ordered out (the bow ramp lowers); at 14 s all eight move 120 m inland to the village. Judge: (F) each reaches the village; (R) nobody goes under the water. CE-5504."
+  "description": "What: On arch-peleliu, a landing craft lies beached bow-east on the island's western shore by the village (OSM buildings), eight troopers seated in it. At 3 s each is ordered out (Disembark: the bow ramp lowers first); at 15 s all move 120 m inland to the village. Judge: (F) each reaches the village; (R) nobody goes under the water. CE-5504."
  },
  "entities": {
   "a5504000-0000-4000-8000-000000000100": {
@@ -32,12 +32,26 @@
     "ForceId": "Friend"
    },
    "PassengerBuffer": {
-    "Count": 1,
+    "Count": 8,
     "Passengers": [
-     "a5504000-0000-4000-8000-000000000101"
+     "a5504000-0000-4000-8000-000000000101",
+     "a5504000-0000-4000-8000-000000000102",
+     "a5504000-0000-4000-8000-000000000103",
+     "a5504000-0000-4000-8000-000000000104",
+     "a5504000-0000-4000-8000-000000000105",
+     "a5504000-0000-4000-8000-000000000106",
+     "a5504000-0000-4000-8000-000000000107",
+     "a5504000-0000-4000-8000-000000000108"
     ],
     "Seats": [
-     1
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
     ]
    }
   },
@@ -74,9 +88,9 @@
   "a5504000-0000-4000-8000-000000000102": {
    "SimTransform": {
     "Position": [
-     955,
-     454,
-     0.32
+     958,
+     453,
+     1.2
     ],
     "Rotation": [
      0,
@@ -95,14 +109,18 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "a5504000-0000-4000-8000-000000000100",
+    "Seat": 2
    }
   },
   "a5504000-0000-4000-8000-000000000103": {
    "SimTransform": {
     "Position": [
-     955,
-     452,
-     0.32
+     958,
+     453,
+     1.2
     ],
     "Rotation": [
      0,
@@ -121,14 +139,18 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "a5504000-0000-4000-8000-000000000100",
+    "Seat": 3
    }
   },
   "a5504000-0000-4000-8000-000000000104": {
    "SimTransform": {
     "Position": [
-     956.5,
-     454,
-     0.32
+     958,
+     453,
+     1.2
     ],
     "Rotation": [
      0,
@@ -147,14 +169,18 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "a5504000-0000-4000-8000-000000000100",
+    "Seat": 4
    }
   },
   "a5504000-0000-4000-8000-000000000105": {
    "SimTransform": {
     "Position": [
-     956.5,
-     452,
-     0.32
+     958,
+     453,
+     1.2
     ],
     "Rotation": [
      0,
@@ -173,14 +199,18 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "a5504000-0000-4000-8000-000000000100",
+    "Seat": 5
    }
   },
   "a5504000-0000-4000-8000-000000000106": {
    "SimTransform": {
     "Position": [
      958,
-     454,
-     0.32
+     453,
+     1.2
     ],
     "Rotation": [
      0,
@@ -199,14 +229,18 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "a5504000-0000-4000-8000-000000000100",
+    "Seat": 6
    }
   },
   "a5504000-0000-4000-8000-000000000107": {
    "SimTransform": {
     "Position": [
      958,
-     452,
-     0.32
+     453,
+     1.2
     ],
     "Rotation": [
      0,
@@ -225,14 +259,18 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "a5504000-0000-4000-8000-000000000100",
+    "Seat": 7
    }
   },
   "a5504000-0000-4000-8000-000000000108": {
    "SimTransform": {
     "Position": [
-     959.5,
-     454,
-     0.32
+     958,
+     453,
+     1.2
     ],
     "Rotation": [
      0,
@@ -251,6 +289,10 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "a5504000-0000-4000-8000-000000000100",
+    "Seat": 8
    }
   }
  }

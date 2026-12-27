@@ -4,8 +4,8 @@
  "golden": false,
  "do": [
   {
-   "name": "Trooper 1 out (lowers the ramp)",
-   "at": 2,
+   "name": "Blue Trooper 1 out",
+   "at": 3,
    "order": {
     "who": "Blue Trooper 1",
     "kind": "behavior",
@@ -14,8 +14,78 @@
    }
   },
   {
+   "name": "Blue Trooper 2 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 2",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Blue Trooper 3 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 3",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Blue Trooper 4 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 4",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Blue Trooper 5 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 5",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Blue Trooper 6 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 6",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Blue Trooper 7 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 7",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Blue Trooper 8 out",
+   "at": 3,
+   "order": {
+    "who": "Blue Trooper 8",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
    "name": "Blue Trooper 1 to the village",
-   "at": 14,
+   "at": 15,
    "order": {
     "who": "Blue Trooper 1",
     "kind": "behavior",
@@ -33,7 +103,7 @@
   },
   {
    "name": "Blue Trooper 2 to the village",
-   "at": 14,
+   "at": 15,
    "order": {
     "who": "Blue Trooper 2",
     "kind": "behavior",
@@ -51,7 +121,7 @@
   },
   {
    "name": "Blue Trooper 3 to the village",
-   "at": 14,
+   "at": 15,
    "order": {
     "who": "Blue Trooper 3",
     "kind": "behavior",
@@ -69,7 +139,7 @@
   },
   {
    "name": "Blue Trooper 4 to the village",
-   "at": 14,
+   "at": 15,
    "order": {
     "who": "Blue Trooper 4",
     "kind": "behavior",
@@ -87,7 +157,7 @@
   },
   {
    "name": "Blue Trooper 5 to the village",
-   "at": 14,
+   "at": 15,
    "order": {
     "who": "Blue Trooper 5",
     "kind": "behavior",
@@ -105,7 +175,7 @@
   },
   {
    "name": "Blue Trooper 6 to the village",
-   "at": 14,
+   "at": 15,
    "order": {
     "who": "Blue Trooper 6",
     "kind": "behavior",
@@ -123,7 +193,7 @@
   },
   {
    "name": "Blue Trooper 7 to the village",
-   "at": 14,
+   "at": 15,
    "order": {
     "who": "Blue Trooper 7",
     "kind": "behavior",
@@ -141,7 +211,7 @@
   },
   {
    "name": "Blue Trooper 8 to the village",
-   "at": 14,
+   "at": 15,
    "order": {
     "who": "Blue Trooper 8",
     "kind": "behavior",
@@ -327,5 +397,9 @@
     "value": -0.5
    }
   }
- ]
+ ],
+ "load": {
+  "maxSeconds": 30,
+  "maxMb": 4096
+ }
 }
