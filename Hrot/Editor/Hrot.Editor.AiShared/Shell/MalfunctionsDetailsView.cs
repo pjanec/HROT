@@ -23,12 +23,17 @@ namespace Hrot.Editor.AiShared.Shell;
 public sealed class MalfunctionsDetailsView : IDetailsViewInstance
 {
     private readonly Func<EntityRepository?> _world;
+    private readonly Func<Fdp.Interfaces.ITkbDatabase?>? _tkb;
 
     /// <summary>The screen rectangles of what the last <see cref="Draw"/> placed, by name — <c>kind</c> <c>severity</c> <c>for</c> <c>until</c> <c>expected</c> <c>start</c>
     /// <c>active.N</c> <c>end.N</c> <c>ended.N</c> <c>request.N</c> (the frame rail's measure).</summary>
     public Dictionary<string, (Vector2 Min, Vector2 Max)> Rects { get; } = new();
 
-    public MalfunctionsDetailsView(Func<EntityRepository?> world) => _world = world ?? throw new ArgumentNullException(nameof(world));
+    public MalfunctionsDetailsView(Func<EntityRepository?> world, Func<Fdp.Interfaces.ITkbDatabase?>? tkb = null)
+    {
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _tkb = tkb;
+    }
 
     // ── the Start row's state (this window's own: R-120) ──
     private int _kindIndex;
@@ -151,10 +156,21 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
         Remember(ticket.RequestId, "Start " + Label(s.Kind) + " (you)", w);
     }
 
+    /// <summary>⭐ CE-6659 — the type's kinds from its TKB record. The per-world catalog is filled only where an entity is CREATED (the sim world); the UI reads a
+    /// presentation copy of it, whose catalog is empty — without this the tab said every device "lists no malfunctions".</summary>
+    private MalfunctionSupport[] KindsOfType(long type)
+    {
+        if (_tkb?.Invoke() is not { } db || !db.TryGetByType(type, out var t) || t is null) return Array.Empty<MalfunctionSupport>();
+        var dto = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.MalfunctionsDto>();
+        return dto is null ? Array.Empty<MalfunctionSupport>()
+                           : MalfunctionCatalog.Resolve(dto, t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>() != null, t.Name);
+    }
+
     private void LoadKinds(EntityRepository w, long type)
     {
         _kindsType = type;
         _kinds = MalfunctionCatalog.Of(w).For(type).ToArray();
+        if (_kinds.Length == 0) _kinds = KindsOfType(type);
         _kindLabels = new string[_kinds.Length];
         for (int i = 0; i < _kinds.Length; i++)
         {
@@ -357,10 +373,11 @@ public static class MalfunctionsDetailsViewDescriptor
     /// <summary>Just below the Rule tab (33): an instructor's runtime tab.</summary>
     public const int Rank = 32;
 
-    public static DetailsViewDescriptor For(Func<EntityRepository?> world)
+    /// <param name="tkb">The TKB the type's kinds are read from when the shown world's catalog has none (CE-6659); a host that has one passes it.</param>
+    public static DetailsViewDescriptor For(Func<EntityRepository?> world, Func<Fdp.Interfaces.ITkbDatabase?>? tkb = null)
     {
         ArgumentNullException.ThrowIfNull(world);
-        var instance = new MalfunctionsDetailsView(world);
+        var instance = new MalfunctionsDetailsView(world, tkb);
         return new DetailsViewDescriptor(
             Id:        ViewId,
             Title:     "Malfunctions",

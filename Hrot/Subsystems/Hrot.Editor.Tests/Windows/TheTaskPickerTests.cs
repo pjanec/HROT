@@ -70,7 +70,7 @@ public sealed class TheTaskPickerTests : IDisposable
         return TaskPicker.Entries(u.Dis, u.Svc.GetAvailableBehaviorChoices(u.Net), ParamsDtoRegistry.Default, developer: true);   // ⭐ CE-6558 — these rails count the tests behind the tick
     }
 
-/// <summary>⭐ CE-15013 (found walking tutorial T65) — a unit's list holds ITS way of an order only: a helicopter is offered <i>Move</i> and <i>Attack</i>, never the ground vehicle's
+    /// <summary>⭐ CE-15013 (found walking tutorial T65) — a unit's list holds ITS way of an order only: a helicopter is offered <i>Move</i> and <i>Attack</i>, never the ground vehicle's
     /// <i>Platform move</i> / <i>Platform attack</i> beside them (picked, the helicopter stayed where it was); the vehicle's own list is unchanged by it. 🔴 Red-proof (compiles):
     /// <c>IsAnotherClassesOrder</c> returning false ⇒ red.</summary>
     [Fact]
@@ -93,7 +93,22 @@ public sealed class TheTaskPickerTests : IDisposable
     public void CE15014_AnAircraftAndABoatAreOfferedFollowRoute(long type)
         => Assert.Contains("Follow route", EntriesOf(type).Select(e => e.Name));
 
-        private static Dictionary<string, List<string>> Folders(IEnumerable<PickerEntry> entries, bool hidden)
+
+    /// <summary>⭐ CE-6592 — a stochastic unit runs a generic play, so the order's grey line names the order the author chose, not the split unit's physical
+    /// behaviour (<c>PlatoonDefend</c>). ✅ Red-proof: the <c>stochastic</c> arm in <c>Entries</c> removed ⇒ the line reads the behaviour again.</summary>
+    [Fact]
+    public void CE6592_AStochasticUnitsOrder_IsNamedByTheOrder_NotThePhysicalBehaviour()
+    {
+        var u = Unit(TkbEntityTypes.Unit_InfantryPlatoon);
+        var choices = u.Svc.GetAvailableBehaviorChoices(u.Net);
+        string Line(bool stochastic) => ((TaskInfo)TaskPicker.Entries(u.Dis, choices, ParamsDtoRegistry.Default, developer: false, stochastic: stochastic)
+            .Single(e => e.Id == "order:Hold").Tag!).Subtitle;
+
+        Assert.Contains("PlatoonHold", Line(false));
+        Assert.Equal(TaskPicker.OrdersFolder + " · Hold", Line(true));
+    }
+
+    private static Dictionary<string, List<string>> Folders(IEnumerable<PickerEntry> entries, bool hidden)
     {
         var d = new Dictionary<string, List<string>>();
         foreach (var e in entries)

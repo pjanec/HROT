@@ -83,6 +83,9 @@ public sealed class OrchestratorCore : IDisposable
     private readonly DiagnosticLogMergeWorker      _mergeWorker;
 
     public ClusterMaster           Master           => _master;
+    /// <summary>⭐ CE-6655 — how many scenario / context loads have committed (each one resets the clock).</summary>
+    public long ScenarioLoads => System.Threading.Interlocked.Read(ref _scenarioLoads);
+    private long _scenarioLoads;
     /// <summary>⭐ CE-3561 — the inventory's holder count source, as wired here (the forwarding rail reads it).</summary>
     internal Func<Guid, int>? InventoryHoldersOf => _inventory.HoldersOf;
     /// <summary>⭐ CE-3329 P3 — the review's clock (the live point L, whether a review is open).</summary>
@@ -139,6 +142,7 @@ public sealed class OrchestratorCore : IDisposable
         var time = o.TimeCommands;
         contextHandler.OnContextLoaded += (startTicks, simTimeSeconds) =>
         {
+            System.Threading.Interlocked.Increment(ref _scenarioLoads);   // ⭐ CE-6655 — a verify run keeps its time monotonic across the clock reset
             // ⭐ CE-122 / CE-3093 — a scenario load JUMPS the clock to the loaded time and holds it while the world
             //   is rebuilt. Whether it then runs is the load's property — GlobalContextProcessManager resumes at
             //   OperatingLive unless it asked to start paused (Q86 §4-G).

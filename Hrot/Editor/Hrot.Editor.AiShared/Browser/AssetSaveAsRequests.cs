@@ -106,6 +106,10 @@ public static class AssetSaveAsRequests
     public static SaveAsRequest ForScenario(IAssetCatalog catalog, string? loadedScenarioName, string title = "Save Scenario As", string confirmLabel = "Save")
     {
         var (folder, leaf) = SplitScenarioName(loadedScenarioName);
+        // ⭐ CE-6663 — a scenario opened by its LEAF (Open scenario…, the recent list) is filed in the folder the catalog says (its category): without it the dialog opened at the root and
+        //   claimed a root copy "already exists" (walking tutorial T48)
+        if (folder.Length == 0 && leaf.Length > 0)
+            folder = catalog.All.Where(a => a.Kind == AssetKind.Scenario && a.Name == leaf).OfType<ICategorizedAsset>().Select(a => a.Category).FirstOrDefault(c => !string.IsNullOrEmpty(c)) ?? "";
         var picker = new FolderPickerState(AssetFolderDerivation.KnownSubfolders(catalog.All, AssetKind.Scenario, DefaultBaseFolderFor));
         return Build(catalog, AssetKind.Scenario, title, leaf, folder, confirmLabel, picker);
     }

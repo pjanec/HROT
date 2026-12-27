@@ -747,6 +747,24 @@ public abstract class TrainingServiceContract
 
     /// <summary>PE-14 — a step release names the plan and the step, needs a reason, opens THAT step only, judged through the STATION's offer.
     /// 🔴 Red-proof (compiles): <c>ReleaseStep</c> returning ok without appending the event ⇒ N-2 stays locked ⇒ red.</summary>
+    /// <summary>⭐ CE-6653 — a release on a step whose unlock rule names no release is REFUSED with a sentence, and no event is written: it opened nothing, silently.
+    /// (N-3 of nav-basic unlocks by <c>levelHeld</c> only.) 🔴 Red-proof: <c>ReleaseStep</c> not probing ⇒ Ok and an event ⇒ red.</summary>
+    [Fact]
+    public async Task CE6653_AReleaseThatCannotOpenTheStep_IsRefused_NothingWritten()
+    {
+        using var env = new ServiceEnv();
+        var svc = Create(env);
+        var (inst, i) = await Instructor(svc);
+
+        var r = await inst.ReleaseStepAsync(i, "dev-trainee-1", "nav-basic", "N-3", "seen him walk");
+
+        Assert.False(r.Ok);
+        Assert.Equal(RefusalCode.InvalidInput, r.Refusal!.Code);
+        Assert.Contains("A release does not open N-3", r.Refusal.Message);
+        Assert.True(r.Refusal.Message.Contains("level 1", StringComparison.Ordinal), r.Refusal.Message);   // the rule's own reason
+        Assert.DoesNotContain((await inst.GetEventsAsync(i, "dev-trainee-1")).Value!, e => e.Kind == "release");
+    }
+
     [Fact]
     public async Task ReleaseStep_OpensThatStepOnly_ReasonRequired()
     {

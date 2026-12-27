@@ -3256,6 +3256,10 @@ namespace Hrot.Editor.DebugApi
             // ⭐ Seats H7 — an HTTP session is a virtual station: its seat passes the SAME gate a person's station would (no seat set ⇒ Author).
             if (SessionRefusal() is { } refused) return (null, refused);
 
+            // ⭐ CE-6592 — a rename carries to the unit's members and the playable slot: the old name is read before the write.
+            string? renamed = Fdp.Toolkit.Replication.Edits.RenameFollow.NameIn(patchJson);
+            string oldName = renamed != null ? Fdp.Toolkit.Replication.Edits.RenameFollow.NameOf(_world, entity) : string.Empty;
+
             EcsPatchContext ctx;
             try
             {
@@ -3287,6 +3291,8 @@ namespace Hrot.Editor.DebugApi
                         $"Entity {networkId} has no network identity on this node, so its owner cannot be addressed. Nothing was requested." +
                         (ctx.HasAppliedAny ? " The components this node owns WERE applied." : ""));
             }
+
+            if (renamed != null && (ctx.HasAppliedAny || ctx.HasRefusedAny)) Fdp.Toolkit.Replication.Edits.RenameFollow.Apply(_world, entity, oldName, renamed);
 
             // ⭐ CE-2380 part 2 — an id for the answer: the request's own when one went out, else a fresh one whose outcome is reported here (applied here / nothing matched)
             var requestId = requestTicket.RequestId;

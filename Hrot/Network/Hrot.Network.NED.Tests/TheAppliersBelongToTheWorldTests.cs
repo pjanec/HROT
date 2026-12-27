@@ -166,6 +166,23 @@ public class TheAppliersBelongToTheWorldTests
         public void RunAll() { foreach (var a in _queued) a(_ui); _queued.Clear(); }
     }
 
+    /// <summary>⭐ CE-6660 (found walking tutorial T41) — a caller that uses <c>EditRequests.Write</c> DIRECTLY (the Malfunctions tab, the rule commands) on a
+    /// threaded node's UI world also lands on the simulation world. 🔴 Red-proof (compiles): without the threaded branch ⇒ Direct, A holds 50, S keeps 0.</summary>
+    [Fact]
+    public void CE6660_ADirectEditRequest_OnAThreadedNode_LandsOnTheSimulationWorld()
+    {
+        var (sim, ui, man, jobs, _) = DeadManInTwoWorlds();
+        using (sim) using (ui)
+        {
+            var ticket = Fdp.Toolkit.Replication.Edits.EditRequests.Write(ui, man, new[] { EntityAttributeChange.Double(AttributeIds.HealthCurrent, 50) });
+
+            Assert.Equal(EntityWriteRoute.Requested, ticket.Route);
+            Assert.Equal(0f, ui.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(man).Current);
+            jobs.Drain(sim);
+            Assert.Equal(50f, sim.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(man).Current);
+        }
+    }
+
     /// <summary>
     /// ⭐⭐ CE-11060 — 📐 found by the user (`2026-11-25`): <i>"i was able to edit the fields, every change was reverted (if not immediately then when unpaused)"</i>
     /// — setting a dead soldier's Health in the Details panel. The form's write (<c>FormView.Commit</c> → <c>Edits.Submit</c> → <c>EditRequests.Write</c>) built its

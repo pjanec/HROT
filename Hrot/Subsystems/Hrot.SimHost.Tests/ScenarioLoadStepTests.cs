@@ -426,6 +426,24 @@ public sealed class ScenarioLoadStepTests : IDisposable
         Assert.DoesNotContain("behaviour problem", skipEx?.Message ?? "");
     }
 
+    /// <summary>⭐ <c>CE-6636</c> — a RECOVERY load admits the bad slot instead of refusing, and marks it <c>DisabledBy</c>; the same file refuses a normal
+    /// load (the test above). ✅ Red-proof: the <c>context.IsRecovery</c> arm removed ⇒ the recovery refuses too ⇒ red.</summary>
+    [Fact]
+    public async Task CE6636_ARecoveryLoad_AdmitsABadBehaviourSlot_Disabled()
+    {
+        var registry = ProductionBehaviors();
+        string bad = WithBehavior("ClearBuilding", "{\"Building\": [47, 105, 0], \"Spede\": 2}");
+
+        var ex = await Record.ExceptionAsync(() => MakeStepWithBehaviors(bad, NewBus(), registry)
+            .PrepareAsync(Ctx(Guid.NewGuid()) with { IsRecovery = true }, CancellationToken.None));
+        Assert.DoesNotContain("the load is refused", ex?.Message ?? "");
+
+        var dom = System.Text.Json.Nodes.JsonNode.Parse(bad)!;
+        Assert.Single(Fdp.Toolkit.Behavior.ScenarioBehaviorSlots.Disable(registry, System.Text.Json.Nodes.JsonNode.Parse(bad), dom));
+        var slot = Assert.Single(Fdp.Toolkit.Behavior.ScenarioBehaviorSlots.Enumerate(dom));
+        Assert.Contains("Spede", (string)slot.Object!["DisabledBy"]!);
+    }
+
     /// <summary>⭐ <c>CE-3288</c> — the shipped scenario files write the header camelCase (<c>header.description</c>); a save writes it
     /// PascalCase. Both read; a scenario with none reads null and still loads.</summary>
     [Fact]

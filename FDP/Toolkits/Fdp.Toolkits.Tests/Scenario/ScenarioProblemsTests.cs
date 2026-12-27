@@ -51,6 +51,23 @@ namespace Fdp.Toolkits.Tests.Scenario
             return list;
         }
 
+        /// <summary>⭐ CE-6636 — a rule a recovery load admitted disabled is listed, with why. 🔴 Red-proof: <c>Disabled</c> not called from <c>Collect</c> ⇒ red.</summary>
+        [Fact]
+        public void CE6636_ADisabledRule_IsListed_WithWhy()
+        {
+            _w.RegisterManagedComponent<Fdp.Toolkit.Behavior.Components.UnitIntent>();
+            var rule = _w.CreateEntity();
+            _w.AddComponent(rule, new EntityInfo { Name = new FixedString64("Bring in") });
+            _w.SetManagedComponent(rule, new Fdp.Toolkit.Behavior.Components.UnitIntent
+            {
+                Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = "Trigger", DisabledBy = "'Trigger': when is required", Params = "{\"common\":{\"title\":\"QRF\"}}" },
+            });
+
+            var p = Assert.Single(Problems());
+            Assert.Equal((ScenarioProblemKind.DisabledByRecovery, rule), (p.Kind, p.Culprit));
+            Assert.Equal("QRF: disabled by the recovery - 'Trigger': when is required", ScenarioProblems.Text(_w, p, null));
+        }
+
         [Fact]
         public void CE4318_EveryCheck_FindsItsProblem_AndNamesTheCulprit()
         {

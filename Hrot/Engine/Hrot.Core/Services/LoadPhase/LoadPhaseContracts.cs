@@ -77,7 +77,9 @@ public readonly record struct LoadPhaseContext(
     bool RecordingOff = false,
     System.Collections.Generic.IReadOnlyDictionary<string, string>? FeatureConfigsAtLoad = null,
     string? ScenarioArgsJson = null,
-    string? OverlayHash = null)                 // ⭐ CE-11025 — a REPLAY's world: the recording's terrain additions (null = none); a live load reads the staged scenario's            // ⭐ macros S3a ⑦ (SR-41) — the load's scenario args · ⭐ CE-3354 ③ — this node's load also waits for its built 3-D map (the master's map-in-load set, stamped per node)
+    string? OverlayHash = null,
+    bool IsRecovery = false)                    // ⭐ CE-6636 — the staged scenario is its autosave
+    // ⭐ CE-11025 — a REPLAY's world: the recording's terrain additions (null = none); a live load reads the staged scenario's            // ⭐ macros S3a ⑦ (SR-41) — the load's scenario args · ⭐ CE-3354 ③ — this node's load also waits for its built 3-D map (the master's map-in-load set, stamped per node)
     // ⭐ CE-4090 (AQ108 D14) — this live run must not be recorded ("Record live runs" was off at its load)
 {
     /// <summary>⭐ Builds the context from a node-op intent, or <c>null</c> when it carries no load payload.</summary>
@@ -85,7 +87,7 @@ public readonly record struct LoadPhaseContext(
         => intent.DomainPayload is EditLoadHandlerPayload p
             ? new LoadPhaseContext(
                 intent.TransactionId, p.TargetState, p.ScenarioId,
-                p.TerrainName, p.ExerciseId, p.IsNewScenario, p.IsWorldBoundary, p.IsCatchUp, p.CheckpointingSeconds, p.RecordingOff, p.FeatureConfigsAtLoad, p.ScenarioArgsJson)
+                p.TerrainName, p.ExerciseId, p.IsNewScenario, p.IsWorldBoundary, p.IsCatchUp, p.CheckpointingSeconds, p.RecordingOff, p.FeatureConfigsAtLoad, p.ScenarioArgsJson, IsRecovery: p.RecoveryLoad)
             : null;
 
     /// <summary>⭐ True while the cluster is BUILDING a world — the phase in which content loads.</summary>

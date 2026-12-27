@@ -66,7 +66,7 @@ public static class EntityTypeCatalog
     /// <summary>⭐ Terrain authoring U-1 — the folder terrain picks are listed under in the plain tree (the gallery uses their group).</summary>
     public const string TerrainFolder = "Terrain";
 
-    public static IReadOnlyList<EntityTypeEntry> Build(ITkbDatabase tkb, DisNameTable? names = null, GalleryData? gallery = null, IReadOnlyList<string>? macros = null, IReadOnlyList<TerrainPick>? terrain = null, GizmoMap.Contracts.Symbology.SymbolAffiliation symbolSide = GizmoMap.Contracts.Symbology.SymbolAffiliation.Unknown)
+    public static IReadOnlyList<EntityTypeEntry> Build(ITkbDatabase tkb, DisNameTable? names = null, GalleryData? gallery = null, IReadOnlyList<string>? macros = null, IReadOnlyList<TerrainPick>? terrain = null, GizmoMap.Contracts.Symbology.SymbolAffiliation symbolSide = GizmoMap.Contracts.Symbology.SymbolAffiliation.Unknown, bool devicesOnly = false)
     {
         ArgumentNullException.ThrowIfNull(tkb);
         names ??= DisNameTable.Default;
@@ -78,7 +78,11 @@ public static class EntityTypeCatalog
             // ⭐ CE-4210 MA-7 — the bare macro-instance type (8813, DIS 5.0.0.90) is not a placeable prop: a macro is placed from its FILE (the Macros group below), which gives the instance its MacroInstance.
             if (t.TkbType == (Fdp.Core.TkbTypeId)Hrot.Map.Common.TkbEntityTypes.ScenarioMacro) continue;
             var master = t.GetDescriptor<TkbMasterDto>();
-            if (master is null || master.HideFromPalette) continue;
+            if (master is null) continue;
+            // ⭐ CE-6665 — the device chooser (Equip / Mount device) offers every DEVICE, hidden or not: a console, a rifle or a belt is never PLACED
+            //   alone but is exactly what DeviceEquip issues; anything that is not a device is never offered there
+            bool isDevice = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>() != null;
+            if (devicesOnly ? !isDevice : master.HideFromPalette) continue;
 
             string name = string.IsNullOrWhiteSpace(master.CustomName) ? t.Name : master.CustomName;
             string? dis = t.DisType.Value != 0 ? t.DisType.ToString() : null;
@@ -87,7 +91,7 @@ public static class EntityTypeCatalog
 
             DISEntityType? type = t.DisType.Value != 0 ? t.DisType : null;
             var (group, chip) = gallery?.Groups.Classify(type, PlacementToolKind.Point, hasSide: true, names,
-                                                          device: t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>() != null,
+                                                          device: isDevice,
                                                           target: Hrot.UI.Common.Map3D.VisualFamilies.Of(t) == Hrot.UI.Common.Map3D.VisualFamily.Target) ?? ("", null);   // ⭐ SD-S5e — devices have their own group
             string? thumb = gallery?.Thumbnails.Resolve(t.GetDescriptor<VisualDefinitionDto>()?.ThumbnailName, type, t.Name);   // ⭐ CE-4268 — step ③: generated/<the TKB Name>.png (the Name GET /tkb/types lists — stable; CustomName is a label)
             // ⭐ CE-4967 (W-2) — a type with no photo that is a UNIT shows what the editor draws for it on the map and in the ORBAT: its NATO symbol (derived from what it is made of), in the side's frame

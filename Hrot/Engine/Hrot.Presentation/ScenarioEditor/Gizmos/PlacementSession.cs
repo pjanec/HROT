@@ -21,7 +21,7 @@ namespace Hrot.ScenarioEditor.Gizmos;
 public sealed class PlacementSession
 {
     /// <summary>PageUp / PageDown as the map streams them (raylib key codes).</summary>
-    public const int KeyPageUp = 266, KeyPageDown = 267;
+    public const int KeyPageUp = LevelChoice.KeyPageUp, KeyPageDown = LevelChoice.KeyPageDown;
 
     /// <summary>A press-and-release shorter than this is a click (no heading).</summary>
     public const float DragThresholdM = 3f;
@@ -32,23 +32,17 @@ public sealed class PlacementSession
     /// <summary>The height a flying type is placed at over its level (null = a ground type).</summary>
     public float? AirborneHeight { get; private set; }
 
-    /// <summary>The level chosen under the cursor: 0 = the ground, +n above it, −n below; and how many levels are stacked ABOVE the ground there plus one (1 = no choice above).
-    /// ⭐ CE-4961 — the SAME model in 2-D and 3-D: a 3-D cursor shows the level its own pick lands on until the author chooses one with PgUp / PgDn.</summary>
-    public int Level { get; private set; }
-    public int LevelCount { get; private set; } = 1;
+    /// <summary>⭐ CE-6592 — the level under the cursor: the ONE model the location pick shares (<see cref="LevelChoice"/>).</summary>
+    private readonly LevelChoice _levels = new();
 
-    /// <summary>⭐ CE-4961 — how many levels lie BELOW the ground under the cursor (basements).</summary>
-    public int Below { get; private set; }
-
-    /// <summary>⭐ CE-4961 — the author chose the level with PgUp / PgDn: it wins over the level a 3-D click would hit. Cleared where there is no choice (open ground).</summary>
-    public bool Chosen { get; private set; }
-
-    /// <summary>⭐ CE-4961 — the height (world Z) of the current level's surface under the cursor; NaN where nothing is stacked. The ghost and the on-top marker stand at it in 3-D.</summary>
-    public float LevelZ { get; private set; } = float.NaN;
+    /// <summary>See <see cref="LevelChoice"/>.</summary>
+    public int Level => _levels.Level;
+    public int LevelCount => _levels.LevelCount;
+    public int Below => _levels.Below;
+    public bool Chosen => _levels.Chosen;
+    public float LevelZ => _levels.LevelZ;
 
     private Vector3? _pressAt;
-    private IWorldQuery? _world;      // the last Hover's world and cursor: a key re-reads the level's height at once, the mouse need not move (⭐ CE-4961)
-    private Vector3 _cursor;
 
     /// <summary>The type's flight height, or null when it does not fly. Call once the TKB template is known.</summary>
     public void SetType(float? hoverHeightM, float cruiseMps = 0f)
@@ -60,33 +54,14 @@ public sealed class PlacementSession
     /// <summary>The flying type's cruise speed (0 = not given), for the hint.</summary>
     public float CruiseMps { get; private set; }
 
-    /// <summary>The cursor moved (2-D: Z = 0; 3-D: the picked point): re-reads the surfaces stacked under its (x, y) — ⭐ CE-4961 in BOTH views. The chosen level is kept while it still exists; a 3-D cursor
-    /// the author has not chosen for follows the level its own point lands on.</summary>
-    public void Hover(IWorldQuery? world, Vector3 cursor)
-    {
-        _world = world; _cursor = cursor;
-        if (world == null) { LevelCount = 1; Level = 0; Below = 0; Chosen = false; LevelZ = float.NaN; return; }
-        var surfaces = world.SurfacesAt(cursor.X, cursor.Y, out int ground);
-        int above = Math.Max(0, surfaces.Count - 1 - ground);
-        Below = Math.Max(0, ground);
-        LevelCount = above + 1;
-        if (above == 0 && Below == 0) Chosen = false;                                   // open ground: nothing to choose
-        if (!Chosen && cursor.Z != 0f && surfaces.Count > 0) Level = Fdp.Toolkit.World.Levels.LevelOf(world, cursor);   // 3-D: the level the pick lands on
-        if (Level > above) Level = above;
-        if (Level < -Below) Level = -Below;
-        LevelZ = surfaces.Count > 0 && ground + Level >= 0 && ground + Level < surfaces.Count ? surfaces[ground + Level] : float.NaN;
-    }
+    /// <summary>The cursor moved (2-D: Z = 0; 3-D: the picked point).</summary>
+    public void Hover(IWorldQuery? world, Vector3 cursor) => _levels.Hover(world, cursor);
 
-    /// <summary>PgUp / PgDn: one level up / down. True when the key was one of them (⭐ CE-4961: and the author's choice now wins over a 3-D click's level).</summary>
-    public bool Key(int key)
-    {
-        if (key == KeyPageUp) { if (Level < LevelCount - 1) { Level++; Chosen = true; } Hover(_world, _cursor); return true; }
-        if (key == KeyPageDown) { if (Level > -Below) { Level--; Chosen = true; } Hover(_world, _cursor); return true; }
-        return false;
-    }
+    /// <summary>PgUp / PgDn: one level up / down. True when the key was one of them.</summary>
+    public bool Key(int key) => _levels.Key(key);
 
     /// <summary>True when more than one level stands under the cursor (a choice exists).</summary>
-    public bool HasChoice => LevelCount > 1 || Below > 0;
+    public bool HasChoice => _levels.HasChoice;
 
     /// <summary>The left button went down at <paramref name="at"/> (the start of a possible heading drag).</summary>
     public void Press(Vector3 at) => _pressAt = at;
@@ -97,7 +72,7 @@ public sealed class PlacementSession
     {
         if (AirborneHeight is { } h)
             return (CruiseMps > 0f ? $"airborne · {h:0} m over the ground · {CruiseMps:0} m/s" : $"airborne · {h:0} m over the ground", "Shift: parked on the ground");
-        if (HasChoice) return (Fdp.Toolkit.World.LevelWording.Hint(Level, LevelCount - 1) + "   PgUp / PgDn", "drag: heading · right-click / Esc: done");   // ⭐ CE-4961 — the one wording
+        if (HasChoice) return (_levels.Hint(), "drag: heading · right-click / Esc: done");   // ⭐ CE-4961 — the one wording
         return (baseHint, null);
     }
 

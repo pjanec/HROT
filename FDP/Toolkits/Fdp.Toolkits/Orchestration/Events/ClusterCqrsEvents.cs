@@ -181,6 +181,8 @@ namespace Fdp.Toolkit.Orchestration
         public Guid LastLoadRequestId;
         /// <summary>⭐ CE-3354 ⑦ — the scenario that load named; null/empty before any load.</summary>
         public string? LastLoadScenario;
+        /// <summary>⭐ CE-6636 — why the current scenario load FAILED (empty = it has not); cleared when the next load is taken.</summary>
+        public string? LastLoadError;
         /// <summary>⭐ CE-3341 (AQ108 D12a, R-3068) — the cluster's ARMED run mode. Default 0 = <see cref="ClusterArmedMode.Live"/>, so a publisher that never sets it reads as the default.</summary>
         public ClusterArmedMode ArmedMode;
         /// <summary>⭐ R-1043 — the mode the LAST scenario load went into (Live or Preview). Default 0 = Live.</summary>
@@ -285,6 +287,8 @@ namespace Fdp.Toolkit.Orchestration
         public Guid LastLoadRequestId;
         /// <summary>⭐ CE-3354 ⑦ — as <see cref="ClusterStateTransitionedEvent.LastLoadScenario"/>.</summary>
         public string? LastLoadScenario;
+        /// <summary>⭐ CE-6636 — why the current scenario load FAILED (empty = it has not); cleared when the next load is taken.</summary>
+        public string? LastLoadError;
         /// <summary>⭐ CE-3341 — as <see cref="ClusterStateTransitionedEvent.ArmedMode"/>.</summary>
         public ClusterArmedMode ArmedMode;
         /// <summary>⭐ R-1043 — the mode the LAST scenario load went into (Live or Preview). Default 0 = Live.</summary>

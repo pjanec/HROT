@@ -46,6 +46,7 @@ public sealed class ClusterOpMasterTranslator
         LastLoadRequestId = ev.LastLoadRequestId,                  // ⭐ CE-3354 ⑦
         LastLoadScenario = ev.LastLoadScenario ?? string.Empty,
         FeatureOverrides = FeatureOverrideWires.ToWire(ev.FeatureOverrides),   // ⭐ Node Features F-16
+        LastLoadError = ev.LastLoadError ?? string.Empty,   // ⭐ CE-6636
     };
 
     private readonly DdsReader<ClusterOpRequest>    _requestReader;

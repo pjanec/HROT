@@ -74,12 +74,31 @@ public static class DeviceForm
     private static FormField Controlled(int slot) => new()
     {
         Label = ControlsLabels[slot], Kind = FieldKind.Pick, Has = Controls,
-        ReadText = (w, d) => { var e = w.GetComponentRO<ControlledEntities>(d).Resolve(w, slot); return e.IsNull ? default : NameOf(w, e); },
+        ReadText = (w, d) => { var e = HasControlled(w, d) ? w.GetComponentRO<ControlledEntities>(d).Resolve(w, slot) : Entity.Null; return e.IsNull ? default : NameOf(w, e); },
         PickApply = (w, d, picked) => DeviceEquip.SetControlled(w, d, slot, picked),
         Apply = (w, d, _, _) => DeviceEquip.SetControlled(w, d, slot, Entity.Null),   // the field's Clear
     };
 
-    private static bool Controls(EntityRepository w, Entity d) => w.IsComponentTypeRegistered<ControlledEntities>() && w.HasComponent<ControlledEntities>(d);
+    private static bool HasControlled(EntityRepository w, Entity d) => w.IsComponentTypeRegistered<ControlledEntities>() && w.HasComponent<ControlledEntities>(d);
+
+    /// <summary>⭐ CE-6666 — a device that COMMANDS: it names entities now, or its type does (a console, a ground station) — a freshly equipped one has no
+    /// <c>ControlledEntities</c> yet (the first write adds it, <c>FormAttributes.WriteDeviceRef</c>), so the form must offer the picks from the type.</summary>
+    private static bool Controls(EntityRepository w, Entity d)
+    {
+        if (HasControlled(w, d)) return true;
+        if (!w.HasSingletonManaged<ITkbDatabase>() || !w.IsComponentTypeRegistered<TkbIdentity>() || !w.HasComponent<TkbIdentity>(d)) return false;
+        var def = w.GetSingletonManaged<ITkbDatabase>()!.GetByType((long)w.GetComponentRO<TkbIdentity>(d).TkbType)?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>();
+        if (def is { ControlUnit: true } or { RemoteStation: true }) return true;
+        // a fire-control box NOT mounted on a weapon (the 9S415 in a man's kit) commands one; a sight mounted ON its launcher does not need the picks
+        return def is { FireControl: true } && !OnAWeapon(w, d);
+    }
+
+    private static bool OnAWeapon(EntityRepository w, Entity d)
+    {
+        var carrier = DeviceEquip.CarrierOf(w, d);
+        return !carrier.IsNull && w.HasComponent<TkbIdentity>(carrier)
+               && w.GetSingletonManaged<ITkbDatabase>()!.GetByType((long)w.GetComponentRO<TkbIdentity>(carrier).TkbType)?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() != null;
+    }
 
     // ── names (fixed strings: 0 B) ──────────────────────────────────────────────────────────────────────────────────────────
 

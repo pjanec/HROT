@@ -1,0 +1,498 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T57_Guided_Missiles.md \u00a73 \u2014 the answer key",
+  "runFor": 32,
+  "golden": {
+    "every": 4
+  },
+  "anchors": {
+    "lock operated": {
+      "on": "field",
+      "who": "Gunner",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    },
+    "tow operated": {
+      "on": "field",
+      "who": "TOW gunner",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    },
+    "box operated": {
+      "on": "field",
+      "who": "Observer",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    },
+    "launched": {
+      "on": "shot",
+      "by": "Lock launcher",
+      "n": 1
+    },
+    "box launched": {
+      "on": "shot",
+      "by": "Malyutka",
+      "n": 1
+    }
+  },
+  "do": [
+    {
+      "name": "lock possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Gunner",
+        "station": 1
+      }
+    },
+    {
+      "name": "lock viewed",
+      "at": "lock operated+0.25",
+      "view": {
+        "station": 1,
+        "source": "Lock-on missile unit"
+      }
+    },
+    {
+      "name": "lock aimed A",
+      "at": "lock operated+0.45",
+      "control": {
+        "station": 1,
+        "aim": "Tank A"
+      }
+    },
+    {
+      "name": "lock power",
+      "at": "lock operated+1.25",
+      "control": {
+        "station": 1,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "lock armed",
+      "at": "lock operated+3.75",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "fire unlocked",
+      "at": "lock operated+4.45",
+      "control": {
+        "station": 1,
+        "press": "FIRE"
+      }
+    },
+    {
+      "name": "track A",
+      "at": "lock operated+5.05",
+      "control": {
+        "station": 1,
+        "press": "TRACK"
+      }
+    },
+    {
+      "name": "lock fire",
+      "at": "lock operated+5.85",
+      "control": {
+        "station": 1,
+        "press": "FIRE"
+      }
+    },
+    {
+      "name": "view missile",
+      "at": "launched+0.5",
+      "control": {
+        "station": 1,
+        "press": "VIEW"
+      }
+    },
+    {
+      "name": "guide stick",
+      "at": "launched+0.8",
+      "control": {
+        "station": 1,
+        "press": "GUIDE"
+      }
+    },
+    {
+      "name": "turn to B",
+      "at": "launched+0.9",
+      "control": {
+        "station": 1,
+        "axis": {
+          "0": 0.5
+        },
+        "for": 0.9
+      }
+    },
+    {
+      "name": "track B",
+      "at": "launched+2.1",
+      "control": {
+        "station": 1,
+        "press": "TRACK"
+      }
+    },
+    {
+      "name": "guide seeker",
+      "at": "launched+2.7",
+      "control": {
+        "station": 1,
+        "press": "GUIDE"
+      }
+    },
+    {
+      "name": "tow possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "TOW gunner",
+        "station": 2
+      }
+    },
+    {
+      "name": "tow viewed",
+      "at": "tow operated+0.25",
+      "view": {
+        "station": 2,
+        "source": "Launcher sight unit"
+      }
+    },
+    {
+      "name": "tow aimed",
+      "at": "tow operated+0.45",
+      "control": {
+        "station": 2,
+        "aim": "Target"
+      }
+    },
+    {
+      "name": "tow power",
+      "at": "tow operated+1.75",
+      "control": {
+        "station": 2,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "tow arm early",
+      "at": "tow operated+2.75",
+      "control": {
+        "station": 2,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "tow armed",
+      "at": "tow operated+5.75",
+      "control": {
+        "station": 2,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "tow fire",
+      "at": "tow operated+8.25",
+      "control": {
+        "station": 2,
+        "press": "FIRE"
+      }
+    },
+    {
+      "name": "box possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Observer",
+        "station": 3
+      }
+    },
+    {
+      "name": "box viewed",
+      "at": "box operated+0.25",
+      "view": {
+        "station": 3,
+        "source": "9S415 control box"
+      }
+    },
+    {
+      "name": "box aimed",
+      "at": "box operated+0.45",
+      "control": {
+        "station": 3,
+        "aim": [
+          440,
+          350,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "box power",
+      "at": "box operated+0.75",
+      "control": {
+        "station": 3,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "box armed",
+      "at": "box operated+1.25",
+      "control": {
+        "station": 3,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "box fire",
+      "at": "box operated+1.75",
+      "control": {
+        "station": 3,
+        "press": "FIRE"
+      }
+    },
+    {
+      "name": "steer right",
+      "at": "box launched+0.4",
+      "control": {
+        "station": 3,
+        "axis": {
+          "0": 0.5,
+          "1": 0.0
+        },
+        "for": 1.0
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "without a lock ARMED keeps READY off",
+      "on": "field",
+      "who": "Lock-on missile unit",
+      "memory": "FireControlUnitState",
+      "field": "Ready",
+      "op": "==",
+      "value": 0,
+      "after": "lock armed+0.2",
+      "before": "track A"
+    },
+    {
+      "name": "lock-on: it will not launch at an untracked target",
+      "never": {
+        "on": "shot",
+        "by": "Lock launcher",
+        "n": 1
+      },
+      "before": "lock fire"
+    },
+    {
+      "name": "TRACK locks Tank A and turns READY on",
+      "on": "field",
+      "who": "Lock-on missile unit",
+      "memory": "FireControlUnitState",
+      "field": "LockState",
+      "op": "==",
+      "value": 1,
+      "after": "track A+0.2",
+      "before": "lock fire",
+      "also": [
+        {
+          "path": "Ready",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "launched in Seeker guidance",
+      "on": "field",
+      "who": "Lock-on missile unit",
+      "memory": "FireControlUnitState",
+      "field": "FlightState",
+      "op": "==",
+      "value": "Seeker",
+      "after": "launched",
+      "before": "guide stick"
+    },
+    {
+      "name": "GUIDE -> STICK takes the wire-linked missile over",
+      "on": "field",
+      "who": "Lock-on missile unit",
+      "memory": "FireControlUnitState",
+      "field": "FlightState",
+      "op": "==",
+      "value": "Stick",
+      "after": "guide stick+0.2",
+      "before": "guide seeker"
+    },
+    {
+      "name": "TRACK in the missile view locks Tank B",
+      "on": "field",
+      "who": "Lock-on missile unit",
+      "memory": "FireControlUnitState",
+      "field": "TargetSeq",
+      "op": "==",
+      "value": 2,
+      "after": "track B+0.2"
+    },
+    {
+      "name": "GUIDE -> SEEKER hands it back to Seeker on Tank B",
+      "on": "field",
+      "who": "Lock-on missile unit",
+      "memory": "FireControlUnitState",
+      "field": "FlightState",
+      "op": "==",
+      "value": "Seeker",
+      "after": "guide seeker+0.3"
+    },
+    {
+      "name": "the re-targeted missile hits Tank B",
+      "on": "field",
+      "who": "Tank B",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 2500,
+      "after": "guide seeker"
+    },
+    {
+      "name": "Tank A is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Tank A",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 2500
+      }
+    },
+    {
+      "name": "the sight unit is in its self-test after POWER",
+      "on": "field",
+      "who": "Launcher sight unit",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Test",
+      "after": "tow power+0.5",
+      "before": "tow power+2.5"
+    },
+    {
+      "name": "ARM during the self-test is refused",
+      "on": "field",
+      "who": "Launcher sight unit",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Test",
+      "after": "tow arm early+0.2",
+      "before": "tow arm early+1.0"
+    },
+    {
+      "name": "ARM arms the sight unit",
+      "on": "field",
+      "who": "Launcher sight unit",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Armed",
+      "after": "tow armed+0.2",
+      "before": "tow fire"
+    },
+    {
+      "name": "the TOW gunner launches",
+      "on": "shot",
+      "by": "TOW",
+      "n": 1,
+      "after": "tow fire"
+    },
+    {
+      "name": "GUIDING while the missile flies",
+      "on": "field",
+      "who": "Launcher sight unit",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Guiding",
+      "after": "tow fire+0.3",
+      "before": "tow fire+1.0"
+    },
+    {
+      "name": "the command-guided missile hits the man under the crosshair",
+      "on": "field",
+      "who": "Target",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0,
+      "after": "tow fire"
+    },
+    {
+      "name": "the control box never self-tests",
+      "never": {
+        "on": "field",
+        "who": "9S415 control box",
+        "memory": "FireControlUnitState",
+        "field": "Phase",
+        "op": "==",
+        "value": "Test"
+      },
+      "after": "box viewed"
+    },
+    {
+      "name": "ARM arms the control box",
+      "on": "field",
+      "who": "9S415 control box",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Armed",
+      "after": "box armed+0.1",
+      "before": "box fire"
+    },
+    {
+      "name": "the stick missile is launched",
+      "on": "shot",
+      "by": "Malyutka",
+      "n": 1,
+      "after": "box fire"
+    },
+    {
+      "name": "it flies in STICK mode",
+      "on": "field",
+      "who": "Malyutka",
+      "path": "GuidedFlight.State",
+      "op": "==",
+      "value": "Stick",
+      "after": "box launched"
+    },
+    {
+      "name": "the HUD draws the STICK gauge",
+      "on": "hud",
+      "source": "station:3",
+      "text": [
+        "==",
+        "STICK"
+      ],
+      "after": "steer right+0.2"
+    },
+    {
+      "name": "the stick-steered missile hits Tank C",
+      "on": "field",
+      "who": "Tank C",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 2500,
+      "after": "box fire"
+    },
+    {
+      "name": "the decoy straight ahead is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Decoy",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 250
+      }
+    }
+  ]
+}

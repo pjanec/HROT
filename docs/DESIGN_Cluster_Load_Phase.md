@@ -455,6 +455,37 @@ exists on every host; only `Brain`'s requirement pulls it into that host's chain
 | push the step into **`Fdp.Toolkits`** | the predicate names Hrot Intent DTO types; it would need a generic registration seam invented for one caller |
 | let `ClusterSlave` **run every matching handler** | breaks the exclusivity other handlers depend on (§5.1) |
 
+### 4.1d AS-BUILT — a RECOVERY load admits bad behaviour slots disabled, and a failed load says why *(CE-6636, ui, `2026-12-26`, user-approved leans)*
+
+```mermaid
+sequenceDiagram
+    participant M as ClusterMaster
+    participant N as ScenarioLoadStep (Brain node)
+    participant I as BehaviorIngressSystem
+    participant P as Problems window
+    participant UI as Start screen / status bar
+    M->>N: PrepareEdit (RecoveryLoad = intent.RecoverAutosave)
+    alt behaviour problems, IsRecovery
+        N->>N: ScenarioBehaviorSlots.Disable writes DisabledBy on each bad slot
+        N-->>I: UnitIntent with a disabled slot
+        I->>I: keeps it pending, never applies it
+        P->>I: ScenarioProblems reads DisabledBy
+    else behaviour problems, normal load
+        N-->>M: Failure + reason (unchanged, strict)
+        M->>M: LastLoadError = reason (stager failures too)
+        M-->>UI: cluster-state broadcast
+    end
+```
+
+*What the picture shows that prose hid:* the reason has to ride the STATE broadcast: a failed load returns to Idle, which clears the cluster error.
+
+| decision | why |
+|---|---|
+| the disabled slot stays a pending `UnitIntent` (never applied) | nothing is lost: a save writes the authored params; authoring the slot anew writes a slot without `DisabledBy`, so it runs again |
+| not `RuleControl.Disarm` | it is runtime state (`NoScenario`), would keep a FIXED rule dead for the session, and covers rules only |
+| `LastLoadError` is cleared by the next load or move out of Idle | one fact per load, beside `LastLoadRequestId` |
+| ⚠ saving a recovered scenario with a still-disabled rule writes it as authored | a normal load of that file then refuses it, as it would have before (the Problems list says what to fix first) |
+
 ### 4.2 Where the parts come from
 
 | part | carried by | consumed by |

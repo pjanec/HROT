@@ -1,0 +1,330 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T59_The_Trainees_Rifle.md \u00a73 \u2014 the answer key",
+  "runFor": 24,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "R-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 5.0,
+      "view": {
+        "station": 1,
+        "source": "trainee:ci/device:1"
+      }
+    },
+    {
+      "name": "single",
+      "at": 6.0,
+      "replica": {
+        "id": "R-V01",
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "aim",
+      "at": 7.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          360.0,
+          380.0,
+          1.6574
+        ]
+      }
+    },
+    {
+      "name": "press 1",
+      "at": 8.55,
+      "replica": {
+        "id": "R-V01",
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "jam",
+      "at": 10.0,
+      "malfunction": {
+        "who": "trainee:ci/device:1",
+        "op": "start",
+        "kind": "weapon.stoppage",
+        "for": 0
+      }
+    },
+    {
+      "name": "press 2",
+      "at": 11.0,
+      "replica": {
+        "id": "R-V01",
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "charge",
+      "at": 12.5,
+      "replica": {
+        "id": "R-V01",
+        "press": "CHARGE"
+      }
+    },
+    {
+      "name": "press 3",
+      "at": 14.0,
+      "replica": {
+        "id": "R-V01",
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "mag out",
+      "at": 16.0,
+      "replica": {
+        "id": "R-V01",
+        "press": "MAG"
+      }
+    },
+    {
+      "name": "dry press",
+      "at": 17.0,
+      "replica": {
+        "id": "R-V01",
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "mag in",
+      "at": 18.0,
+      "replica": {
+        "id": "R-V01",
+        "press": "MAG"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "one round at 300 m",
+      "on": "shot",
+      "n": 1,
+      "after": "viewed",
+      "before": "jam"
+    },
+    {
+      "name": "it struck the face",
+      "on": "shot",
+      "n": "1",
+      "after": "press 1",
+      "before": "press 1+1.2",
+      "where": {
+        "zone": [
+          "!=",
+          null
+        ]
+      }
+    },
+    {
+      "name": "the 5 m/s wind (at 10 m) carried it sideways (faceX above 200 mm)",
+      "on": "shot",
+      "n": "1",
+      "after": "press 1",
+      "before": "press 1+1.2",
+      "where": {
+        "faceX": [
+          ">",
+          200
+        ]
+      }
+    },
+    {
+      "name": "... and less than the full 10 m wind would (the ground slows it: faceX below 379 mm)",
+      "on": "shot",
+      "n": "1",
+      "after": "press 1",
+      "before": "press 1+1.2",
+      "where": {
+        "faceX": [
+          "<",
+          379
+        ]
+      }
+    },
+    {
+      "name": "the lever on SINGLE",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "Mode",
+      "op": "==",
+      "value": 1,
+      "after": "single+0.5",
+      "before": "mag out"
+    },
+    {
+      "name": "no stoppage comes by itself (no chance is set)",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci/device:1",
+        "path": "Malfunctions.Rows.*.Source",
+        "op": "==",
+        "value": "Natural",
+        "where": {
+          "Kind": [
+            "==",
+            "weapon.stoppage"
+          ]
+        }
+      }
+    },
+    {
+      "name": "the instructor's stoppage stands",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "Malfunctions.Rows.*.State",
+      "op": "==",
+      "value": "Active",
+      "where": {
+        "Kind": [
+          "==",
+          "weapon.stoppage"
+        ]
+      },
+      "after": "jam+0.25"
+    },
+    {
+      "name": "the next press is refused",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "Refused",
+      "op": "==",
+      "value": 1,
+      "after": "press 2+0.5",
+      "before": "charge"
+    },
+    {
+      "name": "and nothing leaves the weapon",
+      "never": {
+        "on": "shot",
+        "n": 2
+      },
+      "after": "jam+0.25",
+      "before": "charge"
+    },
+    {
+      "name": "CHARGE clears it",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "Malfunctions.Rows.*.EndedBy",
+      "op": "==",
+      "value": "Cleared",
+      "where": {
+        "Kind": [
+          "==",
+          "weapon.stoppage"
+        ]
+      },
+      "after": "charge+0.25"
+    },
+    {
+      "name": "the press after charging fires",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "Shots",
+      "op": "==",
+      "value": 2,
+      "after": "press 3+0.5",
+      "before": "mag out"
+    },
+    {
+      "name": "the magazine OUT",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "MagOut",
+      "op": "==",
+      "value": 1,
+      "after": "mag out+0.5",
+      "before": "mag in"
+    },
+    {
+      "name": "with no magazine the press is refused",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "Refused",
+      "op": ">=",
+      "value": 2,
+      "after": "dry press+0.5",
+      "before": "mag in"
+    },
+    {
+      "name": "... and fires nothing",
+      "never": {
+        "on": "shot",
+        "n": 3
+      },
+      "after": "mag out"
+    },
+    {
+      "name": "the magazine IN: one inserted",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RifleState",
+      "field": "Reloads",
+      "op": "==",
+      "value": 1,
+      "after": "mag in+0.5"
+    },
+    {
+      "name": "his weapon reloads",
+      "on": "field",
+      "who": "trainee:ci/weapon",
+      "path": "WeaponState.ReloadSecondsRemaining",
+      "op": ">",
+      "value": 0,
+      "after": "mag in",
+      "before": "mag in+1.5"
+    },
+    {
+      "name": "... and the reload ends",
+      "on": "field",
+      "who": "trainee:ci/weapon",
+      "path": "WeaponState.ReloadSecondsRemaining",
+      "op": "==",
+      "value": 0,
+      "atEnd": true
+    }
+  ]
+}

@@ -28,6 +28,23 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
             ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaFacingDeg, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().FacingDeg = (float)FormAttributes.AsDouble(r.Value));
+        builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaMode, (ctx, r) =>   // ⭐ CE-6662 — an area or a one-man spawn point
+            ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Mode = (int)FormAttributes.AsDouble(r.Value) == 1 ? SpawnAreaMode.Point : SpawnAreaMode.Area);
+        // ⭐ CE-6657 — the lane a spawn point belongs to; the site is a network id (0 clears)
+        builder.RegisterHandler<SpawnArea>(AttributeIds.SpawnAreaSite, (ctx, r) =>
+        {
+            long id = (long)FormAttributes.AsDouble(r.Value);
+            var link = FormAttributes.LinkOf(id);
+            var repo = ctx.Repo;
+            if (repo != null && !link.IsNone)
+            {
+                var site = Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(repo, (int)id);
+                if (site.IsNull) { ctx.Refusal = $"network id {id} names nothing alive on this node"; return; }
+                link = FormAttributes.AuthoredLink(repo, site, (int)id);   // saved by GUID, resolved on load
+                FormAttributes.EnsureRefKey(repo, site);                    // an episode names its place by RefKey
+            }
+            ctx.PatchContext.GetUnmanagedComponent<SpawnArea>().Site = link;
+        });
 
         builder.RegisterHandler<WeaponState>(AttributeIds.Ammo, HandleAmmo);
         builder.RegisterHandler<StanceIntent>(AttributeIds.Stance, HandleStance);
@@ -60,6 +77,25 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
             if (!Fdp.Toolkit.Combat.HeldItems.Has(repo, ctx.Entity, item)) return;   // ⛔ a thing he does not have
             ctx.PatchContext.GetUnmanagedComponent<WeaponPosture>();
             Fdp.Toolkit.Combat.HeldItems.Set(repo, ctx.Entity, item);
+        });
+
+        // ⭐ CE-6639 — the light discipline (as the station's U, but authored: applied at once, paused or not). A vehicle the light rule has not judged yet gets
+        //   the component here, on its lights' owner (the rule computes the mask on its next step)
+        builder.RegisterHandler(AttributeIds.LightsDiscipline, (ctx, r) =>
+        {
+            if (!FormAttributes.TryEnum<Fdp.Toolkit.Behavior.Components.LightDiscipline>(r.Value, out var discipline)) return;
+            var repo = ctx.Repo;
+            if (repo != null)
+            {
+                if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>()) return;
+                if (!repo.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(ctx.Entity) && Fdp.Toolkit.Behavior.Systems.LightRuleSystem.OwnsLights(repo, ctx.Entity))
+                {
+                    repo.AddComponent(ctx.Entity, new Fdp.Toolkit.Behavior.Components.VehicleLights { Discipline = discipline });
+                    repo.SetAuthority<Fdp.Toolkit.Behavior.Components.VehicleLights>(ctx.Entity, true);
+                }
+            }
+            if (!ctx.PatchContext.CanWrite<Fdp.Toolkit.Behavior.Components.VehicleLights>()) return;
+            ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>().Discipline = discipline;
         });
 
         // ⭐ Initial state S5 — the damage per part; ONE body, FormAttributes.WriteDamage (no RegisterHandler<T>: it also ADDS the component, owner proven by Health)
