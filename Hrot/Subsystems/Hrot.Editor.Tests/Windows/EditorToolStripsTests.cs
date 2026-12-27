@@ -129,7 +129,7 @@ public sealed class EditorToolStripsTests : IDisposable
         Assert.Equal(new[] { "wood", "trees", "walls", "obstacles", "earthworks", "buildings", "water", "scatter" }, w.StripEntries.Select(e => e.Id["##ts_t_".Length..]).ToArray());   // ⭐ CE-5030 the Buildings family
         Assert.Equal(new[] { "Remove building", "Make enterable", "Add door" }, Names("buildings"));
         Assert.Equal(new[] { "Wood", "Scrub" }, Names("wood"));
-        Assert.Equal(new[] { "Tree", "Tree row", "Tree group" }, Names("trees"));   // ⭐ CE-5008 (TE-3): One · Row · Group
+        Assert.Equal(new[] { "Tree", "Tree row", "Tree group", "Log" }, Names("trees"));   // ⭐ CE-18085 — the fallen trunk, last   // ⭐ CE-5008 (TE-3): One · Row · Group
         Assert.Equal(new[] { "Wall", "Wall around a plot", "Fence", "Netting", "Hedge" }, Names("walls"));   // ⭐ CE-5012 (TE-7) added the closed-wall pick
         // ⭐ CE-5008 (TE-5): every obstacle type of the ONE table, then the row tool (the table grows — 📐 water- and sand-filled barrels arrived; a hard-coded list went stale)
         Assert.Equal(TerrainToolsWindow.ObstacleMembers.Select(o => o.Label).Append("Row of obstacles…").ToArray(), Names("obstacles"));
@@ -156,6 +156,8 @@ public sealed class EditorToolStripsTests : IDisposable
         spawn.Verify(s => s.StartAreaAuthoringMode(TkbEntityTypes.TerrainFeature, It.Is<string>(j => j.Contains("feature:14:tree:Line"))), Times.Once);
         E("trees").Pick(2);
         spawn.Verify(s => s.StartAreaAuthoringMode(TkbEntityTypes.TerrainFeature, It.Is<string>(j => j.Contains("feature:15:tree:Area"))), Times.Once);
+        E("trees").Pick(3);   // ⭐ CE-18085 — the trunk: one click, a clutter feature of its own type
+        spawn.Verify(s => s.StartPlacementMode(TkbEntityTypes.TerrainFeature, It.Is<string?>(j => j != null && j.Contains("feature:8:log:Point"))), Times.Once);
         E("obstacles").Pick(TerrainToolsWindow.ObstacleMembers.Count());   // the obstacle ROW (the last member): a line tool whose spec is the row's, never a terrain feature
         spawn.Verify(s => s.StartAreaAuthoringMode(TkbEntityTypes.TerrainFeature, It.Is<string>(j => j.Contains(ObstacleRowOptions.Spec))), Times.Once);
         E("scatter").Pick(1);
