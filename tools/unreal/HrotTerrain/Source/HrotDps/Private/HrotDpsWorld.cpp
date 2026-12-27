@@ -3981,6 +3981,10 @@ void UHrotDpsWorld::DefaultLife()
 	// backhoe loader (scripts/unreal/hrot_jcb_materials.py), scaled to 8 m (8.0 x 3.9 x 3.45 m), weathered yellow; the Fab "Clarkair" was measured
 	// unusable (a photoscanned WWII wreck lying on its side)
 	if (!KitsByType.Contains(112)) KitsByType.Add(112, Kit(TEXT("DA_Dozer_JCB")));
+	// U-50 (2026-12-27, user: "fire truck model, pls tell hrot"): HROT's FIRE ENGINE (TKB 170, CE-3902: a 9.5 m pumper, four passengers then the driver, a roof
+	// monitor on turret 0) - the Ural AC-40 fire tanker ("Ural AC40 PM102b (43202) / interior", Basic Hsu, CC-BY), 7.3 m, its double cab's seats in HROT's
+	// order (NOTE_UnrealIg_To_Backend_Fire_Truck). ⚠ the model draws no monitor: HROT's water stream leaves its turret pivot over the cab
+	if (!KitsByType.Contains(170)) KitsByType.Add(170, Kit(TEXT("DA_Truck_FireUral")));
 	// U-39 — HROT's BOATS (CE-13094, NOTE_Backend_To_UnrealIg_Boat_Types): 124 Swift (PCF), 125 CB90, 126 landing craft (LCM, its ramp = opening 0),
 	// 127 speedboat - the kits' frame is HROT's (mid-length, mid-beam, the water line); seats in HROT's order
 	auto Boat = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/Boats/%s.%s"), Name, Name))); };
