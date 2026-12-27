@@ -33,9 +33,15 @@ not something the tutorial authors.
 | ✅ **`cc-platoon-bound`** (14 entities, **`test-town`**) | **10 / 10** — the sequencing rows above. ⭐ **This is the tutorial's spine**: small terrain, every lesson asserted |
 | ⛔ **`village-street-mg-flank`** | the fight works — base of fire on the gun (89.8 s), the assault reaches its FLANK (153 s), **the gun silenced** (199.75 s), clearing starts (184.25 s) — ⛔ but one **REALISM** row is red: *Blue Squad 1 never stands wholly in the open longer than a rush after 60 s* — **broken at 189.25 s by Blue Squad 1 Rifleman 3**. ⚠ **R-3130 makes a realism red strict** ⇒ noted to behaviors |
 | ⛔ **`of-platoon-flank-contact`** | 6 of 7 — ⛔ *L2 Blue returns fire within 5 s of Red's first round* **held at 12.87 s**. ⭐ An L2 TIMING row, which R-3130 says never blocks; ⚠ but 12.9 s to return fire is worth the owning lane's eye |
-| ⚠ **`platoon-attack`** (50 entities, **Stechovice**) | **VOID — not a failure**: the load made no progress for 30 s because the real terrain was importing underneath it (aero's note). ⭐ Warmed out of band and re-judged separately |
+| ⛔ **`platoon-attack`** (50 entities, **Stechovice**) | **UNJUDGEABLE, and warming the terrain was not enough** — 📐 the static-obstacle bake takes **30401 ms** against a **30 s** stall guard (`LoadStall.cs:13`): VOID by **0.4 s**. ⭐ Filed as **CE-18101** with the fix's precedent (`CE-11038` taught the navmesh stage to report progress; `StaticObstacleBake.cs` reports none). ⚠ A second, unexplained symptom: warm, the load COMPLETED and the run then sat silent 8+ min at SimTime 0 |
 
 ⭐⭐ **My tree is level with `behaviors` and `coordinator` (0 behind)** ⇒ ⛔ neither red is a stale tree — the check that explained away an earlier report of mine.
+
+### ⭐⭐ What `platoon-attack` taught that is bigger than T94
+
+⭐ [Aero's note](../../blueprints/batches/NOTE_Aero_To_Tutorial_Heavy_Drop_Is_Unjudgeable_Until_The_Terrain_Is_Warm.md) said *"unjudgeable until the
+terrain is warm"*. 📐 **I warmed it — and it is still unjudgeable.** ⇒ ⭐⭐ **warming is necessary but NOT sufficient**, which is the half nobody had
+measured. ⛔ The tutorial therefore rests on `cc-platoon-bound`, and `platoon-attack` stays the "on real terrain" showcase until CE-18101 lands.
 
 ## 3 · Takes — ⏳ to be walked
 
