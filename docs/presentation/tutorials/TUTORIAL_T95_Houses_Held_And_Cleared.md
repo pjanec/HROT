@@ -35,6 +35,19 @@ related-designs:
 ⭐⭐ **All four models are SMALL** — 3 to 6 entities on `bt-range`, `demo-city-green`, `cqb-village` ⇒ *develop on minimal data* is satisfied by the
 models themselves; ⛔ no Stechovice-sized load here, unlike T94's `platoon-attack`.
 
+### ⚠ Models — **2 of 4** *(`20261227-130346`, re-run `…-131027` after merging behaviors: identical)*
+
+| | |
+|---|---|
+| ✅ `ia-house-hunt` **4/4** | inside House A at 45.5 s · fires · hits · the defender down at 120 s |
+| ✅ `ua-rpg-window` **5/5** | first rocket 6.3 s · second 15.5 s · an IFV hurt · **≥ 3 m from his window by 10 s** · the IFV fires back |
+| ⛔ `bd-sixth-sense-clear` | the alerted defender **fires at 53.45 s** — ⛔ but **the attacker is never down** |
+| ⛔ `rf-wall-hugger` | the Shooter fires — ⛔ but **no grenade is dropped at the Hugger** |
+
+⛔⛔ **The two reds are the two models that carry this tutorial's whole point** — the defender half. ⇒ ⭐ §1's middle two rows are **⏳ until they go
+green**; the walk is built on the two that pass, and the tutorial does NOT claim the defender's win it cannot show.
+⭐ Noted to behaviors (`NOTE_Tutorial_To_Behaviors_T95_Defender_Rows.md`); both are OUTCOME rows, which R-3130 says never block.
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ Models to be checked green at the start (PLAN §1), then the walk on the smallest of them. ⭐ Drive with `scripts/ui_walk.py`.
