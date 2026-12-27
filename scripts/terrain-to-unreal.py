@@ -245,6 +245,26 @@ def dug_keepout(folder, terrain, margin=1.5):
     return unary_union(parts) if parts else None
 
 
+# ⭐ 2026-12-27 (the archipelago: a 20 km outer ⇒ a 5 m look composite, but 1 000 houses and karst-top woods in 1 m insets): what STANDS on the
+#   ground (trees, shrubs, clutter, building bases, camera views) takes its height from the finest part under it - the composite only places masks
+FINE = []   # [(z, x0, y0, cell)] the inset parts, finest last; empty = the composite is the finest grid
+
+
+def refine(X, Y, Z):
+    """The heights Z (from the composite) replaced, inside each inset, by that inset's own bilinear height at (X, Y). Arrays or scalars."""
+    if not FINE: return Z
+    sc = np.isscalar(X); X = np.atleast_1d(np.asarray(X, float)); Y = np.atleast_1d(np.asarray(Y, float)); Z = np.array(np.atleast_1d(Z), float)
+    for fz, fx0, fy0, fc in FINE:
+        r_n, c_n = fz.shape
+        fx = (X - fx0) / fc; fy = (Y - fy0) / fc
+        m = (fx >= 0) & (fy >= 0) & (fx <= c_n - 1.000001) & (fy <= r_n - 1.000001)
+        if not m.any(): continue
+        c_ = fx[m].astype(int); r_ = fy[m].astype(int); u_ = fx[m] - c_; v_ = fy[m] - r_
+        z00, z10, z01, z11 = fz[r_, c_], fz[r_, c_ + 1], fz[r_ + 1, c_], fz[r_ + 1, c_ + 1]
+        Z[m] = np.where(u_ >= v_, z00 + u_ * (z10 - z00) + v_ * (z11 - z10), z00 + v_ * (z01 - z00) + u_ * (z11 - z01))
+    return float(Z[0]) if sc else Z
+
+
 def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tree_spacing=5.0, mask_cell=2.0, seed=4651,
                folder=None, terrain=None):
     """UL-10, the LOOK inputs — all from OUR data, so the picture follows the simulation's map:
@@ -299,6 +319,18 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
         layers["B"] = Image.fromarray(np.where(np.asarray(mimg) > 127, 128 + pf * 127, 0).astype("uint8"))
     else:
         layers["B"] = Image.new("L", (mw, mh), 0)
+    # B = 51 (0.2) = SAND (CE-5503, HROT's surface "sand": beaches - the archipelago, user 2026-12-27): below the meadow's 128..255, so the two never
+    #   read as each other; the ground material draws a pale sand there and grows no grass
+    simg = Image.new("L", (mw, mh), 0); sdr = ImageDraw.Draw(simg)
+    for f in feats:
+        pr = f["properties"]
+        if pr["hrot_kind"] != "surface" or pr.get("class") != "sand": continue
+        for k, ring_ in enumerate(f["geometry"]["coordinates"]):
+            px = [((x - de - x0) / mask_cell, (y0 + H - (y - dn)) / mask_cell) for x, y in ring_]
+            if len(px) >= 3: sdr.polygon(px, fill=255 if k == 0 else 0)
+    sand = np.asarray(simg) > 127   # (the near-view grass keeps off it too)
+    if np.asarray(simg).any():
+        layers["B"] = Image.fromarray(np.where(np.asarray(simg) > 127, 51, np.asarray(layers["B"])).astype("uint8"))
     # A = 255 − BURNT (U-31, user 2026-12-18 "burnt wood / tree line"): a forest surface with look "burnt" (HROT's density says how many
     # dead trees stand; the look says how it is drawn) - 0 = burnt; an RGB cover (A read as 1) is burnt nowhere, so older exports are unchanged
     bimg = Image.new("L", (mw, mh), 0); bdr = ImageDraw.Draw(bimg)
@@ -322,7 +354,7 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
     fx = np.clip((X - x0) / cell, 0, cols - 1.000001); fy = np.clip((Y - y0) / cell, 0, rows - 1.000001)
     c = fx.astype(int); r = fy.astype(int); u = fx - c; v = fy - r
     z00, z10, z01, z11 = z[r, c], z[r, c + 1], z[r + 1, c], z[r + 1, c + 1]
-    Z = np.where(u >= v, z00 + u * (z10 - z00) + v * (z11 - z10), z00 + v * (z01 - z00) + u * (z11 - z01))
+    Z = refine(X, Y, np.where(u >= v, z00 + u * (z10 - z00) + v * (z11 - z10), z00 + v * (z01 - z00) + u * (z11 - z01)))
     n = len(X)
     rec = np.stack([X * 100, -Y * 100, Z * 100 - 30, rng.uniform(0, 360, n), rng.uniform(0.8, 1.25, n), rng.uniform(0.75, 1.3, n)], 1)
     rec.astype("<f4").tofile(os.path.join(out, f"{name}.trees.bin"))
@@ -333,7 +365,7 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
         fx = np.clip((X - x0) / cell, 0, cols - 1.000001); fy = np.clip((Y - y0) / cell, 0, rows - 1.000001)
         c_ = fx.astype(int); r_ = fy.astype(int); u_ = fx - c_; v_ = fy - r_
         z00, z10, z01, z11 = z[r_, c_], z[r_, c_ + 1], z[r_ + 1, c_], z[r_ + 1, c_ + 1]
-        return np.where(u_ >= v_, z00 + u_ * (z10 - z00) + v_ * (z11 - z10), z00 + v_ * (z01 - z00) + u_ * (z11 - z01))
+        return refine(X, Y, np.where(u_ >= v_, z00 + u_ * (z10 - z00) + v_ * (z11 - z10), z00 + v_ * (z01 - z00) + u_ * (z11 - z01)))
     lone = [f for f in feats if f["properties"]["hrot_kind"] == "tree"]
     if lone:
         LX = np.array([f["geometry"]["coordinates"][0] - de for f in lone]); LY = np.array([f["geometry"]["coordinates"][1] - dn for f in lone])
@@ -413,7 +445,7 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
                   HH], 1).astype("<f4").tofile(os.path.join(out, f"{name}.shrubs.bin"))
 
     def ground(x, y):
-        return float(z[int(np.clip((y - y0) / cell, 0, rows - 1)), int(np.clip((x - x0) / cell, 0, cols - 1))])
+        return refine(x, y, float(z[int(np.clip((y - y0) / cell, 0, rows - 1)), int(np.clip((x - x0) / cell, 0, cols - 1))]))
     views = []
     bc = [np.mean(np.array(f["geometry"]["coordinates"][0]), 0) - [de, dn] for f in feats if f["properties"]["hrot_kind"] == "building"]
     if bc:
@@ -520,7 +552,7 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
         return np.clip(ri * int(mask_cell), 0, roads.shape[0] - 1), np.clip(ci * int(mask_cell), 0, roads.shape[1] - 1)
     def open_ok(ri, ci):
         r1, c1 = px1(ri, ci)
-        return ~forest[ri, ci] & ~water[ri, ci] & ~roads[r1, c1] & ~built[r1, c1]
+        return ~forest[ri, ci] & ~water[ri, ci] & ~sand[ri, ci] & ~roads[r1, c1] & ~built[r1, c1]
     def forest_ok(ri, ci):
         r1, c1 = px1(ri, ci)
         return forest[ri, ci] & ~roads[r1, c1]
@@ -528,7 +560,7 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
         fx = np.clip((X - x0) / cell, 0, cols - 1.000001); fy = np.clip((Y - y0) / cell, 0, rows - 1.000001)
         c_ = fx.astype(int); r_ = fy.astype(int); u_ = fx - c_; v_ = fy - r_
         z00, z10, z01, z11 = z[r_, c_], z[r_, c_ + 1], z[r_ + 1, c_], z[r_ + 1, c_ + 1]
-        return np.where(u_ >= v_, z00 + u_ * (z10 - z00) + v_ * (z11 - z10), z00 + v_ * (z01 - z00) + u_ * (z11 - z01))
+        return refine(X, Y, np.where(u_ >= v_, z00 + u_ * (z10 - z00) + v_ * (z11 - z10), z00 + v_ * (z01 - z00) + u_ * (z11 - z01)))
     near = [tuple((vw.get("eye") or vw["target"])[:2]) for vw in views if vw["name"] in ("street", "village-low")]
     # dense close to the cameras (0.45 m within 90 m), lighter beyond (0.9 m to 220 m) — the outer points inside 90 m are dropped
     if near:
@@ -562,7 +594,7 @@ def write_buildings(out, name, feats, z, x0, y0, cell, rows, cols, tile_m=500.0)
     The base: a template's baseZ when it has one, else the LOWEST ground under the footprint (HROT's TerrainHeightGrid.LowestUnder rule)."""
     import mapbox_earcut as earcut
     def lowest(ring_):
-        return min(float(z[int(np.clip(round((y - y0) / cell), 0, rows - 1)), int(np.clip(round((x - x0) / cell), 0, cols - 1))]) for x, y in ring_)
+        return min(refine(x, y, float(z[int(np.clip(round((y - y0) / cell), 0, rows - 1)), int(np.clip(round((x - x0) / cell), 0, cols - 1))])) for x, y in ring_)
     tiles = {}
     for f in feats:
         pr = f["properties"]
@@ -825,6 +857,7 @@ def main():
         if a.look and ccell > a.look_cell_max:   # --look-cell-max: a sea terrain whose inset holds little to place (sparse-sea-mini: no buildings) may take a coarser look grid
             raise SystemExit(f"--look over a sparse terrain this large needs a {ccell:g} m composite: the look over a large outer is open (DRAFT_Unreal_Image_Generator U-29 v2, item 2)")
         z, x0, y0, cell = composite(v2, ext, ccell)
+        if ccell > fine: FINE[:] = [(q["z"], q["x0"], q["y0"], q["cell"]) for q in v2 if q["kind"] == "inset"]   # objects stand on the insets' own posts
         print(f"ground v2: the look's composite grid {z.shape[1]} x {z.shape[0]} at {cell:g} m over the outer")
     elif a.ground:   # ⭐ U-29: HROT's own ground - every terrain (a flat one too) at 1 m, and HROT's band beyond it
         (z, x0, y0, cell), band, collar, pit, bhole = ground_parts(a.ground)
@@ -901,7 +934,7 @@ def main():
         import terrain_look as tl
         local = [{**f, "geometry": {"type": f["geometry"]["type"], "coordinates": _shift(f["geometry"]["coordinates"], -de, -dn)}} for f in feats]
         def lowest(r_):
-            return min(float(z[int(np.clip(round((y - y0) / cell), 0, rows - 1)), int(np.clip(round((x - x0) / cell), 0, cols - 1))]) for x, y in r_)
+            return min(refine(x, y, float(z[int(np.clip(round((y - y0) / cell), 0, rows - 1)), int(np.clip(round((x - x0) / cell), 0, cols - 1))])) for x, y in r_)
         panels = json.load(open(a.panels, encoding="utf-8")) if a.panels else None
         look["buildingMeshes"] = tl.write_buildings(a.out, name, local, template, lowest, x0, y0, panels=panels)
     vec = {"type": "FeatureCollection", "name": name, "features": feats}
