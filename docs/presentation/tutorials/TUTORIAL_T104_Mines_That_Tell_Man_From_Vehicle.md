@@ -37,7 +37,32 @@ knows, Hostile never does"*, and it is the tutorial's deepest point: **a minefie
 it stops BECAUSE it knows** — which is §1's third row. ⇒ that lesson is ⏳ until behaviors answers
 (`NOTE_Tutorial_To_Behaviors_T104_Minefield_Halt.md`).
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-27`**
+
+⭐ Answer key: **`scenarios/tutorials/tut-104-mines-that-tell-man-from-vehicle`** on **`test-town`** *(the models' own terrain)*.
+
+| # | | the take | what the editor answered |
+|---|---|---|---|
+| 104.1 | ⭐⭐ | **Draw the field** — `Add Entity` ▸ `Map Graphics...` ▸ **`Minefield`**, a click per corner, then **`Return`** | **`Minefield 1`** (TKB **8830**) — ⭐ the same drawn-shape gesture as T103's ditch and T107's route |
+| 104.2 | ✅ | **Put a man and a tank on the same approach** | `InfantrySoldier` (2002) and `M1 Abrams` (100) — ⭐ the pair the lesson turns on |
+| 104.3 | ✅ | **Order BOTH to the same point beyond the field** | each saved as `MoveToLocation { target: [140, 105, 0] }` ⇒ ⭐⭐ **one order, two fates** — that is the whole tutorial in one gesture |
+| 104.4 | ⭐⭐⭐ | **Read what the field actually holds** | `Minefield { **Type: "Mixed"**, AntiHandling, **LaneCount**, SpacingM: 10, OrientationDeg, Seed, **KnownAtStartSides: 0**, LaneAx/Ay/Bx/By[8] }` |
+
+### ⭐⭐⭐ Take 104.4 answers §3's two open questions — **both yes**
+
+| the question I left open when designing | the answer |
+|---|---|
+| *"a minefield is placed how?"* | ⭐ **a drawn map graphic**, like every other area |
+| *"can a SIDE's knowledge be authored, or is it only earned in play?"* | ⭐⭐⭐ **authored — `KnownAtStartSides`** ⇒ this is what lets `mf-knowledge-survives` assert *"Friend knows Field E, Hostile never does"*: **the asymmetry is a FIELD, set before the run** |
+| *(and the fuze rule the graph could not reach)* | ⭐⭐ **`Type: "Mixed"`** — ⛔ my INVENTORY said a `label:"Class"` query could not establish it; ⭐ the saved component did |
+
+### ⛔ What the walk could NOT do — **and it is not the minefield's fault** *(CE-18105)*
+
+⛔ The **Minefield form cannot be read or asserted**: with the field selected (`GET /selection` → `primary: 1002`) and `chosenViewId` = `details.minefield`,
+the panel still answers `selectionCount: 0`, `fields: []`.
+⚠⚠ **My first reading was *"the Minefield form is empty"* — WRONG, and it would have sent someone hunting a minefield bug.** 📐 Counting the siblings
+corrected it: **9 of 23 detail views publish a view model; 14 do not**, and `MinefieldDetailsView` is one of the fourteen. ⭐ The form is real and designed
+*(CE-4624, with its own SVG mockup)*. ⇒ **CE-18105**, filed at that scope, and `ui` owns the files.
 
 ⭐ Models checked at the start (PLAN §1), then the walk with `scripts/ui_walk.py`.
 ⚠ **The authoring question to answer in the walk:** a minefield is placed how — an entity from the picker, a map graphic, or a zone? ⭐ And **can a
