@@ -7,9 +7,9 @@
     "13f18413-6ae3-4003-bad6-526c1f0691cf": {
       "SimTransform": {
         "Position": [
-          406.100037,
-          268.918915,
-          796.689209
+          1995.32751,
+          136.178848,
+          4202.09033
         ],
         "Rotation": [
           -0.49955073,
@@ -96,7 +96,7 @@
         "Position": [
           60,
           450,
-          1000
+          3001.75
         ],
         "Rotation": [
           0,
@@ -221,7 +221,7 @@
         "Position": [
           60,
           450,
-          1000
+          3001.75
         ],
         "Rotation": [
           0,
@@ -357,7 +357,7 @@
         "Position": [
           63,
           451.350006,
-          998.900024
+          3000.6499
         ],
         "Rotation": [
           0,
@@ -465,7 +465,7 @@
         "Position": [
           60,
           450,
-          1000
+          3001.75
         ],
         "Rotation": [
           0,
@@ -601,7 +601,7 @@
         "Position": [
           63,
           448.649994,
-          998.900024
+          3000.6499
         ],
         "Rotation": [
           0,
@@ -699,14 +699,14 @@
             "Y": 450,
             "Z": 0,
             "TargetSpeed": 35,
-            "HeightAgl": 1000
+            "HeightAgl": 3000
           },
           {
             "X": 690,
             "Y": 450,
             "Z": 0,
             "TargetSpeed": 35,
-            "HeightAgl": 1000
+            "HeightAgl": 3000
           }
         ],
         "IsLoop": false
@@ -739,26 +739,26 @@
       "RoutePlan": {
         "Waypoints": [
           {
-            "X": 200,
-            "Y": 480,
+            "X": 699.99994,
+            "Y": 480.00003,
             "Z": 0,
             "TargetSpeed": 0
           },
           {
-            "X": 400,
-            "Y": 440,
+            "X": 1900,
+            "Y": 239.99998,
             "Z": 0,
             "TargetSpeed": 0
           },
           {
-            "X": 600,
-            "Y": 480,
+            "X": 3000,
+            "Y": 480.00003,
             "Z": 0,
             "TargetSpeed": 0
           },
           {
-            "X": 690,
-            "Y": 480,
+            "X": 3500,
+            "Y": 480.00003,
             "Z": 0,
             "TargetSpeed": 0,
             "Kind": "Ground"
@@ -814,7 +814,7 @@
         "Position": [
           60,
           450,
-          1000
+          3001.75
         ],
         "Rotation": [
           0,
@@ -889,7 +889,7 @@
         "Position": [
           60,
           450,
-          1000
+          3001.75
         ],
         "Rotation": [
           0,
@@ -1027,7 +1027,7 @@
         "Position": [
           60,
           450,
-          1000
+          3001.75
         ],
         "Rotation": [
           0,
@@ -1165,7 +1165,7 @@
         "Position": [
           60,
           450,
-          1000
+          3001.75
         ],
         "Rotation": [
           0,
@@ -1303,7 +1303,7 @@
         "Position": [
           60,
           450,
-          1000
+          3001.75
         ],
         "Rotation": [
           0,
@@ -2351,7 +2351,7 @@
   },
   "Header": {
     "TerrainName": "basic-desert",
-    "Description": "What: tutorial T69, second stage, built in the editor UI only. Four operators leave a helicopter at 1000 m, open at once and glide one behind the other along a drawn route of four points. On the ground a C-130 stands with its ramp up; the loadmaster gets out, which lowers it, and four riflemen walk up the ramp to their places in the hold. Judge: every operator passes every point, nobody comes within 15 m of another in the air, all land by the last point and gather; each rifleman stands in the hold, came in over the ramp and passed no wall. Takes: docs/presentation/tutorials/TUTORIAL_T69_Free_Fall_Teams.md. CE-13239.",
+    "Description": "What: tutorial T69, second stage, built in the editor UI only. Four operators leave a helicopter at 3000 m, open high and glide one above the other along a drawn route of four points, three and a half kilometres. On the ground a C-130 stands with its ramp up; the loadmaster gets out, which lowers it, and four riflemen walk up the ramp to their places in the hold. Judge: every operator passes every point, nobody comes within 15 m of another in the air, all land by the last point and gather; each rifleman stands in the hold, came in over the ramp and passed no wall. Takes: docs/presentation/tutorials/TUTORIAL_T69_Free_Fall_Teams.md. CE-13239.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T06:00:00+00:00"

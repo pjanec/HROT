@@ -37,9 +37,9 @@ Three stages, all on `basic-desert`: **A** the low opening, **B** the high openi
 
 | # | type | on screen — the gesture | subtitles | walked |
 |---|---|---|---|---|
-| 69.8 | 🖥 | *New Scenario… ▸* **basic-desert** ▸ `tut-69b-high-opening` ▸ Create; the helicopter as before, *Height* **1000**; `Flight Route` at 1000 m | The same helicopter, at a thousand metres. | ✅ |
-| 69.9 | 🖥 | `Canopy Route`: (200, 480) · (400, 440) · (600, 480) · (690, 480), the last point *Kind* **Ground**; four operators `HAHO 1…4` under `HAHO team`, aboard | Four points, gently bent. A stack of men cannot turn a sharp corner. | ✅ |
-| 69.10 | 🖥 | `HAHO team` ▸ *Orders ▸* **Canopy team flight** ▸ `Canopy Route` ▸ **Apply** | The same order. From here they open at once — and glide the route. | ✅ |
+| 69.8 | 🖥 | *New Scenario… ▸* **basic-desert** ▸ `tut-69b-high-opening` ▸ Create; the helicopter as before, *Height* **3000**; `Flight Route` at 3000 m | The same helicopter, three thousand metres up. | ✅ |
+| 69.9 | 🖥 | `Canopy Route`: zoom out; (700, 480) · (1900, 240) · (3000, 480) · (3500, 480), out over the open plain, the last point *Kind* **Ground**; four operators `HAHO 1…4` under `HAHO team`, aboard | Three and a half kilometres, gently bent. That is why they must open high. | ✅ |
+| 69.10 | 🖥 | `HAHO team` ▸ *Orders ▸* **Canopy team flight** ▸ `Canopy Route` ▸ **Apply** | The same order. The long route makes them open high — and glide it. | ✅ |
 | 69.11 | 🖥 | *Friendly… ▸* **C-130H Hercules** at (330, 400); name `C-130`; *Height* **0**; a **Rifleman** `Loadmaster` ▸ *Crew & cargo* of the C-130 | A transport on the ground, its ramp up. One man inside. | ✅ **CE-15017** |
 | 69.12 | 🖥 | four **Rifleman** behind it ▸ *Orders ▸* **Move to location** ▸ *On* `C-130`, *Location* a place in its hold (−1, ±0.7, −1.65) · (1.5, ±0.7, −1.65), speed 2.5; `Loadmaster` ▸ *Orders ▸* **Disembark** | Four men, each with a place inside the aircraft. The loadmaster steps out — that lowers the ramp. | ✅ |
 | 69.13 | 🖥 | *File ▸ Save*; Play | — | ✅ |
@@ -62,7 +62,7 @@ Three stages, all on `basic-desert`: **A** the low opening, **B** the high openi
 | 🟠 **CE-15017** | an aircraft's starting height could not be set anywhere | ✅ fixed: *Height* on its Unit page; 0 = parked on its wheels |
 | 🟠 **CE-15021** | a new scenario's autosave was filed in the template's folder: the next *New Scenario* offered to recover it | ✅ fixed: it goes beside the scenario |
 | 🟠 **CE-15023** | *Disembark* asked for its way out as a number: 0, 1 or 2 | ✅ fixed: *Step Out · Rope Down · Jump Out …* by name |
-| P3 | the *Waypoint Editor* window opens over the ORBAT · a place inside a vehicle's hold is three typed numbers (nothing to click in the hold) · a canopy route with sharp corners brings the men of the stack within 15 m of one another, and nothing says so: keep the bends gentle | noted |
+| P3 | the *Waypoint Editor* window opens over the ORBAT · a place inside a vehicle's hold is three typed numbers (nothing to click in the hold) · a team released too low for its route opens all at one height and its men come within 15 m of one another; so does a sharp corner. Nothing says so: go high, keep the bends gentle | noted |
 
 ## 3. The answer keys
 
