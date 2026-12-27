@@ -204,6 +204,15 @@ namespace Hrot.Presentation.Tests.Behavior
             Assert.Equal((7f, 8f), (carry.X, carry.Y));
         }
 
+        /// <summary>⭐ <c>CE-18093</c> (tutorial T85) — Fire at target names its target "Target"; the saved key stays. 🔴 Red-proof: the suffix rule dropped ⇒ no label.</summary>
+        [Fact]
+        public void CE18093_ALinkField_IsNamedForTheUnit_NotForItsNetworkId()
+        {
+            var notes = new ParamFieldNotes();
+            Assert.Equal("Target", notes.Label(typeof(FireAtTargetParamsJsonDto), nameof(FireAtTargetParamsJsonDto.TargetNetworkId)));
+            Assert.Null(notes.Label(typeof(SuppressParamsJsonDto), nameof(SuppressParamsJsonDto.Target)));   // named well already
+        }
+
         /// <summary>⭐ <c>CE-18090</c> (tutorial T84) — every params DTO that keeps a place as bare X / Y offers the map pick, so a new one cannot forget it.
         /// ⚠ <c>StopAtSignal</c> is a reaction a checkpoint sends; nobody authors it.</summary>
         [Fact]
