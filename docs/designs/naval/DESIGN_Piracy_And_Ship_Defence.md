@@ -410,3 +410,32 @@ it goes red** — here it took two rounds to earn it. 📌 With the guard remove
 | the crossing to a point on her **own floor** (frame-local, retargeted by the existing step) — he ends up **walking** aboard | ⛔ the **ladder-sourced reach**: `BoardingReachM` is **1.8 m**, a man's own haul-over. ⚠ A real merchant (4–15 m, §1) is refused — **correct, and not yet the pirate scenario** |
 | **freeboard refuses him** above the reach, now genuinely (red-proved) | ⛔ a scenario (`R-4277`): this slice ships rails, not a feature test |
 | the **MUSCLE/BRAIN** split: the climb fires only where his own target already lies aboard | — |
+
+### ✅ §6b's SCENARIO — `pc-side-climb` *(ship, `2026-12-27`; R-4277)*
+
+⭐ `scripts/scenario-regression.sh pc-side-climb` → **PASS 4 / 4**, 90 s sim. A man in the water beside a landing craft with **no lowered ramp** climbs
+**over her side** and ends up **walking her deck**.
+
+```
+PASS (C) he starts in the water — swimming, not standing on her      (t 0.25 s)
+PASS (F) he climbs over her side by the one water-to-craft crossing  (t 6 s)
+PASS (F) and ends up ABOARD her, walking her deck                    (t 90 s)
+PASS (R) he is never aboard her before he has climbed
+```
+
+#### ⛔⛔ THE FREEBOARD REFUSAL IS **NOT** PROVEN BY A SCENARIO — **two measured reasons, and the rows that found them**
+
+⚠ It is **rail-proved and red-proved** (`FrameReaderTests.CE16032`), ⛔ **but no scenario can stage it today**, and both reasons were found by rows that FAILED:
+
+| 📐 measured `2026-12-27` | |
+|---|---|
+| ⛔ **a floating vessel SETTLES to her water line** ⇒ her freeboard cannot be staged by authoring her z | 📌 a craft authored **1.5 m up** ended at her line — the `(DIAG)` row *"still riding 1.5 m up at the end"* **failed**, and with it both men were on identical craft and both climbed, **correctly** |
+| ⛔ **the catalogue's genuinely high-sided ships are refused EARLIER, by a BRAIN-level rule** | 📌 the cruise ferry (deck 2.13 m): `EmbarkNodes` logged *"not at a quay (its ramp's foot is over water) — refused, he holds"* ⇒ he never swam, so the muscle's gate was never reached |
+
+⭐⭐⭐ **AND THE FIRST VERSION OF THIS SCENARIO PASSED 5 / 5 WHILE PROVING NEITHER.** Its companion row — *"the high man really does reach her side"* — read
+`close … within 12 m` of a point he **spawned** 8 m from, so it passed at **`t 0 s`**: §3a's once-row trap exactly, in a row written the day after §3a was written.
+⇒ ⭐ **tightening that ONE row to a point at her hull turned a green scenario red and exposed both facts above.** 🔒 **A refusal row is worth nothing without a
+companion that proves the subject actually tried** — and the companion must be checkable against `t`.
+
+⇒ ⭐ **What would prove it:** a vessel whose freeboard is high **by her own hull** (not by staging) and whose embark is not refused at the order — i.e. the
+ladder-reach slice, where the reach comes from the boarder's kit and a real merchant is the subject.

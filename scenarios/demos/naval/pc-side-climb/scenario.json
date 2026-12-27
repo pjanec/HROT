@@ -1,0 +1,62 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "What: a man in the water beside a landing craft that has NO lowered ramp to offer him. Her deck stands 0.85 m over her water line - higher than a step, so he cannot wade up, but within a man's own reach - so he climbs OVER HER SIDE by the one water-to-craft crossing and ends up WALKING her deck, never seated. Judge: he is swimming first; he takes an OverSide crossing; he is aboard at the end. CE-16032 (DESIGN_Piracy_And_Ship_Defence section 6b, route 2). The climb is MUSCLE; the Embark order is the BRAIN's. NOT PROVEN HERE - the FREEBOARD refusal (a deck past his reach). It is rail-proved and red-proved in FrameReaderTests.CE16032, and two measured facts stop a scenario from staging it: a floating vessel SETTLES to her water line, so authoring her z does not raise her freeboard (measured: a craft authored 1.5 m up ended at her line); and the catalogue's genuinely high-sided ships are refused EARLIER, at the order, by a brain-level quay rule (EmbarkNodes: 'not at a quay - its ramp's foot is over water'), which never reaches the muscle's gate."
+ },
+ "entities": {
+  "f3fa34c0-7d7a-4160-a25f-b494aeb850aa": {
+   "SimTransform": {
+    "Position": [
+     250,
+     992.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 158
+   },
+   "EntityInfo": {
+    "Name": "Low Craft",
+    "ForceId": "Friend"
+   }
+  },
+  "b6ea8cee-a471-4edf-9712-f7e7f825c24a": {
+   "SimTransform": {
+    "Position": [
+     250,
+     984.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Swimmer Low",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}
