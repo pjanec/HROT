@@ -57,4 +57,4 @@ Branch `tutorial`. Scope frozen at `45723fc924`. Ids used: CE-18075 … CE-18081
 | gate | result |
 |---|---|
 | the keys of §1, one run each on their final state | all pass |
-| smoke | ⏳ running, on the runner built from `26a0571ea9` |
+| smoke | **77 / 77**, 0 void, 54 min, on tree `b0a9b1649d` |
