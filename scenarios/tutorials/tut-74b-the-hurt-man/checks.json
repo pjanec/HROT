@@ -1,0 +1,58 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T74_Panic_In_The_Street.md - the answer key of tutorial T74's second scene (CE-13244), built in the editor UI only on test-town. What: a hurt man at a crossroads, twelve calm people 30-60 m up the four streets. Judge: they all come and stand round him (A), not on him (R). Rows from the model ua-civ-gathering.",
+  "runFor": 90,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the hurt man is a casualty",
+      "on": "field",
+      "who": "CivilianAdultMale 1",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Casualty"
+    },
+    {
+      "name": "A2 every onlooker sets off to him",
+      "on": "field",
+      "who": "*CivilianAdultFemale",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Gather",
+      "quantifier": "all"
+    },
+    {
+      "name": "A3 all twelve get within 11 m of him",
+      "on": "near",
+      "who": "*CivilianAdultFemale",
+      "point": [
+        200,
+        200
+      ],
+      "within": 11,
+      "quantifier": "all"
+    },
+    {
+      "name": "A4 at least eight stand as one crowd",
+      "on": "field",
+      "who": "*CivilianAdultFemale",
+      "path": "GroupMember.Group",
+      "op": "!=",
+      "value": "null",
+      "quantifier": "atLeast:8"
+    },
+    {
+      "name": "R1 nobody stands on top of him",
+      "never": {
+        "on": "near",
+        "who": "*CivilianAdultFemale",
+        "point": [
+          200,
+          200
+        ],
+        "within": 2.5
+      }
+    }
+  ]
+}
