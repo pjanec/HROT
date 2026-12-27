@@ -63,3 +63,18 @@ it is this one asset class.
 ⭐ **A lead, not a diagnosis** *(behaviour unopened)*: an aircraft and a gunboat are both dispatched to a PLACE; the reserve must *join a unit*
 (within 26 m of it) — ⚠ so the failing pair may be one missing link between *"grant the reserve"* and *"give it a destination that is a friend"*.
 ⛔ Both rows are OUTCOME-shaped, so not filed as a regression. ⭐ T106's §1 fourth lesson is ⏳ until it goes green; the other three carry.
+
+---
+
+# ADDENDUM 2 `2026-12-27` — **a concrete place to look for `uc-reinforce-dry`** *(from T106's walk)*
+
+⭐ Walking T106 I read `Support command`'s own form in the editor. Its fields are:
+**`Air defence · Air defence fresh · **Reserve** · Drone strike delay`**.
+
+📐 **And both models pass EMPTY params**: `uc-reinforce-dry` and `uc-request-chain` each carry `Behavior { Name: "SupportCommand", Params: {} }`.
+
+⇒ ⭐⭐ **The HQ may never be told WHICH unit is its reserve** — which would explain the shape exactly: the Apache and the Swift are dispatched to a
+PLACE and need no naming, while the reserve must *join a named unit* and the field that would name it is unset.
+
+⚠⚠ **A LEAD, NOT A DIAGNOSIS** — ⛔ I have not opened `SupportCommandBehavior`, and empty params may simply mean defaults with the reserve meant to
+be discovered. ⭐ But it is a `file:field`-level place to start rather than a guess, and it is cheap for you to confirm or kill.

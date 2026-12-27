@@ -42,7 +42,23 @@ assert the order of events: two parties, two behaviours, one causal row between 
 ⇒ ⭐⭐ **The same HQ sends the Apache and the Swift but never the reserve squad** ⇒ the gap is one asset class, not the deciding.
 ⭐ §1's first three lessons are fully carried; the *free reserve* lesson is ⏳ (noted to behaviors).
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-27`**
+
+⭐ Answer key: **`scenarios/tutorials/tut-106-calling-for-help`** on **`demo-city`** *(the models' own terrain)*.
+
+| # | | the take | what the editor answered |
+|---|---|---|---|
+| 106.1 | ✅ | **Place the HQ** — `Infantry Platoon` (TKB **305**) | the same type the models use for **both** the HQ and the defending platoon ⇒ ⭐ what makes it an HQ is **what it is told**, not what it is |
+| 106.2 | ⚠ | **Look for "what he does" on the Brain tab** | the section is there — `Assign: what he does, SOP, ROE` — but it publishes only **`Fire · Reactions · Force · Incendiary`** *(the SOP/ROE half)*; ⛔ no behaviour picker among the fields |
+| 106.3 | ⭐⭐⭐ | **…because the chain is ordered, not configured** | the platoon's **Orders** picker offers **35** tasks including **`Support command`**, `Platoon support by fire`, `Defend`, `React to fire from building` ⇒ ⭐⭐ **an HQ is given its job the same way a rifleman is given his** |
+| 106.4 | ⭐⭐⭐ | **Read `Support command`'s fields** | **`Air defence · Air defence fresh · Reserve · Drone strike delay`** |
+
+### ⭐⭐ Take 106.4 bears directly on this row's RED
+
+⛔ `uc-reinforce-dry` fails *"the HQ sends the reserve"* while the same HQ **does** send the Apache and the Swift.
+📐 **Measured:** `Support command` takes an explicit **`Reserve`** field — and **both** models pass **empty params** (`Behavior.Params = {}`).
+⇒ ⭐ **a concrete place to look**: the HQ may never be told *which* unit is its reserve, while air support needs no such naming.
+⚠ **Offered as a LEAD, not a diagnosis** — empty params may simply mean defaults, and the reserve may be meant to be discovered. ⭐ Passed to behaviors.
 
 ⭐ 20 entities per model — ⚠ **the largest cast of batch 11**, so the walk authors the CHAIN, not the men: a spotter with `SpotForFire`, an HQ with
 `SupportCommand`, and the assets it may send. ⭐ T93 §3's Orders-tab recipe applies unchanged.
