@@ -7,7 +7,20 @@ related-designs:
 -->
 # STATUS — tutorial lane, queue B of PLAN_Tutorials (T8a · M2 · T10 · T11)
 
-⏸ **PAUSED `2026-12-25` by the user; the hourly wake-up is DISABLED (not deleted).** ⭐ **Resume from [`RESUME_Tutorial_Lane.md`](../RESUME_Tutorial_Lane.md) §1** — it names the two things waiting on the user and the one waiting on this lane.
+▶️ **ACTIVE `2026-12-27`** — this session took the lane over (user: *"the other session is on hold, you now take the job"*); the hourly wake-up is ON again (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23).
+⭐ **Resume from [`RESUME_Tutorial_Lane.md`](../RESUME_Tutorial_Lane.md) §1.**
+
+## 1c. ⭐ BATCH 10 — in progress `2026-12-27`
+
+| row | state |
+|---|---|
+| **T93 Orders and commanders** (CE-13263) | ✅ **WALKED** — models 4/4; `Order.Attack` authored through the UI with `Target: {NetworkId}` picked from the map. ⭐ Found: the Attack task takes a TARGET **or** a POSITION in one task, with `Hold back` and `Search radius` |
+| **T94 The platoon attack** (CE-13264) | 🔨 design + inventory written; models **1 green / 2 red / 1 VOID**. ✅ `cc-platoon-bound` 10/10 is the spine. ⛔ Two reds noted to behaviors (`NOTE_Tutorial_To_Behaviors_T94_Two_Reds.md`) — a strict REALISM red in `village-street-mg-flank`, a timing row in `of-platoon-flank-contact`; **my tree level with behaviors, so neither is a stale tree**. ⚠ `platoon-attack` (50 entities, Stechovice) was VOID; terrain now WARM (import finished) and being re-judged |
+| **T95 Houses held and cleared** (CE-13265) | 🔨 design + inventory written — *a house is fought from both sides*; all four models small. ⏳ models to run |
+| **T96 Units on the march** (CE-13266) | 🔨 design + inventory written — *a unit is one entity until it cannot be*; `AggregateUnit` in_degree 220. ⏳ models to run |
+| **T97 Into the earth** (CE-13267) | 🔨 design + inventory written — *depth is cover, every entrance a weakness*; carries the CE-3712 lesson that `near` is 2-D. ⏳ models to run |
+
+⭐ **Housekeeping `2026-12-27`:** cleared **849 MB** of abandoned `assets/terrain/*.import-*` litter (a Stechovice attempt from a killed run, an `airfield` one two days stale) — aero's note warns to check for it.
 
 Lane `tutorial`, branch `tutorial`, id blocks **`CE-18000`–`CE-18999`** and **`R-18000`–`R-18999`**.
 Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents are FYI only.
