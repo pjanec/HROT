@@ -175,3 +175,30 @@ way", NOT "a frame-parented ladder cannot work".**
 
 ⭐ **What would close it**: assert the ladder's own position tracks her once she moves (if it does, the carriage took; if it does not, the component was ignored and
 the probe says nothing). ⛔ Not run.
+
+### 5.4 ✅ **THE CAVEAT IS CLOSED — the `Aboard` was DROPPED AT LOAD, by design** *(ship, `2026-12-27`)*
+
+⭐ **It did not need the run.** The answer is in the component's own declaration and in the loader, and it is **conclusive**:
+
+| 📐 measured, `file:line` | |
+|---|---|
+| `Aboard` is **`[DataPolicy(NoScenario)]`** | `FDP/Toolkits/Fdp.Toolkits/Terrain/FramedBuildings.cs:35` |
+| the loader **drops every non-saveable component**, by name | `ScenarioSerializer.cs` — `if (NotScenarioState(typeId)) { Dropped(compKvp.Key); continue; }` (CE-168), where `NotScenarioState(id) => !ComponentTypeRegistry.IsSaveable(id)` (`:698`) |
+| `IsSaveable` is exactly `!NoScenario` | `ComponentType.cs:214` — `_isSaveable[id] = !policy.HasFlag(DataPolicy.NoScenario)` |
+| aero's probe really did author it | `scenarios/demos/naval/zz-ladder-aboard/scenario.json` carries `Aboard` |
+| ⭐ **and the load WARNED about it** | `EndDrops` logs one `Warn` per dropped type (**CE-3887**: *"the load NAMES what CE-168 drops"*) — ⚠ the evidence was in the log the whole time |
+
+⇒ 🔒 **§5.3 says nothing about frame-parented ladders.** The component never reached the world; the probe measured an unparented ladder for the second time.
+⚠ **aero's own caveat was right, and their instinct to doubt the run was the correct one.**
+
+#### ⭐⭐⭐ And it closes more than the caveat — **a scenario can NEVER author `Aboard`**
+
+⛔ This is **not a gap to fill**: the component's own doc gives the reason (`CE-3611`, Decks §7.7) — ⭐ *"it is DERIVED — the walk sets it from the floor under him
+on every step — and its frame link is a **NETWORK id, which a load reallocates** (a saved link could name another entity)"*. ⇒ ⭐⭐ **authoring it would be unsound,
+not merely unsupported.** ⛔ **So the "lay a parented ladder in the scenario" route is CLOSED — permanently, and for a good reason.** ⚠ Do not retry it.
+
+| ⇒ what that leaves for **P1** | |
+|---|---|
+| ⭐⭐⭐ **the crossing, retargeted each tick** — the design's own lean, and now the ONLY candidate left | ⭐ `CarrySystem.cs:143-162` is the working precedent (**`CE-3737`**): when a man is seated in a boat but still in the water, `Embarkation.StartOverSide` begins a `LinkTraversal`, and **each tick `c.To = pos` retargets it** before `LinkTraversals.Advance` — *"retargeted each tick — the boat may move"* in its own comment |
+| ⚠ **but that precedent ends at a SEAT, and a pirate wants a DECK** | ⛔ `CE-3875` (`EmbarkNodes.cs:165`) refuses a boarding to a vessel with **no seat and no deck**, decided once at the order — so the deck case is where P1 has to join, and it is the same place **P2's freeboard check** belongs |
+| ⭐ **the ladder ENTITY may be a red herring** | 📌 Both of aero's routes tried to make a placed ladder serve. ⭐ The precedent needs **no ladder entity at all** — it is a crossing from where he is to where he is going. ⚠ A hooked ladder may be **presentation plus a reach limit**, not a navigation link |
