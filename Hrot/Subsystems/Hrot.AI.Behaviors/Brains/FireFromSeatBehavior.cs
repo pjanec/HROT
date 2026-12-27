@@ -41,7 +41,7 @@ namespace Hrot.AI.Behaviors.Brains
             public EngageState Fire;
             /// <summary>When an enemy was last seen in the arc (sim s).</summary>
             public SimInstant LastSeen;
-            /// <summary>⭐ CE-13148 — a man STANDING aboard: down until, then up at least until; and whether crouched he saw nothing over the side (then he stands to look).</summary>
+            /// <summary>⭐ CE-13148 — a man STANDING aboard: down until, then up at least until; and, once crouched he saw nobody, whether the side is above his crouched eyes (1: he stands to look; 2: it is not — he stays crouched; 0: not yet asked, CE-2612).</summary>
             public SimInstant DownUntil, UpUntil;
             public byte Tall;
         }
@@ -102,9 +102,31 @@ namespace Hrot.AI.Behaviors.Brains
                 ws.UpUntil = (SimInstant)(ws.DownUntil + UpSeconds);
             }
             bool down = now < ws.DownUntil;
-            if (!sees && !down && now - ws.LastSeen > LookSeconds) ws.Tall = 1;   // crouched he sees nobody: the side is too high (a landing craft's well)
-            Hrot.MuscleCharacter.Animation.Stance.StanceRequest.Set(world, self, down ? Fdp.Toolkit.Tkb.Domain.StanceId.Prone : ws.Tall != 0 ? Fdp.Toolkit.Tkb.Domain.StanceId.Standing : Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, 0.3f);
+            // ⭐ crouched he sees nobody: he stands to look ONLY when the side in front of him is higher than his crouched eyes (a landing craft's well).
+            // ⛔ CE-2612 — "sees nobody" alone also means "the enemy is beyond my reach" (a gunboat duel at 400–500 m): he then stood up for good under fire.
+            if (!sees && !down && ws.Tall == 0 && now - ws.LastSeen > LookSeconds) ws.Tall = SideAboveCrouchedEyes(world, self) ? (byte)1 : (byte)2;
+            Hrot.MuscleCharacter.Animation.Stance.StanceRequest.Set(world, self, down ? Fdp.Toolkit.Tkb.Domain.StanceId.Prone : ws.Tall == 1 ? Fdp.Toolkit.Tkb.Domain.StanceId.Standing : Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, 0.3f);
             return !down;
+        }
+
+        /// <summary>How far ahead of a man aboard the side he looks over is sought (m): a deck's gunwale or a well's wall is at arm's length.</summary>
+        public const float SideLookMetres = 1.5f;
+
+        /// <summary>⭐ <c>CE-2612</c> — the side in front of him (along his facing, <see cref="SideLookMetres"/>) blocks his CROUCHED eyes and not his standing ones:
+        /// a landing craft's well, a bus's window. ⛔ Not a 0.6 m gunwale, not the pilot house (it blocks standing too). No world query ⇒ false (he stays crouched).</summary>
+        public static bool SideAboveCrouchedEyes(EntityRepository world, Entity self)
+        {
+            if (!world.HasComponent<SimTransform>(self)) return false;
+            var query = Fdp.Toolkit.World.WorldQuery.Of(world);
+            if (query == null) return false;
+            ref readonly var t = ref world.GetComponentRO<SimTransform>(self);
+            var ahead = Vector3.Transform(Vector3.UnitX, t.Rotation);
+            ahead.Z = 0f;
+            if (ahead.LengthSquared() < 1e-6f) return false;
+            ahead = Vector3.Normalize(ahead) * SideLookMetres;
+            var low = t.Position + new Vector3(0f, 0f, Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeHeightFor(world, self, Fdp.Toolkit.Tkb.Domain.StanceId.Crouched));
+            var high = t.Position + new Vector3(0f, 0f, Fdp.Toolkit.Perception.LineOfSight.TerrainWorldLosStrategy.EyeHeightFor(world, self, Fdp.Toolkit.Tkb.Domain.StanceId.Standing));
+            return query.SightBlocked(low, low + ahead) && !query.SightBlocked(high, high + ahead);
         }
 
         /// <summary>He STANDS on a vehicle's deck or in its cabin (not in a seat).</summary>
