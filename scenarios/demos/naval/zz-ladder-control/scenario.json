@@ -1,0 +1,84 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "CONTROL for zz-ladder-on-a-hull (aero): the SAME file with the boarder back on the QUAY side at (246, 1016) where gw-gangway-boards puts him, ladder still in place. If he boards here, the probe setup is sound and the seaward-side failure means something; if he does not, my probe is broken and says nothing about ladders."
+ },
+ "entities": {
+  "ce190381-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     250,
+     991.94,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 163
+   },
+   "EntityInfo": {
+    "Name": "Blue LSV",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190381-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     246.0,
+     1016.0,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190381-0000-4000-8000-00000000009a": {
+   "SimTransform": {
+    "Position": [
+     250.0,
+     984.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8827
+   },
+   "EntityInfo": {
+    "Name": "Ladder",
+    "ForceId": "Neutral"
+   }
+  }
+ }
+}

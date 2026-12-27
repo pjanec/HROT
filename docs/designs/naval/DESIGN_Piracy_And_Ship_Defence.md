@@ -64,3 +64,26 @@ freeboard and a locked door.** ⇒ ⭐ a scenario that turns into a shoot-out ha
 | **M3** | ⭐ **can men fire to SUPPRESS rather than to kill?** | ⭐ the police force ladder (Warn / NonLethal / Lethal) exists; ⚠ whether it applies to a pirate pinning a bridge is unverified |
 
 ⚠ **Not measured, not designed further, nothing dispatched.** ⭐ **M1 first** — it is the one that decides whether this scenario is an afternoon or a programme.
+
+## 5. ⛔ M1 MEASURED — **a placed ladder against a hull gave no way aboard** *(aero, `2026-12-27`)*
+
+⭐ Probe `zz-ladder-on-a-hull` + its CONTROL `zz-ladder-control` (both committed; diagnostics, not feature tests). The Damen LSV lies at (250, 991.94) on
+`harbour-yard` as in `gw-gangway-boards`; a placed ladder (TKB 8827) stands at **(250, 984)** against her SEAWARD side; one boarder is ordered to `Embark`.
+
+| run | boarder starts | **L1 a `LinkTraversal.Kind == "Ladder"` crossing** | **L2 aboard at the end** |
+|---|---|---|---|
+| the probe | **seaward side** (250, 980), beside the ladder | ⛔ **never** | ⛔ **no** |
+| ⭐ **the control** | the quay side (246, 1016), as the green scenario has him | ⛔ never | ✅ **yes — by her gangway** |
+
+🔒 **The control is what makes this mean anything**: the same file, the same ship, the same order — he boards from the quay and does not board from the water side.
+⇒ ⭐⭐ **the ladder gave him nothing.**
+
+| ⭐ what this does and does not establish | |
+|---|---|
+| ✅ **the setup is sound** | the control boards, so the probe is not simply broken — the failure is about the ladder, not the scenario |
+| ⛔ **M1's answer is NEGATIVE for the moored case** | ⇒ the moving case is **moot for now**: ⛔ a ladder that gives no way aboard a ship lying still will not give one aboard a ship under way |
+| ⚠⚠ **ONE PLACEMENT, and that is the real limit of this measurement** | 🔒 I put the ladder at **(250, 984)** — a GUESS at her half-beam, since I never measured her hull line. ⛔ A ladder a few metres off her side would bake against nothing, and that is indistinguishable from "ladders do not serve hulls" in these rows |
+| ⭐ **the obvious next step, NOT taken** | sweep the ladder's offset (her centre ± 4, 6, 8, 10 m) and see whether any lands on the hull. ⚠ Until that is done, the honest claim is **"no crossing formed at the offset I chose"**, not *"a ladder cannot serve a hull"* |
+
+⇒ 🔒 **M1 stands open with a strong negative lean.** ⭐ The design's expectation (§4) that this is *"unproven, not missing"* is unchanged — ⛔ but the first
+measurement went against it, and a placement sweep is what would settle it.
