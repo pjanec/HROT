@@ -97,6 +97,28 @@ namespace Fdp.Toolkits.Tests.Combat
             Assert.Equal(1u, M(a).Exposure); Assert.Equal(1u, M(b).Exposure);        // ONE exposure each, never a second
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3895</c> — a course loaded from a file (its <c>CourseDefinition</c> through <see cref="CourseDefinitionTranslator"/>) gets a fresh <see cref="CourseProgress"/>, so
+        /// <c>CourseSystem</c> runs it: the progress is runtime state a scenario does not keep (CE-168 ignores it on load), so the DEFINITION brings it. 🔴 Red-proof: the translator
+        /// adds no progress ⇒ the entity has none (mk-qualification / mk-positions never shot).
+        /// </summary>
+        [Fact]
+        public void CE3895_ACourseLoadedFromAFile_GetsItsProgress_FromItsDefinition()
+        {
+            using var w = new EntityRepository();
+            w.RegisterComponent<CourseProgress>();
+            var e = w.CreateEntity();
+            var data = new System.Collections.Generic.Dictionary<string, object>
+            {
+                ["CourseDefinition"] = System.Text.Json.Nodes.JsonNode.Parse("""{"Rows":[{"Group":1,"Start":2,"Up":5}],"Shuffle":false,"Seed":7}""")!.AsObject(),
+            };
+            new CourseDefinitionTranslator().Inject(w, e, data, null!);
+            Assert.True(w.HasManagedComponent<CourseDefinition>(e));
+            Assert.Equal(1, ((Fdp.ModuleHost.Abstractions.ISimulationView)w).GetManagedComponentRO<CourseDefinition>(e)!.Rows.Count);
+            Assert.True(w.HasComponent<CourseProgress>(e), "the definition brings its progress");
+            Assert.Equal(0, w.GetComponent<CourseProgress>(e).Built);
+        }
+
         private int[] OrderOf(uint seed, int rows, bool shuffle = true, params int[] groups)
         {
             using var w = new EntityRepository();
