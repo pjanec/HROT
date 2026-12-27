@@ -452,6 +452,8 @@ public sealed class Map3DTests
     [InlineData(TkbEntityTypes.Boat_RescueInflatable, VisualFamily.AssaultRhib)]   // ⭐ CE-13178
     [InlineData(TkbEntityTypes.Boat_Crrc, VisualFamily.AssaultRhib)]
     [InlineData(TkbEntityTypes.Boat_FastRib, VisualFamily.AssaultRhib)]
+    [InlineData(TkbEntityTypes.Boat_JetSki, VisualFamily.Motorboat)]   // ⭐ CE-3899 — the speedboat's family (Private Motorboat, 1.3.*.84) until ui gives them a kit
+    [InlineData(TkbEntityTypes.Boat_JetSki2, VisualFamily.Motorboat)]
     [InlineData(TkbEntityTypes.Ship_Small, VisualFamily.SmallShip)]
     [InlineData(TkbEntityTypes.Ship_CarFerryLct, VisualFamily.SmallShip)]   // ⭐ CE-5121
     [InlineData(TkbEntityTypes.Ship_CruiseFerry, VisualFamily.SmallShip)]

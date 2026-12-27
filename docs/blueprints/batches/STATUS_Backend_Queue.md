@@ -357,3 +357,15 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-27 08:4x` ⏸ PAUSED (user: "Pause hourly wakeup. Write resumption doc")
 - ⏸ the hourly self-wake-up `trig_01Tiv57vi46ehyxagfrY9one` is DISABLED (not deleted). ⭐ Resume from [RESUME_Backend_Lane.md](../RESUME_Backend_Lane.md) §0 — the open items in order: CE-18079 (8× weave), the review's two sim clocks, CE-3897 (waiting on tutorial), CE-3893, CE-18064.
+
+### `2026-12-27` merged coordinator (`7451ceaf9c`) — new notes to backend triaged
+- ✅ already done by the second backend session (RESUME_Backend_Lane §0.1): mk courses (CE-3895) · Hold fire (CE-3896 / CE-18088) · `agg-prepared-defence` row reworded (K-9) · CE-3897 asked tutorial, waiting.
+- ✅ resolved elsewhere: attribute id 505 — ui renumbered to 516–518 (`c708a3e21d`); `Cargo.DeRigSeconds` already in `TheFourRoutingTablesAgreeTests` · course time (CE-6655, fixed by ui) · ui's recovery load CE-6636 and coordinator's duplicate-fixes note: FYI.
+- ⭐ **M-1 = CE-3552** (drone's `NOTE_Drone_To_Backend_And_Ui_CE3552_Fix_Is_Backends.md`): `TraineeEvaluation.CloseFor` closes every instance on a dead subject, even one whose course says `onDeath: continue` — taken; proof `tr-episode-death-continue` 6/6; ui's T49 death case waits on it.
+- ⏳ still open from §0.2: CE-18079 (8× weave) · the two review clocks FYI (CE-11138) · CE-3893 · CE-18064.
+- ✅ **M-1 / CE-3898** (fixes CE-3552, `10a1b4e960`, reviewed): `TraineeEvaluation.CloseFor` takes the closing course's id (`parent` arg) and closes only that course's instances; a check-out / lost station (no course) still closes all. `tr-episode-death-continue` 6/6, the other 12 tr-episode-* green, rail red-proved; TDR-11 / §45 as-built; ui told T49's death case can return. §33's scenario-path note is a different seam (lean L-6 kept).
+- ▶ **CE-18079** (8× weave) — taken by the main backend session (judgment: the motion step design).
+- ✅ **CE-18079** (8× weave): the sim step at 8× is the wall frame × 8, uncapped (`MasterSyncController.cs:223`); the ground path followers weave from a 0.4 s step (tank 3 m off its path 10 → 5.49 m/s, man 6 → 5.43) and are stable to 0.2 s. A long tick is now integrated in substeps of at most 0.1 s, at most 8, inside `CarKinematicsSystem` (a crossing keeps one step; a structural change ends the tick's substeps). DESIGN_Motion_Domains §5m; rails `CE18079_*` red-proved; CarKinem 507/507 serial and with PARALLEL_SIM + READ_CHECK + WORLD_GUARD. Regression runs step 1/60 ⇒ unchanged. Tutorial asked to re-check T62.
+
+### `2026-12-27` jet ski
+- ▶ **J-1** two jet skis (unreal-ig `NOTE_UnrealIg_To_Backend_Jet_Ski.md`, merged `2f01784a05`): TKB type(s) + DIS + water line + 3 seats (seat 0 the driver), mirroring the small boats CE-13178 — worker.
