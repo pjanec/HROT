@@ -858,6 +858,11 @@ public static class HrotForms
                 ListLabel = "From the ORBAT...",   // ⭐ CE-18022 — a UNIT has no body to click, so naming it from the list is the ONLY way to put a whole squad aboard
                 Add = PutAboard,
             },
+            // ⭐ CE-15032 (found walking tutorial T83) — an EMPTY crew seat its type declares, one line each: 📐 "Put aboard..." always asks for a passenger's seat, so nothing in the editor could
+            //   put a man at the wheel of a bus. Once taken, the line goes and the Seats list says who sits there.
+            CrewSeat("Driver's seat", "Put at the wheel...", Fdp.Toolkit.Behavior.Components.SeatRole.Driver),
+            CrewSeat("Gunner's seat", "Put at the gun...", Fdp.Toolkit.Behavior.Components.SeatRole.Gunner),
+            CrewSeat("Commander's seat", "Put in command...", Fdp.Toolkit.Behavior.Components.SeatRole.Commander),
             // ⭐ SD-S5e (D-173 ②) — the vehicle's DEVICE STATIONS: what is mounted on them (DeviceEquip.KitOf), Take away; Mount device… opens the ONE type picker on Devices
             //   and the chosen type goes to the ONE DeviceEquip.Equip (its first free station that takes it). Shown only for a host with a device station.
             new FormList
@@ -873,6 +878,33 @@ public static class HrotForms
             },
         },
     };
+
+    private static FormList CrewSeat(string label, string add, Fdp.Toolkit.Behavior.Components.SeatRole role) => new()
+    {
+        Label = label, RowLabels = RoleWords,
+        Has = (w, e) => HasFreeSeat(w, e, role),
+        Fill = static (_, _, _) => { },
+        Footer = static (_, _) => "empty",
+        AddLabel = add, ListLabel = "From the ORBAT...",
+        Add = (w, vehicle, man) => PutInCrew(w, vehicle, man, role),
+    };
+
+    private static bool HasFreeSeat(EntityRepository w, Entity e, Fdp.Toolkit.Behavior.Components.SeatRole role)
+    {
+        if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.CarrierSeats>() || !w.HasComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e)) return false;
+        ref readonly var seats = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.CarrierSeats>(e);
+        ref readonly var buf = ref w.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(e);
+        for (int i = 0; i < SeatCountOf(w, e); i++) if (seats.Roles[i] == role && buf.Passengers[i].IsNull) return true;
+        return false;
+    }
+
+    private static string? PutInCrew(EntityRepository w, Entity vehicle, Entity man, Fdp.Toolkit.Behavior.Components.SeatRole role)
+    {
+        if (man == vehicle) return "a vehicle cannot board itself";
+        if (IsUnitEntity(w, man)) return "one man sits there: pick him, not his unit";
+        if (!Hrot.Common.Orders.EmbarkOrders.CanOffer(w, man)) return "this cannot be put aboard (already aboard, a vehicle or a weapon)";
+        return Hrot.Common.Orders.EmbarkOrders.Embark(w, man, vehicle, role) ? null : "not sent";
+    }
 
     private static readonly string[] FreeWords = BuildFreeWords();
     private static string[] BuildFreeWords()
