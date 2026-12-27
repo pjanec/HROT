@@ -1,0 +1,39 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-27
+current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+related-designs:
+  - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R93 (this row, CE-13279)
+  - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_11.md — batch 11 row 1 (dispatched at `c3f1a9ee94`)
+  - docs/presentation/tutorials/TUTORIAL_T97_Into_The_Earth.md — the other "the map is flat and the world is not" row; its z-box two-step applies here too
+-->
+# T103 — Slopes and steep ground  *(batch 11 row 1, CE-13279)*
+
+## 1 · ⭐ What it teaches — **the ground refuses, and the vehicle gets as close as it can**
+
+| | |
+|---|---|
+| ⭐⭐⭐ **a vehicle sent where it cannot go does NOT fail — it stops at the nearest point it CAN reach** | `front-vehicle-unreachable` (CE-13007): *sent into the ditch, the tank drives to the **nearest reachable point*** · *sent onto the berm top, the technical does* · *the tank does* ⇒ ⭐ an order is not a promise, and a refusal is not an error |
+| ⭐⭐ **the limit is the TYPE's, not the driver's** | *the pickup (rated ~20°) **never reaches** the 24.7° flank's point*, while the tank *"climbs as near as its plan allows — within 30 m, never standing"* ⇒ ⭐ two vehicles, one order, two different nearest points |
+| ⭐⭐ **obstacles are gone round, not through** | `front-slope-vehicles` **13/13**: *Tank AT and Technical AT get round the anti-tank ditch* · *Tank and Technical get round the 3 m berm* · with a **flat-drive control** (*ends within 22 s*) so "got round" is not just "was slow" |
+| ⭐ **and a man is not a vehicle** | `front-slope-walk` · `lt-ladder-removed` — what a person climbs, and what happens when the ladder is taken away |
+
+## 2 · ⭐⭐ INVENTORY
+
+⭐ **Graph:** `search_graph {"name_pattern":".*Slope.*|.*Gradient.*|.*Climb.*","label":"Class"}` → **5**: **`ClimbLinks`** and **`ClimbReach`**
+(`FDP/Toolkits/Fdp.Toolkits/Navigation/`) are the production pair; the rest are tests/fixtures (`SlopeFixture`, `DeadReckoningSlopeStepTests`,
+`TheImportedSlopeLooksTests`).
+⇒ ⭐⭐ **climbing is NAVIGATION, not a behaviour** — ⛔ nothing here for the tutorial to author per vehicle, exactly as T26 found for fording.
+⚠ `label:"Class"` hides structs, fields and static rules — and the per-type slope ratings are almost certainly **fields** *(T26's lesson: backend
+corrected me there with `Gen.Locomotion.FordingDepthM` and friends)*, so ⛔ **the rating's home is NOT established by this query.**
+
+| model | |
+|---|---|
+| ✅ **`front-slope-vehicles`** | **13 / 13** — the ditch, the berm, both vehicle types, and the flat control |
+| ⏳ `front-vehicle-unreachable` · `front-slope-walk` · `lt-ladder-removed` | running |
+
+## 3 · Takes — ⏳ to be walked
+
+⭐ The standing opening (`DESIGN_Simulated_User_Input.md`), and ⭐⭐ **T97's z-box lesson applies here too**: a slope is a place where the
+map's flatness and the world's shape disagree, so a take that sends a vehicle *onto a berm top* must say whether the height came from the pick or
+was typed.
