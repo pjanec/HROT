@@ -1,0 +1,52 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T85_Killing_Armour.md - the answer key of tutorial T85's third scene (CE-13255), built in the editor UI only on basic-desert. What: an M1 kills a T-72, whose ammunition lies under the turret; a second T-72 only has a broken left track. Judge: the first ends as a catastrophic kill (A); the second stays whole apart from its track (R). Rows from the model va-tank-kill-kinds.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the T-72 is destroyed",
+      "on": "field",
+      "who": "T-72 1",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0
+    },
+    {
+      "name": "A2 its ammunition goes up: a catastrophic kill",
+      "on": "field",
+      "who": "T-72 1",
+      "path": "Health.Destruction",
+      "op": "==",
+      "value": "Catastrophic"
+    },
+    {
+      "name": "R1 the other's left track stays broken",
+      "on": "field",
+      "who": "T-72 2",
+      "path": "PartDamage.Levels.3",
+      "op": ">=",
+      "value": 255,
+      "atEnd": true
+    },
+    {
+      "name": "R2 the rest of it is whole",
+      "on": "field",
+      "who": "T-72 2",
+      "path": "Health.Current",
+      "op": ">=",
+      "value": 2500,
+      "atEnd": true
+    },
+    {
+      "name": "R3 the M1 survives",
+      "on": "field",
+      "who": "M1 Abrams 1",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "atEnd": true
+    }
+  ]
+}
