@@ -5375,7 +5375,8 @@
       "scenarios/rehearsal/marksmanship/mk-qualification",
       "scenarios/rehearsal/marksmanship/mk-qualification-nogo",
       "scenarios/training/marksmanship/mk-field-fire",
-      "scenarios/tutorials/tut-58-running-a-course"
+      "scenarios/tutorials/tut-58-running-a-course",
+      "scenarios/tutorials/tut-76b-pop-up-targets"
      ]
     },
     {
@@ -5481,7 +5482,8 @@
      "capability": "Rounds at a human figure are scored by body zone, and near misses are attributed to the man.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/mk-engage-record"
+      "scenarios/tests/mk-engage-record",
+      "scenarios/tutorials/tut-76-scoring-the-shot"
      ]
     },
     {
@@ -5489,7 +5491,8 @@
      "capability": "Printed scoring faces are scored by ring or zone to the bullet edge.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/mk-face-zones"
+      "scenarios/tests/mk-face-zones",
+      "scenarios/tutorials/tut-76-scoring-the-shot"
      ]
     },
     {
@@ -5498,7 +5501,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/mk-popup",
-      "scenarios/tests/mk-popup-review"
+      "scenarios/tests/mk-popup-review",
+      "scenarios/tutorials/tut-76b-pop-up-targets"
      ]
     },
     {
