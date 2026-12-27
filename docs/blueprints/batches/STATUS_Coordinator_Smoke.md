@@ -32,6 +32,9 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `08:45` — **tutorial walked batch 9** (T84–T88, 13 keys green; CE-18099 found: an order nobody can fulfil is now still sent, so its refusal is reported) ⇒ **batch 10**
+  (T93 Orders and commanders · T94 The platoon attack · T95 Houses held and cleared · T96 Units on the march · T97 Into the earth). Terrain: all four archipelago terrains landed.
+
 - `06:45` — **drone walked batch 2** (T79–T83; nine editor gaps fixed, e.g. CE-15032 nobody could be put at a vehicle's wheel, CE-15026 a saved scenario missing from *Load*)
   ⇒ **drone batch 3** (T89 Pilots and radars · T90 Damage at sea · T91 Loading, recovering and range · T92 Rams and crushes). Tutorial on batch 9 (T84, T86 done).
   Behaviors waits on the user for CE-3891's two decisions; ui quiet since 00:11.
