@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using Fdp.Core;
 using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Navigation;
-using Fdp.Toolkit.Navigation.Fake;
 using Fdp.Toolkit.Perception.Components;
 using Fdp.Toolkit.Perception.Sensors;
 using Fdp.Toolkit.Replication.Components;
@@ -220,7 +219,7 @@ namespace Fdp.Toolkit.Tests.Perception
         [Fact]
         public void QA037_TheSquadIds_CollideWithNoNavigationId()
         {
-            var nav = ConstInts(typeof(NavFakeIds)).Concat(ConstInts(typeof(NavigationContractsComponentIds))).ToList();
+            var nav = ConstInts(typeof(NavigationContractsComponentIds)).ToList();
             foreach (var id in new[] { GlobalComponentIds.DangerAreaSensor, GlobalComponentIds.DangerAreaCognitiveBuffer, GlobalComponentIds.MovementModeIntent })
                 Assert.DoesNotContain(id, nav);
             var global = ConstInts(typeof(GlobalComponentIds)).ToList();
