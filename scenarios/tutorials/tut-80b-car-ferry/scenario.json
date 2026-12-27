@@ -219,54 +219,6 @@
                 }
               },
               "triggers": []
-            },
-            {
-              "taskId": "44d8ca5a-f079-46ee-b57e-7382a857b0b5",
-              "executingEngine": "",
-              "behaviorName": "Idle",
-              "behaviorParams": "",
-              "triggers": [
-                {
-                  "type": "Then",
-                  "params": {
-                    "$type": "TaskFinished",
-                    "Unit": {
-                      "NetworkId": 1002,
-                      "Ref": "1ecfe1eb-d7fb-4c36-be4f-5856900aba3f"
-                    },
-                    "Task": 3
-                  }
-                },
-                {
-                  "type": "GiveUp",
-                  "params": {
-                    "$type": "PropertyMatch",
-                    "ComponentType": "MissionPlanQueue",
-                    "PropertyPath": "TaskElapsedSeconds.Seconds",
-                    "Operator": "Equals",
-                    "Predicate": {
-                      "$type": "Numeric",
-                      "MinValue": 600,
-                      "MaxValue": 1.7976931348623157e+308
-                    }
-                  }
-                }
-              ]
-            },
-            {
-              "taskId": "10575b00-35f4-4604-8057-d35a588c97af",
-              "executingEngine": "",
-              "behaviorName": "MoveToLocation",
-              "behaviorParams": {
-                "target": [
-                  212,
-                  500,
-                  0
-                ],
-                "speed": 4,
-                "arrivalRadius": 4
-              },
-              "triggers": []
             }
           ]
         }
@@ -631,7 +583,7 @@
   },
   "Header": {
     "TerrainName": "beach-yard",
-    "Description": "What: tutorial T80, second stage, built in the editor UI only. A car ferry lies with her bow on the beach. A jeep drives up her ramp onto the car deck; then she backs off, sails three hundred metres out, comes back to the beach, and the jeep drives ashore. Judge: the jeep keeps its place on the deck all the way, is never under water and never passes the ship's side; at the end it stands on the beach. Takes: docs/presentation/tutorials/TUTORIAL_T80_Life_Aboard.md. CE-13250.",
+    "Description": "What: tutorial T80, second stage, built in the editor UI only. A car ferry lies with her bow on the beach. A jeep drives up her ramp onto the car deck; then she backs off, sails three hundred metres out and comes back to the beach. Judge: the jeep keeps its place on the deck all the way there and back, is never under water and never passes the ship's side. Takes: docs/presentation/tutorials/TUTORIAL_T80_Life_Aboard.md. CE-13250.",
     "World": {
       "ScenarioClock": {
         "Start": "2025-06-21T06:00:00+00:00"

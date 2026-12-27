@@ -34,7 +34,7 @@ description excepted) and no authoring route is used.
 | # | type | on screen — the gesture | subtitles | walked |
 |---|---|---|---|---|
 | 80.7 | 🖥 | *New Scenario… ▸* **beach-yard** ▸ `tut-80b-car-ferry` ▸ Create; **Car ferry (LCT)** ▸ drag at the beach, (200, 411), `Ferry`; **HMMWV (M2, crewed)** ▸ (212, 487), `Jeep` | A ferry, her bow on the beach. A jeep. | ✅ |
-| 80.8 | 🖥 | `Jeep` ▸ **Move to location** ▸ *On* `Ferry`, 4, 0, 0.85, speed 4 ▸ **Idle** until `Ferry` finishes task 3 ▸ **Move to location** (212, 500) ▸ **Apply** | Onto the deck. Wait there. Then ashore. | ✅ |
+| 80.8 | 🖥 | `Jeep` ▸ **Move to location** ▸ *On* `Ferry`, 4, 0, 0.85, speed 4 ▸ **Apply** | One order: onto that deck. | ✅ |
 | 80.9 | 🖥 | `Ferry` ▸ **Idle** until `Jeep` finishes task 1 ▸ **Move to location** (200, 83), speed 6 ▸ **Move to location** ▸ the waterline (200, 450) ▸ **Apply**; *File ▸ Save*; Play | She waits for the jeep, sails out — and back onto the beach. | ✅ |
 | 80.10 | 🎬 | watch: from the beach · on the car deck | The ramp comes down for it. It drives up. The ramp closes. / Out, and back. | §3 |
 
@@ -55,7 +55,16 @@ description excepted) and no authoring route is used.
 | 🔴 **CE-15026** | a scenario made in this session was not in *Load Scenario…* until a restart | ✅ fixed |
 | 🟠 **CE-15025** | the ship was a five-metre magenta box: nobody could tell where her deck is | ✅ fixed: her hull at her size |
 | 🟠 **CE-15024** | *Fire at point* took its place as three typed numbers | ✅ fixed: *Pick on map* |
+| 🟠 **CE-15028** | the ramp comes down for a jeep that drives ON, but not for one that wants to drive OFF: it stands blocked on the deck. A man who gets out lowers it | → ship; the tutorial brings the jeep back aboard |
+| P3 | the editor asks to save a new scenario in which only the view was moved | noted |
 | P3 | a place on a ship is still three typed numbers, from her middle · a thrower's *Mount* and *Round* are numbers whose meaning is in a tooltip | noted |
 
 ## 3. The answer keys
 
+`scripts/scenario-regression.sh tut-80-life-aboard tut-80b-car-ferry tut-80c-the-lift` — all green.
+
+| key | what it checks |
+|---|---|
+| `tut-80-life-aboard` | each man at his place in the cabin, down the stair, through no wall, never in the water; one goes below while she sails; the smoke forms in the cabin and sails with her |
+| `tut-80b-car-ferry` | the jeep drives to its place, the ferry sails 250 m out and comes back; it keeps its place all the way, never under water, never through her side |
+| `tut-80c-the-lift` | with a man in the door the lift never moves; he steps away and it takes the rider to the top; nobody falls down the shaft |

@@ -205,6 +205,27 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-15027</c> (tutorial T80) — a landing door that did not shut (a man was still in its leaf's way) is told to close AGAIN, not once. 📐 live: the car stood in Closing for good.
+        /// 🔴 Red-proof: drop the second <c>CloseDoors</c> ⇒ one Close command ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE15027_ALandingDoorThatDidNotShut_IsToldAgain()
+        {
+            if (!_w.Bus.IsRegistered<DoorCommandEvent>()) _w.Bus.Register<DoorCommandEvent>();
+            int idx = -1;
+            for (int i = 0; i < _world.Doors.Count; i++) if (_world.Doors[i].Key.EndsWith("/lift-0", StringComparison.Ordinal)) idx = i;
+            var door = _w.CreateEntity();
+            _w.AddComponent(door, new DoorState { State = TerrainDoorState.Open });
+            _w.SetManagedComponent(door, new TerrainObjectKey { Key = _world.Doors[idx].Key });
+            var car = Car();
+            Tick();
+            Call(car, 2);
+            int asked = 0;
+            Run(() => { foreach (ref readonly var c in _w.ReadEvents<DoorCommandEvent>()) if (c.Door == door && c.Verb == DoorVerb.Close) asked++; return false; }, 12f);
+            Assert.InRange(asked, 2, 8);   // again and again, not every tick
+        }
+
+        /// <summary>
         /// ⭐ D2 ② — the car does not leave while a landing door is OPEN (both shut, TR-5): the ground floor's landing door entity held open ⇒ the car stays; shut ⇒ it leaves.
         /// 🔴 Red-proof: leave without reading the doors (DoorsShut always true) ⇒ it leaves with the landing door open.
         /// </summary>

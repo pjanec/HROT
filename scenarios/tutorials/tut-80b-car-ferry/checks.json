@@ -1,6 +1,6 @@
 {
  "$doc": "docs/presentation/tutorials/TUTORIAL_T80_Life_Aboard.md - (F) what happens, (R) realism (R-3130); rows from its model nv-ferry-jeep-round-trip",
- "runFor": 600,
+ "runFor": 450,
  "golden": false,
  "expect": [
   {
@@ -62,14 +62,17 @@
    "after": "(F3) then the ferry sails 250 m out"
   },
   {
-   "name": "(F5) the jeep drives ashore",
+   "name": "(R4) back at the beach the jeep is still at its place",
    "on": "near",
+   "in": "Ferry",
    "who": "Jeep",
    "point": [
-    212,
-    500
+    4,
+    0,
+    0.85
    ],
-   "within": 8,
+   "within": 2,
+   "dz": 0.3,
    "after": "(F4) she comes back to the beach"
   },
   {

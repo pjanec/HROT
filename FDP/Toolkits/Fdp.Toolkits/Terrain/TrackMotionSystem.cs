@@ -28,6 +28,8 @@ namespace Fdp.Toolkit.Terrain
     {
         /// <summary>How long a lift stands open after a stop when nobody holds it (s).</summary>
         public const float HoldOpenSeconds = 4f;
+        /// <summary>⭐ CE-15027 — how long after its doors should be shut the car tells them to close once more (s).</summary>
+        public const float CloseAgainSeconds = 1f;
         /// <summary>A car arrives when within this of its stop (m) — then it is put exactly on it.</summary>
         public const float ArriveM = 0.005f;
         /// <summary>A car's acceleration and braking (m/s²).</summary>
@@ -204,6 +206,8 @@ namespace Fdp.Toolkit.Terrain
                         if (st.Target >= plan.Stops.Length || st.Target == st.At) { st.Target = TrackState.None; Enter(ref st, TrackPhase.Idle); }
                         else { st.At = TrackState.None; Enter(ref st, TrackPhase.Moving); }
                     }
+                    // ⭐ CE-15027 — a door that did not shut is told AGAIN: it refuses while a man is still in its leaf's way, and one refused request left the car waiting at an open landing door for good
+                    else if (st.PhaseTime >= track.DoorSeconds + CloseAgainSeconds) { st.PhaseTime = 0f; CloseDoors(repo, plan, st.At); }
                     break;
                 case TrackPhase.Moving:
                 {

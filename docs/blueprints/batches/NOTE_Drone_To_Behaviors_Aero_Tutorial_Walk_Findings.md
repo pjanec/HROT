@@ -26,3 +26,4 @@ related-designs:
 |---|---|---|---|
 | 6 | aero | the **Submarine (Type 209)**, type 167, has no 3-D family (drawn as the unknown box) and no picture in the *Add* window: two rails are red on it | `Map3DTests.S1_EveryPlaceableBuiltInType_HasAFamily_UnitsExcepted` · `EntityTypeCatalogTests.CE4967_EveryTypeThePickerOffers_…` |
 | 7 | behaviors | `bus-stand-and-sit` is red: (F1) *all four are out, 10 m from the bus* | drone's model check at `4f118f4dc7` |
+| 8 | ship | **CE-15028** — a beached ferry's ramp does not come down for a vehicle ordered to drive OFF (it does for one driving on) | `tut-80b-car-ferry`, first form: the jeep *FailedBlocked* at t 405 s, the ramp up |
