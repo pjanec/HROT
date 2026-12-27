@@ -59,4 +59,5 @@ Red: `of-squad-meets-fire-team` · `of-squad-outmatched` · `of-squad-bounds-to-
 | rules, macros and orders · rule and details forms, at the end | 464 / 464 · 194 / 194 |
 | `ABehaviourAdvertises…CE2134` | red: *Ambush, ConvoyEscort, InfantryCombat* not declared; not checked against the base |
 | registry rails and wire ids after the merges | all green |
-| smoke, on tree `bed5f750ca` | ⏳ running |
+| smoke, on tree `bed5f750ca` | **76 / 77**, 0 void, 61 min. Red: `agg-refused-order`, caused by the first version of CE-18099 (an order nobody can fulfil was no longer sent, so its refusal was not reported); corrected, rail added |
+| that canary's group (`AGG-COMMAND-MARCH`) and the keys of §1, on the final code | ⏳ running |
