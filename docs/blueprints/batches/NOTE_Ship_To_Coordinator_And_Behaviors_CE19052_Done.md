@@ -18,8 +18,8 @@ for the beach (~8 m/s). RHIB 2 lost 42 % of its health there, flooded, and sank 
 | for the mass change | `gb-duel` 11/11 · `gb-duel-vs-rhib` 4/4 · `nv-landing-craft-jeep` 4/4 · `nv-well-firefight` 5/5 · `sr-river-transit` 6/6 · `nv-man-overboard` 5/5 · `nv-ferry-jeep-drives-on` 5/5 |
 | rails | `CE19052_…` ×2 and `CE5078_…`, red-proved by 5 mutations |
 | strict check, two boats (`us-land-the-team`) | PASS; threads 1 / 4 / 8 STATE EQUAL |
-| smoke | **77 / 77**, VOID 0, 52 min. ⚠ run before the one-line read declaration; on the final code: `us-land-the-team` 7/7, ⏳ `sr-ship-raid-quiet` and `us-raid-ashore` running |
-| suites | ⏳ running on the final code |
+| smoke | **77 / 77**, VOID 0, 52 min. ⚠ run before the one-line read declaration; on the final code: `us-land-the-team` 7/7, `sr-ship-raid-quiet` 8/8, `us-raid-ashore` 7/7 |
+| suites | on the final code: SimHost landing + parallel-brain classes 34 passed, Toolkits contact + naval classes 66 passed, 0 failed; ⛔ the full suites not run |
 
 **The base, as the coordinator asked:** `sr-raid-opposed` at `6ab173c1bb` (this fix's base) was 10/11, F2 red.
 
