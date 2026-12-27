@@ -39,7 +39,32 @@ query does not reach them.
 ⇒ ⭐ Both reds are **OUTCOME** rows (R-3130) and neither touches the lesson's core: §1's first two rows are fully carried by what passes —
 the millimetre-level discrimination and the stand-off control. ⭐ Noted to behaviors; the *hill-down pairs* lesson is ⏳.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-27`**
+
+⭐ Answer key: **`scenarios/tutorials/tut-105-armour-against-armour`** on **`basic-desert`** *(the models' own terrain)*.
+
+| # | | the take | what the editor answered |
+|---|---|---|---|
+| 105.1 | ✅ | **Place one gun and TWO kinds of target** — `M1 Abrams` (100) vs **`T-72`** (103) and **`Technical (HMG)`** (104) | ⭐ the contrast the lesson needs, in three picks |
+| 105.2 | ✅ | **Order the attack** — `Attack`, target picked **off the map** | `Order.Attack { Target: { NetworkId: 1003 } }` — ⭐ the same shape T93 taught |
+| 105.3 | ⭐ | **Read the Attack form** | `Target (or position) · Position (or target) · Search radius · Speed · Hold back` — ⭐ identical to T93's: **one order, two ways to say where** |
+| 105.4 | ⭐⭐⭐ | **Look at what the tank CARRIES** | **`AmmoLoadout { Count: 3, Ammo0: 6006 ×20, Ammo1: 6017 ×10, Ammo2: 6018 ×12, Loaded, SwitchRemaining, ChosenFor }`** |
+
+### ⭐⭐⭐ Take 105.4 is the lesson's machinery, and it is readable
+
+| the three natures | |
+|---|---|
+| **6006 — `120mm APFSDS`** ×20 | the kinetic round the model demands at **≥ 600 mm** for the T-72 |
+| **6017 — `120mm HEAT-MP`** ×10 · **6018 — `tank HE-FRAG`** ×12 | the soft-target rounds, **< 100 mm**, for the technical and the rifleman |
+
+⭐⭐ **And `ChosenFor` holds an ENTITY GUID** ⇒ the loaded round is recorded *as chosen for a particular target* — ⛔ not a global weapon mode.
+⇒ **that is "the gun picks its round" made concrete**, and it is why `ua-tank-ammo` can assert *never a kinetic round at the technical*: the choice is
+per target and visible in the save.
+
+⚠ **Consistent with the INVENTORY's caveat:** §2 said *"no `AmmoSelect*` class exists ⇒ choosing the round is NOT a named behaviour"* — ⭐ the walk
+shows where it lives instead: **data on the unit** (`AmmoLoadout`), not a behaviour to author.
+
+⏳ **Not walked:** the hull-down pair (`hill-attack`'s manoeuvre) — ⭐ its models are the evidence, and its two reds sit with behaviors.
 
 ⚠⚠ **A caveat known BEFORE the run** *(worth stating because it cost a session on T94)*: `scenarios/tests/hill-attack` was **retired by user decision**
 (*"Retire."*, `3df408dd0`), so `hill-attack` now resolves only to **`scenarios/showcases/stechovice/hill-attack`** — **9 entities on Stechovice**,
