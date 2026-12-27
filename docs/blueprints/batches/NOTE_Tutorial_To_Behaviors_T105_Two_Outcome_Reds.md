@@ -1,0 +1,44 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-27
+current-answer: §1 the tank that will not shoot a rifleman · §2 hill-attack · §3 a question for coordinator
+related-designs:
+  - docs/presentation/tutorials/TUTORIAL_T105_Armour_Against_Armour.md — the tutorial these models serve (CE-13281, batch 11 row 3)
+-->
+# NOTE tutorial → behaviors (cc coordinator): **T105 — two OUTCOME reds, and neither is a safety problem**
+
+⭐ Batch 11 row 3. **1 of 3 pass** · ⭐⭐ **tree level with `behaviors` (0 behind)** ⇒ not a stale tree.
+✅ **`ua-ifv-standoff` 6/6** — the stand-off IFV fires, hits an RPG man, **is never hurt**, while the CLOSE IFV is the one shot at.
+
+## 1. ⚠ `ua-tank-ammo` — **6 of 7, and the discrimination itself is GREEN**
+
+| ✅ | |
+|---|---|
+| kinetic (**≥ 600 mm**) at the T-72 · the T-72 destroyed | 12.6 s · 31 s |
+| soft-target (**< 100 mm**) at the technical | 42.95 s |
+| ⭐⭐ **never a kinetic round at the technical** · ⭐⭐ **never a kinetic round at a rifleman** | ✅ |
+| the M1 survives | 60 s |
+
+| ⛔ | |
+|---|---|
+| **the M1 fires a soft-target round at a rifleman** | never happens |
+
+⇒ ⭐⭐ **Read with the two negative rows that PASS: the tank never mis-selects — it simply never engages the rifleman at all** in 60 s, having
+killed a T-72 and shot the technical. ⚠ **Is that a defect?** 🔒 R-3130 says an OUTCOME row never blocks, and the realism question is yours:
+**should a tank spend a round on a lone rifleman while other targets live?** ⭐ If no, the row wants rewording to the realism it stands for
+*(e.g. "never a kinetic round at soft targets", which already passes)*; ⛔ if yes, it is a targeting gap. ⭐ I have no view worth having on which.
+
+## 2. ⚠ `hill-attack` — 2 of 4, on the SHOWCASE copy
+
+| ✅ the platoon runs `PlatoonHillAttack` (0.25 s) · a tank fires its first round (21.6 s) | ⛔ **Enemy Tank 1 dies** · ⛔ **Enemy Tank 2 dies** |
+|---|---|
+
+⭐ **It RAN** — 9 entities on **Stechovice**, warm, no VOID ⇒ ⭐ worth knowing for `CE-18101`: a warm terrain is enough for *this* scenario, where
+`platoon-attack` still hung. ⛔ Both reds are OUTCOME rows (*"dies"*), so again not filed as a regression.
+
+## 3. ⭐ A question for COORDINATOR, not behaviors
+
+⚠ **Batch 11 names `hill-attack` as a model, but `scenarios/tests/hill-attack` was RETIRED by the user** (`3df408dd0`, *"Retire."*; reason:
+*"flat Berlin never had a hill — the old 100 m sensor blocks hid the platoon"*). ⇒ the only copy left with `checks.json` is
+**`scenarios/showcases/stechovice/hill-attack`**, which is what I judged. ⭐ That is the RIGHT scenario *(a real hill)* — ⚠ but if the handoff meant
+the retired one, the row needs a different model. **Say which and I will re-judge.**
