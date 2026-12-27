@@ -765,3 +765,4 @@ graph TD
 `FlameVisualsFrameRail.Water_AHose…` (GL, `DISPLAY`). Red-proved by mutation: straight to the aim (`V1`), reach test dropped (`V4`), intensity ignored (`V5`), style ignored for a
 utility (`V6`), the stream not drawn (frame), trace every frame (`A2`, 640 B).
 
+Gates (tree `329b8f0c2e`): `fw-hose-douses-house`, `fw-fire-engine-monitor`, `fw-fire-spreads-wood` 3 / 3; smoke 77 / 77, 0 VOID, 61 min.
