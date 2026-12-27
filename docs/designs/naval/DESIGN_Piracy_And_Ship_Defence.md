@@ -250,3 +250,46 @@ is not in the world the bake reads. ⇒ ⭐⭐ **§5.1's result is CORRECT and i
 | ⭐⭐ **that is exactly where P2 (freeboard) belongs** | ⭐ the climb already asks *"is the lip more than a step above his feet?"* — **freeboard is the same question with a bigger number**, and a hooked ladder's 6–9 m is the reach that answers it |
 | ⭐ **the ladder ENTITY is presentation + a reach number** | ⛔ not a navmesh link. 📌 Both of aero's routes tried to make a baked ladder serve; the built mechanism needs none |
 | ⚠ **still unmeasured** | whether a merchant hull is a **frame** with the ramp/deck machinery at all (the Damen LSV has a ramp; a bulker has none), and what a `FramedBuilding`-less vessel offers to stand on |
+
+## 6a. ⭐⭐⭐ THE FOUR ROUTES UP A HULL — **measured, with the user's ruling** *(ship, `2026-12-27`)*
+
+🔒 **User, `2026-12-27`:** *"we can add inner building to whatever ship we will need"* · *"agreed with your lean"* ⇒ ⭐ **route ② for pirates, route ① for
+ships that should carry a ladder**, and authoring a ship's inner building is sanctioned.
+
+### ⭐ What ALREADY gets a man from the water aboard — ⛔ none of it was missing
+
+| mechanism | he ends up | gate | proof |
+|---|---|---|---|
+| `Embarkation.StartOverSide` (`CE-3737`) | **in a SEAT** (embarked) | `IsBoat` | ✅ **`tut-50-boarding-by-sea`, 22 / 22 + golden** — `A2 LinkTraversal.Kind == "OverSide"`, `A3 embark is true` |
+| `CarKinematicsSystem.TryBeginRampClimb` (`CE-3801`) | **WALKING**, via a lowered ramp | `f.RampDown`, ramp plan | shipping — how men board a landing craft |
+| `LadderLinks` (`CE-3721` / `CE-3723`) | a **roof, or through a window** | a baked navmesh link | ✅ `LadderTests.CE3721_…FromTheGroundInFrontToTheRoof` |
+| ship interiors | **stairs** between decks | — | `small-ship-decks` carries `stairs: 1`; 6 ship templates are inner buildings |
+
+### ⭐⭐ The four routes, and what each costs
+
+| # | route | ⭐ gives | ⛔ costs |
+|---|---|---|---|
+| **①** | **a ladder authored into the ship's INNER BUILDING** *(the user's)* | ⭐⭐ a real `NavPolyFlags.Ladder` link **carried with her**, and **PATH-PLANNABLE** — a man can route up it | baked **once per template, cached for the process** ⇒ models *"this ship type has a pilot ladder"*, ⛔ not *"a pirate hooks one on now"* |
+| **②** | **extend `TryBeginRampClimb`'s DESTINATION** — same crossing, same frame-local retarget, a rail point instead of a ramp plan, gated on **REACH** | ⭐⭐⭐ the dynamic hook-on, **no re-bake**; ⭐ and it is exactly where **P2 (freeboard)** belongs — the code already asks *"is the lip more than a step above his feet?"*, and freeboard is that question with a bigger number | steered, not planned (behaviour must bring him to the boarding point) |
+| **③** | the `IsBoat` **seat** path | proven, cheapest | ⛔ wrong: a boarder should **walk the deck**, not take a seat; and it is gated to boats |
+| **④** | a **world-placed** ladder beside the hull | — | ⛔⛔ **DEAD, and explained** (§5.5): a ladder link is a static navmesh edge baked from `TerrainWorld`; beside a hull the bake finds only sea, below the foot, under `MinRiseM` ⇒ **no link at any offset** |
+
+### ✅ ROUTE ① IS MEASURED — **it works, and it has ONE authoring requirement**
+
+📐 **`LadderTests.CE16031_ALaddersLink_BakesIntoAMovingFramesOwnMesh`** (new; the ladder feature's own suite, 13 / 13 green). It measures the whole chain —
+`FramePieces.Of(assets, template)` → `.NavWorld` → `LadderLinks.For(...)`, **the same call the world bake makes**:
+
+```
+links = 1      foot = (8.60, -50.00, 3.00)      top = (7.40, 6.00, 3.00)
+```
+
+| ✅ the capability | ⛔ the constraint |
+|---|---|
+| ⭐⭐⭐ **the TOP lands on the template's own roof** — `7.4 / 6.0 / 3.0`, **the identical coordinates `CE3721` asserts for the WORLD bake of the same ladder** ⇒ a ladder authored into a ship's inner building gives a real, carried ladder link in her own mesh. ⭐ Control: `house-2f` (no ladder) bakes **none** | ⛔⛔ **the FOOT binds to the SCRATCH WORLD'S GROUND** (`-GroundDepth`, measured **−50**), which `Expand()` sets far below so the template's own floors are the only walkable surfaces. ⚠ **It is NOT the frame's base plane** ⇒ **a ladder's foot has nothing to stand on unless the TEMPLATE provides a floor there** |
+
+⇒ 🔒 **THE AUTHORING RULE THIS SETTLES:** 📌 `damen-lsv-deck` is `frameZ 3.7`, **one** storey, `roof: "none"` — it begins **at the deck**, so a boarding ladder
+down her side would foot at **−50**. ⭐⭐ **A ship that is to be boarded by ladder needs her inner building to reach DOWN TO THE WATERLINE**, so the foot has a
+level. ⭐ The user has sanctioned exactly that (*"we can add inner building to whatever ship we will need"*).
+
+⚠ **Still not measured:** whether a man in the water can ENTER that frame-local foot — he is not on the frame's mesh until something carries him there, which is
+route ②'s job. ⇒ ⭐ **① and ② compose: ② carries him to the foot, ① carries him up.** ⛔ Neither alone is the whole boarding.
