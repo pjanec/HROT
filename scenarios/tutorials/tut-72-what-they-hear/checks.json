@@ -1,0 +1,52 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T72_What_They_Hear.md - the answer key of tutorial T72 (CE-13242), built in the editor UI only on basic-desert. What: two enemies 30 m apart fire at a man in the north; a squad stands 185 m south and listens. Judge: the squad believes in two enemies, not one and not three (B1, R1). Rows from the model pe-two-shooters.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "anchors": {
+    "both fire": {
+      "on": "shot",
+      "by": "InfantrySoldier 2"
+    }
+  },
+  "expect": [
+    {
+      "name": "A1 the first enemy fires",
+      "on": "shot",
+      "by": "InfantrySoldier 1",
+      "n": 3
+    },
+    {
+      "name": "A2 the second fires",
+      "on": "shot",
+      "by": "InfantrySoldier 2",
+      "n": 3
+    },
+    {
+      "name": "B1 the squad knows of two enemies, for 5 s",
+      "squad": true,
+      "for": 5,
+      "after": "both fire",
+      "on": "perceives",
+      "who": "Infantry Squad 1",
+      "truth": "*InfantrySoldier",
+      "metric": "matched",
+      "op": "==",
+      "value": 2
+    },
+    {
+      "name": "R1 it never believes in one that is not there",
+      "never": {
+        "squad": true,
+        "on": "perceives",
+        "who": "Infantry Squad 1",
+        "truth": "*InfantrySoldier",
+        "metric": "phantom",
+        "op": ">",
+        "value": 0
+      },
+      "after": "both fire"
+    }
+  ]
+}
