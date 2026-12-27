@@ -7,25 +7,25 @@ using Hrot.Terrain.Osm.Roads;
 namespace Hrot.Tools.TerrainSynth;
 
 /// <summary>
-/// ⭐ <c>CE-5502</c> / <c>CE-5504</c> (docs/designs/terrain/DESIGN_Archipelago_Showcase.md §0) — REAL islands: Peleliu (Palau: its runway and landing beaches), the Phang
-/// Nga karst and Ko Lipe, each from OSM, the Copernicus DEM and ESA WorldCover. Three STANDALONE terrains (<see cref="Peleliu"/>, <see cref="Karst"/>,
+/// ⭐ <c>CE-5502</c> / <c>CE-5504</c> (docs/designs/terrain/DESIGN_Archipelago_Showcase.md §0) — REAL islands: Peleliu (Palau: its runway and landing beaches), Ko Phawt
+/// (Mergui Archipelago, Myanmar — CE-5510: it replaced Phang Nga's karst) and Ko Lipe, each from OSM, the Copernicus DEM and ESA WorldCover. Three STANDALONE terrains (<see cref="Peleliu"/>, <see cref="Phawt"/>,
 /// <see cref="Lipe"/>: one grid at 1 m with a sea margin, at their true place on Earth) and the composed <see cref="Name"/>: the same three, placed by translation into
 /// one 20 × 20 km sea. An island's inset box goes through the existing OSM pipeline (<see cref="OsmTerrainPipeline"/>); this class adds what that lacks, ONCE for
-/// every island: the sea bed (designed), the karst's sheer sides, WorldCover where OSM maps no vegetation, and sand. Local coordinates are the same in a standalone
+/// every island: the sea bed (designed), a karst islet's sheer sides (where an island asks for them), WorldCover where OSM maps no vegetation, and sand. Local coordinates are the same in a standalone
 /// terrain and in the composed one. The sources are committed (<c>assets/terrain-input/archipelago-sources</c>, scripts/archipelago-sources.py).
 /// </summary>
 public static class ArchipelagoSynth
 {
     public const string Name = "archipelago";
-    public const string Peleliu = "arch-peleliu", Karst = "arch-karst", Lipe = "arch-lipe";
+    public const string Peleliu = "arch-peleliu", Phawt = "arch-phawt", Lipe = "arch-lipe";
     public const string SourcesFolder = "archipelago-sources";
     public const double Half = 10000, OuterCell = 50, InsetCell = 1, RingM = 100, SeaMargin = 300;
 
     /// <summary>The designed reef across the karst → Ko Lipe short cut (composed set only).</summary>
     public static readonly Box Reef = new(-2200, 3000, -400, 3250);
     /// <summary>The submarine's water in the karst: a deep pool and a reef bar standing in it from its south side.</summary>
-    /// ⭐ CE-5510: in the open water NE of the Ko Thalu cluster, ≥ 150 m from every islet (was −7700, −80, −6300, 520 / −7025, −500, −6975, 140 by James Bond Island).
-    public static readonly Box Pool = new(-5562, 2559, -4512, 3109), PoolBar = new(-5062, 2209, -5012, 2779);
+    /// ⭐ CE-5510: in the open water W of Ko Phawt, ≥ 150 m from land and 150 m inside the inset's edge.
+    public static readonly Box Pool = new(-8546, -1289, -7496, -739), PoolBar = new(-8046, -1639, -7996, -1069);
     public const double ReefDepth = 3, PoolDepth = 35;
 
     public readonly record struct Box(double MinX, double MinY, double MaxX, double MaxY)
@@ -62,7 +62,7 @@ public static class ArchipelagoSynth
     public static readonly IslandSource[] Islands =
     {
         new("peleliu", Peleliu, new GeoBox(6.984, 134.214, 7.011, 134.250), 7.025, 134.240, 3000, -3300, false),
-        new("phangnga", Karst, new GeoBox(8.294, 98.475, 8.322, 98.506), 8.322, 98.501, -5000, 3000, true),   // ⭐ CE-5510: the Ko Thalu cluster (was 8.262–8.289 / 98.474–98.511, James Bond Island)
+        new("phawt", Phawt, new GeoBox(10.810, 98.170, 10.8642, 98.214), 10.8371, 98.192, -6300, 0, false),   // ⭐ CE-5510: Ko Phawt and its islets, every one whole (user: "Replace Phang Nga with Ko Phawt")
         new("kolipe", Lipe, new GeoBox(6.476, 99.290, 6.497, 99.318), 6.490, 99.300, 5500, 5000, false),
     };
 
@@ -347,7 +347,7 @@ public static class ArchipelagoSynth
         return new Composed(new Ground(islands, area), features, sources, work, islands);
     }
 
-    /// <summary>Writes one island alone (<see cref="Peleliu"/> / <see cref="Karst"/> / <see cref="Lipe"/>): its box and a sea margin, ONE grid at 1 m, at its true place.</summary>
+    /// <summary>Writes one island alone (<see cref="Peleliu"/> / <see cref="Phawt"/> / <see cref="Lipe"/>): its box and a sea margin, ONE grid at 1 m, at its true place.</summary>
     public static IReadOnlyList<string> WriteIsland(string dir, string terrain, TextWriter log)
     {
         var island = Islands.FirstOrDefault(i => i.Terrain == terrain) ?? throw new ArgumentException($"'{terrain}' is not an island of the archipelago");
