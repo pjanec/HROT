@@ -342,3 +342,4 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-26 23:1x` self-wake-up (second backend session) — merged coordinator + tutorial
 - 🔧 **CE-18059** DECIDED (coordinator): the yielding vehicle nudges at a walk after 8 s, no harm — building. Then **K-11** (the two registry rails: six `[DataPolicy]` choices + `CourseDefinition.Rows` immutable), **CE-18078** root cause, ui's `mk-qualification` / `mk-positions` reds, tutorial's **CE-18079** (8× weave).
+- ✅ **CE-18059** backend half built (pushed `3bbdcfb7af`) · ✅ **K-11 / CE-3894** registry rails green (pushed `b105676e69`) · 🐞 found **CE-3893** ua-animal-guard-dog red (older than today's work) · 🔧 **CE-3895** ui's mk-qualification / mk-positions: the course episode never counts an entity, so no shot runs — NOT K-4 (red before it); ⏳ NEXT: bisect it from the 12-04 golden, then CE-18078's root cause on the 1 m ground, then CE-18079 (8× weave).
