@@ -118,9 +118,7 @@ public sealed class MinefieldDetailsViewTests
 
         // 0 B on a steady frame
         frame.StepN(3, Draw);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 20; i++) frame.Step(Draw);
-        long perFrame = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
+        long perFrame = frame.SteadyBytesPerFrame(Draw);
         Assert.True(perFrame < 256, $"a steady frame of the form allocates {perFrame} B (the ImGui driver's own floor, not the form's)");
 
         // Anti-handling: one step

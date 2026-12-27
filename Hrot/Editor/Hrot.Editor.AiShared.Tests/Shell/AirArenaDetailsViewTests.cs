@@ -97,9 +97,7 @@ public sealed class AirArenaDetailsViewTests
         for (int i = 1; i < order.Length; i++) Assert.True(r[order[i - 1]].Min.Y < r[order[i]].Min.Y, $"{order[i - 1]} above {order[i]} (the mockup's order)");
         Assert.True(r["shot"].Min.Y - r["ceiling"].Max.Y > 10f, "the Show rules group is set apart below Geometry (a header between)");
         frame.StepN(3, Draw);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 20; i++) frame.Step(Draw);
-        long perFrame = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
+        long perFrame = frame.SteadyBytesPerFrame(Draw);
         Assert.True(perFrame < 256, $"a steady frame of the form allocates {perFrame} B (the ImGui driver's own floor, not the form's)");
         rec.Log.Clear();
         Click(frame, Draw, (r["lapses"].Min + r["lapses"].Max) * 0.5f);

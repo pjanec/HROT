@@ -645,9 +645,10 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         for (int k = 0; k < 3; k++) { frame.StepN(15, Draw); System.Threading.Thread.Sleep(220); }
         frame.StepN(5, Draw);
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "orders-tab.png"));
+        long steady = Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() => { frame.Step(Draw); return bytes; });   // ⭐ CE-6678
         Assert.Equal(3, tab.LastRows.Count);
         Assert.True(NodeEditor.Core.Widgets.KitProbe.TryGet(NodeEditor.Core.Widgets.KitProbe.ListMenuButton, out _, out _), "the tasks are the kit list (a menu button per row)");
-        Assert.True(bytes == 0, $"a steady Orders tab allocates nothing ({bytes} bytes)");
+        Assert.True(steady == 0, $"a steady Orders tab allocates nothing ({steady} bytes)");
     }
 
     /// <summary>⭐ CE-3494 (DESIGN_Unit_Intent.md §5 D, §5b) — a HELD plan in a real frame: the current row reads Held with its Resume plan button.

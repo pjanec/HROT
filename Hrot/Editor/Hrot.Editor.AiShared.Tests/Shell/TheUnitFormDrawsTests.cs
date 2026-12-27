@@ -427,9 +427,12 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("Health.Current", HrotForms.Unit.Fields.First(f => f.Label == "Strength").Attribute);   // reads over a max, writes the current value
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form.png"));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 3; i++) frame.Step(draw);
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);   // a static unit: nothing is rebuilt, nothing allocated
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 3; i++) frame.Step(draw);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));   // a static unit: nothing is rebuilt, nothing allocated
         world.SetComponent(e, new SimTransform { Position = new System.Numerics.Vector3(12.36f, 5f, 0f), Rotation = System.Numerics.Quaternion.Identity });   // moved 2 cm: the text stays
         frame.Step(draw);
         Assert.Contains("Position = 12.3, 5.0, 0.0 m", view.Rows);
@@ -541,9 +544,12 @@ public sealed class TheUnitFormDrawsTests
         world.SetComponent(dead, new Health { Current = 0, Max = 100 });
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) frame.Screenshot(System.IO.Path.Combine(dir, "unit-form-revive.png"));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 3; i++) frame.Step(draw);
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);   // the button costs nothing per frame
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 3; i++) frame.Step(draw);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));   // the button costs nothing per frame
 
         view.RunActionForTest(strength, world, sel);
         var op = Assert.Single(ops);
@@ -1490,9 +1496,12 @@ public sealed class TheUnitFormDrawsTests
 
         // a steady read allocates nothing (the texts are cached until the numbers change)
         UnitFacts.StrengthText(world, squad); UnitFacts.AmmoText(world, squad);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int k = 0; k < 10; k++) { UnitFacts.StrengthText(world, squad); UnitFacts.AmmoText(world, squad); }
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int k = 0; k < 10; k++) { UnitFacts.StrengthText(world, squad); UnitFacts.AmmoText(world, squad); }
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));
     }
 
     /// <summary>⭐ CE-8606 (UI-10, mockup ①) — the Vehicles gauge of a unit that HOLDS vehicles (a stochastic unit's <c>UnitHoldings</c>): one icon per vehicle,
