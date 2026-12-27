@@ -32,6 +32,9 @@ restarts every ~15–20 min and kills it — re-launch the same command; it skip
 
 ## 2. Log
 
+- `03:45` — **tutorial walked batch 8** (T70–T74, 18 keys green) ⇒ **batch 9** (T84 The riot · T85 Killing armour · T86 First contact · T87 Bounds and rushes · T88 Macros and the
+  director). Terrain merged three real-island terrains (arch-karst, arch-peleliu, arch-lipe — the archipelago, user-steered). ui still quiet since 00:11.
+
 - `02:45` — ship finished CE-19052 ⇒ [CE-16034 to ship](NOTE_Coordinator_To_Ship_CE16034_Yours.md) (`uc-convoy-hit`: the carrier unloads 62 m short). Drone started its batch 2; tutorial
   on batch 8 (T73 4 / 4); behaviors measuring CE-3891 (the hill attack: the platoon is destroyed on its baseline). ⚠ ui: no commit since 00:11 — batch 8 not merged.
   The nightly CI has not fired yet (it ran 08:46–09:10 the last nights) — its first smoke-only run on `coordinator` is due.
