@@ -353,14 +353,19 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Zigzag != 0) return FleeZigzag(ref p, ref ws, self, world, fresh, now);
             if (ws.Moving != 0)
             {
-                if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return NodeStatus.Running;
+                var moving = LocomotionMoveTo.Status(world, self);
+                if (moving == NodeStatus.Running) return NodeStatus.Running;
                 ws.Moving = 0;
-                ws.Arrived = 1;
-                return NodeStatus.Running;
+                // ⭐⭐ CE-18059 — a run that could not be made (its way blocked — 📐 tut-45: a hull 3 m off on the line away from the fire) takes the FREE side
+                //   at once: the run turned ±60°, then ±120°, then back. ⛔ Was: counted as arrived, and the next fright re-issued the same blocked line
+                //   (41 times, the cow never moved, an APC waited behind it)
+                if (moving != NodeStatus.Failure || ws.Legs >= FleeSideDegrees.Length) { ws.Arrived = 1; ws.Legs = 0; return NodeStatus.Running; }
+                ws.Legs++;
             }
-            if (ws.Arrived != 0 && !fresh) return NodeStatus.Running;
+            else if (ws.Arrived != 0 && !fresh) return NodeStatus.Running;
+            else ws.Legs = 0;   // a new run: straight away first
             var here = Here(world, self);
-            ws.Target = here + Away(world, self, here) * p.FleeMetres;
+            ws.Target = here + Turned(Away(world, self, here), ws.Legs == 0 ? 0f : FleeSideDegrees[ws.Legs - 1]) * p.FleeMetres;
             if (TryHome(world, self, out var pen) && pen.Enclosed != 0) ws.Target = KeepHome(world, self, ws.Target);   // ⭐ AB-9 — a pen holds it
             if ((double)ws.Since == 0) Say(world, self, Fdp.Toolkit.Civilians.UtteranceKind.AnimalAlarm, 2f);   // ⭐ AB-8 — the alarm as it bolts
             ws.Since = (SimInstant)now;
@@ -718,6 +723,16 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>The flat unit direction AWAY from where its fright came from; none known ⇒ a direction of its own (by its index).</summary>
+        /// <summary>⭐ CE-18059 — the turns a blocked flee tries, in order (degrees off straight away from the fright).</summary>
+        public static readonly float[] FleeSideDegrees = { 60f, -60f, 120f, -120f, 180f };
+
+        private static Vector3 Turned(Vector3 d, float degrees)
+        {
+            if (degrees == 0f) return d;
+            float a = degrees * MathF.PI / 180f, c = MathF.Cos(a), s = MathF.Sin(a);
+            return new Vector3(d.X * c - d.Y * s, d.X * s + d.Y * c, 0f);
+        }
+
         private static Vector3 Away(EntityRepository world, Entity self, Vector3 here)
         {
             var f = FearOf(world, self);
