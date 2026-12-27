@@ -730,6 +730,42 @@ namespace Hrot.SimHost.Tests
             Assert.False(w.Repo.HasComponent<EvaluationClose>(ib));
         }
 
+        /// <summary>
+        /// ⭐⭐ CE-3898 (fixes CE-3552; TDR-11 "as the course says") — TWO courses evaluate the same trainee, one <c>onDeath: fail</c>, one <c>continue</c>: his death closes the fail course's instance
+        /// "died" and leaves the continue course's instance Running (📌 tr-episode-death-continue: the scenario's own trainee evaluation closed the course's instance). A close with no course
+        /// (a check-out "left") still closes both. 🔴 Red-proof: <c>CloseFor</c> ignoring the parent ⇒ the continue instance closes ⇒ red.
+        /// </summary>
+        [Fact]
+        public void SiteMembers_Death_TwoCourses_EachFollowsItsOwnOnDeath()
+        {
+            var w = EvalWorld(Lib("Default"));
+            var site = Soldier(w, new Vector3(100, 0, 0));
+            var a = LifeMan(w, new Vector3(101, 0, 0), "a", site, "ci-a");
+            var failCourse = DeathEvaluation(w, w.Net(site), "fail");
+            var continueCourse = DeathEvaluation(w, w.Net(site), "continue");
+            w.Run(3);
+            Assert.Equal(2, w.Created.Count);
+            string ParentOf(Entity course) => GuidOf(w, course).ToString("D");
+            Entity InstanceOf(Entity course)
+            {
+                var req = w.Created.Single(r => ArgsOf(r)["parent"]!.GetValue<string>() == ParentOf(course));
+                var e = w.Repo.CreateEntity();
+                w.Repo.AddComponent(e, new NetworkIdentity { Value = 700 + e.Index });
+                foreach (var c in req.InitialComponents!)
+                    if (c is MacroInstance mi) w.Repo.SetManagedComponent(e, mi); else if (c is EntityGuid g) w.Repo.AddComponent(e, g);
+                return e;
+            }
+            var iFail = InstanceOf(failCourse); var iContinue = InstanceOf(continueCourse);
+            w.Run(2);
+            Kill(w, a);
+            w.Run(3);
+            Assert.Equal(ExercisePhase.Closing, w.Repo.GetComponentRO<EvaluationClose>(iFail).Phase);
+            Assert.Equal(Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.Died, w.Repo.GetComponentRO<EvaluationClose>(iFail).Reason.ToString());
+            Assert.False(w.Repo.HasComponent<EvaluationClose>(iContinue) && w.Repo.GetComponentRO<EvaluationClose>(iContinue).Phase != ExercisePhase.Running);   // continue: his life stays open
+            Assert.True(Hrot.AI.Behaviors.Brains.Objectives.TraineeEvaluation.CloseFor(w.Repo, a, "left"));   // no course named: every instance of his
+            Assert.Equal("left", w.Repo.GetComponentRO<EvaluationClose>(iContinue).Reason.ToString());
+        }
+
         /// <summary>B-2 — onDeath fail: his respawned man (a NEW man, the SAME check-in) is not served again in this course. 🔴 Red-proof: keyed by the man's net id ⇒ the new man is served ⇒ red.</summary>
         [Fact]
         public void SiteMembers_Death_Fail_RespawnNotServedAgain()

@@ -554,6 +554,92 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-18079</c> (DESIGN_Motion_Domains §5m) — at a SPEED-UP a body keeps its line and its speed: a tank (10 m/s) and a man (6 m/s) starting 3 m
+        /// off a straight path, stepped at 0.4 s and 0.8 s (8× at 20 and 10 frames a second), close onto it and run at the requested speed, never weaving.
+        /// 📌 tutorial T62: at 8× a tank made 5.3 m/s with ±3 m/s sideways, a man 3.4. 📐 Measured before the fix: the tank 5.49 m/s at 0.4 s, 4.57 at 0.8 s
+        /// (3.5 m off its path); the man 5.43 and 2.24. 🔴 Red-proof: <see cref="CarKinematicsSystem.MaxMotionStepSeconds"/> past the step (no substeps) ⇒ every row red.
+        /// </summary>
+        [Theory]
+        [InlineData(VehicleClass.Tank, 10f, 0.4f)]
+        [InlineData(VehicleClass.Tank, 10f, 0.8f)]
+        [InlineData(VehicleClass.Pedestrian, 6f, 0.4f)]
+        [InlineData(VehicleClass.Pedestrian, 6f, 0.8f)]
+        public void CE18079_AtASpeedUp_ABodyOffItsPath_ClosesOntoIt_AndKeepsItsSpeed(VehicleClass cls, float speed, float dt)
+        {
+            var (repo, e, pool) = SpeedUpWorld(cls, speed, dt);
+            var spatial = new SpatialHashSystem();
+            var kin     = new CarKinematicsSystem(pool);
+            float t = 0f, x0 = 0f, t0 = -1f, maxLat = 0f, maxOff = 0f;
+            while (t < 60f)
+            {
+                spatial.Execute(repo, dt); kin.Execute(repo, dt); t += dt;
+                var tf = repo.GetComponent<SimTransform>(e);
+                if (t < 20f) continue;
+                if (t0 < 0f) { t0 = t; x0 = tf.Position.X; }
+                maxLat = MathF.Max(maxLat, MathF.Abs(repo.GetComponent<SimVelocity>(e).Linear.Y));
+                maxOff = MathF.Max(maxOff, MathF.Abs(tf.Position.Y));
+            }
+            float mean = (repo.GetComponent<SimTransform>(e).Position.X - x0) / (t - t0);
+            Assert.True(mean >= 0.97f * speed, $"{cls} at {dt} s steps made {mean:0.00} m/s of {speed}");
+            Assert.True(maxLat < 0.1f, $"{cls} at {dt} s steps weaves: sideways {maxLat:0.00} m/s");
+            Assert.True(maxOff < 0.1f, $"{cls} at {dt} s steps runs {maxOff:0.00} m off its path");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>⭐ <c>CE-18079</c> — the substeps: none at a normal frame, equal ones of at most 0.1 s, never more than 8 (a longer tick takes longer substeps).</summary>
+        [Theory]
+        [InlineData(1f / 60f, 1)]
+        [InlineData(0.1f, 1)]
+        [InlineData(0.1001f, 2)]
+        [InlineData(0.4f, 4)]
+        [InlineData(0.8f, 8)]
+        [InlineData(3f, 8)]
+        public void CE18079_ATick_IsCutIntoSubstepsOfAtMostATenth_AndAtMostEight(float dt, int n)
+            => Assert.Equal(n, CarKinematicsSystem.MotionSubsteps(dt));
+
+        /// <summary>⭐ <c>CE-18079</c> (R-2084) — the substeps cost no allocation: a steady move at 0.4 s steps allocates no more per frame than at 1/60 s.</summary>
+        [Fact]
+        public void CE18079_TheSubsteps_AllocateNothing()
+        {
+            long PerFrame(float dt)
+            {
+                var (repo, e, pool) = SpeedUpWorld(VehicleClass.Tank, 10f, dt, off: 0f);
+                var spatial = new SpatialHashSystem();
+                var kin = new CarKinematicsSystem(pool) { ForceSerial = true };
+                for (int i = 0; i < 40; i++) { spatial.Execute(repo, dt); kin.Execute(repo, dt); }
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 40; i++) kin.Execute(repo, dt);
+                long per = (GC.GetAllocatedBytesForCurrentThread() - before) / 40;
+                pool.Dispose(); repo.Dispose();
+                return per;
+            }
+            long plain = PerFrame(1f / 60f), sub = PerFrame(0.4f);
+            Assert.True(sub <= plain, $"4 substeps allocate {sub} B per frame vs {plain} B in one step");
+        }
+
+        private static (EntityRepository Repo, Entity E, TrajectoryPoolManager Pool) SpeedUpWorld(VehicleClass cls, float speed, float dt, float off = 3f)
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
+            repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = dt, TimeScale = 1f });
+            var pool = new TrajectoryPoolManager();
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(3000f, 0f, 0f) }, 7);
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new VehicleState { Speed = speed });
+            repo.AddComponent(e, new SimTransform { Position = new Vector3(0f, off, 0f), Rotation = SimMath.FacingEast });
+            repo.SetAuthority<SimTransform>(e, true);
+            repo.AddComponent(e, new SimVelocity { Linear = new Vector3(speed, 0f, 0f) });
+            repo.AddComponent(e, VehiclePresets.GetPreset(cls));
+            repo.AddComponent(e, new NavState
+            {
+                Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 7, TargetSpeed = speed, ArrivalRadius = 5f, FinalDestination = new Vector3(3000f, 0f, 0f),
+            });
+            return (repo, e, pool);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-4369</c> (L-7, R-4190 Q-T2) — a TRACKED hull in a wood crawls at ≈ 10 km/h; outside the wood it drives the path's
         /// 10 m/s, and a wheeled one is not capped (it never plans into a wood — the navmesh refuses it).
         /// </summary>

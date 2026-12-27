@@ -371,9 +371,15 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
             return !instance.IsNull && world.IsAlive(instance) ? instance : Entity.Null;
         }
 
-        /// <summary>⭐ CE-4745 — ends one life: his instance is closed (a serial follow-up: it is another entity's component). <c>CloseFor</c> leaves an instance already closing as it is.</summary>
+        /// <summary>⭐ CE-4745 — ends one life: his instance is closed (a serial follow-up: it is another entity's component). <c>CloseFor</c> leaves an instance already closing as it is.
+        /// ⭐⭐ CE-3898 (fixes CE-3552; TDR-11 "as the course says") — only THIS evaluation's instance of him (its <c>parent</c> arg is this evaluation): another course's instance of the same man
+        /// follows ITS course's <c>onDeath</c>. 📌 tr-episode-death-continue: the scenario's own trainee evaluation (<c>onDeath: fail</c>) closed the course's instance (<c>continue</c>) at the death.</summary>
         private static void CloseLife(EntityRepository world, Entity self, int manNet, string reason)
-            => RuleAfterPhase.Run(world, self, w => TraineeEvaluation.CloseFor(w, new EntityRef(manNet).Resolve(w), reason));
+            => RuleAfterPhase.Run(world, self, w => TraineeEvaluation.CloseFor(w, new EntityRef(manNet).Resolve(w), reason, ParentOf(w, self)));
+
+        /// <summary>The <c>parent</c> arg this evaluation writes on its member instances (its stable id), or null when it has none.</summary>
+        private static string? ParentOf(EntityRepository world, Entity self)
+            => world.IsAlive(self) && world.IsComponentTypeRegistered<EntityGuid>() && world.HasComponent<EntityGuid>(self) ? world.GetComponentRO<EntityGuid>(self).Value.ToString("D") : null;
 
         /// <summary>Remembers a served man: in his check-in's slot (a new life), else in a new one.</summary>
         private static void Remember(ref Block b, int nid, long key, int slot)

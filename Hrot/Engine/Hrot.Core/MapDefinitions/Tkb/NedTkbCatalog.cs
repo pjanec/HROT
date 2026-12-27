@@ -2981,6 +2981,24 @@ namespace Hrot.Map.Definitions.Tkb
                     (1.40f, 0.62f, 0.57f), (1.40f, -0.62f, 0.57f),       // the tubes forward
                 }, standingHelm: 0);
 
+            // ── ⭐⭐ CE-3899 (NOTE_UnrealIg_To_Backend_Jet_Ski) the two JET SKIS, civilian, unarmed: the same SmallBoat pattern and frame (origin on the water line, y to the LEFT, a Sit
+            //    seat's z the rider's hips). Sizes, water lines (the keel's depth) and the three astride seats are the IG kits'; the top is the grips. ⚠ DESIGN values: ~30 m/s flat
+            //    out (a real one makes 60-65 kn), quick to turn and to accelerate; ~10 m/s cruising is a driver's choice, not the craft's ──
+            SmallBoat(TkbEntityTypes.Boat_JetSki, "Jet ski", "#C0392B", 3,
+                new() { MaxSpeedMps = 30f, TurnRateDeg = 60f, AccelMps2 = 4f, DraughtM = 0.27f },
+                3.40f, 1.31f, 0.27f, 0.98f, 1.55f, new[]
+                {
+                    (-0.35f, 0f, 0.78f),                                 // 0 the driver, astride behind the bars
+                    (-0.75f, 0f, 0.83f), (-1.05f, 0f, 0.90f),            // 1, 2 passengers astride (the raised rear saddle)
+                });
+            SmallBoat(TkbEntityTypes.Boat_JetSki2, "Jet ski (swim platform)", "#2E86C1", 3,
+                new() { MaxSpeedMps = 30f, TurnRateDeg = 60f, AccelMps2 = 4f, DraughtM = 0.26f },
+                3.30f, 1.24f, 0.26f, 0.86f, 1.50f, new[]
+                {
+                    (-0.35f, 0f, 0.75f),
+                    (-0.70f, 0f, 0.78f), (-1.00f, 0f, 0.81f),
+                });
+
             // ── ⭐⭐ CE-3818 the AIRCRAFT CARRIER (USS Enterprise, CVN-65; NOTE_UnrealIg_To_Backend_Carrier_Deck): 342.3 × 43.3 at the water line, draught 11.0, the hull up to the
             //    flight deck at +19.54 — the body a round meets (the island, mast and overhanging deck are not in it; the island stands on the deck as template walls). A bridge
             //    crew of two in the island. ⚠ Design values (speed ~30 kn, a ~750 m turn, no weapons); the DRAUGHT puts it on the ships' navmesh class ──

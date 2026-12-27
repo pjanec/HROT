@@ -116,6 +116,8 @@
     "Javelin": [0, 4, 4],
     "JavelinTeam": [0, 5, 4],
     "Javelin__tripod__lock_unit_": [2, 4, 10],
+    "Jet_ski": [3, 0, 7],
+    "Jet_ski__swim_platform_": [3, 1, 7],
     "Kamikaze_robot": [2, 2, 6],
     "Kornet__tripod_": [0, 0, 5],
     "Landing___support_ship__Damen_LSV_": [3, 0, 6],

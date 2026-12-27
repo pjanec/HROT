@@ -18,13 +18,18 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
         /// <summary>⭐ CE-4745 (§45) — the reasons a life's instance closes with besides the caller's own ("left", "station lost"): his man died; his next man took over (<c>onDeath: continue</c>).</summary>
         public const string Died = "died", Respawned = "respawned";
 
+        /// <summary>Every instance of <paramref name="traineeMan"/>, whichever course it belongs to (a check-out "left", a lost station — the deploy server's <c>TrainingGate.CloseEvaluation</c>).</summary>
+        public static bool CloseFor(EntityRepository world, Entity traineeMan, string reason) => CloseFor(world, traineeMan, reason, null);
+
         /// <summary>
         /// Closes the evaluation instance(s) <c>MemberEvaluation</c> inserted for <paramref name="traineeMan"/> — through §28's <see cref="InstanceClose.Close"/> (nested instances close with it).
         /// An instance already closing or ended is left as it is (the first reason stands). <b>Serial callers only</b> (it writes another entity): never from inside a per-entity phase. Returns false when he has no instance (or no stable id).
         /// <para>⚠ The instance is found by its ARGS, not by re-deriving its GUID: the derived id includes the tick of the insertion (<see cref="Verbs.MacroInsertion.Request"/>), which this
         /// call cannot know. An instance of this man is a <see cref="MacroInstance"/> whose <c>subject</c> arg is his <see cref="EntityGuid"/> — exactly what MemberEvaluation passes.</para>
         /// </summary>
-        public static bool CloseFor(EntityRepository world, Entity traineeMan, string reason)
+        /// <param name="parent">⭐⭐ CE-3898 (fixes CE-3552; TDR-11) — when given, only the instances of THAT course (their <c>parent</c> arg): a course's death close never touches another course's
+        /// instance of the same man, which follows its own <c>onDeath</c>. Null (a check-out "left", a lost station) closes every instance of his — he is gone from every course.</param>
+        public static bool CloseFor(EntityRepository world, Entity traineeMan, string reason, string? parent)
         {
             if (traineeMan.IsNull || !world.IsAlive(traineeMan) || !world.IsComponentTypeRegistered<EntityGuid>() || !world.HasComponent<EntityGuid>(traineeMan)) return false;
             string subject = world.GetComponentRO<EntityGuid>(traineeMan).Value.ToString("D");
@@ -35,7 +40,9 @@ namespace Hrot.AI.Behaviors.Brains.Objectives
                 if (world.HasManagedComponent<MacroInstance>(e)) instances.Add(e);
             foreach (var e in instances)
             {
-                if (!ArgSubjectIs(((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<MacroInstance>(e).ArgsJson, subject)) continue;
+                string args = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<MacroInstance>(e).ArgsJson;
+                if (!ArgSubjectIs(args, subject)) continue;
+                if (parent is not null && ArgOf(args, "parent") != parent) continue;   // ⭐ CE-3898 — another course's instance of him: its own onDeath decides
                 if (world.IsComponentTypeRegistered<EvaluationClose>() && world.HasComponent<EvaluationClose>(e) && world.GetComponentRO<EvaluationClose>(e).Phase != ExercisePhase.Running) continue;   // ⭐ CE-4745: already closing / ended — its reason and time stand
                 InstanceClose.Close(world, e, (SimInstant)now, reason);
                 closed = true;
