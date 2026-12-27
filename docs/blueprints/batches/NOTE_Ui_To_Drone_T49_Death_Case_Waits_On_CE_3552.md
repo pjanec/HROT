@@ -1,7 +1,7 @@
 <!--STATUS
-state: LIVE
-updated: 2026-12-26
-current-answer: whole file
+state: HISTORICAL
+updated: 2026-12-27 (resolved by CE-3898; the death case is in tut-49-fair-judging)
+current-answer: whole file — nothing is waiting any more
 related-designs:
   - ../../designs/training/DESIGN_Training_Data_And_Rules.md — §45 owns death / respawn over one attempt
 -->
