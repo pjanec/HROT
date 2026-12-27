@@ -111,6 +111,8 @@ public class TheFourRoutingTablesAgreeTests
         ("Temperament.Resolve",        AttributeIds.TemperamentResolve,        "{\"Temperament\":{\"Resolve\":0.4}}"),
         ("World.FibreOpticShare",          AttributeIds.WorldFibreOpticShare,          "{\"World\":{\"FibreOpticShare\":0.4}}"),   // ⭐ CE-13022 (FS-5)
         ("Energy.Left", AttributeIds.EnergyLeft, "{\"Energy\":{\"Left\":0.03}}"),   // ⭐ CE-18051
+        ("Cargo.DeRigSeconds", AttributeIds.CargoDeRigSeconds, "{\"Cargo\":{\"DeRigSeconds\":120}}"),   // ⭐ CE-18061
+        ("AirCombat.Skill", AttributeIds.AirCombatSkill, "{\"AirCombat\":{\"Skill\":2}}"),   // ⭐ CE-18067
         ("Traffic.Cars", AttributeIds.TrafficCars, "{\"Traffic\":{\"Cars\":300}}"),   // ⭐ CE-18040
         ("Traffic.Pedestrians", AttributeIds.TrafficPedestrians, "{\"Traffic\":{\"Pedestrians\":120}}"),   // ⭐ CE-18040
         ("Traffic.Seed", AttributeIds.TrafficSeed, "{\"Traffic\":{\"Seed\":7}}"),   // ⭐ CE-18040
@@ -190,6 +192,7 @@ public class TheFourRoutingTablesAgreeTests
                            "\"Weather\":{\"GroundTemperatureC\":21.5,\"LapseRateKPerKm\":6.0,\"SeaLevelPressureHpa\":1008.0,\"RelativeHumidity\":0.4,\"VisibilityM\":9000.0,\"FogTopM\":300.0,\"FogVisibilityM\":150.0,\"Precipitation\":2,\"PrecipitationMmPerHour\":4.0,\"FeatherM\":500.0},\"Aggregate\":{\"Resolution\":3,\"Pin\":1,\"Echelon\":1,\"Formation\":2,\"Posture\":1,\"Prepared\":2,\"Width\":200.0,\"Depth\":80.0,\"Heading\":45.0}," +
                            "\"World\":{\"FibreOpticShare\":0.4}," +   // ⭐ CE-13022 (FS-5)
                            "\"Energy\":{\"Left\":0.03}," +   // ⭐ CE-18051
+                           "\"Cargo\":{\"DeRigSeconds\":120},\"AirCombat\":{\"Skill\":2}," +   // ⭐ CE-18061, CE-18067
                            "\"Traffic\":{\"Cars\":300,\"Pedestrians\":120,\"Seed\":7,\"StepSeconds\":0.25,\"ShotPanicRadius\":40,\"BlastPanicRadius\":90,\"MaxConverted\":12,\"CarsPerStep\":9}," +   // ⭐ CE-18040
                            "\"Device\":{\"Link\":{\"0\":1},\"Controls\":{\"0\":1}}," +
                            "\"Track\":{\"CoupleTo\":1}," +   // ⭐ CE-6624
@@ -585,6 +588,8 @@ public class TheFourRoutingTablesAgreeTests
         ("Temperament.Resolve", 0, "{\"Temperament\":{\"Resolve\":0.4}}", Want.Number, 0.4, ""),
         ("World.FibreOpticShare", 0, "{\"World\":{\"FibreOpticShare\":0.4}}", Want.Number, 0.4, ""),   // ⭐ CE-13022 (FS-5)
         ("Energy.Left", 0, "{\"Energy\":{\"Left\":0.03}}", Want.Number, 0.03, ""),   // ⭐ CE-18051
+        ("Cargo.DeRigSeconds", 0, "{\"Cargo\":{\"DeRigSeconds\":120}}", Want.Number, 120, ""),   // ⭐ CE-18061
+        ("AirCombat.Skill", 0, "{\"AirCombat\":{\"Skill\":2}}", Want.Number, 2, ""),   // ⭐ CE-18067
         ("Traffic.Cars", 0, "{\"Traffic\":{\"Cars\":300}}", Want.Number, 300, ""),   // ⭐ CE-18040
         ("Traffic.Pedestrians", 0, "{\"Traffic\":{\"Pedestrians\":120}}", Want.Number, 120, ""),   // ⭐ CE-18040
         ("Traffic.Seed", 0, "{\"Traffic\":{\"Seed\":7}}", Want.Number, 7, ""),   // ⭐ CE-18040
@@ -753,6 +758,7 @@ public class TheFourRoutingTablesAgreeTests
             "Traffic.Cars", "Traffic.Pedestrians", "Traffic.Seed", "Traffic.MaxConverted", "Traffic.CarsPerStep",   // ⭐ CE-18040 — counts and a seed
             "Device.Link.*", "Device.Controls.*", "SpawnArea.Site", "SpawnArea.Mode",   // ⭐ SD-S5e — references (network ids); ⭐ CE-6657 — the lane; CE-6662 — a code
             "Track.CoupleTo",                       // ⭐ CE-6624 — a reference (the car in front's network id)
+            "AirCombat.Skill",                      // ⭐ CE-18067 — a code (PilotSkill)
             "Door.State",                           // ⭐ CE-6641 — a code (TerrainDoorState)
             "Malfunction.Op", "Malfunction.Kind", "Malfunction.RowId", "Malfunction.Severity", "Malfunction.Expected", "Malfunction.Source", "Malfunction.Seq",   // ⭐ CE-2503 — codes; a severity is in its kind's own unit
         };
@@ -821,6 +827,8 @@ public class TheFourRoutingTablesAgreeTests
         AddOwned(repo, e, default(Fdp.Toolkit.Weather.WeatherConditions));
         AddOwned(repo, e, default(Fdp.Toolkit.Traffic.TrafficDemand));   // ⭐ CE-18040
         AddOwned(repo, e, default(Fdp.Toolkit.Motion.DroneBattery));   // ⭐ CE-18051
+        AddOwned(repo, e, default(Fdp.Toolkit.Motion.CargoRig));   // ⭐ CE-18061
+        AddOwned(repo, e, default(Fdp.Toolkit.Motion.AirCombatState));   // ⭐ CE-18067
         AddOwned(repo, e, default(Fdp.Toolkit.Motion.FibreOpticShare));   // ⭐ CE-13022 (FS-5) — the world's fibre share (the form's handler ADDS it when absent: the rail below)
         AddOwned(repo, e, default(Fdp.Toolkit.Combat.Components.WeaponPosture));   // ⭐ Initial state S2 — the weapon's start state
         AddOwned(repo, e, default(Fdp.Toolkit.Physics.BodyParts.PartDamage));   // ⭐ Initial state S5 — the damage per part

@@ -1,0 +1,106 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T60_Flame.md - the answer key of tutorial T60's second scenario (CE-13230), built in the editor UI only on basic-desert. What: (A) a flame tank burns a room through its window; (B) an A-10 lays napalm along a line of three men, and a fourth walks into the burning ground later. Judge: the flame goes in by the window and not through the wall (A, R1); the fireball takes the line and the ground goes on burning (B, R2, R3). Rows from the models fl-clear-the-bunker, fl-napalm-strike.",
+  "runFor": 110,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "A1 the tank spends fuel",
+      "on": "field",
+      "who": "M67 flame tank 1",
+      "path": "WeaponAmmo.Ammo0",
+      "op": "<",
+      "value": 600
+    },
+    {
+      "name": "A2 the man behind the window is set alight",
+      "on": "field",
+      "who": "UnarmedFighter 1",
+      "path": "EffectState.BurningUntil",
+      "op": ">",
+      "value": 0
+    },
+    {
+      "name": "A3 the fire hurts him",
+      "on": "field",
+      "who": "UnarmedFighter 1",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 100
+    },
+    {
+      "name": "R1 the man behind the wall never burns",
+      "never": {
+        "on": "field",
+        "who": "UnarmedFighter 2",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "B1 the jet drops one firebomb",
+      "on": "shot",
+      "by": "A-10C (napalm) 1"
+    },
+    {
+      "name": "B2 it bursts",
+      "on": "blast",
+      "by": "A-10C (napalm) 1"
+    },
+    {
+      "name": "B3 the fireball sets UnarmedFighter 3 alight",
+      "on": "field",
+      "who": "UnarmedFighter 3",
+      "path": "EffectState.BurningUntil",
+      "op": ">",
+      "value": 0
+    },
+    {
+      "name": "B4 the fireball sets UnarmedFighter 4 alight",
+      "on": "field",
+      "who": "UnarmedFighter 4",
+      "path": "EffectState.BurningUntil",
+      "op": ">",
+      "value": 0
+    },
+    {
+      "name": "B5 the fireball sets UnarmedFighter 5 alight",
+      "on": "field",
+      "who": "UnarmedFighter 5",
+      "path": "EffectState.BurningUntil",
+      "op": ">",
+      "value": 0
+    },
+    {
+      "name": "R2 the late walker is never touched by the fireball",
+      "never": {
+        "on": "field",
+        "who": "UnarmedFighter 6",
+        "path": "EffectState.BurningUntil",
+        "op": ">",
+        "value": 0
+      }
+    },
+    {
+      "name": "B6 the burning ground kills him when he walks into it",
+      "on": "field",
+      "who": "UnarmedFighter 6",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0,
+      "after": "B2 it bursts"
+    },
+    {
+      "name": "R3 the car well to the side is untouched",
+      "never": {
+        "on": "field",
+        "who": "CivilianCar 1",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 300
+      }
+    }
+  ]
+}

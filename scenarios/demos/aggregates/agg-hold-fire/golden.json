@@ -1,0 +1,1009 @@
+{
+  "$doc": "scenario golden — docs/DESIGN_Scenario_Regression.md §4; re-record: Hrot.ClusterRunner --mode editor --headless --verify agg-hold-fire --verify-capture (or POST /director/verify {scenario, capture: true})",
+  "scenario": "agg-hold-fire",
+  "meaning": 2,
+  "steps": 3601,
+  "times": {
+    "Red fires: a Blue man is hit": 2.25
+  },
+  "shots": [],
+  "blasts": [],
+  "snapshots": [
+    {
+      "t": 0,
+      "units": {
+        "Blue Stochastic Platoon": {
+          "position": [
+            300,
+            300,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0,
+            "EntityInfo.ForceId": "Friend",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "5ed8bdf80e3e650c",
+            "Behavior": "eb6abfc2f9fc9564",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "6c32dde016aaa980",
+            "EntityInfo": "36243882e2497254",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "f77ca485a7bfacd3",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "a7a72179fe93c6d1",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopState": "b2b3b2f540cfc379",
+            "TkbIdentity": "c0ac06f315a46b74",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitIntent": "da5f9a51f31c72ac",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "Red Stochastic Squad": {
+          "position": [
+            300,
+            600,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0,
+            "EntityInfo.ForceId": "Hostile",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "5ed8bdf80e3e650c",
+            "Behavior": "bdd5f20425a2e7a1",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "531066e008ac470d",
+            "EntityInfo": "ca22aeb720a43146",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ResolvedStyle": "0a7d0a472076a226",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "f47718c9b63ef44c",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopState": "b2b3b2f540cfc379",
+            "TkbIdentity": "c0af06f315a6a14b",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitIntent": "89030b61abac3abb",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 10,
+      "units": {
+        "Blue Stochastic Platoon": {
+          "position": [
+            300,
+            300,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0.118,
+            "EntityInfo.ForceId": "Friend",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "29b1f7e041448be4",
+            "Behavior": "eb6abfc2f9fc9564",
+            "BehaviorStartRecord": "cfd8533a64a2bdae",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "a63ca871c4fb9f8a",
+            "BrainDiagnostics": "63e5ac5d2ada0021",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "6c32dde016aaa980",
+            "EntityInfo": "36243882e2497254",
+            "FireAllocation": "e1905c67cb98ae39",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "03d5f8f64141d82e",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "f77ca485a7bfacd3",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "a7a72179fe93c6d1",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "74ebb786cde5806d",
+            "SopState": "439b52a3d0f4628b",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0ac06f315a46b74",
+            "UnitDetections": "d41539893ecd1f8b",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "f005505f6bd1405f",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "Red Stochastic Squad": {
+          "position": [
+            300,
+            600,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0,
+            "EntityInfo.ForceId": "Hostile",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "c4fa063353e9f323",
+            "Behavior": "bdd5f20425a2e7a1",
+            "BehaviorStartRecord": "5edc95a338a921fa",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "74b6c25911cde4f3",
+            "BrainDiagnostics": "2586d3146a815070",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "531066e008ac470d",
+            "EntityInfo": "ca22aeb720a43146",
+            "FireAllocation": "e915be5b32a58922",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "f3362480f143fd3f",
+            "ResolvedStyle": "0a7d0a472076a226",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "f47718c9b63ef44c",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "0764cf4c3942e58e",
+            "SopState": "e495a46738e02b62",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0af06f315a6a14b",
+            "UnitDetections": "18a8a328615b18bd",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "629b5833b2df5196",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 20,
+      "units": {
+        "Blue Stochastic Platoon": {
+          "position": [
+            300,
+            300,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0.12,
+            "EntityInfo.ForceId": "Friend",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "5bc68666abd94e3c",
+            "Behavior": "eb6abfc2f9fc9564",
+            "BehaviorStartRecord": "cfd8533a64a2bdae",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "a63ca871c4fb9f8a",
+            "BrainDiagnostics": "63e5ac5d2ada0021",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "6c32dde016aaa980",
+            "EntityInfo": "36243882e2497254",
+            "FireAllocation": "f3c6857a9a17fb88",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "03d5f8f64141d82e",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "f77ca485a7bfacd3",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "a7a72179fe93c6d1",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "74ebb786cde5806d",
+            "SopState": "8523beba18a9a861",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0ac06f315a46b74",
+            "UnitDetections": "76c095254c9b5ce2",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "410cf991340e73df",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "Red Stochastic Squad": {
+          "position": [
+            300,
+            600,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0,
+            "EntityInfo.ForceId": "Hostile",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "2e9f4c4fa7fbef9f",
+            "Behavior": "bdd5f20425a2e7a1",
+            "BehaviorStartRecord": "5edc95a338a921fa",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "74b6c25911cde4f3",
+            "BrainDiagnostics": "2586d3146a815070",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "531066e008ac470d",
+            "EntityInfo": "ca22aeb720a43146",
+            "FireAllocation": "7ccb821537c41acb",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "f3362480f143fd3f",
+            "ResolvedStyle": "0a7d0a472076a226",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "f47718c9b63ef44c",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "0764cf4c3942e58e",
+            "SopState": "bbf672f603c158ce",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0af06f315a6a14b",
+            "UnitDetections": "745b68a74f264de8",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "af62c6956eca150e",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 30,
+      "units": {
+        "Blue Stochastic Platoon": {
+          "position": [
+            300,
+            300,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0.122,
+            "EntityInfo.ForceId": "Friend",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "6393b0401b674142",
+            "Behavior": "eb6abfc2f9fc9564",
+            "BehaviorStartRecord": "cfd8533a64a2bdae",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "a63ca871c4fb9f8a",
+            "BrainDiagnostics": "63e5ac5d2ada0021",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "6c32dde016aaa980",
+            "EntityInfo": "36243882e2497254",
+            "FireAllocation": "a50af5eeac0e3b78",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "03d5f8f64141d82e",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "f77ca485a7bfacd3",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "a7a72179fe93c6d1",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "74ebb786cde5806d",
+            "SopState": "39789cf6e5e1f140",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0ac06f315a46b74",
+            "UnitDetections": "cc771a7ab7b24a7e",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "f4d25b5266e8a5fc",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "Red Stochastic Squad": {
+          "position": [
+            300,
+            600,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0,
+            "EntityInfo.ForceId": "Hostile",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "c47c63c1b5751017",
+            "Behavior": "bdd5f20425a2e7a1",
+            "BehaviorStartRecord": "5edc95a338a921fa",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "74b6c25911cde4f3",
+            "BrainDiagnostics": "2586d3146a815070",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "531066e008ac470d",
+            "EntityInfo": "ca22aeb720a43146",
+            "FireAllocation": "d508860db11b2c3b",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "f3362480f143fd3f",
+            "ResolvedStyle": "0a7d0a472076a226",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "f47718c9b63ef44c",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "0764cf4c3942e58e",
+            "SopState": "7b35ba5d5a7319e8",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0af06f315a6a14b",
+            "UnitDetections": "f9a0f41ff67452a8",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "6c951d86d17dd2e5",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 40,
+      "units": {
+        "Blue Stochastic Platoon": {
+          "position": [
+            300,
+            300,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0.125,
+            "EntityInfo.ForceId": "Friend",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "29ecda2c676f2f31",
+            "Behavior": "eb6abfc2f9fc9564",
+            "BehaviorStartRecord": "cfd8533a64a2bdae",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "a63ca871c4fb9f8a",
+            "BrainDiagnostics": "63e5ac5d2ada0021",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "6c32dde016aaa980",
+            "EntityInfo": "36243882e2497254",
+            "FireAllocation": "ff0b1fc7e1b297f1",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "03d5f8f64141d82e",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "f77ca485a7bfacd3",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "a7a72179fe93c6d1",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "74ebb786cde5806d",
+            "SopState": "dcf58cfbf74da283",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0ac06f315a46b74",
+            "UnitDetections": "d256548855121237",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "7b17cf86415f2ad6",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "Red Stochastic Squad": {
+          "position": [
+            300,
+            600,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0,
+            "EntityInfo.ForceId": "Hostile",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "b528e84f04140511",
+            "Behavior": "bdd5f20425a2e7a1",
+            "BehaviorStartRecord": "5edc95a338a921fa",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "74b6c25911cde4f3",
+            "BrainDiagnostics": "2586d3146a815070",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "531066e008ac470d",
+            "EntityInfo": "ca22aeb720a43146",
+            "FireAllocation": "aa5f0cfe9b4a9a5a",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "f3362480f143fd3f",
+            "ResolvedStyle": "0a7d0a472076a226",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "f47718c9b63ef44c",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "0764cf4c3942e58e",
+            "SopState": "4b1c2b20f6b0394f",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0af06f315a6a14b",
+            "UnitDetections": "1ce1861a405d399d",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "08954cd9fbb46e34",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 50,
+      "units": {
+        "Blue Stochastic Platoon": {
+          "position": [
+            300,
+            300,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0.125,
+            "EntityInfo.ForceId": "Friend",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "41452105aba6a9ef",
+            "Behavior": "eb6abfc2f9fc9564",
+            "BehaviorStartRecord": "cfd8533a64a2bdae",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "a63ca871c4fb9f8a",
+            "BrainDiagnostics": "63e5ac5d2ada0021",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "6c32dde016aaa980",
+            "EntityInfo": "36243882e2497254",
+            "FireAllocation": "0a6a9d5b171dd014",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "03d5f8f64141d82e",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "f77ca485a7bfacd3",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "a7a72179fe93c6d1",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "74ebb786cde5806d",
+            "SopState": "713699a8cf5a8f09",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0ac06f315a46b74",
+            "UnitDetections": "435b4d24ae2a131e",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "83c15af41c427bd3",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "Red Stochastic Squad": {
+          "position": [
+            300,
+            600,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0,
+            "EntityInfo.ForceId": "Hostile",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "afbcbf496121c257",
+            "Behavior": "bdd5f20425a2e7a1",
+            "BehaviorStartRecord": "5edc95a338a921fa",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "74b6c25911cde4f3",
+            "BrainDiagnostics": "2586d3146a815070",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "531066e008ac470d",
+            "EntityInfo": "ca22aeb720a43146",
+            "FireAllocation": "803a5dab8bcfe367",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "f3362480f143fd3f",
+            "ResolvedStyle": "0a7d0a472076a226",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "f47718c9b63ef44c",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "0764cf4c3942e58e",
+            "SopState": "2359efb88b0b8d5a",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0af06f315a6a14b",
+            "UnitDetections": "c2ca5c8342bf568c",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "4916763bff127c4b",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    },
+    {
+      "t": 60,
+      "units": {
+        "Blue Stochastic Platoon": {
+          "position": [
+            300,
+            300,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0.136,
+            "EntityInfo.ForceId": "Friend",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "422e52487b669143",
+            "Behavior": "eb6abfc2f9fc9564",
+            "BehaviorStartRecord": "cfd8533a64a2bdae",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "a63ca871c4fb9f8a",
+            "BrainDiagnostics": "63e5ac5d2ada0021",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "6c32dde016aaa980",
+            "EntityInfo": "36243882e2497254",
+            "FireAllocation": "bed923f531326fca",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "03d5f8f64141d82e",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "f77ca485a7bfacd3",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "a7a72179fe93c6d1",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "74ebb786cde5806d",
+            "SopState": "a1bcda4c5e1a4464",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0ac06f315a46b74",
+            "UnitDetections": "56405d7acfc4e4a4",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "b25fbe42e8a2f19e",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        },
+        "Red Stochastic Squad": {
+          "position": [
+            300,
+            600,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "AggregateUnit.SuppressedShare": 0,
+            "EntityInfo.ForceId": "Hostile",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "ActionStatus": "88f697cab6962087",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AggregateUnit": "9bdade506342bda3",
+            "Behavior": "bdd5f20425a2e7a1",
+            "BehaviorStartRecord": "5edc95a338a921fa",
+            "BehaviorState": "f786ae356a4fc248",
+            "BlueprintAssignments": "390633fb115c5404",
+            "BlueprintBlackboard256": "74b6c25911cde4f3",
+            "BrainDiagnostics": "2586d3146a815070",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "ab7430d7fd9feaf8",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "8ccdf5982a42d55e",
+            "EntityGuid": "531066e008ac470d",
+            "EntityInfo": "ca22aeb720a43146",
+            "FireAllocation": "c4857c1f710c3581",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "ReportOutbox": "f3362480f143fd3f",
+            "ResolvedStyle": "0a7d0a472076a226",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "f47718c9b63ef44c",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "SopStartRecord": "0764cf4c3942e58e",
+            "SopState": "7cdeea2927184a2e",
+            "SquadCognitiveState": "ca6d004855436541",
+            "TkbIdentity": "c0af06f315a6a14b",
+            "UnitDetections": "690502fe6ce9ad9e",
+            "UnitEntity": "e2edc70959f27784",
+            "UnitHoldings": "825ee614d41a2d18",
+            "UnitSlotTable": "d91461a3ee0ef3f2",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VisualData": "dc9a7f4cfb3152e8",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78"
+          }
+        }
+      }
+    }
+  ],
+  "verdicts": {
+    "Red fires: a Blue man is hit": 2.25,
+    "Blue holds its fire: no Red man is ever hit": null,
+    "Blue holds its fire: Red is never suppressed": null
+  }
+}

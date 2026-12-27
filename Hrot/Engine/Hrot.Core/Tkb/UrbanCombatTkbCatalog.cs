@@ -254,11 +254,12 @@ namespace Hrot.Core.Tkb
             }
 
             // ⭐ CE-3220 part 2 (Civilians §7.2b) — UnarmedFighter (2008): the retired 1001's body (no weapon, no brain, a civilian's senses and
-            //   footsteps, health from the scenario) under the Infantry class, so a soldier judges him on STATUS (AW-21) — a Civilian-class person
+            //   footsteps, a soldier's health) under the Infantry class, so a soldier judges him on STATUS (AW-21) — a Civilian-class person
             //   who has done nothing hostile is no target, whatever his side. The scenarios' unarmed hostiles and decoys are these.
             {
                 var t = new TkbTemplate("UnarmedFighter", TkbEntityTypes.Urban_UnarmedFighter);
                 Master(t, "UnarmedFighter");
+                t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = SoldierMaxHealth });   // ⭐ CE-18076 — placed in the editor he had NO health: nothing could hurt him (a scenario's own Health still wins)
                 t.AddDescriptor(new CollisionShapeDto { ShapeKind = CollisionShapeKind.Capsule, ShapeRadius = 0.3f, ShapeHeight = 1.7f });
                 t.AddDescriptor(new VehicleParametersDto { VehicleClass = VehicleClass.Pedestrian, Length = 0.6f, Width = 0.4f, MaxSpeedFwd = 6.0f, MaxAccel = 2.5f });
                 t.AddDescriptor(new BehaviorProfileDto { SimTier = BehaviorConstants.SimTierTactical, BrainTier = 0, CanMove = true, CanInteract = true });

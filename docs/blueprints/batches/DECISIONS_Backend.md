@@ -5,6 +5,34 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-18059 (K-10) — the vehicle that yields to an animal that never leaves: its way out · `2026-12-26` · ✅ **DECIDED `2026-12-26` (coordinator): ① ② as leaned** ([NOTE](NOTE_Coordinator_To_Backend_Registry_Rails_And_CE18059.md))
+
+📐 Reproduced 3 / 3 (`tut-45` as first committed, `b06ded2ce0`, 12 cattle in a 30 × 15 m area, two MilitaryAPCs at 6 m/s): **APC 1 still stopped and yielding at 180 s**
+(`FrustrationTicks.YieldingToAnimal` 1, speed < 0.2), APC 2 queued behind it; neither reaches the far side. The yield (`CarKinematicsSystem.AnimalYieldSpeed`, CE-3457) waits as
+long as an animal stands in the hull's lane, and the watchdog exempts it — so **nothing ends the wait**. ⚠ Why the cow never leaves is behaviors' half (its flee move restarts every 2.05 s,
+tutorial's journal); read, not proven: it flees AWAY FROM WHAT FRIGHTENED IT (the fire), which can be toward the hull that then blocks it — two correct rules in a deadlock.
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | how does a yielding vehicle get out? | **it NUDGES**: after 8 s yielding to an animal that has not moved, it edges on at a walk (≤ 1 m/s) — how drivers move livestock; its approach is the fright that turns the animal away from it (the animal side reads a near vehicle as a threat) | if it should back off and drive round instead (a re-plan round the herd) |
+| ② | may the nudge touch the animal? | **no harm**: under 1 m/s the hull's contact is the PUSH a moving building gives a man (no damage), never `VehicleImpactSystem`'s strike | if a nudge should also knock the animal down |
+| ③ | the row | split: backend = the yield's way out (①②); behaviors = the flee that never moves (its NOTE) | — |
+
+## CE-3763 ② — a man leaving a moving frame keeps its speed: where it goes and how it is fenced · `2026-12-26` · ✅ **DECIDED `2026-12-26` (user, R-4446): all four leans** ([NOTE](NOTE_Coordinator_To_Backend_CE3763_Part2_Approved.md)) (Vehicles_With_Decks §5o)
+
+📐 Measured: a man is unmarked `Aboard` inside the walker's OWN step (`CarKinematicsSystem.MarkAboard` → `AboardMarking.Mark`, `CarKinematicsSystem.cs:2039`), a per-entity
+PARALLEL phase; ⛔ reading the frame's `SimVelocity` there is an undeclared cross-entity read. The frame snapshot the step already uses (`FramePoses`, filled before the phase from
+`SimTransform`) has a pose but no velocity. The step resolves his ground height from `pos2D` BEFORE `MarkAboard` — a drift added after it would put him at the wrong ground.
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | where does the frame's speed come from? | **`FramePose.Velocity`**, filled in `FramePoses.Fill` from the frame's `SimVelocity` (the cache also keyed on `SimVelocity`) — the same legal snapshot as its pose | if the phase should declare the read instead |
+| ② | what carries it after he leaves? | a new unmanaged `FrameMomentum { Velocity, Until }` (`[DataPolicy(NoScenario)]`), ADDED WITH ITS VALUE through the batch's command buffer when the mark comes off a frame moving > 0.5 m/s | — |
+| ③ | how is it applied? | in the person step, added to `pos2D` BEFORE his ground is resolved, fading linearly to 0 over 1 s; ⛔ never through a wall: the drift is cut where `TerrainWorld.SegmentBlocked` (waist height) stops it, and a manual man keeps `ManualMotion.KeepOnNavmesh`'s rule | if a drift off a ledge should be allowed to drop him (today the step's slot / ground rules decide) |
+| ④ | above ~3 m/s he lands knocked down? | **yes**, published as a follow-up (`BatchContext.Later`) on the ordinary knock-down event | if it should be a separate item |
+
+⚠ Blast radius: every walker leaving every moving frame (boats beaching, ferries, carriers) — the MOVING-PLATFORMS and BOAT-BOARDING groups gate it, run under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`.
+
 ## CE-3889 — a PLAYER-driven soldier in a V-trench (unreal-ig's board note, addendum; coordinator's K-7) · `2026-12-26` · ✅ **DECIDED `2026-12-26` (coordinator, [NOTE](NOTE_Coordinator_To_Backend_CE3889_Answered.md)): ① measure first — approved; ② the premise was wrong, already built (CE-3726)** · ⭐ **① MEASURED: he walks back onto the boards unaided ⇒ nothing to build** (rail `LinkTraversalTests.CE3889_*`)
 
 📐 Verified at HEAD: the boards are unchanged since CE-13056 (12-18) and stay as ruled (user: *"No widening of the boards, no decreasing the steepness of the walls"*).

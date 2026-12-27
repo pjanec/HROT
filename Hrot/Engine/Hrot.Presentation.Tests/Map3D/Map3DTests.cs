@@ -745,6 +745,7 @@ public sealed class Map3DTests
                         if (now is VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat or VisualFamily.AssaultRhib or VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category is 7 or 11 or 84 or 18 or 16 or 1 or 65 or 101) continue;   // ⭐ CE-3781 — the boats (1.3.*.7 / .11 / .84) and the raid's (.18 the Assault RHIB, .16 the small ship — CE-6579), likewise
                         if ((now == VisualFamily.SmallShip && d.Category == 6 || now == VisualFamily.Motorboat && d.Category == 50) && d.Kind == 1 && d.Domain == 3) continue;   // ⭐ CE-13187 — the frigates (1.3.*.6) and the strike USVs (1.3.*.50), the nearest families, on purpose
                         if (now == VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 3 && d.Category == 80) continue;   // ⭐ CE-5121 — the passenger vessels (1.3.*.80), the nearest family, on purpose
+                        if (now == VisualFamily.SmallShip && d.Kind == 1 && d.Domain == 4 && d.Category == 5) continue;   // ⭐ CE-18074 — the submarine (1.4.*.5), the nearest hull, on purpose
                         if (now == VisualFamily.Jet && d.Kind == 1 && d.Domain == 2 && d.Category == 85) continue;   // ⭐ CE-3816 — the civil light aircraft (SISO air 85, the Cessna) are drawn as the nearest family, on purpose
                         if (now != OldFamily(d)) moved.Add($"{d}: {OldFamily(d)} -> {now}");
                     }
@@ -906,7 +907,7 @@ public sealed class Map3DTests
                 {
                     var d = new DISEntityType { Kind = kind, Domain = (byte)domain, Category = (byte)category, Country = 225 };
                     if (VisualFamilies.IsAnimal(VisualFamilies.Of(d))) continue;   // ⭐ CE-4623 — an animal has its own outline now (AnimalModelRail), not the man's line the DIS switch gives Kind 3
-                    if (kind == 1 && domain == 3) { Assert.Equal(Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel, byClass.GetShape(null, d.Value).Name); continue; }   // ⭐ CE-18063 — a boat has its own outline; the DIS switch has none
+                    if (kind == 1 && (domain is 3 or 4)) { Assert.Equal(Hrot.Presentation.Map.EntityClassShapeLibrary.Vessel, byClass.GetShape(null, d.Value).Name); continue; }   // ⭐ CE-18063 — a boat has its own outline; the DIS switch has none
                     string a = byClass.GetShape(null, d.Value).Name, b = bySwitch.GetShape(null, d.Value).Name;
                     // ⭐ SR-178 — the ONE deliberate difference: the class table's ScenarioMacro (5.0.*.90) has its own marker profile; GizmoMap's
                     //   DIS switch (the non-HROT hosts' fallback) cannot know an HROT class and keeps the cultural-feature footprint.

@@ -1,0 +1,50 @@
+{
+  "$doc": "CE-18088 (tutorial's note): a stochastic unit on Hold fire never fires. Slot health is 25 when whole; 'hit' = Health < 24.9. The Blue platoon holds fire under fire (Stay on task): its own ROE, set by the operator; the Red squad fires at will.",
+  "runFor": 60,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "Red fires: a Blue man is hit",
+      "on": "field",
+      "who": "Blue Stochastic Platoon",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 24.9,
+      "before": 30,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      }
+    },
+    {
+      "name": "Blue holds its fire: no Red man is ever hit",
+      "never": {
+        "on": "field",
+        "who": "Red Stochastic Squad",
+        "path": "UnitSlotTable.Slots.*.Health",
+        "op": "<",
+        "value": 24.9,
+        "where": {
+          "CompositeSlot": [
+            ">",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "Blue holds its fire: Red is never suppressed",
+      "never": {
+        "on": "field",
+        "who": "Red Stochastic Squad",
+        "path": "AggregateUnit.SuppressedShare",
+        "op": ">",
+        "value": 0
+      }
+    }
+  ]
+}

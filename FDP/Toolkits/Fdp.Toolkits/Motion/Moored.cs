@@ -15,6 +15,7 @@ namespace Fdp.Toolkit.Motion
     /// while <see cref="MooredState.Moored"/>, then its ramps waited shut, then taken out (astern; ahead when moored stern-to) along the berth's axis to the approach point. Written by the naval mover on
     /// the hull's owner; unmanaged and recorded. ⭐ A ramp of an open-sea hull opens only while <see cref="MooredState.Moored"/> (<see cref="MayOpenRamps"/>).
     /// </summary>
+    [DataPolicy(DataPolicy.NoScenario)]   // recorded, ⛔ not saved: it belongs to a navigation intent (IntentId), which a load does not keep (CE-168) — CE-5087, K-11
     [ComponentId(GlobalComponentIds.Moored)]
     [StructLayout(LayoutKind.Sequential)]
     public struct Moored

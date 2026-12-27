@@ -28,7 +28,8 @@ namespace Fdp.Toolkit.Combat
     [DataPolicy(DataPolicy.NoPreview)]
     public sealed record CourseDefinition
     {
-        public List<CourseRow> Rows { get; init; } = new();
+        /// <summary>⭐ K-11 (CE-4046) — immutable: a recorded managed component is changed only by a NEW instance (`with` + Set), never in place.</summary>
+        public IReadOnlyList<CourseRow> Rows { get; init; } = System.Array.Empty<CourseRow>();
         public bool Shuffle { get; init; }
         public uint Seed { get; init; }
     }

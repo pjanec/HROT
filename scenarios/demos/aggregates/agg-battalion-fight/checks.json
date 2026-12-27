@@ -1,5 +1,5 @@
 {
-  "$doc": "\u00a723.6 ST-4. 'A side broken' is the measured end: the Blue BASE OF FIRE (Blue Company 2, roster slot 1 - CompanyAttack's roles are slot 0 assault, 1 base of fire, 2 reserve; relabelled 2026-11-17, CE-8302) is destroyed within seconds of contact (all 90 slots down by 335 s at GAP 1500 / 335 s at 600), its HQ hears TaskFailed and reads it Black. It dies at ~290 m (335 s), on its way to its 250 m support position (CE-8302 moved that position from 100 m of the posts; this run is unchanged, golden SAME), so it never reports Set and the assault (Blue Company 1, Subordinates.0) is never committed; the reserve (3) waits at its 400 m stand-off, out of reach, for the 900 s deadline. After agg-backend's CE-8009 round of 2026-11-17 (personal weapons at the measured 0.4 rounds a man a second, hits through the body's zones, R-8005 re-fitted) the base of fire costs Red companies 1 and 2 five to nine men each (Green; it was ten or more - Amber - on 2026-11-16, R-8332), company 3 none (R-8345). The base of fire is down 5 at 329 s, all 90 at 346 s; it never reports Set, so the assault is still never ordered. The census is the HoldArea objective of ObjectiveCensus (a stochastic unit under a physical subject's roster counts its Present). ROWS",
+  "$doc": "§23.6 ST-4. 'A side broken' is the measured end: the Blue BASE OF FIRE (Blue Company 2, roster slot 1 - CompanyAttack's roles are slot 0 assault, 1 base of fire, 2 reserve; relabelled 2026-11-17, CE-8302) is destroyed within seconds of contact (all 90 slots down by 335 s at GAP 1500 / 335 s at 600), its HQ hears TaskFailed and reads it Black. It dies at ~290 m (335 s), on its way to its 250 m support position (CE-8302 moved that position from 100 m of the posts; this run is unchanged, golden SAME), so it never reports Set and the assault (Blue Company 1, Subordinates.0) is never committed; the reserve (3) waits at its 400 m stand-off, out of reach, for the 900 s deadline. After agg-backend's CE-8009 round of 2026-11-17 (personal weapons at the measured 0.4 rounds a man a second, hits through the body's zones, R-8005 re-fitted) the base of fire costs Red companies 1 and 2 five to nine men each (Green; it was ten or more - Amber - on 2026-11-16, R-8332), company 3 none (R-8345). The base of fire is down 5 at 329 s, all 90 at 346 s; it never reports Set, so the assault is still never ordered. The census is the HoldArea objective of ObjectiveCensus (a stochastic unit under a physical subject's roster counts its Present). ROWS",
   "runFor": 450,
   "golden": {
     "every": 50
@@ -27,7 +27,7 @@
       "before": 10
     },
     {
-      "name": "the census: the Blue HQ's three companies hold 270 slot-table men in the area",
+      "name": "the census: the Blue HQ's three companies hold 243 slot-table men in the area (3 x 81: CE-4953's squads of 9)",
       "on": "field",
       "who": "Blue Battalion Census",
       "path": "ObjectiveStatus.State",
@@ -36,7 +36,7 @@
       "before": 20
     },
     {
-      "name": "the census: the Red HQ's three companies hold 270 slot-table men in the area",
+      "name": "the census: the Red HQ's three companies hold 243 slot-table men in the area (3 x 81: CE-4953's squads of 9)",
       "on": "field",
       "who": "Red Battalion Census",
       "path": "ObjectiveStatus.State",
@@ -67,7 +67,7 @@
           0
         ]
       },
-      "elements": 90
+      "elements": 81
     },
     {
       "name": "... and its SITREP colour at the HQ is Black",
@@ -79,16 +79,32 @@
       "atEnd": true
     },
     {
-      "name": "the assault company, never committed, has lost nobody: its SITREP colour is Green",
+      "name": "Company 3, committed after the base of fire, is lost too: its SITREP colour at the HQ is Black (R-3130: the outcome moved with the squads' automatic weapons)",
       "on": "field",
       "who": "Blue Battalion HQ",
       "path": "CommandPicture.Subordinates.0.Strength",
       "op": "==",
-      "value": "Green",
+      "value": "Black",
       "atEnd": true
     },
     {
-      "name": "... and its slot table agrees (no slot down)",
+      "name": "... and Company 3's slot table agrees with Black: every slot is down",
+      "on": "field",
+      "who": "Blue Company 3",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 0.5,
+      "atEnd": true,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "elements": 81
+    },
+    {
+      "name": "the assault company (Blue Company 1), never committed, has lost nobody: no slot of its slot table goes down",
       "never": {
         "on": "field",
         "who": "Blue Company 1",
@@ -113,7 +129,7 @@
       "atEnd": true
     },
     {
-      "name": "... and its slot table agrees (fewer than 10 of 90 down: >= 90 % present)",
+      "name": "... and its slot table agrees (fewer than 9 of 81 down: >= 90 % present)",
       "never": {
         "on": "field",
         "who": "Red Company 3",
@@ -126,29 +142,29 @@
             0
           ]
         },
-        "elements": 10
+        "elements": 9
       }
     },
     {
-      "name": "Red's SITREP colours: company 2, in the base of fire's path, reads Green",
+      "name": "Red's SITREP colours: company 2, in the base of fire's path, reads Amber (it took the base of fire's fire: 9-24 of 81 down)",
       "on": "field",
       "who": "Red Battalion HQ",
       "path": "CommandPicture.Subordinates.1.Strength",
       "op": "==",
-      "value": "Green",
+      "value": "Amber",
       "atEnd": true
     },
     {
-      "name": "Red's SITREP colours: company 1 reads Green",
+      "name": "Red's SITREP colours: company 1 reads Amber (it took the base of fire's fire: 9-24 of 81 down)",
       "on": "field",
       "who": "Red Battalion HQ",
       "path": "CommandPicture.Subordinates.2.Strength",
       "op": "==",
-      "value": "Green",
+      "value": "Amber",
       "atEnd": true
     },
     {
-      "name": "... and the fire told on company 2 (at least 5 down)",
+      "name": "... and the fire told on company 2 (at least 9 down: out of Green)",
       "on": "field",
       "who": "Red Company 2",
       "path": "UnitSlotTable.Slots.*.Health",
@@ -161,10 +177,10 @@
           0
         ]
       },
-      "elements": 5
+      "elements": 9
     },
     {
-      "name": "... and on company 1 (at least 5 down)",
+      "name": "... and on company 1 (at least 9 down: out of Green)",
       "on": "field",
       "who": "Red Company 1",
       "path": "UnitSlotTable.Slots.*.Health",
@@ -177,10 +193,10 @@
           0
         ]
       },
-      "elements": 5
+      "elements": 9
     },
     {
-      "name": "... and the slot table agrees with Green (fewer than 10 of 90 down) - company 1",
+      "name": "... and the slot table agrees with Amber (fewer than 25 of 81 down: >= 70 % present) - company 1",
       "never": {
         "on": "field",
         "who": "Red Company 1",
@@ -193,11 +209,11 @@
             0
           ]
         },
-        "elements": 10
+        "elements": 25
       }
     },
     {
-      "name": "... and with Green - company 2",
+      "name": "... and the slot table agrees with Amber (fewer than 25 of 81 down: >= 70 % present) - company 2",
       "never": {
         "on": "field",
         "who": "Red Company 2",
@@ -210,7 +226,7 @@
             0
           ]
         },
-        "elements": 10
+        "elements": 25
       }
     },
     {

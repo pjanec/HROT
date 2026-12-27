@@ -24,7 +24,7 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
         ["AirPlatform"] = DefaultEntityShapeLibrary.FixedWing,
         ["LandPlatform"] = DefaultEntityShapeLibrary.GroundVehicle,
         ["SurfacePlatform"] = Vessel,      // ⭐ CE-15025 — a boat, a ship: her hull, the bow pointed (it was the unknown type's magenta box, which never turned with the heading — CE-18063 too)
-        ["SubsurfacePlatform"] = Vessel,
+        ["SubsurfacePlatform"] = Vessel,   // ⭐ CE-18074 — a submarine: the same hull from above
         ["Person"] = DefaultEntityShapeLibrary.Humanoid,
         ["CulturalFeature"] = DefaultEntityShapeLibrary.CulturalFeature,   // ⭐ CE-3148 — a static obstacle's footprint
         ["ScenarioMacro"] = DefaultEntityShapeLibrary.ScenarioMacro,       // ⭐ SR-178 — the instance's OWN marker (a square frame with an M); its colour is Hrot.Common MacroMarker, set in EntityPresentationGizmo

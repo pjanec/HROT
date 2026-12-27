@@ -1,16 +1,16 @@
 {
-  "$doc": "\u00a723.6 / F-14 (R-8338, R-8339). F-14 measured: a defending stochastic unit fires whenever a reported contact is inside its weapons' MaxRange (StochasticFirePhase.Line, KvEntry.PHitAt = 0 past MaxRange; the rifleman's M4 Range 300 in NedTkbCatalog) - the squad that 'never fired' had been ordered to a position 400 m from the contact. The anchor 'in reach' = Red's centre past y 500 (300 m from the squad at y 200; both on x 1000). Measured: Blue sees Red at 2.25 s (500 m), Red crosses y 500 at 211.75 s, Blue's first fire line at 212.25 s, the first Red slot down at 212.25 s.",
+  "$doc": "§23.6 / F-14 (R-8338, R-8339). F-14 measured: a defending stochastic unit fires whenever a reported contact is inside its weapons' MaxRange (StochasticFirePhase.Line, KvEntry.PHitAt = 0 past MaxRange; the rifleman's M4 Range 300 in NedTkbCatalog) - the squad that 'never fired' had been ordered to a position 400 m from the contact. The anchor 'in reach' = Red's centre past y 500 (300 m from the squad at y 200; both on x 1000). Measured: Blue sees Red at 2.25 s (500 m), Red crosses y 500 at 211.75 s, Blue's first fire line at 212.25 s, the first Red slot down at 212.25 s.",
   "runFor": 240,
   "golden": {
     "every": 30
   },
   "anchors": {
-    "in reach": {
+    "reported": {
       "on": "field",
-      "who": "Red Stochastic Squad",
-      "path": "SimTransform.Position.1",
-      "op": "<",
-      "value": 500
+      "who": "Blue Stochastic Squad",
+      "path": "UnitDetections.Pairs.0.Reported",
+      "op": "==",
+      "value": 1
     }
   },
   "expect": [
@@ -38,7 +38,7 @@
       "before": 30
     },
     {
-      "name": "it does not fire while the attacker is beyond its riflemen's 300 m",
+      "name": "it does not fire in the first 2 s, before its first report of the attacker (at 2.25 s)",
       "never": {
         "on": "field",
         "who": "Blue Stochastic Squad",
@@ -46,27 +46,26 @@
         "op": ">",
         "value": 0
       },
-      "before": "in reach"
+      "before": 2.0
     },
     {
-      "name": "it FIRES once the attacker is inside 300 m (F-14)",
+      "name": "it FIRES once it has reported him: the attacker starts 500 m off, inside its automatic riflemen's 800 m (F-14; CE-4953's roster: 2 of its 9 men carry the squad automatic weapon)",
       "on": "field",
       "who": "Blue Stochastic Squad",
       "path": "FireAllocation.Count",
       "op": ">",
       "value": 0,
-      "after": "in reach",
-      "before": "in reach+5"
+      "after": "reported",
+      "before": "reported+5"
     },
     {
-      "name": "... and its fire tells: a Red slot goes down",
+      "name": "... and its fire tells: a Red man is hit (a slot loses health; R-3130 — at 300-500 m a hit wounds as often as it puts a man out, CE-4987's one body of 25)",
       "on": "field",
       "who": "Red Stochastic Squad",
       "path": "UnitSlotTable.Slots.*.Health",
       "op": "<",
-      "value": 0.5,
-      "after": "in reach",
-      "before": "in reach+10",
+      "value": 24.9,
+      "after": "reported",
       "where": {
         "CompositeSlot": [
           ">",

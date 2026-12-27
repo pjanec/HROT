@@ -62,6 +62,7 @@ public static class HrotForms
     // ⭐ before Unit: static fields initialise in textual order
     private static readonly string[] WeaponPostures = { "At ease", "Ready", "Aimed" };
     private static readonly string[] Disciplines = { "Normal", "Convoy", "Blackout" };
+    private static readonly string[] PilotSkills = { "Rookie", "Veteran", "Ace" };   // ⭐ CE-18067 — PilotSkill's order
     private static readonly string[] HeldItems = { "Nothing", "Weapon", "Throwable", "Phone", "Binoculars" };
     private static readonly string[] CarriedAsWords = { "Carried", "Dragged", "Stretcher" };   // CarryMode.Carried / Dragged / Stretcher, minus the Seated offset
     private static readonly string[] SeedWords = { "Pending", "Applied", "Refused", "Sent" };   // by outcome; "Sent" = the journal no longer holds the request
@@ -136,6 +137,10 @@ public static class HrotForms
         return false;
     }
 
+    /// <summary>⭐ CE-18068 — it carries a weapon that holds rounds, and it is no unit (a unit shows its men's ammunition as a gauge).</summary>
+    private static bool HasRounds(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<WeaponState>() && w.HasComponent<WeaponState>(e) && w.GetComponentRO<WeaponState>(e).MaxAmmo > 0 && !UnitFacts.IsUnit(w, e);
+
     private static readonly FormField[] DamageFields = BuildDamageFields();
     private static FormField[] BuildDamageFields()
     {
@@ -155,8 +160,8 @@ public static class HrotForms
 
     /// <summary>
     /// ⭐ D3 — the <b>Unit</b> form (§3): name · side · posture · strength · playable side / slot; ⚙ the entity's network id and TKB template.
-    /// ⏳ Not yet (each needs a field kind or an attribute this commit does not add): the type's name (a derived, cached text), rounds per mount (<c>Ammo.*</c>
-    /// with a sub-index), the owner node, the loaded round.
+    /// ⏳ Not yet (each needs a field kind or an attribute this commit does not add): the type's name (a derived, cached text), rounds of mounts 1–3 (<c>Ammo.*</c>
+    /// with a sub-index; not saved with a scenario yet, CE-18069), the owner node, the loaded round.
     /// </summary>
     public static readonly FormDecl Unit = new()
     {
@@ -238,11 +243,19 @@ public static class HrotForms
                 MaxOf = (w, e) => w.GetComponentRO<Health>(e).Max,   // derived: the max — no attribute reads it   // reads "80 / 100"; the write stays Health.Current
                 Action = Revive,   // ⭐ CE-11061 (Injury States §9) — the trailing Revive; the number above sets ONLY the number (R-11021)
             },
+            // ⭐ CE-18068 (tutorial T52; DESIGN_Details_Forms §3 "rounds per mount") — the FIRST weapon's rounds. Mounts 1–3 live on child parts a scenario does not save, so they are not offered.
+            new FormField { Label = "Rounds", Attribute = "Ammo.*", SubIndex = 0, Min = 0, Has = HasRounds, MaxOf = static (w, e) => w.GetComponentRO<WeaponState>(e).MaxAmmo,
+                            InfoTip = "For its first weapon: a man's rifle, a tank's main gun, a jet's cannon. Missiles and other mounts start full." },
             // ⭐ CE-18051 (tutorial T34; mockup blueprints/img/drone-battery-row.svg) — what a drone or a plane has left to fly on: ONE state (DroneBattery), named by what it is on this type
             new FormField { Label = "Battery (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => HasEnergy(w, e) && Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
                             InfoTip = "What the drone starts with. It drains in the air; empty, it comes down where it is." },
             new FormField { Label = "Fuel (%)", Attribute = "Energy.Left", Min = 0, Max = 1, Slider = true, Percent = true, Has = static (w, e) => HasEnergy(w, e) && !Fdp.Toolkit.Motion.DroneBatteries.IsUnmannedAir(w.GetDisType(e)),
                             InfoTip = "What the plane starts with. It drains in the air; a turnaround fills it." },
+            // ⭐ CE-18066 / CE-18067 (tutorial T52) — how an aircraft starts: the height a type is placed at (300 m for a jet) was fixed, and a pilot's skill had no control
+            new FormField { Label = "Height above ground", Has = AircraftStart.Flies, ReadNumber = AircraftStart.HeightAboveGround, Apply = AircraftStart.SetHeight, Min = 0, Max = 15000, Unit = "m",
+                            InfoTip = "Where it starts, over the ground under it. 0 is parked." },
+            new FormField { Label = "Pilot", Kind = FieldKind.Choice, Choices = PilotSkills, Has = Fdp.Toolkit.Motion.Fighters.Is, ReadNumber = AircraftStart.Skill, Apply = AircraftStart.SetSkill,
+                            InfoTip = "How fast he reacts, how hard he turns and how well he decides in an air fight." },
             // ⭐ CE-18061 (tutorial T10b) — a vehicle rigged for an airdrop (Crew & cargo ▸ Cargo hold of the aircraft rigs it): how long its men take to free it once it is down
             new FormField { Label = "Time to free it", Attribute = "Cargo.DeRigSeconds", Min = 1, Max = 3600, InfoTip = "It is lashed to a platform for the drop. Two men beside it free it in this time; until then it cannot move." },
             // ⭐ CE-6501 (DESIGN_Bridge_Laying §13, mockup ③) — a bridge engineer: what it does with its span, and the last refusal in its own words (read-only)

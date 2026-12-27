@@ -1,15 +1,63 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23
-current-answer: §1 START HERE, then §2 the queue
-stale-below: nothing — ⛔ the PREVIOUS resume doc (updated 2026-11-11, 671 lines: terrain authoring 1+2, scenario presets, checkpoint / dry-run restore, the struct editor, replay review — all finished programmes) was replaced on 2026-12-23; read it in git: `git show ee9602faac~1:docs/blueprints/RESUME_Backend_Lane.md`
+updated: 2026-12-27
+current-answer: §0 START HERE (2026-12-27) — the open items table; §1–§2 below are the 12-23 hand-over (HISTORY)
+stale-below: §1 and §2 (the 12-23 hand-over: S-0 is DONE since, CE-3822) — and before them — ⛔ the PREVIOUS resume doc (updated 2026-11-11, 671 lines: terrain authoring 1+2, scenario presets, checkpoint / dry-run restore, the struct editor, replay review — all finished programmes) was replaced on 2026-12-23; read it in git: `git show ee9602faac~1:docs/blueprints/RESUME_Backend_Lane.md`
 related-designs:
   - ../designs/naval/DESIGN_Swimmers_On_The_Navmesh.md — the NEXT work (revision 3; S-0 first)
   - ../designs/motion-models/DESIGN_Motion_Domains.md — §5l amphibians (CE-3815), designed, not broken into items
   - batches/STATUS_Backend_Queue.md — the running queue log (dated sections, newest last)
   - batches/DECISIONS_Backend.md — every decision asked of the user, with the answer
 -->
-# RESUME — the backend lane (handed to a new session `2026-12-23`)
+# RESUME — the backend lane
+
+## 0. START HERE (`2026-12-27`, second backend session paused)
+
+🔒 User, `2026-12-27`: *"Pause hourly wakeup. Write resumption doc"*
+
+| | |
+|---|---|
+| branch | **`backend`** · HEAD at pause: `0c8989a9e9` (clean, pushed) |
+| first | `RELEARN` (RULINGS.md · `design-digest.py` · `rulings-check.py`), then `git fetch origin coordinator behaviors ui tutorial zones` and read new `NOTE_* / HANDOFF_* / STEER_*` addressed to backend; the running log is [STATUS_Backend_Queue.md](batches/STATUS_Backend_Queue.md) (newest last) |
+| the hourly self-wake-up | ⏸ `trig_01Tiv57vi46ehyxagfrY9one` ("backend self-wake-up", bound to session `session_01K2t99mVJpUyjiSMGLvv9TT`) is **DISABLED, not deleted**. Resuming in THAT session ⇒ re-enable it; a NEW session ⇒ create its own (PROTOCOL_Autonomous_Lanes §1a) |
+| ids | backend block CE-3000…3999 — **next free CE-3898** |
+| standing rules this lane leaned on | R-3130 (realism rows strict, timing rows reworded) · R-4443 (own scenarios, then `--smoke` once before a hand-back) · R-4445 (nothing about drone attacks) · claim work in STATUS first · after any merge check `git status` for `UU` before committing |
+
+### 0.1 Done since the 12-23 hand-over (all pushed)
+
+| id | what |
+|---|---|
+| CE-3887 (K-4) | a scenario load names every block it ignores (`LoadWarnings`) — it pointed straight at CE-3895 |
+| K-5 / K-9 / K-11 | type 2029 human eyes · the aggregate rows reworded to CE-4953's roster (+ `agg-prepared-defence`, tutorial) · registry rails (CE-3894) |
+| CE-3763 ①②③ | riders: low bridge / hard stop knock-downs · leaving a moving frame keeps its speed (R-4446) |
+| CE-18059 | a vehicle yielding to an animal nudges at a walk after 8 s, no harm (the flee half is behaviors') |
+| CE-3895 | the marksmanship courses run again — CE-168 ignored the course macros' empty `CourseProgress`; the definition now brings it |
+| CE-3896 | a stochastic unit obeys its ROE (Hold / Return fire) — rail + scenario `agg-hold-fire` |
+| CE-18078 | a walker held up head-on steps aside (`RVOAvoidance` `byIntent`, pedestrians; DESIGN_Motion_Domains §5g.1) — fl-napalm-strike green; **smoke 77/77** |
+
+### 0.2 Open — in the order I would take them
+
+| # | item | state · lean |
+|---|---|---|
+| 1 | **CE-18079** (tutorial, [NOTE](batches/NOTE_Tutorial_To_Backend_Slow_At_Eight_Times.md)) — at 8× ground units move at about half speed: they WEAVE | not started; a design choice for backend (the step size the walkers' steering sees at 8×). Measure on `tut-62` first |
+| 2 | ui-integration's FYI `NOTE_UiIntegration_To_Backend_Review_Has_Two_Sim_Clocks` (CE-11138) | not started; a time-system question — read DESIGN_Time_Architecture before answering |
+| 3 | **CE-3897** a fortified platoon falls before a prepared one inside 300 m | ⏸ NOT reproduced here (tut-73c verify, 150 s: the Prepared falls faster throughout); asked tutorial ([NOTE](batches/NOTE_Backend_To_Tutorial_Fortified_Not_Reproduced.md)) for the run + whether the companies' Attack objective `[0,0,0]` is meant. Wait for the answer |
+| 4 | **CE-3893** `ua-animal-guard-dog` red (the dog never bites) | older than this session's work; not chased |
+| 5 | **CE-18064** vessel boxes = a 3.5 m square for every hull | ⏸ sizing by `HullDimensions` is right but turns CE-5088 red (two 120 m ships close to 0.1 m) ⇒ the open-water detour needs a redesign first |
+| 6 | follow-ups of fixed items | CE-3896: do a unit's men inherit its ROE after a SPLIT (only if each man's `UnitSubordinate.Commander` is the unit — unmeasured) · CE-18078: tutorial to re-check its T60 |
+| — | not backend's | CE-3891 the hill-attack family (behaviors) · CE-13125 the `sr-*` raids · `hsm-channel-e2e` — all red before this session |
+
+### 0.3 Traps measured this session
+
+| | |
+|---|---|
+| `--verify-capture` writes NO golden when a row fails | to read a failing run's track: drop the failing row in a scratch edit, capture, read, restore all three files |
+| `--verify` refuses an empty `expect` | a probe scenario needs one trivial row; timing rows (`elements N`, a threshold) make a cheap stopwatch — the golden holds hashes only |
+| `stepped-hash.py` defaults to a Release runner | pass `--dll Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll` |
+| two Fdp.Toolkits rails need terrain folders absent from this checkout | `NavalLayerTests.CE5118_*` (`vltava-reach`, `te-osm-bridge`) — red for that reason only |
+
+## ⛔ HISTORY — the 12-23 hand-over (§1, §2 below)
+
 
 🔒 User, `2026-12-23`: *"I would like to start this on a different session. Please write a resumption document for a backend line in another session.
 Pause any hourly wake up here."*

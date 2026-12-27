@@ -1,0 +1,57 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T61_Archers.md - the answer key of tutorial T61 (CE-13231), built in the editor UI only on basic-desert. What: an archer shoots a standing man 80 m away, a crossbowman another 60 m away; two soldiers stand 170 m behind the archer's target. Judge: the arrow's arc reaches (A), the crossbow is slow to span (B, R1), the soldiers hear nothing (R2). Rows from the models bw-arrow-arc, bw-crossbow, bw-unheard.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the archer shoots",
+      "on": "shot",
+      "by": "Archer 1"
+    },
+    {
+      "name": "A2 an arrow reaches the man 80 m away",
+      "on": "shot",
+      "by": "Archer 1",
+      "hit": "Insurgent 1"
+    },
+    {
+      "name": "A3 it wounds him",
+      "on": "field",
+      "who": "Insurgent 1",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 100
+    },
+    {
+      "name": "B1 the crossbowman shoots two bolts",
+      "on": "shot",
+      "by": "Crossbowman 1",
+      "n": 2
+    },
+    {
+      "name": "R1 the second bolt is not before 6 s: he has to span the bow",
+      "never": {
+        "on": "shot",
+        "by": "Crossbowman 1",
+        "n": 2
+      },
+      "before": 6
+    },
+    {
+      "name": "B2 a bolt hits",
+      "on": "shot",
+      "by": "Crossbowman 1",
+      "hit": "Insurgent 2"
+    },
+    {
+      "name": "R2 the soldiers beyond hear nothing and never fire",
+      "never": {
+        "on": "shot",
+        "by": "*InfantrySoldier",
+        "n": 1
+      }
+    }
+  ]
+}

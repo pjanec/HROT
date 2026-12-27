@@ -1,0 +1,71 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T62_The_Big_Map.md - the answer key of tutorial T62's sea half (CE-13232), built in the editor UI only on sparse-sea-mini (a 20 km sea with one fine harbour inset). What: a speedboat gets two Move orders, out to the open sea and back. Judge: it passes the join both ways without stopping (A, R). Rows from the model sp-boat-leaves-the-inset.",
+  "runFor": 360,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "A1 the boat leaves the harbour through the join of fine and coarse water",
+      "on": "near",
+      "who": "Speedboat 1",
+      "point": [
+        9975,
+        17575
+      ],
+      "within": 100
+    },
+    {
+      "name": "A2 it reaches the open sea",
+      "on": "near",
+      "who": "Speedboat 1",
+      "point": [
+        10000,
+        15500
+      ],
+      "within": 60
+    },
+    {
+      "name": "A3 it is back in the harbour",
+      "on": "near",
+      "who": "Speedboat 1",
+      "point": [
+        10000,
+        18100
+      ],
+      "within": 30,
+      "after": "A2 it reaches the open sea"
+    },
+    {
+      "name": "R1 its move never fails",
+      "never": {
+        "on": "field",
+        "who": "Speedboat 1",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    },
+    {
+      "name": "R2 it never lies still at the join",
+      "never": {
+        "on": "still",
+        "who": "Speedboat 1",
+        "m": 2,
+        "for": 20
+      },
+      "while": {
+        "on": "near",
+        "who": "Speedboat 1",
+        "point": [
+          9975,
+          17575
+        ],
+        "within": 60
+      }
+    }
+  ]
+}

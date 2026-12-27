@@ -8,6 +8,7 @@ namespace Fdp.Toolkit.Motion
     /// unmanaged, recorded, saved. <b>Absent ⇒ 1.0</b> (the user's A-6 ruling, now data); clamped 0–1. Which drone is which is a fixed hash of its
     /// <c>EntityGuid</c> (<see cref="DroneJamming.IsFibre"/>) — the same on every node and run.
     /// </summary>
+    [DataPolicy(DataPolicy.Default)]   // world state: recorded, saved (on the World Environment — its design, CE-13022) — K-11
     [ComponentId(GlobalComponentIds.FibreOpticShare)]
     public struct FibreOpticShare
     {

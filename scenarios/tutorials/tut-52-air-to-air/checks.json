@@ -1,0 +1,81 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T52_Air_To_Air.md - the answer key of tutorial T52 (CE-13222), built in the editor UI only on air-range. What: two F-16s patrol an air arena; two MiGs come in from 8.5 km. Judge: the F-16s find them by radar and take one each (A1, A2), the MiGs answer (A3), it comes to guns (A4); nobody fires beyond the arena's 6 km, hits his own side, or flies into the ground in the opening minute (R; a man shot down later does come down). Who wins is not judged (R-3130). Rows from the models ac-cap, ac-head-on-shot, ac-guns-turning.",
+  "runFor": 200,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "A1 an F-16 finds and shoots at the first MiG",
+      "on": "shot",
+      "by": "*Falcon",
+      "n": 1,
+      "at": "MiG-29 Fulcrum 1"
+    },
+    {
+      "name": "A2 an F-16 shoots at the second MiG: they share them out",
+      "on": "shot",
+      "by": "*Falcon",
+      "n": 1,
+      "at": "MiG-29 Fulcrum 2"
+    },
+    {
+      "name": "A3 a MiG shoots back",
+      "on": "shot",
+      "by": "*Fulcrum",
+      "n": 1
+    },
+    {
+      "name": "A4 it comes to guns",
+      "on": "shot",
+      "by": "*F",
+      "n": 1,
+      "where": {
+        "weaponIndex": 0
+      }
+    },
+    {
+      "name": "R1 nobody shoots beyond 6 km",
+      "never": {
+        "on": "shot",
+        "by": "*",
+        "n": 1,
+        "where": {
+          "range": [
+            ">",
+            6000
+          ]
+        }
+      }
+    },
+    {
+      "name": "R2 no F-16 hits an F-16",
+      "never": {
+        "on": "shot",
+        "by": "*Falcon",
+        "n": 1,
+        "hit": "*Falcon"
+      }
+    },
+    {
+      "name": "R3 no MiG hits a MiG",
+      "never": {
+        "on": "shot",
+        "by": "*Fulcrum",
+        "n": 1,
+        "hit": "*Fulcrum"
+      }
+    },
+    {
+      "name": "R4 nobody flies into the ground in the opening minute",
+      "never": {
+        "on": "field",
+        "who": "*F",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 130
+      },
+      "before": 60
+    }
+  ]
+}

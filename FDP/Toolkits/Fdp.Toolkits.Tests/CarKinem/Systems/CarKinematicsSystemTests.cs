@@ -2580,6 +2580,41 @@ namespace CarKinem.Tests.Systems
             Assert.True(houseEast > 0.6f * openEast, $"he stood at the wall: {houseEast:F2} m along his path in 10 s (in the open: {openEast:F2} m)");
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18078</c> (tutorial: a man on foot stops at a parked car and gives up) — a walker whose path runs at a parked car walks ROUND it, whether
+        /// the car stands dead on his line or a little to one side, and never through it. 📌 fl-napalm-strike on the 1 m terrain: his path ran exactly through the
+        /// car's centre, his avoidance (scaled by his own speed) went slack as he slowed, nothing chose a side, and he stood at the car for 90 s (0.3 m off his line —
+        /// the old 10 m grid's snap — he slid past). 🔴 Red-proof: avoidance by his own speed only ⇒ the centred case stalls ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(0f)]
+        [InlineData(0.3f)]
+        [InlineData(-0.3f)]
+        public void CE18078_AWalkerWalksRoundAParkedCar_EvenDeadOnHisLine(float carY)
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.5f, startSpeed: 0f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var car = repo.CreateEntity();
+            repo.AddComponent(car, new VehicleState());
+            repo.AddComponent(car, new SimTransform { Position = new Vector3(40f, carY, 0f), Rotation = SimMath.FromYaw(MathF.PI / 2f) });   // across his path, as fl-napalm-strike's
+            repo.AddComponent(car, new SimVelocity());
+            repo.AddComponent(car, new NavState { Mode = KinematicsMode.None });
+            repo.AddComponent(car, VehiclePresets.GetPreset(VehicleClass.PersonalCar));
+            repo.AddComponent(car, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 2.4f, CollisionLayer = 1 });
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float closest = float.MaxValue;
+            for (int i = 0; i < 60 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var p = repo.GetComponent<SimTransform>(e).Position;
+                closest = MathF.Min(closest, Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(40f, carY)));
+            }
+            var at = repo.GetComponent<SimTransform>(e).Position;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(at.X > 60f, System.FormattableString.Invariant($"he stood at the car (x 40): at ({at.X:F2}, {at.Y:F2})"));
+            Assert.True(closest > 0.9f, System.FormattableString.Invariant($"he walked through the car: {closest:F2} m from its centre"));
+        }
+
         /// <summary>A NARROW walkable strip (|y| ≤ 0.2, a stair's walkable mesh once a body radius is eroded off it); an off-strip point projects
         /// to the strip's centre VERTEX at or behind it (whole metres) — as Recast's nearest point on a stair's coarse poly does (the path's corner).</summary>
         private sealed class NarrowStrip : Fdp.Toolkit.Navigation.INavmeshProvider
@@ -4373,6 +4408,46 @@ namespace CarKinem.Tests.Systems
             var moved = repo.GetComponent<SimTransform>(cow); moved.Position = new Vector3(40f, 15f, 0f); repo.SetComponent(cow, moved);   // the cow wanders off
             for (int i = 0; i < 8 * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
             Assert.True(repo.GetComponent<SimTransform>(e).Position.X > 55f, $"it drove on: x={repo.GetComponent<SimTransform>(e).Position.X:F1}");
+            repo.Dispose();
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-18059</c> (decided by the coordinator, `2026-12-26`) — A COW THAT NEVER LEAVES: the car yields (stands short of it) for <c>NudgeAfterSeconds</c>, then NUDGES on at a
+        /// walk (≤ 1 m/s, whatever its avoidance asks); it steers round the cow or <see cref="Fdp.Toolkit.Motion.VehicleImpactSystem"/> pushes it aside — never over it, no strike, no crush — and drives on past it.
+        /// 🔴 Red-proof: the nudge removed ⇒ it stands for ever (x stays short of the cow).
+        /// </summary>
+        [Fact]
+        public void CE18059_ACarYieldingToACowThatNeverLeaves_NudgesOnAtAWalk_AndPushesItAsideUnhurt()
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 8f, startSpeed: 8f, vehicle: car);
+            repo.RegisterComponent<FrustrationTicks>();
+            repo.AddComponent(e, new FrustrationTicks());
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+            repo.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            var cow = Cow(repo, new Vector3(40f, 0f, 0f));
+            repo.AddComponent(cow, new Fdp.Toolkit.Combat.Components.Health { Current = 100f, Max = 100f });
+            repo.SetAuthority<SimTransform>(cow, true);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool); var impact = new Fdp.Toolkit.Motion.VehicleImpactSystem();
+            float fastestNudging = 0f; int hits = 0, overlapped = 0; float standAt7 = -1f;
+            for (int i = 0; i < 30 * 60; i++)
+            {
+                var gt = repo.GetSingletonUnmanaged<GlobalTime>(); gt.TotalTime = i / 60.0; gt.DeltaTime = 1f / 60f; repo.SetSingletonUnmanaged(gt);
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); impact.Execute(repo, 1f / 60f);
+                repo.Bus.SwapBuffers(); foreach (var _ in repo.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) hits++;
+                var ft = repo.GetComponent<FrustrationTicks>(e);
+                if (i == 7 * 60) standAt7 = MathF.Abs(repo.GetComponent<VehicleState>(e).Speed);
+                if (ft.YieldingToAnimal != 0 && (float)ft.YieldingSeconds >= CarKinematicsSystem.NudgeAfterSeconds) fastestNudging = MathF.Max(fastestNudging, MathF.Abs(repo.GetComponent<VehicleState>(e).Speed));
+                var ct = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, (Quaternion)ct.Rotation); var fw = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                var rel = new Vector2(repo.GetComponent<SimTransform>(cow).Position.X - ct.Position.X, repo.GetComponent<SimTransform>(cow).Position.Y - ct.Position.Y);
+                if (MathF.Abs(Vector2.Dot(rel, fw)) < car.Length * 0.5f && MathF.Abs(rel.X * fw.Y - rel.Y * fw.X) < car.Width * 0.5f) overlapped++;
+            }
+            Assert.True(standAt7 >= 0f && standAt7 < 0.3f, $"it first stands for the cow: {standAt7:F2} m/s at 7 s");
+            Assert.True(fastestNudging > 0.3f && fastestNudging <= CarKinematicsSystem.NudgeMps + 0.05f, $"then nudges at a walk: {fastestNudging:F2} m/s");
+            Assert.True(repo.GetComponent<SimTransform>(e).Position.X > 46f, $"and drives on past it: x={repo.GetComponent<SimTransform>(e).Position.X:F1}");
+            Assert.Equal(0, overlapped);   // never over the cow: pushed aside or steered round
+            Assert.Equal(0, hits);         // no strike, no crush
+            Assert.Equal(100f, repo.GetComponent<Fdp.Toolkit.Combat.Components.Health>(cow).Current);
             repo.Dispose();
         }
 

@@ -19,16 +19,23 @@ namespace CarKinem.Avoidance
         /// <param name="avoidanceRadius">Danger zone radius (meters)</param>
         /// <param name="maxSpeed">Maximum allowed speed (m/s)</param>
         /// <returns>Adjusted velocity with avoidance</returns>
+        /// <summary>⭐ <c>CE-18078</c> — within this lateral offset (m) of dead on, a walker held up head-on steps to his right.</summary>
+        public const float HeadOnDeadBandM = 0.05f;
+        /// <summary>⭐ <c>CE-18078</c> — a walker already stepping sideways faster than this (m/s) keeps his side.</summary>
+        public const float SideStepKeepMps = 0.2f;
+
         public static Vector2 ApplyAvoidance(
             Vector2 preferredVel,
             Vector2 selfPos,
             Vector2 selfVel,
             ReadOnlySpan<(Vector2 pos, Vector2 vel)> neighbors,
             float avoidanceRadius,
-            float maxSpeed)
+            float maxSpeed,
+            bool byIntent = false)
         {
             Vector2 avoidanceForce = Vector2.Zero;
             float dangerRadius = avoidanceRadius * 2.5f;
+            float aheadDist = float.MaxValue; Vector2 aheadRel = Vector2.Zero;   // ⭐ CE-18078 — the nearest body ahead of the way he wants to go
             
             foreach (var (neighborPos, neighborVel) in neighbors)
             {
@@ -39,6 +46,8 @@ namespace CarKinem.Avoidance
                 if (dist > dangerRadius || dist < 0.01f)
                     continue;
                 
+                if (byIntent && dist < aheadDist && Vector2.Dot(relPos, preferredVel) > 0f) { aheadDist = dist; aheadRel = relPos; }
+
                 // Combined radius (assuming neighbor has similar radius)
                 // This defines the "hard" shell
                 float combinedRadius = avoidanceRadius * 2.0f;
@@ -98,6 +107,28 @@ namespace CarKinem.Avoidance
             
             // Blend preferred velocity with avoidance
             Vector2 finalVel = preferredVel + avoidanceForce;
+
+            // ⭐⭐ CE-18078 — a WALKER held up HEAD-ON steps aside. The case the note below foresaw: dead on a body, the lateral bias (scaled by his own, falling,
+            //   speed) vanishes, the repulsion cancels his drive, and he stands. 📐 fl-napalm-strike on the 1 m terrain: his path ran exactly through a parked car's
+            //   centre and he stood at it for 90 s (0.3 m off his line he slid past). ⇒ when almost nothing of the result is left along the way he wants to go and a body
+            //   is ahead, he steps sideways at his wanted speed, away from the body's side (a fixed side when dead on: deterministic); his path takes him on once clear.
+            float wantSpeed = preferredVel.Length();
+            if (byIntent && aheadDist < float.MaxValue && wantSpeed > 0.1f)
+            {
+                var wantDir = preferredVel / wantSpeed;
+                if (Vector2.Dot(finalVel, wantDir) < 0.25f * wantSpeed)
+                {
+                    // the side: ① the way he is ALREADY stepping (a choice re-made from his position flips each time he crosses the line and he wobbles in place —
+                    //   📐 the rail's trace: ±0.2 m for 10 s); ② else away from the body; ③ dead on (within HeadOnDeadBandM) his right — deterministic
+                    var right = new Vector2(wantDir.Y, -wantDir.X);
+                    float stepping = Vector2.Dot(selfVel, right);
+                    float sideOf = wantDir.X * aheadRel.Y - wantDir.Y * aheadRel.X;   // > 0: the body lies to his left
+                    bool goRight = MathF.Abs(stepping) > SideStepKeepMps ? stepping > 0f
+                                 : MathF.Abs(sideOf) > HeadOnDeadBandM ? sideOf > 0f
+                                 : true;
+                    finalVel = (goRight ? right : -right) * wantSpeed;
+                }
+            }
             
             // Fix: If avoidance force is huge (due to overlap), it might create huge velocity.
             // But we clamp it below.

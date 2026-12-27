@@ -8461,6 +8461,15 @@ namespace Hrot.SimHost.Tests
             if (!s.Repo.IsComponentTypeRegistered<SimVelocity>()) s.Repo.RegisterComponent<SimVelocity>();
         }
 
+        /// <summary>⭐ CE-18073 — how a man leaves is a named choice; the scenario files that say it as a number still read. 🔴 Red-proof: the field a byte again ⇒ the name does not read.</summary>
+        [Theory]
+        [InlineData("{\"exit\":2}", Fdp.Toolkit.Motion.ExitKind.JumpOut)]
+        [InlineData("{\"exit\":\"JumpOut\"}", Fdp.Toolkit.Motion.ExitKind.JumpOut)]
+        [InlineData("{\"exit\":\"RopeDown\"}", Fdp.Toolkit.Motion.ExitKind.RopeDown)]
+        [InlineData("{}", Fdp.Toolkit.Motion.ExitKind.StepOut)]
+        public void CE18073_ADisembarksExit_ReadsAsANameOrAsTheOldNumber(string json, Fdp.Toolkit.Motion.ExitKind exit)
+            => Assert.Equal(exit, System.Text.Json.JsonSerializer.Deserialize<DisembarkParamsJsonDto>(json, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed).Exit);
+
         private static DisembarkParamsJsonDto ExitOf(AssignTacticalIntentEvent o)
             => System.Text.Json.JsonSerializer.Deserialize<DisembarkParamsJsonDto>(o.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
 

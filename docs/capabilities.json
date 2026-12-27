@@ -36,7 +36,8 @@
      "capability": "Two stochastic units fire on each other so both take losses and suppression, and the weaker side breaks first",
      "mechanism": "aggregates",
      "scenarios": [
-      "scenarios/demos/aggregates/agg-platoon-duel"
+      "scenarios/demos/aggregates/agg-platoon-duel",
+      "scenarios/demos/aggregates/agg-hold-fire"
      ]
     },
     {

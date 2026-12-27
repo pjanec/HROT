@@ -140,7 +140,9 @@ public sealed class EntityAiEditModel
         string? Sop, string SopParams, BehaviorOrigin SopOrigin, bool SopFaulted,
         RoeFire Fire, RoeReactions Reactions, BehaviorOrigin RoeSetBy,
         // ⭐ CE-6633 — the unit's OWN force level (its Roe, or the pending intent's); ForceUnset = it takes its commander's (RoeOf), else Lethal
-        RoeForceLevel Force = RoeForceLevel.ForceUnset);
+        RoeForceLevel Force = RoeForceLevel.ForceUnset,
+        // ⭐ CE-18075 — the unit's OWN incendiary rule, as the force level; IncendiaryUnset = its commander's, else allowed
+        RoeIncendiary Incendiary = RoeIncendiary.IncendiaryUnset);
 
     public Snapshot? Read(Entity entity)
     {
@@ -173,7 +175,7 @@ public sealed class EntityAiEditModel
 
         var roe = world.IsComponentTypeRegistered<Roe>() && world.HasComponent<Roe>(entity) ? world.GetComponentRO<Roe>(entity) : default;
         var taskOrigin = state.Origin;
-        var fire = RoeOf.Fire(world, entity); var reactions = RoeOf.Reactions(world, entity); var roeSetBy = roe.SetBy; var force = roe.ForceLevel;
+        var fire = RoeOf.Fire(world, entity); var reactions = RoeOf.Reactions(world, entity); var roeSetBy = roe.SetBy; var force = roe.ForceLevel; var incendiary = roe.Incendiary;
         // ⭐ CE-3494 (R3) — what the section shows is the PENDING intent where there is one (applied when time next advances), else what runs
         if (PendingIntent(entity) is { } pending)
         {
@@ -184,12 +186,13 @@ public sealed class EntityAiEditModel
                 if (pr.Fire != RoeFire.FireUnset) fire = pr.Fire;
                 if (pr.Reactions != RoeReactions.ReactionsUnset) reactions = pr.Reactions;
                 if (pr.ForceLevel != RoeForceLevel.ForceUnset) force = pr.ForceLevel;
+                if (pr.Incendiary != RoeIncendiary.IncendiaryUnset) incendiary = pr.Incendiary;
                 roeSetBy = pr.SetBy;
             }
         }
         return new Snapshot(task, Json(taskJson), taskOrigin, BehaviorIngressSystem.PausedTaskOf(world, entity)?.BehaviorName,
                             sop, Json(sopJson), sopOrigin, faulted,
-                            fire, reactions, roeSetBy, force);
+                            fire, reactions, roeSetBy, force, incendiary);
     }
 
     /// <summary>Every registered behaviour that is not an SOP, by name (⭐ <c>CE-1019</c>: an SOP is not a task).</summary>
@@ -264,6 +267,11 @@ public sealed class EntityAiEditModel
     /// vehicle ladder is capped by it (warning shot ≥ Non-lethal, disabling / lethal = Lethal; DESIGN_Checkpoint_And_Ramming K-5).</summary>
     public bool ApplyForceLevel(Entity entity, RoeForceLevel force, bool running)
         => Author(entity, "Set force level", i => i with { Roe = (i.Roe ?? new SavedRoe()) with { ForceLevel = force, SetBy = OriginOf(running) } });
+
+    /// <summary>⭐ <c>CE-18075</c> (found walking tutorial T60; DESIGN_Flame_Weapons F-9) — the ROE's INCENDIARY rule (Forbidden · Allowed; unset = the commander's), authored as the
+    /// force level is. 📐 A flame tank told not to burn could be written in a file and set nowhere.</summary>
+    public bool ApplyIncendiary(Entity entity, RoeIncendiary incendiary, bool running)
+        => Author(entity, "Set incendiary rule", i => i with { Roe = (i.Roe ?? new SavedRoe()) with { Incendiary = incendiary, SetBy = OriginOf(running) } });
 
     private static BehaviorOrigin OriginOf(bool running) => running ? LiveOrigin : EditorOrigin;
 

@@ -81,6 +81,10 @@ namespace CarKinem.Core
         /// <summary>How far the current recovery try has driven (m).</summary>
         public float RecoverMetres;
 
+        /// <summary>⭐ <c>CE-18059</c> (decided by the coordinator, `2026-12-26`) — how long (s) the vehicle has been yielding to an animal without a break (<see cref="YieldingToAnimal"/>);
+        /// from <c>CarKinematicsSystem.NudgeAfterSeconds</c> it NUDGES on at a walk, and <c>VehicleImpactSystem</c> pushes the animal aside instead of striking it. Appended (the layout grows at the end).</summary>
+        public SimDuration YieldingSeconds;
+
         /// <summary>Where the try last ran its exit test (m, of <see cref="RecoverMetres"/>).</summary>
         public float RecoverCheckedMetres;
 

@@ -44,6 +44,21 @@ namespace Fdp.Toolkit.Terrain
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-3763</c> ② (R-4446; 📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md §5o) — the speed a man KEEPS for a moment after he steps off a moving frame: added WITH its value
+    /// by the step that takes his <see cref="Aboard"/> off (<see cref="AboardMarking"/>) when the frame moved faster than <see cref="AboardMarking.KeepsSpeedAboveMs"/>; his own step adds
+    /// it to his move, fading to nothing by <see cref="Until"/>, and drops it then. Unmanaged; recorded (it moves him); ⛔ not saved (a moment of motion, not authored state).
+    /// </summary>
+    [ComponentId(GlobalComponentIds.FrameMomentum)]
+    [DataPolicy(DataPolicy.NoScenario)]
+    public struct FrameMomentum
+    {
+        /// <summary>The frame's horizontal velocity when he left it (m/s, world).</summary>
+        public Vector2 Velocity;
+        /// <summary>When it has faded to nothing (sim time).</summary>
+        public SimInstant Until;
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-14009</c> (📄 docs/designs/naval/DESIGN_Shipboard_Aviation.md §3 SA-R6) — a deck layout's RUNWAY as the template declares it: its
     /// two thresholds in the FRAME's coordinates and its width. ⛔ Not a <see cref="TerrainRunway"/> — the template is shared by every instance of
     /// it, so the posed runway belongs to a frame and a view (§18.5), never to the template.
@@ -256,6 +271,8 @@ namespace Fdp.Toolkit.Terrain
         public Quaternion Inverse;
         /// <summary>The pieces' box in the world (the frame box's eight corners, posed).</summary>
         public Vector3 WorldMin, WorldMax;
+        /// <summary>⭐ CE-3763 ② — the frame's velocity (its <c>SimVelocity.Linear</c>, m/s; zero without one): what a man stepping off it keeps.</summary>
+        public Vector3 Velocity;
         /// <summary>⭐ <c>CE-3609</c> (C5) — the frame's OWN doors as this view sees them (index-aligned with <c>Pieces.Local.Doors</c>; <see cref="FrameDoors"/>), or null
         /// (no door entities: the doors as the template authored them).</summary>
         public DoorStates? Doors;
@@ -440,6 +457,7 @@ namespace Fdp.Toolkit.Terrain
             bool openings = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
             if (ReferenceEquals(assets, slot.Assets) && repo.StructuralChanges == slot.Structural
                 && slot.Stamp.Holds(repo, typeof(SimTransform)) && slot.Stamp.Holds(repo, typeof(FramedBuilding))
+                && (!repo.IsComponentTypeRegistered<SimVelocity>() || slot.Stamp.Holds(repo, typeof(SimVelocity)))   // ⭐ CE-3763 ② — a frame that stopped (no new pose) has a new velocity
                 && (!openings || slot.Stamp.Holds(repo, typeof(Fdp.Toolkit.Behavior.Components.VehicleOpenings)))   // ⭐ CE-3749 — a ramp asked down or up
                 && (!table._doored || !repo.IsComponentTypeRegistered<DoorState>() || slot.Stamp.Holds(repo, typeof(DoorState)))   // ⭐ CE-3609 — a frame door opened or shut
                 && (!table._doored || !repo.IsComponentTypeRegistered<BuildingDamage>() || slot.Stamp.Holds(repo, typeof(BuildingDamage)))   // ⭐ CE-3609 slice 2 — a frame wall breached
@@ -553,6 +571,7 @@ namespace Fdp.Toolkit.Terrain
                 p.Entity = e;
                 p.Pieces = pieces;
                 p.Position = tr.Position.AsVector3;
+                p.Velocity = view.HasComponent<SimVelocity>(e) ? view.GetComponentRO<SimVelocity>(e).Linear : default;   // ⭐ CE-3763 ②
                 Quaternion q = tr.Rotation;
                 p.Rotation = q.LengthSquared() > 1e-12f ? Quaternion.Normalize(q) : Quaternion.Identity;   // an unset rotation is level
                 p.Inverse = Quaternion.Conjugate(p.Rotation);

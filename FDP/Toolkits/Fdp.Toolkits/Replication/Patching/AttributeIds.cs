@@ -262,6 +262,9 @@ public static class AttributeIds
     /// <summary>⭐ CE-18061 — <c>Cargo.DeRigSeconds</c>: how long two men take to free an air-dropped vehicle (s; 0 = the default, <c>CargoRig.DefaultDeRigSeconds</c>). Carried by a vehicle rigged for a drop (<c>CargoRig</c>).</summary>
     public const ushort CargoDeRigSeconds = 514;
 
+    /// <summary>⭐ CE-18067 — <c>AirCombatState.Skill</c> (a <c>PilotSkill</c>: 0 Rookie · 1 Veteran · 2 Ace): a fighter pilot's reactions, g and decisions. <c>Int32</c>.</summary>
+    public const ushort AirCombatSkill = 515;
+
     /// <summary>⭐ CE-6657 — <c>SpawnArea.Site</c>: the training site (lane) a spawn point belongs to, as the site entity's NETWORK id (0 = none); a trainee spawned there is associated with it
     /// (stations E-20 / E-23). <c>Int64</c>.</summary>
     public const ushort SpawnAreaSite = 516;

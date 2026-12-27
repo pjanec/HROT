@@ -24,6 +24,10 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
             ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.DroneBattery>().Remaining01 = (float)Math.Clamp(FormAttributes.AsDouble(r.Value), 0.0, 1.0));
         builder.RegisterHandler<Fdp.Toolkit.Motion.CargoRig>(AttributeIds.CargoDeRigSeconds, (ctx, r) =>   // ⭐ CE-18061
             ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.CargoRig>().DeRigSeconds = (float)Math.Clamp(FormAttributes.AsDouble(r.Value), 0.0, 3600.0));
+        builder.RegisterHandler<Fdp.Toolkit.Motion.AirCombatState>(AttributeIds.AirCombatSkill, (ctx, r) =>   // ⭐ CE-18067
+        {
+            if (FormAttributes.TryEnum<Fdp.Toolkit.Motion.PilotSkill>(r.Value, out var skill)) ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.AirCombatState>().Skill = skill;
+        });
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSide, (ctx, r) =>
             ctx.PatchContext.GetUnmanagedComponent<Playable>().Side = FormAttributes.Force(r.Value));
         builder.RegisterHandler<Playable>(AttributeIds.PlayableSlotName, (ctx, r) =>

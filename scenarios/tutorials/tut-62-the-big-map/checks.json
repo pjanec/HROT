@@ -1,0 +1,86 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T62_The_Big_Map.md - the answer key of tutorial T62 (CE-13232), built in the editor UI only on sparse-land-mini (8 km, two fine insets in a coarse 20 m outer). What: a soldier walks out of the village onto the coarse ground; a tank crosses the river far outside the village; a third man stands on a crest in sight of an enemy and is told to take cover. Judge: the walker stands on the coarse ground (A), the tank uses the bridge (C), the man gets behind the crest and stays out of sight (B). Rows from the models sp-walk-out-of-the-village, sp-cross-country-bridge, sp-cover-out-there.",
+  "runFor": 460,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "A1 the walker leaves the village for the coarse ground, and stands on it",
+      "on": "near",
+      "who": "InfantrySoldier 1",
+      "point": [
+        6000,
+        3600,
+        121.16
+      ],
+      "within": 8,
+      "dz": 1.5
+    },
+    {
+      "name": "R1 his move never fails",
+      "never": {
+        "on": "field",
+        "who": "InfantrySoldier 1",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    },
+    {
+      "name": "C1 the tank crosses the river by the bridge",
+      "on": "near",
+      "who": "M1 Abrams 1",
+      "point": [
+        2500,
+        4000
+      ],
+      "within": 30
+    },
+    {
+      "name": "C2 it reaches the east bank",
+      "on": "near",
+      "who": "M1 Abrams 1",
+      "point": [
+        3200,
+        4000
+      ],
+      "within": 20,
+      "after": "C1 the tank crosses the river by the bridge"
+    },
+    {
+      "name": "R2 its move never fails",
+      "never": {
+        "on": "field",
+        "who": "M1 Abrams 1",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    },
+    {
+      "name": "B2 he is behind the crest, out of the enemy's sight",
+      "on": "field",
+      "who": "InfantrySoldier 2",
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 5495
+    },
+    {
+      "name": "R3 once there he is never exposed to the enemy for 5 s",
+      "never": {
+        "on": "exposed",
+        "who": "InfantrySoldier 2",
+        "by": "InfantrySoldier 3",
+        "for": 5
+      },
+      "after": "B2 he is behind the crest, out of the enemy's sight"
+    }
+  ]
+}

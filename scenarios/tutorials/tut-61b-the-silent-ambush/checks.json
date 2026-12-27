@@ -1,0 +1,52 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T61_Archers.md - the answer key of tutorial T61's ambush (CE-13231), built in the editor UI only on basic-desert. What: three warriors with bows shoot a four-man patrol from behind; the soldiers have human eyes (200 degrees). Judge: nobody in the patrol ever fires (R1); the rear man falls while the front man walks on (A). How many fall is not judged (R-3130). Rows from the model archer-ambush.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the first arrow hits the patrol",
+      "on": "shot",
+      "by": "*warrior",
+      "hit": "*HumanEyes"
+    },
+    {
+      "name": "R1 nobody in the patrol ever fires: no gunshot was heard, no archer was seen",
+      "never": {
+        "on": "shot",
+        "by": "*HumanEyes",
+        "n": 1
+      }
+    },
+    {
+      "name": "A2 the rear man goes down",
+      "on": "field",
+      "who": "InfantrySoldierHumanEyes 4",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 50
+    },
+    {
+      "name": "A3 the man in front walks on, unaware",
+      "on": "near",
+      "who": "InfantrySoldierHumanEyes 1",
+      "point": [
+        152,
+        450
+      ],
+      "within": 3,
+      "after": "A1 the first arrow hits the patrol"
+    },
+    {
+      "name": "R2 no archer is hurt",
+      "never": {
+        "on": "field",
+        "who": "*warrior",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ]
+}
