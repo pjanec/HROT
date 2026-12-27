@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-26
+updated: 2026-12-27
 build-state: READY-TO-BUILD
 current-answer: ⭐ §0 REAL ISLANDS COMPOSED (v2, OVERRIDES §1–§3 and the synthetic generator of §4) · §2 rows E, F, H still hold · §5 scenarios · §6 build order as amended in §0
 stale-below: §1's map and §3's synthetic parts and the ArchipelagoSynth shapes in §4 — SUPERSEDED by §0 (user, 2026-12-26: real shapes, not synthetic)
@@ -54,7 +54,7 @@ bare on a shore → sand; OSM wins where both exist). The sand surface (§2 E, C
 | terrain | what | used by |
 |---|---|---|
 | `arch-peleliu` | Peleliu's airfield + landing beaches core (~4 × 3 km, the whole 1 829 m runway and its approaches), a sea margin, the designed bed | the beach landing, the runway take-off |
-| `arch-karst` | the James Bond / Ko Panyi tower cluster (~4 × 3 km), a deep pool and a reef | the speedboat run, the submarine refused the reef |
+| `arch-karst` | the Ko Thalu tower cluster (~3.4 × 3.1 km; ⛔ ~~the James Bond box~~, CE-5510), a deep pool and a reef | the speedboat run, the submarine refused the reef |
 | `arch-lipe` | Ko Lipe (~2.5 × 2 km) | resort / ferry / civil scenarios |
 | `archipelago` | the three composed into the 20 × 20 km sea | ⭐ the PERFORMANCE check only (`ar-loads`) — never a feature scenario |
 
@@ -116,13 +116,15 @@ sequenceDiagram
 | as built | |
 |---|---|
 | sources | `assets/terrain-input/archipelago-sources/` (7.8 MB, committed), written by `scripts/archipelago-sources.py`; the sets are generated offline (`arch-*.synth.json`, `archipelago.synth.json`) |
-| standalone terrains | `arch-peleliu` (S 6.984–7.011, E 134.214–134.250), `arch-karst` (S 8.262–8.289, E 98.474–98.511; James Bond cluster — Ko Panyi lies 6 km north, outside), `arch-lipe` (S 6.476–6.497, E 99.290–99.318), each + 300 m sea, at its true UTM place; local coordinates = the composed set's minus its south-west corner |
+| standalone terrains | `arch-peleliu` (S 6.984–7.011, E 134.214–134.250), `arch-karst` (S 8.294–8.322, E 98.475–98.506 — ⭐ the **Ko Thalu cluster**, CE-5510; ⛔ ~~8.262–8.289 / 98.474–98.511, the James Bond Island box~~), `arch-lipe` (S 6.476–6.497, E 99.290–99.318), each + 300 m sea, at its true UTM place; local coordinates = the composed set's minus its south-west corner |
 | Peleliu's outline | a `place=island` multipolygon, not coastline: `CoastlineRules.Islands` (the pipeline's sea cuts it too) |
 | ground | land: DEM (GLO-30, a surface model: tree canopy included), ≥ 0.3 m · karst islets < 1 km²: sheer within 4 m of the outline to 30–220 m · bed: from −0.1 m at the coast, 1 : 20, to 35–55 m |
 | vegetation | OSM woods, then WorldCover tree cover → forest, shrubland → scrub (none occurred) where OSM has none; bare shore → sand where OSM has no beach |
 | scrub | the importer carries scrub areas now (it skipped them); ⚠ other input sets with scrub gain scrub surfaces on their next import |
 | sand (CE-5503) | `TerrainSurfaceType.Sand`, `ground/sand.geojson`, thermal class `sand`, a 2-D map fill · ⚠ **not in `hrot-ig-export`**: the export carries no surface kinds at all (heights, roads, parts), so the IG reads sand, water and forest from the terrain's `*.world.geojson`; §2 E's "IG export of the kind" had no seam to extend |
 | runway | Peleliu's OSM `aeroway=runway` (1 819 m) as the terrain's own feature — scenarios need no runway entity |
+| runway width + clearing (CE-5509) | ⛔ ~~12 m as OSM maps it (`width=12`, `surface=gravel`)~~ — it read as a road down a ~65 m clearing (user `2026-12-27`). ⭐ `RunwayClearing.FitToBand`: the runway fills the treeless band (median free distance each side over the middle 80 %, re-centred on it; never narrowed) **up to 45 m** (`MaxWidth` = `TerrainRunway.DefaultWidth`; ⛔ ~~66 m, the whole band~~ — user `2026-12-27`: *"66m is too much please make it 45m"*) ⇒ **45 m**, paved (the world paves every runway: `paved`, asphalt grey) · `RunwayClearing.Corridor`: the strip and both pads (`TerrainRunway.Areas`, the shapes the world paves) grown by **20 m** — woods, scrub and OSM trees cut out of it. 📐 Measured after: nearest wood 42–43 m from the axis (22.5 + 20), ~108 m beside the pads |
+| karst box moved (CE-5510) | 🔒 user `2026-12-27`: *"are the towers realistic? There are few big ones, not really a scene for speed boat duel around them"* → *"Move the box to the Thalu cluster"*. 📐 Measured: the James Bond box held ~9 of the extract's 38 mapped islets — one 0.41 km² island, two of 0.14 / 0.04 km² and rocks, 0.5–1 km apart; the Ko Thalu box holds Thalu Nai, Ok, Ai, Yai, Noi, Nok, Khao Nap Noi and Ko Raya Ring's north, channels ~150–400 m. ⭐ OSM is complete there at the DEM's resolution: every Copernicus blob > 5 m in the box is a mapped islet (7 of 7) — this IS the real density. The source point moved with the box (8.322 N, 98.501 E → composed −5000, 3000), so the inset keeps its place in the composed sea; the pool and its reef bar moved to the open water NE of the cluster (≥ 150 m from every islet). Scenarios re-authored: `ar-speedboat-between-towers` (Thalu Nai → past Raya Ring's tip, between Nok and the Ok group), `ar-sub-refuses-the-reef`, `ar-loads`' inset target |
 | performance | `TerrainWater` tests long rings by Y bands (same answers): arch-karst import 11 min → 5 min; arch-peleliu stopped finishing without it |
 | ⛔ not built | palms (no species in OSM) |
 

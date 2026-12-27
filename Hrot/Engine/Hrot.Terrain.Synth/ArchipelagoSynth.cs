@@ -24,7 +24,8 @@ public static class ArchipelagoSynth
     /// <summary>The designed reef across the karst → Ko Lipe short cut (composed set only).</summary>
     public static readonly Box Reef = new(-2200, 3000, -400, 3250);
     /// <summary>The submarine's water in the karst: a deep pool and a reef bar standing in it from its south side.</summary>
-    public static readonly Box Pool = new(-7700, -80, -6300, 520), PoolBar = new(-7025, -500, -6975, 140);
+    /// ⭐ CE-5510: in the open water NE of the Ko Thalu cluster, ≥ 150 m from every islet (was −7700, −80, −6300, 520 / −7025, −500, −6975, 140 by James Bond Island).
+    public static readonly Box Pool = new(-5562, 2559, -4512, 3109), PoolBar = new(-5062, 2209, -5012, 2779);
     public const double ReefDepth = 3, PoolDepth = 35;
 
     public readonly record struct Box(double MinX, double MinY, double MaxX, double MaxY)
@@ -61,7 +62,7 @@ public static class ArchipelagoSynth
     public static readonly IslandSource[] Islands =
     {
         new("peleliu", Peleliu, new GeoBox(6.984, 134.214, 7.011, 134.250), 7.025, 134.240, 3000, -3300, false),
-        new("phangnga", Karst, new GeoBox(8.262, 98.474, 8.289, 98.511), 8.290, 98.500, -5000, 3000, true),
+        new("phangnga", Karst, new GeoBox(8.294, 98.475, 8.322, 98.506), 8.322, 98.501, -5000, 3000, true),   // ⭐ CE-5510: the Ko Thalu cluster (was 8.262–8.289 / 98.474–98.511, James Bond Island)
         new("kolipe", Lipe, new GeoBox(6.476, 99.290, 6.497, 99.318), 6.490, 99.300, 5500, 5000, false),
     };
 
@@ -246,9 +247,7 @@ public static class ArchipelagoSynth
             Openings = b.Openings.Select(o => { var (x, y) = Move(o.X, o.Y); return o with { X = x, Y = y }; }).ToList(),
         }));
         f.Walls.AddRange(set.ReadWalls().Select(w => w with { Line = w.Line.Select(p => Move(p.X, p.Y)).ToList() }));
-        f.Trees.AddRange(set.ReadTrees().Select(t => Move(t.X, t.Y)));
-        var runways = set.ReadGround();
-        f.Ground.AddRange(runways.Select(g => g with { Points = g.Points.Select(p => Move(p.X, p.Y)).ToList() }));
+        var runways = set.ReadGround().Select(g => g with { Points = g.Points.Select(p => Move(p.X, p.Y)).ToList() }).ToList();
         AreaFeature Moved(AreaFeature a) => a with { Ring = a.Ring.Select(p => Move(p.X, p.Y)).ToList() };
         f.Water.AddRange(set.ReadAreas(InputSetLayout.Water).Where(a => a.Kind is not ("sea" or "stream")).Select(a => Moved(a) with { Level = null }));
         var osmWoods = set.ReadAreas(InputSetLayout.Woods).Select(Moved).ToList();
@@ -271,6 +270,18 @@ public static class ArchipelagoSynth
         }
         var trees = Gap(TreeClass, PathsOf(osmWoods), PathsOf(osmScrub), beaches);
         var shrubs = Gap(ShrubClass, PathsOf(osmWoods), PathsOf(osmScrub), beaches, trees);
+        // ⭐ CE-5509 — a runway fills its treeless band, and no tree or bush stands within RunwayClearing.Gap of its paving
+        var vegetation = Clipper.Union(PathsOf(osmWoods), Clipper.Union(trees, PathsOf(osmScrub), FillRule.NonZero, 2), FillRule.NonZero, 2);
+        runways = runways.Select(g => g.Mode == RunwayRules.Mode ? RunwayClearing.FitToBand(g, vegetation) : g).ToList();
+        var clear = Clipper.Union(new PathsD(runways.Where(g => g.Mode == RunwayRules.Mode).SelectMany(g => RunwayClearing.Corridor(g))), new PathsD(), FillRule.NonZero, 2);
+        if (clear.Count > 0)
+        {
+            osmWoods = RunwayClearing.Cut(osmWoods, clear); osmScrub = RunwayClearing.Cut(osmScrub, clear);
+            trees = Clipper.Difference(trees, clear, FillRule.NonZero, 2); shrubs = Clipper.Difference(shrubs, clear, FillRule.NonZero, 2);
+        }
+        f.Ground.AddRange(runways);
+        foreach (var g in runways) log.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{s.Name}: {g.Label} {g.Width:0} m wide, woods held {RunwayClearing.Gap:0} m clear"));
+        f.Trees.AddRange(set.ReadTrees().Select(t => Move(t.X, t.Y)).Where(t => !RunwayClearing.Inside(clear, t.X, t.Y)));
         // bare ground along the shore is sand where OSM has no beach
         var shore = Clipper.Difference(land, Clipper.InflatePaths(land, -45, JoinType.Round, EndType.Polygon), FillRule.NonZero, 2);
         var bare = Clipper.Intersect(Gap(BareClass, beaches), shore, FillRule.NonZero, 2);

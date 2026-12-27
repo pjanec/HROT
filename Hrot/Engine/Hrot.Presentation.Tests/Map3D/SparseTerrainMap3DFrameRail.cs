@@ -128,10 +128,16 @@ public sealed class SparseTerrainMap3DFrameRail
             try
             {
                 int rowsChecked = 0;
+                // ⭐ CE-5507 (R-5081) — past the OUTER nothing is drawn (the end of the world): judge only the columns whose ground lies inside it. The high camera
+                //   (3 500 m, 40°) sees ~2 km either side of the village's west edge — past the outer's east edge at x 4 000, which the old 4 km band painted
+                int xEnd = image.Width;
+                var outerMax = terrain.Outer!.Max;
+                var edgeOnScreen = Raylib.GetWorldToScreenEx(HrotToRaylib.Position(new Vector3(outerMax.X, (terrain.Insets[0].Min.Y + terrain.Insets[0].Max.Y) * 0.5f, terrain.GroundHeightAt(outerMax.X - 1f, terrain.Insets[0].Min.Y))), cam, image.Width, image.Height);
+                if (edgeOnScreen.X > 0 && edgeOnScreen.X < image.Width) xEnd = (int)edgeOnScreen.X - 3;
                 for (int y = (int)(image.Height * 0.55f); y < image.Height - 4; y += 6)
                 {
                     int sky = 0, firstSky = -1;
-                    for (int x = 0; x < image.Width; x++)
+                    for (int x = 0; x < xEnd; x++)
                     {
                         var c = Raylib.GetImageColor(image, x, y);
                         if (Math.Abs(c.R - Sky.R) + Math.Abs(c.G - Sky.G) + Math.Abs(c.B - Sky.B) <= 6) { sky++; if (firstSky < 0) firstSky = x; }

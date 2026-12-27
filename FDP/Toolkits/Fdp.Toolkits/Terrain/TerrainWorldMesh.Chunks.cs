@@ -350,7 +350,8 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>
         /// ⭐⭐ <c>CE-5103</c> — what set <paramref name="set"/> draws OUTSIDE its chunk grid: a one-grid terrain the apron (<see cref="BuildApron"/>, unchanged); an INSET the collar
-        /// zipping its fine edge to the outer's lattice (<see cref="InsetCollars"/>) — no crack, no overlap with the outer's chunks; the OUTER the apron round the outer grid.
+        /// zipping its fine edge to the outer's lattice (<see cref="InsetCollars"/>) — no crack, no overlap with the outer's chunks; ⭐ CE-5507 (R-5081) the OUTER nothing: it is
+        /// the end of the world (⛔ before: a 4 km apron round the outer grid).
         /// An inset of a world with no outer has nothing outside it.
         /// </summary>
         public static void BuildChunkOutside(TerrainWorld world, int set, out Vector3[] verts, out int[] indices)
@@ -358,7 +359,7 @@ namespace Fdp.Toolkit.Terrain
             var cs = ChunkSets.For(world);
             if (cs.Sets.Length == 1) { BuildApron(world, out verts, out indices); return; }
             var ch = cs.Sets[set];
-            if (set == cs.Outer) { ApronAround(world, ch.Ground, ApronDefaultExtent, ApronCoarseCell, Vector2.Zero, collarOnly: false, out verts, out indices); return; }
+            if (set == cs.Outer) { verts = Array.Empty<Vector3>(); indices = Array.Empty<int>(); return; }
             if (world.Outer is not { } outer) { verts = Array.Empty<Vector3>(); indices = Array.Empty<int>(); return; }
             ApronAround(world, ch.Ground, 0f, outer.Grid.CellSize, outer.Grid.Origin, collarOnly: true, out verts, out indices);
             // ⭐ CE-5103 (from zones' build) — a skirt down the collar's lattice line: the outer's COARSER levels beside it (up to 8 cells) have fewer vertices on that

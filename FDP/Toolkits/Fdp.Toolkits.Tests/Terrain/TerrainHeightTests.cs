@@ -228,15 +228,16 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(worst < 0.3f, $"the ground steps {worst:F3} m in 0.1 m somewhere across the rectangle's edge");
         }
 
-        /// <summary>⭐ CE-5093 — past the OUTER's own rectangle the ground is <see cref="BeyondGround"/> from the outer's edge (within the hills' amplitude of it).</summary>
+        /// <summary>⭐ CE-5507 (R-5081; was CE-5093's "the beyond's hills from the outer's edge") — past the OUTER's own rectangle the ground is the outer's EDGE height,
+        /// exactly: nothing is invented past the outer (it is the end of the world), however far out. 🔴 Red-proof: <see cref="BeyondGround"/> back past the outer ⇒ the hills ⇒ red.</summary>
         [Fact]
-        public void Outer_PastTheOuter_IsTheBeyondGround_FromTheOutersEdge()
+        public void Outer_PastTheOuter_HoldsTheOutersEdgeHeight()
         {
             var w = WithOuter();
-            foreach (var (x, y) in new[] { (1800f, 100f), (-1600f, -1700f), (100f, 2000f) })
+            foreach (var (x, y) in new[] { (1800f, 100f), (-1600f, -1700f), (100f, 2000f), (3200f, 400f), (-900f, -3000f) })
             {
                 float edge = w.Outer!.Grid.Sample(Math.Clamp(x, -1000f, 1200f), Math.Clamp(y, -1000f, 1200f));
-                Assert.InRange(MathF.Abs(w.GroundHeightAt(x, y) - edge), 0f, BeyondGround.HillAmplitude + 1e-3f);
+                Assert.Equal(edge, w.GroundHeightAt(x, y));
             }
         }
 
