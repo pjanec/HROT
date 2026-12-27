@@ -105,11 +105,8 @@ namespace Fdp.Toolkit.Perception.Signatures
             var local = item.Offset(-Fdp.Toolkit.Terrain.GroundDamages.Anchor(RecordCellX, RecordCellY, 0f));
             // ⭐⭐ CE-3903 (DESIGN_Flame_Weapons §9 W-10) — a ground record APPENDS, it never reuses a gone-out slot: the burnt spot stays where it burned (its
             //   Seconds 0, its place kept), so the spread never lights the burnt ground again; full ⇒ the cell-record writer opens a second entity, as before
-            if (Count >= Capacity) { full = true; return false; }
-            Set(Count, in local);
-            Count++;
-            full = false;
-            return true;
+            full = !TryAppend(in local);
+            return !full;
         }
 
         /// <summary>Spots per holder (8 × 32 B + the count ≈ 260 B).</summary>
@@ -150,6 +147,16 @@ namespace Fdp.Toolkit.Perception.Signatures
         {
             for (int i = 0; i < Count; i++)
                 if (Get(i).IsOut(now)) { Set(i, in spot); return true; }
+            if (Count >= Capacity) return false;
+            Set(Count, in spot);
+            Count++;
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-3903</c> / <c>CE-3906</c> (flame §9 W-10, §10 W-12) — adds <paramref name="spot"/> in the NEXT slot, never reusing one that has gone out (a ground
+        /// cell's or a building's record keeps its burnt spots: nothing relights them); false when full (the writer opens the next holder).</summary>
+        public bool TryAppend(in FireSpot spot)
+        {
             if (Count >= Capacity) return false;
             Set(Count, in spot);
             Count++;

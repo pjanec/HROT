@@ -102,6 +102,7 @@ namespace Fdp.Toolkit.Combat.Systems
                             var at = repo.GetComponentRO<SimTransform>(body).Position;
                             float dx = at.X - centre.X, dy = at.Y - centre.Y;
                             if (dx * dx + dy * dy > r2) continue;
+                            if (MathF.Abs(at.Z + 1f - centre.Z) > VerticalBandM) continue;   // ⭐ CE-3906 (flame §10 W-16) — a room's fire burns its own floor, not the floor above or below
                         }
                         Burn(repo, body, spot.Intensity);
                     }
@@ -114,6 +115,9 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (repo.HasComponent<EffectState>(body) && repo.GetComponentRO<EffectState>(body).BurningUntil > now && IsBody(repo, body))
                         Burn(repo, body, 1f);
         }
+
+        /// <summary>⭐ <c>CE-3906</c> (§10 W-16) — a body burns in a spot only when its middle (a metre up) is within this of the spot's height (m): a room's fire is at its floor + 1.</summary>
+        public const float VerticalBandM = 1.8f;
 
         private static void Burn(EntityRepository repo, Entity body, float intensity)
         {

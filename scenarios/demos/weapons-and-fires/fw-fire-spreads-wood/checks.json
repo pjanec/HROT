@@ -10,10 +10,12 @@
       "on": "fire",
       "point": [
         99,
-        293
+        293,
+        1
       ],
       "within": 1,
-      "before": 15
+      "before": 15,
+      "dz": 0.5
     },
     {
       "name": "the fire spreads into the wood",
@@ -30,10 +32,12 @@
       "on": "fire",
       "point": [
         64,
-        333
+        333,
+        1
       ],
       "within": 1,
-      "before": 295
+      "before": 295,
+      "dz": 0.5
     },
     {
       "name": "the burning wood reaches the hosed house",
@@ -50,10 +54,12 @@
       "on": "fire",
       "point": [
         154,
-        333
+        333,
+        1
       ],
       "within": 1,
-      "before": 295
+      "before": 295,
+      "dz": 0.5
     },
     {
       "name": "the hosed house is not burning at the end",
@@ -61,9 +67,11 @@
         "on": "fire",
         "point": [
           154,
-          333
+          333,
+          1
         ],
-        "within": 0.5
+        "within": 0.5,
+        "dz": 0.5
       },
       "after": 295
     },

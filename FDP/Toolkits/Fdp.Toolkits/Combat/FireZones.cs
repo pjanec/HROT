@@ -49,6 +49,29 @@ namespace Fdp.Toolkit.Combat
             return n;
         }
 
+        /// <summary>⭐ <c>CE-3906</c> — as <see cref="Collect"/>, with each spot's HEIGHT: (centre X, Y, Z, radius) — a house's rooms stack, and a reader that must tell
+        /// the floor above from the room below (the <c>fire</c> check cue) reads this. ⛔ No allocation once <paramref name="into"/> has grown.</summary>
+        public static int CollectSpots(ISimulationView view, double now, List<Vector4> into)
+        {
+            if (view is EntityRepository r && !r.IsComponentTypeRegistered<FireState>()) return 0;
+            int n = 0;
+            foreach (var holder in HoldersOn(view))
+            {
+                ref readonly var fire = ref view.GetComponentRO<FireState>(holder);
+                if (!fire.IsBurning(now)) continue;
+                ref readonly var xf = ref view.GetComponentRO<SimTransform>(holder);
+                for (int i = 0; i < fire.Count; i++)
+                {
+                    var spot = fire.Get(i);
+                    if (!spot.IsBurning(now)) continue;
+                    var c = Centre(in xf, in spot);
+                    into.Add(new Vector4(c, spot.Radius));
+                    n++;
+                }
+            }
+            return n;
+        }
+
         // ⭐ the holder query, cached per thread per repository — the EQS solver runs this on several workers at once (World.PerThreadQuery)
         private struct HoldersTag { }
         private static EntityQuery HoldersOn(ISimulationView view)

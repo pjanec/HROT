@@ -1,9 +1,11 @@
 <!--STATUS
 state: LIVE — ✅ APPROVED 2026-11-19 (R-3111); FL-0…FL-4 BUILT (§6, §7, §7a, §7b, §7c); FL-5 drills are the behaviors lane's
 build-state: BUILT — FL-0…FL-4 (§7, §7a, §7b, §7c) · §9 v2 water + spread (CE-3900…CE-3904, as built §9.6)
-updated: 2026-12-27 (§9.7 the water look, ui) · 2026-12-27 (§9 v2: the water stream, dousing, fire spread — aero's handoff, backend) · 2026-12-11 (§7c CE-4870 no EQS place inside a fire, behaviors) · 2026-11-25 (§7b CE-11057 a napalm bomb bursts on the ground, backend) · 2026-11-19
-current-answer: §0 the picture · §3 decisions (F-1…F-12, approved) · §5 slices · §7 / §7a / §7b / §7c as built (FL-1, FL-2, FL-3, FL-4) · §9 v2 (water, dousing, spread) · §9.7 (the water LOOK)
+updated: 2026-12-27 (§9.7 the water look, ui; §10 v3 any house burns, room by room, backend CE-3906) · 2026-12-27 (§9 v2: the water stream, dousing, fire spread — aero's handoff, backend) · 2026-12-11 (§7c CE-4870 no EQS place inside a fire, behaviors) · 2026-11-25 (§7b CE-11057 a napalm bomb bursts on the ground, backend) · 2026-11-19
+current-answer: §0 the picture · §3 decisions (F-1…F-12, approved) · §5 slices · §7 / §7a / §7b as built (FL-1…FL-3) · §7c FL-4 (B-1 / B-4 SUPERSEDED by §10) · §9 v2 (water, dousing, spread) · §9.7 (the water LOOK) · §10 v3 (any house burns, room by room)
+known-rot: §7c B-1 (one spot per building) and B-4 ("brick never burns") — SUPERSEDED by §10 (R-3135)
 related-designs:
+  - ../../DESIGN_Building_Interiors.md — OWNS the rooms and portals (BuildingLayout) §10's room fire walks
   - ../../blueprints/batches/HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md — aero's proposal §9 answers (W4, the push, is NOT here: DESIGN_Piracy_And_Ship_Defence)
   - ../weather/DESIGN_Weather_And_Time.md — OWNS the wind at a point (WeatherField.WindAt) §9's spread leans on
   - ../sensor-view/DESIGN_Sensor_View.md — the sensor views show the same fires, jets and burning men (bloom in night vision, saturated in thermal)
@@ -766,3 +768,126 @@ graph TD
 utility (`V6`), the stream not drawn (frame), trace every frame (`A2`, 640 B).
 
 Gates (tree `329b8f0c2e`): `fw-hose-douses-house`, `fw-fire-engine-monitor`, `fw-fire-spreads-wood` 3 / 3; smoke 77 / 77, 0 VOID, 61 min.
+
+## 10. v3 — ANY HOUSE BURNS, ROOM BY ROOM *(backend, `2026-12-27`, CE-3906; user ruling R-3135; `build-state: BUILT` — §10.5)*
+
+🔒 User, `2026-12-27` (R-3135): *"any house burns; it is of course not the brick what burns but what is inside rooms (and what we do not have there but we can
+pretend it is there) so some spreading from room to room would be nice"*. ⇒ ⛔ SUPERSEDES §7c B-1 (one spot per building, only burnable walls) and B-4's
+"brick, concrete and stone stay unburnable" for the CONTENTS (the walls still decide only whether the shell burns).
+
+### 10.0 INVENTORY *(`2026-12-27`)*
+
+📐 `search_graph name_pattern=".*(BuildingLayout|BuildingRoom|BuildingPortal|BuildingFire|RoomFire).*" label=Class` ⇒ `BuildingLayout · BuildingLayoutCache ·
+BuildingFireEvent · BuildingFires` (+ `BuildingFireTests`); no room fire exists. ⚠ coverage could not be checked (CLI). What reads a building fire today:
+
+| reader | reads | after §10 |
+|---|---|---|
+| `BurnSystem` | every holder's burning spots, planar circle | ⭐ + a vertical band (a room's fire burns its floor's men, not the floor above) — W-14 |
+| `FireZones` (EQS keep-out, CE-4870; the `fire` cue) | every burning spot as a circle | unchanged — more, smaller circles |
+| `FireDouseSystem` (§9) | every spot the water reaches | unchanged ⇒ ⭐ dousing is per room |
+| `BuildingDamageSystem.ApplyFire` | "already burning ⇒ no second" | ⭐ per ROOM: a room that holds (or held) a fire is never lit again; append-only; full ⇒ the next record — W-12 |
+| the look / IG (`dtFireState` spots) | spots | unchanged shape (a spot is a spot); a building now sends one per burning room ⇒ notes to ui / unreal-ig |
+| wrecks (`BurnSystem` ①) | a vehicle's own spot | untouched |
+
+### 10.1 The proven solution
+
+| problem class | how it is solved | ⭐ we take / adapt — because |
+|---|---|---|
+| a house fire | fire-engineering zone models (CFAST): each ROOM a zone; a fire grows on its fuel load (~400–800 MJ/m² dwelling); it spreads through OPENINGS — an open door in minutes, a closed door holds 20–30 min (a fire door's rating), upward through a stair fastest; it vents out of windows and lights what is outside | ⭐ **adopt the zone graph, not the physics**: a room = a fire spot; the portals are the edges; each edge has a delay by its kind; `age × intensity ≥ delay` (§9's stateless rule, no dice). ⛔ reject heat / smoke transport (no measured need) |
+
+### 10.2 Decisions — engineering leans under R-3135
+
+| # | decision | ⭐ lean |
+|---|---|---|
+| **W-11** | a room's fuel | every INDOOR room of every building has an assumed contents load: it burns `ContentsSeconds` = 900 s (15 min, a dwelling room's fully developed fire), + the shell's own `BurnSeconds` when its walls burn (timber: +600). Intensity 1. Spot: the room's centre, `FloorZ + 1`, radius = half its corner diagonal |
+| **W-12** | the holder | one spot per room on the building's damage record (B-1's holder, the owner rule unchanged); ⭐ append-only (a burnt room keeps its spot ⇒ never relit); a full record (8 rooms) ⇒ the next record of the building, else a new one (the breach precedent) |
+| **W-13** | spread through portals | each burning room, every whole second, lights the room on the other side of each of its portals once `age × intensity ≥ delay`: an open door / a gap 60 s · a closed or locked door 600 s · a stair UP 30 s, down 180 s · a window never (it is the way OUT). Door state read live (`DoorStates`) |
+| **W-14** | out of the house | a portal to OUTSIDE (a window, a gap, an open door) vents the fire: once `age × intensity ≥ 90 s` the ground 3 m out from it is lit through §9's ground spread (`GroundBurn` decides). The 8-direction ground probe never runs from a room's spot (a fire leaves a house through its openings) and never lights the ground over a footprint |
+| **W-15** | what lights a room | a flame (`StructureFlameSystem`) aimed INTO a room through an opening (a clear line to its aim inside the footprint) exposes THAT room (2 s, F-3); a burnable wall still lights the room behind it; napalm and the ground spread light the room nearest where they reach |
+| **W-16** | the vertical band | `BurnSystem` burns a body in a spot only within 1.8 m of the spot's height (a room's fire at floor + 1 m) |
+
+### 10.3 UML
+
+```mermaid
+classDiagram
+  direction LR
+  class BuildingLayout { <<exists>> +Rooms +Portals +Faces +RoomAt +RoomNear +LevelAt }
+  class BuildingFires { <<exists>> +TryOf at a point (room nearest) +TryOfRoom (new) +RoomSeconds (new) +Burnable every house with rooms }
+  class StructureFlameSystem { <<exists>> +a flame aimed into a room (new) }
+  class FireSpreadSystem { <<§9>> +the portal pass (new) +the 8-way ground pass skips room spots }
+  class BuildingFireEvent { <<exists>> +one ROOM's spot }
+  class BuildingDamageSystem { <<exists>> +ApplyFire per room, append-only, next record when full }
+  class FireState { <<exists>> +TryAppend (new) }
+  class BurnSystem { <<exists>> +vertical band (new) }
+  class DoorStates { <<exists>> +door state live }
+  StructureFlameSystem --> BuildingFires
+  FireSpreadSystem --> BuildingLayout
+  FireSpreadSystem --> DoorStates
+  FireSpreadSystem --> BuildingFires
+  BuildingFires --> BuildingLayout
+  BuildingFires --> BuildingFireEvent
+  BuildingFireEvent --> BuildingDamageSystem
+  BuildingDamageSystem --> FireState
+  BurnSystem --> FireState
+```
+*What the picture shows that prose hid:* no new store and no new writer — rooms are spots on the record the building already has, and the spread is one
+more pass in §9's one spread system; the layout (rooms, portals, faces) already existed for movement and sight.
+
+```mermaid
+sequenceDiagram
+  participant SF as StructureFlameSystem
+  participant SP as FireSpreadSystem (each whole second)
+  participant BF as BuildingFires
+  participant BD as BuildingDamageSystem
+  SF->>BF: TryOf(building, aim point) -> the room there
+  BF-->>SF: BuildingFireEvent (room centre, contents seconds)
+  SF->>BD: event
+  BD->>BD: room already holds a spot? no -> append to the record
+  SP->>SP: each burning room this node writes
+  SP->>BF: portal to room B, age x intensity >= delay(kind, door live)
+  BF->>BD: BuildingFireEvent for room B
+  SP->>SP: portal to OUTSIDE (window, gap, open door) -> the ground 3 m out (GroundBurn)
+```
+
+```mermaid
+graph TD
+  subgraph SIM["SimHost DamageAssessmentModule, each frame, in order"]
+    SF["StructureFlameSystem (room exposure)"]
+    WJ["WaterJetSystem"]
+    SP["FireSpreadSystem (ground pass + portal pass)"]
+    BD["BuildingDamageSystem (ApplyFire per room)"]
+    GF["GroundFireSystem"]
+    FD["FireDouseSystem (per room)"]
+  end
+  HO["Health owner: BurnSystem (vertical band)"]
+  SF --> WJ --> SP --> BD --> GF --> FD
+  BD -->|"dtFireState"| HO
+```
+*What the picture shows that prose hid:* the room events are produced and consumed in the same module on the record owner's node — nothing crosses a
+node; the douse after the writers works per room with no change.
+
+### 10.4 Claim table
+
+| claim | code — how it IS | design — how it was MEANT to be |
+|---|---|---|
+| rooms and portals exist, door state is live | ✅ `BuildingLayout.cs:12–19` (`BuildingRoom`, `BuildingPortal.Door` "read LIVE"), `DoorStates[int]` (`TerrainObjects.cs:118`) | ✅ DESIGN_Building_Interiors §3a |
+| one spot per building, one fire | ✅ `BuildingDamageSystem.cs:209` ("already alight (v1: one fire)") · `BuildingFires.TryOf` (footprint centre) | ✅ §7c B-1 "a room-by-room spread is v2" — this is that v2 |
+| only burnable walls burn | ✅ `BuildingFires.Burnable` (a panel with `BurnSeconds > 0`) | ⛔ overturned by R-3135 |
+| `BurnSystem` is planar | ✅ `BurnSystem.cs` (dx, dy only) | ⛔ searched, no record ⇒ W-16 |
+| `FireState` holds 8 spots; full ⇒ a second holder | ✅ `HeatSource.cs` (`Capacity = 8`, "the building precedent") | ✅ thermal §3c |
+| the proven solution is a zone model through openings | — | ⭐ adopted as a graph (10.1) |
+
+### 10.5 As built *(backend, `2026-12-27`; where it differs from 10.2–10.4, THIS wins)*
+
+| item | as built |
+|---|---|
+| W-11 the room's fuel | ✅ `BuildingFires.ContentsSeconds` 900 + `BurnSecondsOf` (the shell) = `RoomSeconds`; `TryOfRoom` (centre, `FloorZ + 1`, half the corner diagonal); `TryOf(…, at)` = the room nearest a point (`RoomOf`); `Burnable` = every building with an indoor room |
+| W-12 the holder | ✅ `BuildingDamageSystem.ApplyFire`: a room whose spot (same centre) is on any of the building's records is never lit again; `FireState.TryAppend` (also the ground record's path); full ⇒ the next record, else one born holding it |
+| W-13 / W-14 spread | ✅ `FireSpreadSystem.SpreadRooms` (`PortalDelay`: open door / gap 60 · shut or locked 600 · stair up 30, down 180 · window never; the vent 3 m out after 90 s through a window, a gap or an open door). ⭐ **Deviation, found by `fw-fire-spreads-wood`:** a house whose WALLS burn (timber) also burns through them — its rooms join the 8-way ground pass, so a timber house at a wood's edge still lights the wood (a brick one only through its openings) |
+| W-15 lighting a room | ✅ `StructureFlameSystem`: a flame whose aim is ≥ 0.5 m inside a footprint (`InsideBy`; a solid wall's face is not "inside") with a clear line to just short of it exposes the room there or within 1 m (`RoomNear` — 📌 house-2f's stair right behind its back door belongs to no room); the burning-wall path lights the room behind the wall; napalm the room nearest the burst; the ground spread the room under its probe |
+| W-16 the vertical band | ✅ `BurnSystem.VerticalBandM` 1.8 |
+| the `fire` cue | ⭐ takes `[x, y, z]` + `dz` (`FireZones.CollectSpots`, with the height): a floor's rooms, or a house's fire rather than the wood beside it |
+| readers checked | the wreck (`BurnSystem` ①) untouched · `FireZones` / the EQS keep-out read the rooms' circles unchanged · `FireDouseSystem` cools per room (`fw-hose-holds-at-door`) · the look / IG: one `dtFireState` spot per burning room (notes to ui / unreal-ig) · ⚠ behaviors' `AirAttackBehaviors` asks `BurnableAt` — any house now answers (R-3135) |
+| `fl-timber-house` | ⚠ its red row ("the man in the timber house is never caught by the jet itself", the Hut Flamer engages him at 9.25 s) fails identically at `e56dfbddbf`, BEFORE §9/§10 — room fire does not change it (the house is one room; he dies at 11 s either way). Not this lane's to chase |
+| rails | `RoomFireTests` (6: a brick room's contents; an open door at 60 s, the stair at 30 s; a doused room 4× later; one fire per room; a flame through the door lights that room; 0 B) · `BuildingFireTests.CE3906_*`, `NapalmSystemTests` (both houses now) — red-proved: `Burnable` back to walls · the delay ignored · the stair swapped · the intensity left out · the per-room test dropped · the into-room path dropped |
+| scenarios | ✅ `fw-house-burns-room-by-room` (bt-range House A, brick: the east room at 2.25 s, up the stair at 33 s, through the open hall door at 63 s) · ✅ `fw-hose-holds-at-door` (the west room behind the hose never burns; the east room out by 60 s) · ✅ `fw-fire-spreads-wood` re-read with house rows at their height |

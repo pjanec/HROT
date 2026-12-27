@@ -77,18 +77,22 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         private void Clock() => _w.SetSingleton(new GlobalTime { TotalTime = _now, DeltaTime = 0.1f });
 
-        /// <summary>⭐ B-4 — what burns: the timber house its walls' time (600 s, thermal class wood), the brick house never; its fire is one spot over its
-        /// footprint (centre, radius to the farthest corner).</summary>
+        /// <summary>⭐⭐ <c>CE-3906</c> (R-3135, flame §10 W-11; SUPERSEDES B-4's "a brick house never") — ANY house burns: its room's assumed contents 900 s, a timber
+        /// shell +600; both houses are burnable; the fire is the ROOM's spot (its centre, a metre over its floor). 🔴 Red-proof: <c>Burnable</c> back to burnable walls ⇒
+        /// the brick house is missing.</summary>
         [Fact]
-        public void CE3488_ATimberHouseBurnsItsWallsTime_ABrickHouseNever()
+        public void CE3906_AnyHouseBurns_ItsRoomsContents_ATimberShellLonger()
         {
             Assert.Equal(600f, BuildingFires.BurnSecondsOf(_terrain, _timber));
             Assert.Equal(0f, BuildingFires.BurnSecondsOf(_terrain, _brick));
-            Assert.Equal(new[] { _timber }, BuildingFires.Burnable(_terrain).ToArray());
-            Assert.False(BuildingFires.TryOf(_terrain, _brick, _now, 1f, out _));
+            Assert.Equal(new[] { _timber, _brick }.OrderBy(i => i).ToArray(), BuildingFires.Burnable(_terrain).ToArray());
+            Assert.True(BuildingFires.TryOf(_terrain, _brick, _now, 1f, out var brick));
+            Assert.Equal(BuildingFires.ContentsSeconds, brick.Seconds);
             Assert.True(BuildingFires.TryOf(_terrain, _timber, _now, 1f, out var fire));
-            Assert.Equal((24f, 23f, 600f), (fire.X, fire.Y, fire.Seconds));
-            Assert.Equal(5f, fire.Radius, 3);   // half the 8 x 6 diagonal
+            Assert.Equal(BuildingFires.ContentsSeconds + 600f, fire.Seconds);
+            Assert.Equal(24f, fire.X, 0);
+            Assert.Equal(23f, fire.Y, 0);
+            Assert.InRange(fire.Radius, 4f, 5.1f);   // half the room's corner diagonal (inside the walls)
         }
 
         /// <summary>
@@ -125,7 +129,8 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ B-2 (F-3) — a flame jet held on a TIMBER wall sets the house alight after 2 s, not before; the same jet on the BRICK wall never.
+        /// ⭐⭐ B-2 (F-3) — a flame jet held on a TIMBER wall sets the house alight after 2 s, not before; the same jet on the BRICK wall never (⭐ CE-3906: a solid
+        /// brick wall keeps the flame from the contents — only a flame INTO a room, through an opening, lights a brick house: `CE3906_*` below).
         /// 🔴 Red-proof: both guards dropped — the burnable-panel filter and `TryOf`'s 0 s refusal (each alone holds) ⇒ the brick house is set alight.
         /// </summary>
         [Fact]

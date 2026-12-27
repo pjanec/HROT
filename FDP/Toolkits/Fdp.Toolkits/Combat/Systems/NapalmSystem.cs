@@ -108,7 +108,7 @@ namespace Fdp.Toolkit.Combat.Systems
             {
                 var (c, r) = Fdp.Toolkit.Terrain.BuildingFires.Extent(terrain.Buildings[burnable[i]]);
                 if (!InEllipse(at, axis, length + 2f * r, width + 2f * r, new Vector3(c, at.Z))) continue;
-                if (Fdp.Toolkit.Terrain.BuildingFires.TryOf(terrain, burnable[i], now, intensity, out var fire)) repo.Bus.Publish(fire);
+                if (Fdp.Toolkit.Terrain.BuildingFires.TryOf(terrain, burnable[i], now, intensity, out var fire, at + new Vector3(0f, 0f, 1f))) repo.Bus.Publish(fire);   // ⭐ CE-3906 — the room nearest the burst
             }
         }
 
