@@ -1,7 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-25
-current-answer: ⭐⭐⭐ 2026-12-25 — PAUSED after the tutorial batch 4 walks: "SESSION 2026-12-25 — TUTORIAL WALKS, PAUSED" directly below this STATUS block. The live queue is batches/STATUS_Ui_Queue.md §1.
+updated: 2026-12-27
+current-answer: ⭐⭐⭐ 2026-12-27 — "SESSION 2026-12-27 — TUTORIAL BATCHES 5–7 DONE, ONE DECISION OPEN" directly below this STATUS block. The live queue is batches/STATUS_Ui_Queue.md §1.
+  ⛔ OLDER: 2026-12-25 — PAUSED after the tutorial batch 4 walks: "SESSION 2026-12-25 — TUTORIAL WALKS, PAUSED". The live queue is batches/STATUS_Ui_Queue.md §1.
   ⛔ OLDER: ⭐⭐⭐ 2026-11-12 — SUMO heights + ImGui renderer: "SESSION 2026-11-12"; before it 2026-11-11 (c) — gizmo inputs + terrain authoring: "SESSION 2026-11-11 (c)"; before it "SESSION 2026-11-11 (b)". The OSM wizard strand (other ui session): "SESSION 2026-11-10 (c) — THE OSM WIZARD LIVE, E-1…E-3".
   ⛔ OLDER: ⭐⭐⭐ 2026-11-10 (b) — START AT "SESSION 2026-11-10 (b) — DRAWING THE LARGE TERRAIN, D-1…D-4 DONE".
   ⛔ OLDER: ⭐⭐⭐ 2026-11-10 — START AT "SESSION 2026-11-10 — THE OSM TERRAIN WIZARD (CE-4375), BUILT AGAINST THE FAKES".
@@ -181,6 +182,35 @@ related-designs:
 -->
 
 > ⛔ **HISTORY note (R-4223, CE-4528, `2026-11-14`)** — the Node MCP server (`tools/ai-debug-mcp`: its tool catalog, generated `SKILL.md`, skill parts and generators) named in this document is **removed**. The debug API is plain HTTP and describes itself: `GET /help` (or `Hrot.ClusterRunner --help-api` before anything is started) and `GET /capabilities` — [`DESIGN_Debug_Api_Http_Only.md`](../DESIGN_Debug_Api_Http_Only.md). Every mention of the server, its tools or its generated files below is HISTORY; tool names map to routes in `GET /help`.
+
+
+## ⭐⭐⭐ SESSION 2026-12-27 — TUTORIAL BATCHES 5–7 DONE, ONE DECISION OPEN *(`ui` at `f00d6577a7`, pushed, tree clean)*
+
+⏸ **Hourly wake-ups: both ui ones are OFF** — `trig_01GvCYzQ23HCAw1cumGaHcRB` (this session) paused, `trig_01UfbD9GVsN7d8mvXAZcfVJt` (the other
+ui session) disabled. ⛔ Re-enable neither unless the user says so. (Coordinator smoke, behaviors and backend have their own, untouched.)
+
+**The standing intent:** 🔒 *"I want you to continue in the tutorials"* — take each `HANDOFF_Coordinator_To_Ui_Tutorials_Batch_N.md` as it arrives.
+The tutorial queue is [`../presentation/PLAN_Tutorials.md`](../presentation/PLAN_Tutorials.md) §2e; the procedure is its §1 ①–⑥.
+
+| done this stretch | |
+|---|---|
+| batch 5 — T38 rifle range 11/11 · T39 plan operations 21/21 · T40 fire-control course 12/12 · T41 faults and the instructor 11/11 | CE-6647…6660 (threaded-editor writes to the sim: CE-6649, CE-6660 `EditRequests.Write` → `Edits.Submit`) |
+| CE-6655 the verify run's clock | `rel` stays monotonic across a mid-run load (`DirectorRunner.RebaseAfterLoad`, `OrchestratorCore.ScenarioLoads`); Scenario Regression §24. ⚠ the multi-process `LiveVerifyDriver` cannot see a mid-run load yet |
+| batch 6 — T46 check-in 13/13 · T47 devices 18/18 · T48 crew cabin 11/11 · T49 fair judging 14/14 | CE-6661…6663; T49 leaves death/respawn out (drone CE-3552 red) |
+| the user's approved leans (`DECISIONS_Ui.md`, `2026-12-26`) | CE-6636 recovery load admits a bad rule DISABLED + a refused load says why (orchestrator `LastLoadError`, backend told) · CE-6639 `Lights.Discipline` · CE-6592 rename follows, stochastic task name, PgUp/PgDn level in a pick, houses in the Terrain strip (mockup `docs/UX/terrain-strip-houses.svg`) · CE-6656 NOT NOW · minefield outline KEPT |
+| attribute ids renumbered (coordinator note) | `SpawnAreaSite` 516 · `SpawnAreaMode` 517 · `LightsDiscipline` 518 |
+| batch 7 — T56 RWS 23/23 · T57 guided missiles 22/22 · T58 running a course 12/12 · T59 the trainee's rifle 18/18 | CE-6665…6667 fixed (CE-6667 cross-lane `Hrot.Common/Orders/EmbarkOrders.cs`: a crew weapon is boarded as gunner); smoke 75/75 + 2/2 |
+
+| ⏳ open — do next | |
+|---|---|
+| ⭐⭐ **CE-6668 — WAITING ON THE USER** | a scenario saved with a half-built rule cannot be reopened. Lean put to the user `2026-12-27`: an EDIT open admits it DISABLED + listed in Problems (reuse CE-6636's mark), Save warns; run / live / exercise loads stay strict. ⚠ changes CE-6636's "a normal load stays strict" ⇒ do not build until approved |
+| CE-6664 | the full `Hrot.Presentation.Tests` run crashes its host at `TerrainOverlayFrameRail.T3` — PRE-EXISTING (same at base `fb7b066b4`), passes alone. ⇒ gate that project by filtered classes |
+| CE-6592 (P3 list) | the rest of the small stumbles, incl. batch 6/7 additions; not urgent |
+| waiting on others | CE-6636 part done; `mk-qualification` / `mk-positions` red → backend note · CE-3552 (drone) · CE-6639 built · the tank-on-span note |
+
+⭐ **Worker:** one standing Sonnet worker did batches 5–7 (its id is in the session, not here); a fresh session starts a fresh one with a brief
+naming the handoff, the procedure above, the Sonnet trailer, "gate Presentation.Tests by filter (CE-6664)", and the next free ui id (after `CE-6668`).
+
 
 
 
