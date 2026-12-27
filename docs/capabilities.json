@@ -5202,7 +5202,8 @@
      "scenarios": [
       "scenarios/tests/tr-episode-course",
       "scenarios/tests/tr-episode-keep",
-      "scenarios/tests/tr-episode-lane-reset"
+      "scenarios/tests/tr-episode-lane-reset",
+      "scenarios/tutorials/tut-75-episodes-and-attempts"
      ]
     },
     {
@@ -5211,7 +5212,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-episode-site-two-courses",
-      "scenarios/tests/tr-run-ids"
+      "scenarios/tests/tr-run-ids",
+      "scenarios/tutorials/tut-75-episodes-and-attempts"
      ]
     },
     {
@@ -5241,7 +5243,8 @@
      "capability": "A trainee joining a scenario exercise late still gets their own evaluation.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/tr-scenario-two-trainees-late"
+      "scenarios/tests/tr-scenario-two-trainees-late",
+      "scenarios/tutorials/tut-75b-the-late-trainee"
      ]
     },
     {
@@ -5259,7 +5262,8 @@
      "capability": "Reviewing during a course neither aborts nor duplicates the attempt.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/tr-episode-seek"
+      "scenarios/tests/tr-episode-seek",
+      "scenarios/tutorials/tut-75-episodes-and-attempts"
      ]
     },
     {
