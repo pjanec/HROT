@@ -24,6 +24,9 @@ public enum FlameKind : byte
     Water,
     /// <summary>⭐ §9.7 V-4 — steam off a burning spot the water reaches: white puffs at <see cref="FlameSpec.At"/>, <see cref="FlameSpec.Size"/> wide, as strong as the spot.</summary>
     Steam,
+    /// <summary>⭐ CE-6682 (flame §10.6) — a room fire VENTING: flames of <see cref="FlameSpec.Size"/> and a thick smoke (<see cref="FlameLook.VentSmokeShare"/>) at a window,
+    /// an open door or a hole of the room (outside the wall), or through the roof once the fire is old.</summary>
+    Vent,
 }
 
 /// <summary>⭐ CE-11004 (RR-4) — one fire the map draws from STATE (not from an effect entity): its kind, where, how big, how far through its burn, how strong,
@@ -70,6 +73,13 @@ public sealed class FlameLook
 {
     /// <summary>The smoke a burning spot sends up, as a fraction of its flame size.</summary>
     public const float SpotSmokeShare = 0.3f;
+
+    /// <summary>⭐ CE-6682 — a vent's smoke, as a fraction of its flame size (the smoke is what shows of a house on fire).</summary>
+    public const float VentSmokeShare = 0.7f;
+
+    /// <summary>⭐ CE-6682 (flame §10.6) — a room fire shows at an open door or gap after <see cref="OpenVentSeconds"/>, at a window (its glass breaks) after
+    /// <see cref="WindowVentSeconds"/>, through the roof (the top storey only) after <see cref="RoofSeconds"/>; each grows over <see cref="VentGrowSeconds"/>.</summary>
+    public const float OpenVentSeconds = 8f, WindowVentSeconds = 25f, RoofSeconds = 90f, VentGrowSeconds = 20f;
 
     /// <summary>The slot a burning MAN's one fire takes in its seed (a holder's FireState has slots 0…Capacity−1).</summary>
     public const int ManFireSlot = 7;
@@ -119,9 +129,74 @@ public sealed class FlameLook
     public static void SpotSmoke(in FlameSpec spot, out float size, out float opacity, out int seed)
     {
         float fadeOut = spot.Phase < 0.7f ? 1f : Math.Clamp(1f - (spot.Phase - 0.7f) / 0.3f, 0f, 1f);
-        size = MathF.Max(spot.Size * SpotSmokeShare, 0.25f);
+        size = MathF.Max(spot.Size * (spot.Kind == FlameKind.Vent ? VentSmokeShare : SpotSmokeShare), 0.25f);
         opacity = fadeOut * spot.Intensity * 0.7f;
         seed = spot.Seed ^ 0x5BD1E995;
+    }
+
+    /// <summary>⭐ CE-6682 — the layout of the building whose damage record <paramref name="holder"/> is (a standing house of the world's terrain); else null.</summary>
+    private static Fdp.Toolkit.Terrain.BuildingLayout? RoomsOf(EntityRepository world, Entity holder, out Fdp.Toolkit.Terrain.TerrainWorld? terrain)
+    {
+        terrain = null;
+        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.BuildingDamage>() || !world.HasComponent<Fdp.Toolkit.Terrain.BuildingDamage>(holder)) return null;
+        ref readonly var record = ref world.GetComponentRO<Fdp.Toolkit.Terrain.BuildingDamage>(holder);
+        if (record.FrameId != 0) return null;   // a moving building's: drawn as plain spots
+        terrain = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.World(world);
+        if (terrain == null || (uint)record.Building >= (uint)terrain.Buildings.Count) return null;
+        var layout = Fdp.Toolkit.Terrain.BuildingLayoutCache.Of(terrain, record.Building);
+        return layout.Solid ? null : layout;
+    }
+
+    /// <summary>
+    /// ⭐⭐ CE-6682 (flame §10.6) — how a ROOM fire looks: inside, flames kept under its ceiling (seen through the openings; no smoke column inside); at each opening to
+    /// the OUTSIDE (a window after its glass breaks, an open door or gap sooner; a shut door holds it) flames and smoke just outside the wall, growing with the fire;
+    /// and, on the top storey once it is old, through the roof. A doused room weakens and stops showing with its intensity.
+    /// </summary>
+    private void Room(EntityRepository world, Fdp.Toolkit.Terrain.TerrainWorld terrain, Fdp.Toolkit.Terrain.BuildingLayout layout, int room, in FlameSpec fire,
+                      List<FlameSpec> into, bool vents)
+    {
+        var r = layout.Rooms[room];
+        float ceiling = r.Level + 1 < layout.Levels.Count ? layout.Levels[r.Level + 1] : r.FloorZ + 3f;
+        var inside = fire;
+        inside.Size = MathF.Min(fire.Size, MathF.Max(0.3f, (ceiling - 0.2f - fire.At.Z) / 1.5f));   // the tongues rise 1.3 × their size
+        inside.Smoke = false;
+        into.Add(inside);
+        if (!vents) return;
+
+        var doors = Fdp.Toolkit.Terrain.DoorStates.Of(world, terrain);
+        var portals = layout.Portals;
+        for (int k = 0; k < portals.Count; k++)
+        {
+            var p = portals[k];
+            if (p.Kind == Fdp.Toolkit.Terrain.BuildingPortalKind.Stair) continue;
+            if (!(p.RoomA == room && p.RoomB < 0) && !(p.RoomB == room && p.RoomA < 0)) continue;
+            if (p.Kind == Fdp.Toolkit.Terrain.BuildingPortalKind.Door && p.Door >= 0 && p.Door < doors.Count
+                && doors[p.Door] is Fdp.Toolkit.Terrain.TerrainDoorState.Closed or Fdp.Toolkit.Terrain.TerrainDoorState.Locked) continue;
+            float grow = Math.Clamp((fire.Age - (p.Kind == Fdp.Toolkit.Terrain.BuildingPortalKind.Window ? WindowVentSeconds : OpenVentSeconds)) / VentGrowSeconds, 0f, 1f);
+            if (grow <= 0f) continue;
+            var outward = p.Face >= 0 && p.Face < layout.Faces.Count ? layout.Faces[p.Face].Outward
+                        : Vector2.Normalize(new Vector2(p.Centre.X - r.Centre.X, p.Centre.Y - r.Centre.Y) + new Vector2(1e-4f, 0f));
+            var vent = fire;
+            vent.Kind = FlameKind.Vent;
+            vent.At = new Vector3(p.Centre.X + outward.X * 0.35f, p.Centre.Y + outward.Y * 0.35f, p.SillZ + 0.55f * (p.HeadZ - p.SillZ));
+            vent.Size = Math.Clamp(p.Width, 0.6f, 1.6f) * (0.4f + 0.6f * grow);
+            vent.Intensity = fire.Intensity * grow;
+            vent.Seed = fire.Seed * 31 + k;
+            into.Add(vent);
+        }
+
+        // through the roof: only the top storey (no room indoors above), once the fire is old
+        float roofGrow = Math.Clamp((fire.Age - RoofSeconds) / (VentGrowSeconds * 2f), 0f, 1f);
+        if (roofGrow <= 0f) return;
+        int above = layout.RoomAt(r.Centre, r.Level + 1);
+        if (above >= 0 && layout.Rooms[above].Indoors) return;
+        var roof = fire;
+        roof.Kind = FlameKind.Vent;
+        roof.At = new Vector3(r.Centre.X, r.Centre.Y, ceiling + 0.1f);
+        roof.Size = MathF.Min(fire.Size, 2f) * (0.4f + 0.6f * roofGrow);
+        roof.Intensity = fire.Intensity * roofGrow;
+        roof.Seed = fire.Seed * 31 + 997;
+        into.Add(roof);
     }
 
     /// <summary>⭐ §9.7 — one lit water stream: its (cached) trace, its splash, and steam off every burning spot the landing reaches (<see cref="FireDousing.Reaches"/>,
@@ -172,7 +247,7 @@ public sealed class FlameLook
     /// Every fire of the world at sim time <paramref name="now"/>, APPENDED to <paramref name="into"/> in the map's order: spots, jets and water (with its steam), burning people, scorch.
     /// <paramref name="kinds"/> masks what is wanted (1 &lt;&lt; (int)<see cref="FlameKind"/>; the map asks only for the kinds whose TKB look exists).
     /// </summary>
-    public void Resolve(EntityRepository world, double now, List<FlameSpec> into, MuzzleOf? muzzleOf = null, BodyOf? bodyOf = null, int kinds = 0x3F)
+    public void Resolve(EntityRepository world, double now, List<FlameSpec> into, MuzzleOf? muzzleOf = null, BodyOf? bodyOf = null, int kinds = 0x7F)
     {
         if (!ReferenceEquals(world, _world))
         {
@@ -191,17 +266,21 @@ public sealed class FlameLook
             foreach (var e in _fireQuery)
             {
                 ref readonly var fs = ref world.GetComponentRO<FireState>(e);
+                var layout = RoomsOf(world, e, out var terrain);   // ⭐ CE-6682 — a building's damage record: its spots are ROOM fires
                 int n = Math.Min((int)fs.Count, FireState.Capacity);
                 for (int i = 0; i < n; i++)
                 {
                     var spot = fs.Get(i);
                     if (!spot.IsBurning(now)) continue;
-                    into.Add(new FlameSpec
+                    var fire = new FlameSpec
                     {
                         Kind = FlameKind.Spot, Holder = e, At = HolderPoint(world, e, spot.X, spot.Y, spot.Z), Size = SpotSize(spot.Radius),
                         Phase = (float)((now - spot.Since.Seconds) / spot.Seconds), Age = (float)(now - spot.Since.Seconds),
                         Intensity = spot.Intensity > 0f ? MathF.Min(spot.Intensity, 1f) : 1f, Seed = e.Index * 8 + i, Smoke = true,
-                    });
+                    };
+                    int room = layout != null ? Fdp.Toolkit.Terrain.BuildingFires.RoomOf(layout, fire.At) : -1;
+                    if (room >= 0) Room(world, terrain!, layout!, room, in fire, into, (kinds & (1 << (int)FlameKind.Vent)) != 0);
+                    else into.Add(fire);
                 }
             }
 

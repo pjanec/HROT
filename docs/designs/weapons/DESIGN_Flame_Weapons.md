@@ -891,3 +891,47 @@ node; the douse after the writers works per room with no change.
 | `fl-timber-house` | ⚠ its red row ("the man in the timber house is never caught by the jet itself", the Hut Flamer engages him at 9.25 s) fails identically at `e56dfbddbf`, BEFORE §9/§10 — room fire does not change it (the house is one room; he dies at 11 s either way). Not this lane's to chase |
 | rails | `RoomFireTests` (6: a brick room's contents; an open door at 60 s, the stair at 30 s; a doused room 4× later; one fire per room; a flame through the door lights that room; 0 B) · `BuildingFireTests.CE3906_*`, `NapalmSystemTests` (both houses now) — red-proved: `Burnable` back to walls · the delay ignored · the stair swapped · the intensity left out · the per-room test dropped · the into-room path dropped |
 | scenarios | ✅ `fw-house-burns-room-by-room` (bt-range House A, brick: the east room at 2.25 s, up the stair at 33 s, through the open hall door at 63 s) · ✅ `fw-hose-holds-at-door` (the west room behind the hose never burns; the east room out by 60 s) · ✅ `fw-fire-spreads-wood` re-read with house rows at their height |
+
+### 10.6 How a room fire looks from outside — as ui draws it *(ui, `2026-12-27`, CE-6682; mockup [`UX/room-fire-visuals.svg`](../../UX/room-fire-visuals.svg), `scripts/gen-room-fire-mockup.py`; `build-state: BUILT`)*
+
+📐 Measured first, filming `fw-house-burns-room-by-room` from outside: the upstairs room's flames stood as a column **through the intact roof** at once, a ground-floor room showed
+**nothing** outside its walls, and the only trace was a glow behind some glass. ⇒ the shared rule (`FlameLook`, so 2-D, 3-D and any renderer) now reads a building damage record's
+spot as a ROOM fire.
+
+| part | rule (starter numbers) |
+|---|---|
+| inside | the spot's flames, sized to stay under the room's ceiling; no smoke column (seen only through openings) |
+| openings to outside | flames + thick smoke (`FlameKind.Vent`, smoke 0.7 × flames) just outside the wall, top half of the opening: an open door / gap from 8 s, a window from 25 s (its glass breaks), a shut or locked door never; grows over 20 s |
+| roof | only a room with no indoor room above it, from 90 s, growing over 40 s |
+| doused | the vents weaken with the spot's intensity and stop when it goes out |
+
+```mermaid
+classDiagram
+  direction LR
+  class FlameLook { <<exists>> +Resolve : room spots split (new Room) }
+  class BuildingDamage { <<exists>> Building }
+  class BuildingLayoutCache { <<exists>> +Of +Rooms +Portals +Faces }
+  class BuildingFires { <<exists>> +RoomOf }
+  class DoorStates { <<exists>> +Of : live door }
+  class EffectLayer { <<exists>> +Vent drawn as a spot }
+  FlameLook --> BuildingDamage
+  FlameLook --> BuildingFires
+  FlameLook --> BuildingLayoutCache
+  FlameLook --> DoorStates
+  EffectLayer --> FlameLook
+```
+*What it shows:* no new state — the look reads the same record, layout and doors the spread itself reads.
+
+```mermaid
+sequenceDiagram
+  participant M as map frame
+  participant L as FlameLook
+  M->>L: Resolve
+  L->>L: each burning spot on a BuildingDamage record: RoomOf
+  L->>L: inside flame (under the ceiling), Vent per outside opening, roof if top storey and old
+  L-->>M: specs
+```
+
+*Who calls it:* the same `EffectLayer` every map draws each frame; no new system. Rail `EffectTests.Flame_U6_ARoomFire…` (bt-range House A; under the ceiling, vents outside,
+roof only for the top room, 0 B), red-proved by drawing room spots as plain spots. ⚠ A moving building's room fire is drawn as plain spots (no layout in its frame yet).
+

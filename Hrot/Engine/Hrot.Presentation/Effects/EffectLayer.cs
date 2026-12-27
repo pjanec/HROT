@@ -214,7 +214,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
         double now = Fdp.Toolkit.Time.SimClock.TotalTimeOf(world);   // ⭐ CE-4635 — no boxed clock per frame
         bool weather = world.IsComponentTypeRegistered<Fdp.Toolkit.Weather.WeatherConditions>();
         // ⭐ CE-11004 (RR-4) — WHERE and HOW BIG every fire is comes from the SHARED rule (Hrot.Look.Effects.FlameLook); the map adds its looks and colours
-        int kinds = (_fireLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Spot | 1 << (int)Hrot.Look.Effects.FlameKind.BurningPerson : 0)
+        int kinds = (_fireLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Spot | 1 << (int)Hrot.Look.Effects.FlameKind.BurningPerson | 1 << (int)Hrot.Look.Effects.FlameKind.Vent : 0)
                   | (_jetLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Jet : 0)
                   | (_scorchLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Scorch : 0)
                   | (_waterLook != null ? 1 << (int)Hrot.Look.Effects.FlameKind.Water : 0)
@@ -237,6 +237,7 @@ public sealed class EffectLayer : ISceneLayer   // ⭐ CE-3289 — the world: fi
                     AddSpot(list, world, f, weather);
                     break;
                 case Hrot.Look.Effects.FlameKind.BurningPerson:
+                case Hrot.Look.Effects.FlameKind.Vent:   // ⭐ CE-6682 — a room fire out of its windows, doors and roof
                     AddSpot(list, world, f, weather);
                     break;
                 case Hrot.Look.Effects.FlameKind.Jet:
