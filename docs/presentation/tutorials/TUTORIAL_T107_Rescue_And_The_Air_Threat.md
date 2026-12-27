@@ -38,7 +38,25 @@ which is why their ORDER can be asserted against the launch.
 
 ⇒ ⭐⭐ **Every lesson in §1 is carried by a green row** — ⭐ the strongest model set of batch 11.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-27`** *(the rescue half; the SAM half ⏳)*
 
-⭐ The helicopter half reuses **T10's `Unload` / `Hold` gestures** (T10 §3) — ⭐ a reader who did T10 already knows the controls; what is new here is
-**the count**: the walk should show the aboard-tally before and after, because that is how the model judges it.
+⭐ Answer key: **`scenarios/tutorials/tut-107-rescue-and-the-air-threat`** on **`sparse-land-mini`** *(minimal data, R-4440)*.
+
+| # | | the take | what the editor answered |
+|---|---|---|---|
+| 107.1 | ✅ | **Place the helicopter** — right-click ▸ `Add Entity` ▸ `Friendly...` ▸ **`UH-60A Black Hawk (doors off)`** (TKB **404**), **Shift held** | it is born ON THE GROUND *(⛔ without Shift an aircraft is placed in the AIR at cruise height)* — ⭐ and it arrives **crewed**: `Rifleman` ×2 and **`M134 minigun`** ×2, with a `PassengerBuffer` |
+| 107.2 | ✅ | **Place the squad to be lifted** — `Infantry Squad` (TKB **302**) | one pick makes **a whole squad**: `Leader`, `A Team Leader`, `Automatic Rifleman`, `Grenadier`… ⇒ ⭐ the tutorial's cast is two clicks, not ten |
+| 107.3 | ✅ | **Place the downed pilot** — an `InfantrySoldier` out in the open | ⚠ the first point was refused: *"covered by the panel `Details###scenario_details`"* — ⭐ **the editor will not click through its own panel**, which is protection, not a fault |
+| 107.4 | ⭐⭐ | **Ask the helicopter what it can be told** | **20 tasks** — `Move`, `Attack`, `Strike`, `Hold`, `Convoy`, **`Cabin vehicle`**, `Drone launch swarm`, **`Return to base`**, `Follow route`, `Wait`… ⛔ **and NO `Unload`** |
+| 107.5 | ⭐⭐⭐ | **…because the drop is not a task** | ⭐ **`Follow route`** takes a **`Route entity id`** ⇒ the route is **its own entity**, and T10 §1 already says it: *"a waypoint carries the ORDER TO ACT, not just a place — `Unload` sets the aircraft down and lets them out"* |
+| 107.6 | ✅ | **Draw the route** — `Add Entity` ▸ **`Map Graphics...`** ▸ `Route` ▸ `Place on map`, then **a click per waypoint and `Return` to finish** | **`Route 1`** (TKB **8802**) — ⭐ the same type the model `ua-air-rescue` carries, so the walk and the model author the same thing |
+
+### ⭐⭐ What the walk taught that the models could not
+
+| | |
+|---|---|
+| ⭐⭐⭐ **the drop lives on the WAYPOINT, not on the aircraft** | 📌 I expected an `Unload` task and there is none. ⛔ **That is not a gap** — T10's design says so plainly, and `Follow route`'s `Route entity id` field is the tell. ⇒ ⭐ T107's walk must author a ROUTE first and the helicopter second |
+| ⭐ **`Add Entity` is the one door** | ⚠ `Map Graphics...` is a SUBMENU of it, not a sibling — a right-click on bare ground offers only `Add Entity` and `Measurement Tool` |
+| ⭐ **a route is drawn, not placed** | ⛔ one click leaves nothing behind; ⭐ it is click-per-waypoint then **`Return`** |
+
+⏳ **Remaining:** set `Unload` + `HeightAgl` on the LZ waypoint *(T10 §3's gesture)*, then the SAM half.
