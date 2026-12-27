@@ -1,0 +1,59 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T72_What_They_Hear.md - the answer key of tutorial T72's second scene (CE-13242), built in the editor UI only on bt-range. What: a man fires in the west room of House A; one listener is in the next room, three stand outside, east, south and north. Judge: every one of them knows of him (A2), nobody makes two of him while he stands there (R1; afterwards he walks about and is heard in another place) and nobody believes in a wrong spot (R2). Rows from the model pe-house-shot.",
+  "runFor": 40,
+  "golden": {
+    "every": 5
+  },
+  "anchors": {
+    "first shot": {
+      "on": "shot",
+      "by": "Insurgent 1"
+    }
+  },
+  "expect": [
+    {
+      "name": "A1 he fires inside the house",
+      "on": "shot",
+      "by": "Insurgent 1",
+      "n": 3
+    },
+    {
+      "name": "A2 all four listeners know of somebody, for 5 s",
+      "quantifier": "all",
+      "for": 5,
+      "after": "first shot",
+      "on": "perceives",
+      "who": "*InfantrySoldier",
+      "truth": "Insurgent 1",
+      "metric": "contacts",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "R1 while he stands and fires nobody takes him for two",
+      "never": {
+        "on": "perceives",
+        "who": "*InfantrySoldier",
+        "truth": "Insurgent 1",
+        "metric": "duplicate",
+        "op": ">",
+        "value": 0
+      },
+      "after": "first shot+2",
+      "before": "first shot+7"
+    },
+    {
+      "name": "R2 nobody heard straight is ever put where he is not",
+      "never": {
+        "on": "perceives",
+        "who": "*InfantrySoldier",
+        "truth": "Insurgent 1",
+        "metric": "phantom",
+        "op": ">",
+        "value": 0,
+        "through": false
+      },
+      "after": "first shot"
+    }
+  ]
+}
