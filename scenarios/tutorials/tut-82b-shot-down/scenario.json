@@ -7,9 +7,9 @@
     "d6279a42-d049-4c18-9836-ef7fc0db67c6": {
       "SimTransform": {
         "Position": [
-          -830.348389,
-          1005.86499,
-          2515.8584
+          1068.83813,
+          1006.26367,
+          2497.79028
         ],
         "Rotation": [
           -0.49955073,
@@ -250,7 +250,7 @@
               "behaviorName": "FollowRoute",
               "behaviorParams": {
                 "routeEntityId": {
-                  "NetworkId": 1006,
+                  "NetworkId": 1005,
                   "Ref": "4201001e-8fe9-40ff-896f-1abd4154be3f"
                 },
                 "Speed": 150,
@@ -402,15 +402,15 @@
         "ForceId": "Neutral"
       }
     },
-    "80091662-148c-4dd5-8e2f-70b247f1e5d4": {
+    "872cc3f3-8c7a-4c37-9b71-faf22e2dcafd": {
       "TargetMemory": {
         "Entries": []
       },
       "PassengerBuffer": {
         "Count": 2,
         "Passengers": [
-          "323d8dd3-44d3-5b16-a1d7-f73b4dc60aca",
-          "a8385959-a95f-534c-87a1-bd49a5d87633"
+          "e3ce077c-ce6e-5965-a406-410a8f3eb9ed",
+          "e630a940-d33f-5463-9c32-7bb308dd53d9"
         ],
         "Seats": [
           1,
@@ -423,9 +423,9 @@
       },
       "SimTransform": {
         "Position": [
-          -1000,
-          1250,
-          104.347801
+          900,
+          900,
+          100.17141
         ],
         "Rotation": [
           0,
@@ -477,7 +477,7 @@
         "LayerMask": 5
       },
       "EntityInfo": {
-        "Name": "Gun Truck 1",
+        "Name": "Gun Truck",
         "ForceId": "Hostile"
       },
       "SensorMount": {
@@ -519,7 +519,7 @@
         "SlotName": "Technical (ZU-23-2) 1"
       }
     },
-    "323d8dd3-44d3-5b16-a1d7-f73b4dc60aca": {
+    "e3ce077c-ce6e-5965-a406-410a8f3eb9ed": {
       "TargetMemory": {
         "Entries": []
       },
@@ -530,14 +530,14 @@
         "Modes": []
       },
       "IsEmbarkedTag": {
-        "Vehicle": "80091662-148c-4dd5-8e2f-70b247f1e5d4",
+        "Vehicle": "872cc3f3-8c7a-4c37-9b71-faf22e2dcafd",
         "Seat": 1
       },
       "SimTransform": {
         "Position": [
-          -1000,
-          1250,
-          104.347801
+          900,
+          900,
+          100.17141
         ],
         "Rotation": [
           0,
@@ -658,7 +658,7 @@
         "SlotName": "Technical (ZU-23-2) 1 — Gunne"
       }
     },
-    "a8385959-a95f-534c-87a1-bd49a5d87633": {
+    "e630a940-d33f-5463-9c32-7bb308dd53d9": {
       "PassengerBuffer": {
         "Count": 0,
         "Passengers": [],
@@ -666,14 +666,14 @@
         "Modes": []
       },
       "IsEmbarkedTag": {
-        "Vehicle": "80091662-148c-4dd5-8e2f-70b247f1e5d4",
+        "Vehicle": "872cc3f3-8c7a-4c37-9b71-faf22e2dcafd",
         "Seat": 2
       },
       "SimTransform": {
         "Position": [
-          -998.700012,
-          1250,
-          105.1978
+          901.299988,
+          900,
+          101.021408
         ],
         "Rotation": [
           0,
@@ -777,30 +777,27 @@
         "Until": 0
       }
     },
-    "2a7eff35-1212-42d3-a046-8a62131f56ad": {
+    "c86d11f8-47c3-4351-9dfb-46b9fe3811a9": {
       "TargetMemory": {
         "Entries": []
       },
       "PassengerBuffer": {
-        "Count": 2,
+        "Count": 1,
         "Passengers": [
-          "f0a61ecb-39c8-510f-88ae-71b32e9d3fac",
-          "b51cbd60-5bcc-5e6c-b298-d8dccbf7e002"
+          "463ed1d8-7c4d-5bf5-961b-6776107814d8"
         ],
         "Seats": [
-          1,
-          2
+          1
         ],
         "Modes": [
-          0,
-          0
+          1
         ]
       },
       "SimTransform": {
         "Position": [
-          -900.000061,
-          900,
-          88.9567566
+          799.999939,
+          1350,
+          99.6855164
         ],
         "Rotation": [
           0,
@@ -822,119 +819,7 @@
         ]
       },
       "ActorCapabilityState": {
-        "Capabilities": "CanMove, CanShoot, CanInteract"
-      },
-      "FormationController": {
-        "TemplateId": 0,
-        "Type": "Column",
-        "Params": {
-          "Spacing": 0,
-          "WedgeAngleRad": 0,
-          "MaxCatchUpFactor": 0,
-          "BreakDistance": 0,
-          "ArrivalThreshold": 0,
-          "SpeedFilterTau": 0
-        }
-      },
-      "SimTier": {
-        "Value": 2
-      },
-      "Health": {
-        "Current": 300,
-        "Max": 300,
-        "StateSince": 0,
-        "Destruction": "None"
-      },
-      "TkbIdentity": {
-        "TkbType": 110
-      },
-      "MapDisplayComponent": {
-        "LayerMask": 5
-      },
-      "EntityInfo": {
-        "Name": "Gun Truck 2",
-        "ForceId": "Hostile"
-      },
-      "SensorMount": {
-        "Standing": 2.2,
-        "Crouched": 2.2,
-        "Prone": 2.2
-      },
-      "MobilityKill": {
-        "BelowFraction": 0.6
-      },
-      "EntityAppearance": {
-        "ColorRgba": 3368202495
-      },
-      "WeaponPosture": {
-        "Kind": "AtEase",
-        "Target": "00000000-0000-0000-0000-000000000000",
-        "Point": [
-          0,
-          0,
-          0
-        ],
-        "IdleSeconds": 0,
-        "ActiveMount": 0,
-        "HeldItem": "None"
-      },
-      "OpenPassengerCabin": {
-        "Reserved": 0
-      },
-      "CarrierSeats": {
-        "SeatCount": 3,
-        "ExposedMask": 7,
-        "PassengersSurvive": 0
-      },
-      "SeatPresetsFilled": {
-        "Filled": 1
-      },
-      "Playable": {
-        "Side": "Hostile",
-        "SlotName": "Technical (ZU-23-2) 2"
-      }
-    },
-    "f0a61ecb-39c8-510f-88ae-71b32e9d3fac": {
-      "TargetMemory": {
-        "Entries": []
-      },
-      "PassengerBuffer": {
-        "Count": 0,
-        "Passengers": [],
-        "Seats": [],
-        "Modes": []
-      },
-      "IsEmbarkedTag": {
-        "Vehicle": "2a7eff35-1212-42d3-a046-8a62131f56ad",
-        "Seat": 1
-      },
-      "SimTransform": {
-        "Position": [
-          -900.000061,
-          900,
-          88.9567566
-        ],
-        "Rotation": [
-          0,
-          0,
-          1,
-          -4.37113883e-08
-        ]
-      },
-      "SimVelocity": {
-        "Linear": [
-          0,
-          0,
-          0
-        ],
-        "Angular": [
-          0,
-          0,
-          0
-        ]
-      },
-      "ActorCapabilityState": {
-        "Capabilities": "CanInteract, CanChangeStance, CanAim"
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
       },
       "FormationController": {
         "TemplateId": 0,
@@ -977,13 +862,13 @@
         "Destruction": "None"
       },
       "TkbIdentity": {
-        "TkbType": 200
+        "TkbType": 202
       },
       "MapDisplayComponent": {
         "LayerMask": 1
       },
       "EntityInfo": {
-        "Name": "Rifleman",
+        "Name": "Stinger Gunner 1",
         "ForceId": "Hostile"
       },
       "StanceIntent": {
@@ -1028,12 +913,15 @@
         "StretcherSpeedFactor": 0.6,
         "AssistantBehindMetres": 2
       },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
       "Playable": {
         "Side": "Hostile",
-        "SlotName": "Technical (ZU-23-2) 2 — Gunne"
+        "SlotName": "Rifleman (Stinger) 1"
       }
     },
-    "b51cbd60-5bcc-5e6c-b298-d8dccbf7e002": {
+    "463ed1d8-7c4d-5bf5-961b-6776107814d8": {
       "PassengerBuffer": {
         "Count": 0,
         "Passengers": [],
@@ -1041,14 +929,14 @@
         "Modes": []
       },
       "IsEmbarkedTag": {
-        "Vehicle": "2a7eff35-1212-42d3-a046-8a62131f56ad",
-        "Seat": 2
+        "Vehicle": "c86d11f8-47c3-4351-9dfb-46b9fe3811a9",
+        "Seat": 1
       },
       "SimTransform": {
         "Position": [
-          -898.700073,
-          900,
-          89.8067551
+          799.999939,
+          1350,
+          99.6855164
         ],
         "Rotation": [
           0,
@@ -1076,13 +964,13 @@
         "Value": 2
       },
       "WeaponState": {
-        "Ammo": 100,
+        "Ammo": 1,
         "CooldownSecondsRemaining": 0,
-        "MuzzleVelocity": 1250,
-        "MaxAmmo": 100,
-        "MagazineRounds": 50,
-        "MagazineSize": 50,
-        "ReloadSeconds": 10,
+        "MuzzleVelocity": 2400,
+        "MaxAmmo": 1,
+        "MagazineRounds": 1,
+        "MagazineSize": 1,
+        "ReloadSeconds": 8,
         "ReloadSecondsRemaining": 0,
         "LastRequestId": 0,
         "LastAnsweredId": 0,
@@ -1091,23 +979,23 @@
         "Refusal": "None",
         "Overheated": 0,
         "Heat": 0,
-        "HeatPerRound": 0.0375,
-        "HeatCoolPerSecond": 0.083333336
+        "HeatPerRound": 0.15,
+        "HeatCoolPerSecond": 0.016666668
       },
       "Health": {
-        "Current": 120,
-        "Max": 120,
+        "Current": 15,
+        "Max": 15,
         "StateSince": 0,
         "Destruction": "None"
       },
       "TkbIdentity": {
-        "TkbType": 615
+        "TkbType": 613
       },
       "MapDisplayComponent": {
         "LayerMask": 5
       },
       "EntityInfo": {
-        "Name": "ZU-23-2",
+        "Name": "Stinger (MANPADS)",
         "ForceId": "Hostile"
       },
       "EntityAppearance": {
@@ -1129,23 +1017,258 @@
         "Reserved": 0
       },
       "CarrierSeats": {
-        "SeatCount": 2,
-        "ExposedMask": 3,
+        "SeatCount": 1,
+        "ExposedMask": 1,
         "PassengersSurvive": 0
       },
-      "AmmoLoadout": {
-        "Count": 2,
-        "Loaded": 0,
-        "SwitchRemaining": 0,
-        "ChosenFor": "00000000-0000-0000-0000-000000000000",
-        "Ammo0": 6033,
-        "Ammo1": 6032,
-        "Ammo2": 0,
-        "Ammo3": 0,
-        "Rounds0": 50,
-        "Rounds1": 50,
-        "Rounds2": 0,
-        "Rounds3": 0
+      "WeaponSystemState": {
+        "Deploy": "Deployed",
+        "Until": 0
+      }
+    },
+    "ba7aa08c-c7bb-40af-81e0-7ac91f4faf2a": {
+      "TargetMemory": {
+        "Entries": []
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "80308fb8-a188-5201-9866-404ab7508746"
+        ],
+        "Seats": [
+          1
+        ],
+        "Modes": [
+          1
+        ]
+      },
+      "SimTransform": {
+        "Position": [
+          1199.99988,
+          850,
+          99.6566238
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          -4.37113883e-08
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanMove, CanShoot, CanInteract, CanChangeStance, CanAim"
+      },
+      "FormationController": {
+        "TemplateId": 0,
+        "Type": "Column",
+        "Params": {
+          "Spacing": 0,
+          "WedgeAngleRad": 0,
+          "MaxCatchUpFactor": 0,
+          "BreakDistance": 0,
+          "ArrivalThreshold": 0,
+          "SpeedFilterTau": 0
+        }
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 210,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 150,
+        "MaxAmmo": 210,
+        "MagazineRounds": 0,
+        "MagazineSize": 0,
+        "ReloadSeconds": 0,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.006666667,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 25,
+        "Max": 25,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 202
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 1
+      },
+      "EntityInfo": {
+        "Name": "Stinger Gunner 2",
+        "ForceId": "Hostile"
+      },
+      "StanceIntent": {
+        "TargetStance": "Standing",
+        "BlendTime": 0.3,
+        "Version": 0
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1433087999
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 8,
+        "ExposedMask": 247,
+        "PassengersSurvive": 1
+      },
+      "InjuryThresholds": {
+        "WoundedBelow": 0.6,
+        "IncapacitatedBelow": 0.3,
+        "BleedPerSecond": 0.0025000002,
+        "WoundedSpeedFactor": 0.6
+      },
+      "PersonCarrier": {
+        "CarrySpeedFactor": 0.5,
+        "DragSpeedFactor": 0.3,
+        "CarryBehindMetres": 0,
+        "DragBehindMetres": 1,
+        "StretcherSpeedFactor": 0.6,
+        "AssistantBehindMetres": 2
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "Playable": {
+        "Side": "Hostile",
+        "SlotName": "Rifleman (Stinger) 2"
+      }
+    },
+    "80308fb8-a188-5201-9866-404ab7508746": {
+      "PassengerBuffer": {
+        "Count": 0,
+        "Passengers": [],
+        "Seats": [],
+        "Modes": []
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "ba7aa08c-c7bb-40af-81e0-7ac91f4faf2a",
+        "Seat": 1
+      },
+      "SimTransform": {
+        "Position": [
+          1199.99988,
+          850,
+          99.6566238
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          -4.37113883e-08
+        ]
+      },
+      "SimVelocity": {
+        "Linear": [
+          0,
+          0,
+          0
+        ],
+        "Angular": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "CanInteract"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "WeaponState": {
+        "Ammo": 1,
+        "CooldownSecondsRemaining": 0,
+        "MuzzleVelocity": 2400,
+        "MaxAmmo": 1,
+        "MagazineRounds": 1,
+        "MagazineSize": 1,
+        "ReloadSeconds": 8,
+        "ReloadSecondsRemaining": 0,
+        "LastRequestId": 0,
+        "LastAnsweredId": 0,
+        "PendingSeconds": 0,
+        "RefusalHoldSeconds": 0,
+        "Refusal": "None",
+        "Overheated": 0,
+        "Heat": 0,
+        "HeatPerRound": 0.15,
+        "HeatCoolPerSecond": 0.016666668
+      },
+      "Health": {
+        "Current": 15,
+        "Max": 15,
+        "StateSince": 0,
+        "Destruction": "None"
+      },
+      "TkbIdentity": {
+        "TkbType": 613
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 5
+      },
+      "EntityInfo": {
+        "Name": "Stinger (MANPADS)",
+        "ForceId": "Hostile"
+      },
+      "EntityAppearance": {
+        "ColorRgba": 1516196607
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "OpenPassengerCabin": {
+        "Reserved": 0
+      },
+      "CarrierSeats": {
+        "SeatCount": 1,
+        "ExposedMask": 1,
+        "PassengersSurvive": 0
       },
       "WeaponSystemState": {
         "Deploy": "Deployed",
@@ -1242,6 +1365,6 @@
         ]
       }
     },
-    "Description": "What: tutorial T82, second stage, built in the editor UI only. The same runway and the same two jets, but two enemy gun trucks wait under the approach. The jet on the pad is told to go and holds, because the other one is coming in. Then that one is shot down. Judge: the jet on the pad never goes while the runway is spoken for; once the other is down, the runway is free again and it takes off. Takes: docs/presentation/tutorials/TUTORIAL_T82_The_Busy_Airfield.md. CE-13252."
+    "Description": "What: tutorial T82, second stage, built in the editor UI only. The same runway and the same two jets, but an enemy gun truck and two men with missiles wait under the approach. The jet on the pad is told to go and holds, because the other one is coming in. Then that one is shot down. Judge: the jet on the pad never goes while the runway is spoken for; once the other is down, the runway is free again and it takes off. Takes: docs/presentation/tutorials/TUTORIAL_T82_The_Busy_Airfield.md. CE-13252."
   }
 }
