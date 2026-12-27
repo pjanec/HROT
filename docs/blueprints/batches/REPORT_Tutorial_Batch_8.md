@@ -29,7 +29,7 @@ Branch `tutorial`. Scope frozen at `898ae790f2`. Ids used: CE-18082 … CE-18089
 | id | what a person could not do | cross-lane | proof |
 |---|---|---|---|
 | CE-18082 | set a bird's height above ground | ui | rail |
-| CE-18083 | click a drawn outline anywhere but near its corners | ui | rail; gizmo suites |
+| CE-18083 | click a drawn outline anywhere but near the middle of an edge | ui | rail; gizmo suites |
 | CE-18085 | place a fallen log from *Trees* | ui | rail |
 | CE-18086 | save a man's posture: a load reset it | behaviors | rail, red-proved |
 | CE-18087 | start a unit placed as one short of ammunition | backend | rail, red-proved; seen live |
