@@ -354,3 +354,6 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - 🔧 **CE-18078** map edge REFUTED (shifted 10 m west, he still stops at the car); the golden's path bent round the car ⇒ lead: the bake STAMP's navmesh no longer has the parked car cut from it. ⏳ NEXT: does a stamped load skip the obstacle carve (`StaticObstacleBakeSystem` / `NavBakeStamp`)?
 - ✅ **CE-18078** FIXED: a symmetry deadlock in walker avoidance (his path dead through the car's centre on the 1 m mesh) — a walker held up head-on steps aside (`RVOAvoidance` byIntent, pedestrians); rail red-proved, fl-napalm-strike PASS; NOTE to tutorial (re-check T60). ⏳ NEXT: CE-3897 (fortified platoon falls first), CE-18079 (8× weave), the review-clock question.
 - 📐 **CE-3897** not reproduced (tut-73c in a verify run: the Prepared platoon falls faster throughout); asked tutorial for the run that shows it (the companies' Attack objective is `[0,0,0]`). ⏳ NEXT: CE-18079 (8× weave), then the review-clock question.
+
+### `2026-12-27 08:4x` ⏸ PAUSED (user: "Pause hourly wakeup. Write resumption doc")
+- ⏸ the hourly self-wake-up `trig_01Tiv57vi46ehyxagfrY9one` is DISABLED (not deleted). ⭐ Resume from [RESUME_Backend_Lane.md](../RESUME_Backend_Lane.md) §0 — the open items in order: CE-18079 (8× weave), the review's two sim clocks, CE-3897 (waiting on tutorial), CE-3893, CE-18064.
