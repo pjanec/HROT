@@ -93,7 +93,7 @@ namespace Hrot.AI.Behaviors.Devices.Binoculars
         public static NodeStatus Tick(ref BinocularsParams p, ref BinocularsWork ws, Entity self, EntityRepository world)
         {
             ref var st = ref UnitMemory.Ref<BinocularsState>(world, self);
-            if (st.Ready == 0) { st.Zoom = (byte)StepOf(p.StartZoom); st.Ready = 1; }
+            if (st.Ready == 0 || st.StartZoom != p.StartZoom) { st.Zoom = (byte)StepOf(p.StartZoom); st.StartZoom = p.StartZoom; st.Ready = 1; }   // ⭐ CE-6672 — new params set the step again
             Span<int> moved = stackalloc int[BinocularsChannels.Count];
             DevicePressReader.Read(world, self, ref st.Presses, moved);
             int top = BinocularsZoom.Steps.Length - 1;

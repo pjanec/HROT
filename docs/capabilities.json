@@ -1712,6 +1712,7 @@
      "capability": "Device parameters layer type defaults, replica preset and check-in value, and invalid or misspelt ones refuse the deploy.",
      "mechanism": "devices",
      "scenarios": [
+      "scenarios/tests/tr-device-params-edit",
       "scenarios/tests/tr-device-params-layers",
       "scenarios/tests/tr-device-params-range",
       "scenarios/tests/tr-device-params-typo",

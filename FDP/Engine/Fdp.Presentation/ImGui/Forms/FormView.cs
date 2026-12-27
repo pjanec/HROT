@@ -44,6 +44,10 @@ public sealed class FormView
     /// <summary>The ONE write seam (default <see cref="Edits.Submit"/>); a rail captures the ops here.</summary>
     public Func<EntityRepository, EditOp, EditTicket> Submit { get; set; } = Edits.Submit;
 
+    /// <summary>⭐ CE-6672 — the run state of the host's view (set each frame, as <see cref="Trailer"/> / <see cref="Pick"/>): running or paused. It reaches a form's
+    /// own block as <see cref="FormAccess.Running"/>; the rows themselves stay editable.</summary>
+    public bool Running { get; set; }
+
     /// <summary>The panel's Expert switch (§2.3, D7): the expert rows open by default. Saved per panel by the host.</summary>
     public bool ExpertOpen { get; set; }
 
@@ -145,7 +149,7 @@ public sealed class FormView
         _listRows.Clear();
         if (selection.Count == 1)
             for (int li = 0; li < decl.Lists.Count; li++) { DrawList(li, decl.Lists[li], world, selection[0], editable); DrawAfterList(decl.Lists[li].Label, world, selection, editable); }
-        if (selection.Count == 1) decl.After?.Invoke(world, selection[0], editable);   // ⭐ CE-4346 — the form's own block (the weather layers)
+        if (selection.Count == 1) decl.After?.Invoke(world, selection[0], !editable ? FormAccess.ReadOnly : Running ? FormAccess.Running : FormAccess.Edit);   // ⭐ CE-4346 — the form's own block (the weather layers)
         if (_trailerOn) Trailer!.Footer(decl, selection);
         if (!editable) ImGui.EndDisabled();
     }

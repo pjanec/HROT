@@ -80,10 +80,10 @@ public static class BehaviorParamsForm
     /// ⭐ CE-4210 P2 — <paramref name="binds"/>: a caller that HAS the entity passes its bind context (prefix <c>"Behavior.Params"</c> …) so a params field can be fed from a parameter; null ⇒ no bind button (a mission task / order has no entity).
     /// </summary>
     public static void DrawFields(IEditSession session, IMapPickContext? picks, string tableId = "params", Fdp.Presentation.Editing.IParamBindContext? binds = null, System.Collections.Generic.IReadOnlySet<string>? only = null,
-                                  Fdp.Presentation.Editing.Types.TypeCatalogue? types = null, IServiceProvider? services = null, Fdp.Core.DISEntityType? unit = null)
+                                  Fdp.Presentation.Editing.Types.TypeCatalogue? types = null, IServiceProvider? services = null, Fdp.Core.DISEntityType? unit = null, float labelColumn = 0f)
     {
         if (session is null) throw new ArgumentNullException(nameof(session));
-        if (!Fdp.Presentation.Editing.StructTable.Begin(tableId)) return;   // ⭐ CE-3384 — the ONE struct-table chrome
+        if (!Fdp.Presentation.Editing.StructTable.Begin(tableId, labelColumn: labelColumn)) return;   // ⭐ CE-3384 — the ONE struct-table chrome (CE-6672: a form passes its label column)
         if (session.RebuildState == EditRebuildState.RebuildRequired) session.RebuildDocument();
         // ⭐ CE-4218 — the value leaf of a property match (RE-3) and the Type combo are STANDARD types now (CE-3378, N-1): no per-frame dictionary. ⭐ `only` = a tab's fields (RuleTabs): the root's fields by name, the rest of the document untouched
         // ⭐ CE-4220 — `types`: a host's own cells (the rule editor's do-list drawer holds the step sessions, so it lives across frames), an overlay it built ONCE on TypeCatalogue.Standard; it wins for its type

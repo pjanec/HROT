@@ -1,0 +1,40 @@
+{
+  "$doc": "tr-device-params-edit: docs/designs/devices/DESIGN_Simulated_Devices.md \u00a73.10c (CE-6672): a replaced DeviceParams restarts the device. Live; no golden.",
+  "runFor": 10,
+  "live": true,
+  "do": [
+    {
+      "name": "replace",
+      "at": 4,
+      "set": {
+        "who": "Observer binoculars",
+        "component": "DeviceParams",
+        "patch": {
+          "Json": "{\"zoom\":10}"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the placed binoculars start at their own 5x",
+      "on": "field",
+      "who": "Observer binoculars",
+      "path": "DevicePose.FovDegrees",
+      "op": "==",
+      "value": 10,
+      "after": 1,
+      "before": "replace"
+    },
+    {
+      "name": "after the replace they run at 10x",
+      "on": "field",
+      "who": "Observer binoculars",
+      "path": "DevicePose.FovDegrees",
+      "op": "==",
+      "value": 5,
+      "after": "replace+1",
+      "atEnd": true
+    }
+  ]
+}
