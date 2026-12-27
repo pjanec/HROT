@@ -44,3 +44,10 @@ landing lane on the map).
 
 ## 3. The answer key
 
+`scripts/scenario-regression.sh tut-66-amphibious-raid` — green (14 rows).
+
+The ship launches two boats and both run onto the beach; the men step out onto dry ground, nobody swims; the gunboat covers the run-in, takes its fire off the beach
+before they land, never fires at a raider and never grounds; the platoon goes inland within three minutes; then the landing craft beaches, and gets off again.
+
+⭐ The first run stood still for good: a landing is "done" only when every man has rallied, and a man shot on the way in never does. *Give up after* 3 min (66.6) is the
+author's answer — the raid goes inland with the men it has.

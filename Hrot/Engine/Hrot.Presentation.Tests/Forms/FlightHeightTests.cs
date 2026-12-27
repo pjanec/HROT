@@ -20,19 +20,22 @@ public sealed class FlightHeightTests
         Hrot.Map.Common.HrotSharedComponentRegistry.RegisterAll(w);
         var heli = Make(w, 101, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, 30f);
         var man = Make(w, 102, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Pedestrian, 0f);
+        // the ground is 5 m up all over: the row counts from the ground, never from 0
+        var land = new float[] { 5f, 5f, 5f, 5f, 5f, 5f, 5f, 5f, 5f };
+        w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainWorld { Name = "t", BoundsMin = new Vector2(0), BoundsMax = new Vector2(600), Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(0), 300f, 3, 3, land) });
         w.Tick();
         HrotForms.EnsureRegistered();
         var row = HrotForms.Unit.Fields.Single(f => f.Label == "Height");
 
         Assert.False(row.Has!(w, man));
         Assert.True(row.Has!(w, heli));
-        Assert.Equal(30, row.ReadNumber!(w, heli));
+        Assert.Equal(25, row.ReadNumber!(w, heli));
         Assert.Null(row.Apply!(w, heli, 4000, null));
         w.Bus.SwapBuffers();
         var sent = Assert.Single(w.Bus.ReadManaged<Fdp.Toolkit.Replication.Events.UpdateEntityAttributeCommand>().ToArray());   // no write handlers in this bare world: the ask goes to the owner, one change and only this
         Assert.Equal(101, sent.NetworkId);
         var change = Assert.Single(sent.AttributeChanges!);
-        Assert.Equal((Fdp.Toolkit.Replication.Patching.AttributeIds.PositionZ, 4000.0), (change.AttributeId, change.Value.DoubleValue));
+        Assert.Equal((Fdp.Toolkit.Replication.Patching.AttributeIds.PositionZ, 4005.0), (change.AttributeId, change.Value.DoubleValue));
         Assert.NotNull(row.Apply!(w, heli, -5, null));
     }
 

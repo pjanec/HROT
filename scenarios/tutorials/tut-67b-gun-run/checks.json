@@ -62,7 +62,19 @@
     "m": 2,
     "for": 20
    },
-   "after": "in the cove"
+   "after": "in the cove",
+   "before": "(F6) its fire done, it goes back out to sea"
+  },
+  {
+   "name": "(F6) its fire done, it goes back out to sea",
+   "on": "near",
+   "who": "Blue Swift",
+   "point": [
+    1800,
+    450
+   ],
+   "within": 60,
+   "after": "(F3) it makes a second run"
   },
   {
    "name": "(F4) the soldiers in the landing craft's well fire",

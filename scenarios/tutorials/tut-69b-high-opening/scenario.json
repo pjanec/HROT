@@ -739,26 +739,26 @@
       "RoutePlan": {
         "Waypoints": [
           {
-            "X": 300,
+            "X": 200,
             "Y": 480,
             "Z": 0,
             "TargetSpeed": 0
           },
           {
-            "X": 640,
+            "X": 400,
+            "Y": 440,
+            "Z": 0,
+            "TargetSpeed": 0
+          },
+          {
+            "X": 600,
             "Y": 480,
             "Z": 0,
             "TargetSpeed": 0
           },
           {
-            "X": 640,
-            "Y": 150,
-            "Z": 0,
-            "TargetSpeed": 0
-          },
-          {
-            "X": 60,
-            "Y": 320,
+            "X": 690,
+            "Y": 480,
             "Z": 0,
             "TargetSpeed": 0,
             "Kind": "Ground"

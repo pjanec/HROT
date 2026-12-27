@@ -39,10 +39,10 @@ Three stages: **A** the duel (`sparse-sea-tiny`, open sea), **B** the run into a
 |---|---|---|---|---|
 | 67.7 | 🖥 | *File ▸ New ▸ New Scenario… ▸* **coast** ▸ `tutorials` ▸ `tut-67b-gun-run` ▸ Create | A rocky shore, with a cove behind a spit. | ✅ |
 | 67.8 | 🖥 | *Hostile… ▸* **Rifleman** ▸ at the back of the cove (1700, 813); *Friendly… ▸* **Swift boat (PCF)** ▸ drag north at (1800, 450); names `Cove Gunner`, `Blue Swift` | A man at the back of the cove. From the sea nobody can see him. | ✅ |
-| 67.9 | 🖥 | `Blue Swift` ▸ *Orders ▸* **Boat support by fire** ▸ *Target ▸ Pick Map* ▸ the gunner, *Seconds* **280** ▸ **Apply** | One order: fire on that spot. How, is the boat's business. | ✅ **CE-15011** |
+| 67.9 | 🖥 | `Blue Swift` ▸ *Orders ▸* **Boat support by fire** ▸ *Target ▸ Pick Map* ▸ the gunner, *Seconds* **200**; *+ Add task ▸* **Move to location** ▸ out at sea (1800, 450), *Speed* 12 ▸ **Apply** | Two orders: fire on that spot, for two hundred seconds. How, is the boat's business. Then get out. | ✅ **CE-15011** |
 | 67.10 | 🖥 | to the beach in the west: **Landing craft (LCM)** ▸ drag north at (300, 680); zoom in; **Rifleman** ▸ six clicks in its open well; *Hostile… ▸* **Rifleman** ▸ four along the shore (y 880); names `Landing Craft`, `Trooper 1…6`, `Shore Rifleman 1…4` | A landing craft off the beach, six men standing in its well. Four riflemen ashore. Nobody gets an order. | ✅ |
 | 67.11 | 🖥 | *File ▸ Save*; Play | — | ✅ |
-| 67.12 | 🎬 | watch: behind the gunboat into the cove · in the well, over the men's shoulders | In at full speed, firing, out — and in again. The men in the well see the shore over the side, and fire. | §3 |
+| 67.12 | 🎬 | watch: behind the gunboat into the cove · in the well, over the men's shoulders | In at full speed, firing, out — and in again. Then back to sea. The men in the well see the shore over the side, and fire. | §3 |
 
 ### C. Rifles on a moving deck — `tut-67c-deck-rifles`
 
@@ -65,3 +65,10 @@ Three stages: **A** the duel (`sparse-sea-tiny`, open sea), **B** the run into a
 
 ## 3. The answer keys
 
+`scripts/scenario-regression.sh tut-67-gunboat-fight tut-67b-gun-run tut-67c-deck-rifles` — all green.
+
+| key | what it checks |
+|---|---|
+| `tut-67-gunboat-fight` | both bow guns in the fight within a minute; neither boat stops, nor closes to 150 m; each keeps the enemy where both guns bear for half the time; badly hurt, it turns away. ⛔ Not who wins |
+| `tut-67b-gun-run` | into the cove, firing, a second run, never aground, never lying still in there, back out to sea; the men in the well and on the shore fire at each other, nobody falls into the sea |
+| `tut-67c-deck-rifles` | each of the four fires from the moving deck, never into his own boat; under fire nobody stays upright; nobody in the water |

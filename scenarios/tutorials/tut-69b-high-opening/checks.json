@@ -23,7 +23,7 @@
    "on": "near",
    "who": "HAHO 1",
    "point": [
-    300,
+    200,
     480
    ],
    "within": 100
@@ -33,8 +33,8 @@
    "on": "near",
    "who": "HAHO 1",
    "point": [
-    640,
-    480
+    400,
+    440
    ],
    "within": 100,
    "after": "(F1.1) HAHO 1 passes point 1 of the canopy route"
@@ -44,8 +44,8 @@
    "on": "near",
    "who": "HAHO 1",
    "point": [
-    640,
-    150
+    600,
+    480
    ],
    "within": 100,
    "after": "(F2.1) HAHO 1 passes point 2 of the canopy route"
@@ -61,22 +61,22 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 0
+     "value": 630
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 120
+     "value": 750
     },
     {
      "path": "SimTransform.Position.1",
      "op": ">",
-     "value": 260
+     "value": 420
     },
     {
      "path": "SimTransform.Position.1",
      "op": "<",
-     "value": 380
+     "value": 540
     }
    ]
   },
@@ -128,7 +128,7 @@
    "on": "near",
    "who": "HAHO 2",
    "point": [
-    300,
+    200,
     480
    ],
    "within": 100
@@ -138,8 +138,8 @@
    "on": "near",
    "who": "HAHO 2",
    "point": [
-    640,
-    480
+    400,
+    440
    ],
    "within": 100,
    "after": "(F1.2) HAHO 2 passes point 1 of the canopy route"
@@ -149,8 +149,8 @@
    "on": "near",
    "who": "HAHO 2",
    "point": [
-    640,
-    150
+    600,
+    480
    ],
    "within": 100,
    "after": "(F2.2) HAHO 2 passes point 2 of the canopy route"
@@ -166,22 +166,22 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 0
+     "value": 630
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 120
+     "value": 750
     },
     {
      "path": "SimTransform.Position.1",
      "op": ">",
-     "value": 260
+     "value": 420
     },
     {
      "path": "SimTransform.Position.1",
      "op": "<",
-     "value": 380
+     "value": 540
     }
    ]
   },
@@ -222,7 +222,7 @@
    "on": "near",
    "who": "HAHO 3",
    "point": [
-    300,
+    200,
     480
    ],
    "within": 100
@@ -232,8 +232,8 @@
    "on": "near",
    "who": "HAHO 3",
    "point": [
-    640,
-    480
+    400,
+    440
    ],
    "within": 100,
    "after": "(F1.3) HAHO 3 passes point 1 of the canopy route"
@@ -243,8 +243,8 @@
    "on": "near",
    "who": "HAHO 3",
    "point": [
-    640,
-    150
+    600,
+    480
    ],
    "within": 100,
    "after": "(F2.3) HAHO 3 passes point 2 of the canopy route"
@@ -260,22 +260,22 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 0
+     "value": 630
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 120
+     "value": 750
     },
     {
      "path": "SimTransform.Position.1",
      "op": ">",
-     "value": 260
+     "value": 420
     },
     {
      "path": "SimTransform.Position.1",
      "op": "<",
-     "value": 380
+     "value": 540
     }
    ]
   },
@@ -305,7 +305,7 @@
    "on": "near",
    "who": "HAHO 4",
    "point": [
-    300,
+    200,
     480
    ],
    "within": 100
@@ -315,8 +315,8 @@
    "on": "near",
    "who": "HAHO 4",
    "point": [
-    640,
-    480
+    400,
+    440
    ],
    "within": 100,
    "after": "(F1.4) HAHO 4 passes point 1 of the canopy route"
@@ -326,8 +326,8 @@
    "on": "near",
    "who": "HAHO 4",
    "point": [
-    640,
-    150
+    600,
+    480
    ],
    "within": 100,
    "after": "(F2.4) HAHO 4 passes point 2 of the canopy route"
@@ -343,22 +343,22 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 0
+     "value": 630
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 120
+     "value": 750
     },
     {
      "path": "SimTransform.Position.1",
      "op": ">",
-     "value": 260
+     "value": 420
     },
     {
      "path": "SimTransform.Position.1",
      "op": "<",
-     "value": 380
+     "value": 540
     }
    ]
   },
