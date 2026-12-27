@@ -8,6 +8,8 @@ current-answer: the whole file
 
 ## CE-6672 — how is a PLACED device's parameters block edited? *(ui, `2026-12-27`; found walking T78)*
 
+**DECIDED `2026-12-27` (user: *"approve CE-6672 lean"*): the lean below — a *Parameters* section on the *Device* tab, drawn by `BehaviorParamsForm` over the device behaviour's params DTO, saved as `DeviceParams`, checked by the behaviour's validator; READ-ONLY in a live run (no behaviour restart). Mockup first (R-4143). Yours to build (R-4436), after tutorial batch 9.**
+
 **Question:** a scenario-placed device keeps its own params (`"DeviceParams": {"zoom": 5}`, the top layer above the type) but no editor surface writes them. **Lean:** a
 *Parameters* section on the *Device* tab, drawn by `BehaviorParamsForm` over the device behaviour's params DTO (binoculars: zoom, sensors; rifle: sight height), saved
 as `DeviceParams`, checked by the behaviour's own validator; editor-only for now (in a live run the row is read-only, so no behaviour restart is needed). **The one call:**
