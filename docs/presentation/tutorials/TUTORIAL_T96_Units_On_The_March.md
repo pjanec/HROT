@@ -61,7 +61,30 @@ type any tutorial in this batch touches. The rest are test doubles (`AggregateTe
 
 ⇒ ⭐ **That is the pattern worth teaching in this tutorial**: a row that says *"X happens"* is half a test; the other half says *when X must NOT*.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⛔ **BLOCKED `2026-12-27` on a gap the walk found (CE-18102)**
+
+⭐ **The walk could not start**, and the reason IS this tutorial's subject.
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 96.1 | ✅ | **New scenario** on **`test-town`** | `agg-march-mounted`'s own ground |
+| 96.2 | ⛔ | **Place an aggregate platoon** | ⛔⛔ **there is no way to.** The picker holds **374 entries**, none aggregate; `Infantry Platoon` spawns **120** live entities and `Tank Platoon` **25**, every one PHYSICAL (`Tank Platoon 1` carries no `AggregateUnit`); the unit's form offers `Name · Side · Aimed at · Strength · Playable` and no toggle |
+
+⇒ ⭐⭐⭐ **The tutorial's own claim — *a unit is ONE entity until it cannot be* — cannot be AUTHORED in the editor today.** ⭐ The models prove the
+simulation does it; ⛔ the editor only ever makes the expensive representation. **Filed as CE-18102, mine to design and build** (R-18001/R-4436).
+
+### ⚠ A hypothesis of mine, measured WRONG — recorded so it is not inherited
+
+⛔ The picker lists **`Tank Platoon`** *and* **`Tank Platoon (Auto Spawn)`**, and I took that pair for the aggregate/physical distinction.
+📐 **It is not**: the plain `Tank Platoon` spawned 25 physical entities too. ⚠ Whatever "(Auto Spawn)" means, it is **not** "this one stays aggregate".
+
+### ⚠ And one check I could NOT complete
+
+⛔ The Details' **`Components`** view is selectable (`details.components`) but publishes **no fields and no rows** for the unit ⇒ ⭐ I cannot tell from
+outside whether it is genuinely empty or simply unpublished — **the same shape as CE-18032/33/34, which I fixed earlier in this programme.**
+⇒ ⛔ *"not reachable via Components"* is **NOT established**, and CE-18102 says so. ⭐ Publishing that view is the first step when the row is taken up.
+
+## 4 · Notes
 
 ⭐ Models checked green at the start (PLAN §1), then the walk. ⭐ Drive with `scripts/ui_walk.py`.
 ⚠ **The negative rows are the hard part to write**: *"the Planning stage is never seen"* and *"it fires no stochastic line"* are assertions that
