@@ -58,7 +58,33 @@ marginal risk the tutorial has to argue for; **it is immediate**, and the number
 ⭐ **And `ug-underground-post` carries a VALIDITY row** *(F3: the observer stays on the hilltop)* — ⇒ ⛔ without it, R1's *"never exposed"* would
 also pass if the observer had simply wandered off. ⭐ Another instance of T96's lesson: **the row that makes the other row mean something.**
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-27`** — and the walk found the gap (CE-18103)
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 97.1 | ✅ | **New scenario** on **`city-battle`** — the models' own ground | |
+| 97.2 | ✅ | **Place the walker** (`Rifleman`, TKB **200**) | at the post's mouth |
+| 97.3 | ✅ | **Orders ▸ `+ Add task` ▸ `Move`** | fields: **`Location` · `Speed` · `Arrival radius` · `Road use`** |
+| 97.4 | ⛔ | **Pick the lower storey on the map** | ⛔⛔ **the pick returns the SURFACE**: `Location: [628, 60, **2**]` where the model authors **`[628, 60, −3.8]`** |
+
+⇒ ⭐⭐⭐ **A person cannot order a man into the underground post by clicking** — while the simulation walks it perfectly (`ug-underground-post` is
+**4/4**, the man below −2.5 m with his realism row green). **Filed as CE-18103, mine to design and build.**
+
+### ⭐⭐ This is the AUTHORING twin of the check-writing lesson in §2
+
+⭐ §2 records `CE-3712`: **the `near` CHECK cue is 2-D**, so every underground row needs a height row beside it.
+⭐⭐⭐ **The same flatness bites the AUTHOR**: the map PICK is 2-D too. ⇒ 🔒 **one tutorial, one idea, two faces** — *the map is flat and the world
+is not*, whether you are writing a check or giving an order.
+
+### ⚠ What I could NOT establish about the 3-D view
+
+⭐ Switching to 3-D and picking the same spot left **`button: Apply (disabled)`** ⇒ **no staged change at all**.
+⛔ **I cannot say whether the 3-D pick returned the same surface point or simply did not land** — only that it produced nothing to apply.
+⭐ Plausible and **unverified**: in 3-D the ray hits the visible ground and the room is beneath it. ⇒ ⚠ CE-18103 says so, and names what would
+flip its lean *(a 3-D pick with the camera INSIDE the post)*.
+📌 *(The `(disabled)` suffix that made this readable is **CE-18035**, built earlier in this programme — the refusal text published beside the button.)*
+
+## 4 · Notes
 
 ⭐ All four on **`city-battle`**, 2–4 entities — small. ⭐ Models checked green at the start (PLAN §1), then the walk with `scripts/ui_walk.py`.
 ⚠ **The camera is the known trap here**: posing for an underground point is a 3-D pose and the 2-D view inherits it
