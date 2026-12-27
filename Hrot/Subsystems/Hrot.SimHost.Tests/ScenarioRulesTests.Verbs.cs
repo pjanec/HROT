@@ -253,6 +253,38 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((TriggerState.Done, BehaviorOrigin.Superior), (Phase(w, t), w.Repo.GetComponentRO<BehaviorState>(unit).Origin));
         }
 
+        /// <summary>⭐ CE-18099 (tutorial T88) — a rule may order a PLATOON by order KIND: <c>Order.Attack</c> resolves through the routing table (→ PlatoonAttack), as an operator's order does, so the
+        /// step goes out and waits. 🔴 Red-proof: the name rule alone ⇒ "no behaviour named InfantryPlatoonAttack" ⇒ Failed at once.</summary>
+        [Fact]
+        public void CE18099_Order_OfAKind_ResolvesForAPlatoon_AsAnOperatorsDoes()
+        {
+            var w = new ObjWorld { ResolveIntents = false };
+            var platoon = w.Unit();
+            w.Repo.SetDisType(platoon, new DISEntityType { Kind = 11, Domain = 1, Country = 225, Category = 1, Subcategory = 4, Specific = 1 });
+            var src = Cond(w);
+            var t = Fire(w, src, Do(OrderStep(w, platoon, "Order.Attack", ",\"params\":{\"Position\":[150,160,0]}")));
+            w.Run(1); Flip(w, src, true); w.Tick(0.5); w.Tick(0.5);
+            Assert.Equal(TriggerState.Acting, Phase(w, t));   // out, waiting for PlatoonAttack
+        }
+
+        /// <summary>⭐ CE-18099 — an order kind the unit cannot fulfil (a stochastic platoon has no Strike) still goes out, once, so the receiver can refuse it and tell the superior; the step fails at once.
+        /// 🔴 Red-proof: failing before the send ⇒ no intent on the bus (<c>agg-refused-order</c>: the company never heard TaskFailed).</summary>
+        [Fact]
+        public void CE18099_Order_NobodyFulfils_IsStillSent_AndTheStepFails()
+        {
+            var w = new ObjWorld { ResolveIntents = false };
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Aggregate.AggregateUnit>()) w.Repo.RegisterComponent<Fdp.Toolkit.Aggregate.AggregateUnit>();
+            var platoon = w.Unit();
+            w.Repo.SetDisType(platoon, new DISEntityType { Kind = 11, Domain = 1, Country = 225, Category = 1, Subcategory = 4, Specific = 1 });
+            w.Repo.AddComponent(platoon, new Fdp.Toolkit.Aggregate.AggregateUnit { Resolution = Fdp.Toolkit.Aggregate.AggregateResolution.Stochastic });
+            var src = Cond(w);
+            var t = Fire(w, src, Do(OrderStep(w, platoon, "Order.Strike", ",\"params\":{\"Location\":[1,2,0]}")));
+            w.Run(1); Flip(w, src, true);
+            for (int i = 0; i < 4; i++) w.Tick(0.5);
+            Assert.Equal("Order.Strike", Assert.Single(w.Orders).IntentId);
+            Assert.NotEqual(TriggerState.Acting, Phase(w, t));
+        }
+
         /// <summary>SR-97 — an order nobody takes fails after 10 s of sim time with "not accepted" (and the Message after it never goes); a missing target and a target with no brain fail at once with their
         /// reasons. ✅ Red-proof: the timeout test removed ⇒ the trigger stays Acting for ever ⇒ red.</summary>
         [Fact]

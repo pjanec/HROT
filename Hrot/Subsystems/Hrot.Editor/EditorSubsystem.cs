@@ -4110,6 +4110,7 @@ namespace Hrot.Editor
                 Missions:       () => _missionService,   // ⭐ P-7 / 7a — the Orders tab over the one mission facade
                 ParamsTypeOf:   name => Hrot.Presentation.Behavior.BehaviorParamsForm.ParamsTypeOf(name, _behaviorRegistry),   // ⭐ P-7 7b — a task's fields
                 RowTrailer:     () => _watchKit?.Eye,
+                ScenarioOpenings: () => EditHistory.Clears,   // ⭐ CE-18091
                 Pickers:        () => _shellPickers));   // ⭐ CE-4359 — + Add task opens the task picker in the shell's registry   // ⭐ §6.13 — the replica watch's eye on the Details forms (the merged view only)
             _scenarioWorkspace = _scenarioDetailsBundle.Workspace;
             ScenarioDetails    = _scenarioDetailsBundle.Window;

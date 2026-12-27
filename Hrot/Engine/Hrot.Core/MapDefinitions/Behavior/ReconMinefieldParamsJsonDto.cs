@@ -21,7 +21,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The suspected point (world m) he works toward.</summary>
         [JsonPropertyName("At")]
-        public Vector3 At;
+        public Fdp.Toolkit.Replication.PointLink At;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>Mark the field when the walk ends, even unclosed (an order to mark).</summary>
         [JsonPropertyName("Mark")]

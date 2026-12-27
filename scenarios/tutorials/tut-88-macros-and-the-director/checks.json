@@ -1,0 +1,78 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T88_Macros_And_The_Director.md - the answer key of tutorial T88 (CE-13258), built in the editor UI only on bt-range. What: the counter-attack director macro, its delay set to 4 s; a marker carries the key it looks for. Judge: at 4 s, not before, a hostile team appears at the marker and the enemy side gets better (A, R). Rows from the model test-director-early.",
+  "runFor": 15,
+  "golden": {
+    "every": 5
+  },
+  "later": [
+    "Leader",
+    "Rifleman A",
+    "Rifleman B",
+    "Rifleman C"
+  ],
+  "expect": [
+    {
+      "name": "R1 nothing happens before 4 s",
+      "never": {
+        "on": "field",
+        "who": "Leader",
+        "path": "EntityInfo.ForceId",
+        "op": "==",
+        "value": "Hostile"
+      },
+      "before": 3.9
+    },
+    {
+      "name": "A1 the enemy team is there at 4 s",
+      "on": "field",
+      "who": "Leader",
+      "path": "EntityInfo.ForceId",
+      "op": "==",
+      "value": "Hostile",
+      "after": 3.9,
+      "before": 6
+    },
+    {
+      "name": "A2 it comes from the marked place",
+      "on": "near",
+      "who": "Leader",
+      "point": [
+        150,
+        100
+      ],
+      "within": 15,
+      "after": 3.9,
+      "before": 6
+    },
+    {
+      "name": "A3 the enemy's men are one step better from then on",
+      "on": "field",
+      "who": "InfantrySoldier 2",
+      "path": "CombatProficiency.SideTiers",
+      "op": "==",
+      "value": 1,
+      "after": 3.9,
+      "before": 8
+    },
+    {
+      "name": "R2 ours are not",
+      "never": {
+        "on": "field",
+        "who": "InfantrySoldier 1",
+        "path": "CombatProficiency.SideTiers",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "name": "A4 the director has fired once",
+      "on": "field",
+      "who": "Counter-attack",
+      "path": "ObjectiveStatus.FireCount",
+      "op": ">=",
+      "value": 1,
+      "after": 3.9,
+      "before": 6
+    }
+  ]
+}

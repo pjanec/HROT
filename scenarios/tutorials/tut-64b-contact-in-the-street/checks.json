@@ -1,0 +1,50 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T64_Crossing_Danger.md - the answer key of tutorial T64's squad scene (CE-13234), built in the editor UI only on test-town. What: a squad marches east with 'Danger areas' on and crosses the road one element at a time; an enemy walks into view while it is split. Judge: the crossing begins (A1), contact stops it while men stand on both sides (A2, A3), the squad fights (A4). Who falls is not judged (R-3130). Rows from the model ua-squad-danger-crossing-contact.",
+  "runFor": 130,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "A1 the leader is over the road, and has gone first",
+      "on": "field",
+      "who": "Infantry Squad 1 Leader",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 205
+    },
+    {
+      "name": "A2 contact: the squad turns from the crossing to the fight",
+      "on": "task",
+      "who": "Infantry Squad 1",
+      "is": "ReactToContact",
+      "after": "A1 the leader is over the road, and has gone first"
+    },
+    {
+      "name": "A3 at that moment men are still on the near side",
+      "on": "field",
+      "who": "*Infantry Squad 1 B",
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 195,
+      "after": "A2 contact: the squad turns from the crossing to the fight",
+      "before": "A2 contact: the squad turns from the crossing to the fight+1"
+    },
+    {
+      "name": "A4 the squad fires at him",
+      "on": "shot",
+      "by": "*Infantry Squad 1",
+      "at": "InfantrySoldier 1",
+      "after": "A2 contact: the squad turns from the crossing to the fight"
+    },
+    {
+      "name": "R1 nobody in the squad fires before contact",
+      "never": {
+        "on": "shot",
+        "by": "*Infantry Squad 1",
+        "n": 1
+      },
+      "before": "A2 contact: the squad turns from the crossing to the fight"
+    }
+  ]
+}

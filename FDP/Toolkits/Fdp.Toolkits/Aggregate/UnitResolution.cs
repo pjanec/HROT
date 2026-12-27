@@ -205,7 +205,7 @@ namespace Fdp.Toolkit.Aggregate
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<AggregateUnit>() || !repo.IsComponentTypeRegistered<EntityInfo>()) return;
             if (Fdp.Toolkit.Replication.Services.WorldEpoch.Moved(repo, ref _worldEpoch)) _blockedWhy.Clear();   // ⭐ R-4297 ② (CE-1980) — a world replacement (a reload reuses the handles, a restore) forgets the last logged reason per unit
             SimInstant now = repo.HasSingleton<GlobalTime>() ? (SimInstant)repo.GetSingleton<GlobalTime>().TotalTime : SimInstant.Zero;
-            if ((double)now - (double)_last < StepSeconds - 1e-6) return;
+            if (!StochasticCombat.Due(now, _last, StepSeconds)) return;
             _last = now;
             if (!ReferenceEquals(_queriesFor, repo))
             {

@@ -11,6 +11,7 @@ namespace Hrot.Map.Definitions.Behavior
     /// Flat JSON (orders design §1 P2); the casualty is an <see cref="EntityRef"/> (its network id), so the editor offers an entity pick.
     /// </summary>
     [ParamsDto]   // CE-3185 (R-2000): a params DTO, listed by the one registry with its origin
+    [PointFields]   // ⭐ CE-18090: the form offers Pick point on map
     public struct CarryCasualtyParamsJsonDto
     {
         public const string BehaviorId = BehaviorNames.CarryCasualty;

@@ -57,10 +57,14 @@ public sealed class ParamFieldNotes : IFieldNotes
             foreach (var other in owner.GetFields(BindingFlags.Public | BindingFlags.Instance))
                 if (other.Name != field && other.GetCustomAttribute<Hrot.Map.Definitions.Behavior.Orders.RequiredAnyOfAttribute>()?.Group == g.Group)
                 { label = DisplayNames.Humanize(field) + " (or " + DisplayNames.Humanize(other.Name).ToLowerInvariant() + ")"; break; }
+        // ⭐ CE-18093 (tutorial T85) — a unit picked by link is named for what it is: "Target", not the saved key's "Target network id"
+        if (label == null && type == typeof(Fdp.Toolkit.Replication.EntityLink) && field.Length > IdSuffix.Length && field.EndsWith(IdSuffix, StringComparison.Ordinal))
+            label = DisplayNames.Humanize(field.Substring(0, field.Length - IdSuffix.Length));
         return new Note(numeric ? UnitOfName(field, summary) : null, help, label, numeric && summary != null && ZeroWords.IsMatch(summary),
                         m?.GetCustomAttribute<Hrot.Map.Definitions.Behavior.Orders.GunsOnlyAttribute>() != null);
     }
 
+    private const string IdSuffix = "NetworkId";
     private static readonly Regex ZeroWords = new(@"\b0\s*(=|keeps|means)|\bzero\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>The unit of a number by what it measures: a unit written in the doc (<c>(m/s)</c>, <c>(m)</c>, <c>(s)</c>) wins, else the name's last word.</summary>

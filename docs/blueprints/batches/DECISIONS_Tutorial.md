@@ -82,3 +82,14 @@ lane builds what its walk finds); drone's note says *"if A is ruled, drone build
 I can build it, and drone is closer to the seam.
 
 ⛔ **Not guessed and not built.** T8a stays 4/6 with A1 marked; the rectangles half of CE-18033 is done and pushed.
+
+## D-3 (`2026-12-26`) — ⛔ **WITHDRAWN `2026-12-27` by this lane: a squad's man has 25 health ON PURPOSE. Nothing to decide**
+
+I asked whether a man of the picker's squad (25 health) should get 100 like a single *InfantrySoldier*, said nobody had chosen 25, and leaned to 100. ⛔ Both were wrong; I had not read
+the designs that own the number:
+
+- `DESIGN_Stochastic_Units_And_Resolution.md` (R-8009) calls him the STANDARD rifleman: 500 m eye, **25 HP**, vest. The whole ladder of unit fights is measured on him.
+- `DESIGN_Aggregate_Squad.md`: *"each rifle hit removes about one man (health 25 per man)"*. That is what makes squad against squad come out right.
+- CE-4987 (`2026-12-16`) brought the squad's one 100-health grenadier **down** to 25, to match the others.
+
+⇒ 100 would unbalance the unit fights. The odd one out is the urban *InfantrySoldier* family (100), which the older street scenarios are built on. No change.

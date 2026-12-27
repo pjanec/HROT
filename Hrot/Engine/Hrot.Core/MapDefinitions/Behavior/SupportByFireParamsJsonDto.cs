@@ -17,23 +17,23 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>Where the base of fire sets (world m).</summary>
         [JsonPropertyName("Position")]
-        public Vector3 Position;
+        public Fdp.Toolkit.Replication.PointLink Position;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>The first reported post to keep under fire (world m).</summary>
         [JsonPropertyName("Post1")]
-        public Vector3 Post1;
+        public Fdp.Toolkit.Replication.PointLink Post1;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>The second reported post (unset = (0, 0, 0)).</summary>
         [JsonPropertyName("Post2")]
-        public Vector3 Post2;
+        public Fdp.Toolkit.Replication.PointLink Post2;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>The third reported post (unset = (0, 0, 0)).</summary>
         [JsonPropertyName("Post3")]
-        public Vector3 Post3;
+        public Fdp.Toolkit.Replication.PointLink Post3;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>The fourth reported post (unset = (0, 0, 0)).</summary>
         [JsonPropertyName("Post4")]
-        public Vector3 Post4;
+        public Fdp.Toolkit.Replication.PointLink Post4;   // ⭐ CE-18094: Pick Map; [x, y, z] as before
 
         /// <summary>Move speed to the support point (m/s); 0 = the squad's own.</summary>
         [JsonPropertyName("Speed")]

@@ -602,6 +602,18 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.NotNull(Fdp.Toolkit.Replication.Edits.EditJournal.Of(_world).Find(req.RequestId));   // the caller's id is the journalled one
         }
 
+        /// <summary>⭐ <c>CE-18097</c> (tutorial T88) — the rule forms get ONE pick context, frame after frame: with a new one per call every drawer was rebuilt each frame and lost what a person had
+        /// switched it to (<i>By key</i>). 🔴 Red-proof: <c>new ScopedMapPickContext</c> in the factory again.</summary>
+        [Fact]
+        public void CE18097_TheRuleForms_KeepTheirPickContext()
+        {
+            var svc = Hrot.Editor.AiShared.Rules.RuleEditorServicesFactory.Build(new Hrot.Editor.AiShared.Rules.RulesHostServices(
+                World: () => _world, TimelineSource: () => null, Cursor: () => null, IdPrefix: "t", Perspective: "Scenario", Colour: default,
+                SelectEntity: _ => { }, ShowOnMap: _ => { }, Seat: () => Hrot.Common.Infrastructure.Seat.Instructor, EntityCreation: () => _creation, MapPicks: () => null))!;
+            Assert.NotNull(svc.Picks!());
+            Assert.Same(svc.Picks(), svc.Picks());
+        }
+
         /// <summary>⭐⭐ <c>CE-18056</c> (found walking tutorial T45) — a rule added in the Rules window is one undo step of its own, asked for under the journalled id. 🔴 It recorded none, and undo restores a
         /// whole-world snapshot: one Ctrl+Z removed two rules and the target placed before them. Red-proof: the creation sent directly, past <c>Edits.Submit</c> ⇒ nothing recorded ⇒ red.</summary>
         [Fact]

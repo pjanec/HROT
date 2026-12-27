@@ -1,0 +1,55 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T85_Killing_Armour.md - the answer key of tutorial T85 (CE-13255), built in the editor UI only on basic-desert. What: a Bradley with a 25 mm gun and a missile is ordered to fire at a man 300 m away, then at a T-72 520 m away; both are inert (else the tank throws smoke and the missile loses it). Judge: the man falls to the gun, the tank to the missile (A), and no missile goes to the man and the gun is not emptied into the tank (R). Rows from the model ua-weapon-choice.",
+  "runFor": 60,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the Bradley fires its 25 mm",
+      "on": "shot",
+      "by": "M2 Bradley IFV 1",
+      "where": {
+        "weaponIndex": 0
+      }
+    },
+    {
+      "name": "A2 the man goes down",
+      "on": "field",
+      "who": "InfantrySoldier 1",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 25
+    },
+    {
+      "name": "A3 the T-72 loses at least 1000 of its 2500: a missile, the 25 mm only grazes it",
+      "on": "field",
+      "who": "T-72 1",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 1500
+    },
+    {
+      "name": "R1 the gun fires bursts, never 60 rounds",
+      "never": {
+        "on": "shot",
+        "by": "M2 Bradley IFV 1",
+        "n": 60,
+        "where": {
+          "weaponIndex": 0
+        }
+      }
+    },
+    {
+      "name": "R2 no missile is spent on the man",
+      "never": {
+        "on": "shot",
+        "by": "M2 Bradley IFV 1",
+        "where": {
+          "weaponIndex": 1
+        }
+      },
+      "before": "A2 the man goes down"
+    }
+  ]
+}

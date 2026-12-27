@@ -301,6 +301,24 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.False(tab.Dirty);
     }
 
+    /// <summary>⭐ CE-18091 (tutorial T84) — the same scenario loaded again: same id, same GUID, a new opening ⇒ the discarded draft is gone; without an opening it stays. 🔴 Red-proof: the count left out of the test.</summary>
+    [Fact]
+    public void CE18091_ADraftDoesNotSurviveItsScenarioBeingLoadedAgain()
+    {
+        var svc = new FakeMissions { Plan = new MissionPlan() };
+        var history = new Hrot.Presentation.Edits.EditHistory();
+        var tab = new OrdersTab(() => svc, () => null, openings: () => history.Clears);
+        Guid guid = Guid.NewGuid();
+        var mine = tab.EnsureDraft(1007, guid);
+        mine.Tasks.Add(OrdersPlanEdits.NewWait()); tab.Touch();
+        Assert.Same(mine, tab.EnsureDraft(1007, guid));
+        history.MarkSaved();
+        Assert.Same(mine, tab.EnsureDraft(1007, guid));
+        history.Clear();
+        Assert.Empty(tab.EnsureDraft(1007, guid).Tasks);
+        Assert.False(tab.Dirty);
+    }
+
     [Fact]
     public void P7b_ApplySendsTheWholePlanWithItsBaseVersion_AndRefusesAnEmptyWait()
     {

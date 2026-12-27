@@ -188,13 +188,13 @@ namespace Hrot.ScenarioEditor.Gizmos
                 var prim = DebugPrimitive.MakePickSegment(
                     a, b,
                     networkId: networkId,
-                    // ⭐ 0 world thickness: the corridor is the terminal's own ~5px grace radius, which
-                    //   with ScreenPixels stays 5px at every zoom. A world-unit thickness would get
+                    // ⭐ 0 world thickness: the corridor is the terminal's own 5 px grace, in screen space at
+                    //   every zoom whatever the size mode (CE-3147). A world-unit thickness would get
                     //   unclickably thin when zoomed out — the opposite of what an operator wants.
+                    // ⛔ CE-18083 — never ScreenPixels here: the ends are world points.
                     pickThickness: 0f,
                     subElementId: 0,          // ⛔ see the note above — NOT the edge index
                     color: default,           // fully transparent, exactly like EmitPickBox
-                    sizeMode: SizeMode.ScreenPixels,
                     target: PipelineTarget.Map2D,
                     layer: layer);
 

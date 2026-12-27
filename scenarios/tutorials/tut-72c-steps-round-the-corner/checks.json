@@ -1,0 +1,49 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T72_What_They_Hear.md - the answer key of tutorial T72's third scene (CE-13242), built in the editor UI only on bt-range. What: an enemy jogs along the far wall of House A and stops short of the corner; two listeners stand 8 m round it. Judge: his steps are heard (A2), but only as a place to look, never as a place where he is (R1). Rows from the model pe-steps-round-corner.",
+  "runFor": 30,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 he passes behind the house",
+      "on": "near",
+      "who": "Insurgent 1",
+      "point": [
+        104,
+        110.5
+      ],
+      "within": 3
+    },
+    {
+      "name": "A2 a listener hears his steps",
+      "quantifier": "any",
+      "on": "perceives",
+      "who": "*InfantrySoldier",
+      "truth": "Insurgent 1",
+      "metric": "contacts",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "R1 nobody ever holds a spot for him: he is only somewhere round that corner",
+      "never": {
+        "on": "perceives",
+        "who": "*InfantrySoldier",
+        "truth": "Insurgent 1",
+        "metric": "contacts",
+        "op": ">",
+        "value": 0,
+        "through": false
+      }
+    },
+    {
+      "name": "R2 nobody ever sees him",
+      "never": {
+        "on": "exposed",
+        "who": "Insurgent 1",
+        "by": "InfantrySoldier 1"
+      }
+    }
+  ]
+}

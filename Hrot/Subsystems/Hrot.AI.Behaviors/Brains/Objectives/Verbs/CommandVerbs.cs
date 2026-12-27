@@ -101,13 +101,19 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
             // ⭐ CE-4307 (RX5) — an order KIND: sent as the intent `Order.<kind>` (the brain's owner resolves it by the unit's class, as an operator's order);
             //   the step waits for the behaviour that class resolves to. A kind no class of the target fulfils fails at once, with why.
             string runs = name;
+            string? refused = null;
             string prefix = Hrot.Map.Definitions.Behavior.Orders.OrderAttribute.IntentPrefix;
             if (name.StartsWith(prefix, StringComparison.Ordinal))
             {
                 var registry = ParamsDtoRegistry.Default;
-                var r = Hrot.Core.Tkb.OrderResolver.Resolve(Hrot.Core.Tkb.EntityClassTable.Default, world.GetDisType(target), name.Substring(prefix.Length), n => registry.TryGetBehavior(n, out _));
-                if (r.Outcome != Hrot.Core.Tkb.OrderResolution.Resolved) return Fail(world, self, r.Detail);
-                runs = r.Behaviour;
+                // ⭐ CE-18099 (tutorial T88) — by the ONE routing the receiver uses (TacticalIntentResolutionSystem): the unit's class AND its resolution. ⛔ The name rule alone knew no platoon's
+                //   Attack (its play is PlatoonAttack), so a rule could not order a platoon to attack: "no behaviour named InfantryPlatoonAttack".
+                var resolution = world.IsComponentTypeRegistered<Fdp.Toolkit.Aggregate.AggregateUnit>() && world.HasComponent<Fdp.Toolkit.Aggregate.AggregateUnit>(target)
+                    ? world.GetComponentRO<Fdp.Toolkit.Aggregate.AggregateUnit>(target).Effective : Fdp.Toolkit.Aggregate.AggregateResolution.Physical;
+                var r = Hrot.Core.Tkb.ResolutionRoutingTable.Default.Resolve(Hrot.Core.Tkb.EntityClassTable.Default, world.GetDisType(target), resolution, name.Substring(prefix.Length), n => registry.TryGetBehavior(n, out _));
+                // ⭐ CE-18099 — nobody fulfils it: the order still GOES (the receiver refuses it and reports TaskFailed to the superior, as with an operator's order), then the step fails with why.
+                //   ⛔ Failing here alone lost that report (agg-refused-order: the company heard nothing).
+                if (r.Outcome != Hrot.Core.Tkb.OrderResolution.Resolved) refused = r.Detail; else runs = r.Behaviour;
             }
             if (s.Began == 0)
             {
@@ -134,6 +140,7 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
                     Origin = BehaviorOrigin.Superior,   // as a commander's order (CommanderNodes.cs:80)
                     RequestId = s.RequestId,
                 });
+                if (refused != null) return Fail(world, self, refused);
                 s.Began = 1; s.IssuedAt = (SimInstant)now;
                 return NodeStatus.Running;
             }

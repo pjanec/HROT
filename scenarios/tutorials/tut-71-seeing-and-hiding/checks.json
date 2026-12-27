@@ -1,0 +1,38 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T71_Seeing_And_Hiding.md - the answer key of tutorial T71 (CE-13241), built in the editor UI only on test-town. What: a soldier, an enemy behind the high wall 45 m away and another in the open 73 m away; nobody fires. Judge: he sees the one in the open (A1), the one behind the wall never (R1, R2). Rows from the model tt-nav-los.",
+  "runFor": 20,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 he sees the man in the open",
+      "on": "perceives",
+      "who": "InfantrySoldier 1",
+      "truth": "InfantrySoldier 3",
+      "metric": "matched",
+      "op": ">=",
+      "value": 1,
+      "before": 5
+    },
+    {
+      "name": "R1 the man behind the wall is never in his line of sight",
+      "never": {
+        "on": "exposed",
+        "who": "InfantrySoldier 2",
+        "by": "InfantrySoldier 1"
+      }
+    },
+    {
+      "name": "R2 and he never learns of him",
+      "never": {
+        "on": "perceives",
+        "who": "InfantrySoldier 1",
+        "truth": "InfantrySoldier 2",
+        "metric": "matched",
+        "op": ">=",
+        "value": 1
+      }
+    }
+  ]
+}

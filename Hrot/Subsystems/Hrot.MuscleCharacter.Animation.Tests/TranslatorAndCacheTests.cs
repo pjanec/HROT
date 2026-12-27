@@ -113,6 +113,27 @@ namespace Hrot.MuscleCharacter.Animation.Tests
             Assert.True(repo.HasComponent<AnimationExecutorState>(entity));
         }
 
+        /// <summary>⭐ CE-18086 (tutorial T71) — a man saved lying loads lying: the translators run a second time at his construction order and must leave the stance he was given.
+        /// 🔴 Red-proof: the <c>HasComponent</c> guard dropped ⇒ Standing, version 0.</summary>
+        [Fact]
+        public void CE18086_ASecondInject_LeavesTheStanceHeWasGiven()
+        {
+            using var repo = CreateRepo();
+            var entity = repo.CreateEntity();
+            var template = new TkbTemplate("sniper", 1L);
+            template.AddDescriptor(CreateMinimalDto(withAimConfig: false));
+            var translator = new AnimationTkbTranslator(hotReloadEvents: null);
+            translator.Inject(repo, entity, template);
+            Assert.Equal(StanceId.Standing, repo.GetComponentRO<StanceIntent>(entity).TargetStance);   // the type's first stance, where nothing was saved
+
+            repo.SetComponent(entity, new StanceIntent { TargetStance = StanceId.Crouched, Version = 1 });
+            repo.SetComponent(entity, new StanceStatus { CurrentStance = StanceId.Crouched, AckVersion = 1 });
+            translator.Inject(repo, entity, template);
+
+            Assert.Equal((StanceId.Crouched, 1u), (repo.GetComponentRO<StanceIntent>(entity).TargetStance, repo.GetComponentRO<StanceIntent>(entity).Version));
+            Assert.Equal((StanceId.Crouched, 1u), (repo.GetComponentRO<StanceStatus>(entity).CurrentStance, repo.GetComponentRO<StanceStatus>(entity).AckVersion));
+        }
+
         [Fact]
         public void Inject_WithAimCapableEntity_AddsLookAtComponents()
         {

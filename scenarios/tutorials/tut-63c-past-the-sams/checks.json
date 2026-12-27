@@ -1,0 +1,62 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T63_The_Dogfight.md - an answer key of tutorial T63 (CE-13233), built in the editor UI only on air-range. What: an F-16 on a plain Move at 120 m passes a radar SAM and a Stinger man. Judge: they fire, it defends itself without an order (A), is not hit (R1, R2) and goes on its way (A4). Rows from the model ac-sam-dodge.",
+  "runFor": 120,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the radar SAM fires",
+      "on": "shot",
+      "by": "Radar SAM vehicle 1"
+    },
+    {
+      "name": "A2 the F-16 turns across it",
+      "on": "field",
+      "who": "F-16C Fighting Falcon 1",
+      "path": "MissileDefenceState.Phase",
+      "op": "in",
+      "value": [
+        "Beam",
+        2
+      ]
+    },
+    {
+      "name": "A3 it drops decoys",
+      "on": "field",
+      "who": "F-16C Fighting Falcon 1",
+      "path": "MissileDefenceState.DecoysTotal",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "R1 no missile hits it",
+      "never": {
+        "on": "shot",
+        "by": "*S",
+        "n": 1,
+        "hit": "F-16C Fighting Falcon 1"
+      }
+    },
+    {
+      "name": "R2 the F-16 is never lost",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "A4 it flies on to where it was going",
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        5000,
+        500
+      ],
+      "within": 400
+    }
+  ]
+}

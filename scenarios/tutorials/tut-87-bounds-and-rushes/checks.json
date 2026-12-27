@@ -1,0 +1,63 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T87_Bounds_And_Rushes.md - the answer key of tutorial T87 (CE-13257), built in the editor UI only on test-town. What: a squad with the order Fire and movement, Pairs on, goes 120 m up a street towards two enemies. Judge: it fires (A1); team A bounds while B stays, then B follows while A stays (A2, R1, A3, R2). Rows from the model ua-fire-and-movement-pairs.",
+  "runFor": 125,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the squad opens fire",
+      "on": "shot",
+      "by": "*Infantry Squad 1 "
+    },
+    {
+      "name": "A2 a man of team A has made his first bound",
+      "on": "field",
+      "who": "*Infantry Squad 1 A",
+      "path": "SimTransform.Position.1",
+      "op": ">=",
+      "value": 180
+    },
+    {
+      "name": "R1 team B has not left its place until then",
+      "never": {
+        "on": "field",
+        "who": "*Infantry Squad 1 B",
+        "path": "SimTransform.Position.1",
+        "op": ">=",
+        "value": 172
+      },
+      "before": "A2 a man of team A has made his first bound"
+    },
+    {
+      "name": "A3 then team B follows",
+      "on": "field",
+      "who": "*Infantry Squad 1 B",
+      "path": "SimTransform.Position.1",
+      "op": ">=",
+      "value": 176,
+      "after": "A2 a man of team A has made his first bound"
+    },
+    {
+      "name": "R2 and A waits for it: nobody of A is past the next bound",
+      "never": {
+        "on": "field",
+        "who": "*Infantry Squad 1 A",
+        "path": "SimTransform.Position.1",
+        "op": ">=",
+        "value": 190
+      },
+      "before": "A3 then team B follows"
+    },
+    {
+      "name": "A4 at least six are 40 m on within two minutes",
+      "on": "field",
+      "who": "*Infantry Squad 1 ",
+      "path": "SimTransform.Position.1",
+      "op": ">=",
+      "value": 205,
+      "quantifier": "atLeast:6",
+      "before": 120
+    }
+  ]
+}

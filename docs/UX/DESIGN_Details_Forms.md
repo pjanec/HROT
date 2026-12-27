@@ -392,6 +392,8 @@ not yet (§3 gaps above). Rails render `unit-form.png` / `unit-form-s5.png` / `c
 
 ### 4.1 AS-BUILT — D2 *(B-4, `2026-11-06`)*
 
+⭐ **`2026-12-27` (CE-18086)** — the saved posture was in fact lost on load: the type's translators run a second time at the unit's construction order, and the animation one wrote the default stance over the saved one. It now adds the stance only where there is none, so Q7 holds.
+
 | attribute (JSON path) | id | component · handler | applies where | notes / deviations |
 |---|---:|---|---|---|
 | `Health.Current` | 50 | `Health` · clamp to [0, `Max`] | the node owning `Health` (`dtEntityDamage`) | replicated |

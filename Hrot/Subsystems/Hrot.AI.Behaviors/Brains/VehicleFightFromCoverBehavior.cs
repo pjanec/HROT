@@ -110,7 +110,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in VehicleSupportByFireParamsJsonDto authored, ref VehicleSupportByFireBlackboard block, EntityRepository world, Entity self)
         {
             block = default;
-            block.Move = new CgfNodes.MoveToLocationParams { X = authored.Position.X, Y = authored.Position.Y, Speed = authored.Speed, ArrivalRadius = 8f };
+            block.Move = new CgfNodes.MoveToLocationParams { X = authored.Position.Local.X, Y = authored.Position.Local.Y, Speed = authored.Speed, ArrivalRadius = 8f };
             block.Support.Fight.WithdrawMode = WithdrawMode.Scoot;      // relocate after each engagement
             block.Support.Fight.ExposuresPerPosition = 1;
             block.Support.Fight.SearchRadius = authored.SearchRadius;

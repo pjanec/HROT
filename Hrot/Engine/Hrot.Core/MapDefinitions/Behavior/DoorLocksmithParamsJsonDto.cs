@@ -12,6 +12,7 @@ namespace Hrot.Map.Definitions.Behavior
     /// can also bind it by bytes.
     /// </summary>
     [ParamsDto]   // CE-3185 (R-2000): a params DTO, listed by the one registry with its origin
+    [PointFields]   // ⭐ CE-18090: the form offers Pick point on map
     public struct DoorLocksmithParamsJsonDto
     {
         public const string BehaviorId = BehaviorNames.DoorLocksmith;

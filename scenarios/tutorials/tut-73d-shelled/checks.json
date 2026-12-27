@@ -1,0 +1,75 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T73_Units_That_Fight_As_One.md - the answer key of tutorial T73's fourth scene (CE-13243), built in the editor UI only on indirect-fire-range. What: two howitzers fire six rounds each on a platoon placed as one unit; another platoon is 600 m north. Judge: the first is hit and suppressed (A), the second untouched (R). Rows from the model agg-shelled-unit.",
+  "runFor": 150,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "A1 the guns' shells burst on the platoon",
+      "on": "blast",
+      "by": "*M109",
+      "n": 3,
+      "where": {
+        "burst.0": [
+          ">",
+          240
+        ],
+        "burst.1": [
+          "<",
+          400
+        ]
+      }
+    },
+    {
+      "name": "A2 a man of it is down",
+      "on": "field",
+      "who": "Infantry Platoon 1",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 0.5,
+      "before": 145,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      }
+    },
+    {
+      "name": "A3 it is suppressed",
+      "on": "field",
+      "who": "Infantry Platoon 1",
+      "path": "AggregateUnit.SuppressedShare",
+      "op": ">",
+      "value": 0,
+      "before": 145
+    },
+    {
+      "name": "R1 the platoon 600 m away loses no health",
+      "never": {
+        "on": "field",
+        "who": "Infantry Platoon 2",
+        "path": "UnitSlotTable.Slots.*.Health",
+        "op": "<",
+        "value": 24.9,
+        "where": {
+          "CompositeSlot": [
+            ">",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "R2 and is never suppressed",
+      "never": {
+        "on": "field",
+        "who": "Infantry Platoon 2",
+        "path": "AggregateUnit.SuppressedShare",
+        "op": ">",
+        "value": 0
+      }
+    }
+  ]
+}

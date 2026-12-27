@@ -90,7 +90,7 @@ namespace Hrot.CGF.Systems
             if (_orderUnits != null) OrderArm(repo);   // ⭐ X-2 — every frame
             if (_units == null || !repo.Bus.IsRegisteredManaged<AssignSopEvent>()) return;
             SimInstant now = repo.HasSingleton<GlobalTime>() ? (SimInstant)repo.GetSingleton<GlobalTime>().TotalTime : SimInstant.Zero;
-            if ((double)now - (double)_last < StepSeconds - 1e-6) return;
+            if (!Fdp.Toolkit.Aggregate.StochasticCombat.Due(now, _last, StepSeconds)) return;   // ⭐ CE-18089 — also when the clock went back
             _last = now;
             foreach (var unit in _units!)
             {

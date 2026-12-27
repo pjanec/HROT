@@ -238,7 +238,7 @@ Mockup: [`img/aircraft-start-rows.svg`](../blueprints/img/aircraft-start-rows.sv
 
 | row (*State*) | shown for | reads / writes |
 |---|---|---|
-| **Height above ground** (m) | anything that flies (`Locomotions.IsAircraft`) | the unit's Z over the ground under it; writes `PositionZ` alone |
+| **Height above ground** (m) | anything that flies (`Locomotions.IsAircraft`; ⭐ CE-18082 `2026-12-27` and a bird, `AnimalSpeciesOf.IsBird`) | the unit's Z over the ground under it; writes `PositionZ` alone |
 | **Pilot**: Rookie · Veteran · Ace | a fighter (`Fighters.Is`: fixed wing with an air-to-air mount) | attribute 515 `AirCombat.Skill` → `AirCombatState.Skill` (AC-12); a fighter that has never fought gets the state first, in the same undo step |
 
 ⚠ **Q6 below and D16 (`DESIGN_Editing_UX.md` §4.3, approved) read as if they disagreed; they do not.** Q6 refuses a row for the engine's *airborne flag* and it still has none. D16 asked for *"altitude + speed in the Unit form"* and the altitude was never built: every jet of every scenario made in the editor started 300 m up. **Speed** is still not a row: a placed plane starts at its type's cruise.

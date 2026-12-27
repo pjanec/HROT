@@ -33,8 +33,8 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// filled in, bound by the RulesBundle on every host); null ⇒ the entry is greyed.</param>
     public OrdersTab(Func<IMissionEditorService?> missions, Func<EntityRepository?> world,
                      Func<Fdp.Presentation.Editing.IMapPickContext?>? pick = null, Func<string, Type?>? paramsTypeOf = null, Func<Hrot.Common.Interactions.HostActions?>? host = null,
-                     Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null)
-    { _missions = missions; _world = world; _pick = pick; _paramsTypeOf = paramsTypeOf; _host = host; _pickers = pickers; }
+                     Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null, Func<int>? openings = null)
+    { _openings = openings; _missions = missions; _world = world; _pick = pick; _paramsTypeOf = paramsTypeOf; _host = host; _pickers = pickers; }
 
     // ⭐ CE-4359 — the host's picker registry: with one, <i>+ Add task</i> opens the TASK PICKER (the ONE PickerWindow); without (a rail, a lightweight host) the plain popup below stays.
     private readonly Func<NodeEditor.UI.Picker.PickerRegistry?>? _pickers;
@@ -95,6 +95,8 @@ public sealed class OrdersTab : IDetailsViewInstance
     // ── 7b: the draft the user edits (one per selected unit), applied as ONE plan with its base version ─────────────────────
     private int _draftNet;
     private Guid _draftGuid;   // ⭐ CE-6640
+    private int _draftOpening;   // ⭐ CE-18091
+    private readonly Func<int>? _openings;
     private MissionPlan? _draft;
     private long _baseVersion;
     private bool _dirty;
@@ -113,10 +115,14 @@ public sealed class OrdersTab : IDetailsViewInstance
     /// scenario switch — ids restart at 1001 in every scenario, so the new scenario's #1007 (a Bradley) showed the old #1007's order (a rifleman's Move), and Apply
     /// would have sent it. <paramref name="guid"/> is the entity's <c>EntityGuid</c> (unique across scenarios); <see cref="Guid.Empty"/> = none known.
     /// </summary>
+    /// <remarks>⭐ CE-18091 (tutorial T84) — and to ONE opening of the scenario (the host's count): the SAME scenario loaded again with its edits discarded has the same ids, GUIDs and even entity
+    /// handles, so the old draft came back over the fresh plan and its Apply was a conflict. A Preview is no opening: a draft survives it.</remarks>
     public MissionPlan EnsureDraft(int net, Guid guid)
     {
-        if (_draft != null && _draftNet == net && _draftGuid == guid) return _draft;
-        _draftGuid = guid;
+        int opening = _openings?.Invoke() ?? 0;
+        if (_draft != null && _draftNet == net && _draftGuid == guid && _draftOpening == opening) return _draft;
+        if (_draftOpening != opening) Conflicted = false;
+        _draftGuid = guid; _draftOpening = opening;
         var (plan, version) = _missions()?.GetMissionSnapshot(net) ?? (null, 0);
         _draft = plan is null ? new MissionPlan() : OrdersPlanEdits.Copy(plan);
         _draftNet = net; _baseVersion = version; _dirty = false; _status = null;
@@ -603,7 +609,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         {
             ImGui.SameLine(); ImGui.SetNextItemWidth(80);
             float min = (float)(number / 60.0);
-            if (ImGui.DragFloat("min##then", ref min, 0.5f, 0f, 600f, "%.1f")) { OrdersPlanEdits.WithThen(task, OrdersPlanEdits.Then(ThenPreset.After, Math.Max(0, min) * 60.0)); changed = true; }
+            if (ImGui.DragFloat("min##then", ref min, 0.5f, 0f, 600f, "%.2f")) { OrdersPlanEdits.WithThen(task, OrdersPlanEdits.Then(ThenPreset.After, Math.Max(0, min) * 60.0)); changed = true; }
         }
         else if (preset == ThenPreset.StrengthBelow)
         {
@@ -623,7 +629,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         {
             ImGui.SameLine(); ImGui.SetNextItemWidth(80);
             float min = (float)(s / 60.0);
-            if (ImGui.DragFloat("min##giveup", ref min, 0.5f, 0f, 600f, "%.1f")) { OrdersPlanEdits.WithGiveUp(task, Math.Max(0, min) * 60.0); changed = true; }
+            if (ImGui.DragFloat("min##giveup", ref min, 0.5f, 0f, 600f, "%.2f")) { OrdersPlanEdits.WithGiveUp(task, Math.Max(0, min) * 60.0); changed = true; }
         }
         return changed;
     }
@@ -657,11 +663,11 @@ public static class OrdersTabDescriptor
     public static DetailsViewDescriptor For(Func<IMissionEditorService?> missions, Func<EntityRepository?> world,
                                             Func<Fdp.Presentation.Editing.IMapPickContext?>? pick = null, Func<string, Type?>? paramsTypeOf = null,
                                             Func<Hrot.Common.Interactions.HostActions?>? host = null,
-                                            Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null)
+                                            Func<NodeEditor.UI.Picker.PickerRegistry?>? pickers = null, Func<int>? openings = null)
     {
         ArgumentNullException.ThrowIfNull(missions);
         ArgumentNullException.ThrowIfNull(world);
-        var instance = new OrdersTab(missions, world, pick, paramsTypeOf, host, pickers);
+        var instance = new OrdersTab(missions, world, pick, paramsTypeOf, host, pickers, openings);
         return new DetailsViewDescriptor(
             Id:        Id,
             Title:     "Orders",

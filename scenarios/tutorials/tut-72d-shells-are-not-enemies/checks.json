@@ -1,0 +1,33 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T72_What_They_Hear.md - the answer key of tutorial T72's fourth scene (CE-13242), built in the editor UI only on indirect-fire-range. What: a howitzer 3.8 km away drops shells 55 m from three soldiers; no enemy is near. Judge: a burst says where a shell landed, never where an enemy is (R1). Rows from the model pe-shelled.",
+  "runFor": 120,
+  "golden": {
+    "every": 10
+  },
+  "anchors": {
+    "first burst": {
+      "on": "blast",
+      "by": "M109 155 mm self-propelled howitzer 1"
+    }
+  },
+  "expect": [
+    {
+      "name": "A1 three shells land close to them",
+      "on": "blast",
+      "by": "M109 155 mm self-propelled howitzer 1",
+      "n": 3
+    },
+    {
+      "name": "R1 nobody ever believes in an enemy near by",
+      "never": {
+        "on": "perceives",
+        "who": "*InfantrySoldier",
+        "truth": "*M109",
+        "metric": "phantom",
+        "op": ">",
+        "value": 0
+      },
+      "after": "first burst"
+    }
+  ]
+}

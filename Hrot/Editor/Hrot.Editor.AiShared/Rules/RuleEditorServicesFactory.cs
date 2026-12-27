@@ -112,7 +112,7 @@ public static class RuleEditorServicesFactory
                 var snap = Hrot.Editor.AiShared.Shell.BrainSnapshot.Read(w, entity, Name, hash => registry() is { } r && r.TryGetDefinition(hash, out var d) ? d : null);
                 return snap?.Changes.Select(c => new RuleJournalEntry(c.Seq, c.At, c.Kind, c.Text)).ToList() ?? (IReadOnlyList<RuleJournalEntry>)Array.Empty<RuleJournalEntry>();
             },
-            picks != null ? () => new Fdp.Presentation.Editing.ScopedMapPickContext(picks, "$.rule") : null,
+            picks != null ? () => Fdp.Presentation.Editing.ScopedMapPickContext.Of(picks, "$.rule") : null,
             OpenPicker: host.Pickers is { } pk ? () => pk() is { } pickers ? pickers.OpenPicker : null : null,
             Live: live,
             MacroPreview: macro,

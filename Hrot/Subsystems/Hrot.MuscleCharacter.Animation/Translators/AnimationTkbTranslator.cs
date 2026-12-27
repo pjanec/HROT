@@ -112,8 +112,9 @@ namespace Hrot.MuscleCharacter.Animation.Translators
             if (repo.IsComponentTypeRegistered<LookAtChannelStatus>())
                 repo.AddComponent(entity, new LookAtChannelStatus { DispatchedInstanceId = 0, Status = NodeStatus.Failure });
 
-            // Stance components
-            if (repo.IsComponentTypeRegistered<StanceIntent>())
+            // Stance components — ⭐ CE-18086: only where he has none yet. The translators run TWICE for a spawned man (NetworkSpawningSystem, then BlueprintApplicationSystem at his
+            //   ConstructionOrder): ⛔ the second pass overwrote the stance the scenario saved, so everybody loaded standing
+            if (repo.IsComponentTypeRegistered<StanceIntent>() && !repo.HasComponent<StanceIntent>(entity))
             {
                 repo.AddComponent(entity, new StanceIntent
                 {
@@ -123,7 +124,7 @@ namespace Hrot.MuscleCharacter.Animation.Translators
                 });
             }
 
-            if (repo.IsComponentTypeRegistered<StanceStatus>())
+            if (repo.IsComponentTypeRegistered<StanceStatus>() && !repo.HasComponent<StanceStatus>(entity))
             {
                 repo.AddComponent(entity, new StanceStatus
                 {

@@ -1,0 +1,36 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T85_Killing_Armour.md - the answer key of tutorial T85's fourth scene (CE-13255), built in the editor UI only on basic-desert. What: a soldier mans a missile tripod and fires at a T-72 crossing 400 m away. Judge: he takes the weapon, the missile leaves and follows the moving tank (A). Rows from the model dv-ai-tow-unchanged.",
+  "runFor": 60,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 the soldier takes the tripod",
+      "on": "embark",
+      "who": "Rifleman 1",
+      "is": true
+    },
+    {
+      "name": "A2 the missile is fired",
+      "on": "shot",
+      "by": "TOW (tripod) 1"
+    },
+    {
+      "name": "A3 it hits the tank on the move",
+      "on": "field",
+      "who": "T-72 1",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 2500
+    },
+    {
+      "name": "R1 one missile at a time: never five",
+      "never": {
+        "on": "shot",
+        "by": "TOW (tripod) 1",
+        "n": 5
+      }
+    }
+  ]
+}

@@ -3074,6 +3074,10 @@ sequenceDiagram
 Left / Right / MaxRange; the read-out). **Rejected:** a sector as a NEW area entity per order — R-2003 rules a sector IS an area, but the Defend order's fields are
 bearings today, and the handoff asks to fill them; · drawing the row last in the table — off the mockup.
 
+### 14.6.1 *Pick point on map* — a place kept as three numbers *(tutorial, `2026-12-27`, CE-18077; build-state: BUILT)*
+
+*Fire at point* saves its place as `x`, `y`, `z` (23 scenarios, scripts and the squad plays write it so). `[PointFields]` on the DTO gives its form a *Point* row right after `z`, built as §14.6's row (`PointPickRow`, `BehaviorParamsForm`); the pick writes `x` and `y`, and `z` only when the pick has a height. A new DTO uses a `PointLink` field instead, which has its own *Pick Map*.
+
 ### 14.7 Every behaviour names its classes · authored assets may too · tests and demos only in developer mode *(ui, `2026-12-17`, CE-6558; build-state: BUILT — as built §14.7.1)*
 
 🔒 User, `2026-12-17`: *"Are now all behaviors categorized properly? So are they offered per entity type?"* → *"go, hide demos behind a developer-mode switch"*.

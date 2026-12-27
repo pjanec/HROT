@@ -66,7 +66,8 @@ namespace Fdp.Toolkit.Animals
         {
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<HerdState>() || !repo.IsComponentTypeRegistered<GroupMember>() || !repo.IsComponentTypeRegistered<Group>()) return;
             double now = repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : repo.SimulationTime;
-            if (now >= _nextNightLook) { _night = IsNight(repo, now); _nextNightLook = now + NightLookSeconds; }
+            if (now >= _nextNightLook || now < _nextNightLook - NightLookSeconds) {   // ⭐ CE-18089 — or the clock went back (a second Preview)
+                _night = IsNight(repo, now); _nextNightLook = now + NightLookSeconds; }
 
             LinkToAreas(repo);   // ⭐ AB-9 — an area's arriving animals join its herd
 
