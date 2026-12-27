@@ -58,3 +58,24 @@ crowds fleeing — **is already built and simply has not been pointed at this sc
 
 ⭐ **A non-military demo is worth something on its own** — the same engine showing a house fire, an engine arriving, a crew on the hose, civilians evacuating and
 thermal imaging through the smoke. ⇒ a row in [`USAGES.md`](../../USAGES.md) when it is real, ⛔ not before.
+
+## 5. ✅ §4 MEASURED — **fire does NOT spread, and dousing has an exact mirror to follow** *(aero, `2026-12-27`)*
+
+| §4's question | 📐 measured |
+|---|---|
+| ⭐ **does fire SPREAD?** | ⛔ **NO.** Nothing propagates a fire to a neighbouring cell — every "spread" in the code is a weapon's dispersion. ⇒ a fire today is **laid where it is lit and burns out in place** |
+| ⭐⭐⭐ **can a fire's life be shortened from outside its writer?** | ✅ **YES, and the path already exists in the opposite direction.** `NapalmSystem` **publishes a `GroundFireEvent` on the bus** (`NapalmSystem.cs:74`) and the cell-record writer consumes it the same frame ⇒ ⭐ **a hose publishes a MIRROR event and the owner applies it** — the owner-local rule is respected by construction, not worked around |
+| **a `FireSpot`'s shape** | `X, Y, Z, Radius, Since, Seconds, Intensity` — ⚠ its fields are **readonly**, so shortening means the writer REPLACES the spot, it does not mutate one |
+| ⚠ **a BUILDING fire vs a ground fire** | ⛔ **still unchecked** — it stays an open question for whoever builds this |
+
+⇒ ⭐⭐ **W2 is small and well-shaped after all**: a mirror of a path that already runs. 🔒 **And the absence of spread turns out to be the more interesting
+finding** — ⭐ it is what stands between "a hose shortens a fire" and the scene the user actually wants, **a house fire that grows and is fought**.
+
+### 5.1 ⭐ So the proposal gains a piece — and it is the one that makes the scene
+
+| # | piece | why it matters |
+|---|---|---|
+| **W5** | ⭐⭐ **fire SPREADS** — a burning cell lights its neighbours, by a rate the surface and the wind decide | 🔒 **without it a hose is a stopwatch**: the fire was always going out, the hose only decides when. ⭐ **With it the hose holds a line**, and that is the whole drama of firefighting |
+
+⚠ **W5 is the largest piece and it was not in §3.** ⭐ It is also optional for a FIRST cut — ⛔ but a first cut without it should be sold honestly as *"a hose that
+shortens a fire"*, never as a firefighting simulation.
