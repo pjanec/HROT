@@ -48,7 +48,35 @@ models themselves; ⛔ no Stechovice-sized load here, unlike T94's `platoon-atta
 green**; the walk is built on the two that pass, and the tutorial does NOT claim the defender's win it cannot show.
 ⭐ Noted to behaviors (`NOTE_Tutorial_To_Behaviors_T95_Defender_Rows.md`); both are OUTCOME rows, which R-3130 says never block.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes — ⭐ **walked `2026-12-27`, UI only** *(the attacker half — the half the models prove)*
+
+| # | ✓ | what the person does | measured |
+|---|---|---|---|
+| 95.1 | ✅ | **New scenario** on **`bt-range`** — `ia-house-hunt`'s own ground | small, per *develop on minimal data* |
+| 95.2 | ✅ | **Place the attacker and the defender** (`Rifleman`, TKB **200**) | ⚠ the models' men are TKB **2002 `InfantrySoldier`**, which is **not a picker label** — the walk uses `Rifleman`, as the picker offers |
+| 95.3 | ✅ | **Order the attacker: Orders ▸ `+ Add task` ▸ `Breach door`** | fields: **`Key` · `Speed`**; saved as **`BreachDoor`** |
+| 95.4 | ⏸ | the defender's side — the alerted man who fires first | ⛔ **held**: `bd-sixth-sense-clear` and `rf-wall-hugger` are red (§2) |
+
+⭐ **Saved as `tut-95-houses-held-and-cleared`** — 3 entities.
+
+### ⭐⭐⭐ What the walk showed that the models could not — **who may be told to clear a house**
+
+📐 **A lone rifleman is offered 52 tasks, and `Clear building` is NOT one of them.** ⭐ He gets **`Breach door`** and **`Door locksmith`**;
+⭐⭐ `Clear building` appears in the **PLATOON's** list (T94 §3, 32 tasks). ⇒ 🔒 **clearing a house is a SQUAD job, and the task lists say so by
+construction** — ⛔ a reader cannot order one man to clear a building and then wonder why he behaves oddly: the option is not there.
+⭐ That is the cleanest statement of this tutorial's §1 that the walk could have produced, and no model shows it.
+
+### ⭐⭐ Two map-menu findings, both the editor behaving WELL
+
+| ⭐ | |
+|---|---|
+| ⭐⭐ **the map menu is CONTEXT-SENSITIVE** | right-clicking the defender's spot hit a **door** and offered **`Open · Unlock · Break · Center View · Select · Properties…`** instead of *Add Entity*. ⇒ ⭐ doors are things you can open, unlock or break — ⛔ and you cannot place an entity on one |
+| ⭐⭐ **the editor REFUSES to click through a panel** | with that menu still open, a click returned **`409 … the world point (110, 98) is at pixel 1071, 556, covered by the panel '##Popup_…'`** ⇒ ⭐ a protective refusal with the exact pixel and panel named — ⛔ not a defect, and it is why the next two attempts failed until `Escape` |
+
+⚠ **A hypothesis of mine that was WRONG, recorded so it is not repeated:** when the task picker came back empty for `"Clear building"` I took it for
+the known two-word/hyphen search quirk. ⛔ It was not — the task is simply **not offered to a man**. ⭐ The unfiltered list settled it in one call.
+
+## 4 · Notes
 
 ⭐ Models to be checked green at the start (PLAN §1), then the walk on the smallest of them. ⭐ Drive with `scripts/ui_walk.py`.
 ⚠ **The defender's side is the part to get right in the prose**: three models turn on what the man in the house does, and two of them end badly
