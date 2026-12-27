@@ -526,6 +526,26 @@ nothing to bend, and a person walks round it (a person's avoidance is untouched 
 | strip the push inside `RVOAvoidance` | it is shared by persons, who must keep parting |
 | read `CanMove` instead of `Health` | `ActorCapabilityState` is the brain's group (`HrotOwnershipGroups.cs:54`); `Health` is the one the presentation already reads for a wreck (`IsDestroyed`) |
 
+### 5g.1 A walker held up HEAD-ON steps aside — `CE-18078` (`2026-12-27`, backend; as-built)
+
+⚠ The row above (*"a person steps round a vehicle"*) was **false head-on**: `RVOAvoidance` bends the wanted velocity by a lateral bias SCALED BY HIS OWN SPEED, and
+its time-to-collision test reads that speed too — held up dead on a body, both fall to zero, the repulsion cancels his drive, nothing chooses a side, and he stands.
+📌 `fl-napalm-strike` on the 1 m terrain (CE-11123): his path ran exactly through a parked car's centre and he stood at it for 90 s; on the old 10 m grid his path was
+snapped 0.3 m off the line and he slid past (the probe: 0.3 m off ⇒ passes, dead on ⇒ stalls 1.45 m short).
+
+| rule (`RVOAvoidance.ApplyAvoidance`, `byIntent` — set for a **Pedestrian** only) | why |
+|---|---|
+| when almost nothing of the result is left along the way he WANTS to go (< ¼ of his wanted speed) and a body is ahead, he steps SIDEWAYS at his wanted speed; his path takes him on once clear | a man walks round what blocks him; vehicles as before |
+| the side: the way he is already stepping (> `SideStepKeepMps` 0.2 m/s) · else away from the body · dead on (≤ `HeadOnDeadBandM` 5 cm) his right | a side re-chosen from his position flipped each time he crossed the line — he wobbled ±0.2 m for 10 s; deterministic |
+
+| rejected | the one fact |
+|---|---|
+| judge the time-to-collision by his WANTED velocity | the repulsion then always fires and outweighs the bias: the 0.3 m-off cases stalled too |
+| a 0.5 m dead band (always right) | a file of men 0.45 m to his right — he stepped INTO them (`CE2304_*` went red) |
+| move the scenario's car off his line | the defect is the walker's: any path through a body's centre stalls |
+
+✅ Rail `CarKinematicsSystemTests.CE18078_AWalkerWalksRoundAParkedCar_EvenDeadOnHisLine` (dead on, ±0.3 m; red-proved) · `fl-napalm-strike` PASS (burned at 81 s).
+
 ## 5h. A man down lies where he fell — `CE-2321` (`2026-10-20`, backend; R-3027)
 
 🔒 User, live, `2026-10-20`: *"Lying incapacitated one should stay on the ground until dragged by someone, and not turning."* · 🔒 *"fix CE-2321 the

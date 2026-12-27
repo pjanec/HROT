@@ -191,6 +191,10 @@ private:
 	double LookYawOffset = 0, LookPitchOffset = 0;
 	float Arm = 0;
 	bool bPlaced = false;
+	/** U-57: the free camera starts at the scenario's saved camera (HROT's Map Camera entity, TKB 7201), once - not when the command line placed it */
+	bool bStationViewTaken = false;
+	static constexpr double MapCameraWaitSeconds = 5.0;   // U-57: how long after the first entity a scenario's saved camera may still arrive
+	void TakeStationViewOnce();
 	// free flight
 	FVector FlyVelocity = FVector::ZeroVector;   // cm/s
 	float FlyHeld = 0, WheelTravel = 0, WheelIdle = 10, WheelSign = 0;

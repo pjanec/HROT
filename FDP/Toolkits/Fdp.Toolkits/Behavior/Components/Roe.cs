@@ -96,6 +96,7 @@ namespace Fdp.Toolkit.Behavior.Components
 
     /// <summary>⭐ <c>CE-2074</c> — reading a unit's ROE with the defaults applied, in one place.
     /// <para>⭐⭐ <c>CE-2289</c> (PC-6, R-2046) — and UP THE CHAIN OF COMMAND, per field: a value an ORDER set on the man himself wins;
+    /// else — for a man in a driver's or gunner's seat — the value an order set on that VEHICLE (⭐ <c>CE-18054</c>, R-4447);
     /// else the nearest commander (<see cref="UnitSubordinate.Commander"/>, walked up to <see cref="MaxChainDepth"/> levels) whose
     /// field an order set; else the man's own TKB default; else the built-in default. ⇒ one <c>SetRoeEvent</c> on a squad or a
     /// platoon reaches every man under it. ⚠ "Set by an order" is the whole component's <see cref="Roe.SetBy"/>: once an order
@@ -139,6 +140,9 @@ namespace Fdp.Toolkit.Behavior.Components
             if (own && source.SetBy != BehaviorOrigin.Unmarked) return true;   // an order on the man himself
             var tkb = source;
 
+            // ⭐⭐ CE-18054 (R-4447) — a crewman: the rule SET on the vehicle he mans, before his commanders'
+            if (TryMannedVehicle(view, unit, out var vehicle) && TryRoe(view, vehicle, out source) && source.SetBy != BehaviorOrigin.Unmarked && isSet(source)) return true;
+
             var commander = CommanderOf(view, unit);
             for (int depth = 0; depth < MaxChainDepth && !commander.IsNull; depth++)
             {
@@ -147,6 +151,20 @@ namespace Fdp.Toolkit.Behavior.Components
             }
             source = tkb;
             return own;                                                       // the man's TKB default, or nothing
+        }
+
+        /// <summary>⭐ <c>CE-18054</c> (R-4447) — the vehicle whose driver's or gunner's seat <paramref name="man"/> holds; <c>false</c> for a passenger or a man on foot.</summary>
+        private static bool TryMannedVehicle(ISimulationView view, Entity man, out Entity vehicle)
+        {
+            vehicle = Entity.Null;
+            if (view is EntityRepository repo && (!repo.IsComponentTypeRegistered<IsEmbarkedTag>() || !repo.IsComponentTypeRegistered<CarrierSeats>())) return false;
+            if (!view.HasComponent<IsEmbarkedTag>(man)) return false;
+            ref readonly var tag = ref view.GetComponentRO<IsEmbarkedTag>(man);
+            if (tag.VehicleEntity.IsNull || !view.IsAlive(tag.VehicleEntity) || !view.HasComponent<CarrierSeats>(tag.VehicleEntity)) return false;
+            ref readonly var seats = ref view.GetComponentRO<CarrierSeats>(tag.VehicleEntity);
+            if (tag.Seat >= seats.SeatCount || seats.Roles[tag.Seat] is not (SeatRole.Driver or SeatRole.Gunner)) return false;
+            vehicle = tag.VehicleEntity;
+            return true;
         }
 
         private static bool TryRoe(ISimulationView view, Entity e, out Roe roe)

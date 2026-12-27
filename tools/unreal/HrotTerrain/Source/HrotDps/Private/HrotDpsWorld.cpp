@@ -476,6 +476,7 @@ void UHrotDpsWorld::OnEntity(const FHrotDpsSample& S)
 {
 	const FEntity& D = *static_cast<const FEntity*>(S.Data);
 	if (!S.bAlive || !S.bValid) { if (!S.bAlive) Forget(D.EntityId); return; }
+	if (FirstEntityReal < 0.0) FirstEntityReal = RealNow();
 	FEnt& E = Ents.FindOrAdd(D.EntityId);
 	const bool bChanged = E.bHasEntity && (E.TypeId != D.TypeId || E.Domain != uint8(D.Domain));
 	E.bHasEntity = true;
@@ -2066,6 +2067,7 @@ UHrotVehicleKit* UHrotDpsWorld::KitFor(int32 Id, const FEnt& E) const
 void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 {
 	if (E.Actor.IsValid() || !E.bHasEntity || !E.bHasState || E.bIsUnit) return;   // a body-less commander gets no stand-in body (DD-024)
+	if (E.TypeId == MapCameraType) return;   // U-57: the scenario's saved camera is a view, never a body (HROT draws it as none either)
 	if (StandingKitsByType.Contains(E.TypeId) && !E.bStandingDecided)
 	{
 		// user, usv-harbour-attack: the M2 and the ZU-23 standing on a quay and a deck drew as the roof gun. A weapon system with a standing kit
@@ -3995,6 +3997,14 @@ void UHrotDpsWorld::DefaultLife()
 	if (!KitsByType.Contains(141)) KitsByType.Add(141, Boat(TEXT("DA_Boat_AssaultBoat")));
 	if (!KitsByType.Contains(142)) KitsByType.Add(142, Boat(TEXT("DA_Boat_Zodiac")));
 	if (!KitsByType.Contains(139)) KitsByType.Add(139, Boat(TEXT("DA_Ship_CVN65")));
+	// U-52 (CE-5121, TkbEntityTypes Ship_CarFerryLct / Ship_CruiseFerry / Ship_Cutter): the two ferries and the cutter - live 2026-12-26 (user, os-carrier-sails:
+	// "Cinderella is rendered as gray block"): the kits were built and never routed, HROT's types came later
+	if (!KitsByType.Contains(158)) KitsByType.Add(158, Boat(TEXT("DA_Ship_FerryLCT")));
+	if (!KitsByType.Contains(159)) KitsByType.Add(159, Boat(TEXT("DA_Ship_FerryCinderella")));
+	if (!KitsByType.Contains(160)) KitsByType.Add(160, Boat(TEXT("DA_Ship_Cutter")));
+	// CE-19010 (aero, TkbEntityTypes.Sub_Type209 = 167, DESIGN_Undersea_Warfare §10): the Type 209 submarine - HROT's frame is the kit's, the origin on the hull AXIS
+	// (2.54 m under the water line surfaced; dived, z is the axis' depth) - so no offset. Live 2026-12-26 (user: "Aero lane already registered submarine type 209")
+	if (!KitsByType.Contains(167)) KitsByType.Add(167, Boat(TEXT("DA_Sub_Type209")));
 	// U-50 (CE-3816, NOTE_Backend_To_UnrealIg_New_Vehicle_Types): the ten new models by TKB id, so a DIS change on HROT's side never re-routes one
 	// (by DIS they fell to the F-16D, the AH-64 and the T-72). Kits keep the model's own size (HROT's body box is for hits only)
 	{
@@ -5009,6 +5019,18 @@ bool UHrotDpsWorld::PoseNow(int32 EntityId, FVector& PositionM, FQuat& Rotation,
 	const FHrotDpsPose P = PoseAt(*E, PlacedReal >= 0.0 ? PlacedReal : RealNow());
 	PositionM = FVector(P.P); Rotation = FQuat(P.Q); Domain = E->Domain;
 	return true;
+}
+
+bool UHrotDpsWorld::MapCameraNow(FVector& PositionM, FQuat& Rotation) const
+{
+	for (const TPair<int32, FEnt>& It : Ents)
+	{
+		if (It.Value.TypeId != MapCameraType || !It.Value.bHasState) continue;
+		const FHrotDpsPose P = PoseAt(It.Value, RealNow());
+		PositionM = FVector(P.P); Rotation = FQuat(P.Q);
+		return true;
+	}
+	return false;
 }
 
 int32 UHrotDpsWorld::EntityOfActor(const AActor* Actor) const

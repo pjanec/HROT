@@ -20,6 +20,10 @@ namespace Fdp.Toolkit.Behavior.Components
         /// ⛔ Never saved (the save strips it); not written when empty.</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
         public System.Guid RequestId { get; init; }
+        /// <summary>⭐ CE-6636 — set by a RECOVERY load on a slot whose params have problems (a rule the author was still filling): the slot is admitted DISABLED —
+        /// kept pending, never applied — and listed in Problems with this text. Authoring the slot anew clears it. Not written when null.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? DisabledBy { get; init; }
     }
 
     /// <summary>⭐ <c>CE-3042</c> — the saved ROE (R-200), only when an order changed it from the template default.</summary>

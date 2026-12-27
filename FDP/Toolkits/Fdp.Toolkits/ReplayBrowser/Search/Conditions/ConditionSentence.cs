@@ -21,7 +21,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
             if (dto is null) return "(none)";
             var (rows, op) = RowProjection.FromDto(dto);
             bool anyFriendly = false;
-            for (int i = 0; i < rows.Count; i++) anyFriendly |= !rows[i].IsCustom;
+            for (int i = 0; i < rows.Count; i++) anyFriendly |= !rows[i].IsCustom || NamedTask(rows[i].Custom) != null;
             if (!anyFriendly) return Technical(dto);
             var sb = new StringBuilder();
             if (op == LogicalOperator.None) sb.Append("none of: ");
@@ -36,6 +36,9 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
         /// <summary>One row: WHO + the fact's words (<i>at least 3 of Red side are destroyed</i>).</summary>
         public static string Of(ConditionRow row, LiveRefScope? refs = null)
         {
+            // ⭐ CE-15010 (found walking tutorial T55) — a plan's own "when a unit finishes a task" names its unit in the leaf (no WHO row): said in the same words as the fact, not "A task finished"
+            if (NamedTask(row.Custom) is { } tf)
+                return $"{NameOf(tf.Unit, refs)} {FactCatalogue.Find("task-done")!.Words(new FactValues(Number: tf.Task), false)}";
             if (row.IsCustom) return Technical(row.Custom);
             var fact = FactCatalogue.Find(row.Fact);
             if (fact == null) return row.Fact;
@@ -53,6 +56,9 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
             };
             return Capital(quantity) + set + " " + (who.Kind is SubjectKind.All or SubjectKind.AtLeast ? Plural(words) : words);
         }
+
+        private static TaskFinishedPredicateDto? NamedTask(SearchPredicateDto? d)
+            => d is TaskFinishedPredicateDto { Task: > 0 } t && !t.Unit.Equals(EntityLink.None) ? t : null;
 
         /// <summary>A thing as a person names it: the scope's chip text (<i>Objective: Hold the bridge</i>), else its key (<c>@Bridge</c>), else <c>#id</c>.</summary>
         public static string NameOf(EntityLink link, LiveRefScope? refs)

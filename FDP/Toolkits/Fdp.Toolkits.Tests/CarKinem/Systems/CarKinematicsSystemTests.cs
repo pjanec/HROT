@@ -2580,6 +2580,41 @@ namespace CarKinem.Tests.Systems
             Assert.True(houseEast > 0.6f * openEast, $"he stood at the wall: {houseEast:F2} m along his path in 10 s (in the open: {openEast:F2} m)");
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18078</c> (tutorial: a man on foot stops at a parked car and gives up) — a walker whose path runs at a parked car walks ROUND it, whether
+        /// the car stands dead on his line or a little to one side, and never through it. 📌 fl-napalm-strike on the 1 m terrain: his path ran exactly through the
+        /// car's centre, his avoidance (scaled by his own speed) went slack as he slowed, nothing chose a side, and he stood at the car for 90 s (0.3 m off his line —
+        /// the old 10 m grid's snap — he slid past). 🔴 Red-proof: avoidance by his own speed only ⇒ the centred case stalls ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(0f)]
+        [InlineData(0.3f)]
+        [InlineData(-0.3f)]
+        public void CE18078_AWalkerWalksRoundAParkedCar_EvenDeadOnHisLine(float carY)
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.5f, startSpeed: 0f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var car = repo.CreateEntity();
+            repo.AddComponent(car, new VehicleState());
+            repo.AddComponent(car, new SimTransform { Position = new Vector3(40f, carY, 0f), Rotation = SimMath.FromYaw(MathF.PI / 2f) });   // across his path, as fl-napalm-strike's
+            repo.AddComponent(car, new SimVelocity());
+            repo.AddComponent(car, new NavState { Mode = KinematicsMode.None });
+            repo.AddComponent(car, VehiclePresets.GetPreset(VehicleClass.PersonalCar));
+            repo.AddComponent(car, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 2.4f, CollisionLayer = 1 });
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float closest = float.MaxValue;
+            for (int i = 0; i < 60 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var p = repo.GetComponent<SimTransform>(e).Position;
+                closest = MathF.Min(closest, Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(40f, carY)));
+            }
+            var at = repo.GetComponent<SimTransform>(e).Position;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(at.X > 60f, System.FormattableString.Invariant($"he stood at the car (x 40): at ({at.X:F2}, {at.Y:F2})"));
+            Assert.True(closest > 0.9f, System.FormattableString.Invariant($"he walked through the car: {closest:F2} m from its centre"));
+        }
+
         /// <summary>A NARROW walkable strip (|y| ≤ 0.2, a stair's walkable mesh once a body radius is eroded off it); an off-strip point projects
         /// to the strip's centre VERTEX at or behind it (whole metres) — as Recast's nearest point on a stair's coarse poly does (the path's corner).</summary>
         private sealed class NarrowStrip : Fdp.Toolkit.Navigation.INavmeshProvider

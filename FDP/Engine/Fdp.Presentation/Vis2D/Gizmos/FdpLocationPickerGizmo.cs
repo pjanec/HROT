@@ -92,6 +92,18 @@ public sealed class FdpLocationPickerGizmo : IEntityStatefulGizmo
 
     private Action<Vector3>? _onPicked3D;
 
+    // ⭐ CE-6592 — a pick that returns a height chooses its level with PgUp / PgDn: placement's model, wording and marker (LevelChoice, FloorMarker)
+    private readonly Fdp.Toolkit.World.LevelChoice _levels = new();
+    private Fdp.Toolkit.World.IWorldQuery? _world;
+    private (int Level, int Count, int Below) _hintKey;
+    private string? _hint;
+
+    /// <summary>Where the world's levels are read from each frame (the view's terrain; a rail gives its own).</summary>
+    public Func<ISimulationView, Fdp.Toolkit.World.IWorldQuery?> WorldOf { get; set; } = Fdp.Toolkit.World.WorldQuery.Of;
+
+    /// <summary>The level hint drawn under the cursor, or null (no choice there, or a pick with no height).</summary>
+    public string? LevelHint => _onPicked3D is not null && _levels.HasChoice ? _hint : null;
+
     // ---- IEntityStatefulGizmo -- draw ----------------------------------------
 
     /// <inheritdoc/>
@@ -102,6 +114,8 @@ public sealed class FdpLocationPickerGizmo : IEntityStatefulGizmo
         var drawColor = new Rgba32(102, 191, 255, 255);
         var pos = _cursorWorld;
 
+        if (_onPicked3D is not null) DrawLevel(view, draw);
+
         draw.DrawLine(new Vector3(pos.X - CrosshairHalfSize, pos.Y, 0f), new Vector3(pos.X - CrosshairGapRadius, pos.Y, 0f), drawColor, CrosshairThickness);
         draw.DrawLine(new Vector3(pos.X + CrosshairGapRadius, pos.Y, 0f), new Vector3(pos.X + CrosshairHalfSize, pos.Y, 0f), drawColor, CrosshairThickness);
         draw.DrawLine(new Vector3(pos.X, pos.Y - CrosshairHalfSize, 0f), new Vector3(pos.X, pos.Y - CrosshairGapRadius, 0f), drawColor, CrosshairThickness);
@@ -109,12 +123,25 @@ public sealed class FdpLocationPickerGizmo : IEntityStatefulGizmo
         draw.DrawSphere(new Vector3(pos.X, pos.Y, 0f), CrosshairGapRadius, drawColor);
     }
 
+    private void DrawLevel(ISimulationView view, IDebugDrawBuilder draw)
+    {
+        _world = WorldOf(view);
+        if (!_levels.HasChoice) return;
+        var key = (_levels.Level, _levels.LevelCount, _levels.Below);
+        if (_hint is null || key != _hintKey) { _hintKey = key; _hint = _levels.Hint(); }   // rebuilt only when the choice moves (0 B steady)
+        draw.DrawTextLong(_cursorWorld.X, _cursorWorld.Y, _hint, Rgba32.White, lineOffsetPx: HintOffsetPx, style: GizmoTextStyle.Cursor);   // the cursor style: never behind a wall in 3-D
+        if (_cursorWorld.Z != 0f && !float.IsNaN(_levels.LevelZ)) FloorMarker.Draw(draw, new Vector3(_cursorWorld.X, _cursorWorld.Y, _levels.LevelZ));
+    }
+
+    private const float HintOffsetPx = 66f;   // under the pick's own cursor lines, clear of them
+
     // ---- IEntityStatefulGizmo -- interaction ---------------------------------
 
     /// <inheritdoc/>
     public void OnDragUpdate(Vector3 worldPos)
     {
         _cursorWorld = worldPos;
+        if (_onPicked3D is not null) _levels.Hover(_world, worldPos);
     }
 
     /// <inheritdoc/>
@@ -130,7 +157,7 @@ public sealed class FdpLocationPickerGizmo : IEntityStatefulGizmo
             //   it could resume before the tool underneath was restored — the rail CompletingAPickResumesTheToolUnderneath reddened
             //   intermittently (measured 2026-10-11). Removing first restores it before anyone can observe the result.
             _onRemove();
-            if (_onPicked3D is not null) _onPicked3D(worldPos);   // ⭐ CE-6597 — with its height
+            if (_onPicked3D is not null) _onPicked3D(Chosen(worldPos));   // ⭐ CE-6597 — with its height · CE-6592 — the chosen level's
             else _onPicked(new Vector2(worldPos.X, worldPos.Y));
         }
         else if (button == MapMouseButton.Right && isPressed)
@@ -143,11 +170,19 @@ public sealed class FdpLocationPickerGizmo : IEntityStatefulGizmo
     /// <inheritdoc/>
     public void OnKeyEvent(MapKeyboardKey key, bool isPressed)
     {
+        if (isPressed && _onPicked3D is not null && _levels.Key((int)key)) return;
         if (key == MapKeyboardKey.Escape && isPressed)
         {
             _onRemove();
             _onCancelled?.Invoke();
         }
+    }
+
+    // the clicked point, at the level the author chose (none chosen: as clicked — the 3-D hit, or 0 on the 2-D map)
+    private Vector3 Chosen(Vector3 clicked)
+    {
+        _levels.Hover(_world, clicked);
+        return _levels.Chosen && !float.IsNaN(_levels.LevelZ) ? new Vector3(clicked.X, clicked.Y, _levels.LevelZ) : clicked;
     }
 
     // ---- Unused IGizmoInteractionHandler methods -----------------------------

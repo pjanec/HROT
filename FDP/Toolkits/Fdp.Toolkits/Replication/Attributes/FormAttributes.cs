@@ -31,6 +31,36 @@ public static class FormAttributes
         _ => v.DoubleValue,
     };
 
+    /// <summary>⭐ CE-6625 / CE-6657 — the AUTHORED link to a live entity: its network id plus its GUID, so a scenario save names it by GUID (R-184, S8) and a reload resolves it.</summary>
+    public static Fdp.Toolkit.Replication.EntityLink AuthoredLink(EntityRepository repo, Entity target, int networkId)
+    {
+        var r = new Fdp.Toolkit.Replication.EntityRef(networkId);
+        return repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && repo.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(target)
+            ? new Fdp.Toolkit.Replication.EntityLink(r, RefSpec.ByExact(repo.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(target).Value))
+            : new Fdp.Toolkit.Replication.EntityLink(r);
+    }
+
+    /// <summary>⭐ CE-6657 — a training site is named by its <c>RefKey</c> at run time (an episode starts "at <c>@Lane1</c>", training §47), so choosing a lane gives it one
+    /// from its name when it has none (unique, ASCII letters and digits, as the Training course section does). A repo that does not register RefKey is left alone.</summary>
+    public static void EnsureRefKey(EntityRepository repo, Entity entity)
+    {
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>() || repo.HasComponent<Fdp.Toolkit.Scenario.RefKey>(entity)) return;
+        var b = new System.Text.StringBuilder();
+        if (repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(entity))
+            foreach (char c in repo.GetComponentRO<EntityInfo>(entity).Name.ToString())
+                if (char.IsAsciiLetterOrDigit(c) && b.Length < 27) b.Append(c);
+        if (b.Length == 0) b.Append("Site");
+        var taken = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        foreach (var e in repo.Query().With<Fdp.Toolkit.Scenario.RefKey>().Build()) taken.Add(repo.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e).Value.ToString());
+        string name = b.ToString(), key = name;
+        for (int n = 2; taken.Contains(key); n++) key = name + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        repo.AddComponent(entity, new Fdp.Toolkit.Scenario.RefKey(key));
+    }
+
+    /// <summary>⭐ CE-6657 — the link a network id authors (0 or out of range = none); the scenario save turns it into the entity's reference.</summary>
+    public static Fdp.Toolkit.Replication.EntityLink LinkOf(long networkId)
+        => networkId is > 0 and <= int.MaxValue ? new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef((int)networkId)) : Fdp.Toolkit.Replication.EntityLink.None;
+
     /// <summary>A force token — the shapes <c>Affiliation</c> takes: a number (the ordinal) or <c>FORCE_*</c> text.</summary>
     public static ForceId Force(in AttributeValue v)
         => v.Kind == AttributeValueKind.CsString
@@ -241,10 +271,7 @@ public static class FormAttributes
         var b = repo.GetComponentRO<Fdp.Core.SimTransform>(front).Position.AsVector3;
         if (!Ensure<Fdp.Toolkit.Terrain.TrackCoupling>(ctx, repo, car)) { ctx.Refusal = "this node may not write the car's coupling"; return; }
         ref var c = ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Terrain.TrackCoupling>();
-        var r = new Fdp.Toolkit.Replication.EntityRef((int)networkId);   // ⭐ CE-6625 (R-184) — an authored EntityLink, saved by the car in front's GUID (the device links' shape)
-        c.Leader = repo.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && repo.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(front)
-            ? new Fdp.Toolkit.Replication.EntityLink(r, RefSpec.ByExact(repo.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(front).Value))
-            : new Fdp.Toolkit.Replication.EntityLink(r);
+        c.Leader = AuthoredLink(repo, front, (int)networkId);   // ⭐ CE-6625 (R-184) — an authored EntityLink, saved by the car in front's GUID (the device links' shape)
         c.Behind = System.Numerics.Vector2.Distance(new System.Numerics.Vector2(a.X, a.Y), new System.Numerics.Vector2(b.X, b.Y));
     }
 

@@ -148,7 +148,7 @@ public sealed class AddEntityAction
 
     /// <summary>⭐ SD-S5e — the request <see cref="OpenTypePick"/> opens: the gallery on <paramref name="group"/> with one footer action, disabled for what is not a type (a block, a macro).</summary>
     public static PickerRequest TypePickRequest(ITkbDatabase tkb, GalleryData gallery, string? group, string title, string actionLabel)
-        => BuildGalleryRequest(tkb, eForceIdentifier.FORCE_NEUTRAL, null, gallery, initialGroup: group, title: title, contextKey: "add-entity/type-choice", actions: new[]
+        => BuildGalleryRequest(tkb, eForceIdentifier.FORCE_NEUTRAL, null, gallery, initialGroup: group, title: title, contextKey: "add-entity/type-choice", devicesOnly: group is not null && group == gallery.Groups.DevicesName, actions: new[]
         {
             new PickerAction(ChooseActionId, actionLabel, IsDefault: true,
                              DisabledReason: e => e?.Tag is EntityTypeEntry { Terrain: null, MacroPath: null } ? null : "Choose a type."),
@@ -214,9 +214,9 @@ public sealed class AddEntityAction
     }
 
     private static PickerRequest BuildGalleryRequest(ITkbDatabase tkb, eForceIdentifier? side, System.Numerics.Vector2? anchorScreen, GalleryData gallery, IReadOnlyList<string>? macros = null, IReadOnlyList<TerrainPick>? terrain = null, string? initialGroup = null,
-                                                     string? title = null, PickerAction[]? actions = null, string? contextKey = null, WithItsMenSwitch? men = null)
+                                                     string? title = null, PickerAction[]? actions = null, string? contextKey = null, WithItsMenSwitch? men = null, bool devicesOnly = false)
     {
-        var catalog = EntityTypeCatalog.Build(tkb, gallery: gallery, macros: macros, terrain: terrain, symbolSide: SymbolSideOf(side));
+        var catalog = EntityTypeCatalog.Build(tkb, gallery: gallery, macros: macros, terrain: terrain, symbolSide: SymbolSideOf(side), devicesOnly: devicesOnly);
         return new PickerRequest
         {
             ContextKey             = contextKey ?? (side is null ? "add-entity/gallery-graphics" : "add-entity/gallery-types"),   // its own remembered layout and tile size

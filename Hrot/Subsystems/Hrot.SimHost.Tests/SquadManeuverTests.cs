@@ -775,6 +775,26 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13206</c> — a coverer POSTED by the squad's defence (his last order a CombatPosture with a post) is not stopped to suppress: he
+        /// keeps his post (Stay — no new order); an unposted coverer still suppresses. 📐 front-trench-assault-under-drone: the drill's suppress stopped
+        /// a man 4 m short of his trench bay and he stood on the bank above it. 🔴 Red-proof: the posted check dropped ⇒ the posted man is sent Suppress.
+        /// </summary>
+        [Fact]
+        public void CE13206_CasualtyCare_APostedCovererKeepsHisPost_AnUnpostedOneSuppresses()
+        {
+            var (s, casualty, medic, enemy) = CareSquad();
+            // the squad's defence posted him (its run's record: a CombatPosture with a post — a trench bay)
+            if (!s.Repo.TryGetTable(typeof(SubordinateOrders), out _)) s.Repo.RegisterManagedComponent<SubordinateOrders>();
+            s.Repo.SetManagedComponent(s.Commander, new SubordinateOrders(new[] { new SubordinateOrders.Entry(s.Members[0], BehaviorNames.CombatPosture,
+                BehaviorOrigin.Superior, 1u, "{\"Post\":{\"Set\":true,\"Point\":[2,6,0],\"Radius\":0.6,\"Hole\":true}}") }));
+            s.Order("{}", BehaviorNames.CasualtyCare);
+            s.Tick(); s.Tick(); s.Tick();
+            Assert.Equal(CasualtyCareManeuver.PhaseSuppress, s.Phase);
+            Assert.DoesNotContain(s.Orders, o => o.Entity.Equals(s.Members[0]) && o.IntentId == BehaviorNames.Suppress);   // ★ posted: no stop-and-suppress, he keeps his post (Stay)
+            Assert.Equal(BehaviorNames.Suppress, LastIntent(s, s.Members[3]));        // unposted: suppresses as before
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2173</c> slice 3c (Air Operations §9j) — <c>SquadRecover</c>: a downed pilot who is NOT of the squad is brought to the
         /// named point (the LZ — no cover query) and KEPT on his carrier: the medic's <c>CarryCasualty</c> says <c>keep</c>, and the drill
         /// is done when the medic carries him there (not when he lies there). 🔴 Red-proof: the outsider branch off ⇒ the play fails at
@@ -8833,6 +8853,38 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 3; i++) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(s.Repo, s.Members[i], h1));
             Assert.Null(RunUntilFinished(s, 5));                                                     // ★ two still out
             for (int i = 3; i < 5; i++) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(s.Repo, s.Members[i], h2));
+            Assert.Equal(Fbt.NodeStatus.Success, RunUntilFinished(s, 5));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18062</c> — ONE empty vehicle of five seats (a driver's, a gunner's, three passengers') takes a squad of five: the first man who is not the leader is
+        /// asked to drive, the next to man the gun, and all five find a seat. One that has a crew of its own takes passengers only.
+        /// 🔴 Red-proofs: ① every man asked a passenger seat ⇒ two find none ⇒ red; ② the crew seats handed out without looking who sits there ⇒ the crewed vehicle's
+        /// boarders are asked to drive ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CE18062_SquadEmbark_OneVehicle_ItsFreeCrewSeatsAreTaken_ACrewedOnesAreNot(bool crewed)
+        {
+            var s = new Squad(members: 5);
+            s.Repo.GetComponentRW<UnitRoster>(s.Commander).TacticalDesignations[0] = (ushort)TacticalDesignation.SquadLeader;
+            var v = CrewedVehicle(s, new Vector3(20f, 0f, 0f), 18062);
+            if (crewed)
+            {
+                var gunner = s.Repo.CreateEntity();
+                s.Repo.AddComponent(gunner, new SimTransform { Position = new Vector3(20f, 0f, 0f), Rotation = Quaternion.Identity });
+                Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(s.Repo, gunner, v, SeatRole.Gunner));
+            }
+            s.Order("{\"vehicle\":18062,\"timeoutSeconds\":180}", BehaviorNames.SquadEmbark);
+            Ticks(s, 4);
+            var last = s.Orders.Where(o => o.IntentId == BehaviorNames.Embark).GroupBy(o => o.Entity).ToDictionary(g => g.Key, g => g.Last());
+            Assert.Equal(5, last.Count);
+            string RoleOf(int i) => last[s.Members[i]].JsonParams is var json && json.Contains("\"role\":\"Driver\"") ? "Driver" : json.Contains("\"role\":\"Gunner\"") ? "Gunner" : "Passenger";
+            if (crewed) { for (int i = 0; i < 5; i++) Assert.Equal("Passenger", RoleOf(i)); return; }
+            Assert.Equal(new[] { "Passenger", "Driver", "Gunner", "Passenger", "Passenger" }, Enumerable.Range(0, 5).Select(RoleOf));
+            // ★ all five sit, each in the seat he was asked for — the passengers first, as nearer men may be
+            foreach (int i in new[] { 0, 3, 4, 2, 1 }) Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(s.Repo, s.Members[i], v, Enum.Parse<SeatRole>(RoleOf(i))));
             Assert.Equal(Fbt.NodeStatus.Success, RunUntilFinished(s, 5));
         }
 

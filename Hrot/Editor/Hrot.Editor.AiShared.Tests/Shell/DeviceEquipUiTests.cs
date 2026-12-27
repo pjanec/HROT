@@ -168,6 +168,28 @@ public sealed class DeviceEquipUiTests : IDisposable
         Assert.False(Row("Controls 1").Has!(_w, rf));
     }
 
+    /// <summary>⭐ CE-6666 — a CONTROL device with no <c>ControlledEntities</c> yet (a console just equipped: the first write adds it) offers its Controls picks,
+    /// not "this device controls nothing". 🔴 Red-proof: <c>Controls</c> answering only for the component ⇒ red.</summary>
+    [Fact]
+    public void CE6666_AFreshlyEquippedConsole_OffersItsControlsPicks()
+    {
+        var console = Of(TkbEntityTypes.Device_RwsConsole, "RWS console");
+        Assert.False(_w.HasComponent<Fdp.Toolkit.Behavior.Devices.ControlledEntities>(console));   // anti-vacuity
+        Assert.True(Row("Controls 1").Has!(_w, console));
+        Assert.False(Row("Controls").Has!(_w, console));
+        Assert.Equal("", Row("Controls 1").ReadText!(_w, console).ToString());
+
+        // the 9S415 box is not a "control unit" type but it commands a Malyutka from a man's kit; mounted on a launcher a sight needs none
+        var man = Of(TkbEntityTypes.Infantry_Rifleman, "Observer");
+        var box = Of(TkbEntityTypes.Device_MalyutkaBox, "9S415");
+        InKit(man, box, KitSeats(man)[0]);
+        Assert.True(Row("Controls 1").Has!(_w, box));
+        var launcher = Of(TkbEntityTypes.WeaponSystem_TowTripodSight, "TOW");
+        var sight = Of(TkbEntityTypes.Device_AtgmSight, "Sight unit");
+        _w.AddComponent(sight, new IsEmbarkedTag { VehicleEntity = launcher, Seat = 2, Mode = CarryMode.Seated });
+        Assert.False(Row("Controls 1").Has!(_w, sight));
+    }
+
     /// <summary>⭐ SD-S5e — the Unit form's label column holds EVERY list's row words (Kit 1, Hands, Second man): the word arrays are built before the declaration
     /// that reads them. 🔴 Red-proof: measured red before the fix — static initialisers run in file order and the arrays sat below <c>Unit</c> (RowLabels null).</summary>
     [Fact]

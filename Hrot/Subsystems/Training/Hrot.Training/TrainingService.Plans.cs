@@ -219,8 +219,29 @@ public sealed partial class TrainingService
             if (!p.Ok) return No<bool>(RefusalCode.NotFound, $"There is no plan '{plan}'.");
             if (!p.Value!.Parts.Any(x => x.Steps.Any(st => st.Id == step))) return No<bool>(RefusalCode.UnknownStep, $"Plan {plan} has no step '{step}'.");
             if (!t.Value!.Plans.Contains(plan!)) return No<bool>(RefusalCode.InvalidInput, $"Plan {plan} is not assigned to this trainee.");
-            return Event(who.Value!, key, "release", new { plan, step, reason = reason.Trim() });
+            var payload = new { plan, step, reason = reason.Trim() };
+            var shut = StillShutAfter(t.Value!, plan!, step!, payload);
+            if (!shut.Ok) return No<bool>(shut.Refusal!);
+            if (shut.Value is { } why) return No<bool>(RefusalCode.InvalidInput, $"A release does not open {step}: its unlock rule names no instructor's release ({why}) — add \"Released\" to the rule in the plan.");
+            return Event(who.Value!, key, "release", payload);
         }
+    }
+
+    /// <summary>⭐ CE-6653 — would the step be open with this release? Null = yes; else why it stays shut. ⛔ A release only opens a step whose rule names it
+    /// (or a rehearsal's cool-down, RE-5): writing the event anyway told the instructor <i>Opens RR-2 now</i> and changed nothing.</summary>
+    private Result<string?> StillShutAfter(TraineeRecord t, string plan, string step, object payload)
+    {
+        var (attempts, events) = History(t.Key);
+        var probe = new ProgressEventRecord { Id = "probe", Trainee = t.Key, Utc = _clock.UtcNow, Kind = "release", Payload = System.Text.Json.JsonSerializer.SerializeToElement(payload) };
+        var offers = OffersOf(t, attempts, events.Append(probe).ToArray(), _clock.UtcNow);
+        if (!offers.Ok) return No<string?>(offers.Refusal!);
+        foreach (var po in offers.Value!)
+        {
+            if (po.Plan.Id != plan) continue;
+            foreach (var st in po.Offer.Steps)
+                if (st.Step == step) return Result<string?>.Success(st.Open || st.Passed ? null : st.Reason ?? "it stays locked");
+        }
+        return Result<string?>.Success(null);
     }
 
     public Result<ProgressEventRecord[]> ListEvents(InstructorSession s, DateTime fromUtc, DateTime toUtc, string? kind, string? by)

@@ -15,12 +15,20 @@ namespace Hrot.Common.Orders
         public static bool Embark(EntityRepository world, Entity passenger, Entity vehicle)
             => Embark(world, passenger, vehicle, CarryMode.Seated);
 
+        /// <summary>⭐ CE-15032 — the SAME order for a named crew seat (<see cref="SeatRole"/>: the driver's, the gunner's, the commander's).</summary>
+        public static bool Embark(EntityRepository world, Entity passenger, Entity vehicle, SeatRole role)
+            => Embark(world, passenger, vehicle, CarryMode.Seated, default, role);
+
         /// <summary>⭐ U-24 / S5 — the SAME order with how he rides (<see cref="CarryMode"/>: Carried · Dragged · Stretcher) and his named second man (a stretcher only): <c>EmbarkationSystem</c> passes both to <c>Embarkation.TryEmbark</c>. ONE path; the 3-argument form is this with the default mode.</summary>
         public static bool Embark(EntityRepository world, Entity passenger, Entity vehicle, CarryMode mode, Entity assistant = default,
                                   SeatRole role = SeatRole.Passenger)   // ⭐ CE-18042 — the seat ROLE asked for: a crew seat takes only its own (Entity Interactions B4)
         {
             if (passenger == vehicle || !world.IsAlive(passenger) || !world.IsAlive(vehicle)) return false;
             // ⭐ edit framework F4 — a journalled interaction: the vehicle's owner answers accepted or refused + why
+            // ⭐ CE-6667 — boarding a crew-served WEAPON mans it: the gunner's seat (his sight / lock unit is operated from it), else the next free one. A vehicle
+            //   keeps CE-2151's rule (a plain boarding takes a passenger seat only).
+            //   ⭐ CE-18042 (ship) — a seat role asked for by name wins; only a plain boarding is turned into manning the gun.
+            if (role == SeatRole.Passenger && mode == CarryMode.Seated && IsCrewedWeapon(world, vehicle)) role = SeatRole.Gunner;
             Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Interact(vehicle,
                 id => world.Bus.Publish(new EmbarkEntityCommand { Passenger = passenger, Vehicle = vehicle, Mode = mode, Assistant = assistant, Role = role, RequestId = id }), "Embark"));
             return true;
@@ -53,6 +61,13 @@ namespace Hrot.Common.Orders
             if (carrier && !person) return false;
             return !Fdp.Toolkit.Combat.Items.IsMountable(world, entity);
         }
+
+        /// <summary>Is <paramref name="e"/> a weapon a man crews (its type is a weapon system that needs an operator)?</summary>
+        private static bool IsCrewedWeapon(EntityRepository world, Entity e)
+            => world.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.TkbIdentity>()
+               && world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(e)
+               && world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!.GetByType((long)world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType)
+                       ?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSystemDto>() is { NeedsOperator: true };
 
         private static Entity VehicleOf(EntityRepository world, Entity passenger)
             => IsAboard(world, passenger) ? world.GetComponentRO<IsEmbarkedTag>(passenger).VehicleEntity : Entity.Null;

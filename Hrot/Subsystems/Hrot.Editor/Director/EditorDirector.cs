@@ -50,8 +50,10 @@ namespace Hrot.Editor.Director
                                   Func<Hrot.UI.Common.RunMode.ScenarioDoor?>? door = null, Func<string?>? loadedScenario = null,
                                   Func<Hrot.UI.Common.RunMode.RunGate?>? gate = null, Func<Guid>? replayExercise = null,
                                   Func<bool>? canSeek = null, Func<bool>? verifyRunning = null,
-                                  Func<Guid, (Fdp.Toolkit.Orchestration.OrchestrationStatusCode Status, string? Reason)?>? seekOutcome = null)
+                                  Func<Guid, (Fdp.Toolkit.Orchestration.OrchestrationStatusCode Status, string? Reason)?>? seekOutcome = null,
+                                  Func<long>? worldLoads = null)
         {
+            _worldLoads = worldLoads;
             _seekOutcome = seekOutcome;
             _canSeek = canSeek;
             _verifyRunning = verifyRunning;
@@ -75,6 +77,9 @@ namespace Hrot.Editor.Director
         }
 
         public EntityRepository? World => _world();
+        private readonly Func<long>? _worldLoads;
+        /// <summary>⭐ CE-6655 — the master's count of committed scenario loads: a mid-run course load is seen by the verify run's clock.</summary>
+        public long WorldLoads => _worldLoads?.Invoke() ?? 0;
         private bool _loaded;
 
         // ── ⭐⭐ CE-11090 (ST-4) — the editor's REVIEW / REPLAY is a source that SEEKS ─────────────────────────────────────────────────────────────────────────────

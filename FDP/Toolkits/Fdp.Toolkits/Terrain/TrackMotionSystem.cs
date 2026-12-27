@@ -28,6 +28,8 @@ namespace Fdp.Toolkit.Terrain
     {
         /// <summary>How long a lift stands open after a stop when nobody holds it (s).</summary>
         public const float HoldOpenSeconds = 4f;
+        /// <summary>⭐ CE-15027 — how long after its doors should be shut the car tells them to close once more (s).</summary>
+        public const float CloseAgainSeconds = 1f;
         /// <summary>A car arrives when within this of its stop (m) — then it is put exactly on it.</summary>
         public const float ArriveM = 0.005f;
         /// <summary>A car's acceleration and braking (m/s²).</summary>
@@ -176,7 +178,8 @@ namespace Fdp.Toolkit.Terrain
                     // a call for the stop it stands at keeps it open; the next call (or a shuttle's next stop) closes it after its hold
                     while (st.CallCount > 0 && st.CallAt(0) == st.At) { st.Dequeue(); st.PhaseTime = 0f; }
                     float hold = track.Dwell > 0f ? track.Dwell : HoldOpenSeconds;
-                    if (st.PhaseTime >= hold && (st.CallCount > 0 || track.Dwell > 0f))
+                    // ⭐ CE-15027 (found walking tutorial T80) — or it was already leaving when a man stepped into its door: the call is no longer queued, it is the Target. 📐 It stood open for good, its rider inside
+                    if (st.PhaseTime >= hold && (st.CallCount > 0 || st.Target != TrackState.None || track.Dwell > 0f))
                     {
                         if (!DoorwaysClear(repo, car, plan, st.At)) { Held++; break; }
                         Enter(ref st, TrackPhase.Closing);
@@ -203,6 +206,8 @@ namespace Fdp.Toolkit.Terrain
                         if (st.Target >= plan.Stops.Length || st.Target == st.At) { st.Target = TrackState.None; Enter(ref st, TrackPhase.Idle); }
                         else { st.At = TrackState.None; Enter(ref st, TrackPhase.Moving); }
                     }
+                    // ⭐ CE-15027 — a door that did not shut is told AGAIN: it refuses while a man is still in its leaf's way, and one refused request left the car waiting at an open landing door for good
+                    else if (st.PhaseTime >= track.DoorSeconds + CloseAgainSeconds) { st.PhaseTime = 0f; CloseDoors(repo, plan, st.At); }
                     break;
                 case TrackPhase.Moving:
                 {

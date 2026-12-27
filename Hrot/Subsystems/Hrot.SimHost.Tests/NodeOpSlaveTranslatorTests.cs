@@ -457,6 +457,15 @@ public sealed class NodeOpSlaveTranslatorTests
         Assert.Equal(0, ClusterFactsIngress.StateOf(new ClusterStateTopic { CurrentState = NedClusterState.Idle }).AutosaveMinutes);
     }
 
+    /// <summary>⭐ CE-6636 — the failed load's reason rides the cluster-state broadcast both ways; an older sender's topic reads empty. 🔴 Mutation: <c>StateOf</c> not mapping it ⇒ red.</summary>
+    [Fact]
+    public void CE6636_TheLastLoadError_RidesTheBroadcastBothWays()
+    {
+        var topic = Hrot.Network.Orchestration.ClusterOpMasterTranslator.StateTopicOf(new ClusterStateTransitionedEvent { NewStateId = Fdp.Toolkit.Orchestration.ClusterState.Idle, LastLoadError = "why" });
+        Assert.Equal("why", ClusterFactsIngress.StateOf(topic).LastLoadError);
+        Assert.Equal(string.Empty, ClusterFactsIngress.StateOf(new ClusterStateTopic { CurrentState = NedClusterState.Idle }).LastLoadError);
+    }
+
     /// <summary>⭐ R-1043 — the mode of the last scenario load rides the cluster-state broadcast both ways; an older sender's (field never set) reads Live.</summary>
     [Fact]
     public void R1043_TheLastLoadMode_RidesTheBroadcastBothWays_AndAnOlderSenderReadsLive()

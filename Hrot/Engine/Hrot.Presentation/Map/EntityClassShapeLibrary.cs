@@ -23,8 +23,8 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
         ["Helicopter"] = DefaultEntityShapeLibrary.RotaryWing,
         ["AirPlatform"] = DefaultEntityShapeLibrary.FixedWing,
         ["LandPlatform"] = DefaultEntityShapeLibrary.GroundVehicle,
-        ["SubsurfacePlatform"] = Vessel,                                   // ⭐ CE-18074 — a submarine: the same hull from above
-        ["SurfacePlatform"] = Vessel,                                      // ⭐ CE-18063 — a boat or ship: it drew the magenta unknown-type box, which never turns with the heading
+        ["SurfacePlatform"] = Vessel,      // ⭐ CE-15025 — a boat, a ship: her hull, the bow pointed (it was the unknown type's magenta box, which never turned with the heading — CE-18063 too)
+        ["SubsurfacePlatform"] = Vessel,   // ⭐ CE-18074 — a submarine: the same hull from above
         ["Person"] = DefaultEntityShapeLibrary.Humanoid,
         ["CulturalFeature"] = DefaultEntityShapeLibrary.CulturalFeature,   // ⭐ CE-3148 — a static obstacle's footprint
         ["ScenarioMacro"] = DefaultEntityShapeLibrary.ScenarioMacro,       // ⭐ SR-178 — the instance's OWN marker (a square frame with an M); its colour is Hrot.Common MacroMarker, set in EntityPresentationGizmo
@@ -62,7 +62,7 @@ public sealed class EntityClassShapeLibrary : IEntityShapeLibrary
         } },
     };
 
-    /// <summary>⭐ CE-18063 — a BOAT or SHIP from above: a square stern, straight sides, a pointed bow (the heading reads at a glance).</summary>
+    /// <summary>⭐ CE-18063 (ship) / CE-15025 (drone, the same shape) — a BOAT or SHIP from above: a square stern, straight sides, a pointed bow (the heading reads at a glance).</summary>
     public const string Vessel = "vessel";
 
     private static readonly EntityShapeProfile VesselOutline = new()

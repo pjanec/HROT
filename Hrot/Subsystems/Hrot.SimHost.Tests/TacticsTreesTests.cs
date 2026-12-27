@@ -1880,6 +1880,16 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(UnderFirePhase.Moving, Reflex(seen).Phase);   // 3.5 s down: up and on
             Assert.Equal(0, Reflex(seen).Bounding);
 
+            // ⭐ CE-13206 — his drop STARTS its blend before his BoundUp is out, so he is down (the blend done) within the 3–5 s up
+            var timed = Moving(UnderFire.ExposureSeen);
+            double due = 5.0 + UnderFire.BoundUp(timed.Unit, 5.0), downAt = double.NaN;
+            for (double t = 7.0; t <= 11.0 && double.IsNaN(downAt); t += 0.05)
+            {
+                StepAt(timed, t);
+                if (Reflex(timed).Phase == UnderFirePhase.Down) downAt = t;
+            }
+            Assert.InRange(downAt, due - UnderFire.DropBlendSeconds - 0.06, due - UnderFire.DropBlendSeconds + 0.06);
+
             var open = Moving(UnderFire.ExposureNoThreat);   // no known threat position: the open ground (no cover at hand) decides
             StepAt(open, 10.5);
             Assert.Equal(UnderFirePhase.Down, Reflex(open).Phase);
@@ -2813,6 +2823,36 @@ namespace Hrot.SimHost.Tests
             w.Repo.RemoveComponent<Fdp.Toolkit.Terrain.Aboard>(w.Unit);
             IdleAt(w, Restlessness.StillSeconds + 30.0 + Restlessness.HeldRecheckSeconds + 0.1);
             Assert.NotEqual(before, Intent(w).IntentId);                    // off the frame: idle life again
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-16031</c> — an idle soldier standing BESIDE a bus (its side 0.2 m from him) goes on taking idle steps, and none of them ends inside it. 📐 bus-stand-and-sit: just out of the bus, he stepped
+        /// back in through its open door. 🔴 Red-proof: the vehicle not looked at ⇒ a step into the bus.
+        /// </summary>
+        [Fact]
+        public void CE16031_AnIdleSoldierBesideABus_NeverStepsIntoIt()
+        {
+            var w = new World();
+            Idler(w);
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            w.Repo.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"features\":[]}", "beside", assets));
+            if (!w.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>()) w.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            var bus = w.Repo.CreateEntity();
+            w.Repo.AddComponent(bus, new Fdp.Toolkit.Terrain.FramedBuilding { Template = new FixedString32("bus-saloon") });
+            w.Repo.AddComponent(bus, new SimTransform { Position = new System.Numerics.Vector3(0f, 1.45f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            uint last = Intent(w).IntentId;
+            int steps = 0;
+            for (double t = 0; t < 900; t += 0.5)
+            {
+                IdleAt(w, t);
+                if (Intent(w).IntentId == last) continue;
+                last = Intent(w).IntentId;
+                steps++;
+                var to = (System.Numerics.Vector3)Intent(w).FinalDestination;
+                Assert.False(to.Y > 0f && to.Y < 2.9f && System.Math.Abs(to.X) < 5.7f, $"step {steps} at {t} s ends in the bus: {to}");
+            }
+            Assert.True(steps > 5, $"he stands like a statue beside it: {steps} steps in 15 minutes");
         }
 
         [Fact]

@@ -1,0 +1,535 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T69_Free_Fall_Teams.md - (F) what happens, (R) realism (R-3130)",
+ "runFor": 900,
+ "golden": false,
+ "anchors": {
+  "apart": {
+   "on": "far",
+   "who": "HAHO 4",
+   "from": "HAHO 3",
+   "m": 20
+  },
+  "firstDown": {
+   "on": "field",
+   "who": "*HAHO ",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed"
+  }
+ },
+ "expect": [
+  {
+   "name": "(F1.1) HAHO 1 passes point 1 of the canopy route",
+   "on": "near",
+   "who": "HAHO 1",
+   "point": [
+    700.0,
+    480.0
+   ],
+   "within": 100
+  },
+  {
+   "name": "(F2.1) HAHO 1 passes point 2 of the canopy route",
+   "on": "near",
+   "who": "HAHO 1",
+   "point": [
+    1900.0,
+    240.0
+   ],
+   "within": 100,
+   "after": "(F1.1) HAHO 1 passes point 1 of the canopy route"
+  },
+  {
+   "name": "(F3.1) HAHO 1 passes point 3 of the canopy route",
+   "on": "near",
+   "who": "HAHO 1",
+   "point": [
+    3000.0,
+    480.0
+   ],
+   "within": 100,
+   "after": "(F2.1) HAHO 1 passes point 2 of the canopy route"
+  },
+  {
+   "name": "(F4.1) HAHO 1 lands within 60 m of the last point",
+   "on": "field",
+   "who": "HAHO 1",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed",
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 3440
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 3560
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 420
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 540
+    }
+   ]
+  },
+  {
+   "name": "(R1.1) HAHO 1 is not lost",
+   "never": {
+    "on": "field",
+    "who": "HAHO 1",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(R2.12) HAHO 1 and HAHO 2 are never closer than 15 m in the air",
+   "never": {
+    "on": "close",
+    "who": "HAHO 1",
+    "from": "HAHO 2",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(R2.13) HAHO 1 and HAHO 3 are never closer than 15 m in the air",
+   "never": {
+    "on": "close",
+    "who": "HAHO 1",
+    "from": "HAHO 3",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(R2.14) HAHO 1 and HAHO 4 are never closer than 15 m in the air",
+   "never": {
+    "on": "close",
+    "who": "HAHO 1",
+    "from": "HAHO 4",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(F1.2) HAHO 2 passes point 1 of the canopy route",
+   "on": "near",
+   "who": "HAHO 2",
+   "point": [
+    700.0,
+    480.0
+   ],
+   "within": 100
+  },
+  {
+   "name": "(F2.2) HAHO 2 passes point 2 of the canopy route",
+   "on": "near",
+   "who": "HAHO 2",
+   "point": [
+    1900.0,
+    240.0
+   ],
+   "within": 100,
+   "after": "(F1.2) HAHO 2 passes point 1 of the canopy route"
+  },
+  {
+   "name": "(F3.2) HAHO 2 passes point 3 of the canopy route",
+   "on": "near",
+   "who": "HAHO 2",
+   "point": [
+    3000.0,
+    480.0
+   ],
+   "within": 100,
+   "after": "(F2.2) HAHO 2 passes point 2 of the canopy route"
+  },
+  {
+   "name": "(F4.2) HAHO 2 lands within 60 m of the last point",
+   "on": "field",
+   "who": "HAHO 2",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed",
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 3440
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 3560
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 420
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 540
+    }
+   ]
+  },
+  {
+   "name": "(R1.2) HAHO 2 is not lost",
+   "never": {
+    "on": "field",
+    "who": "HAHO 2",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(R2.23) HAHO 2 and HAHO 3 are never closer than 15 m in the air",
+   "never": {
+    "on": "close",
+    "who": "HAHO 2",
+    "from": "HAHO 3",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(R2.24) HAHO 2 and HAHO 4 are never closer than 15 m in the air",
+   "never": {
+    "on": "close",
+    "who": "HAHO 2",
+    "from": "HAHO 4",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(F1.3) HAHO 3 passes point 1 of the canopy route",
+   "on": "near",
+   "who": "HAHO 3",
+   "point": [
+    700.0,
+    480.0
+   ],
+   "within": 100
+  },
+  {
+   "name": "(F2.3) HAHO 3 passes point 2 of the canopy route",
+   "on": "near",
+   "who": "HAHO 3",
+   "point": [
+    1900.0,
+    240.0
+   ],
+   "within": 100,
+   "after": "(F1.3) HAHO 3 passes point 1 of the canopy route"
+  },
+  {
+   "name": "(F3.3) HAHO 3 passes point 3 of the canopy route",
+   "on": "near",
+   "who": "HAHO 3",
+   "point": [
+    3000.0,
+    480.0
+   ],
+   "within": 100,
+   "after": "(F2.3) HAHO 3 passes point 2 of the canopy route"
+  },
+  {
+   "name": "(F4.3) HAHO 3 lands within 60 m of the last point",
+   "on": "field",
+   "who": "HAHO 3",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed",
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 3440
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 3560
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 420
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 540
+    }
+   ]
+  },
+  {
+   "name": "(R1.3) HAHO 3 is not lost",
+   "never": {
+    "on": "field",
+    "who": "HAHO 3",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(R2.34) HAHO 3 and HAHO 4 are never closer than 15 m in the air",
+   "never": {
+    "on": "close",
+    "who": "HAHO 3",
+    "from": "HAHO 4",
+    "m": 15
+   },
+   "after": "apart",
+   "before": "firstDown"
+  },
+  {
+   "name": "(F1.4) HAHO 4 passes point 1 of the canopy route",
+   "on": "near",
+   "who": "HAHO 4",
+   "point": [
+    700.0,
+    480.0
+   ],
+   "within": 100
+  },
+  {
+   "name": "(F2.4) HAHO 4 passes point 2 of the canopy route",
+   "on": "near",
+   "who": "HAHO 4",
+   "point": [
+    1900.0,
+    240.0
+   ],
+   "within": 100,
+   "after": "(F1.4) HAHO 4 passes point 1 of the canopy route"
+  },
+  {
+   "name": "(F3.4) HAHO 4 passes point 3 of the canopy route",
+   "on": "near",
+   "who": "HAHO 4",
+   "point": [
+    3000.0,
+    480.0
+   ],
+   "within": 100,
+   "after": "(F2.4) HAHO 4 passes point 2 of the canopy route"
+  },
+  {
+   "name": "(F4.4) HAHO 4 lands within 60 m of the last point",
+   "on": "field",
+   "who": "HAHO 4",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Landed",
+   "also": [
+    {
+     "path": "SimTransform.Position.0",
+     "op": ">",
+     "value": 3440
+    },
+    {
+     "path": "SimTransform.Position.0",
+     "op": "<",
+     "value": 3560
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": ">",
+     "value": 420
+    },
+    {
+     "path": "SimTransform.Position.1",
+     "op": "<",
+     "value": 540
+    }
+   ]
+  },
+  {
+   "name": "(R1.4) HAHO 4 is not lost",
+   "never": {
+    "on": "field",
+    "who": "HAHO 4",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "(F5.1) rifleman 1 stands at his place in the hold",
+   "on": "near",
+   "in": "C-130",
+   "who": "Rifleman 1",
+   "point": [
+    -1,
+    0.7,
+    -1.65
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 90
+  },
+  {
+   "name": "(R3.1) rifleman 1 came in over the ramp",
+   "on": "near",
+   "in": "C-130",
+   "who": "Rifleman 1",
+   "point": [
+    -7.1,
+    0,
+    -2.17
+   ],
+   "within": 1.5,
+   "dz": 0.25,
+   "before": 90
+  },
+  {
+   "name": "(R4.1) rifleman 1 passes no wall of the hull",
+   "never": {
+    "on": "throughwall",
+    "who": "Rifleman 1",
+    "of": "C-130"
+   }
+  },
+  {
+   "name": "(F5.2) rifleman 2 stands at his place in the hold",
+   "on": "near",
+   "in": "C-130",
+   "who": "Rifleman 2",
+   "point": [
+    -1,
+    -0.7,
+    -1.65
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 90
+  },
+  {
+   "name": "(R3.2) rifleman 2 came in over the ramp",
+   "on": "near",
+   "in": "C-130",
+   "who": "Rifleman 2",
+   "point": [
+    -7.1,
+    0,
+    -2.17
+   ],
+   "within": 1.5,
+   "dz": 0.25,
+   "before": 90
+  },
+  {
+   "name": "(R4.2) rifleman 2 passes no wall of the hull",
+   "never": {
+    "on": "throughwall",
+    "who": "Rifleman 2",
+    "of": "C-130"
+   }
+  },
+  {
+   "name": "(F5.3) rifleman 3 stands at his place in the hold",
+   "on": "near",
+   "in": "C-130",
+   "who": "Rifleman 3",
+   "point": [
+    1.5,
+    0.7,
+    -1.65
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 90
+  },
+  {
+   "name": "(R3.3) rifleman 3 came in over the ramp",
+   "on": "near",
+   "in": "C-130",
+   "who": "Rifleman 3",
+   "point": [
+    -7.1,
+    0,
+    -2.17
+   ],
+   "within": 1.5,
+   "dz": 0.25,
+   "before": 90
+  },
+  {
+   "name": "(R4.3) rifleman 3 passes no wall of the hull",
+   "never": {
+    "on": "throughwall",
+    "who": "Rifleman 3",
+    "of": "C-130"
+   }
+  },
+  {
+   "name": "(F5.4) rifleman 4 stands at his place in the hold",
+   "on": "near",
+   "in": "C-130",
+   "who": "Rifleman 4",
+   "point": [
+    1.5,
+    -0.7,
+    -1.65
+   ],
+   "within": 1.0,
+   "dz": 0.3,
+   "before": 90
+  },
+  {
+   "name": "(R3.4) rifleman 4 came in over the ramp",
+   "on": "near",
+   "in": "C-130",
+   "who": "Rifleman 4",
+   "point": [
+    -7.1,
+    0,
+    -2.17
+   ],
+   "within": 1.5,
+   "dz": 0.25,
+   "before": 90
+  },
+  {
+   "name": "(R4.4) rifleman 4 passes no wall of the hull",
+   "never": {
+    "on": "throughwall",
+    "who": "Rifleman 4",
+    "of": "C-130"
+   }
+  },
+  {
+   "name": "(F6) the first man's canopy is open above 1500 m",
+   "on": "field",
+   "who": "HAHO 1",
+   "path": "Descent.Phase",
+   "op": "==",
+   "value": "Canopy",
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": ">=",
+     "value": 1500
+    }
+   ]
+  }
+ ]
+}

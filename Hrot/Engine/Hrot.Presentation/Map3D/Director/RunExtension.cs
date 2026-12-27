@@ -87,6 +87,10 @@ namespace Hrot.UI.Common.Map3D.Director
         /// <summary>Just before the frame's ONE step.</summary>
         void BeforeStep(double rel);
 
+        /// <summary>⭐ CE-6655 — a world load reset the sim clock mid-run: the run's zero moved back by <paramref name="shift"/> sim seconds, so
+        /// <c>rel = SimTime − t0</c> goes on. An extension that keeps its own t0 moves it the same way.</summary>
+        void ClockRebased(double shift) { }
+
         /// <summary>The item's run is over (still <c>playing</c>): judge it. True when the extension took the end over — it has called, or
         /// will call, <see cref="IRunContext.EndItem"/>.</summary>
         bool Finish(ItemReport report);

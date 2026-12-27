@@ -52,6 +52,22 @@ public sealed class PickerRecentTests : IDisposable
             "the two Recon entries name the query (the recent one first); the Rescue wagon only spells it in order (the Mine Clearer only across folders: dropped, CE-6592)");
     }
 
+    // ⭐ CE-15018 (walking T68) — `route` in the map graphics listed the whole folder "Areas & routes", the recently used Point first: the entry the query NAMES comes first, those found
+    //   only through their folder after it (the recent one first among them).
+    //   🔴 Red-proof (compiles): drop the ByName comparison in PickerState.Refilter's sort ⇒ Point comes first ⇒ red.
+    [Fact]
+    public void CE15018_An_entry_named_by_the_query_is_above_a_recent_one_found_only_through_its_folder()
+    {
+        var recent = RecentStore.Load(FilePath);
+        recent.Push("graphic", "Point");
+        var state = StateWith(recent, "graphic", E("Area", category: "Areas & routes"), E("Point", category: "Areas & routes"), E("Route", category: "Areas & routes"));
+
+        state.SearchText = "route";
+        state.Refilter();
+
+        state.Filtered.Select(f => f.Entry.Name).Should().Equal("Route", "Point", "Area");
+    }
+
     // ⭐ CE-6592 (walking T12) — `engineer` listed two insurgent machine gunners: the letters in order, collected from three folders of the path.
     //   🔴 Red-proof (compiles): drop IsScatteredAcrossFolders in PickerState.Refilter ⇒ the gunner is listed.
     [Fact]

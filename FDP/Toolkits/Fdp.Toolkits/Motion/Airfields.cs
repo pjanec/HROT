@@ -340,19 +340,23 @@ namespace Fdp.Toolkit.Motion
             return false;
         }
 
-        /// <summary>Would a plane rolling at <paramref name="speed"/> along <paramref name="dir"/> meet a body on the ground — now or within 2 s of the body's own movement — inside its stopping distance?</summary>
+        /// <summary>Would a plane rolling at <paramref name="speed"/> along <paramref name="dir"/> meet a body on the ground — now or by the body's own movement before the plane gets there (2 s at least, 5 at most) — inside its stopping distance?</summary>
         public static bool Ahead(EntityRepository repo, Entity self, Vector3 at, Vector2 dir, float speed, float halfLength, float halfSpan)
         {
             var bodies = Bodies(repo);
             var side = new Vector2(-dir.Y, dir.X);
             float reach = halfLength + 8f + speed + speed * speed / 6f;
+            // ⭐ CE-15031 (found walking tutorial T82) — as far ahead in TIME as in distance: 📐 at 9 m/s it looks 38 m out, 4 s of rolling, but a jeep crossing at 10 m/s was seen only 2 s
+            //   before the line, so the jet stopped with its nose on the jeep's track (7.6 m between centres, a 16 m aircraft)
+            int seconds = Math.Clamp((int)MathF.Ceiling(reach / MathF.Max(speed, 0.1f)), 2, 5);
+            if (speed < 1f) seconds = 2;   // standing: only what is about to cross keeps it there
             for (int i = 0; i < bodies.Length; i++)
             {
                 ref readonly var b = ref bodies[i];
                 if (b.E == self || MathF.Abs(b.At.Z - at.Z) > LowM) continue;
                 var d = new Vector2(b.At.X - at.X, b.At.Y - at.Y);
                 if (d.LengthSquared() > 10000f) continue;
-                for (int t = 0; t <= 2; t++)
+                for (int t = 0; t <= seconds; t++)
                 {
                     var q = d + b.Vel * t;
                     float x = Vector2.Dot(q, dir), y = MathF.Abs(Vector2.Dot(q, side));

@@ -161,9 +161,6 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(312.0f, p.Home.Y, 1);
             var holding = Boat(ship, p.Home, p.Home);
             Assert.False(ShipToShore.TryRecover(_w, holding));
-            // each boat its own spot, 15 m apart across the run-in — never two hulls on one point
-            Assert.Equal(15f, Vector3.Distance(BoatWaveBehavior.HoldingSpot(Lane, p.Home, 0), BoatWaveBehavior.HoldingSpot(Lane, p.Home, 1)), 1);
-            Assert.Equal(30f, Vector3.Distance(BoatWaveBehavior.HoldingSpot(Lane, p.Home, 1), BoatWaveBehavior.HoldingSpot(Lane, p.Home, 2)), 1);
             var near = new Vector3(300f, 400f, 0f);
             Assert.Equal(near, ShipToShore.HoldingPoint(Lane, near));
         }
@@ -262,6 +259,47 @@ namespace Hrot.SimHost.Tests
             foreach (var b in boats) UnitRoster.Add(ref roster, b);
             _w.AddComponent(g, roster);
             return g;
+        }
+
+        private (Vector2 At, Entity Boat)[] BoatOrders()
+        {
+            _w.Bus.SwapBuffers();
+            return _w.Bus.ReadManaged<AssignTacticalIntentEvent>().ToArray().Where(e => e.IntentId == BehaviorNames.MoveToLocation).Select(e =>
+            {
+                var t = System.Text.Json.JsonDocument.Parse(e.JsonParams).RootElement.GetProperty("target");
+                return (new Vector2(t[0].GetSingle(), t[1].GetSingle()), e.Entity);
+            }).ToArray();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-19052</c> (📄 docs/designs/naval/DESIGN_Small_Boat_Raids.md §7e) — every boat of a wave runs in on its OWN strip, in the order the boats lie in across the run-in (no two tracks
+        /// cross), and goes back to the holding point on the SAME strip, also when another boat has been lost since. ⛔ Before: one beach point for all, and the second boat rammed the first.
+        /// 🔴 Red-proofs: the lane given to every boat · the strip by roster slot (the tracks cross) · the way back ranked anew (a lost boat shifts the strips).
+        /// </summary>
+        [Fact]
+        public void CE19052_AWavesBoats_RunInAndBack_EachOnItsOwnStrip_InTheOrderTheyLie()
+        {
+            var ship = Ship();
+            // the roster's order is NOT the order they lie in: slot 0 in the middle, 1 to the right, 2 to the left
+            var mid = Boat(ship, new Vector3(300f, 190f, 0f), Lane);
+            var right = Boat(ship, new Vector3(315f, 190f, 0f), Lane);
+            var left = Boat(ship, new Vector3(285f, 190f, 0f), Lane);
+            var wave = Wave(8300, mid, right, left);
+            var p = new BoatWaveParams { Lane = Lane, Home = new Vector3(300f, 312f, 0f) };
+            var s = default(BoatWaveState);
+            BoatWaveBehavior.Run(ref p, ref s, wave, _w);
+            var run = BoatOrders();
+            Vector2 Of((Vector2 At, Entity Boat)[] orders, Entity b) => orders.Single(o => o.Boat.Equals(b)).At;
+            Assert.Equal(new Vector2(275f, 712f), Of(run, left));
+            Assert.Equal(new Vector2(300f, 712f), Of(run, mid));
+            Assert.Equal(new Vector2(325f, 712f), Of(run, right));
+
+            _w.DestroyEntity(left);   // lost on the beach
+            foreach (var b in new[] { mid, right }) _w.GetComponentRW<NavigationStatus>(b).Phase = NavigationPhase.Unloading;
+            BoatWaveBehavior.Run(ref p, ref s, wave, _w);
+            var back = BoatOrders();
+            Assert.Equal(new Vector2(300f, 312f), Of(back, mid));
+            Assert.Equal(new Vector2(325f, 312f), Of(back, right));
         }
 
         /// <summary>

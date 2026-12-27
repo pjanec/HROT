@@ -50,6 +50,26 @@ public sealed class EditorToolStripsTests : IDisposable
         return (w, spawn);
     }
 
+    /// <summary>⭐ CE-6592 (mockup docs/UX/terrain-strip-houses.svg) — the Buildings family: the three building edits unchanged, a separator, then the houses (no
+    /// vehicle deck, no lift / train cabin, not the Earthworks' bunker / underground post); a house row arms Add Entity's own house placement.
+    /// ✅ Red-proof: the house loop removed ⇒ three members ⇒ red.</summary>
+    [Fact]
+    public void CE6592_TheBuildingsFamily_HasTheHouses_AfterTheEdits()
+    {
+        var catalogue = TerrainPickCatalog.Build(Array.Empty<string?>(), new[] { System.IO.Path.Combine(Fdp.Testing.TestRepo.Root, "assets", "buildings") });
+        var spawn = new Mock<ISpawnController>();
+        var w = new TerrainToolsWindow(() => _world, () => spawn.Object, () => _armed,
+            TerrainPickCatalog.FeaturePicks().Concat(TerrainPickCatalog.Houses(catalogue)).ToList(), Array.Empty<(string, string, float)>());
+
+        var buildings = w.StripEntries.Single(e => e.Id == "##ts_t_buildings");
+        Assert.Equal(new[] { "Remove building", "Make enterable", "Add door", "Barn", "Courtyard house", "Cqb house", "Frame platform", "House 2f", "House 3f",
+            "Ladder house", "Ladder tower", "Lift house", "Market hall", "Office 4f", "Shed", "Shop 2f", "Timber house" }, buildings.Family!.Select(m => m.Label).ToArray());
+        Assert.Equal(new[] { "Barn" }, buildings.Family!.Where(m => m.SeparatorBefore).Select(m => m.Label).ToArray());
+
+        buildings.Pick(Array.IndexOf(buildings.Family!.Select(m => m.Label).ToArray(), "House 2f"));
+        spawn.Verify(s => s.StartPlacementMode(TkbEntityTypes.TerrainFeature, It.Is<string?>(j => j != null && j.Contains("house:house-2f"))), Times.Once);
+    }
+
     // ── Scenario tools ──────────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>The strip has ONE family, Add Entity (Friendly · Hostile · Neutral · Map graphic), and Measure; each member runs ITS existing handler (203…206, 200) from the host registry with the editor's world and no target. 🔴 Red-proof: map Hostile to 203 ⇒ red.</summary>

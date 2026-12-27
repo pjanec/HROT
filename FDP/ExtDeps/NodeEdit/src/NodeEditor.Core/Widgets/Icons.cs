@@ -175,6 +175,7 @@ public static class Icons
             case "section/archive": icon = new("\uf187", IconPalette.Grey); return true;   // BoxArchive
             case "section/spawn": icon = new("\uf067", IconPalette.Green); return true;   // Plus
             case "section/params": icon = new("\uf1de", IconPalette.Blue); return true;   // Sliders
+            case "section/training": icon = new("\uf19d", IconPalette.Blue); return true;   // GraduationCap — CE-6647, the Scenario tab's Training course section
             case "section/allocations": icon = new("\uf538", IconPalette.Violet); return true;   // Memory
             case "section/render": icon = new("\uf03e", IconPalette.Pink); return true;   // Image
             case "section/list": icon = new("\uf03a", IconPalette.Teal); return true;   // List
@@ -375,6 +376,7 @@ public static class Icons
         "section/archive",
         "section/spawn",
         "section/params",
+        "section/training",
         "section/allocations",
         "section/render",
         "section/list",

@@ -1,0 +1,407 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 3
+  },
+  "Entities": {
+    "831685e8-00d6-4089-a991-d172ebb60901": {
+      "SimTransform": {
+        "Position": [
+          40.0000076,
+          560,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.707106769,
+          0.707106769
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8815
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 4294967295
+      },
+      "EntityInfo": {
+        "Name": "Deploy Role 1",
+        "ForceId": "Neutral"
+      },
+      "DeployRole": {
+        "Side": "Friend",
+        "PersonTkbType": 2017,
+        "Name": "Trainee",
+        "MaxCount": 0,
+        "Kit1Tkb": 0,
+        "Kit2Tkb": 0,
+        "Kit3Tkb": 0,
+        "Kit1Name": "",
+        "Kit2Name": "",
+        "Kit3Name": ""
+      }
+    },
+    "5e0644ac-e92e-4637-bebb-fbe76ece2483": {
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": -44.999992,
+            "Y": -40.000015
+          },
+          {
+            "X": 45,
+            "Y": -40.000015
+          },
+          {
+            "X": 45,
+            "Y": 40
+          },
+          {
+            "X": -44.999992,
+            "Y": 40
+          }
+        ],
+        "Version": 0
+      },
+      "SimTransform": {
+        "Position": [
+          85,
+          180,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8814
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 8
+      },
+      "MapOverlayStyle": {
+        "FillColor": [
+          255,
+          0,
+          0,
+          80
+        ],
+        "BorderColor": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "LineThickness": 2,
+        "IsClosed": true
+      },
+      "EntityInfo": {
+        "Name": "Start",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "Start"
+      },
+      "SpawnArea": {
+        "Side": "Friend",
+        "FacingDeg": 0,
+        "Mode": "Point",
+        "Role": 0,
+        "Site": {
+          "NetworkId": 1003,
+          "Ref": "e9c605c5-ee05-4f94-bcc7-ad11bb05411f"
+        }
+      }
+    },
+    "e9c605c5-ee05-4f94-bcc7-ad11bb05411f": {
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": -30.000008,
+            "Y": -29.999985
+          },
+          {
+            "X": 30.000015,
+            "Y": -29.999985
+          },
+          {
+            "X": 30.000015,
+            "Y": 29.999985
+          },
+          {
+            "X": -30.000008,
+            "Y": 29.999985
+          }
+        ],
+        "Version": 0
+      },
+      "SimTransform": {
+        "Position": [
+          84.9999847,
+          179.999985,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8803
+      },
+      "MapDisplayComponent": {
+        "LayerMask": 8
+      },
+      "MapOverlayStyle": {
+        "FillColor": [
+          255,
+          0,
+          0,
+          80
+        ],
+        "BorderColor": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "LineThickness": 2,
+        "IsClosed": true
+      },
+      "EntityInfo": {
+        "Name": "Lane1",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "Lane1"
+      }
+    },
+    "2bfab104-b5d9-4549-9e3c-0101cc78e3c7": {
+      "Behavior": {
+        "Name": "MemberEvaluation",
+        "Params": {
+          "common": {
+            "title": "Trainee evaluation",
+            "subject": 0,
+            "parent": 0,
+            "required": false,
+            "weight": 0,
+            "points": 0,
+            "deadlineSeconds": 0,
+            "visibleSides": 0,
+            "pass": 0,
+            "phase": 0
+          },
+          "library": "macros/test/tr-flow-eval",
+          "members": "trainees",
+          "at": "self"
+        },
+        "Origin": "Superior"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "None"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 8860
+      },
+      "EntityInfo": {
+        "Name": "",
+        "ForceId": "Neutral"
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      },
+      "RefKey": {
+        "Value": "TraineeEvaluation"
+      }
+    },
+    "0dea332b-a8a7-4171-8e59-560a8e32df39": {
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "End the exercise",
+            "subject": 0,
+            "parent": {
+              "NetworkId": 1004,
+              "Ref": "2bfab104-b5d9-4549-9e3c-0101cc78e3c7"
+            },
+            "required": false,
+            "weight": 0,
+            "points": 0,
+            "deadlineSeconds": 0,
+            "visibleSides": 0,
+            "pass": 0,
+            "phase": 0
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "FromSeconds": 900,
+            "ToSeconds": 1.7976931348623157e+308
+          },
+          "holdFor": 0,
+          "delay": 0,
+          "cooldown": 0,
+          "repeat": false,
+          "maxFires": 0,
+          "fireIfTrueWhenArmed": false,
+          "whileTrue": false,
+          "do": [
+            {
+              "act": "EndExercise",
+              "args": {
+                "reason": ""
+              }
+            }
+          ]
+        },
+        "Origin": "Superior"
+      },
+      "ActorCapabilityState": {
+        "Capabilities": "None"
+      },
+      "SimTier": {
+        "Value": 2
+      },
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "",
+        "ForceId": "Neutral"
+      },
+      "WeaponPosture": {
+        "Kind": "AtEase",
+        "Target": "00000000-0000-0000-0000-000000000000",
+        "Point": [
+          0,
+          0,
+          0
+        ],
+        "IdleSeconds": 0,
+        "ActiveMount": 0,
+        "HeldItem": "None"
+      }
+    }
+  },
+  "Header": {
+    "TerrainName": "basic-desert",
+    "Training": {
+      "schemaVersion": 1,
+      "version": 1,
+      "area": "marksmanship",
+      "level": 3,
+      "kind": "rehearsal",
+      "debrief": null,
+      "role": "Trainee",
+      "start": "@Start",
+      "evaluation": "@TraineeEvaluation",
+      "timeLimitSeconds": 1800
+    },
+    "World": {
+      "ScenarioClock": {
+        "Start": "2025-06-21T06:00:00+00:00"
+      },
+      "WeatherConditions": {
+        "GroundTemperatureC": 15,
+        "LapseRateKPerKm": 6.5,
+        "SeaLevelPressureHpa": 1013.25,
+        "RelativeHumidity": 0.6,
+        "WindCount": 0,
+        "CloudCount": 1,
+        "VisibilityM": 20000,
+        "FogTopM": 0,
+        "FogVisibilityM": 200,
+        "Precipitation": 0,
+        "PrecipitationMmPerHour": 0,
+        "FeatherM": 0,
+        "Since": 0,
+        "WaveHeightM": 0,
+        "WavePeriodS": 0,
+        "WaveFromDeg": 0,
+        "WindAltitudeM": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindFromDeg": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindSpeedMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "WindGustMps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "CloudBaseM": [
+          1500,
+          0,
+          0,
+          0
+        ],
+        "CloudThicknessM": [
+          600,
+          0,
+          0,
+          0
+        ],
+        "CloudOctas": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "CloudKind": [
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "Description": "What: tutorial T58 Running a marksmanship course (CE-13228) - a lane, a trainee role, an evaluation and an end rule, marked as a training course; a checked-in trainee shoots the advanced check with movers and a civilian. Judge: three rounds, a hit on each hostile, no civilian hit, the verdict GO."
+  }
+}

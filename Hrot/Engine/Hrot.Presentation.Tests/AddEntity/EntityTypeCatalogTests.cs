@@ -677,6 +677,20 @@ public sealed class EntityTypeCatalogTests
         Assert.False(new AddEntityAction(() => tkb, () => (_, _) => { }, () => null).OpenTypePick("Devices", "t", "a", _ => { }));   // no gallery data ⇒ nothing opens
     }
 
+    /// <summary>⭐ CE-6665 — the device chooser offers EVERY device, palette-hidden ones included (the RWS console: T56 authors a man holding one), and nothing
+    /// that is not a device; the Add Entity palette still hides the console. 🔴 Red-proof: <c>TypePickRequest</c> not passing <c>devicesOnly</c> ⇒ red.</summary>
+    [Fact]
+    public void CE6665_TheDeviceChooser_OffersEveryDevice_AndOnlyDevices()
+    {
+        var tkb = BuiltIn();
+        var offered = AddEntityAction.TypePickRequest(tkb, ShippedGallery(), "Devices", "Equip a device", "Equip").ItemsProvider!()
+            .Select(p => p.Tag).OfType<EntityTypeEntry>().ToList();
+        Assert.Contains(offered, e => e.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_RwsConsole);
+        Assert.Contains(offered, e => e.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_Binoculars);
+        Assert.All(offered, e => Assert.NotNull(tkb.GetByType(e.TkbType.Value)!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DeviceDefDto>()));
+        Assert.DoesNotContain(EntityTypeCatalog.Build(tkb, gallery: ShippedGallery()), e => e.TkbType == Hrot.Map.Common.TkbEntityTypes.Device_RwsConsole);
+    }
+
     // ── CE-2138 C2 — the class table must not move a built-in type (handoff Track C §3: a golden taken BEFORE C2) ─────────
 
     /// <summary>Every built-in type's 3-D family, picker folder and fallback icon, one line each, ordered by type.</summary>

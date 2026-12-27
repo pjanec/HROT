@@ -1014,7 +1014,8 @@ public class ImporterTests : IDisposable
                 && f.GetProperty("properties").TryGetProperty("look", out var lk) && lk.GetString() == "burnt");
         Assert.Equal(80f, forest.Density); Assert.Equal(new Vector2(50, 50), forest.Min); Assert.Equal(new Vector2(100, 100), forest.Max);   // −(−100)
         Assert.Single(world.Surfaces, s => s.Type == TerrainSurfaceType.Water);
-        Assert.Equal(1, rep.WoodsPolygons); Assert.Equal(0, rep.WoodsFromPoints); Assert.Equal(1, rep.ScrubSkipped);
+        Assert.Equal(1, rep.WoodsPolygons); Assert.Equal(0, rep.WoodsFromPoints); Assert.Equal(1, rep.ScrubPolygons);
+        Assert.Single(world.Surfaces, s => s.Type == TerrainSurfaceType.Scrub);   // ⭐ CE-5502 — scrub is carried (was skipped)
         Assert.Equal(2, world.Prisms.Count(p => p.Kind == TerrainPrismKind.Tree));   // the tree outside the bounds is dropped
     }
 

@@ -94,6 +94,13 @@ public sealed class AssetCatalog : IAssetCatalog
     public IReadOnlyList<IEditableAsset> WhereDependsOn(Guid assetId) =>
         Array.Empty<IEditableAsset>();
 
+    /// <inheritdoc />
+    public void Refresh(AssetKind kind)
+    {
+        for (int i = 0; i < _contributors.Count; i++)
+            if (_contributors[i].Kind == kind) _contributors[i].Refresh();
+    }
+
     private void OnContributorChanged(AssetKind kind)
     {
         Rebuild();

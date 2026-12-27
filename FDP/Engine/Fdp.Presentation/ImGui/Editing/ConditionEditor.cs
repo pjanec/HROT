@@ -366,6 +366,7 @@ public sealed class ConditionEditor
         "side" => FactCatalogue.SideName(r.Values.Side),
         "objective-state" => ((ObjectiveState)r.Values.State).ToString().ToLowerInvariant(),
         "fired" => FactCatalogue.Num(Math.Max(1, r.Values.Number)) + " times",
+        "task-done" => "task " + FactCatalogue.Num(Math.Max(1, r.Values.Number)),
         "time" => FactCatalogue.TimeWords(r.Values.Number, r.Values.Number2),
         _ => null,
     };
@@ -415,6 +416,13 @@ public sealed class ConditionEditor
                 int n = (int)Math.Max(1, vals.Number);
                 ImGuiApi.SetNextItemWidth(120f);
                 if (ImGuiApi.InputInt("times", ref n) && n >= 1) { vals = vals with { Number = n }; changed = true; }
+                break;
+            }
+            case "task-done":   // ⭐ CE-15007 — the task's number as the Orders tab counts it, 1 … the plan's most
+            {
+                int n = (int)Math.Max(1, vals.Number);
+                ImGuiApi.SetNextItemWidth(120f);
+                if (ImGuiApi.InputInt("task", ref n) && n >= 1 && n <= Fdp.Toolkit.Behavior.Components.MissionPlanQueue.MaxTasks) { vals = vals with { Number = n }; changed = true; }
                 break;
             }
             case "time":
@@ -491,7 +499,7 @@ public sealed class ConditionEditor
 
     private bool Offered(string id) => FactCatalogue.Find(id) is { } e && (e.Contexts & _contexts) != 0;
 
-    private static readonly string[] UnitFacts = { "inside", "in-the-fight", "strength", "ammunition", "under-fire", "side", "orders-done" };   // ⭐ CE-6608 — orders-done
+    private static readonly string[] UnitFacts = { "inside", "in-the-fight", "strength", "ammunition", "under-fire", "side", "orders-done", "task-done" };   // ⭐ CE-6608 — orders-done · CE-15007 — task-done
     private static readonly (SubjectKind, string)[] Quantities =
         { (SubjectKind.Any, "any of"), (SubjectKind.AtLeast, "at least N of"), (SubjectKind.All, "all of"), (SubjectKind.None, "none of") };
     private static readonly ForceId[] Sides = { ForceId.Friend, ForceId.Hostile, ForceId.Neutral };
@@ -501,8 +509,9 @@ public sealed class ConditionEditor
     {
         "strength" or "ammunition" or "under-fire" => new FactValues(Number: 0.5),
         "objective-state" => new FactValues(State: (int)ObjectiveState.Achieved),
-        "fired" => new FactValues(Number: 1),
+        "fired" or "task-done" => new FactValues(Number: 1),
         "side" => new FactValues(Side: ForceId.Hostile),
+        "time" => new FactValues(Number: 60, Number2: double.MaxValue),   // ⭐ CE-6650 — "it is after ..." adds AFTER 1:00 (open end); zeros read "before 0:00", never true
         _ => default,
     };
 }

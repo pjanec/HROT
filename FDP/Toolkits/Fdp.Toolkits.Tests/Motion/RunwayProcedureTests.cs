@@ -335,6 +335,28 @@ namespace Fdp.Toolkit.Tests.Motion
             Fly(e, 200f, () => Log(e).LiftOffs == 1);
         }
 
+        /// <summary>⭐ CE-15031 (found walking tutorial T82) — a truck that DRIVES across a taxiing plane's way, not one that stands there: seen in time, the plane stops short of its track and never
+        /// comes within its own nose (9 m) of it, then goes on. 🔴 Red-proof: look 2 s ahead whatever the speed ⇒ 7-8 m ⇒ red.</summary>
+        [Fact]
+        public void CE15031_ATaxiingPlane_StopsShort_OfATruckDrivingAcross()
+        {
+            var e = OnSpot(0, 5); _air.Execute(_w, Dt);
+            _w.SetComponent(e, new NavigationIntent { Mode = NavigationMode.DirectPoint, IntentId = 1, FinalDestination = new Vector3(8000, 0, 600) });
+            float t = 0; Fly(e, 60f, () => At(e).Y > -41f && Vel(e).Length() > 8.5f || (t += Dt) > 50f, () => { });
+            Assert.True(Vel(e).Length() > 8.5f, "rolling along the taxi lane");
+            float dir = MathF.Sign(Vel(e).X), y0 = At(e).Y - 45f, near = 1e9f;   // 30 m ahead of its nose, 45 m aside, across at 10 m/s
+            var truck = Truck(At(e).X + dir * 38f, y0);
+            _w.SetComponent(truck, new SimVelocity { Linear = new Vector3(0f, 10f, 0f) });
+            t = 0;
+            Fly(e, 80f, () => t > 14f, () =>
+            {
+                t += Dt; ref var x = ref _w.GetComponentRW<SimTransform>(truck); x.Position.Y = y0 + 10f * t;
+                near = MathF.Min(near, Vector2.Distance(new(At(e).X, At(e).Y), new(x.Position.X, x.Position.Y)));
+            });
+            Assert.True(near > 9f, $"{near:0.0} m");
+            Assert.True(Vel(e).Length() > 1f, "and goes on");
+        }
+
         /// <summary>⭐ A10 — a new order in the air breaks the approach off (it flies the new order); during the take-off roll it does not. 🔴 Red-proof: drop the <c>LandIntent</c> test ⇒ red.</summary>
         [Fact]
         public void ANewOrder_BreaksOffAnApproach_NotARoll()

@@ -105,9 +105,12 @@ namespace Fdp.Toolkit.Replication.Edits
             //    Orders and interactions are not world authoring (and are refused in Edit mode anyway).
             bool step = op.Kind is not (EditKind.Command or EditKind.Interact);
             if (step) EditSteps.Begin(repo, op.Label);
+            // ⭐ CE-6592 — a rename: read the old name before the write, then carry it to the members and the playable slot (RenameFollow), same undo step.
+            string? renamed = RenameFollow.RenameOf(op);
+            string oldName = renamed != null ? RenameFollow.NameOf(repo, op.Target) : string.Empty;
             try
             {
-                return op.Kind switch
+                var routed = op.Kind switch
                 {
                     EditKind.Write when op.IsCommanderWrite => WriteCommander(repo, op, netId, id),
                     EditKind.Write when op.Changes != null => EditRequests.Write(repo, op.Target, op.Changes, id),
@@ -124,6 +127,8 @@ namespace Fdp.Toolkit.Replication.Edits
                     EditKind.MoveToLevel => MoveToLevel(repo, op, netId, id),
                     _ => throw new NotSupportedException($"Edits.Submit: the {op.Kind} kind is not built yet (edit framework F2–F6)."),
                 };
+                if (renamed != null && routed.Route != EntityWriteRoute.Refused) RenameFollow.Apply(repo, op.Target, oldName, renamed);
+                return routed;
             }
             finally
             {

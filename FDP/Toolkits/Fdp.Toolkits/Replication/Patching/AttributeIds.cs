@@ -265,6 +265,18 @@ public static class AttributeIds
     /// <summary>⭐ CE-18067 — <c>AirCombatState.Skill</c> (a <c>PilotSkill</c>: 0 Rookie · 1 Veteran · 2 Ace): a fighter pilot's reactions, g and decisions. <c>Int32</c>.</summary>
     public const ushort AirCombatSkill = 515;
 
+    /// <summary>⭐ CE-6657 — <c>SpawnArea.Site</c>: the training site (lane) a spawn point belongs to, as the site entity's NETWORK id (0 = none); a trainee spawned there is associated with it
+    /// (stations E-20 / E-23). <c>Int64</c>.</summary>
+    public const ushort SpawnAreaSite = 516;
+
+    /// <summary>⭐ CE-6662 (ui) — <c>SpawnArea.Mode</c>: an area (0, a random free point inside the outline) or a spawn point (1, exactly here, one man at a time). 517 (was 506 until the merge: backend's TrafficSeed holds it; 505 → 516 likewise) measured free on
+    /// behaviors, backend, coordinator and ui <c>2026-12-26</c>. <c>Int32</c>.</summary>
+    public const ushort SpawnAreaMode = 517;
+
+    /// <summary>⭐ CE-6639 (ui) — <c>VehicleLights.Discipline</c>, the crew's light discipline: a <c>LightDiscipline</c> (0 Normal · 1 Convoy · 2 Blackout · 3 Off) as a number or
+    /// its name; the owner adds the component when the vehicle has none yet. 518 (was 515: tutorial's AirCombatSkill holds it) measured free on every lane <c>2026-12-26</c>. <c>Int32</c>.</summary>
+    public const ushort LightsDiscipline = 518;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 

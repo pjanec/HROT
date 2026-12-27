@@ -1152,6 +1152,8 @@ namespace Fdp.Toolkit.Terrain.Tests
         /// <summary>
         /// ⭐ <c>CE-19040</c> (NOTE_UnrealIg_To_Acro_Lsv_Deck_And_Gangway ①) — the Damen LSV's main deck: 3.7 m over the water line, and a man walks from the gangway's place at its port
         /// rail forward between the cranes, round what stands there. 🔴 Red-proof: the cranes and boats left out ⇒ the lines through them are open.
+        /// ⭐ <c>CE-15006</c> — the deck is OPEN to the sky: it is its own highest surface, so a gun clicked onto it is born ON it. 🔴 Red-proof: the template without
+        /// <c>"roof": "none"</c> ⇒ the default flat roof, a slab 4.6 m over the deck nobody sees, where the gun was born.
         /// </summary>
         [Fact]
         public void CE19040_TheDamenLsvsDeck_AManWalksRoundTheCranesAndTheBoats()
@@ -1159,6 +1161,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var pieces = FramePieces.Of(Assets(), "damen-lsv-deck");
             Assert.True(pieces.PathsAboard);
             Assert.InRange(pieces.Local.SurfaceZ(0f, 0f, 3.8f, null), 3.65f, 3.75f);
+            Assert.InRange(pieces.Local.SurfacesAt(16f, 1f)[^1], 3.65f, 3.75f);   // CE-15006: nothing over the open deck
             foreach (var (x, y) in new[] { (1f, -3.5f), (10f, -1.5f), (5.6f, 4f), (13f, 3.8f), (13f, -3.8f) })
                 Assert.True(pieces.Local.SegmentBlocked(new Vector3(x, y - 1.6f, 4.7f), new Vector3(x, y + 1.6f, 4.7f)), $"something stands at ({x}, {y})");
             Assert.False(pieces.Local.SegmentBlocked(new Vector3(0f, 4.5f, 4.7f), new Vector3(0f, -2f, 4.7f)), "behind the gangway it is clear");

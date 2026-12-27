@@ -48,6 +48,26 @@ namespace Fdp.Toolkit.Terrain.Tests
         private static bool PlainForest(TerrainWorld w, Vector2 p)
             => w.Surfaces.Any(s => s.Type == TerrainSurfaceType.Forest && InBox(p, s.Min, s.Max) && PolygonMath.Contains(s.Polygon, p));
 
+        /// <summary>
+        /// ⭐ <c>CE-5502</c> — two seas meeting along a seam, each ear-clipped into thin triangles fanned from a point on it (the composed archipelago's sea): the cells on the seam are wholly wet and the clip ends
+        /// with nothing, without its fragments multiplying.
+        /// 🔴 Red-proof: keep the area-less fragments in the loop ⇒ the build allocates hundreds of MB.
+        /// </summary>
+        [Fact]
+        public void CE5502_TwoSeasMeetingInFans_ClipWithoutTheirFragmentsMultiplying()
+        {
+            // the two real seas of the composed archipelago round (10867.75, 2415.333), where they share a seam (© OpenStreetMap contributors, ODbL)
+            var file = Path.Combine(ContentLayout.TryFindSourceTree()!, "FDP", "Toolkits", "Fdp.Toolkits.Tests", "Terrain", "Data", "ce5502-two-seas-seam.geojson");
+            var parsed = TerrainWorldParser.Parse(File.ReadAllText(file), "seam");
+            var min = new Vector2(10840f, 2383f);
+            var w = new TerrainWorld { Name = "seam", BoundsMin = min, BoundsMax = min + new Vector2(36f), Surfaces = parsed.Surfaces,
+                                       Height = new TerrainHeightGrid(min, 1f, 37, 37, new float[37 * 37]) };
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            TerrainWorldMesh.Build(w, out _, out _, out _);
+            long mb = (GC.GetAllocatedBytesForCurrentThread() - before) >> 20;
+            Assert.True(mb < 40, $"{mb} MB");
+        }
+
         [Theory]
         [InlineData("demo-city")]
         [InlineData("test-town")]

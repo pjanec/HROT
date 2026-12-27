@@ -202,6 +202,15 @@ public sealed class RuleEditorR5cTests : IDisposable
 
     // ── RE-8: + Add ──────────────────────────────────────────────────────────────────────────────────────────
 
+    /// <summary>⭐ CE-6650 (tutorial T38) — <i>Add condition ▸ it is after ...</i> adds AFTER a time with an open end; its zeros read "before 0:00", never true.
+    /// 🔴 Red-proof: <c>DefaultsOf("time")</c> back to <c>default</c> ⇒ "before 0:00" ⇒ red.</summary>
+    [Fact]
+    public void CE6650_ItIsAfter_AddsATimeAfterWhichItHolds()
+    {
+        var v = Fdp.Presentation.Editing.ConditionEditor.DefaultsOf("time");
+        Assert.Equal("after 1:00", Fdp.Toolkit.ReplayBrowser.Search.Conditions.FactCatalogue.TimeWords(v.Number, v.Number2));
+    }
+
     [Fact]
     public void TheAddMenu_OffersTheTriggerFirst_ThenEveryKindWhoseParamsCarryCommon()
     {

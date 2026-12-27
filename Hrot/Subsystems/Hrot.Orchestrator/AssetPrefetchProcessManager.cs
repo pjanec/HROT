@@ -192,6 +192,7 @@ public sealed class AssetPrefetchProcessManager
 
                     bool isSuccess = !task.IsFaulted && !task.IsCanceled
                                      && task.Result.FailureCount == 0;
+                    string? failure = null;   // ⭐ CE-6636 — carried to the requester's station
                     if (!isSuccess)
                     {
                         var reason = task.IsFaulted
@@ -199,6 +200,7 @@ public sealed class AssetPrefetchProcessManager
                             : task.IsCanceled
                                 ? "task cancelled"
                                 : $"{task.Result.FailureCount} file(s) failed to copy";
+                        failure = reason;
                         FdpLog<AssetPrefetchProcessManager>.Error(
                             "[AssetPrefetchProcessManager] PrefetchScenario for '{0}' failed ({1}).",
                             capturedIntent.ScenarioId, reason);
@@ -209,6 +211,7 @@ public sealed class AssetPrefetchProcessManager
                         RequestId     = capturedIntent.RequestId,
                         ScenarioId    = capturedIntent.ScenarioId,
                         IsSuccess     = isSuccess,
+                        Error         = failure,
                         ActiveNodeIds = capturedIntent.ActiveNodeIds,
                     });
                 }, System.Threading.Tasks.TaskScheduler.Default);
@@ -231,7 +234,7 @@ public sealed class AssetPrefetchProcessManager
                 // ⭐⭐ L8 §7.4 — a FAILED copy must also unpark. ⛔ Before parking existed the transition had
                 //    already been fanned out by the time this ran, so the cluster went on to build a world
                 //    from files that never arrived; now the parked entry is dropped and nothing is sent.
-                PublishDistributionCompleted(ev.RequestId, ev.ScenarioId, isSuccess: false);
+                PublishDistributionCompleted(ev.RequestId, ev.ScenarioId, isSuccess: false, ev.Error);
                 continue;
             }
 
@@ -305,13 +308,14 @@ public sealed class AssetPrefetchProcessManager
     /// failed-copy short-circuits: a parked transition that is never told would only be released by its
     /// liveness bound, which is the timeout this whole change exists to remove.
     /// </summary>
-    private void PublishDistributionCompleted(Guid originRequestId, string scenarioId, bool isSuccess)
+    private void PublishDistributionCompleted(Guid originRequestId, string scenarioId, bool isSuccess, string? error = null)
     {
         _bus.PublishManaged(new PrefetchDistributionCompletedEvent
         {
             RequestId  = originRequestId,
             ScenarioId = scenarioId,
             IsSuccess  = isSuccess,
+            Error      = error,
         });
 
         FdpLog<AssetPrefetchProcessManager>.Info(

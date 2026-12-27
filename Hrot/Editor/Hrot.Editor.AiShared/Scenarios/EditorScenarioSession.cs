@@ -141,11 +141,15 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
             {
                 // An authoring load starts the editor's world on a blank slate (WorldResetEvent + SoftClear); a live
                 // load is cleared on every node by the world boundary (CE-2101), as before.
+                // ⭐ CE-15022 — a save-as asked for while THIS load still waited for the unload stays asked for (ClearWorld and the resets below are about the world before it)
+                string? saveAs = load.TargetState == ClusterState.OperatingEdit && _deferredSaveAs is not null
+                                 && string.Equals(_editLoadPending, load.ScenarioId, StringComparison.Ordinal) ? _deferredSaveAs : null;
                 if (load.TargetState == ClusterState.OperatingEdit) ClearWorld();
                 _renamedFrom = null;   // ⭐ CE-6607 — a new load: an earlier save-as rename no longer waits for its load's broadcast
                 _deferredSaveAs = null;
                 _editLoadPending = load.TargetState == ClusterState.OperatingEdit ? load.ScenarioId : null;   // ⭐ CE-6607 — a save-as waits for THIS load
                 _loadedScenarioName = load.ScenarioId;   // ⭐ CE-4857 — names the PENDING load at once (the menu, the title, Save read it before the master answers); the cluster's broadcast (Update) confirms it and covers every OTHER sender
+                if (saveAs is not null) { _deferredSaveAs = _loadedScenarioName = saveAs; _renamedFrom = load.ScenarioId; }   // ⭐ CE-15022 — still the new name, never the template's
                 Opened?.Invoke();   // ⭐ B-14 — a load (to edit, or Live) starts a new history
             });
         Door = new ScenarioDoor(this, () => ClusterReplayControls.ModeOf(CurrentClusterState), RawLeave)
@@ -200,7 +204,7 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
     /// </summary>
     private void SaveDeferredSaveAs()
     {
-        if (_deferredSaveAs is not { } name) return;
+        if (_deferredSaveAs is not { } name || _loads.IsWaitingForIdle) return;   // ⭐ CE-15022 — the load has not gone out yet: the edit state seen is still the old scenario's
         var view = _clusterView();
         if (view is null || view.State != ClusterState.OperatingEdit || !string.Equals(view.LastLoadScenario, _editLoadPending, StringComparison.Ordinal)) return;
         _deferredSaveAs = null;
@@ -452,6 +456,17 @@ public sealed class EditorScenarioSession : IScenarioSession, IRunScenarioContro
     {
         if (string.IsNullOrWhiteSpace(scenarioName)) return;
         if (VariantSaveRefusal is not null) return;   // ⭐ CE-3394 — under a new name it would lose the absent entities just the same
+        // ⭐⭐ CE-15022 (found walking tutorial T69) — over an edit load that has not even gone OUT yet (a scenario was open ⇒ the unload goes first): the save is about THAT scenario. 📌 It was published at once — the world
+        //   still open went into the new name's file — and the load, going out after, named the session back to the template: the next plain Save overwrote recipes/scenarios/<terrain>.
+        if (_loads.PendingEditScenario is { } waiting)
+        {
+            _editLoadPending = waiting;
+            _deferredSaveAs = scenarioName;
+            CopyTakes(waiting, scenarioName);
+            _loadedScenarioName = scenarioName;
+            Saved?.Invoke();
+            return;
+        }
         // ⭐ CE-6607 — over this session's own edit load still in flight: wait for it (the seed's header and entities must be IN the world being saved)
         var loadView = _clusterView();
         bool loadDone = _editLoadPending is null || (loadView is not null && loadView.State == ClusterState.OperatingEdit

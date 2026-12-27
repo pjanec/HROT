@@ -89,7 +89,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         int net = w.GetComponentRO<NetworkIdentity>(entity).Value;
         var (plan, _) = svc.GetMissionSnapshot(net);
         MissionPlanQueue? queue = w.IsComponentTypeRegistered<MissionPlanQueue>() && w.HasComponent<MissionPlanQueue>(entity) ? w.GetComponentRO<MissionPlanQueue>(entity) : null;
-        return OrdersPlanModel.RowsOf(plan, queue);
+        return OrdersPlanModel.RowsOf(plan, queue, Fdp.Toolkit.Scenario.LiveRefScope.Of(w));
     }
 
     // ── 7b: the draft the user edits (one per selected unit), applied as ONE plan with its base version ─────────────────────
@@ -213,7 +213,7 @@ public sealed class OrdersTab : IDetailsViewInstance
         if (!ReferenceEquals(draft, _rowsFor) || sig != _rowsSig)
         {
             _rowsFor = draft; _rowsSig = sig;
-            var built = LastRows = OrdersPlanModel.RowsOf(draft, queueNow);
+            var built = LastRows = OrdersPlanModel.RowsOf(draft, queueNow, Fdp.Toolkit.Scenario.LiveRefScope.Of(w));   // ⭐ CE-15010 — the unit a task waits for by its name
             _summaries.Clear();
             int h = built.Count;
             for (int i = 0; i < built.Count; i++) { string line = built[i].Sentence + (built[i].Problem is { } pr ? "  ! " + pr : ""); _summaries.Add(line); h = Fdp.Core.StableHash.Combine(h, unchecked((int)Fdp.Core.StableHash.Fnv1a32(line)), 0); }

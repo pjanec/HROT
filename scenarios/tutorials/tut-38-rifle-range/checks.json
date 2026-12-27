@@ -1,0 +1,261 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T38_The_Rifle_Range.md - the trainee's steps follow mk-basic-check (training design section 20). Live (the station flow needs Live); no golden.",
+  "runFor": 26,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "R-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 5.0,
+      "view": {
+        "station": 1,
+        "source": "trainee:ci/device:1"
+      }
+    },
+    {
+      "name": "single",
+      "at": 6.0,
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "aim 1",
+      "at": 7.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.0,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 1",
+      "at": 8.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 2",
+      "at": 9.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          99.98,
+          0.9991
+        ]
+      }
+    },
+    {
+      "name": "press 2",
+      "at": 10.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 3",
+      "at": 10.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          100.025,
+          0.9741
+        ]
+      }
+    },
+    {
+      "name": "press 3",
+      "at": 11.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 4",
+      "at": 12.0,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          99.97,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 4",
+      "at": 13.05,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "aim 5",
+      "at": 13.5,
+      "control": {
+        "station": 1,
+        "aim": [
+          105.0,
+          99.0,
+          0.9841
+        ]
+      }
+    },
+    {
+      "name": "press 5",
+      "at": 14.55,
+      "control": {
+        "station": 1,
+        "press": "TRIGGER"
+      }
+    },
+    {
+      "name": "close",
+      "at": 22.0,
+      "training": {
+        "closeDebrief": true
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "five rounds, each with its own record",
+      "on": "shot",
+      "n": 5,
+      "after": "viewed"
+    },
+    {
+      "name": "and no sixth",
+      "never": {
+        "on": "shot",
+        "n": 6
+      },
+      "after": "viewed"
+    },
+    {
+      "name": "four struck the face (a zone and a score on the record)",
+      "on": "shot",
+      "n": 4,
+      "where": {
+        "zone": [
+          "!=",
+          null
+        ]
+      },
+      "after": "viewed",
+      "before": "press 5"
+    },
+    {
+      "name": "the fifth missed: no zone, no score, the face named as the closest",
+      "on": "shot",
+      "n": 1,
+      "where": {
+        "zone": null,
+        "score": null,
+        "closest": [
+          "!=",
+          null
+        ]
+      },
+      "after": "press 5"
+    },
+    {
+      "name": "the course ends and the station shows the debrief",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "debriefing",
+      "after": "press 5",
+      "before": "close"
+    },
+    {
+      "name": "the trainee has a verdict",
+      "on": "training",
+      "path": "flow(1).verdict",
+      "op": "!=",
+      "value": null,
+      "after": "press 5",
+      "before": "close"
+    },
+    {
+      "name": "the debrief counts all five rounds",
+      "on": "training",
+      "path": "flow(1).debrief.rounds",
+      "op": "==",
+      "value": 5,
+      "after": "press 5",
+      "before": "close"
+    },
+    {
+      "name": "and four hits",
+      "on": "training",
+      "path": "flow(1).debrief.hits",
+      "op": "==",
+      "value": 4,
+      "after": "press 5",
+      "before": "close"
+    },
+    {
+      "name": "and the rings' points",
+      "on": "training",
+      "path": "flow(1).debrief.points",
+      "op": ">=",
+      "value": 30,
+      "after": "press 5",
+      "before": "close"
+    },
+    {
+      "name": "score indicator",
+      "on": "training",
+      "path": "flow(1).debrief.indicator(score).value",
+      "op": ">=",
+      "value": 30,
+      "after": "press 5",
+      "before": "close"
+    },
+    {
+      "name": "group indicator",
+      "on": "training",
+      "path": "flow(1).debrief.indicator(group).value",
+      "op": ">=",
+      "value": 30,
+      "after": "press 5",
+      "before": "close"
+    }
+  ]
+}

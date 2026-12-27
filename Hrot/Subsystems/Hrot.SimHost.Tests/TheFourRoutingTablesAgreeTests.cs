@@ -90,6 +90,8 @@ public class TheFourRoutingTablesAgreeTests
         ("Playable.SlotName",  AttributeIds.PlayableSlotName,   "{\"Playable\":{\"SlotName\":\"Alpha\"}}"),
         ("SpawnArea.Side",     AttributeIds.SpawnAreaSide,      "{\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\"}}"),
         ("SpawnArea.FacingDeg",AttributeIds.SpawnAreaFacingDeg, "{\"SpawnArea\":{\"FacingDeg\":90.0}}"),
+        ("SpawnArea.Site",     AttributeIds.SpawnAreaSite,      "{\"SpawnArea\":{\"Site\":1}}"),   // ⭐ CE-6657
+        ("SpawnArea.Mode",     AttributeIds.SpawnAreaMode,      "{\"SpawnArea\":{\"Mode\":1}}"),   // ⭐ CE-6662
         ("Ammo.*",             AttributeIds.Ammo,               "{\"Ammo\":{\"2\":5}}"),
         ("Stance",             AttributeIds.Stance,             "{\"Stance\":1}"),
         // ⭐ Initial state S2 — the weapon's start state
@@ -97,6 +99,7 @@ public class TheFourRoutingTablesAgreeTests
         ("Weapon.AimPoint.*",  AttributeIds.WeaponAimPoint,     "{\"Weapon\":{\"AimPoint\":{\"0\":12.5}}}"),
         ("Weapon.AimTarget",   AttributeIds.WeaponAimTarget,    "{\"Weapon\":{\"AimTarget\":1}}"),
         ("Weapon.HeldItem",    AttributeIds.WeaponHeldItem,     "{\"Weapon\":{\"HeldItem\":1}}"),
+        ("Lights.Discipline",  AttributeIds.LightsDiscipline,   "{\"Lights\":{\"Discipline\":2}}"),
         // ⭐ Initial state S5 — the damage per part and the mobility switch
         ("Damage.Part.*",       AttributeIds.DamagePart,         "{\"Damage\":{\"Part\":{\"3\":128}}}"),
         ("Damage.MobilityKill", AttributeIds.DamageMobilityKill, "{\"Damage\":{\"MobilityKill\":1}}"),
@@ -182,8 +185,8 @@ public class TheFourRoutingTablesAgreeTests
                            "\"ScenarioStartUtcTicks\":638450000000000000,\"ScenarioUtcOffsetMinutes\":120," +
                            "\"Fear\":1.0,\"FrightFrom\":{\"X\":10.0,\"Y\":20.0,\"Z\":1.0},\"Rule\":{\"Request\":2,\"Seq\":1,\"Origin\":1,\"Params\":\"{}\",\"EditSeq\":1,\"EditOrigin\":3}," +
                            "\"Malfunction\":{\"Op\":1,\"Kind\":7,\"RowId\":2,\"Severity\":0.5,\"Duration\":10.0,\"Expected\":3,\"Within\":30.0,\"Source\":2,\"Seq\":1}," +
-                           "\"Health\":{\"Current\":50.0},\"Playable\":{\"Side\":\"FORCE_OPPOSING\",\"SlotName\":\"Alpha\"},\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\",\"FacingDeg\":90.0},\"Ammo\":{\"2\":5},\"Stance\":1," +
-                           "\"Weapon\":{\"Posture\":2,\"AimPoint\":{\"0\":12.5},\"AimTarget\":1,\"HeldItem\":1}," +
+                           "\"Health\":{\"Current\":50.0},\"Playable\":{\"Side\":\"FORCE_OPPOSING\",\"SlotName\":\"Alpha\"},\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\",\"FacingDeg\":90.0,\"Site\":1,\"Mode\":1},\"Ammo\":{\"2\":5},\"Stance\":1," +
+                           "\"Weapon\":{\"Posture\":2,\"AimPoint\":{\"0\":12.5},\"AimTarget\":1,\"HeldItem\":1},\"Lights\":{\"Discipline\":2}," +
                            "\"Damage\":{\"Part\":{\"3\":128},\"MobilityKill\":1}," +
                            "\"Proficiency\":0.8,\"Temperament\":{\"RiskAcceptance\":0.7,\"Obedience\":0.6,\"Nerve\":0.5,\"Resolve\":0.4}," +
                            "\"Weather\":{\"GroundTemperatureC\":21.5,\"LapseRateKPerKm\":6.0,\"SeaLevelPressureHpa\":1008.0,\"RelativeHumidity\":0.4,\"VisibilityM\":9000.0,\"FogTopM\":300.0,\"FogVisibilityM\":150.0,\"Precipitation\":2,\"PrecipitationMmPerHour\":4.0,\"FeatherM\":500.0},\"Aggregate\":{\"Resolution\":3,\"Pin\":1,\"Echelon\":1,\"Formation\":2,\"Posture\":1,\"Prepared\":2,\"Width\":200.0,\"Depth\":80.0,\"Heading\":45.0}," +
@@ -567,12 +570,15 @@ public class TheFourRoutingTablesAgreeTests
         ("Playable.SlotName", 0, "{\"Playable\":{\"SlotName\":\"Alpha\"}}", Want.Text, 0, "Alpha"),
         ("SpawnArea.Side", 0, "{\"SpawnArea\":{\"Side\":\"FORCE_FRIENDLY\"}}", Want.Text, 0, "FORCE_FRIENDLY"),
         ("SpawnArea.FacingDeg", 0, "{\"SpawnArea\":{\"FacingDeg\":90.0}}", Want.Number, 90.0, ""),
+        ("SpawnArea.Site", 0, "{\"SpawnArea\":{\"Site\":1}}", Want.Long, 1, ""),   // ⭐ CE-6657
+        ("SpawnArea.Mode", 0, "{\"SpawnArea\":{\"Mode\":1}}", Want.Number, 1.0, ""),   // ⭐ CE-6662
         ("Ammo.*", 0, "{\"Ammo\":{\"0\":5}}", Want.Number, 5, ""),
         ("Stance", 0, "{\"Stance\":1}", Want.Number, 1, ""),
         ("Weapon.Posture", 0, "{\"Weapon\":{\"Posture\":2}}", Want.Number, 2, ""),
         ("Weapon.AimPoint.*", 0, "{\"Weapon\":{\"AimPoint\":{\"0\":12.5}}}", Want.Number, 12.5, ""),
         ("Weapon.AimTarget", 0, "{\"Weapon\":{\"AimTarget\":1}}", Want.Long, 0, ""),
         ("Weapon.HeldItem", 0, "{\"Weapon\":{\"HeldItem\":1}}", Want.Number, 1, ""),
+        ("Lights.Discipline", 0, "{\"Lights\":{\"Discipline\":2}}", Want.Number, 2, ""),
         ("Damage.Part.*", 3, "{\"Damage\":{\"Part\":{\"3\":128}}}", Want.Number, 128, ""),
         ("Damage.MobilityKill", 0, "{\"Damage\":{\"MobilityKill\":1}}", Want.Unreadable, 0, ""),
         ("Proficiency", 0, "{\"Proficiency\":0.8}", Want.Number, 0.8, ""),
@@ -747,10 +753,10 @@ public class TheFourRoutingTablesAgreeTests
         var unitless = new HashSet<string>(StringComparer.Ordinal)
         {
             "Name", "Affiliation", "Rule.Request", "Rule.Seq", "Rule.Origin", "Rule.Params", "Rule.EditSeq", "Rule.EditOrigin", "Health.Current",
-            "Playable.Side", "Playable.SlotName", "SpawnArea.Side", "Stance", "Weapon.Posture", "Weapon.AimTarget", "Weapon.HeldItem", "Damage.MobilityKill", "Weather.Precipitation",
+            "Playable.Side", "Playable.SlotName", "SpawnArea.Side", "Stance", "Weapon.Posture", "Weapon.AimTarget", "Weapon.HeldItem", "Lights.Discipline", "Damage.MobilityKill", "Weather.Precipitation",
             "Aggregate.Resolution", "Aggregate.Pin", "Aggregate.Echelon", "Aggregate.Formation", "Aggregate.Posture", "Aggregate.Prepared",   // ⭐ CE-8015 — codes
             "Traffic.Cars", "Traffic.Pedestrians", "Traffic.Seed", "Traffic.MaxConverted", "Traffic.CarsPerStep",   // ⭐ CE-18040 — counts and a seed
-            "Device.Link.*", "Device.Controls.*",   // ⭐ SD-S5e — references (network ids)
+            "Device.Link.*", "Device.Controls.*", "SpawnArea.Site", "SpawnArea.Mode",   // ⭐ SD-S5e — references (network ids); ⭐ CE-6657 — the lane; CE-6662 — a code
             "Track.CoupleTo",                       // ⭐ CE-6624 — a reference (the car in front's network id)
             "AirCombat.Skill",                      // ⭐ CE-18067 — a code (PilotSkill)
             "Door.State",                           // ⭐ CE-6641 — a code (TerrainDoorState)
@@ -826,6 +832,7 @@ public class TheFourRoutingTablesAgreeTests
         AddOwned(repo, e, default(Fdp.Toolkit.Motion.FibreOpticShare));   // ⭐ CE-13022 (FS-5) — the world's fibre share (the form's handler ADDS it when absent: the rail below)
         AddOwned(repo, e, default(Fdp.Toolkit.Combat.Components.WeaponPosture));   // ⭐ Initial state S2 — the weapon's start state
         AddOwned(repo, e, default(Fdp.Toolkit.Physics.BodyParts.PartDamage));   // ⭐ Initial state S5 — the damage per part
+        AddOwned(repo, e, default(Fdp.Toolkit.Behavior.Components.VehicleLights));   // ⭐ CE-6639 — the light discipline
         if (tank)   // a typed body with a Mobility zone (the person body has none)
         {
             if (!repo.IsComponentTypeRegistered<TkbIdentity>()) repo.RegisterComponent<TkbIdentity>();

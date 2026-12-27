@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — running HANDOFF_Coordinator_To_UI_Marksmanship_Views.md under PROTOCOL_Autonomous_Lanes.md
-updated: 2026-12-14
+updated: 2026-12-27
 current-answer: §1
 -->
 
@@ -9,6 +9,14 @@ current-answer: §1
 self-wake-up: `ui self-wake-up` (trig_01GvCYzQ23HCAw1cumGaHcRB, hourly at :15, into session_01LUo7ZUvjqJtXwv1B39x11y) — created 2026-12-01 21:15 (the 2026-11-18 one no longer exists); KEPT (R-4292).
 
 ## 1. Now
+
+✅ **BATCH 7 `2026-12-27`** ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_7.md)): T56 (CE-13226, 23/23 `61cfb08c3`) · T57 (CE-13227, 22/22 `eb8c5844b`) · T58 (CE-13228, 12/12 `1a2674301`) · T59 (CE-13229, 18/18 `82edf2f6d`). Fixed on the way CE-6665 (device chooser), CE-6666 (Controls picks), CE-6667 (boarding a crew weapon mans it). Open: CE-6668 (a saved half-built rule cannot be reopened — needs a decision). mk-qualification / mk-positions red before the batch ([NOTE → backend](NOTE_Ui_To_Backend_Mk_Qualification_And_Positions_Red.md)).
+
+✅ **THE SIX DECIDED UI LEANS `2026-12-26`** ([DECISIONS_Ui](DECISIONS_Ui.md)): CE-6592 rename follow `3d3ca5de8` · stochastic task name `ea1a037ea` · CE-6639 lights `1300fb4a2` · CE-6636 recovery load + why a load failed `1feb3daa7` ([NOTE → backend](NOTE_Ui_To_Backend_Recovery_Load_And_Load_Failed.md)) · level in a location pick `055867de5` · houses in the Terrain strip `0d48c0a33`. Attribute ids renumbered to 516 / 517 / 518 `c708a3e21` (coordinator note on `coordinator` @17cb509dd). Idle after the smoke — waiting for a handoff.
+
+✅ **BATCH 6 `2026-12-26`** ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_6.md)): T46 (CE-13216, 13/13) · T47 (CE-13217, 18/18) · T48 (CE-13218, 11/11) · T49 (CE-13219, 14/14, death case waits on CE-3552). Fixed on the way CE-6661 (role kits), CE-6662 (spawn point), CE-6663 (Save As). CE-6655 (the verify run's clock) fixed first. 15 of 16 models green (tr-episode-death-continue red, CE-3552).
+
+⏳ **BATCH 5 `2026-12-26`** ([HANDOFF](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_5.md) + [STEER T39](STEER_Coordinator_To_Ui_T39_Training_Plan_Web_App.md), merged `7afd55c96`): all 12 model scenarios PASS today (mk-basic-check · mk-shot-record · dv-rifle-crosshair · tr-mk-plan-unlock · tr-mk-plan-retraining · tr-episode-course · fc-course-smoke-l1 · fc-procedure-record · mf-input-fault · mf-device-video-loss · mf-instructor-repair · tr-plan-publish). ✅ T38 The rifle range (CE-13208) `d3f1bb037` key 11/11 (fixed CE-6647 the Training course section · CE-6648 save keeps the training block · CE-6649 threaded-editor Scenario edits lost · CE-6650 "it is after") · ✅ T39 training-plan operations in the web app (CE-13209) `80f0f1648` key 21/21 (fixed CE-6651 root URL · CE-6652 step ids · CE-6653 a release that opens nothing is refused · CE-6654 checks grammar create/assign; CE-6655 course time counts from session start → backend NOTE; CE-6656 web-page check rows proposed) · ✅ T40 The fire-control course (CE-13210) `9ee0ccf39` + `923a42e6b` key 12/12 (fixed CE-6657 training site picker · CE-6658 an authored course records its attempt at the cabin); ✅ T41 Faults and the instructor (CE-13211) `3c8c70d4b` key 11/11 (fixed CE-6659 the instructor tab offered no kinds · CE-6660 the instructor Start / End were lost). Batch 5 walked; `--smoke` result in the lane report.
 
 ⏳ **RESUMED `2026-12-26` (user: "continue in the tutorials")** — the tutorial strand's next items in order: ✅ CE-6641 `65bd26efc` + `e6988de32` (a door picked and set Closed / Open / Locked / Destroyed in Edit, undoable, saved; T29 re-authored, key 7/7) · ✅ CE-6644 `044800ee7` + `486679b6c` (a laid span never went Active on Preview run-to — the obstacle bake's quiet period restarted on non-advancing frames; a never-fires warning on a chained step; T32 back on its chain, 6/6) · ✅ CE-6592 triaged `9c577f952`…`0a1961247` (14 fixed with rails — incl. the hover stream every placement ghost / pick preview reads, restored with the two point editors moving only a HELD handle; 5 refuted; 6 parked with leans; Play→Stop marks the scenario dirty → backend; the rest of the small items still listed on the row). T34–T37 are the tutorial lane's (CE-13202…13205).
 

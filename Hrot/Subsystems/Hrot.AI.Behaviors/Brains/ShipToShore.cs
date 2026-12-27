@@ -264,11 +264,13 @@ namespace Hrot.AI.Behaviors.Brains
         public Vector3 Lane, Home;
     }
 
-    /// <summary>⭐ <c>CE-13111</c> — the wave's state: the boats (roster slots) ordered to the lane, and those sent home.</summary>
+    /// <summary>⭐ <c>CE-13111</c> — the wave's state: the boats (roster slots) ordered to the beach, and those sent home; ⭐ CE-19052 — each slot's STRIP (4 bits a slot:
+    /// 8 + how many half spacings it lies off the lane), kept from the run in to the way back.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct BoatWaveState
     {
         public byte Out, Home;
+        public uint Strips;
     }
 
     /// <summary>
@@ -317,26 +319,62 @@ namespace Hrot.AI.Behaviors.Brains
                 byte bit = (byte)(1 << i);
                 if ((s.Out & bit) == 0)
                 {
-                    CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(p.Lane), newOrder: true);
+                    int half = StripOf(world, in roster, p.Lane, p.Home, i);
+                    s.Strips = (s.Strips & ~(0xFu << (4 * i))) | ((uint)(half + 8) << (4 * i));
+                    CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(Abreast(p.Lane, p.Lane, p.Home, half)), newOrder: true);
                     s.Out |= bit;
                     continue;
                 }
                 if ((s.Home & bit) != 0 || !Beached(world, boat) || AirHolds.AnyLiveAboard(world, boat)) continue;
-                CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(HoldingSpot(p.Lane, p.Home, i)), newOrder: true);
+                CommandOrders.Assign(world, self, boat, BehaviorNames.MoveToLocation, MoveJson(Abreast(p.Home, p.Lane, p.Home, (int)((s.Strips >> (4 * i)) & 0xFu) - 8)), newOrder: true);
                 s.Home |= bit;
             }
             return any || roster.Count == 0 ? NodeStatus.Running : NodeStatus.Success;
         }
 
-        /// <summary>⭐ <c>CE-13124</c> — roster slot <paramref name="slot"/>'s own spot at the holding point: side by side across the run-in,
-        /// <see cref="DroneStrikeGroups.BoatSpacingM"/> apart (slot 0 on the point, then left, right, …) — ⛔ two hulls never park on one point.</summary>
-        public static Vector3 HoldingSpot(Vector3 lane, Vector3 home, int slot)
+        /// <summary>⭐⭐ <c>CE-19052</c> — how far apart (m) the boats of a wave run in, beach and hold: each its own strip of water and beach. ⛔ One beach point for all: 📐 the
+        /// second boat ran into the stern of the first as it braked for the beach (8 m/s), and the first sank on the way back. Room for a boat to turn after backing off.</summary>
+        public const float StripSpacingM = 25f;
+
+        /// <summary>⭐⭐ <c>CE-19052</c> — the strip of the boat in roster slot <paramref name="slot"/>, in half spacings off the lane (two boats: −1, +1; three: −2, 0, +2):
+        /// the boats keep the ORDER they lie in across the run-in now, so no two tracks cross. Same on every node; 0 B.</summary>
+        internal static int StripOf(EntityRepository world, in UnitRoster roster, Vector3 lane, Vector3 home, int slot)
+        {
+            var across = Across(lane, home);
+            float mine = Lateral(world, roster.SubordinateEntities[slot], across);
+            int rank = 0, count = 0;
+            for (int i = 0; i < roster.Count && i < 8; i++)
+            {
+                var other = roster.SubordinateEntities[i];
+                if (other.IsNull || !world.IsAlive(other) || world.GetLifecycleState(other) == EntityLifecycle.TearDown) continue;
+                count++;
+                if (i == slot) continue;
+                float at = Lateral(world, other, across);
+                if (at < mine || (at == mine && i < slot)) rank++;
+            }
+            return 2 * rank - (count - 1);
+        }
+
+        /// <summary>⭐ <c>CE-13124</c> / <c>CE-19052</c> — <paramref name="point"/> moved <paramref name="half"/> half spacings across the run-in: a boat's own strip at the beach
+        /// and at the holding point — ⛔ two hulls never park on one point.</summary>
+        public static Vector3 Abreast(Vector3 point, Vector3 lane, Vector3 home, int half)
+        {
+            var a = Across(lane, home) * (half * 0.5f * StripSpacingM);
+            return new Vector3(point.X + a.X, point.Y + a.Y, point.Z);
+        }
+
+        /// <summary>The unit vector across the run-in (from the holding point to the beach); X when the two coincide.</summary>
+        private static Vector2 Across(Vector3 lane, Vector3 home)
         {
             float dx = home.X - lane.X, dy = home.Y - lane.Y, len = MathF.Sqrt(dx * dx + dy * dy);
-            if (slot == 0 || len < 1e-3f) return home;
-            int k = (slot + 1) / 2;
-            float s = (slot % 2 == 1 ? -1f : 1f) * k * DroneStrikeGroups.BoatSpacingM / len;
-            return new Vector3(home.X - dy * s, home.Y + dx * s, home.Z);
+            return len < 1e-3f ? Vector2.UnitX : new Vector2(-dy / len, dx / len);
+        }
+
+        private static float Lateral(EntityRepository world, Entity boat, Vector2 across)
+        {
+            if (!world.HasComponent<SimTransform>(boat)) return 0f;
+            ref readonly var at = ref world.GetComponentRO<SimTransform>(boat);
+            return at.Position.X * across.X + at.Position.Y * across.Y;
         }
 
         /// <summary>The boat has beached on the lane (CE-13107: it holds <see cref="NavigationPhase.Unloading"/> with its bow on the bed).</summary>

@@ -53,15 +53,7 @@ public static class AssetFolderDerivation
             if (asset.Kind != kind)
                 continue;
 
-            var rel = AssetRelPath.RelPath(asset, baseFolder);
-
-            // Extract the subfolder (directory part) from the relative path.
-            // Mirrors AssetPickerSource.ToEntry (lines 138–142).
-            int lastSlash = rel.LastIndexOf('/');
-            string dir = lastSlash >= 0 ? rel.Substring(0, lastSlash) : "";
-            if (asset is Hrot.Editor.AiShared.Catalog.ICategorizedAsset { Category: { Length: > 0 } own }) dir = own;   // ⭐ CE-4360 — the same rule as AssetPickerSource.ToEntry
-
-            distinct.Add(dir);
+            distinct.Add(AssetSaveAsRequests.FolderOf(asset, baseFolder));   // ⭐ CE-15012 — the one rule, shared with the dialog's contents and its name check
         }
 
         var result = distinct.ToList();

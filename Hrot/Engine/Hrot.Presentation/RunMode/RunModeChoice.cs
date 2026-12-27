@@ -68,6 +68,36 @@ public sealed class RunModeChoice
     /// <summary>⭐ CE-3415 (AQ108 §0 D31) — the cluster's <i>Start immediately</i> setting (null = no cluster view here).</summary>
     /// <summary>⭐ CE-3414 (AQ108 §0 D31) — the master's scenario inventory (names); the same array until a new inventory arrives.</summary>
     public string[] InventoryScenarios => _transport.InventoryScenarios;
+
+    private string _errorSeen = string.Empty, _errorLine = string.Empty;
+
+    /// <summary>⭐ CE-6636 — the whole reason the last load failed (the master's broadcast); empty = it has not.</summary>
+    public string LastLoadError => _transport.LastLoadError;
+
+    /// <summary>⭐ CE-6636 — one line of <see cref="LastLoadError"/> for the status bar and the Start screen, built only when the reason changes (0 B a frame).</summary>
+    public string LastLoadFailureLine
+    {
+        get
+        {
+            var error = _transport.LastLoadError;
+            if (!ReferenceEquals(error, _errorSeen) && error != _errorSeen)
+            {
+                _errorSeen = error;
+                // the reason is "the load is refused:\n - <problem>\n - …": the first problem is the useful part of one line
+                int nl = error.IndexOf('\n');
+                var head = nl < 0 ? error : error.Substring(0, nl);
+                var rest = nl < 0 ? string.Empty : error.Substring(nl + 1).TrimStart(' ', '-');
+                int nl2 = rest.IndexOf('\n');
+                if (nl2 >= 0) rest = rest.Substring(0, nl2);
+                // ⛔ without the log tag and the entity's file key, which mean nothing to the reader (the tooltip has them)
+                if (head.StartsWith("[", StringComparison.Ordinal) && head.IndexOf("] ", StringComparison.Ordinal) is > 0 and var tag) head = head.Substring(tag + 2);
+                if (rest.StartsWith("Entities/", StringComparison.Ordinal) && rest.IndexOf(' ') is > 0 and var key) rest = rest.Substring(key + 1);
+                _errorLine = error.Length == 0 ? string.Empty : "Load failed: " + head + (rest.Length > 0 ? " " + rest : string.Empty);
+                if (_errorLine.Length > 160) _errorLine = _errorLine.Substring(0, 157) + "...";
+            }
+            return _errorLine;
+        }
+    }
     /// <summary>⭐ CE-3414 (AQ108 §0 D31) — the master's recordings inventory (local, archived, unarchived-local); the same arrays until a new inventory arrives.</summary>
     public (ExerciseInventoryItem[] Local, ExerciseInventoryItem[] Archived, ExerciseInventoryItem[] UnarchivedLocal) InventoryExercises => _transport.InventoryExercises;
     public bool? StartImmediatelySetting => _transport.StartImmediatelySetting;

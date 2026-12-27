@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "harbour-yard",
-    "description": "What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s the marines are ordered to embark, at 125 s, when they are in, the jeep to a place in her garage: the stern ramp comes down and they go aboard over it. Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123."
+    "description": "What: The Cinderella berths stern-first at the quay, where four marines and a jeep wait. At 65 s, all at once, the marines are ordered to embark and the jeep to a place in her garage: the men wait at the ramp's foot, the jeep stands off behind them, and when the stern ramp is down the men go aboard first, then the jeep (CE-16032). Judge: (F5) all four marines aboard, in their seats, and (F6) the jeep parked in the garage before 250 s. (R4) nobody in the water; (R5, R6) the jeep never goes through her side or off the quay's edge; (R7) she lies still. Fail: anyone in the sea, or the jeep stuck on the quay. CE-5084, CE-5112, CE-5123."
   },
   "entities": {
     "c5084003-0000-4000-8000-000000000001": {

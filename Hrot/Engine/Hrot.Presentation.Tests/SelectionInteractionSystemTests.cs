@@ -656,6 +656,35 @@ public class SelectionInteractionSystemTests
         Assert.Contains("1 unit and 2 men under it", q.Text);
     }
 
+    /// <summary>
+    /// ⭐ CE-15030 (found walking tutorial T82) — a gun truck goes with its cannon; its gunner is asked about ("1 man aboard") and goes too, or stays. 📐 Before, Delete took the truck alone
+    /// and left the gunner and the cannon hanging in the air. 🔴 Red-proof: CollectWith returns before the seats ⇒ no question, the truck goes alone ⇒ red.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CE15030_DeletingAGunTruck_TakesItsCannon_AndAsksAboutTheManAboard(bool withMen)
+    {
+        if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>()) _world.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+        if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.WeaponSystemParams>()) _world.RegisterComponent<Fdp.Toolkit.Combat.WeaponSystemParams>();
+        var truck = CreateSelectableEntity(); var gunner = CreateSelectableEntity(); var cannon = CreateSelectableEntity();
+        _world.AddComponent(cannon, new Fdp.Toolkit.Combat.WeaponSystemParams());
+        var seats = new Fdp.Toolkit.Behavior.Components.PassengerBuffer { Count = 2 };
+        seats.Passengers[1] = gunner; seats.Passengers[4] = cannon;
+        _world.AddComponent(truck, seats);
+        var asked = new List<SelectionInteractionSystem.DeleteQuestion>();
+        _system.AskDelete = asked.Add;
+
+        Assert.False(_system.Delete(new[] { truck }));
+        _system.Tick(0f);
+        var q = Assert.Single(asked);
+        Assert.Contains("1 man aboard", q.Text);
+        q.Answer(withMen);
+        var gone = DestroyedNetIds();
+        Assert.Contains(Net(truck), gone); Assert.Contains(Net(cannon), gone);
+        Assert.Equal(withMen, gone.Contains(Net(gunner)));
+    }
+
     /// <summary>⭐ <c>CE-18058</c> (found walking tutorial T45) — deleting a vehicle deletes the driver and the gun its placement brought, in the same step; a man put aboard by hand, and a driver who belongs to a squad, stay.
     /// 🔴 The driver and the gun were left standing on the ground. Red-proof: <c>DeleteUnits</c> without <c>CameWith</c> ⇒ the vehicle goes alone ⇒ red.</summary>
     [Fact]

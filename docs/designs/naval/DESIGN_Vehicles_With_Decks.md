@@ -617,6 +617,8 @@ graph TD
 
 ⭐ **The terrain is `beach-yard`** (`scripts/gen-naval-yards.py`, 400 × 560 m, one sloping beach): its navmesh loads in 1–4 s where `coast` takes 24–62 s. Use it for boat and ferry work that needs only a beach. The times above were measured on `coast`; on `beach-yard` the jeep is at its place at 39 s.
 
+⭐ **Men on foot go first** (CE-16032, `2026-12-26`): in line, the vehicle stands off while a man is on the ramp or on its line in front of it (`DeckNodes.MenInTheLane`, over the men's per-frame grid the under-fire code already keeps); after a leg that ended blocked it goes round again. Both share one budget of 3 minutes, so a bystander does not hold it for ever. 📐 Before, it drove in among four marines at the ramp's foot, avoidance bent it off the line, and it gave up on the quay. Proof: `os-carrier-loads` (all ordered at once), rail `EmbarkNodesTests.CE5123_…`.
+
 ⚠ **Not covered:** a vehicle drives straight on a deck (the template's mesh is a man's), so it does not go round a vehicle already parked there; and a plain world point on a deck is still not a drive-on order — `on` names the ship.
 
 ### 5o AS BUILT — CE-3763, the carry meets the world *(backend `2026-12-26`; ② decided by the user, R-4446)*
@@ -762,6 +764,9 @@ only), `HealthApplicationSystem.cs:141-146` (a Catastrophic zone past its thresh
 Proof: scenario `demos/naval/nv-carrier-deck`; rails `FrameReaderTests.CE3818_*`, `NedTkbBuilderCombatTests.CE3818_*`.
 
 ### 8a. Born on what it rests on — a ship on the water, an aircraft on her deck *(ui, `2026-12-24`; CE-6629, found walking tutorial T19 CE-13183, R-4436; build-state: BUILT)*
+
+⭐ **CE-15006** *(drone, `2026-12-26`, tutorial T55)*: "the highest deck under (x, y)" is only right when an OPEN deck says so — a deck template with no `roof` gets the expander's default, a flat slab over the top storey that
+nobody sees, and a gun clicked onto the Damen LSV was born on it (z 8.3, not 3.7). ⇒ **every carried deck's template names its `roof`** (`"none"` for an open one).
 
 📐 **The gap, measured live (`coast`, editor):** *Add Entity ▸ Aircraft carrier* clicked on the sea was born at **z −25 — the sea bed** (the sim floated
 her to 0 on the first step, but in Edit she lay submerged); a UH-60 then clicked onto her flight deck was born at −25 too — under the sea, never

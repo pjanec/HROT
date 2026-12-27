@@ -804,4 +804,26 @@ public sealed class AssetPickerLauncherTests
         Assert.False(request.HideToggle.Hides(entries["ua-air-assault"]));
         Assert.False(request.HideToggle.Hides(entries["mine"]));
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-15026</c> (found walking tutorial T80) — a scenario written after the host started is in the picker the next time it opens. 📐 It was missing from <i>Load Scenario…</i> until a restart.
+    /// 🔴 Red-proof: drop the <c>_catalog.Refresh</c> in <c>AssetPickerLauncher.Open</c> ⇒ the second open still lists one ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE15026_AScenarioMadeSinceTheStart_IsInTheListTheNextTimeItOpens()
+    {
+        string scenarios = Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "ce15026-" + Guid.NewGuid().ToString("N"))).FullName, "scenarios");
+        void Write(string rel) { Directory.CreateDirectory(Path.Combine(scenarios, rel)); File.WriteAllText(Path.Combine(scenarios, rel, "scenario.json"), "{}"); }
+        Write("mine");
+        var catalog = new AssetCatalog();
+        catalog.AddContributor(new ScenarioCatalogContributor(() => ScenarioEnumeration.EnumerateNames(scenarios), () => scenarios));
+        var fakePicker = new FakeOpenPicker();
+        var launcher = new AssetPickerLauncher(fakePicker.OpenPicker, catalog, MakeRouter(), baseFolderResolver: _ => "");
+        launcher.Open(AssetKindFilter.Scenario);
+        Assert.Equal(new[] { "mine" }, fakePicker.CapturedRequest!.ItemsProvider().Select(e => e.Name));
+
+        Write("tutorials/made-just-now");
+        launcher.Open(AssetKindFilter.Scenario);
+        Assert.Equal(new[] { "made-just-now", "mine" }, fakePicker.CapturedRequest!.ItemsProvider().Select(e => e.Name).OrderBy(n => n, StringComparer.Ordinal));
+    }
 }

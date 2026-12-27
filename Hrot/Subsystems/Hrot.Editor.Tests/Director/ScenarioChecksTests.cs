@@ -1616,6 +1616,22 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("reportReplica.replica is a replica id", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ CE-6654 (tutorial T39) — <c>create</c> and <c>assign</c> parse (the web app's New plan and Plans card), and say what they miss.
+    /// 🔴 Red-proof: the calls not in <c>InstructorCalls</c> ⇒ "instructor.call is one of" ⇒ red.</summary>
+    [Fact]
+    public void CE6654_InstructorCreateAndAssign_Parse()
+    {
+        var c = Parse("""
+            { "runFor": 5, "live": true,
+              "do": [{"name": "new", "at": 1, "training": {"instructor": {"as": "dev-admin", "call": "create", "plan": "rr", "name": "Rifle range"}}},
+                     {"name": "give", "at": 2, "training": {"instructor": {"as": "dev-admin", "call": "assign", "plan": "rr", "trainee": "dev-trainee-1"}}}],
+              "expect": [{"name": "r", "on": "training", "path": "instructor(give).result", "value": "ok"}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        Assert.Equal(("create", "Rifle range"), (c.Do[0].Training!.Instructor!.Call, c.Do[0].Training!.Instructor!.Name));
+        Assert.Equal(("assign", "dev-trainee-1"), (c.Do[1].Training!.Instructor!.Call, c.Do[1].Training!.Instructor!.Trainee));
+    }
+
     /// <summary>⭐ CE-3567 (training §50) — the <c>instructor</c> do-row (saveDraft · publish · discard · retire · releaseStep) and its three cue paths parse; a missing name, an unknown key or call, a missing draft / trainee is named.</summary>
     [Fact]
     public void InstructorRow_Parses()
@@ -3675,7 +3691,9 @@ public sealed class ScenarioChecksTests
                 {"name": "prone", "on": "exposed", "who": "Prone Man", "by": "*Red "},
                 {"name": "seen by the dead only", "on": "exposed", "who": "Watched By Dead", "by": "*Red "},
                 {"name": "seen beside cover, cover counted", "on": "exposed", "who": "Seen Man", "by": "*Red ", "m": 2},
-                {"name": "seen in the open, cover counted", "on": "exposed", "who": "Open Man", "by": "*Red ", "m": 2}] }
+                {"name": "seen in the open, cover counted", "on": "exposed", "who": "Open Man", "by": "*Red ", "m": 2},
+                {"name": "in his bay, upright", "on": "exposed", "who": "Bay Man", "by": "*Red ", "upright": true},
+                {"name": "in his bay", "on": "exposed", "who": "Bay Man", "by": "*Red "}] }
             """, out var problems);
         Assert.Empty(problems);
         var world = new EntityRepository();
@@ -3702,6 +3720,8 @@ public sealed class ScenarioChecksTests
         var seen = Unit("Seen Man", 101); Unit("Hidden Man", 102);
         var prone = Unit("Prone Man", 103, "Prone"); var watched = Unit("Watched By Dead", 104);
         var open = Unit("Open Man", 105, x: 60);
+        var bay = Unit("Bay Man", 106, "Crouched");   // ⭐ CE-13206 — crouched in a trench bay, firing over its lip
+        w.Comps[106]!["FightingPositionOccupant"] = new JsonObject { ["Depth"] = 1.5 };
         var red = Unit("Red Eye", 201, x: 100); var dead = Unit("Red Dead", 202, hp: 0f, x: 100);
         void Track(Entity eye, params Entity[] targets)
         {
@@ -3713,7 +3733,7 @@ public sealed class ScenarioChecksTests
             }
             world.AddComponent(eye, t);
         }
-        Track(red, seen, prone, open);
+        Track(red, seen, prone, open, bay);
         Track(dead, watched);
         var book = new ConditionBook(checks, w, 0);
         book.Observe(1);
@@ -3722,6 +3742,8 @@ public sealed class ScenarioChecksTests
         Assert.False(v["unseen"].Ok);
         Assert.False(v["prone, upright"].Ok);
         Assert.True(v["prone"].Ok);
+        Assert.False(v["in his bay, upright"].Ok);   // ⭐ CE-13206 — a fighting position is a firing position, not standing in the open
+        Assert.True(v["in his bay"].Ok);
         Assert.False(v["seen by the dead only"].Ok);
         Assert.False(v["seen beside cover, cover counted"].Ok);   // ⭐ CE-2459 — firing over cover is a firing position
         Assert.True(v["seen in the open, cover counted"].Ok);

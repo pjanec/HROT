@@ -29,13 +29,21 @@
       "before": 60
     },
     {
-      "name": "(F2) both RHIBs beached (phase Unloading) before 300 s",
+      "name": "(F2) RHIB 1 beached (phase Unloading) before 300 s",
       "on": "field",
-      "who": "*Raider Ship W1 ",
+      "who": "Raider Ship W1 RHIB 1",
       "path": "NavigationStatus.Phase",
       "op": "==",
       "value": "Unloading",
-      "quantifier": "atLeast:2",
+      "before": 300
+    },
+    {
+      "name": "(F2) RHIB 2 beached (phase Unloading) before 300 s",
+      "on": "field",
+      "who": "Raider Ship W1 RHIB 2",
+      "path": "NavigationStatus.Phase",
+      "op": "==",
+      "value": "Unloading",
       "before": 300
     },
     {

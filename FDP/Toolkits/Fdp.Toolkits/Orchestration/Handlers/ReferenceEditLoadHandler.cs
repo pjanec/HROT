@@ -52,7 +52,9 @@ namespace Fdp.Toolkit.Orchestration.Handlers
         // ⭐ Node Features F-14 — per node: the cluster layer the master stamped for the AtLoad-capable features this node has (id → partial JSON); the node freezes it for the load.
         System.Collections.Generic.IReadOnlyDictionary<string, string>? FeatureConfigsAtLoad = null,
         // ⭐ Macros S3a ⑦ (SR-41, SR-176) — the load's scenario args (a JSON object text), the same on every node; null = the header's defaults.
-        string? ScenarioArgsJson = null);
+        string? ScenarioArgsJson = null,
+        // ⭐ CE-6636 — this load stages the scenario's AUTOSAVE (a recovery): a behaviour slot with problems is admitted disabled instead of refusing the load.
+        bool RecoveryLoad = false);
 
     /// <summary>
     /// Reference implementation of the edit-load Cluster handler.

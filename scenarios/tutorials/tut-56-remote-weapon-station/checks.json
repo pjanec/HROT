@@ -1,0 +1,525 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T56_Remote_Weapon_Station.md \u00a73 \u2014 the answer key",
+  "runFor": 32,
+  "golden": {
+    "every": 4
+  },
+  "anchors": {
+    "is operated": {
+      "on": "field",
+      "who": "Rifleman",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    },
+    "observer operated": {
+      "on": "field",
+      "who": "Observer",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    },
+    "sighted": {
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "SightHit",
+      "op": ">",
+      "value": 0,
+      "also": [
+        {
+          "path": "MeasuredRange",
+          "op": ">=",
+          "value": 135
+        },
+        {
+          "path": "MeasuredRange",
+          "op": "<=",
+          "value": 185
+        }
+      ]
+    }
+  },
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Rifleman",
+        "station": 1
+      }
+    },
+    {
+      "name": "viewed",
+      "at": "is operated+0.25",
+      "view": {
+        "station": 1,
+        "source": "RWS console"
+      }
+    },
+    {
+      "name": "fire early",
+      "at": "is operated+1.25",
+      "control": {
+        "station": 1,
+        "press": "FIRE"
+      }
+    },
+    {
+      "name": "power",
+      "at": "is operated+1.75",
+      "control": {
+        "station": 1,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "arm early",
+      "at": "is operated+2.25",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "armed",
+      "at": "is operated+4.85",
+      "control": {
+        "station": 1,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "slew to the parked truck",
+      "at": "is operated+5.5",
+      "control": {
+        "station": 1,
+        "axis": {
+          "0": 0.25
+        },
+        "for": 0.56
+      }
+    },
+    {
+      "name": "single shot",
+      "at": "is operated+7.5",
+      "control": {
+        "station": 1,
+        "press": "FIRE"
+      }
+    },
+    {
+      "name": "mode burst",
+      "at": "is operated+8.25",
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "burst",
+      "at": "is operated+9.25",
+      "control": {
+        "station": 1,
+        "press": "FIRE"
+      }
+    },
+    {
+      "name": "slew off it",
+      "at": "is operated+10.0",
+      "control": {
+        "station": 1,
+        "axis": {
+          "0": -0.25
+        },
+        "for": 0.56
+      }
+    },
+    {
+      "name": "yaw to the near truck",
+      "at": "is operated+11.0",
+      "control": {
+        "station": 1,
+        "axis": {
+          "0": -0.5
+        },
+        "for": 1.333
+      }
+    },
+    {
+      "name": "mode auto",
+      "at": "is operated+12.7",
+      "control": {
+        "station": 1,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "auto",
+      "at": "is operated+13.5",
+      "control": {
+        "station": 1,
+        "hold": "FIRE",
+        "for": 1.0
+      }
+    },
+    {
+      "name": "yaw back",
+      "at": "is operated+15.0",
+      "control": {
+        "station": 1,
+        "axis": {
+          "0": 0.5
+        },
+        "for": 1.333
+      }
+    },
+    {
+      "name": "nose down",
+      "at": "is operated+16.8",
+      "control": {
+        "station": 1,
+        "axis": {
+          "1": -0.05
+        },
+        "for": 0.4
+      }
+    },
+    {
+      "name": "track",
+      "at": "sighted",
+      "control": {
+        "station": 1,
+        "press": "TRACK"
+      }
+    },
+    {
+      "name": "hold fire on the tank",
+      "at": "track+1.0",
+      "control": {
+        "station": 1,
+        "hold": "FIRE",
+        "for": 2.0
+      }
+    },
+    {
+      "name": "track again",
+      "at": "track+4.0",
+      "control": {
+        "station": 1,
+        "press": "TRACK"
+      }
+    },
+    {
+      "name": "observer possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Observer",
+        "station": 2
+      }
+    },
+    {
+      "name": "observer viewed",
+      "at": "observer operated+0.25",
+      "view": {
+        "station": 2,
+        "source": "Operator console"
+      }
+    },
+    {
+      "name": "two: power",
+      "at": "observer operated+1.75",
+      "control": {
+        "station": 2,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "two: mode burst",
+      "at": "observer operated+3.85",
+      "control": {
+        "station": 2,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "two: mode auto",
+      "at": "observer operated+4.15",
+      "control": {
+        "station": 2,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "two: armed",
+      "at": "observer operated+4.85",
+      "control": {
+        "station": 2,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "two: select",
+      "at": "observer operated+5.25",
+      "control": {
+        "station": 2,
+        "press": "SELECT"
+      }
+    },
+    {
+      "name": "two: arm again",
+      "at": "observer operated+5.85",
+      "control": {
+        "station": 2,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "two: hold fire",
+      "at": "observer operated+7.75",
+      "control": {
+        "station": 2,
+        "hold": "FIRE",
+        "for": 2.0
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "ARM before the self-test ends is refused",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Test",
+      "after": "arm early+0.2",
+      "before": "arm early+1.0"
+    },
+    {
+      "name": "ARM arms it",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "Phase",
+      "op": "==",
+      "value": "Armed",
+      "after": "armed+0.2"
+    },
+    {
+      "name": "the muscle ranges the parked truck at about 340 m",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "MeasuredRange",
+      "op": ">=",
+      "value": 325,
+      "after": "slew to the parked truck+1.2",
+      "before": "single shot",
+      "also": [
+        {
+          "path": "MeasuredRange",
+          "op": "<=",
+          "value": 350
+        }
+      ]
+    },
+    {
+      "name": "SINGLE at the start",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "FireMode",
+      "op": "==",
+      "value": 0,
+      "after": "armed+0.2",
+      "before": "mode burst"
+    },
+    {
+      "name": "SINGLE: one press, one round",
+      "on": "shot",
+      "by": "RWS 7.62 mm MG",
+      "n": 1,
+      "after": "single shot",
+      "before": "mode burst"
+    },
+    {
+      "name": "SINGLE: never a second round",
+      "never": {
+        "on": "shot",
+        "by": "RWS 7.62 mm MG",
+        "n": 2
+      },
+      "before": "mode burst"
+    },
+    {
+      "name": "MODE steps to BURST",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "FireMode",
+      "op": "==",
+      "value": 1,
+      "after": "mode burst+0.2",
+      "before": "mode auto"
+    },
+    {
+      "name": "BURST: one press, a burst",
+      "on": "shot",
+      "by": "RWS 7.62 mm MG",
+      "n": 6,
+      "after": "single shot",
+      "before": "yaw to the near truck"
+    },
+    {
+      "name": "the parked truck at 340 m is hit",
+      "on": "field",
+      "who": "Far truck",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 250,
+      "after": "burst"
+    },
+    {
+      "name": "MODE steps to AUTO",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "FireMode",
+      "op": "==",
+      "value": 2,
+      "after": "mode auto+0.2"
+    },
+    {
+      "name": "the lay is 20 degrees left on the near truck",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "LayAz",
+      "op": ">=",
+      "value": 0.3,
+      "after": "yaw to the near truck+1.6",
+      "before": "auto",
+      "also": [
+        {
+          "path": "LayAz",
+          "op": "<=",
+          "value": 0.4
+        }
+      ]
+    },
+    {
+      "name": "the near truck is hit",
+      "on": "field",
+      "who": "Truck",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 250,
+      "after": "auto"
+    },
+    {
+      "name": "TRACK locks the moving tank",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "LockState",
+      "op": "==",
+      "value": 1,
+      "after": "track+0.3",
+      "before": "track again"
+    },
+    {
+      "name": "the muscle reports the lead",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "LeadKnown",
+      "op": "==",
+      "value": 1,
+      "after": "track+0.5",
+      "before": "track again"
+    },
+    {
+      "name": "the gun gets onto the lead",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "OnTarget",
+      "op": "==",
+      "value": 1,
+      "after": "track+1.5",
+      "before": "track again"
+    },
+    {
+      "name": "AUTO on the lock: more than 10 rounds hit the moving tank",
+      "on": "shot",
+      "by": "RWS 7.62 mm MG",
+      "at": "Tank",
+      "n": 11,
+      "after": "hold fire on the tank"
+    },
+    {
+      "name": "TRACK again lets the lock go",
+      "on": "field",
+      "who": "RWS console",
+      "memory": "FireControlUnitState",
+      "field": "LockState",
+      "op": "==",
+      "value": 0,
+      "after": "track again+0.3"
+    },
+    {
+      "name": "the second console found both guns",
+      "on": "field",
+      "who": "Operator console",
+      "memory": "FireControlUnitState",
+      "field": "Connected",
+      "op": "==",
+      "value": 2,
+      "after": "two: armed+0.2"
+    },
+    {
+      "name": "SELECT steps to the second gun",
+      "on": "field",
+      "who": "Operator console",
+      "memory": "FireControlUnitState",
+      "field": "Selected",
+      "op": "==",
+      "value": 1,
+      "after": "two: select+0.2"
+    },
+    {
+      "name": "two guns: the unselected gun A never fires",
+      "never": {
+        "on": "shot",
+        "by": "Remote gun A"
+      }
+    },
+    {
+      "name": "two guns: the selected gun B fires at its truck",
+      "on": "shot",
+      "by": "Remote gun B",
+      "n": 11,
+      "after": "two: hold fire"
+    },
+    {
+      "name": "two guns: Truck B is hit",
+      "on": "field",
+      "who": "Truck B",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 250,
+      "after": "two: hold fire"
+    },
+    {
+      "name": "two guns: Truck A is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Truck A",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 250
+      }
+    }
+  ]
+}

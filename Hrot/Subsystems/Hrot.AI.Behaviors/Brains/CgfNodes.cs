@@ -82,6 +82,8 @@ namespace Hrot.AI.Behaviors.Brains
             public RoadUse RoadUse;
             /// <summary>⭐ CE-3824 — 1: an explicit swim / ford order (the move may cross the shore band's water). In the padding after <see cref="RoadUse"/>: the size is unchanged.</summary>
             public byte Ford;
+            /// <summary>⭐ CE-16032 — a vehicle driving aboard: the sim second (+ 1) it first had to wait or try again; 0 = not yet. The node's own, never authored. In the padding: the size is unchanged.</summary>
+            public ushort HeldSince;
             /// <summary>⭐ CE-16000 — the network id of the vehicle X / Y / <see cref="Z"/> are a place on (0 = the world).</summary>
             public int OnVehicle;
             /// <summary>⭐ CE-16000 — the place's height in the vehicle's frame (read only with <see cref="OnVehicle"/>).</summary>
@@ -322,7 +324,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             var place = new Vector3(p.X, p.Y, p.Z);
             var craft = new Fdp.Toolkit.Replication.EntityRef(p.OnVehicle).Resolve(world);
-            if (DeckNodes.DrivesOn(world, self, craft, out int slot, out var ramp)) return DeckNodes.DriveOn(self, world, craft, slot, ramp, place, p.Speed, p.ArrivalRadius);
+            if (DeckNodes.DrivesOn(world, self, craft, out int slot, out var ramp)) return DeckNodes.DriveOn(self, world, craft, slot, ramp, place, p.Speed, p.ArrivalRadius, ref p.HeldSince);
             // ⭐⭐ CE-19039 (DESIGN_Gangway G-6) — a MAN ashore goes aboard a ship over her gangway first; ⛔ not one in the water (he climbs over the side)
             if (DeckNodes.ByTheGangway(world, self, craft, out slot, out ramp) && !(world.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>()
                     && world.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self) && world.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self).Swimming != 0)
@@ -754,7 +756,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// Exposes the FollowRoute BTree structure for Fbt.SourceGen static analysis.
         /// </summary>
-        [Behavior(BehaviorNames.FollowRoute, Classes = new[] { "Infantry", "SecurityForce", "LandPlatform", "SurfacePlatform", "SubsurfacePlatform", "AirPlatform" } /* CE-6558, CE-18065 — a ship: CE-5087 sails its waypoints and berths; CE-18072 — an aircraft: R-2015, its route takes off, drops and lands */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FollowRouteParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Follows a route of points in order.")]   // ⭐ CE-2134
+        [Behavior(BehaviorNames.FollowRoute, Classes = new[] { "Infantry", "SecurityForce", "LandPlatform", "AirPlatform", "SurfacePlatform", "SubsurfacePlatform" } /* CE-6558, CE-15014: aircraft fly routes, boats sail them; CE-18065 — a ship: CE-5087 sails its waypoints and berths */, Params = typeof(global::Hrot.Map.Definitions.Behavior.FollowRouteParamsJsonDto), Categories = BehaviorCategory.AllMilitary, Description = "Follows a route of points in order.")]   // ⭐ CE-2134
         [BTreeDefinition("FollowRoute", Curated = true, Group = "Library/Movement", ParamsType = typeof(FollowRouteParams))]
         public static BTreeBuilder<FollowRouteBlackboard, BTreeContext> BuildFollowRouteTree()
         {

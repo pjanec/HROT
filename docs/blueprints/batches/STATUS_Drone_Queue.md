@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22
-current-answer: §1
+updated: 2026-12-27
+current-answer: §0
 stale-below: nothing
 related-designs:
   - ../../designs/modern-front/DESIGN_Drone_War_Behaviours.md — OWNS the scenarios and their rows (§10, §13.7, §14.8, §14.11)
@@ -9,7 +9,14 @@ related-designs:
 -->
 # STATUS — drone, the queue
 
-## 1. Now
+## 0. Now *(`2026-12-27`)*
+
+⭐ **Tutorial batch 1, T65–T69** (R-4449): walked, eleven answer keys, thirteen gaps fixed (CE-13114, CE-15011 … CE-15015, CE-15017 … CE-15023) — [REPORT](REPORT_Drone_Tutorials_Batch_1.md). CE-15016 → aero. Smoke 77 / 77. Next: [tutorial batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md), started `2026-12-27`: T79 walked, three keys green; T80–T83 walked, fourteen keys green — [REPORT](REPORT_Drone_Tutorials_Batch_2.md); nine gaps fixed (CE-15024 … CE-15027, CE-15029 … CE-15033), CE-15028 → ship; smoke 77 / 77. Batch 3 has arrived ([handoff](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_3.md)): NOT started; the hourly wake-up is paused (user, `2026-12-27`).
+
+Before that: ⭐ **T55 The harbour attack** (CE-13225, the user's exceptions to R-4439 / R-4445): walked, five editor gaps fixed (CE-15006 … CE-15010) — [REPORT](REPORT_Drone_Tutorial_T55_Harbour_Attack.md).
+The scenarios handed back in the [NOTE](NOTE_Drone_To_Coordinator_Scenarios_Not_Taken.md) stay not taken. CE-3552 is backend's to fix ([NOTE](NOTE_Drone_To_Backend_And_Ui_CE3552_Fix_Is_Backends.md)). idle — waiting for a handoff.
+
+## 1. Before *(`2026-12-22`)*
 
 Item 4 (the re-runs) is run and reported below; `front-jammer-burst` now passes (§2). Lanes merged `2026-12-22`: coordinator, backend, ui, terrain, aero, unreal-ig (behaviors already in; convoy skipped — last commit `2026-11-17`, no shared history in this shallow clone). **Done (item 2, three of four):** `front-recon-orbit`, `front-hold-fire`, the soldiers' half of
 `front-fpv-bait` (§2a). Nothing is in progress: idle — waiting for a handoff. All lanes merged again `2026-12-22` evening (`ship` too); the thread comparison is done (§3). **Not taken:** the other 15 new scenarios (items 1 and 3, and `front-fpv-hunt`) — the session's safety classifier stopped the strike

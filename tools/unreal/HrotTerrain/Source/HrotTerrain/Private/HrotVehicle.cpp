@@ -5,6 +5,7 @@
 
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -75,6 +76,8 @@ void AHrotVehicle::Build()
 {
 	for (UStaticMeshComponent* C : PartComps) if (C) C->DestroyComponent();
 	PartComps.Reset(); PartOfComp.Reset();
+	for (UPointLightComponent* L : LightComps) if (L) L->DestroyComponent();
+	LightComps.Reset();
 	if (SkinnedComp) { SkinnedComp->DestroyComponent(); SkinnedComp = nullptr; }
 	ClearDamageFx();
 	if (Flame) { Flame->DestroyComponent(); Flame = nullptr; }
@@ -145,6 +148,19 @@ void AHrotVehicle::Build()
 		C->bReceivesDecals = false;   // ⭐ a ground decal (a crater, a blast's soot) projects through its box: measured, it painted soil on the technical in the crater
 		C->RegisterComponent();
 		PartComps.Add(C); PartOfComp.Add(PartIndex);
+	}
+	for (const FHrotVehicleLight& K : Kit->Lights)   // U-52b: lights inside (the Cinderella's garage)
+	{
+		UPointLightComponent* L = NewObject<UPointLightComponent>(this, NAME_None, RF_Transient);
+		L->CreationMethod = EComponentCreationMethod::UserConstructionScript;
+		L->SetMobility(EComponentMobility::Movable);
+		L->SetupAttachment(Lift.Get());
+		L->SetRelativeLocation(K.At);
+		L->SetIntensityUnits(ELightUnits::Candelas); L->SetIntensity(K.Intensity);
+		L->SetAttenuationRadius(K.Radius); L->SetLightColor(K.Colour);
+		L->SetCastShadows(false);   // cheap: the box is closed, nothing inside to shade
+		L->RegisterComponent();
+		LightComps.Add(L);
 	}
 	if (bPainted) SetPaint(Paint);
 	ApplyState();

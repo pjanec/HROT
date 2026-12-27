@@ -218,7 +218,7 @@ namespace Hrot.Editor.Director
     {
         private readonly ScenarioChecks _checks;
         private readonly IVerifyWorld _w;
-        private readonly double _t0;
+        private double _t0;   // ⭐ CE-6655 — moves back with a mid-run world load (ClockRebased)
         private readonly Dictionary<string, double> _times = new(StringComparer.Ordinal);
         private readonly Dictionary<string, double> _broken = new(StringComparer.Ordinal);
         private readonly Dictionary<string, double> _outside = new(StringComparer.Ordinal);
@@ -290,6 +290,9 @@ namespace Hrot.Editor.Director
         public IReadOnlyList<JsonObject> BlastRows => _blasts;
 
         public void Record(string name, double rel) => _times.TryAdd(name, rel);
+
+        /// <summary>⭐ CE-6655 — see <see cref="ScenarioVerification.ClockRebased"/>.</summary>
+        public void ClockRebased(double shift) => _t0 -= shift;
 
         public double? TimeOf(AtExpr? at) => at?.Resolve(n => _times.TryGetValue(n, out var t) ? t : null);
 
@@ -1084,6 +1087,10 @@ namespace Hrot.Editor.Director
                 if (me.IsNull || !world.IsAlive(me)) continue;
                 units++;
                 bool prone = Components(id)?["StanceStatus"]?["CurrentStance"]?.ToString() == "Prone";
+                // ⭐ CE-13206 (user, `2026-12-26`: "count the trench as cover. firing over the trench lip counts as a firing position" — if he stands
+                //   INSIDE it, feet below the ground) — "upright" also passes over a man in a fighting position (the occupant state the muscle writes
+                //   only while he stands in a bay or a hole): seen over its lip is a firing position, not standing in the open
+                if (Components(id)?["FightingPositionOccupant"] is JsonObject) prone = true;
                 bool seen = false;
                 bool sheltered = cover != null && PositionOf(id) is { } at && NearCover(world, cover, at, c.M, found);
                 if (!(c.Upright && prone) && !sheltered)
@@ -2425,6 +2432,10 @@ namespace Hrot.Editor.Director
         public ScenarioChecks Checks => _checks;
         public ConditionBook Book => _book;
 
+        /// <summary>⭐ CE-6655 (DESIGN_Scenario_Regression §3) — a mid-run world load reset the sim clock and the host moved the run's zero back by
+        /// <paramref name="shift"/>: rows stamped by the new world (<c>firedAt</c>, <c>$now</c>) map onto the same run-time line.</summary>
+        public void ClockRebased(double shift) => _book.ClockRebased(shift);
+
         /// <summary>⭐ <c>CE-3880</c> — what the load cost, set by the host when the scenario starts running (<see cref="RunLoad"/>); judged at <see cref="Finish"/> against
         /// the checks' <c>load</c>. Null with a <c>load</c> entry ⇒ its rows are red ("not measured").</summary>
         public LoadMeasure? Load { get; set; }
@@ -2759,6 +2770,8 @@ namespace Hrot.Editor.Director
                     case "publish": refusal = svc.PublishPlanAsync(s, i.Plan, page?.Published?.Version ?? 0).GetAwaiter().GetResult().Refusal; break;
                     case "discard": refusal = svc.DiscardDraftAsync(s, i.Plan).GetAwaiter().GetResult().Refusal; break;
                     case "retire": refusal = svc.RetirePlanAsync(s, i.Plan, i.On ?? true).GetAwaiter().GetResult().Refusal; break;
+                    case "create": refusal = svc.CreatePlanAsync(s, i.Plan, i.Name!).GetAwaiter().GetResult().Refusal; break;   // ⭐ CE-6654
+                    case "assign": refusal = svc.AssignPlanAsync(s, i.Trainee!, i.Plan, i.On ?? true).GetAwaiter().GetResult().Refusal; break;
                     default: refusal = svc.ReleaseStepAsync(s, i.Trainee!, i.Plan, i.Step!, i.Reason!).GetAwaiter().GetResult().Refusal; break;
                 }
                 if (a.Name != null) answers.Instructor[a.Name] = refusal is null ? "ok" : System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(refusal.Code.ToString());

@@ -25,15 +25,16 @@ public static class OrdersPlanModel
 {
     public const string WhenDone = "when done";
 
-    /// <summary>The rows of <paramref name="plan"/>; <paramref name="queue"/> = the unit's running queue (null in Edit / before it runs).</summary>
-    public static IReadOnlyList<OrdersTaskRow> RowsOf(MissionPlan? plan, MissionPlanQueue? queue)
+    /// <summary>The rows of <paramref name="plan"/>; <paramref name="queue"/> = the unit's running queue (null in Edit / before it runs); <paramref name="refs"/> names the units a
+    /// condition speaks of (⭐ CE-15010: <i>then Drone Boat has finished task 3</i>), null ⇒ by number.</summary>
+    public static IReadOnlyList<OrdersTaskRow> RowsOf(MissionPlan? plan, MissionPlanQueue? queue, Fdp.Toolkit.Scenario.LiveRefScope? refs = null)
     {
         if (plan is null || plan.Tasks.Count == 0) return Array.Empty<OrdersTaskRow>();
         var rows = new List<OrdersTaskRow>(plan.Tasks.Count);
         for (int i = 0; i < plan.Tasks.Count; i++)
         {
             var t = plan.Tasks[i];
-            rows.Add(new OrdersTaskRow(t.TaskId, SentenceOf(t), StateOf(i, queue), ProblemOf(t)));
+            rows.Add(new OrdersTaskRow(t.TaskId, SentenceOf(t, refs), StateOf(i, queue), ProblemOf(t)));
         }
         return rows;
     }
@@ -46,10 +47,10 @@ public static class OrdersPlanModel
          : Hrot.Presentation.Orders.TaskNames.Words(t.BehaviorId);
 
     /// <summary>The task as one sentence.</summary>
-    public static string SentenceOf(MissionTask t)
+    public static string SentenceOf(MissionTask t, Fdp.Toolkit.Scenario.LiveRefScope? refs = null)
     {
-        string? then = ConditionText(t, MissionTriggerHelper.ThenType);
-        string? giveUp = ConditionText(t, MissionTriggerHelper.GiveUpType);
+        string? then = ConditionText(t, MissionTriggerHelper.ThenType, refs);
+        string? giveUp = ConditionText(t, MissionTriggerHelper.GiveUpType, refs);
         string s = string.IsNullOrEmpty(t.BehaviorId)
             ? $"Wait — until {then ?? "…"}"
             : $"{VerbOf(t)}, then {then ?? WhenDone}";
@@ -61,13 +62,13 @@ public static class OrdersPlanModel
         => string.IsNullOrEmpty(t.BehaviorId) && ConditionText(t, MissionTriggerHelper.ThenType) is null ? "a Wait needs a condition to end it" : null;
 
     /// <summary>The text of the task's <paramref name="type"/> entry (Then / GiveUp), translating the two legacy types the files still hold (§5.7).</summary>
-    public static string? ConditionText(MissionTask t, string type)
+    public static string? ConditionText(MissionTask t, string type, Fdp.Toolkit.Scenario.LiveRefScope? refs = null)
     {
         foreach (var trig in t.Triggers)
         {
             if (trig.Type == type)
             {
-                try { return Fdp.Toolkit.ReplayBrowser.Search.Conditions.ConditionSentence.Summary(Fdp.Toolkit.ReplayBrowser.Search.ConditionCache.Parse(trig.Params)); }
+                try { return Fdp.Toolkit.ReplayBrowser.Search.Conditions.ConditionSentence.Of(Fdp.Toolkit.ReplayBrowser.Search.ConditionCache.Parse(trig.Params), refs); }
                 catch (Exception) { return "an unreadable condition"; }
             }
             if (type == MissionTriggerHelper.ThenType)

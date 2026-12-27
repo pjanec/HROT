@@ -1,0 +1,64 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-27
+current-answer: §1 (what to build next, in order) — then §2 (the state) and §4 (the traps)
+stale-below: none
+related-designs:
+  - batches/HANDOFF_Coordinator_To_Behaviors_Smoke_Reds.md — the batch this continues (B-1 … B-5)
+  - batches/HANDOFF_Coordinator_To_Behaviors_Cover_Search_Hysteresis.md — B-5's approved lean (R-4444) and its gates
+  - batches/REPORT_Behaviors_Smoke_Reds.md — the hand-back report (B-1 … B-4 green, the B-5 evening rows, smoke 77/77)
+  - batches/STATUS_Behaviors_Overnight_2026-12-21.md — the overnight log (the four decisions, `2026-12-27`)
+  - ../DESIGN_Peek_And_Fire.md — B6: the keep-cover rule as built (CE-13206)
+  - ../designs/group-maneuvers/DESIGN_Squad_Tactics.md — §7.5.3 casualty care's posted coverer; the bound table (early drop)
+  - ../DESIGN_Scenario_Regression.md — the `exposed` cue's `upright` (a man in a fighting position)
+-->
+# RESUME — behaviors lane: the smoke reds and the four approved fixes (`2026-12-27`)
+
+🔒 **User, `2026-12-27`, verbatim:** *"Pause hourly wakeup. Approved all 4. Write resumption doc for another session"*
+⇒ the hourly self-wake-up (`trig_015daaem4DjxRfaxPRdophn4`, "behaviors self-wake-up") is **DISABLED, not deleted** — ⛔ never delete it; re-enable only
+when the user asks. ⭐ The four decisions below are **APPROVED** — build them, one at a time, each to its own scenarios.
+
+Branch `behaviors`, head at writing `3b6e50221` (+ this doc). Read `RULINGS.md` first (RULE ZERO), then this.
+
+## §1 — Build next, in this order (all four approved by the user `2026-12-27`)
+
+| # | item | the approved fix | where | DONE WHEN |
+|---|---|---|---|---|
+| **1** | **CE-3891 ① the hill attack's empty waves** ([tracker](Blueprint_Issues_Tracker.md)) | split the waves by the **rank among the LIVE tanks** (a stable order by entity index), not `Entity.Index % 2`; **no live tank left ⇒ the attack ends** (Failure), never a spin | `HillAttackCommanderNodes.Action_DispatchWaveWithTargets` (the parity line `(sub.Index % 2) != s.CurrentWave`), `Condition_IsWaveCompleted` (an empty wave answers Success at once) | a rail: four tanks all of one index parity ⇒ two waves of two; the dispatch log no longer shows `attackers=0` churn |
+| **2** | **CE-3891 ② the hill attack's baseline** | move `scenarios/tests/hill-attack-close`'s **baseline into defilade** behind the hill from the M1 (a hull-down attack starts from a hidden line) | the scenario (+ `tests/hill-attack`, `showcases/stechovice/hill-attack` — check theirs the same way) | the probe below says NOT seen on the baseline; `hill-attack-close` 3/3 (the tanks fire at an M1; an M1 destroyed; back near the baseline) |
+| **3** | **CE-2611 the gunboat's turn at a closed cove end** | ① a **button-hook back along the run's own sailed water** (the alternative ② "end the pass short of the spit" was NOT chosen); a turn-out keeps ≥ `TurnOutMetres` (20 m) of room | `BoatSupportByFireBehavior.LegTarget` / `Leg` (CE-13123) | `sr-gun-run` 5/5 — R1 (never aground) and R2 (never still 20 s) strict |
+| **4** | **CE-13206 the trench exit** | when `Order.Move` replaces `Order.Defend`, the defence **stops re-posting** at once; the march's **first leg gathers the men on the EXIT side** (not a wedge round a lead still in the trench) | `SquadDefendBehavior` (the re-post on each re-issue) · `SquadMarchBehavior` (the wedge slots) — ⚠ every squad leaving a position | `front-trench-exit` 4/4; `front-trench-occupy` 4/4 and `front-trench-assault-under-drone` 6/6 stay green |
+
+⭐ After all four: `scripts/scenario-regression.sh --smoke` once (gate row 9), then fold each into its design and the report.
+
+## §2 — The state at writing
+
+| | |
+|---|---|
+| ✅ `front-trench-occupy` 4/4 · `front-trench-assault-under-drone` 6/6 | fixes of `2026-12-26`: `bf834961e` / `fe843f952` / `cc2ad4b55` the keep-cover rule (`PeekAndFireNodes.KeepsHisCover`, never off his post) · `d93b24116` the bay hand-out posts the ninth man (bays closer than the 2.5 m post spacing filled the 16-post list; a dry end round stopped before the other end) · `0d935ec15` the `exposed` cue's `upright` passes over a man in a fighting position (user: *"firing over the trench lip counts as a firing position"*) · `da1565a3b` a bound's drop issued its 0.3 s blend early · `6e6d6a787` casualty care leaves a POSTED coverer on his post (Stay, not stop-and-suppress) |
+| ⛔ `front-trench-exit` 2/4 | row 4 red since the dispatch; row 3 (6 out within 45 s) was **marginal** at the morning hand-back `06936541c` (6 out at 134.5 s of 135 — measured in a worktree) and now 198.5 s. 📐 cause (live probe): the Defend → Move hand-over re-posts every man every ~3 s for ~18 s (90.6 → 106.5 s), the march starts at 108.9 s, and its wedge slots lie on BOTH sides of the trench (B Grenadier → (620, 97), B Rifleman → (596, 98)) — §1 item 4 |
+| ⛔ `sr-gun-run` 3/5 | CE-2611 — the square turn-out off the east end is the spit's shallow edge (aground 226.75 s). ⛔ **Tried and reverted (never committed):** the turn-out picked from the pass ask's on-water answers made it WORSE (aground 122 s): the west-end answer was 10 m off the end (the short turn onto the beach), and NO answer lies seaward of the east end ⇒ §1 item 3 |
+| ⛔ `tests/hill-attack-close` 1/3 | CE-3891 — 1758 dispatches, 1755 with `attackers=0` (tanks are entities 1, 13, 19 + 1: all odd); 📐 an M1 SEES all four on their baseline from **0.75 s** (the `exposed` cue) and fires from ~13 s; every tank is destroyed ON the baseline (x < 540 at 8 / 14 / 20 / 40 s) — the old 100 m authored eyes (CE-168 now ignores them) hid it ⇒ §1 items 1 + 2 |
+| ✅ smoke | **77 / 77** (75 + 2 windowed), 0 VOID, ~63 min, `2026-12-26` 20:42–21:45 — after every B-5 fix |
+| lanes | coordinator, unreal-ig, terrain, aero merged hourly to `3b6e50221`. ⛔ **backend and ui NOT merged since `793db402a`**: they conflict in `Hrot/Engine/Hrot.Presentation/Forms/HrotForms.cs` / `DeviceForm.cs`, `CgfNodes.cs` (FollowRoute's `Classes` — keep the union: `Infantry, SecurityForce, LandPlatform, SurfacePlatform, SubsurfacePlatform`), `PLAN_Tutorials.md` and the tracker. The form code is the ui / backend lanes' — merge the mechanical hunks, ask about any real one |
+| notes sent | [backend + coordinator: attribute id 505](batches/NOTE_Behaviors_To_Backend_Coordinator_AttributeId_505_Collision.md) — RESOLVED (renumbered 516–518); ⛔ backend's own red left: `TheFourRoutingTablesAgreeTests` ×3, `Cargo.DeRigSeconds` (514) missing from the test's list · [backend: type 217 photo](batches/NOTE_Behaviors_To_Backend_Observer_217_No_Photo.md) — done by backend |
+| ids | tracker next free in the behaviors block: **CE-2612** (CE-2611 = the gunboat). Rulings next free: **R-2179** |
+
+## §3 — How each item was measured (reuse, do not re-derive)
+
+| probe | how |
+|---|---|
+| a man's state in the SCORED run (the live editor run differs) | a probe copy `scenarios/<dir>/zz-probe-*` with temporary `checks.json` rows — `{"on":"field","who":"<name>","path":"FightingPositionOccupant.Depth" / "SimTransform.Position.1" / "Health.Current" / "LocomotionChannel.Status","op":…,"value":…,"after":t,"before":t+0.5}`, or `{"on":"exposed","who":…,"by":…,"before":10}` for "is he seen" — run `dotnet Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll --mode editor --headless --verify <dir>/zz-probe-x --verify-out <scratch>`; ⛔ delete the copy after |
+| who issues a move | a temporary `System.Console.WriteLine("ZZDBG …")` in `LocomotionMoveTo.Issue` (its `source`) and `MoveToExecutor` (start / Arrived) — the verify log carries it (grep the `--verify-out` log, not only stdout); ⛔ revert before any commit |
+| a man's journal live | `HROT_DEBUG_API_PORT=8131 … --mode editor --headless --no-wait`, `POST /scenario/load/edit`, wait for the NAMED entity in `/entities` (not `phase: Loaded`), `POST /preview/enter`, `/sim/play`, `/entities/{id}/journal` — ⚠ network ids change after a merge: look the id up by name every run |
+| a regression vs a marginal row | the same scenario in a `git worktree` at the older commit (restore + build the runner there) — 📌 that is how row 3 of the trench exit was shown marginal, not regressed |
+
+## §4 — Traps met this session (each cost a run)
+
+| ⛔ | |
+|---|---|
+| a red-proof that PASSES with the mutant | the rail did not exercise the rule — 📌 three times today: authored params at 0 (`MinRelocateMetres` defaults only inside the node), the position memory zeroed on the first Choose tick, `CommandOrders.Assign` records nothing while the commander has no run (`run == 0`) |
+| a rail that does not compile ⇒ the "N passed" line is the OLD binary | read the build output first (📌 `BehaviorNames.Hold` does not exist — a hold is a CombatPosture) |
+| a fix that moves the red to another man | each trench red today was a different man and a different cause — probe the NEW breaker before assuming the old cause |
+| "keep both" tracker merges double the rows both sides edited | `tracker-counts.py --check`, then keep the done (`[x]`) row, else the longer |
+| `scripts/scenario-regression.sh` with `sed '2,$p'` of a probe script | drops the `P=` line ⇒ the probe writes to `/` — keep the variables in the script you run |

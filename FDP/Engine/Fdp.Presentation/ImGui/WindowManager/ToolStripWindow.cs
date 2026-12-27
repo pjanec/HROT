@@ -7,7 +7,11 @@ using NodeEditor.Core.Widgets;
 namespace Fdp.Presentation.WindowManager;
 
 /// <summary>One member of a <see cref="ToolStripEntry"/> family: its glyph (own colour), the label of its popup row, tooltip and action.</summary>
-public sealed record ToolStripMember(IconGlyph Glyph, string Label, string Tooltip, Action OnClick);
+public sealed record ToolStripMember(IconGlyph Glyph, string Label, string Tooltip, Action OnClick)
+{
+    /// <summary>⭐ CE-6592 — a separator line above this row in its family's dropdown (a second group of members).</summary>
+    public bool SeparatorBefore { get; init; }
+}
 
 /// <summary>
 /// ⭐ CE-5006 W1 — one icon of a <see cref="ToolStripWindow"/>: a coloured glyph (docs/UX/DESIGN_Colour_Icons.md — the glyph wears its colour; lit = framed and full strength), a tooltip, whether it is lit, what a click does.
@@ -194,6 +198,7 @@ public abstract class ToolStripWindow : ManagedWindow
                 // ⭐ a VERTICAL list: each row the member's glyph in its own colour, its label, a ✓ on the chosen one; each row has its own id scope (no clash with the face)
                 for (int i = 0; i < fam.Count; i++)
                 {
+                    if (fam[i].SeparatorBefore) Gui.Separator();
                     Gui.PushID(i);
                     Gui.TextColored(fam[i].Glyph.Color, fam[i].Glyph.Glyph);
                     Gui.SameLine();

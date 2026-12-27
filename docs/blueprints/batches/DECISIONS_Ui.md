@@ -140,6 +140,8 @@ alone fixes nothing.
 
 ## CE-6636 — may a RECOVERY load admit a half-built rule? *(ui, `2026-12-25`; found walking T21)*
 
+**DECIDED `2026-12-26` (user: *"approved, go with your leans"*): A + B's visible refusal** — a RECOVERY load (`RecoverAutosave = true` only) admits a rule with problems DISABLED and lists them in Problems; the normal load stays strict; the Start screen says why a load was refused (needs the orchestrator → editor "last load failed" channel — built by ui as a said cross-lane edit, backend told by note).
+
 **Question:** an autosave holding a rule the author was still filling (no condition, a step with no macro) is refused whole by the scenario load
 (`ScenarioLoadStep.cs:189`, *N behaviour problem(s) — the load is refused*), and *Recover* silently does nothing — the work since the last save is lost.
 **Options:** A — a RECOVERY load (only `RecoverAutosave = true`) admits a rule with problems DISABLED and lists them in the Problems window; the normal
@@ -147,3 +149,15 @@ load stays strict · B — keep the load strict everywhere; only make the refusa
 **Lean: A + the visible refusal of B.** The author was mid-edit by definition; a strict normal load still guards every saved scenario. Blast radius: the
 load step's behaviour check (shared, backend-owned) gains a recovery mode — hence asking. ⏸ Until decided, ui builds only B's visible refusal. ⚠ Measured since (tracker row): B is itself cross-lane — the refusal's reason never reaches the UI (only `EditorDirector` reads `ClusterOpCompletedEvent`; a failed load's error is cleared on reaching Idle) — so B needs a small orchestrator → editor "last load failed" channel (backend) before ui can show it.
 
+
+## Batch of leans decided `2026-12-26` *(user: "approved, go with your leans")*
+
+| id | decision |
+|---|---|
+| CE-6639 | ⭐ BUILD: attribute `Lights.Discipline` (vocabulary + id + compiler + handler, as `Weapon.HeldItem`) and a Unit-tab *Lights* choice shown for a vehicle whose type has light groups (cross-lane: Fdp.Toolkits, said) |
+| CE-6656 | ⛔ NOT NOW: no browser step in `checks.json`; the bUnit rails (`Hrot.Training.Web.Tests`) guard the pages; reopen when a page regression slips past them |
+| CE-6592 houses | ⭐ BUILD: the house picks join the Terrain strip's *Buildings* family — design search + mockup first (R-4143) |
+| CE-6592 rename | ⭐ BUILD: renaming a squad renames the members whose name still starts with the old squad name; a man's Playable slot follows his rename |
+| CE-6592 minefield | ⛔ KEEP: a drawn area is picked by its outline (units inside stay clickable) — not a defect |
+| CE-6592 storey in a pick | ⭐ BUILD: PgUp / PgDn choose a level during a location pick, with placement's wording — design search first |
+| CE-6592 stochastic task name | ⭐ BUILD: *Add a task* shows the logical task name for a stochastic unit |

@@ -1,0 +1,219 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T41_Faults_And_The_Instructor.md - the instructor's and the trainee's steps as mf-input-fault / mf-device-video-loss / mf-instructor-repair (DESIGN_Malfunctions \u00a75a, \u00a76). No golden.",
+  "runFor": 30,
+  "anchors": {
+    "is operated": {
+      "on": "field",
+      "who": "Observer",
+      "path": "PossessedBy.Mode",
+      "op": "!=",
+      "value": "None"
+    }
+  },
+  "do": [
+    {
+      "name": "possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Observer",
+        "station": 1
+      }
+    },
+    {
+      "name": "viewed",
+      "at": "is operated+0.25",
+      "view": {
+        "station": 1,
+        "source": "Laser rangefinder"
+      }
+    },
+    {
+      "name": "faulted",
+      "at": "is operated+1.0",
+      "malfunction": {
+        "who": "Laser rangefinder",
+        "op": "start",
+        "kind": "device.input-fault",
+        "for": 3
+      }
+    },
+    {
+      "name": "menu during",
+      "at": "is operated+2.0",
+      "control": {
+        "station": 1,
+        "press": "MENU"
+      }
+    },
+    {
+      "name": "menu after",
+      "at": "is operated+5.0",
+      "control": {
+        "station": 1,
+        "press": "MENU"
+      }
+    },
+    {
+      "name": "lost",
+      "at": "is operated+9.0",
+      "malfunction": {
+        "who": "Laser rangefinder",
+        "op": "start",
+        "kind": "device.video-loss",
+        "for": 4
+      }
+    },
+    {
+      "name": "repaired",
+      "at": 26,
+      "malfunction": {
+        "who": "Laser rangefinder",
+        "op": "end",
+        "kind": "device.power-loss"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the input fault is applied",
+      "on": "request",
+      "who": "Laser rangefinder",
+      "is": "Applied",
+      "after": "faulted",
+      "before": "menu during"
+    },
+    {
+      "name": "the press during the fault changes nothing",
+      "never": {
+        "on": "field",
+        "who": "Laser rangefinder",
+        "memory": "RangefinderState",
+        "field": "MenuOpen",
+        "op": "==",
+        "value": 1
+      },
+      "after": "menu during",
+      "before": "menu after"
+    },
+    {
+      "name": "the press after the fault opens the menu",
+      "on": "field",
+      "who": "Laser rangefinder",
+      "memory": "RangefinderState",
+      "field": "MenuOpen",
+      "op": "==",
+      "value": 1,
+      "after": "menu after",
+      "before": "lost"
+    },
+    {
+      "name": "NO VIDEO during the video loss",
+      "on": "hud",
+      "source": "station:1",
+      "text": [
+        "==",
+        "NO VIDEO"
+      ],
+      "after": "lost",
+      "before": "lost+3"
+    },
+    {
+      "name": "the own view is back when it passes",
+      "never": {
+        "on": "hud",
+        "source": "station:1",
+        "text": [
+          "==",
+          "NO VIDEO"
+        ]
+      },
+      "after": "lost+4.5"
+    },
+    {
+      "name": "the video loss passed by itself",
+      "on": "field",
+      "who": "Laser rangefinder",
+      "path": "Malfunctions.Rows.*.EndedBy",
+      "op": "==",
+      "value": "Passed",
+      "where": {
+        "Kind": [
+          "==",
+          "device.video-loss"
+        ]
+      },
+      "after": "lost+4.5"
+    },
+    {
+      "name": "the rule gives the power loss at 0:20",
+      "on": "field",
+      "who": "Laser rangefinder",
+      "path": "Malfunctions.Rows.*.State",
+      "op": "==",
+      "value": "Active",
+      "where": {
+        "Kind": [
+          "==",
+          "device.power-loss"
+        ]
+      },
+      "after": 20,
+      "before": 22
+    },
+    {
+      "name": "still active just before the instructor",
+      "on": "field",
+      "who": "Laser rangefinder",
+      "path": "Malfunctions.Rows.*.State",
+      "op": "==",
+      "value": "Active",
+      "where": {
+        "Kind": [
+          "==",
+          "device.power-loss"
+        ]
+      },
+      "after": 24,
+      "before": "repaired"
+    },
+    {
+      "name": "it never ends on its own",
+      "never": {
+        "on": "field",
+        "who": "Laser rangefinder",
+        "path": "Malfunctions.Rows.*.State",
+        "op": "==",
+        "value": "Ended",
+        "where": {
+          "Kind": [
+            "==",
+            "device.power-loss"
+          ]
+        }
+      },
+      "before": "repaired"
+    },
+    {
+      "name": "the instructor's repair is applied",
+      "on": "request",
+      "who": "Laser rangefinder",
+      "is": "Applied",
+      "after": "repaired"
+    },
+    {
+      "name": "ended by the repair",
+      "on": "field",
+      "who": "Laser rangefinder",
+      "path": "Malfunctions.Rows.*.EndedBy",
+      "op": "==",
+      "value": "Repaired",
+      "where": {
+        "Kind": [
+          "==",
+          "device.power-loss"
+        ]
+      },
+      "after": "repaired"
+    }
+  ]
+}

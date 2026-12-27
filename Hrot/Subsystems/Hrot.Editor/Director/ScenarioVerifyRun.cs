@@ -196,6 +196,13 @@ namespace Hrot.Editor.Director
             return false;
         }
 
+        /// <summary>⭐ CE-6655 — the runner moved t0 back across a mid-run world load: this run's t0 (event stamps, look-backs) moves with it.</summary>
+        public void ClockRebased(double shift)
+        {
+            _t0 -= shift;
+            _verification?.ClockRebased(shift);
+        }
+
         public void BeforeStep(double rel)
         {
             // ⭐ CE-3316 — on a step with no slot run in flight (as the recorder writes one), a few steps late at most

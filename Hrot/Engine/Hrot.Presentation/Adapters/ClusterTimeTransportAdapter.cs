@@ -397,6 +397,7 @@ public sealed class ClusterTimeTransportAdapter : ITimeTransportFacade, IRunTran
     bool? IRunTransport.RecordLiveRunsSetting => View is { } v ? !v.RecordLiveRunsOff : null;
     bool? IRunTransport.AskToKeepSetting => View is { } v ? v.AskToKeepRecordings : null;
     string[] IRunTransport.InventoryScenarios => View?.AvailableScenarios ?? System.Array.Empty<string>();   // ⭐ CE-3414 (AQ108 §0 D31)
+    string IRunTransport.LastLoadError => View?.LastLoadError ?? string.Empty;   // ⭐ CE-6636
     string? IRunTransport.ReplayRefusal(Guid exercise) => View?.ReplayRefusal(exercise);   // ⭐ CE-3561 ui half
 
     (ExerciseInventoryItem[] Local, ExerciseInventoryItem[] Archived, ExerciseInventoryItem[] UnarchivedLocal) IRunTransport.InventoryExercises

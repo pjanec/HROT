@@ -92,6 +92,9 @@ namespace Fdp.Toolkit.Scenario
         /// <inheritdoc/>
         public string Describe => "this world";
 
+        /// <summary>The world the scope reads (⭐ CE-15019: a map pick asks its ground).</summary>
+        public EntityRepository World => _world;
+
         /// <summary>How many times the index was (re)built — a probe for tests.</summary>
         public int Rebuilds { get; private set; }
 

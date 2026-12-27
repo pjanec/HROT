@@ -74,6 +74,8 @@ namespace Fdp.Toolkit.NetworkSpawning
             var xf = world.GetComponent<SimTransform>(entity);
             float levelZ = terrain.ResolveLevel(xf.Position.X, xf.Position.Y, height.Level);
             if (height.Mode != SpawnHeightMode.Absolute && height.Level == 0) levelZ = RestingOn(world, terrain, entity, xf.Position.X, xf.Position.Y, levelZ);   // ⭐ CE-6629 — on it, or a height above it (an aircraft placed airborne: 30 m over the SEA, not over its bed)
+            // ⭐ CE-15029 (found walking tutorial T82) — an aircraft put ON something stands on its GEAR: 📐 a jet parked on a runway's pad was born with its reference point on the concrete, 1.75 m too low
+            if (height.Mode == SpawnHeightMode.OnLevel && Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, entity)) levelZ += Fdp.Toolkit.Motion.FlightGround.RestHeightOf(world, entity);
             xf.Position.Z = height.Apply(levelZ, xf.Position.Z);
             world.SetComponent(entity, xf);
         }

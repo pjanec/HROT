@@ -388,6 +388,32 @@ public class EntityPlacementGizmoTests
         public void Trace(Vector3 from, Vector3 to, Fdp.Toolkit.World.TracePurpose purpose, List<Fdp.Toolkit.World.TraceCrossing> into) { }
     }
 
+    /// <summary>⭐ CE-6592 — a location pick chooses a level with PgUp / PgDn, in placement's words, and returns that level's height; no choice: the point as
+    /// clicked. ✅ Red-proof: <c>Chosen(worldPos)</c> replaced by <c>worldPos</c> ⇒ z 0 ⇒ red.</summary>
+    [Fact]
+    public void CE6592_ALocationPick_ChoosesTheLevelWithPgUp()
+    {
+        var picked = new List<Vector3>();
+        var house = new StackedFloors();
+        var pick = Fdp.Toolkit.Vis2D.Gizmos.FdpLocationPickerGizmo.WithHeight(picked.Add, () => { });
+        pick.WorldOf = _ => house;
+        var repo = new Fdp.Core.EntityRepository();
+        var draw = new DebugPrimitiveBuffer();
+        pick.UpdateAndDraw(repo, 0f, draw);                                   // learns the world
+        pick.OnDragUpdate(new Vector3(-5f, 0f, 0f));
+        pick.OnKeyEvent((MapKeyboardKey)Fdp.Toolkit.World.LevelChoice.KeyPageUp, true);
+        pick.UpdateAndDraw(repo, 0f, draw);
+        Assert.Equal("1st floor above ground (1 of 3)   PgUp / PgDn", pick.LevelHint);
+        pick.OnMouseEvent(MapMouseButton.Left, false, new Vector3(-5f, 0f, 0f));
+
+        pick.OnDragUpdate(new Vector3(5f, 0f, 0f));                           // open ground: no choice
+        pick.UpdateAndDraw(repo, 0f, draw);
+        Assert.Null(pick.LevelHint);
+        pick.OnMouseEvent(MapMouseButton.Left, false, new Vector3(5f, 0f, 0f));
+
+        Assert.Equal(new[] { new Vector3(-5f, 0f, 3f), new Vector3(5f, 0f, 0f) }, picked);
+    }
+
     /// <summary>⭐ CE-4309 — a type that FLIES is placed in the air: AboveLevel with its height (the A-10C's 300 m, CE-4272 measured it flies on from there); Shift places it
     /// on the ground; a ground type stays on the ground. ✅ Red-proof: <c>Resolve</c> ignoring <see cref="PlacementSession.AirborneHeight"/> ⇒ OnGround ⇒ red.</summary>
     [Fact]

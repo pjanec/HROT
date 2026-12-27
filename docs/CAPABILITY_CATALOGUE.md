@@ -15,7 +15,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | aggregates | `AGG-COMBAT` | Aggregate units fighting | 8 | 5 |
 | aggregates | `AGG-COMMAND-MARCH` | Commanding and marching aggregate units | 5 | 5 |
 | aggregates | `AGG-SPLIT-MERGE` | Units switching between aggregate and individual men | 7 | 6 |
-| air | `AIR-COMBAT` | Fighter air combat and missile defence | 12 | 8 |
+| air | `AIR-COMBAT` | Fighter air combat and missile defence | 12 | 9 |
 | air | ⚠ `AIRFIELD-OPS` | Airfield take-off, landing and taxiing | 10 | 0 |
 | air | `CARRIER-OPS` | Aircraft carrier operations | 8 | 6 |
 | air | `FLIGHT` | Flying aircraft over terrain and in displays | 7 | 4 |
@@ -29,7 +29,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | civilians-crowds | `RIOT-CONTROL` | Protests, riots and police lines | 8 | 8 |
 | command-orders | `DEFEND-AREA` | Defending an area | 4 | 2 |
 | command-orders | `ORDERS-AND-COMMANDERS` | Orders, missions and commander seats | 8 | 6 |
-| command-orders | `SCENARIO-AUTHORING-TOOLS` | Runtime force insertion and blueprint behaviours | 7 | 6 |
+| command-orders | `SCENARIO-AUTHORING-TOOLS` | Runtime force insertion and blueprint behaviours | 7 | 7 |
 | command-orders | `SUPPORT-REQUESTS` | Calling for fire and support | 8 | 5 |
 | devices | `CREWED-WEAPONS` | Crewed and automatic weapons | 5 | 5 |
 | devices | `DEVICE-OPERATION` | Operating handheld and mounted devices | 16 | 16 |
@@ -37,7 +37,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | drones | `COMBAT-DRONES` | FPV and recon drones in combat | 14 | 13 |
 | drones | `DRONE-LINK-JAMMING` | Drone radio links and counter-drone jamming | 6 | 6 |
 | drones | `TRAINEE-DRONE-FLIGHT` | A trainee flies a drone with a ground station | 11 | 11 |
-| fire | `AIR-TO-GROUND-ATTACK` | Aircraft attacking ground targets | 5 | 4 |
+| fire | `AIR-TO-GROUND-ATTACK` | Aircraft attacking ground targets | 5 | 5 |
 | fire | `ANTI-ARMOUR` | Vehicle armour and weapon choice | 10 | 10 |
 | fire | `ARCHERY-MOUNTED` | Bows, crossbows and mounted warriors | 9 | 9 |
 | fire | `BOAT-DAMAGE-SINKING` | Boat damage and sinking | 5 | 5 |
@@ -46,21 +46,21 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | fire | `GRENADES` | Hand grenades | 4 | 4 |
 | fire | `GUIDED-MISSILE-OPERATION` | A trainee fires a guided missile | 7 | 7 |
 | fire | `INDIRECT-FIRE` | Mortars and artillery | 5 | 4 |
-| fire | `INSURGENT-ATTACKS` | Bombs and motorcycle raids | 5 | 4 |
+| fire | `INSURGENT-ATTACKS` | Bombs and motorcycle raids | 5 | 5 |
 | fire | `REMOTE-WEAPON-STATION` | Remote weapon stations | 9 | 9 |
 | fire | `SMALL-ARMS-FIRE` | Rifle fire and suppression | 7 | 7 |
 | fire | `TRAINEE-RIFLE` | A trainee's rifle and ballistics | 8 | 8 |
 | infantry-tactics | ⚠ `HOUSE-CLEARING` | A squad clears a house | 10 | 4 |
 | infantry-tactics | `HOUSE-DEFENCE` | Defending a building | 5 | 5 |
-| infantry-tactics | `MARCH-DANGER-CROSSING` | Marching and crossing danger areas | 9 | 6 |
+| infantry-tactics | `MARCH-DANGER-CROSSING` | Marching and crossing danger areas | 9 | 7 |
 | infantry-tactics | ⚠ `PLATOON-ATTACK` | Platoon and battalion attacks | 7 | 2 |
-| infantry-tactics | `REACT-TO-CONTACT` | Reacting to being fired on | 10 | 7 |
+| infantry-tactics | `REACT-TO-CONTACT` | Reacting to being fired on | 10 | 9 |
 | infantry-tactics | `SOLDIER-CONDITION` | Wounds, casualty care and morale | 10 | 10 |
 | infantry-tactics | `SOLDIERS-VS-DRONES` | Soldiers reacting to drones | 8 | 8 |
-| infantry-tactics | `SQUAD-MANOEUVRE` | Squad fire and movement | 10 | 8 |
+| infantry-tactics | `SQUAD-MANOEUVRE` | Squad fire and movement | 10 | 9 |
 | infantry-tactics | `TRENCH-FIGHTING` | Fighting from and for trenches | 5 | 3 |
 | movement | `FOOT-MOVEMENT` | Walking, going prone and climbing ladders | 7 | 5 |
-| movement | `SWIMMING-FORDING` | Swimming and fording water | 8 | 6 |
+| movement | `SWIMMING-FORDING` | Swimming and fording water | 8 | 7 |
 | movement | `TRENCH-TUNNEL-MOVEMENT` | Moving in trenches and tunnels | 7 | 6 |
 | movement | `VEHICLE-DRIVING` | Ground vehicle driving and collisions | 12 | 12 |
 | other | `AUDIO` | Procedural sound | 3 | 3 |
@@ -72,7 +72,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | terrain-change | `DESTRUCTIBLE-BUILDINGS` | Destroying buildings and walls | 8 | 8 |
 | terrain-change | `GROUND-CHANGE` | Breaching, cutting and shaping the ground | 9 | 8 |
 | terrain-change | `MINEFIELDS` | Minefields and mine clearing | 12 | 8 |
-| terrain-change | `TERRAIN-SCALE` | Large and sparse terrains | 10 | 5 |
+| terrain-change | `TERRAIN-SCALE` | Large and sparse terrains | 10 | 7 |
 | training | `DRONE-COURSE` | Drone operator training course | 8 | 7 |
 | training | `EPISODES-EVALUATION` | Per-trainee course attempts and verdicts | 9 | 9 |
 | training | `FIRE-CONTROL-COURSE` | Vehicle fire-control course | 7 | 7 |
@@ -84,24 +84,24 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 12 | 8 |
 | vehicles-riding | `CONVOYS-TRAFFIC` | Convoys and road traffic | 8 | 7 |
 | vehicles-riding | `CREW-CABIN` | A crew trains in a shared vehicle cabin | 10 | 10 |
-| vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 8 |
+| vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 9 |
 | vehicles-riding | `TANK-TACTICS` | Armoured fighting tactics | 7 | 5 |
-| vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 7 | 6 |
-| water-boats | `BOAT-COMBAT` | Fighting from and between boats | 8 | 4 |
+| vehicles-riding | `VEHICLE-PASSENGERS` | Riding in buses and carriers | 8 | 8 |
+| water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
-| water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 7 |
+| water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
 Stochastic units detect, fire on each other, defend, take area fire, spend ammunition and break contact.
 
-- ⚠ `GROUND-AGG-BATTALION-FIGHT` — A battalion of stochastic companies fights another to an end with base-of-fire support and the HQ hearing of losses · `agg-battalion-fight`
-- ⚠ `GROUND-AGG-BREAK-CONTACT` — A stochastic unit with no order that is fired on breaks contact by its SOP and withdraws away from the enemy · `agg-break-contact`
-- ⚠ `GROUND-AGG-DEFEND-HOLD-FIRE` — A defending stochastic unit holds its ground and fires only once the attacker is inside weapon reach · `agg-defend-fires`
-- `GROUND-AGG-AGGREGATE-FIREFIGHT` — Two stochastic units fire on each other so both take losses and suppression, and the weaker side breaks first · `agg-platoon-duel`
-- `GROUND-AGG-AMMO-EXPENDITURE` — A stochastic unit expends its ammunition, stops firing when empty and reports ammunition Black · `agg-out-of-ammo`
-- `GROUND-AGG-PREPARED-DEFENCE` — A prepared or fortified stochastic defender takes losses more slowly than a less prepared one · `agg-prepared-defence`
-- `GROUND-AGG-AREA-FIRE-EFFECT` — Indirect fire on a stochastic unit causes losses and suppression only where the rounds land · `agg-shelled-unit`
+- ⚠ `GROUND-AGG-BATTALION-FIGHT` — A battalion of stochastic companies fights another to an end with base-of-fire support and the HQ hearing of losses · `agg-battalion-fight`, `tut-43-battalion-fight`
+- ⚠ `GROUND-AGG-BREAK-CONTACT` — A stochastic unit with no order that is fired on breaks contact by its SOP and withdraws away from the enemy · `agg-break-contact`, `tut-43-battalion-fight`
+- ⚠ `GROUND-AGG-DEFEND-HOLD-FIRE` — A defending stochastic unit holds its ground and fires only once the attacker is inside weapon reach · `agg-defend-fires`, `tut-43-battalion-fight`
+- `GROUND-AGG-AGGREGATE-FIREFIGHT` — Two stochastic units fire on each other so both take losses and suppression, and the weaker side breaks first · `agg-platoon-duel`, `agg-hold-fire`, `tut-73-units-that-fight-as-one`, `tut-73b-out-of-ammunition` …
+- `GROUND-AGG-AMMO-EXPENDITURE` — A stochastic unit expends its ammunition, stops firing when empty and reports ammunition Black · `agg-out-of-ammo`, `tut-73-units-that-fight-as-one`, `tut-73b-out-of-ammunition`, `tut-73c-dug-in` …
+- `GROUND-AGG-PREPARED-DEFENCE` — A prepared or fortified stochastic defender takes losses more slowly than a less prepared one · `agg-prepared-defence`, `tut-73-units-that-fight-as-one`, `tut-73b-out-of-ammunition`, `tut-73c-dug-in` …
+- `GROUND-AGG-AREA-FIRE-EFFECT` — Indirect fire on a stochastic unit causes losses and suppression only where the rounds land · `agg-shelled-unit`, `tut-73-units-that-fight-as-one`, `tut-73b-out-of-ammunition`, `tut-73c-dug-in` …
 - `GROUND-AGG-DETECT` — A stochastic unit detects stochastic or physical units by range and optics, records the contact and reports SPOT up the chain · `agg-detect-by-range`, `agg-sees-physical`
 
 ## `AGG-COMMAND-MARCH` — Commanding and marching aggregate units
@@ -109,7 +109,7 @@ Stochastic units detect, fire on each other, defend, take area fire, spend ammun
 Aggregate units take orders by kind, march by road on time, retry routes, report to HQ and refuse orders they cannot run.
 
 - `GROUND-AGG-ORDER-BY-KIND` — A physical commander orders each subordinate unit by its kind, so a stochastic unit runs the generic play and a physical one its physical play · `agg-battalion-fight`, `agg-commanded-split`, `agg-defend-fires`, `agg-mixed-company-attack` …
-- `GROUND-AGG-HQ-CENSUS-SITREP` — A higher HQ counts stochastic units' slot-table men in objectives and sees their status and ammunition colour in its SITREP · `agg-battalion-fight`, `agg-mixed-company-attack`, `agg-out-of-ammo`, `agg-platoon-under-company`
+- `GROUND-AGG-HQ-CENSUS-SITREP` — A higher HQ counts stochastic units' slot-table men in objectives and sees their status and ammunition colour in its SITREP · `agg-battalion-fight`, `agg-mixed-company-attack`, `agg-out-of-ammo`, `agg-platoon-under-company` …
 - `GROUND-AGG-MARCH` — A stochastic unit marches as a column, dismounted or mounted on roads, and arrives at the predicted time · `agg-march-mounted`, `agg-march-open`
 - `GROUND-AGG-ROUTE-RETRY` — A marching stochastic unit re-requests a dropped route and after repeated failures reports the task failed · `agg-route-dropped`
 - `GROUND-AGG-REFUSED-ORDER` — An order with no behaviour for that unit kind and resolution is refused and reported as TaskFailed · `agg-refused-order`
@@ -131,31 +131,31 @@ A unit held as one stochastic aggregate splits into squads and men near the enem
 Fighters search by radar, dogfight with missiles and guns, and defeat inbound missiles by beaming, notching and decoys.
 
 - ⚠ `AIR-DOGFIGHT` — Opposing fighters merge and fight until one is shot down, staying inside the arena. · `ac-dogfight-1v1`, `ac-dogfight-2v2`
-- ⚠ `AIR-CAP-TARGET-SEARCH` — Fighters on air patrol find bandits by radar and split targets between wingmen. · `ac-cap`
-- `AIR-MISSILE-RANGE` — Fighters fire air-to-air missiles only inside the allowed maximum shot range. · `ac-dogfight-2v2`, `ac-head-on-shot`
-- `AIR-AIR-GUN` — A fighter hits an air target with its gun, leading a drone or a hard-turning jet. · `ac-attack-evades`, `ac-guns-drone`, `ac-guns-turning`
-- ⚠ `AIR-WINCHESTER` — A fighter with no weapons left disengages and leaves the fight. · `ac-winchester`
+- ⚠ `AIR-CAP-TARGET-SEARCH` — Fighters on air patrol find bandits by radar and split targets between wingmen. · `ac-cap`, `tut-52-air-to-air`, `tut-52b-out-of-missiles`
+- `AIR-MISSILE-RANGE` — Fighters fire air-to-air missiles only inside the allowed maximum shot range. · `ac-dogfight-2v2`, `ac-head-on-shot`, `tut-52-air-to-air`, `tut-52b-out-of-missiles`
+- `AIR-AIR-GUN` — A fighter hits an air target with its gun, leading a drone or a hard-turning jet. · `ac-attack-evades`, `ac-guns-drone`, `ac-guns-turning`, `tut-52-air-to-air` …
+- ⚠ `AIR-WINCHESTER` — A fighter with no weapons left disengages and leaves the fight. · `ac-winchester`, `tut-52-air-to-air`, `tut-52b-out-of-missiles`
 - `AIR-PILOT-LAPSE` — Pilot lapses such as a late warning or fixation change who gets hit and break stalemates. · `ac-ir-hits-late`, `ac-stalemate-lapse`
-- ⚠ `AIR-PILOT-SKILL` — Pilot skill level decides air combat, with aces beating rookies. · `ac-skill-decides`
-- `AIR-IR-MISSILE-DEFENCE` — A fighter defeats an infrared missile by dragging, beaming and dropping flares. · `ac-attack-evades`, `ac-ir-defeated`, `ac-two-missiles`
-- `AIR-RADAR-MISSILE-NOTCH` — A low fighter beats a radar missile by beaming into the radar notch and dropping chaff. · `ac-radar-chaff-beam`
-- `AIR-MULTI-MISSILE` — A fighter tracks two inbound missiles at once and defends until none is inbound. · `ac-two-missiles`
-- `AIR-TRANSIT-SAM-DEFENCE` — A jet in transit past SAMs defends itself with beaming and decoys, then resumes its route where it left off. · `ac-sam-dodge`, `ac-sam-dodge-route`
+- `AIR-PILOT-SKILL` — Pilot skill level decides air combat, with aces beating rookies. · `ac-skill-decides`, `tut-63-the-dogfight`, `tut-63b-low-and-hunted`, `tut-63c-past-the-sams`
+- `AIR-IR-MISSILE-DEFENCE` — A fighter defeats an infrared missile by dragging, beaming and dropping flares. · `ac-attack-evades`, `ac-ir-defeated`, `ac-two-missiles`, `tut-63-the-dogfight` …
+- `AIR-RADAR-MISSILE-NOTCH` — A low fighter beats a radar missile by beaming into the radar notch and dropping chaff. · `ac-radar-chaff-beam`, `tut-63-the-dogfight`, `tut-63b-low-and-hunted`, `tut-63c-past-the-sams`
+- `AIR-MULTI-MISSILE` — A fighter tracks two inbound missiles at once and defends until none is inbound. · `ac-two-missiles`, `tut-63-the-dogfight`, `tut-63b-low-and-hunted`, `tut-63c-past-the-sams`
+- `AIR-TRANSIT-SAM-DEFENCE` — A jet in transit past SAMs defends itself with beaming and decoys, then resumes its route where it left off. · `ac-sam-dodge`, `ac-sam-dodge-route`, `tut-63-the-dogfight`, `tut-63b-low-and-hunted` …
 - `AIR-RADAR-WARNING-DIVE` — A tracked helicopter or drone dives below the radar's clutter floor and then carries on or climbs back. · `rs-transit-react`
 
 ## `AIRFIELD-OPS` — Airfield take-off, landing and taxiing
 
 Planes taxi, take off, land into wind, go around, divert, share runways and park, flying sorties home by themselves.
 
-- ⚠ `AIR-TAKEOFF` — A parked plane taxis to the threshold, lines up, takes off along the runway and then heads for its ordered point. · `af-ground`, `af-sortie`, `af-takeoff`
-- ⚠ `AIR-LANDING` — A plane joins final, glides down, touches down in the first third, brakes, taxis back and parks. · `af-go-around`, `af-landing`, `af-wind-east`, `af-wind-west`
-- ⚠ `AIR-LAND-INTO-WIND` — A plane picks the runway direction so that it lands into the wind. · `af-wind-east`, `af-wind-west`
-- ⚠ `AIR-GO-AROUND` — A plane on approach goes around when the runway becomes obstructed and lands on a later approach. · `af-go-around`
+- ⚠ `AIR-TAKEOFF` — A parked plane taxis to the threshold, lines up, takes off along the runway and then heads for its ordered point. · `af-ground`, `af-sortie`, `af-takeoff`, `ar-peleliu-takeoff` …
+- ⚠ `AIR-LANDING` — A plane joins final, glides down, touches down in the first third, brakes, taxis back and parks. · `af-go-around`, `af-landing`, `af-wind-east`, `af-wind-west` …
+- ⚠ `AIR-LAND-INTO-WIND` — A plane picks the runway direction so that it lands into the wind. · `af-wind-east`, `af-wind-west`, `tut-53-airfield-circuit`, `tut-53b-runway-blocked`
+- ⚠ `AIR-GO-AROUND` — A plane on approach goes around when the runway becomes obstructed and lands on a later approach. · `af-go-around`, `tut-53-airfield-circuit`, `tut-53b-runway-blocked`
 - ⚠ `AIR-DIVERT` — A plane holding because its runway stays blocked diverts to another runway and lands there. · `af-divert`
-- ⚠ `AIR-GROUND-AVOID` — A taxiing plane does not collide with a vehicle crossing its taxi line. · `af-ground`
-- ⚠ `AIR-RUNWAY-DECONFLICT` — Two planes share one runway, never both on the strip, and both get their turn. · `af-shot-down`, `af-two-planes`
-- ⚠ `AIR-CLAIM-LAPSE` — The runway claim of a plane shot down on final lapses so a waiting plane can take off. · `af-shot-down`
-- ⚠ `AIR-HELI-PARKING` — Helicopters returning to an airfield take separate free parking spots and keep off the strip and parked aircraft. · `af-heli-park`
+- ⚠ `AIR-GROUND-AVOID` — A taxiing plane does not collide with a vehicle crossing its taxi line. · `af-ground`, `tut-82-busy-airfield`, `tut-82b-shot-down`, `tut-82c-ground-traffic`
+- ⚠ `AIR-RUNWAY-DECONFLICT` — Two planes share one runway, never both on the strip, and both get their turn. · `af-shot-down`, `af-two-planes`, `tut-82-busy-airfield`, `tut-82b-shot-down` …
+- ⚠ `AIR-CLAIM-LAPSE` — The runway claim of a plane shot down on final lapses so a waiting plane can take off. · `af-shot-down`, `tut-82-busy-airfield`, `tut-82b-shot-down`, `tut-82c-ground-traffic`
+- ⚠ `AIR-HELI-PARKING` — Helicopters returning to an airfield take separate free parking spots and keep off the strip and parked aircraft. · `af-heli-park`, `tut-82-busy-airfield`, `tut-82b-shot-down`, `tut-82c-ground-traffic`
 - ⚠ `AIR-SORTIE-RTB` — A parked plane flies a mission-plan strike and then goes home by itself and parks. · `af-divert`, `af-hq-sortie`, `af-sortie`
 
 ## `CARRIER-OPS` — Aircraft carrier operations
@@ -190,18 +190,18 @@ SAMs, MANPADS and AA guns engage aircraft, warn them, and lose their track when 
 - `AIR-SAM-ENGAGE` — A cued radar SAM turns its radar on, warns aircraft it searches and tracks, fires a salvo, shuts down and ignores targets below its lock floor. · `sam-site`
 - `AIR-SAM-RADAR-KNOCKOUT` — Damaging a SAM's radar mast makes it lose its track and stop warning and firing. · `ad-radar-hit`
 - `PEOPLE-AIR-DEFENCE` — Ground air defence (missile and gun) engages aircraft, which get a missile warning and take damage · `stechovice-battle`, `air-defence`, `shootdown-eject`
-- `AIR-GROUND-AIR-DEFENCE` — Ground MANPADS and anti-aircraft guns engage aircraft, and a helicopter warned of a missile breaks away low. · `ac-attack-evades`, `ac-sam-dodge`, `ua-air-defence`, `ua-shootdown-eject`
+- `AIR-GROUND-AIR-DEFENCE` — Ground MANPADS and anti-aircraft guns engage aircraft, and a helicopter warned of a missile breaks away low. · `ac-attack-evades`, `ac-sam-dodge`, `ua-air-defence`, `ua-shootdown-eject` …
 
 ## `HELI-TROOP-LIFT` — Helicopter insertion and pilot rescue
 
 Helicopters land or fast-rope squads, and rescue squads pick up pilots who ejected and evaded.
 
-- `AIR-FAST-ROPE` — A squad fast-ropes from a hovering helicopter onto a roof. · `ua-fast-rope-roof`
+- `AIR-FAST-ROPE` — A squad fast-ropes from a hovering helicopter onto a roof. · `ua-fast-rope-roof`, `tut-68-eject-and-evade`, `tut-68b-fast-rope`
 - `PEOPLE-HELI-INSERT` — A helicopter lands a squad which dismounts only on the ground and marches to its objective · `air-assault`, `air-rescue`
 - `AIR-HELI-ASSAULT` — A helicopter carries a squad to a landing zone, the squad dismounts on landing and marches on. · `ua-air-assault`
-- `AIR-EJECT` — A pilot ejects from a failing or shot-up aircraft, gets a canopy and lands alive. · `ua-eject`, `ua-shootdown-eject`
+- `AIR-EJECT` — A pilot ejects from a failing or shot-up aircraft, gets a canopy and lands alive. · `ua-eject`, `ua-shootdown-eject`, `tut-68-eject-and-evade`, `tut-68b-fast-rope`
 - `PEOPLE-EJECTION` — A shot-down jet's pilot ejects · `shootdown-eject`
-- `AIR-PILOT-EVADE` — A downed pilot moves away from the enemy after landing and stays hidden. · `ua-eject`
+- `AIR-PILOT-EVADE` — A downed pilot moves away from the enemy after landing and stays hidden. · `ua-eject`, `tut-68-eject-and-evade`, `tut-68b-fast-rope`
 - `AIR-HELI-RESCUE` — A squad lands by helicopter, carries a wounded pilot aboard and leaves with everyone. · `ua-air-rescue`
 - `PEOPLE-CSAR` — A helicopter brings a squad to pick up a downed pilot, seat them and lift off with all aboard · `air-rescue`
 
@@ -210,29 +210,29 @@ Helicopters land or fast-rope squads, and rescue squads pick up pilots who eject
 Paratroopers, vehicles and free-fall teams drop, steer canopies, land into wind, assemble and assault.
 
 - ⚠ `AIR-PARA-STICK` — A transport or helicopter drops paratroopers one at a time, spaced, and they land safely. · `ab-c130-heavy-drop-raid`, `ab-c130-static-line`, `ua-airborne-drop`
-- ⚠ `AIR-HEAVY-DROP` — A C-130 air-drops vehicles under cargo parachutes ahead of the men and they land intact. · `ab-c130-heavy-drop-raid`
-- ⚠ `AIR-CANOPY-ROUTE` — A steerable-canopy jumper glides through waypoints and lands close to a point. · `ab-canopy-route`, `ab-haho-team`, `ab-too-high`
-- ⚠ `AIR-CANOPY-PATTERN` — A jumper flies a landing pattern and touches down facing into the wind. · `ab-canopy-route`, `ab-too-high`
-- ⚠ `AIR-CANOPY-SPIRAL` — A jumper released far too high spirals to lose height before landing. · `ab-too-high`
-- ⚠ `AIR-CANOPY-ROUTE-CUT` — A jumper cuts a route leg he cannot fly against the wind and goes straight to the landing point. · `ab-route-headwind`
-- ⚠ `AIR-CANOPY-UNDER-FIRE` — A jumper shot under canopy keeps steering if wounded or drifts down if killed, never freezing in the air. · `ab-route-shot-at`
-- ⚠ `AIR-HAHO-TEAM` — A team opens high and glides as a separated stack behind its leader to one landing point. · `ab-haho-team`
-- ⚠ `AIR-HALO-TEAM` — A team free-falls, opens low but safe, keeps separation and lands together. · `ab-halo-team`
+- ⚠ `AIR-HEAVY-DROP` — A C-130 air-drops vehicles under cargo parachutes ahead of the men and they land intact. · `ab-c130-heavy-drop-raid`, `tut-10b-heavy-drop-raid`
+- ⚠ `AIR-CANOPY-ROUTE` — A steerable-canopy jumper glides through waypoints and lands close to a point. · `ab-canopy-route`, `ab-haho-team`, `ab-too-high`, `tut-54-steering-a-canopy` …
+- ⚠ `AIR-CANOPY-PATTERN` — A jumper flies a landing pattern and touches down facing into the wind. · `ab-canopy-route`, `ab-too-high`, `tut-54-steering-a-canopy`, `tut-54b-against-the-wind`
+- ⚠ `AIR-CANOPY-SPIRAL` — A jumper released far too high spirals to lose height before landing. · `ab-too-high`, `tut-54-steering-a-canopy`, `tut-54b-against-the-wind`
+- ⚠ `AIR-CANOPY-ROUTE-CUT` — A jumper cuts a route leg he cannot fly against the wind and goes straight to the landing point. · `ab-route-headwind`, `tut-54-steering-a-canopy`, `tut-54b-against-the-wind`
+- ⚠ `AIR-CANOPY-UNDER-FIRE` — A jumper shot under canopy keeps steering if wounded or drifts down if killed, never freezing in the air. · `ab-route-shot-at`, `tut-69-free-fall-teams`, `tut-69b-high-opening`, `tut-69c-under-fire`
+- ⚠ `AIR-HAHO-TEAM` — A team opens high and glides as a separated stack behind its leader to one landing point. · `ab-haho-team`, `tut-69-free-fall-teams`, `tut-69b-high-opening`, `tut-69c-under-fire`
+- ⚠ `AIR-HALO-TEAM` — A team free-falls, opens low but safe, keeps separation and lands together. · `ab-halo-team`, `tut-69-free-fall-teams`, `tut-69b-high-opening`, `tut-69c-under-fire`
 - ⚠ `PEOPLE-PARADROP` — Paratroopers jump one at a time, land under canopy and assemble · `airborne-drop`
-- ⚠ `AIR-PARA-ASSEMBLE` — Paratroopers gather into an assembled group after landing. · `ab-haho-team`, `ab-halo-team`, `ua-airborne-drop`
-- ⚠ `AIR-DROP-THEN-ASSAULT` — Dropped troops free their vehicles, mount, drive to the objective, dismount and clear a house. · `ab-c130-heavy-drop-raid`
-- `AIR-BOARD-AIRCRAFT-RAMP` — Soldiers walk up a parked C-130's lowered ramp into its hold without passing through the hull. · `mb-c130-board`
+- ⚠ `AIR-PARA-ASSEMBLE` — Paratroopers gather into an assembled group after landing. · `ab-haho-team`, `ab-halo-team`, `ua-airborne-drop`, `tut-69-free-fall-teams` …
+- ⚠ `AIR-DROP-THEN-ASSAULT` — Dropped troops free their vehicles, mount, drive to the objective, dismount and clear a house. · `ab-c130-heavy-drop-raid`, `tut-10b-heavy-drop-raid`
+- `AIR-BOARD-AIRCRAFT-RAMP` — Soldiers walk up a parked C-130's lowered ramp into its hold without passing through the hull. · `mb-c130-board`, `tut-69-free-fall-teams`, `tut-69b-high-opening`, `tut-69c-under-fire`
 
 ## `ANIMALS` — Animals and hunting
 
 Prey, herds, birds and dogs react to people and shots, hunters hunt them and vehicles stop for them.
 
-- `PEOPLE-HUNT-BIRDS` — A hunter with a shotgun shoots a hovering duck or flock: the duck falls dead, the flock's count drops and it flees · `an-duck-hunt`
-- `PEOPLE-PREY-FREEZE-BOLT` — A prey animal freezes, then bolts in zigzags for cover when a person or dog comes close · `an-rabbit-bolts`, `rabbit-hunt`
-- `PEOPLE-HERD-FLEES` — Livestock panic and flee a vehicle or gunfire (and can break a fence, while penned animals stay put) · `farm-under-fire`, `ua-animal-herd-road`, `ua-animal-village-fight`, `audio-herd-road`
-- `PEOPLE-BIRDS-AMBUSH` — Birds flush and fall silent when people or shots come near, giving an ambush away · `farm-under-fire`, `ua-animal-flock-flush`
-- `PEOPLE-GUARD-DOG` — A guard dog barks, bites an intruder, is marked dangerous and may then be shot in self-defence · `ua-animal-guard-dog`, `audio-guard-dog`
-- `PEOPLE-NEVER-TARGET-ANIMAL` — Soldiers never target harmless livestock or their own hunting dogs · `ua-animal-village-fight`, `rabbit-hunt`
+- `PEOPLE-HUNT-BIRDS` — A hunter with a shotgun shoots a hovering duck or flock: the duck falls dead, the flock's count drops and it flees · `an-duck-hunt`, `tut-70-animals-in-the-field`, `tut-70b-the-birds-give-them-away`, `tut-70c-the-farm-dog` …
+- `PEOPLE-PREY-FREEZE-BOLT` — A prey animal freezes, then bolts in zigzags for cover when a person or dog comes close · `an-rabbit-bolts`, `rabbit-hunt`, `tut-45-animals-and-archers`
+- `PEOPLE-HERD-FLEES` — Livestock panic and flee a vehicle or gunfire (and can break a fence, while penned animals stay put) · `farm-under-fire`, `ua-animal-herd-road`, `ua-animal-village-fight`, `audio-herd-road` …
+- `PEOPLE-BIRDS-AMBUSH` — Birds flush and fall silent when people or shots come near, giving an ambush away · `farm-under-fire`, `ua-animal-flock-flush`, `tut-70-animals-in-the-field`, `tut-70b-the-birds-give-them-away` …
+- `PEOPLE-GUARD-DOG` — A guard dog barks, bites an intruder, is marked dangerous and may then be shot in self-defence · `ua-animal-guard-dog`, `audio-guard-dog`, `tut-70-animals-in-the-field`, `tut-70b-the-birds-give-them-away` …
+- `PEOPLE-NEVER-TARGET-ANIMAL` — Soldiers never target harmless livestock or their own hunting dogs · `ua-animal-village-fight`, `rabbit-hunt`, `tut-70-animals-in-the-field`, `tut-70b-the-birds-give-them-away` …
 - `PEOPLE-HOUND-HUNT` — Hunting dogs flush rabbits and hunters shoot them · `rabbit-hunt`
 - `PEOPLE-YIELD-ANIMAL` — A vehicle slows and stops short of an animal standing in its lane · `ua-animal-horse-blocks-car`
 
@@ -262,12 +262,12 @@ A checkpoint stops and searches cars, climbs the warning ladder against threats 
 Civilians idle, grow alarmed, spread panic, shelter, cower and gather round the hurt.
 
 - ⚠ `PEOPLE-CIV-TYPES` — Civilian and fighter types (Afghan village) spawn as their types, idle, unharmed and holding their posts · `civ-afghan-village`
-- `PEOPLE-CIV-ORDER-OVERRIDE` — A frightened civilian reacts on top of an order (unless inert) · `df-civilian-ordered`
-- `PEOPLE-CIV-FEAR-ROUTINE` — Civilians go from routine to alarmed to calm or casualty by what they hear · `df-civilian-ordered`, `ua-civ-routine-alarm`
-- `PEOPLE-CIV-PANIC-CONTAGION` — Fear spreads through a crowd to people who never heard the shots · `ua-civ-contagion`
+- `PEOPLE-CIV-ORDER-OVERRIDE` — A frightened civilian reacts on top of an order (unless inert) · `df-civilian-ordered`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
+- `PEOPLE-CIV-FEAR-ROUTINE` — Civilians go from routine to alarmed to calm or casualty by what they hear · `df-civilian-ordered`, `ua-civ-routine-alarm`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man` …
+- `PEOPLE-CIV-PANIC-CONTAGION` — Fear spreads through a crowd to people who never heard the shots · `ua-civ-contagion`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
 - `PEOPLE-CIV-COWER` — With no shelter in reach a frightened civilian cowers in place and recovers when the firing ends · `ua-civ-cower`, `tut-22-the-crowd`
-- `PEOPLE-CIV-GATHER` — Onlookers walk to a hurt person and stand as a crowd in a ring round them · `ua-civ-gathering`
-- `PEOPLE-CIV-SHELTER` — A panicking civilian runs into an unlocked house through its door, never a locked one, and later despawns · `ua-civ-shelter`
+- `PEOPLE-CIV-GATHER` — Onlookers walk to a hurt person and stand as a crowd in a ring round them · `ua-civ-gathering`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
+- `PEOPLE-CIV-SHELTER` — A panicking civilian runs into an unlocked house through its door, never a locked one, and later despawns · `ua-civ-shelter`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
 - `GROUND-INF-IDLE-LIFE` — Idle soldiers and civilians shift and make idle gestures within a small radius, while held or downed ones do not · `il-idle-life`
 
 ## `RIOT-CONTROL` — Protests, riots and police lines
@@ -275,10 +275,10 @@ Civilians idle, grow alarmed, spread panic, shelter, cower and gather round the 
 Crowds protest, tip into riot with stones, blows and thrown-back gas, and police respond with graded force.
 
 - `PEOPLE-CIV-PROTEST` — A crowd protests peacefully with fists and signs without turning hostile · `ua-civ-protest`
-- `PEOPLE-CIV-PROVOKE-RIOT` — A police baton charge tips part of a peaceful crowd into riot, never the calm-attitude members · `ua-civ-provocation`
-- `PEOPLE-RIOT-STONE` — A rioter picks up stones and throws them, turning hostile only by their own act · `ua-civ-riot-stone`
-- `PEOPLE-RIOT-MELEE` — A rioter's blow knocks a policeman down and turns the rioter hostile · `ua-civ-melee`, `ua-civ-surrender`
-- `PEOPLE-GAS-THROWBACK` — Tear gas makes a drifting cloud; a hardened rioter picks the canister up and throws it back · `ua-armed-gas-throwback`
+- `PEOPLE-CIV-PROVOKE-RIOT` — A police baton charge tips part of a peaceful crowd into riot, never the calm-attitude members · `ua-civ-provocation`, `tut-84-the-riot`, `tut-84b-the-first-stone`, `tut-84c-the-gas-comes-back`
+- `PEOPLE-RIOT-STONE` — A rioter picks up stones and throws them, turning hostile only by their own act · `ua-civ-riot-stone`, `tut-84-the-riot`, `tut-84b-the-first-stone`, `tut-84c-the-gas-comes-back`
+- `PEOPLE-RIOT-MELEE` — A rioter's blow knocks a policeman down and turns the rioter hostile · `ua-civ-melee`, `ua-civ-surrender`, `tut-84-the-riot`, `tut-84b-the-first-stone` …
+- `PEOPLE-GAS-THROWBACK` — Tear gas makes a drifting cloud; a hardened rioter picks the canister up and throws it back · `ua-armed-gas-throwback`, `tut-84-the-riot`, `tut-84b-the-first-stone`, `tut-84c-the-gas-comes-back`
 - `PEOPLE-POLICE-LINE` — A police line breaks up a riot with non-lethal force only and nobody dies · `ua-civ-police-line`, `tut-22-the-crowd`
 - `PEOPLE-ESCALATION-LETHAL` — Police answer a gunman in a riot with warnings then lethal fire at that person only, non-lethal at the rest · `ua-armed-self-defence`, `ua-civ-escalation`
 - `PEOPLE-ESCALATION-WARN` — A warn ceiling holds every police round and blow · `ua-civ-escalation-warn`
@@ -310,11 +310,11 @@ Operator and LLM commander orders, multi-leg mission plans, attack and hold-fire
 Triggers and a director insert force macros during a run, and blueprint and state-machine behaviours drive units like BTrees.
 
 - `PEOPLE-MACRO-SPAWN` — A trigger inserts a platoon macro at runtime with correct hierarchy · `macro-platoon`, `showcase-bridgehead`, `tut-21-triggers-and-objectives`
-- `GROUND-TOOL-MACRO-INSERT` — A trigger inserts a force macro at runtime with its side, position and rotation args, marked transient · `test-macro-insert`, `test-macro-two-teams`
-- `GROUND-TOOL-MACRO-ORDER` — A macro-inserted chain of command accepts and executes an order · `test-macro-insert-order`
-- `GROUND-TOOL-DIRECTOR` — A counter-attack director macro inserts a hostile team after a delay, raising enemy skill and sending a message · `test-director-early`, `test-director-late`
-- `GROUND-VEH-HSM-BLUEPRINT` — A state-machine behaviour with blueprint guards and actions drives or fires a vehicle according to a flag · `hsm-channel-e2e`
-- ⚠ `TERRAIN-BLUEPRINT-BTREE-PARITY` — A behaviour written as a blueprint behaves like its BTree form. · `ua-danger-crossing`, `ua-danger-crossing-bp`
+- `GROUND-TOOL-MACRO-INSERT` — A trigger inserts a force macro at runtime with its side, position and rotation args, marked transient · `test-macro-insert`, `test-macro-two-teams`, `tut-88-macros-and-the-director`, `tut-88b-reinforcements`
+- `GROUND-TOOL-MACRO-ORDER` — A macro-inserted chain of command accepts and executes an order · `test-macro-insert-order`, `tut-88-macros-and-the-director`, `tut-88b-reinforcements`
+- `GROUND-TOOL-DIRECTOR` — A counter-attack director macro inserts a hostile team after a delay, raising enemy skill and sending a message · `test-director-early`, `test-director-late`, `tut-88-macros-and-the-director`, `tut-88b-reinforcements`
+- `GROUND-VEH-HSM-BLUEPRINT` — A state-machine behaviour with blueprint guards and actions drives or fires a vehicle according to a flag · `hsm-channel-e2e`, `tut-88-macros-and-the-director`, `tut-88b-reinforcements`
+- `TERRAIN-BLUEPRINT-BTREE-PARITY` — A behaviour written as a blueprint behaves like its BTree form. · `ua-danger-crossing`, `ua-danger-crossing-bp`, `tut-64-crossing-danger`, `tut-64b-contact-in-the-street`
 - `PEOPLE-MISSION-BLUEPRINT` — A mission written as a blueprint drives a tank to advance, engage and return home · `mission-demo-bp`
 
 ## `SUPPORT-REQUESTS` — Calling for fire and support
@@ -334,29 +334,29 @@ Units request fire, air, reinforcement or drone strikes up the chain and the HQ 
 
 Men man and deploy heavy MGs, carry launchers, and sentry guns fire by themselves.
 
-- `PEOPLE-CREWED-WEAPONS` — Weapons as entities: sentry gun fires by itself, a gunner mans and deploys a heavy MG, a Javelin is carried · `m2-engage`, `weapon-systems`, `audio-auto-fire`
-- `FIRES-CREWED-WEAPON` — A man takes the seat of a stowed heavy machine gun, deploys it and fires it at an intruder. · `ua-m2-engage`, `ua-weapon-systems`
-- `FIRES-SENTRY-GUN` — An automatic sentry gun detects and fires on an intruder by itself. · `ua-weapon-systems`
-- `FIRES-CARRY-WEAPON` — A man picks up a stowed portable launcher and carries it. · `ua-weapon-systems`
-- `SEA-GUNNER-RUNS-TO-DECK-GUN` — A gunner runs aboard a ship over her gangway to an unmanned deck gun, mans it and engages a boat · `gw-gunner-runs-aboard`
+- `PEOPLE-CREWED-WEAPONS` — Weapons as entities: sentry gun fires by itself, a gunner mans and deploys a heavy MG, a Javelin is carried · `m2-engage`, `weapon-systems`, `audio-auto-fire`, `tut-42-mg-and-rifle-line`
+- `FIRES-CREWED-WEAPON` — A man takes the seat of a stowed heavy machine gun, deploys it and fires it at an intruder. · `ua-m2-engage`, `ua-weapon-systems`, `tut-42-mg-and-rifle-line`
+- `FIRES-SENTRY-GUN` — An automatic sentry gun detects and fires on an intruder by itself. · `ua-weapon-systems`, `tut-42-mg-and-rifle-line`
+- `FIRES-CARRY-WEAPON` — A man picks up a stowed portable launcher and carries it. · `ua-weapon-systems`, `tut-42-mg-and-rifle-line`
+- `SEA-GUNNER-RUNS-TO-DECK-GUN` — A gunner runs aboard a ship over her gangway to an unmanned deck gun, mans it and engages a boat · `gw-gunner-runs-aboard`, `tut-55-harbour-attack`
 
 ## `DEVICE-OPERATION` — Operating handheld and mounted devices
 
 A trainee picks up and works devices by buttons, sensor modes and HUDs, ranges and designates targets and hands them over links.
 
-- `DEVICES-PICKUP` — A man walks to a loose device on the ground, takes it into his kit and views through it. · `dv-device-pickup`
-- `DEVICES-MENU-BUTTONS` — A trainee works a handheld device's menu and modes by its buttons, pressed by name or by clicking HUD chips. · `dv-menu-and-modes`, `dv-menu-and-modes-click`
-- `DEVICES-VIEW-ROUTING` — The view and its button presses go only to the device it is bound to: switching devices switches the HUD, and hand-held optics are raised and lowered. · `dv-menu-and-modes`, `dv-menu-and-modes-click`, `dv-switch-devices`
-- `DEVICES-SENSOR-MODE` — A device switches its sensor channel between day, thermal and night vision, per device. · `dv-sensor-switch`
+- `DEVICES-PICKUP` — A man walks to a loose device on the ground, takes it into his kit and views through it. · `dv-device-pickup`, `tut-47-devices-in-the-hand`
+- `DEVICES-MENU-BUTTONS` — A trainee works a handheld device's menu and modes by its buttons, pressed by name or by clicking HUD chips. · `dv-menu-and-modes`, `dv-menu-and-modes-click`, `tut-47-devices-in-the-hand`
+- `DEVICES-VIEW-ROUTING` — The view and its button presses go only to the device it is bound to: switching devices switches the HUD, and hand-held optics are raised and lowered. · `dv-menu-and-modes`, `dv-menu-and-modes-click`, `dv-switch-devices`, `tut-47-devices-in-the-hand`
+- `DEVICES-SENSOR-MODE` — A device switches its sensor channel between day, thermal and night vision, per device. · `dv-sensor-switch`, `tut-47-devices-in-the-hand`
 - `DEVICES-PAUSED-OPERATION` — Devices answer presses while the sim is paused (menu, preview range, gimbal) without the world moving, and mode presses queue for the first live frame. · `dv-drone-paused`, `dv-ltd-procedure`, `dv-paused-operation`, `dv-replay-hud` …
-- `DEVICES-STACKED-DEVICE` — A device stacked on another is operated by the same man and points where the root device points, ignoring its own look. · `dv-stacked-devices`
+- `DEVICES-STACKED-DEVICE` — A device stacked on another is operated by the same man and points where the root device points, ignoring its own look. · `dv-stacked-devices`, `tut-47-devices-in-the-hand`
 - `TRAINING-DEVICE-PARAMS` — Device parameters layer type defaults, replica preset and check-in value, and invalid or misspelt ones refuse the deploy. · `tr-device-params-layers`, `tr-device-params-range`, `tr-device-params-typo`
 - `DEVICES-WEAPON-SIGHT-HUD` — A possessed man sees his weapon's sight HUD (reticle, rounds, magazines, fire mode), replaced by a bound device's view. · `dv-rifle-sight-view`, `dv-sight-device-view`
 - `DEVICES-COCKPIT-HUD` — A possessed fighter pilot gets a cockpit HUD with the g read-out. · `dv-cockpit-view`
 - `DEVICES-REAL-UI-INPUT` — A person's injected mouse and key input in the real UI reaches the viewed device (possess from the map menu, HUD keys, left-click trigger, pointer mode). · `dv-hud-click`, `dv-rifle-window`
 - `DEVICES-REPLAY-HUD` — A review of a recorded run shows the recorded device state and HUD data, and returns to the live world. · `dv-replay-hud`
 - `DEVICES-LASER-RANGE` — A trainee aims a laser rangefinder at named targets and reads the correct range, with the laser meeting that target. · `dv-paused-operation`, `dv-range-targets`, `dv-vehicle-station`
-- `DEVICES-TARGET-HANDOFF` — A target measured by a rangefinder is sent over a link to another device (binoculars, designator), which shows a cue; unaddressed devices get nothing. · `dv-linked-target`, `dv-ltd-linked`, `dv-stacked-devices`
+- `DEVICES-TARGET-HANDOFF` — A target measured by a rangefinder is sent over a link to another device (binoculars, designator), which shows a cue; unaddressed devices get nothing. · `dv-linked-target`, `dv-ltd-linked`, `dv-stacked-devices`, `tut-47-devices-in-the-hand`
 - `DEVICES-LASE-DUTY` — A laser designator powers, sets its PRF code, lases within its duty limit and cools down, refusing invalid presses. · `dv-hud-click`, `dv-ltd-procedure`
 - `TRAINING-DEVICE-LINKED` — Linked devices hand a measured target from a rangefinder to binoculars. · `tr-device-linked-pair`
 - `TUTORIAL-T33-TRAINEE-DEVICES` — The trainee's devices set up in the editor (tutorial T33 answer key): designator, remote weapon station, range targets · `tut-33-the-trainees-devices`
@@ -367,10 +367,10 @@ Physical replica inputs drive devices and are monitored, and injected malfunctio
 
 - `TRAINING-DEVICE-REPLICA-INPUT` — A physical-replica input source drives its device and outranks a scripted source. · `tr-device-replica-input`, `wm-replica-no-banner`
 - `TRAINING-DEVICE-REPLICA-DROP` — A silent replica is detected as no signal (also in pause), reported lost and reported back. · `tr-device-replica-drop`
-- `TRAINING-MALF-LIFECYCLE` — A device malfunction started by trigger or instructor lasts its time or until repaired, and the device records who started it. · `mf-instructor-repair`, `mf-instructor-start`, `mf-passes`
+- `TRAINING-MALF-LIFECYCLE` — A device malfunction started by trigger or instructor lasts its time or until repaired, and the device records who started it. · `mf-instructor-repair`, `mf-instructor-start`, `mf-passes`, `tut-41-faults-and-the-instructor`
 - `TRAINING-MALF-REFUSE` — A device refuses a malfunction kind its type does not list. · `mf-refused-kind`, `wm-not-listed`
-- `TRAINING-MALF-DEVICE-EFFECT` — Video loss, input fault and power loss change what a device shows and accepts, and a power cycle clears a power loss. · `mf-device-video-loss`, `mf-input-fault`, `mf-power-cycle`
-- `TRAINING-HEART-RATE` — A heart-rate belt reading rises and lags with the trainee's movement. · `mk-combat-check`, `dv-heartrate-fake`, `mk-stress`
+- `TRAINING-MALF-DEVICE-EFFECT` — Video loss, input fault and power loss change what a device shows and accepts, and a power cycle clears a power loss. · `mf-device-video-loss`, `mf-input-fault`, `mf-power-cycle`, `tut-41-faults-and-the-instructor`
+- `TRAINING-HEART-RATE` — A heart-rate belt reading rises and lags with the trainee's movement. · `mk-combat-check`, `dv-heartrate-fake`, `mk-stress`, `tut-58-running-a-course`
 
 ## `COMBAT-DRONES` — FPV and recon drones in combat
 
@@ -388,8 +388,8 @@ FPV drones hunt, loiter and strike vehicles, foxholes, dugouts and houses, while
 - `FRONT-RECON-ORBIT` — A recon drone circles an area at height and moves its circle to follow a walking man · `front-recon-orbit`
 - `FRONT-DRONE-BATTERY-RETURN` — A drone flies home at its battery reserve and lands at its post · `front-recon-orbit`
 - `FRONT-DRONE-INDOOR-LOOK` — A drone enters a house by the open door, looks through rooms on both storeys and comes out · `front-drone-house-look`
-- `SEA-FPV-OUT-OF-HATCH` — A crewless drone carrier stops, opens its hatch and releases its FPV drones one by one, then the group flies its ordered area · `usv-hatch-release`
-- `SEA-USV-ATTACK-ORDERS` — A crewless boat takes an attack order: a missile boat fires at a ship, an explosive boat sets off its charge · `usv-orders`, `usv-harbour-attack`
+- `SEA-FPV-OUT-OF-HATCH` — A crewless drone carrier stops, opens its hatch and releases its FPV drones one by one, then the group flies its ordered area · `usv-hatch-release`, `tut-55-harbour-attack`
+- `SEA-USV-ATTACK-ORDERS` — A crewless boat takes an attack order: a missile boat fires at a ship, an explosive boat sets off its charge · `usv-orders`, `usv-harbour-attack`, `tut-55-harbour-attack`
 
 ## `DRONE-LINK-JAMMING` — Drone radio links and counter-drone jamming
 
@@ -406,10 +406,10 @@ Radio drones depend on their post's link range and walls, and jammers or nets br
 
 A trainee pairs a ground station, flies a quadcopter, views its camera and handles battery, wind, GPS and link faults.
 
-- `DEVICES-DRONE-FLY` — A trainee flies a quadcopter through a carried ground station: power, arm, take off, stick flight and land. · `dv-drone-fly`
-- `DEVICES-DRONE-CAMERA` — A drone ground station views through its drone's camera and tilts the gimbal. · `dv-drone-camera`, `dv-drone-paused`
-- `DEVICES-DRONE-BATTERY` — A drone whose battery runs out warns on the OSD and lands where it is. · `dv-drone-battery-out`
-- `DEVICES-DRONE-JAMMING` — A jammer breaks a drone's radio link and the drone's failsafe hovers, returns home and lands. · `dv-drone-jammed`
+- `DEVICES-DRONE-FLY` — A trainee flies a quadcopter through a carried ground station: power, arm, take off, stick flight and land. · `dv-drone-fly`, `tut-34-the-drone-pilot`, `tut-34b-the-battery`
+- `DEVICES-DRONE-CAMERA` — A drone ground station views through its drone's camera and tilts the gimbal. · `dv-drone-camera`, `dv-drone-paused`, `tut-34-the-drone-pilot`, `tut-34b-the-battery`
+- `DEVICES-DRONE-BATTERY` — A drone whose battery runs out warns on the OSD and lands where it is. · `dv-drone-battery-out`, `tut-34-the-drone-pilot`, `tut-34b-the-battery`
+- `DEVICES-DRONE-JAMMING` — A jammer breaks a drone's radio link and the drone's failsafe hovers, returns home and lands. · `dv-drone-jammed`, `tut-34-the-drone-pilot`, `tut-34b-the-battery`
 - `TRAINING-DRONE-POS-ATTI` — A drone holds position in wind in POS mode and drifts downwind in ATTI mode. · `dt-atti-wind`, `dt-pos-wind`
 - `TRAINING-DRONE-FAULT-AIRFRAME` — Motor failure, wind gust and fast battery drain physically change the drone's flight and warn on the OSD. · `dt-mf-drain`, `dt-mf-gust`, `dt-mf-motor`
 - `TRAINING-DRONE-FAULT-NAV` — GPS loss and radio link loss trigger ATTI drift or the failsafe hover and return home, with warnings. · `dt-link-losses-natural`, `dt-mf-gps-loss`, `dt-mf-link-loss`
@@ -422,9 +422,9 @@ A trainee pairs a ground station, flies a quadcopter, views its camera and handl
 
 Aircraft and helicopters bomb, strafe, fire rockets and door guns, drop laser-guided bombs and search out targets.
 
-- `AIR-BOMB-STRIKE` — An attack aircraft drops one bomb accurately on a point or target and flies on. · `af-sortie`, `ua-air-attack`, `ua-air-strike`
-- `AIR-GUN-ROCKET-RUN` — Attack aircraft and helicopters make gun and rocket runs on ground targets and break off in time. · `ac-attack-evades`, `ah-flame-attack`, `ua-air-attack`
-- ⚠ `AIR-DOOR-GUN-ORBIT` — A helicopter orbits a target firing door guns and reverses the orbit when a gunner falls. · `ua-air-attack`
+- `AIR-BOMB-STRIKE` — An attack aircraft drops one bomb accurately on a point or target and flies on. · `af-sortie`, `ua-air-attack`, `ua-air-strike`, `tut-36-attack-from-the-air`
+- `AIR-GUN-ROCKET-RUN` — Attack aircraft and helicopters make gun and rocket runs on ground targets and break off in time. · `ac-attack-evades`, `ah-flame-attack`, `ua-air-attack`, `tut-36-attack-from-the-air`
+- `AIR-DOOR-GUN-ORBIT` — A helicopter orbits a target firing door guns and reverses the orbit when a gunner falls. · `ua-air-attack`, `tut-36-attack-from-the-air`
 - `DEVICES-LASER-GUIDED-BOMB` — An aircraft drops a laser-guided bomb that steers onto a designator spot with the matching code, and falls ballistically with no lase or a wrong code. · `dv-ltd-guided-bomb`, `dv-ltd-no-lase`, `dv-ltd-wrong-code`
 - `FIRES-AIR-SEARCH-ATTACK` — A helicopter sent on an armed search flies to the reported point and attacks what it finds. · `uc-request-chain`, `uc-request-chain-dry`
 
@@ -435,24 +435,24 @@ Vehicles choose weapons by target and need missile locks, armour stops small arm
 - `PEOPLE-STEEL-VS-SMALL-ARMS` — Small arms cannot hurt armour (and are not wasted on it) while rockets kill it on the expected hit · `bulldozer-armour`, `ifv-standoff`
 - `PEOPLE-ARMOUR-SCALE` — A scenario armour-lethality setting scales protection so a rocket no longer penetrates · `lethality-armour-scale`
 - `PEOPLE-VEHICLE-KILL-KINDS` — A killing hit decides a kill kind (catastrophic ammunition fire) and a destroyed part stays destroyed without a kill · `tank-kill-kinds`, `audio-fire`
-- `GROUND-VEH-KILL-KINDS` — A destroyed vehicle records its kill kind and destroyed parts · `va-tank-kill-kinds`
+- `GROUND-VEH-KILL-KINDS` — A destroyed vehicle records its kill kind and destroyed parts · `va-tank-kill-kinds`, `tut-85-killing-armour`, `tut-85b-four-seconds`, `tut-85c-how-a-tank-dies` …
 - `PEOPLE-WEAPON-CHOICE` — A vehicle picks the weapon and ammunition by target (kinetic or TOW for armour, soft rounds for people and trucks) · `tank-ammo`, `weapon-choice`
 - `FIRES-TANK-AMMO-CHOICE` — A tank picks kinetic rounds for armour and HE/HEAT for soft targets. · `ua-tank-ammo`
-- `FIRES-VEHICLE-WEAPON-CHOICE` — An IFV uses its autocannon in bursts on infantry and its missile on a tank. · `ua-weapon-choice`
-- `FIRES-GUIDED-MISSILE-LOCK` — A guided AT missile needs seconds of continuous sight to lock, so short exposures deny it. · `ua-javelin-lock`
-- `DEVICES-AI-ATGM` — An AI gunner acquires and fires an anti-tank guided missile without a fire-control device. · `dv-ai-tow-unchanged`
+- `FIRES-VEHICLE-WEAPON-CHOICE` — An IFV uses its autocannon in bursts on infantry and its missile on a tank. · `ua-weapon-choice`, `tut-85-killing-armour`, `tut-85b-four-seconds`, `tut-85c-how-a-tank-dies` …
+- `FIRES-GUIDED-MISSILE-LOCK` — A guided AT missile needs seconds of continuous sight to lock, so short exposures deny it. · `ua-javelin-lock`, `tut-85-killing-armour`, `tut-85b-four-seconds`, `tut-85c-how-a-tank-dies` …
+- `DEVICES-AI-ATGM` — An AI gunner acquires and fires an anti-tank guided missile without a fire-control device. · `dv-ai-tow-unchanged`, `tut-85-killing-armour`, `tut-85b-four-seconds`, `tut-85c-how-a-tank-dies` …
 - `GROUND-VEH-STANDOFF` — An IFV fights from stand-off range beyond RPG reach, while close in it is vulnerable · `ua-ifv-standoff`
 
 ## `ARCHERY-MOUNTED` — Bows, crossbows and mounted warriors
 
 Archers shoot silent arcing arrows, score at targets and fight from horseback in mounted raids.
 
-- `PEOPLE-BOW-AMBUSH` — Silent arrows kill from ambush: with no gunshot and unseen archers the patrol never fires back · `archer-ambush`
-- `FIRES-BOW-ARC` — Arrows fly a gravity low arc, led by flight time, and wound or kill the target. · `bw-arrow-arc`, `bw-stuck-body`
-- `FIRES-CROSSBOW-SPAN` — A crossbow shoots bolts no faster than its long re-span time. · `bw-crossbow`
+- `PEOPLE-BOW-AMBUSH` — Silent arrows kill from ambush: with no gunshot and unseen archers the patrol never fires back · `archer-ambush`, `tut-61-archers`, `tut-61b-the-silent-ambush`
+- `FIRES-BOW-ARC` — Arrows fly a gravity low arc, led by flight time, and wound or kill the target. · `bw-arrow-arc`, `bw-stuck-body`, `tut-61-archers`, `tut-61b-the-silent-ambush`
+- `FIRES-CROSSBOW-SPAN` — A crossbow shoots bolts no faster than its long re-span time. · `bw-crossbow`, `tut-61-archers`, `tut-61b-the-silent-ambush`
 - `FIRES-ARROWS-STICK` — Arrows stick in walls or bodies and stay there as marks. · `bw-stuck-body`, `bw-stuck-wall`
-- `FIRES-BOW-SILENT` — Bow shots are not heard by enemy AI outside sight range. · `bw-unheard`
-- `FIRES-ARCHERY-SCORE` — Target hits are scored by ring, summed per archer and in a contest total with a named best archer. · `bw-archery-contest`
+- `FIRES-BOW-SILENT` — Bow shots are not heard by enemy AI outside sight range. · `bw-unheard`, `tut-61-archers`, `tut-61b-the-silent-ambush`
+- `FIRES-ARCHERY-SCORE` — Target hits are scored by ring, summed per archer and in a contest total with a named best archer. · `bw-archery-contest`, `tut-45-animals-and-archers`
 - `FIRES-BOW-MOUNTED` — An archer in a horse's saddle shoots on the gallop and stays mounted. · `bw-mounted-archers`
 - `PEOPLE-MOUNTED-FIRE` — A rider fires from horseback on their own initiative while the war horse does not bolt · `ua-animal-horse-rider`, `war-party`
 - `PEOPLE-MOUNTED-CIRCLE` — A mounted war party gallops to ring points, circles a camp shooting and rides to a rally · `war-party`
@@ -461,11 +461,11 @@ Archers shoot silent arcing arrows, score at targets and fight from horseback in
 
 Rounds hole hulls and knock out internal parts, wrecked boats sink and shot men fall overboard.
 
-- `SEA-BOAT-HULL-DAMAGE` — Rounds through a boat's hull wall damage the craft according to its armour · `nv-boat-under-fire`, `nv-lcm-engine-hit`
+- `SEA-BOAT-HULL-DAMAGE` — Rounds through a boat's hull wall damage the craft according to its armour · `nv-boat-under-fire`, `nv-lcm-engine-hit`, `tut-44-boats-under-fire`
 - `SEA-BOAT-PART-DAMAGE` — Hits reach internal parts (engine, magazine) behind the plating and knock out mobility or blow the boat up · `nv-cb90-magazine`, `nv-lcm-engine-hit`
 - `SEA-BOAT-BREACH` — A rocket opens a hole in a boat's plating that later rifle fire passes through · `nv-lcm-he-hole`
-- `SEA-BOAT-SINKS` — A wrecked boat floods and goes down while its men swim clear · `nv-boat-sinks`
-- `SEA-SHOT-MAN-OVERBOARD` — A man hit at the rail of a moving boat falls into the sea, floats and is left behind · `gb-man-overboard`
+- `SEA-BOAT-SINKS` — A wrecked boat floods and goes down while its men swim clear · `nv-boat-sinks`, `tut-44-boats-under-fire`
+- `SEA-SHOT-MAN-OVERBOARD` — A man hit at the rail of a moving boat falls into the sea, floats and is left behind · `gb-man-overboard`, `tut-44-boats-under-fire`
 
 ## `FLAME-WEAPONS` — Flame weapons and burning
 
@@ -474,13 +474,13 @@ Flamethrowers, firebombs and dragon breath set men, buildings, wrecks and ground
 - `PEOPLE-FLAME-BREATH-CONE` — A dragon breathes a flame cone that burns those in it, not bystanders, riders or itself · `dr-dragon-breath`
 - `PEOPLE-FLAME-RELEASE-GATES` — Flame is withheld when a civilian is in it or the ROE forbids incendiaries · `dr-dragon-holds`, `roe-holds`
 - `PEOPLE-FLAMETHROWER-CONE` — A flamethrower sets alight what its cone reaches with a clear line, including a car, not what is shielded · `player-station`, `flamethrower-cone`
-- `FIRES-FLAME-JET` — A flamethrower burns the men and vehicles its fuel jet reaches, and solid bodies block it. · `fl-flamethrower-cone`
-- `FIRES-FLAME-THROUGH-OPENING` — Flame put through a window burns men inside the room but not those behind the wall. · `fl-clear-the-bunker`
-- `FIRES-INCENDIARY-ROE` — Incendiary rules of engagement hold flame when civilians are in it or the weapon's ROE forbids it. · `fl-flamethrower-cone`, `fl-roe-holds`
-- `FIRES-GROUND-FIRE` — Ground set on fire keeps burning and hurts people who walk into it later. · `fl-napalm-strike`
+- `FIRES-FLAME-JET` — A flamethrower burns the men and vehicles its fuel jet reaches, and solid bodies block it. · `fl-flamethrower-cone`, `tut-60-flame`, `tut-60b-bunker-and-napalm`
+- `FIRES-FLAME-THROUGH-OPENING` — Flame put through a window burns men inside the room but not those behind the wall. · `fl-clear-the-bunker`, `tut-60-flame`, `tut-60b-bunker-and-napalm`
+- `FIRES-INCENDIARY-ROE` — Incendiary rules of engagement hold flame when civilians are in it or the weapon's ROE forbids it. · `fl-flamethrower-cone`, `fl-roe-holds`, `tut-60-flame`, `tut-60b-bunker-and-napalm`
+- `FIRES-GROUND-FIRE` — Ground set on fire keeps burning and hurts people who walk into it later. · `fl-napalm-strike`, `tut-60-flame`, `tut-60b-bunker-and-napalm`
 - `FIRES-WRECK-FIRE` — A destroyed tank's wreck catches fire and burns men standing next to it, with time of death recorded. · `th-burning-wreck`
-- `AIR-FLAME-ATTACK` — A flame helicopter strafes low and burns infantry but uses rockets instead on armour. · `ah-flame-attack`
-- `FIRES-FIREBOMB-AIR` — An aircraft drops a napalm firebomb that sets everyone in an ellipse alight. · `fl-napalm-strike`
+- `AIR-FLAME-ATTACK` — A flame helicopter strafes low and burns infantry but uses rockets instead on armour. · `ah-flame-attack`, `tut-36-attack-from-the-air`
+- `FIRES-FIREBOMB-AIR` — An aircraft drops a napalm firebomb that sets everyone in an ellipse alight. · `fl-napalm-strike`, `tut-60-flame`, `tut-60b-bunker-and-napalm`
 - `PEOPLE-DRAGON-STRAFE` — A flying dragon strafes men with breath in passes, coming down low and climbing out · `dr-dragon-attack`
 - `PEOPLE-BUILDING-BURNS` — A timber building set alight burns and kills those inside; a brick one does not burn · `dr-dragon-village`, `timber-house`
 - `FIRES-BUILDING-FIRE` — A flame sets a timber building alight and the fire kills those inside, while a brick one never burns. · `fl-timber-house`
@@ -513,19 +513,19 @@ Men throw grenades on arcs, choose them over rifle fire, react to incoming ones,
 
 A trainee arms a console and fires command-guided, stick-guided and lock-on missiles, steering and re-locking in flight.
 
-- `DEVICES-SACLOS-SIGHT` — A trainee fires a command-guided missile through a sight unit and tracks a moving target with his look to hit it. · `dv-sight-empty`, `dv-sight-procedure`, `dv-steer-in-flight`, `dv-steer-unsteered`
-- `DEVICES-MANUAL-STICK-MISSILE` — A trainee steers a manually guided missile in flight with a stick from a control box. · `dv-steer-manual`, `dv-steer-paused`
-- `DEVICES-LOCK-ON-MISSILE` — A lock-on missile refuses to launch until TRACK locks a target, then flies to it. · `dv-lock-fire`, `dv-view-cycle`
-- `DEVICES-RETARGET-IN-FLIGHT` — A wire-linked missile can be switched to stick steering in flight and re-locked onto another target, while an unlinked one flies as launched. · `dv-nolink-fixed`, `dv-retarget-in-flight`
-- `DEVICES-MISSILE-VIEW` — A shooter switches his view to the missile in flight and back, automatically for auto-view units, with the view returning when the flight ends. · `dv-lock-lost`, `dv-steer-view-toggle`, `dv-view-cycle`
-- `DEVICES-LOCK-LOST` — A seeker missile loses lock when its target moves behind cover, shows NO LOCK and does not hit the hidden target. · `dv-lock-lost`
+- `DEVICES-SACLOS-SIGHT` — A trainee fires a command-guided missile through a sight unit and tracks a moving target with his look to hit it. · `dv-sight-empty`, `dv-sight-procedure`, `dv-steer-in-flight`, `dv-steer-unsteered` …
+- `DEVICES-MANUAL-STICK-MISSILE` — A trainee steers a manually guided missile in flight with a stick from a control box. · `dv-steer-manual`, `dv-steer-paused`, `tut-57-guided-missiles`
+- `DEVICES-LOCK-ON-MISSILE` — A lock-on missile refuses to launch until TRACK locks a target, then flies to it. · `dv-lock-fire`, `dv-view-cycle`, `tut-57-guided-missiles`
+- `DEVICES-RETARGET-IN-FLIGHT` — A wire-linked missile can be switched to stick steering in flight and re-locked onto another target, while an unlinked one flies as launched. · `dv-nolink-fixed`, `dv-retarget-in-flight`, `tut-57-guided-missiles`
+- `DEVICES-MISSILE-VIEW` — A shooter switches his view to the missile in flight and back, automatically for auto-view units, with the view returning when the flight ends. · `dv-lock-lost`, `dv-steer-view-toggle`, `dv-view-cycle`, `tut-57-guided-missiles`
+- `DEVICES-LOCK-LOST` — A seeker missile loses lock when its target moves behind cover, shows NO LOCK and does not hit the hidden target. · `dv-lock-lost`, `tut-57-guided-missiles`
 - `DEVICES-CONSOLE-PROCEDURE` — A weapon console or sight unit goes through off, self-test, standby and armed, refusing early or paused presses and arming an empty launcher. · `dv-rws-lock`, `dv-rws-look-lay`, `dv-rws-mg`, `dv-rws-remote` …
 
 ## `INDIRECT-FIRE` — Mortars and artillery
 
 Mortars and guns fire adjusted missions and time-on-target strikes, bursts are sheltered by floors and launches are heard.
 
-- `GROUND-FIRE-ARTILLERY-STRIKE` — A battery lands a time-on-target strike on an aim point · `agg-shelled-unit`
+- `GROUND-FIRE-ARTILLERY-STRIKE` — A battery lands a time-on-target strike on an aim point · `agg-shelled-unit`, `tut-73-units-that-fight-as-one`, `tut-73b-out-of-ammunition`, `tut-73c-dug-in` …
 - `FIRES-MORTAR-ARTY-FIRE-MISSION` — Crewed mortars and self-propelled guns fire on a called target, with adjusting rounds, fire for effect and time-on-target. · `bt-mortar-roof`, `ua-indirect-fire`
 - ⚠ `PEOPLE-MORTAR-FIRE` — Mortar crews man tubes and fire bursts onto a target without hitting their observer · `tut-23-indirect-fire`
 - `FIRES-HEAR-LAUNCH` — A squad hears a distant mortar launch and reports indirect fire near the tubes. · `uc-request-chain`
@@ -537,21 +537,21 @@ Car bombs, suicide vests, parked motorcycle bombs, drive-by shootings and motorc
 
 - `PEOPLE-CAR-BOMB` — A charge in a car's boot is set off near soldiers or at a checkpoint and hurts those close · `cp-compliant-bomber`, `cp-vbied`, `ua-car-bomb`, `tut-20-the-checkpoint`
 - `PEOPLE-HIDDEN-BOMB` — A walking bomber with a concealed vest stays neutral until the blast, whose casualties follow distance · `ua-armed-bomber`
-- `GROUND-MOTO-PARKED-BOMB` — Riders park a bomb on a motorcycle, walk clear and it detonates on a timer · `ua-moto-parked-bomb`
-- `GROUND-MOTO-DRIVE-BY` — A motorcycle pillion rider fires or throws a grenade at a post while passing and escapes · `ua-moto-drive-by`, `ua-moto-drive-by-grenade`
-- ⚠ `GROUND-MOTO-SWARM-RAID` — A group of motorcycles converges from several bearings, fights and disperses to a rally point · `ua-moto-swarm-raid`
+- `GROUND-MOTO-PARKED-BOMB` — Riders park a bomb on a motorcycle, walk clear and it detonates on a timer · `ua-moto-parked-bomb`, `tut-37-the-motorcycle-raid`
+- `GROUND-MOTO-DRIVE-BY` — A motorcycle pillion rider fires or throws a grenade at a post while passing and escapes · `ua-moto-drive-by`, `ua-moto-drive-by-grenade`, `tut-37-the-motorcycle-raid`
+- `GROUND-MOTO-SWARM-RAID` — A group of motorcycles converges from several bearings, fights and disperses to a rally point · `ua-moto-swarm-raid`, `tut-37-the-motorcycle-raid`
 
 ## `REMOTE-WEAPON-STATION` — Remote weapon stations
 
 A gunner lays a remote weapon by stick or look, locks and leads targets, and consoles command uncrewed guns.
 
-- `DEVICES-RWS-STICK-LAY` — A gunner lays a vehicle's remote weapon station with the stick at a lay rate, and the gun follows onto the ranged line and fires. · `dv-rws-mg`, `dv-rws-point`
+- `DEVICES-RWS-STICK-LAY` — A gunner lays a vehicle's remote weapon station with the stick at a lay rate, and the gun follows onto the ranged line and fires. · `dv-rws-mg`, `dv-rws-point`, `tut-56-remote-weapon-station`
 - `DEVICES-RWS-LOOK-LAY` — A gunner lays a remote weapon station by turning his look, held during pause with no jump afterwards. · `dv-rws-look-lay`
-- `DEVICES-RWS-FIRE-MODES` — A remote weapon fires single, burst or automatic according to its mode switch. · `dv-rws-modes`
-- `DEVICES-RWS-LOCK-LEAD` — A remote weapon station locks a moving target, leads it and hits it; unlocked it fires only along the cross's line. · `dv-rws-lock`, `dv-rws-unlocked`
-- `DEVICES-RWS-RANGED-POINT` — A remote weapon station ranges a distant parked target under the cross, converges and hits it without a lock. · `dv-rws-point`
+- `DEVICES-RWS-FIRE-MODES` — A remote weapon fires single, burst or automatic according to its mode switch. · `dv-rws-modes`, `tut-56-remote-weapon-station`
+- `DEVICES-RWS-LOCK-LEAD` — A remote weapon station locks a moving target, leads it and hits it; unlocked it fires only along the cross's line. · `dv-rws-lock`, `dv-rws-unlocked`, `tut-56-remote-weapon-station`
+- `DEVICES-RWS-RANGED-POINT` — A remote weapon station ranges a distant parked target under the cross, converges and hits it without a lock. · `dv-rws-point`, `tut-56-remote-weapon-station`
 - `DEVICES-REMOTE-GUN` — A console operator fires a free-standing uncrewed gun, whose own brain lays and shoots it. · `dv-rws-remote`
-- `DEVICES-MULTI-GUN-CONSOLE` — One console commands two remote guns; only the selected one fires and the other holds. · `dv-rws-two-guns`
+- `DEVICES-MULTI-GUN-CONSOLE` — One console commands two remote guns; only the selected one fires and the other holds. · `dv-rws-two-guns`, `tut-56-remote-weapon-station`
 - `DEVICES-UNPAIRED-AUTO-WEAPON` — An automatic weapon with no console engages enemies on its own, including moving vehicles. · `dv-ai-ground-unchanged`, `dv-sentry-unchanged`
 - `TRAINING-FC-SIGHT-EYE` — Target first-seen is judged by the man's own eye, not the remote weapon station's sight. · `fc-sight-record`
 
@@ -562,23 +562,23 @@ Riflemen fire bursts sized by range, suppress unseen positions and hit targets, 
 - `PEOPLE-BURST-DISCIPLINE` — Riflemen choose burst length by range and fire suppressing bursts from memory · `rifle-bursts`
 - `FIRES-BURST-DISCIPLINE` — Riflemen size their bursts by range and fire longer suppressing bursts at unseen positions. · `rifle-bursts`
 - `FIRES-BLIND-SUPPRESS` — Men fire at a last-known or remembered position they cannot see, putting the enemy under fire. · `rifle-bursts`, `ua-grenade-or-rifle`
-- `GROUND-FIRE-DIRECT-HIT` — A unit fires on a target on order and damages it · `ua-three-hosts`, `hsm-channel-e2e`, `test-fire`
+- `GROUND-FIRE-DIRECT-HIT` — A unit fires on a target on order and damages it · `ua-three-hosts`, `hsm-channel-e2e`, `test-fire`, `tut-88-macros-and-the-director` …
 - `GROUND-FIRE-BEYOND-BOUNDS` — Rounds hit targets outside the terrain's bounds · `cv-traffic-fire`
-- `TERRAIN-OPEN-GROUND-FIREFIGHT-MEASURE` — Two squads fight across open ground at 100, 200 and 275 m, recording casualty times for calibration against stochastic resolution. · `c8-open-100`, `c8-open-200`, `c8-open-275`
+- `TERRAIN-OPEN-GROUND-FIREFIGHT-MEASURE` — Two squads fight across open ground at 100, 200 and 275 m, recording casualty times for calibration against stochastic resolution. · `c8-open-100`, `c8-open-200`, `c8-open-275`, `tut-42-mg-and-rifle-line`
 - `PEOPLE-ACCURACY-SKILL` — A scenario skill amplifier changes side accuracy · `lethality-accuracy`
 
 ## `TRAINEE-RIFLE` — A trainee's rifle and ballistics
 
 A trainee fires a rifle device or replica with fire modes, reloads, clears stoppages, and rounds fly true ballistics.
 
-- `DEVICES-RIFLE-DEVICE` — A trainee fires a rifle through its device with safe, single and auto lever settings, as human shots without AI spread. · `dv-rifle-crosshair`, `dv-rifle-window`
-- `DEVICES-RIFLE-BALLISTICS` — A rifle zeroed at 100 m drops below its aim point at 300 m under true ballistics. · `dv-rifle-crosshair`
-- `TRAINING-BALLISTIC-WIND` — Wind drifts a bullet by the ballistically derived amount. · `mk-wind`, `mk-wind-calm`
+- `DEVICES-RIFLE-DEVICE` — A trainee fires a rifle through its device with safe, single and auto lever settings, as human shots without AI spread. · `dv-rifle-crosshair`, `dv-rifle-window`, `tut-38-rifle-range`
+- `DEVICES-RIFLE-BALLISTICS` — A rifle zeroed at 100 m drops below its aim point at 300 m under true ballistics. · `dv-rifle-crosshair`, `tut-38-rifle-range`
+- `TRAINING-BALLISTIC-WIND` — Wind drifts a bullet by the ballistically derived amount. · `mk-wind`, `mk-wind-calm`, `tut-59-the-trainees-rifle`
 - `TRAINING-TEST-AIM-SWAY` — A scripted shooter places rounds at exact face offsets with seeded sway. · `mk-sway`
-- `TRAINING-WEAPON-STOPPAGE` — A weapon stoppage blocks firing until the trainee charges the weapon, with a HUD banner only when no physical replica is used. · `wm-instructor-stoppage`, `wm-replica-no-banner`, `wm-split`
-- `TRAINING-WEAPON-NATURAL-STOPPAGE` — Weapons jam on their own only when a per-round chance is configured. · `wm-natural-off`, `wm-natural-seeded`
+- `TRAINING-WEAPON-STOPPAGE` — A weapon stoppage blocks firing until the trainee charges the weapon, with a HUD banner only when no physical replica is used. · `wm-instructor-stoppage`, `wm-replica-no-banner`, `wm-split`, `tut-59-the-trainees-rifle`
+- `TRAINING-WEAPON-NATURAL-STOPPAGE` — Weapons jam on their own only when a per-round chance is configured. · `wm-natural-off`, `wm-natural-seeded`, `tut-59-the-trainees-rifle`
 - `TRAINING-DEVICE-REPLICA-WEAPON` — A replica weapon is a real weapon in the trainee's hands with that weapon's own fire modes. · `tr-checkin-no-kit`, `tr-replica-pistol`, `tr-replica-weapon-spawn`
-- `TRAINING-DEVICE-REPLICA-RELOAD` — A rifle replica's trigger, fire selector and magazine drive the man's weapon, including reload. · `tr-device-magazine`
+- `TRAINING-DEVICE-REPLICA-RELOAD` — A rifle replica's trigger, fire selector and magazine drive the man's weapon, including reload. · `tr-device-magazine`, `tut-59-the-trainees-rifle`
 
 ## `HOUSE-CLEARING` — A squad clears a house
 
@@ -609,13 +609,13 @@ Defenders take window and roof posts, fire first when alerted, drop grenades on 
 
 Squads and platoons march in file and order, take concealed approaches and cross roads and open ground by drill.
 
-- `GROUND-INF-SQUAD-MARCH` — A squad marches in file at march pace with stragglers closing up on the lead's trail · `ua-squad-march-loose`, `pc-urban-move`
+- `GROUND-INF-SQUAD-MARCH` — A squad marches in file at march pace with stragglers closing up on the lead's trail · `ua-squad-march-loose`, `pc-urban-move`, `tut-64-crossing-danger`, `tut-64b-contact-in-the-street`
 - `GROUND-INF-DANGER-AREA-CROSSING` — A marching squad recognises open ground on its route and crosses it by bounding · `ua-squad-bound-open-ground`
 - ⚠ `PEOPLE-DANGER-CROSSING` — A squad crosses a road as a danger area · `tut-30-shaping-the-ground`
-- ⚠ `TERRAIN-DANGER-CROSSING-SOLO` — A lone man senses danger areas (road crossings), rates them by enemy watch, holds until safe and then crosses. · `ua-danger-crossing`, `ua-danger-crossing-bp`
+- `TERRAIN-DANGER-CROSSING-SOLO` — A lone man senses danger areas (road crossings), rates them by enemy watch, holds until safe and then crosses. · `ua-danger-crossing`, `ua-danger-crossing-bp`, `tut-64-crossing-danger`, `tut-64b-contact-in-the-street`
 - `TERRAIN-SQUAD-ROAD-CROSSING` — A squad crosses a road by drill: security set, pairs cross, far side watches, reform and march on. · `ua-squad-danger-crossing`
-- `TERRAIN-SQUAD-CROSSING-CONTACT` — A squad that meets contact mid-crossing drops the drill and fights while split across the road. · `ua-squad-danger-crossing-contact`
-- `TERRAIN-SQUAD-CROSSING-HOLD` — A squad low on ammunition holds at a threatened crossing instead of crossing. · `ua-squad-danger-crossing-hold`
+- `TERRAIN-SQUAD-CROSSING-CONTACT` — A squad that meets contact mid-crossing drops the drill and fights while split across the road. · `ua-squad-danger-crossing-contact`, `tut-64-crossing-danger`, `tut-64b-contact-in-the-street`
+- `TERRAIN-SQUAD-CROSSING-HOLD` — A squad low on ammunition holds at a threatened crossing instead of crossing. · `ua-squad-danger-crossing-hold`, `tut-64-crossing-danger`, `tut-64b-contact-in-the-street`
 - ⚠ `GROUND-CMD-URBAN-MOVE` — A platoon moves along a multi-leg urban route with squads following in order at spacing · `pc-ambush-bypass`, `pc-urban-ambush`, `pc-urban-move`
 - `GROUND-INF-COVERED-APPROACH` — A soldier advances along a concealed approach and engages enemies coming up the street · `ua-universal-soldier`
 
@@ -635,11 +635,11 @@ Platoons attack with a base of fire and manoeuvre squads, flank machine guns and
 
 Soldiers open and return fire, get low and into cover, avoid bunching and break contact when outmatched.
 
-- ⚠ `GROUND-INF-REACT-TO-CONTACT` — A squad under first fire returns fire within seconds and gets into cover instead of standing in the open · `of-platoon-flank-contact`, `of-squad-bounds-to-contact`, `of-squad-meets-fire-team`, `uf-car-shootout` …
-- ⚠ `GROUND-INF-BREAK-CONTACT` — An outmatched squad returns fire then withdraws cover to cover out of the enemy's sight instead of assaulting · `of-squad-outmatched`
-- `GROUND-INF-SELF-REFLEX` — An unordered soldier reacts to hostile fire by his SOP, while an inert one does not · `df-lone-soldier-reflex`
+- `GROUND-INF-REACT-TO-CONTACT` — A squad under first fire returns fire within seconds and gets into cover instead of standing in the open · `of-platoon-flank-contact`, `of-squad-bounds-to-contact`, `of-squad-meets-fire-team`, `uf-car-shootout` …
+- `GROUND-INF-BREAK-CONTACT` — An outmatched squad returns fire then withdraws cover to cover out of the enemy's sight instead of assaulting · `of-squad-outmatched`, `tut-86-first-contact`, `tut-86b-the-squad-under-fire`, `tut-86c-caught-in-the-open`
+- `GROUND-INF-SELF-REFLEX` — An unordered soldier reacts to hostile fire by his SOP, while an inert one does not · `df-lone-soldier-reflex`, `tut-86-first-contact`, `tut-86b-the-squad-under-fire`, `tut-86c-caught-in-the-open`
 - `GROUND-INF-UNDER-FIRE-REFLEX` — A soldier under near misses crouches, rushes, drops prone, stays pinned, then sidesteps and moves on · `uf-alone-under-fire`, `uf-squad-under-fire`
-- `FIRES-PINNED-DOWN` — A man caught alone under fire drops prone, returns fire and crawls to cover. · `rf-pinned-in-open`
+- `FIRES-PINNED-DOWN` — A man caught alone under fire drops prone, returns fire and crawls to cover. · `rf-pinned-in-open`, `tut-86-first-contact`, `tut-86b-the-squad-under-fire`, `tut-86c-caught-in-the-open`
 - `FRONT-RETURN-FIRE` — A man under aimed fire shoots back within 10 s · `front-foxhole-vs-rifle`, `front-trench-assault-under-drone`
 - `FRONT-OPEN-FIRE-ON-SIGHT` — A soldier with default SOP and no task opens fire on a hostile he sees · `front-foxhole-vs-rifle`, `front-open-fire`
 - `FRONT-NO-UPRIGHT-UNDER-FIRE` — A soldier under aimed fire gets low or to cover, in a foxhole, trench or the open · `front-foxhole-vs-rifle`, `front-trench-assault-under-drone`, `front-trench-occupy`
@@ -678,14 +678,14 @@ Squads post sky watchers, hold fire at recon drones, shoot attacking FPVs, stay 
 
 Squads bound by halves and buddy pairs, keep a base of fire, flank and reposition to regain sight.
 
-- ⚠ `GROUND-INF-BOUND-AT-CONTACT` — A squad bounds with each bound ending in cover and then fights forward by fire and movement · `of-squad-bounds-to-contact`, `of-squad-meets-fire-team`
+- `GROUND-INF-BOUND-AT-CONTACT` — A squad bounds with each bound ending in cover and then fights forward by fire and movement · `of-squad-bounds-to-contact`, `of-squad-meets-fire-team`, `tut-86-first-contact`, `tut-86b-the-squad-under-fire` …
 - `GROUND-INF-BOUNDING-OVERWATCH` — A squad bounds by halves to cover points on 'set' reports and holds fire until contact · `ua-bounding-overwatch`, `ua-squad-bound-open-ground`
 - `PEOPLE-BOUNDING-OVERWATCH` — A squad crosses or advances by bounding overwatch, holding fire until contact · `bounding-overwatch`, `platoon-attack`, `squad-bound-open-ground`
 - `GROUND-INF-FIRE-AND-MOVEMENT` — A squad closes under contact by halves, one suppressing while the other rushes on covering fire · `ua-fire-and-movement`, `uf-squad-under-fire`
 - `PEOPLE-FIRE-AND-MOVEMENT` — A squad in contact closes by halves, one covering while one rushes · `fire-and-movement`, `tut-31-fire-and-movement`
-- `GROUND-INF-BUDDY-PAIRS` — Within the moving half, buddy pairs rush and cover each other in turn · `ua-fire-and-movement-pairs`
-- `FIRES-FIRE-AND-MANOEUVRE` — A squad keeps a base of fire while another man or element moves to a flank. · `rf-car-squads`
-- `FIRES-FIGHT-REPOSITION` — Men in a firefight do not sit idle: they change firing spots and flank with no orders. · `rf-car-duel`, `rf-car-squads`, `rf-house-obstacle`
+- `GROUND-INF-BUDDY-PAIRS` — Within the moving half, buddy pairs rush and cover each other in turn · `ua-fire-and-movement-pairs`, `tut-87-bounds-and-rushes`, `tut-87b-the-base-of-fire`
+- `FIRES-FIRE-AND-MANOEUVRE` — A squad keeps a base of fire while another man or element moves to a flank. · `rf-car-squads`, `tut-87-bounds-and-rushes`, `tut-87b-the-base-of-fire`
+- `FIRES-FIGHT-REPOSITION` — Men in a firefight do not sit idle: they change firing spots and flank with no orders. · `rf-car-duel`, `rf-car-squads`, `rf-house-obstacle`, `tut-87-bounds-and-rushes` …
 - ⚠ `GROUND-INF-FLANK-CORNER-ASSAULT` — A squad attack suppresses from one side and assaults from a side the defender does not watch · `uf-corner-assault`
 - `GROUND-INF-REGAIN-SIGHT` — A soldier whose target moves out of sight flanks or takes a firing position to regain sight and fire · `ua-attack-approach`
 
@@ -715,14 +715,14 @@ Walkers slow on slopes, go prone at walls and berms, and climb ladders upright.
 
 Ordered men swim and climb out, vehicles ford within their depth, amphibians swim, and unordered units take bridges.
 
-- ⚠ `SEA-SWIM-ORDERED-CROSSING` — A man under a ford or ashore order swims through water as part of one route and lands · `nv-archipelago`, `nv-man-overboard`
-- `SEA-NO-SWIM-UNORDERED` — Without a ford order, infantry take the bridge and never enter the water · `nv-archipelago`, `nv-unordered-no-swim`, `sp-outer-ford`
-- `SEA-CLIMB-OUT-OF-WATER` — A swimmer hauls himself out onto a quay wall · `nv-quay-climb`
-- `SEA-FORD-ON-OUTER-GROUND` — On the coarse outer terrain, ordered men and vehicles wade a road ford · `sp-outer-ford`
-- `SEA-VEHICLE-FORD-ORDERED` — A vehicle ordered to ford drives across water within its fording depth · `sp-outer-ford`, `vf-truck-ford-ordered`
-- `SEA-VEHICLE-FORD-DEPTH-LIMIT` — A vehicle never enters water deeper than it can ford and goes round instead · `vf-hmmwv-too-deep`, `vf-tank-brook-car-round`
-- `SEA-VEHICLE-FORD-UNORDERED` — Unordered vehicles cross shallow brooks but take a bridge rather than a ford · `vf-convoy-takes-bridge`, `vf-tank-brook-car-round`
-- ⚠ `SEA-AMPHIBIAN-SWIMS` — An amphibious vehicle swims deep water and climbs out, unordered · `am-river-swim`, `am-ship-to-beach`
+- `SEA-SWIM-ORDERED-CROSSING` — A man under a ford or ashore order swims through water as part of one route and lands · `nv-archipelago`, `nv-man-overboard`, `tut-81-swimmers`, `tut-81b-the-ford`
+- `SEA-NO-SWIM-UNORDERED` — Without a ford order, infantry take the bridge and never enter the water · `nv-archipelago`, `nv-unordered-no-swim`, `sp-outer-ford`, `tut-81-swimmers` …
+- `SEA-CLIMB-OUT-OF-WATER` — A swimmer hauls himself out onto a quay wall · `nv-quay-climb`, `tut-81-swimmers`, `tut-81b-the-ford`
+- `SEA-FORD-ON-OUTER-GROUND` — On the coarse outer terrain, ordered men and vehicles wade a road ford · `sp-outer-ford`, `tut-81-swimmers`, `tut-81b-the-ford`
+- `SEA-VEHICLE-FORD-ORDERED` — A vehicle ordered to ford drives across water within its fording depth · `sp-outer-ford`, `vf-truck-ford-ordered`, `tut-26-water-crossing`, `tut-81-swimmers` …
+- `SEA-VEHICLE-FORD-DEPTH-LIMIT` — A vehicle never enters water deeper than it can ford and goes round instead · `vf-hmmwv-too-deep`, `vf-tank-brook-car-round`, `tut-26-water-crossing`
+- `SEA-VEHICLE-FORD-UNORDERED` — Unordered vehicles cross shallow brooks but take a bridge rather than a ford · `vf-convoy-takes-bridge`, `vf-tank-brook-car-round`, `tut-26-water-crossing`
+- ⚠ `SEA-AMPHIBIAN-SWIMS` — An amphibious vehicle swims deep water and climbs out, unordered · `am-river-swim`, `am-ship-to-beach`, `tut-26-water-crossing`
 
 ## `TRENCH-TUNNEL-MOVEMENT` — Moving in trenches and tunnels
 
@@ -742,7 +742,7 @@ Vehicles drive and route round obstacles within their grade, stop at each other,
 
 - `GROUND-VEH-MOVE` — A vehicle drives to an ordered point and stops there · `intent-order-while-paused`, `test-move`
 - `TERRAIN-LOW-WALL-VEHICLE-BARRIER` — Vehicles roll over a 10 cm kerb but are stopped by a 1 m garden wall. · `tt-dozer-breach`
-- `TERRAIN-VEHICLE-ROUTES-ROUND-BUILDING` — A vehicle drives around a building on the vehicle route to reach its point. · `tt-nav-los`
+- `TERRAIN-VEHICLE-ROUTES-ROUND-BUILDING` — A vehicle drives around a building on the vehicle route to reach its point. · `tt-nav-los`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man`, `tut-71c-earth-and-timber`
 - `FRONT-VEHICLE-GRADE-LIMIT` — A vehicle only drives slopes its type's grade allows and slows on steep ones · `front-slope-vehicles`, `front-vehicle-unreachable`
 - `FRONT-VEHICLE-ROUTE-OBSTACLES` — Vehicles route around anti-tank ditches and berms · `front-line-terrain`, `front-line-terrain-short`, `front-slope-vehicles`
 - `FRONT-VEHICLE-NEAREST-REACHABLE` — A vehicle sent somewhere it cannot go drives to the nearest point it can reach · `front-vehicle-unreachable`
@@ -765,11 +765,11 @@ Weapons, the world and authored ambience layers produce procedural sound.
 
 Sentries see within view cones, hear and localise shooters, fuse sight and sound and forget hidden enemies.
 
-- `PEOPLE-HEAR-LOCALISE` — Listeners hear one shooter through walls, doors, windows or open ground and hold exactly one contact where the shooter is · `pe-house-shot`, `pe-one-shot-four-ears`, `pe-wall-and-door`
-- `PEOPLE-HEAR-TWO` — Two separate shooters heard stay two contacts · `pe-two-shooters`
+- `PEOPLE-HEAR-LOCALISE` — Listeners hear one shooter through walls, doors, windows or open ground and hold exactly one contact where the shooter is · `pe-house-shot`, `pe-one-shot-four-ears`, `pe-wall-and-door`, `tut-72-what-they-hear` …
+- `PEOPLE-HEAR-TWO` — Two separate shooters heard stay two contacts · `pe-two-shooters`, `tut-72-what-they-hear`, `tut-72b-a-shot-in-the-house`, `tut-72c-steps-round-the-corner` …
 - `PEOPLE-SEE-HEAR-FUSE` — A seen shooter's shots are attributed to the sighting, with no phantom heard contact · `pe-seen-shooter`
-- `PEOPLE-STEPS-ROUND-CORNER` — Footsteps behind a building are heard only as a place to look, not a position · `pe-steps-round-corner`
-- `PEOPLE-BURSTS-NOT-ENEMY` — Shell bursts never create phantom enemy contacts · `pe-shelled`
+- `PEOPLE-STEPS-ROUND-CORNER` — Footsteps behind a building are heard only as a place to look, not a position · `pe-steps-round-corner`, `tut-72-what-they-hear`, `tut-72b-a-shot-in-the-house`, `tut-72c-steps-round-the-corner` …
+- `PEOPLE-BURSTS-NOT-ENEMY` — Shell bursts never create phantom enemy contacts · `pe-shelled`, `tut-72-what-they-hear`, `tut-72b-a-shot-in-the-house`, `tut-72c-steps-round-the-corner` …
 - `PEOPLE-MEMORY-DECAY` — A hidden enemy is remembered for a while and then forgotten · `pe-seen-then-hidden`
 - `PEOPLE-VIEW-CONE` — A sentry's view cone hides a person behind them until seen or heard; they then turn toward the sound · `ld-sentry-surprise`, `ld-sentry-surprise-360`
 
@@ -778,11 +778,11 @@ Sentries see within view cones, hear and localise shooters, fuse sight and sound
 Walls, earth, vegetation, roofs and the sea horizon block sight, glass does not, and stillness and camouflage delay detection.
 
 - `TERRAIN-SEE-THROUGH-GLASS` — Glass does not block sight, so shooters keep engaging a man behind a pane. · `gw-fire-out`, `gw-shoot-the-window`
-- `TERRAIN-WALL-BLOCKS-SIGHT` — A high wall blocks sight while a target in the open is seen. · `tt-nav-los`
-- `TERRAIN-EARTH-BLOCKS-SIGHT` — Men in buried rooms or dugouts are not visible through the earth, while men in trenches are. · `ug-dugout-hidden`, `ug-earth-rules`
-- `FRONT-LOG-COVER` — A fallen trunk is recorded as cover a man can use · `front-log-cover`
+- `TERRAIN-WALL-BLOCKS-SIGHT` — A high wall blocks sight while a target in the open is seen. · `tt-nav-los`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man`, `tut-71c-earth-and-timber`
+- `TERRAIN-EARTH-BLOCKS-SIGHT` — Men in buried rooms or dugouts are not visible through the earth, while men in trenches are. · `ug-dugout-hidden`, `ug-earth-rules`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man` …
+- `FRONT-LOG-COVER` — A fallen trunk is recorded as cover a man can use · `front-log-cover`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man`, `tut-71c-earth-and-timber`
 - ⚠ `FRONT-VEGETATION-HIDES` — A man crouched in a tree line is not seen across a field while one in the open is · `front-line-terrain`, `front-line-terrain-short`
-- `FRONT-MOTION-CAMOUFLAGE` — A still, camouflaged man takes longer to be seen than a moving one but is still seen · `front-still-vs-recon`
+- `FRONT-MOTION-CAMOUFLAGE` — A still, camouflaged man takes longer to be seen than a moving one but is still seen · `front-still-vs-recon`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man`, `tut-71c-earth-and-timber`
 - `FRONT-THIN-ROOF` — A thin branch roof hides a man from a drone overhead but does not protect him from its burst · `front-dugout-vs-bomber`
 - ⚠ `SEA-RADAR-SEA-HORIZON` — Sensors cannot see targets below the earth's curved sea horizon, and height extends the range · `sp-hull-down`, `sp-radar-horizon`
 
@@ -872,16 +872,16 @@ Mines strike by weight, sides learn and mark minefields, route round them and en
 
 Large towns, front lines and battles load, and units cross seams between fine insets and the coarse outer terrain.
 
-- ⚠ `SEA-SPARSE-WATER-PORTAL` — A boat's single route crosses between the fine harbour inset and the coarse open sea through a water portal · `sp-boat-leaves-the-inset`, `sp-carrier-off-the-inset`
+- `SEA-SPARSE-WATER-PORTAL` — A boat's single route crosses between the fine harbour inset and the coarse open sea through a water portal · `sp-boat-leaves-the-inset`, `sp-carrier-off-the-inset`, `ar-loads`, `tut-62-the-big-map` …
 - `SEA-SPARSE-TERRAIN-HEIGHTS` — Units stand at the correct ground height in both fine insets and the coarse outer · `sp-two-insets-stand`
-- ⚠ `SEA-SPARSE-WALK-ACROSS-PORTAL` — Infantry walk from a fine inset out onto the coarse outer and back on one route · `sp-walk-out-of-the-village`
-- ⚠ `SEA-CROSS-BY-BRIDGE-OUTER` — A vehicle plans across the coarse outer terrain and crosses a river by its bridge · `sp-cross-country-bridge`
-- `SEA-SPARSE-COVER-OUTER` — A man takes cover behind terrain on the coarse outer ground · `sp-cover-out-there`
+- `SEA-SPARSE-WALK-ACROSS-PORTAL` — Infantry walk from a fine inset out onto the coarse outer and back on one route · `sp-walk-out-of-the-village`, `ar-lipe-village`, `tut-62-the-big-map`, `tut-62b-out-of-the-harbour`
+- ⚠ `SEA-CROSS-BY-BRIDGE-OUTER` — A vehicle plans across the coarse outer terrain and crosses a river by its bridge · `sp-cross-country-bridge`, `tut-62-the-big-map`, `tut-62b-out-of-the-harbour`
+- `SEA-SPARSE-COVER-OUTER` — A man takes cover behind terrain on the coarse outer ground · `sp-cover-out-there`, `tut-62-the-big-map`, `tut-62b-out-of-the-harbour`
 - `PEOPLE-TOWN-LOADS` — A large hand-planned town terrain loads and units stand on it · `town-loads`
 - ⚠ `FRONT-TERRAIN-LOAD-TRENCHES` — A large front-line terrain loads with carved trenches and ditches and a squad spawns on it · `front-line-terrain`, `front-line-terrain-short`
 - ⚠ `PEOPLE-BIG-BATTLE` — A large combined-arms battle loads and runs with civilians, drones and fire on both sides · `city-battle`, `stechovice-battle`
 - `TERRAIN-BIG-SPARSE-LAND-PLANS` — A 40 km sparse land with town insets loads in budget and a vehicle plans 6 km across it by the one bridge in seconds · `sp-big-land-town-to-town`
-- `TERRAIN-BIG-SPARSE-SEA-PLANS` — A 40 km sparse sea with insets loads in budget and a boat plans to open sea and round an island in seconds · `sp-big-sea-loads-and-sails`
+- `TERRAIN-BIG-SPARSE-SEA-PLANS` — A 40 km sparse sea with insets loads in budget and a boat plans to open sea and round an island in seconds · `sp-big-sea-loads-and-sails`, `ar-loads`
 
 ## `DRONE-COURSE` — Drone operator training course
 
@@ -902,10 +902,10 @@ Courses run as episodes inside a scenario, giving each trainee their own fair at
 
 - `TRAINING-EPISODE-LIFECYCLE` — An episode (course) is started and stopped inside a running scenario, removing its entities or keeping them. · `tr-episode-course`, `tr-episode-keep`, `tr-episode-lane-reset`
 - `TRAINING-EPISODE-ATTEMPT` — Each course on a site makes its own attempt with an episode run id and recording window. · `tr-episode-site-two-courses`, `tr-run-ids`
-- `TRAINING-EPISODE-VERDICT-SCOPE` — Each trainee gets their own verdict, and a course judges only trainees on its own site. · `tr-episode-scoped`, `tr-episode-verdict-per-trainee`
-- `TRAINING-EPISODE-JOIN-LEAVE` — Late join, mid-course check-out and re-check-in are judged fairly (not-observed or aborted, new attempt). · `tr-episode-checkout-mid`, `tr-episode-late-join`, `tr-episode-recheckin`, `tr-episode-stop-at-join`
+- `TRAINING-EPISODE-VERDICT-SCOPE` — Each trainee gets their own verdict, and a course judges only trainees on its own site. · `tr-episode-scoped`, `tr-episode-verdict-per-trainee`, `tut-49-fair-judging`
+- `TRAINING-EPISODE-JOIN-LEAVE` — Late join, mid-course check-out and re-check-in are judged fairly (not-observed or aborted, new attempt). · `tr-episode-checkout-mid`, `tr-episode-late-join`, `tr-episode-recheckin`, `tr-episode-stop-at-join` …
 - `TRAINING-SCENARIO-LATE-TRAINEE` — A trainee joining a scenario exercise late still gets their own evaluation. · `tr-scenario-two-trainees-late`
-- `TRAINING-EPISODE-DEATH` — A trainee's death either continues the same attempt after respawn or fails it at once. · `tr-episode-death-continue`, `tr-episode-death-fail`
+- `TRAINING-EPISODE-DEATH` — A trainee's death either continues the same attempt after respawn or fails it at once. · `tr-episode-death-continue`, `tr-episode-death-fail`, `tut-49-fair-judging`
 - `TRAINING-EPISODE-REVIEW` — Reviewing during a course neither aborts nor duplicates the attempt. · `tr-episode-seek`
 - `GROUND-TRAIN-COURSE-PER-MEMBER` — Evaluation macros create one independent objective course per trainee · `test-macro-two-courses`
 - `TRAINING-HUD-INDICATORS` — A trainee sees live evaluation bars on the HUD, including over a device view. · `tr-nav-hud`, `dt-osd-bars`
@@ -916,35 +916,35 @@ A cabin gunner engages course targets from a weapon station, scored for leads, e
 
 - `TRAINING-FC-CONSOLE-FIRE` — A cabin gunner lays a remote weapon station and hits parked trucks and window targets with auto bursts. · `fc-debrief-c6`, `fc-static`, `fc-windows`
 - `TRAINING-FC-MOVERS` — A gunner must lead a crossing vehicle, and tracking error is measured. · `fc-movers`, `fc-tracking-record`
-- `TRAINING-FC-COURSE-TARGETS` — A fire-control course inserts its targets and tracks a figure row for each. · `fc-course-smoke-l1`, `fc-course-smoke-l2`, `fc-course-smoke-l3`
+- `TRAINING-FC-COURSE-TARGETS` — A fire-control course inserts its targets and tracks a figure row for each. · `fc-course-smoke-l1`, `fc-course-smoke-l2`, `fc-course-smoke-l3`, `tut-40-fire-control-course`
 - `TRAINING-FC-EXPOSURE` — Windows of visibility of a target passing behind cover are recorded, and whether they were used. · `fc-console-exposure-record`, `fc-exposure-record`, `fc-fleeting`
 - `TRAINING-FC-NOFIRE` — Hitting a neutral vehicle counts as a no-fire violation and fails the course. · `fc-nofire`, `fc-nofire-record`
-- `TRAINING-FC-PROCEDURE` — The console refuses arming during self-test and the procedure-order error is scored. · `fc-procedure`, `fc-procedure-record`
+- `TRAINING-FC-PROCEDURE` — The console refuses arming during self-test and the procedure-order error is scored. · `fc-procedure`, `fc-procedure-record`, `tut-40-fire-control-course`
 - `TRAINING-FC-VEHICLE-RECORD` — A rifle round at a vehicle is recorded as a figure hit or a miss on its hull plane. · `fc-nofire-record`, `fc-vehicle-record`
 
 ## `MARKSMANSHIP-COURSES` — Marksmanship courses
 
 Courses raise targets, grade GO or NO-GO, cover positions, movers, engagement and stress, isolated per lane.
 
-- `TRAINING-COURSE-RUN` — A marksmanship course raises targets, ends itself and records one GO or NO-GO attempt. · `mk-qualification`, `mk-qualification-nogo`, `mk-field-fire`
-- `TRAINING-COURSE-CHECKS` — Graded checks pass or fail on group size and unlock the next level. · `mk-basic-check`, `mk-basic-check-nogo`
+- `TRAINING-COURSE-RUN` — A marksmanship course raises targets, ends itself and records one GO or NO-GO attempt. · `mk-qualification`, `mk-qualification-nogo`, `mk-field-fire`, `tut-58-running-a-course`
+- `TRAINING-COURSE-CHECKS` — Graded checks pass or fail on group size and unlock the next level. · `mk-basic-check`, `mk-basic-check-nogo`, `tut-38-rifle-range`
 - `TRAINING-COURSE-ENGAGE` — An engagement or shoot/no-shoot course with advancing enemies and civilians computes hit ratios and fails on a civilian hit. · `mk-advanced-check`, `mk-advanced-check-nogo`, `mk-engage-civilian-hit`, `mk-engage-patrol` …
-- `TRAINING-COURSE-STRESS` — A stress course with running and reloading records heart rate and muzzle safety. · `mk-combat-check`, `mk-combat-check-nogo`, `mk-stress`
+- `TRAINING-COURSE-STRESS` — A stress course with running and reloading records heart rate and muzzle safety. · `mk-combat-check`, `mk-combat-check-nogo`, `mk-stress`, `tut-58-running-a-course`
 - `TRAINING-COURSE-ISOLATION` — Courses swapped on one lane or run on two lanes count only their own shots. · `mk-course-swap`, `mk-two-lanes`
-- `TRAINING-COURSE-POSITIONS` — A trainee fires prone, kneeling and standing on cue and each shot records the stance. · `mk-positions`
-- `TRAINING-COURSE-MOVERS` — Hitting moving targets needs lead, and misses are recorded ahead or behind. · `mk-advanced-check`, `mk-movers`
+- `TRAINING-COURSE-POSITIONS` — A trainee fires prone, kneeling and standing on cue and each shot records the stance. · `mk-positions`, `tut-58-running-a-course`
+- `TRAINING-COURSE-MOVERS` — Hitting moving targets needs lead, and misses are recorded ahead or behind. · `mk-advanced-check`, `mk-movers`, `tut-58-running-a-course`
 - `TRAINING-LANE-RESET` — Between courses the trainee is returned to the lane point and standing. · `tr-episode-lane-reset`
 
 ## `SHOT-SCORING` — Shot recording and target scoring
 
 Every round is recorded and scored on faces, figures and pop-up targets, with marksmanship measures.
 
-- `TRAINING-SHOT-RECORD` — Every aimed round is recorded with its trace, place on the face or miss. · `mk-shot-record`, `mk-shot-record-review`, `mk-sway`
+- `TRAINING-SHOT-RECORD` — Every aimed round is recorded with its trace, place on the face or miss. · `mk-shot-record`, `mk-shot-record-review`, `mk-sway`, `tut-38-rifle-range`
 - `TRAINING-SHOT-REVIEW` — Shot records are identical when the run is reviewed. · `mk-popup-review`, `mk-shot-record-review`
 - `TRAINING-FIGURE-ZONES` — Rounds at a human figure are scored by body zone, and near misses are attributed to the man. · `mk-engage-record`
 - `TRAINING-FACE-ZONES` — Printed scoring faces are scored by ring or zone to the bullet edge. · `mk-face-zones`
 - `TRAINING-POPUP-TARGET` — Pop-up targets rise on schedule, fall when hit, cannot be hit while down and time the reaction. · `mk-popup`, `mk-popup-review`
-- `TRAINING-MEASURES` — Marksmanship measures compute score, group size and mean-point bias. · `mk-basic-check`, `mk-measures`, `mk-grouping-25`, `mk-kd-100`
+- `TRAINING-MEASURES` — Marksmanship measures compute score, group size and mean-point bias. · `mk-basic-check`, `mk-measures`, `mk-grouping-25`, `mk-kd-100` …
 - `TRAINING-GIZMO-TRAINEE-HIDDEN` — Aimed-shot markers are hidden from a live trainee and shown in review. · `mk-gizmo-visibility`
 - `TRAINING-TARGETS-PLACE` — Shooting-range targets can be placed through the Add Entity gallery. · `mk-targets-placed`
 
@@ -964,11 +964,11 @@ Trainees check in and out, get their role, kit and replica, take over units, and
 
 - `TRAINING-CHECKIN-SPAWN` — A checked-in trainee is spawned at the role's spawn point, stamped as that trainee, with his bound equipment. · `tr-checkin-spawn`, `tr-checkin-two-sites`, `tr-device-equip-at-spawn`, `tr-replica-weapon-spawn`
 - `TRAINING-CHECKIN-REFUSE` — The deploy server refuses a trainee who is not checked in, or whose exercise has ended, and makes no man. · `tr-checkin-after-end`, `tr-checkin-unauthenticated`
-- `TRAINING-CHECKIN-CONFLICT` — A spawn point already taken refuses a second trainee without disturbing the first, and two trainees on two lanes get their own points. · `tr-checkin-point-taken`, `tr-checkin-two-sites`
-- `TRAINING-CHECKIN-REPLICA` — A replica that is busy, out of service or not yet heard cannot be held at check-in. · `tr-checkin-replica-busy`, `tr-checkin-replica-inactive`, `tr-checkin-unseen-replica`
-- `TRAINING-CHECKIN-ROLE-KIT` — A check-in gets the chosen kit of an authored role, and a missing or unsuitable kit is refused. · `tr-checkin-authored-role`, `tr-checkin-no-kit`
+- `TRAINING-CHECKIN-CONFLICT` — A spawn point already taken refuses a second trainee without disturbing the first, and two trainees on two lanes get their own points. · `tr-checkin-point-taken`, `tr-checkin-two-sites`, `tut-46-trainee-check-in`
+- `TRAINING-CHECKIN-REPLICA` — A replica that is busy, out of service or not yet heard cannot be held at check-in. · `tr-checkin-replica-busy`, `tr-checkin-replica-inactive`, `tr-checkin-unseen-replica`, `tut-46-trainee-check-in`
+- `TRAINING-CHECKIN-ROLE-KIT` — A check-in gets the chosen kit of an authored role, and a missing or unsuitable kit is refused. · `tr-checkin-authored-role`, `tr-checkin-no-kit`, `tut-46-trainee-check-in`
 - `TRAINING-CHECKIN-RETRY` — A repeated deploy request with the same id never makes a second man. · `tr-checkin-retry`
-- `TRAINING-CHECKOUT-TEARDOWN` — Check-out or a lost station despawns what was made for the trainee and frees his replica. · `tr-cabin-last-out`, `tr-checkout-despawn`, `tr-station-lost`
+- `TRAINING-CHECKOUT-TEARDOWN` — Check-out or a lost station despawns what was made for the trainee and frees his replica. · `tr-cabin-last-out`, `tr-checkout-despawn`, `tr-station-lost`, `tut-46-trainee-check-in`
 - `TRAINING-GAME-LEAVE` — A game (non-training) player leaving keeps their man alive and hands it back to the AI. · `tr-game-leave-unchanged`
 - ⚠ `PEOPLE-PLAYER-SEATS` — Playable units run as AI until a player joins; a player range with vehicles and a welcome message · `player-station`
 - `PEOPLE-TWO-STATIONS` — Two trainee stations possess different units at once without taking each other's · `sr-two-stations`
@@ -979,9 +979,9 @@ Trainees check in and out, get their role, kit and replica, take over units, and
 
 Plans unlock steps on GO and gate retries, and navigation attempts pass only through checkpoints in order.
 
-- `TRAINING-PLAN-PUBLISH` — An admin drafts, validates and publishes training plans and an instructor releases steps. · `tr-plan-publish`
-- `TRAINING-PLAN-UNLOCK` — A GO earns a level and unlocks the next steps of a training plan. · `tr-mk-plan-unlock`, `tr-nav-level-unlock`, `tr-nav-level2-go`
-- `TRAINING-PLAN-GATE` — After a failed rehearsal, a cool-down and owed training runs block a retry. · `tr-mk-plan-nogo-cooldown`, `tr-mk-plan-retraining`, `tr-nav-nogo-cooldown`, `tr-nav-retraining-gate`
+- `TRAINING-PLAN-PUBLISH` — An admin drafts, validates and publishes training plans and an instructor releases steps. · `tr-plan-publish`, `tut-39-training-plan-operations`
+- `TRAINING-PLAN-UNLOCK` — A GO earns a level and unlocks the next steps of a training plan. · `tr-mk-plan-unlock`, `tr-nav-level-unlock`, `tr-nav-level2-go`, `tut-39-training-plan-operations`
+- `TRAINING-PLAN-GATE` — After a failed rehearsal, a cool-down and owed training runs block a retry. · `tr-mk-plan-nogo-cooldown`, `tr-mk-plan-retraining`, `tr-nav-nogo-cooldown`, `tr-nav-retraining-gate` …
 - `TRAINING-PLAN-ADVICE` — The plan recommends steps, fades proficiency over time and can force the recommendation. · `tr-nav-guided`, `tr-nav-proficiency-fade`
 - `TRAINING-NAV-CHECKPOINTS` — A navigation step is GO only when all checkpoints are reached in order within the limit. · `tr-nav-early-checkpoint`, `tr-nav-go`, `tr-nav-level2-go`, `tr-nav-order`
 - ⚠ `TRAINING-NAV-FORBIDDEN` — Entering a forbidden area fails the navigation attempt. · `tr-nav-forbidden-area`, `tr-nav-level2-go`
@@ -992,27 +992,27 @@ Plans unlock steps on GO and gate retries, and navigation attempts pass only thr
 Troops and vehicles board and leave boats and ships over quays, ramps and sides, and land ashore in amphibious raids.
 
 - ⚠ `SEA-SHIP-LOADS-AT-QUAY` — Troops board a ship from a quay over a ramp and sail away with it · `os-carrier-loads`, `os-carrier-sails`
-- `SEA-BOARD-BOAT-FROM-BEACH` — Soldiers wade and swim out to a boat and climb over its side · `nv-board-speedboat`
-- `SEA-BOARD-CRAFT-OVER-RAMP` — Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full · `nv-board-and-stand`
+- `SEA-BOARD-BOAT-FROM-BEACH` — Soldiers wade and swim out to a boat and climb over its side · `nv-board-speedboat`, `tut-50-boarding-by-sea`
+- `SEA-BOARD-CRAFT-OVER-RAMP` — Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full · `nv-board-and-stand`, `tut-50-boarding-by-sea`
 - `SEA-LEAVE-BOAT-OVER-SIDE` — Seated soldiers leave a boat over the side and get ashore, wading in shallows and swimming in deep water · `nv-speedboat-to-beach`, `nv-wade-ashore`
-- `SEA-DISEMBARK-OVER-RAMP` — A landing craft lowers its ramp and troops walk off the bow onto the beach, not before the ramp is down · `nv-landing-craft-beach-standing`, `nv-landing-craft-seated`
-- `SEA-VEHICLE-OFF-LANDING-CRAFT` — A vehicle rides in a landing craft's well and drives down the ramp ashore · `nv-landing-craft-jeep`, `am-ship-to-beach`, `nv-ferry-jeep-drives-off`
-- `SEA-BOARD-FROM-WATER` — A swimmer gets back aboard by swimming round the hull and climbing the lowered ramp · `nv-board-from-deep-water`, `nv-man-overboard`, `nv-swim-round-the-hull`
-- ⚠ `SEA-BOAT-BEACHING` — A landing craft beaches, holds on the shore and backs off again · `nav-beach`, `sr-raid-opposed`, `sr-ship-raid-quiet`, `sp-carrier-off-the-inset`
-- ⚠ `SEA-AMPHIBIOUS-RAID` — A platoon asks its ship for lift, the ship launches RHIBs with the stowed squads, and they land dry and hold offshore · `sr-raid-opposed`, `sr-ship-raid-quiet`
-- ⚠ `SEA-LANDING-FIRES` — A gunboat covers a landing and shifts its fire off the beach as the boats close · `sr-raid-opposed`
-- `SEA-VEHICLE-DRIVES-ABOARD-FERRY` — A vehicle lines up with a beached ferry's ramp, waits for it to come down and drives onto the car deck · `nv-ferry-jeep-drives-on`, `nv-ferry-jeep-round-trip`
-- `SEA-GANGWAY-BOARD-AND-LEAVE` — Men walk up a ship's gangway to stand on her deck, and down it ashore; the gangway comes up before she sails · `gw-gangway-boards`, `gw-ashore-again`
+- `SEA-DISEMBARK-OVER-RAMP` — A landing craft lowers its ramp and troops walk off the bow onto the beach, not before the ramp is down · `nv-landing-craft-beach-standing`, `nv-landing-craft-seated`, `ar-beach-landing`, `tut-50-boarding-by-sea`
+- `SEA-VEHICLE-OFF-LANDING-CRAFT` — A vehicle rides in a landing craft's well and drives down the ramp ashore · `nv-landing-craft-jeep`, `am-ship-to-beach`, `nv-ferry-jeep-drives-off`, `tut-50-boarding-by-sea`
+- `SEA-BOARD-FROM-WATER` — A swimmer gets back aboard by swimming round the hull and climbing the lowered ramp · `nv-board-from-deep-water`, `nv-man-overboard`, `nv-swim-round-the-hull`, `tut-81-swimmers` …
+- ⚠ `SEA-BOAT-BEACHING` — A landing craft beaches, holds on the shore and backs off again · `nav-beach`, `sr-raid-opposed`, `sr-ship-raid-quiet`, `sp-carrier-off-the-inset` …
+- ⚠ `SEA-AMPHIBIOUS-RAID` — A platoon asks its ship for lift, the ship launches RHIBs with the stowed squads, and they land dry and hold offshore · `sr-raid-opposed`, `sr-ship-raid-quiet`, `tut-66-amphibious-raid`
+- ⚠ `SEA-LANDING-FIRES` — A gunboat covers a landing and shifts its fire off the beach as the boats close · `sr-raid-opposed`, `tut-66-amphibious-raid`
+- `SEA-VEHICLE-DRIVES-ABOARD-FERRY` — A vehicle lines up with a beached ferry's ramp, waits for it to come down and drives onto the car deck · `nv-ferry-jeep-drives-on`, `nv-ferry-jeep-round-trip`, `tut-80-life-aboard`, `tut-80b-car-ferry` …
+- `SEA-GANGWAY-BOARD-AND-LEAVE` — Men walk up a ship's gangway to stand on her deck, and down it ashore; the gangway comes up before she sails · `gw-gangway-boards`, `gw-ashore-again`, `tut-55-harbour-attack`
 
 ## `CONVOYS-TRAFFIC` — Convoys and road traffic
 
 Convoys keep column through live traffic, handle blocked roads, red lights, wall-closed lanes and IED ambushes.
 
-- `GROUND-CONVOY-COLUMN` — A road convoy follows its lead on our own route without splitting, joining and leaving the road and holding its lane · `cv-ambush`, `cv-mode-1-to-2`, `cv-offroad-join-leave`
-- `GROUND-CONVOY-SUMO-MODE` — A convoy lead handed to live SUMO traffic hands back to own routing when leaving the network · `cv-blocked-road`, `cv-mode-1-to-2`, `cv-no-cut-in`, `cv-red-lights`
-- `GROUND-CONVOY-TRAFFIC-GAPS` — Traffic cannot cut into a convoy's gaps · `cv-no-cut-in`
-- `GROUND-CONVOY-BLOCKED-ROAD` — A convoy stops behind a breakdown, waits as one and moves on once it is cleared · `cv-blocked-road`
-- `GROUND-CONVOY-PRIORITY-RED` — A priority convoy passes a red light together · `cv-red-lights`
+- `GROUND-CONVOY-COLUMN` — A road convoy follows its lead on our own route without splitting, joining and leaving the road and holding its lane · `cv-ambush`, `cv-mode-1-to-2`, `cv-offroad-join-leave`, `tut-35-traffic-and-the-convoy`
+- `GROUND-CONVOY-SUMO-MODE` — A convoy lead handed to live SUMO traffic hands back to own routing when leaving the network · `cv-blocked-road`, `cv-mode-1-to-2`, `cv-no-cut-in`, `cv-red-lights` …
+- `GROUND-CONVOY-TRAFFIC-GAPS` — Traffic cannot cut into a convoy's gaps · `cv-no-cut-in`, `tut-35-traffic-and-the-convoy`
+- `GROUND-CONVOY-BLOCKED-ROAD` — A convoy stops behind a breakdown, waits as one and moves on once it is cleared · `cv-blocked-road`, `tut-35-traffic-and-the-convoy`
+- `GROUND-CONVOY-PRIORITY-RED` — A priority convoy passes a red light together · `cv-red-lights`, `tut-35-traffic-and-the-convoy`
 - `GROUND-CONVOY-AMBUSH-IED` — A convoy hit by a triggered IED pushes through the kill zone and resumes its route · `cv-ambush`, `uc-convoy-hit`, `uc-convoy-hit-ifv`, `uc-urban-battle`
 - ⚠ `GROUND-CONVOY-URBAN-BATTLE` — A combined-arms convoy ambush runs end to end with mortar, air support and HQ support command · `uc-urban-battle`
 - `TERRAIN-SUMO-TRAFFIC-WALL-REOPEN` — A wall closes road lanes to SUMO-driven traffic and cutting it re-opens the lane. · `va-dozer-breach-wall`
@@ -1021,13 +1021,13 @@ Convoys keep column through live traffic, handle blocked roads, red lights, wall
 
 Trainees check into cabin seats, drive the vehicle and work their own seat devices with shared views.
 
-- `TRAINING-CABIN-SEAT-ISOLATION` — Each cabin position can operate only its own seat device. · `tr-cabin-driver-alone`, `tr-cabin-only-driver-drives`, `tr-cabin-only-gunner-lases`
-- `TRAINING-CABIN-DESIGNATE` — A cabin gunner aims and lases with the vehicle laser designator. · `tr-cabin-ltd-marks`, `tr-cabin-only-gunner-lases`
+- `TRAINING-CABIN-SEAT-ISOLATION` — Each cabin position can operate only its own seat device. · `tr-cabin-driver-alone`, `tr-cabin-only-driver-drives`, `tr-cabin-only-gunner-lases`, `tut-48-the-crew-cabin`
+- `TRAINING-CABIN-DESIGNATE` — A cabin gunner aims and lases with the vehicle laser designator. · `tr-cabin-ltd-marks`, `tr-cabin-only-gunner-lases`, `tut-48-the-crew-cabin`
 - `TRAINING-CABIN-SLEW` — A cabin sight slews in its mount by aim or handles independently of the hull and turns with it when left still. · `tr-cabin-ltd-slew`
-- `TRAINING-CABIN-DISPLAYS` — Cabin stations show a shared hull view and each crew member's own device view. · `tr-cabin-own-monitor`, `tr-cabin-replay`, `tr-cabin-shared-view`
-- `TRAINING-CABIN-CREW` — Trainees checking into cabin positions are seated in one shared cabin vehicle and operate their seat devices without being possessed. · `tr-cabin-checkin`, `tr-cabin-second-finds-vehicle`
+- `TRAINING-CABIN-DISPLAYS` — Cabin stations show a shared hull view and each crew member's own device view. · `tr-cabin-own-monitor`, `tr-cabin-replay`, `tr-cabin-shared-view`, `tut-48-the-crew-cabin`
+- `TRAINING-CABIN-CREW` — Trainees checking into cabin positions are seated in one shared cabin vehicle and operate their seat devices without being possessed. · `tr-cabin-checkin`, `tr-cabin-second-finds-vehicle`, `tut-48-the-crew-cabin`
 - `TRAINING-CABIN-LEAVE` — The cabin vehicle stays while anyone remains and is removed when the last trainee checks out. · `tr-cabin-checkout-one`, `tr-cabin-last-out`
-- `TRAINING-CABIN-DRIVE` — A trainee drives, steers, brakes and reverses the cabin vehicle from the driver controls. · `tr-cabin-drive`, `tr-cabin-driver-alone`, `tr-cabin-reverse`
+- `TRAINING-CABIN-DRIVE` — A trainee drives, steers, brakes and reverses the cabin vehicle from the driver controls. · `tr-cabin-drive`, `tr-cabin-driver-alone`, `tr-cabin-reverse`, `tut-48-the-crew-cabin`
 - `TRAINING-CABIN-REPLAY` — A recorded cabin drive replays identically with the derived shared view following the hull. · `tr-cabin-replay`
 - `TRAINING-STATION-POSSESS-VEHICLE` — A game station can possess a plain vehicle and drive it directly. · `tr-cabin-fps-contrast`
 - `DEVICES-VEHICLE-STATION` — A device pre-mounted in a vehicle's device station is operated by the crewman in the seat that owns it. · `dv-vehicle-station`
@@ -1036,15 +1036,15 @@ Trainees check into cabin seats, drive the vehicle and work their own seat devic
 
 Men stand, walk and go below on moving ships and ride lifts and trains as moving rooms.
 
-- `SEA-RIDE-STANDING-ON-DECK` — Men standing on a moving ship or boat are carried with it and stay dry · `nv-board-and-stand`, `nv-carrier-deck`, `nv-deck-ride`
+- `SEA-RIDE-STANDING-ON-DECK` — Men standing on a moving ship or boat are carried with it and stay dry · `nv-board-and-stand`, `nv-carrier-deck`, `nv-deck-ride`, `tut-50-boarding-by-sea`
 - `SEA-WALK-ON-MOVING-DECK` — Men walk round obstacles to another place on a deck that is turning or under way · `gb-deck-walk`, `nv-carrier-deck`
-- `SEA-SHIP-INTERIOR` — Men go through a door and down a stair into a ship's cabin while it sails · `nv-ship-decks`
-- `SEA-SMOKE-ON-MOVING-SHIP` — A smoke cloud thrown inside a ship moves with the ship · `nv-ship-smoke`
+- `SEA-SHIP-INTERIOR` — Men go through a door and down a stair into a ship's cabin while it sails · `nv-ship-decks`, `tut-80-life-aboard`, `tut-80b-car-ferry`, `tut-80c-the-lift`
+- `SEA-SMOKE-ON-MOVING-SHIP` — A smoke cloud thrown inside a ship moves with the ship · `nv-ship-smoke`, `tut-80-life-aboard`, `tut-80b-car-ferry`, `tut-80c-the-lift`
 - `PEOPLE-LIFT-TRAIN` — Men ride a lift and coupled train cars as moving rooms · `tut-17-moving-rooms`
 - `TERRAIN-LIFT-RIDE` — A man takes a lift to an upper floor: calls it, boards, rides and walks out. · `mb-lift-ride`
-- `TERRAIN-LIFT-DOOR-SAFETY` — A lift does not move while someone stands in its landing doorway. · `mb-lift-safety`
+- `TERRAIN-LIFT-DOOR-SAFETY` — A lift does not move while someone stands in its landing doorway. · `mb-lift-safety`, `tut-80-life-aboard`, `tut-80b-car-ferry`, `tut-80c-the-lift`
 - `TERRAIN-TRAIN-RIDE` — Men ride a two-car train through a tunnel, walk between cars and get off at the other station. · `mb-train`
-- ⚠ `SEA-VEHICLE-RIDES-SAILING-FERRY` — A vehicle parked on a ferry's car deck rides with it as it backs off the beach and sails, never sliding · `nv-ferry-jeep-round-trip`
+- `SEA-VEHICLE-RIDES-SAILING-FERRY` — A vehicle parked on a ferry's car deck rides with it as it backs off the beach and sails, never sliding · `nv-ferry-jeep-round-trip`, `tut-80-life-aboard`, `tut-80b-car-ferry`, `tut-80c-the-lift`
 
 ## `TANK-TACTICS` — Armoured fighting tactics
 
@@ -1062,34 +1062,36 @@ Tanks and gun trucks fight hull-down, peek and shoot-and-scoot, and pop smoke wh
 
 Troops board, ride, fire from and dismount buses and APCs, and react when the vehicle is under fire.
 
-- `GROUND-BUS-BOARD-RIDE` — Soldiers board a bus through its doors and ride seated or standing in their own places · `bus-firefight-moving`, `bus-ride`
-- `GROUND-BUS-STAND-DISEMBARK` — Passengers stand up, walk the aisle, leave through doors or sit down again · `bus-stand-and-sit`
-- `GROUND-BUS-UNDER-FIRE` — Passengers under fire drop to the floor and leave on the side away from the gun · `bus-under-fire`
-- `GROUND-BUS-FIRE-FROM-MOVING` — Men fire out of a moving bus and incoming rounds damage its hull and reach occupants · `bus-firefight-moving`
+- `GROUND-BUS-BOARD-RIDE` — Soldiers board a bus through its doors and ride seated or standing in their own places · `bus-firefight-moving`, `bus-ride`, `tut-83-the-bus`, `tut-83b-under-fire` …
+- `GROUND-BUS-STAND-DISEMBARK` — Passengers stand up, walk the aisle, leave through doors or sit down again · `bus-stand-and-sit`, `tut-83-the-bus`, `tut-83b-under-fire`, `tut-83c-on-the-move`
+- `GROUND-BUS-UNDER-FIRE` — Passengers under fire drop to the floor and leave on the side away from the gun · `bus-under-fire`, `tut-83-the-bus`, `tut-83b-under-fire`, `tut-83c-on-the-move`
+- `GROUND-BUS-FIRE-FROM-MOVING` — Men fire out of a moving bus and incoming rounds damage its hull and reach occupants · `bus-firefight-moving`, `tut-83-the-bus`, `tut-83b-under-fire`, `tut-83c-on-the-move`
 - `GROUND-BUS-WINDOWS` — A round breaks only the window pane it hits · `bus-window-shot`
+- `GROUND-SQUAD-BOARDS-ONE` — A squad boards one vehicle: an empty one's driver and gunner seats are taken by its men, a crewed one keeps its crew · `hv-squad-boards-one`
 - `GROUND-CONVOY-DISMOUNT` — Troops in a halted carrier dismount through its ramp and fight · `uc-convoy-hit`, `uc-urban-battle`
-- ⚠ `PEOPLE-APC-DROPOFF` — An APC carries a squad, drops it, the squad takes its objective and the APC withdraws · `tut-8a-apc-dropoff`
+- `PEOPLE-APC-DROPOFF` — An APC carries a squad, drops it, the squad takes its objective and the APC withdraws · `tut-8a-apc-dropoff`
 
 ## `BOAT-COMBAT` — Fighting from and between boats
 
 Gunboats manoeuvre and make firing passes, gunners respect mount arcs and men fight from moving decks and well decks.
 
-- ⚠ `SEA-BOAT-DUEL` — A gunboat manoeuvres in a fight to keep its guns bearing and stay out of the enemy's arc, never stopping · `gb-duel`, `gb-duel-vs-rhib`
-- ⚠ `SEA-BOAT-DAMAGED-WITHDRAWS` — A badly damaged boat turns away from the fight · `gb-duel`
-- ⚠ `SEA-GUNBOAT-FIRING-PASSES` — A gunboat with no stand-off line of sight makes repeated firing passes past a hidden target · `sr-gun-run`
+- `BOAT-GUNNER-OBEYS-VEHICLE-RULE` — A crewman follows the fire rule set on the vehicle he mans; his own order wins over it · `gb-gunner-holds-fire`
+- `SEA-BOAT-DUEL` — A gunboat manoeuvres in a fight to keep its guns bearing and stay out of the enemy's arc, never stopping · `gb-duel`, `gb-duel-vs-rhib`, `tut-67-gunboat-fight`, `tut-67b-gun-run` …
+- `SEA-BOAT-DAMAGED-WITHDRAWS` — A badly damaged boat turns away from the fight · `gb-duel`, `tut-67-gunboat-fight`, `tut-67b-gun-run`, `tut-67c-deck-rifles`
+- `SEA-GUNBOAT-FIRING-PASSES` — A gunboat with no stand-off line of sight makes repeated firing passes past a hidden target · `sr-gun-run`, `tut-67-gunboat-fight`, `tut-67b-gun-run`, `tut-67c-deck-rifles`
 - ⚠ `SEA-GUNBOAT-DRIVE-THROUGH` — A boat ambushed in a river returns fire and drives through without stopping · `sr-river-ambush`
-- `SEA-BOAT-GUNS-ARCS` — A boat's gunners each pick a target within their mount's arc and never fire on their own boat · `gb-deck-rifles`, `gb-duel`, `gb-duel-vs-rhib`, `gb-two-guns-two-targets`
-- `SEA-FIRE-FROM-MOVING-DECK` — Riflemen on a fast moving deck engage an enemy without hitting their own boat · `gb-deck-rifles`
-- `SEA-FIRE-INTO-WELL` — Men standing in an open well deck fight over its sides and are fired on, their own craft not blocking them · `nv-lcm-he-hole`, `nv-well-firefight`
+- `SEA-BOAT-GUNS-ARCS` — A boat's gunners each pick a target within their mount's arc and never fire on their own boat · `gb-deck-rifles`, `gb-duel`, `gb-duel-vs-rhib`, `gb-two-guns-two-targets` …
+- `SEA-FIRE-FROM-MOVING-DECK` — Riflemen on a fast moving deck engage an enemy without hitting their own boat · `gb-deck-rifles`, `tut-67-gunboat-fight`, `tut-67b-gun-run`, `tut-67c-deck-rifles`
+- `SEA-FIRE-INTO-WELL` — Men standing in an open well deck fight over its sides and are fired on, their own craft not blocking them · `nv-lcm-he-hole`, `nv-well-firefight`, `tut-67-gunboat-fight`, `tut-67b-gun-run` …
 - `SEA-DECK-COVER` — A sailor under fire takes cover behind the deckhouse on a sailing ship · `nv-deck-cover`
 
 ## `SUBMARINES` — Submarines
 
 A submarine dives and hides, looks round, surfaces, and puts soldiers ashore in rubber boats.
 
-- ⚠ `SEA-SUBMARINE-DIVES-AND-HIDES` — A submarine dives when it sees an enemy, is hidden by the water, looks round at periscope depth and surfaces when the enemy has gone · `us-dive-and-hide`
-- ⚠ `SEA-SUBMARINE-LANDS-A-SQUAD` — A surfaced submarine puts a squad ashore in rubber boats created beside it, and never while it is dived · `us-land-the-team`, `us-raid-ashore`
-- ⚠ `SEA-SUBMARINE-RAID` — A squad landed from a submarine at night goes inland and attacks a guard post · `us-raid-ashore`
+- ⚠ `SEA-SUBMARINE-DIVES-AND-HIDES` — A submarine dives when it sees an enemy, is hidden by the water, looks round at periscope depth and surfaces when the enemy has gone · `us-dive-and-hide`, `ar-sub-refuses-the-reef`, `tut-65-the-submarine`, `tut-65b-dive-and-hide`
+- ⚠ `SEA-SUBMARINE-LANDS-A-SQUAD` — A surfaced submarine puts a squad ashore in rubber boats created beside it, and never while it is dived · `us-land-the-team`, `us-raid-ashore`, `tut-65-the-submarine`, `tut-65b-dive-and-hide`
+- ⚠ `SEA-SUBMARINE-RAID` — A squad landed from a submarine at night goes inland and attacks a guard post · `us-raid-ashore`, `tut-65-the-submarine`, `tut-65b-dive-and-hide`
 
 ## `WATER-NAVIGATION` — Boats and ships navigating
 
@@ -1097,13 +1099,13 @@ Boats run rivers and harbours, ships take open-sea routes, avoid each other, doc
 
 - `SEA-BOAT-PLANS-WATER-ROUTE` — A boat plans a water route round land and through narrow connected water instead of steering straight · `nav-around-island`, `nav-sea-to-lake`, `nav-ship-too-deep`, `os-carrier-round-the-shoal` …
 - `SEA-BOAT-RIVER-NAVIGATION` — A boat runs a bending river and estuary without grounding, across reaches at different water levels · `nav-river-bends`, `nav-river-to-reservoir`, `nav-sea-to-lake`, `sr-river-ambush` …
-- `SEA-BOAT-PASSES-BRIDGE-PIER` — A boat passes under a bridge and steers round its mid-river pier · `br-boat-under-bridge`
+- `SEA-BOAT-PASSES-BRIDGE-PIER` — A boat passes under a bridge and steers round its mid-river pier · `br-boat-under-bridge`, `tut-51-boats-find-their-way`, `tut-51b-under-the-bridge`
 - `SEA-BOAT-UNREACHABLE` — A boat ordered to unconnected water reports the move unreachable and stays put · `nav-unreachable`
-- ⚠ `SEA-BOAT-CONVOY` — Boats sail a river in column, the leader first, without ramming or grounding · `sr-river-transit`
-- ⚠ `SEA-SHIP-OPEN-SEA-ROUTE` — A deep-draught ship takes an open-water route round islands and shoals · `os-carrier-round-the-shoal`, `sp-deep-hull-round-the-island`
-- `SEA-SHIP-DOCKS-AT-QUAY` — A ship sails a dredged approach and moors at an exact berth and heading · `os-carrier-backs-out`, `os-carrier-docks`, `os-carrier-loads`, `os-carrier-sails`
-- ⚠ `SEA-SHIP-BACKS-OUT` — A moored ship releases after a timed hold, backs straight out and sails on · `os-carrier-backs-out`, `os-carrier-sails`
-- ⚠ `SEA-SHIPS-AVOID-EACH-OTHER` — Two ships on crossing courses give way so their hulls never overlap · `os-ships-cross`
-- ⚠ `SEA-SHIP-BERTHS-ASTERN` — A large ship swings on the spot and berths stern-first at a quay, then leaves ahead · `os-cinderella-berths-astern`
-- `SEA-USV-CREWLESS-SAIL` — A sea drone with nobody aboard (Magura V5 / V5 carrier / V7) sails an ordered point and stops there without grounding · `usv-boats-sail`
-- `SEA-USV-PLANS-WAIT` — Crewless boats coordinate by mission plans that wait for each other's legs · `usv-plans-wait`
+- `SEA-BOAT-CONVOY` — Boats sail a river in column, the leader first, without ramming or grounding · `sr-river-transit`, `tut-51-boats-find-their-way`, `tut-51b-under-the-bridge`
+- ⚠ `SEA-SHIP-OPEN-SEA-ROUTE` — A deep-draught ship takes an open-water route round islands and shoals · `os-carrier-round-the-shoal`, `sp-deep-hull-round-the-island`, `ar-sub-refuses-the-reef`, `tut-79-ships-at-sea` …
+- `SEA-SHIP-DOCKS-AT-QUAY` — A ship sails a dredged approach and moors at an exact berth and heading · `os-carrier-backs-out`, `os-carrier-docks`, `os-carrier-loads`, `os-carrier-sails` …
+- ⚠ `SEA-SHIP-BACKS-OUT` — A moored ship releases after a timed hold, backs straight out and sails on · `os-carrier-backs-out`, `os-carrier-sails`, `tut-79-ships-at-sea`, `tut-79b-stern-to-the-quay` …
+- ⚠ `SEA-SHIPS-AVOID-EACH-OTHER` — Two ships on crossing courses give way so their hulls never overlap · `os-ships-cross`, `tut-79-ships-at-sea`, `tut-79b-stern-to-the-quay`, `tut-79c-out-of-the-berth`
+- ⚠ `SEA-SHIP-BERTHS-ASTERN` — A large ship swings on the spot and berths stern-first at a quay, then leaves ahead · `os-cinderella-berths-astern`, `tut-79-ships-at-sea`, `tut-79b-stern-to-the-quay`, `tut-79c-out-of-the-berth`
+- `SEA-USV-CREWLESS-SAIL` — A sea drone with nobody aboard (Magura V5 / V5 carrier / V7) sails an ordered point and stops there without grounding · `usv-boats-sail`, `tut-28-sea-drones`
+- `SEA-USV-PLANS-WAIT` — Crewless boats coordinate by mission plans that wait for each other's legs · `usv-plans-wait`, `tut-55-harbour-attack`

@@ -94,6 +94,8 @@ public static class AttributeVocabulary
         new("Playable.SlotName",     AttributeIds.PlayableSlotName,    AttributeValueKind.CsString,  typeof(Hrot.Common.Playable), BrainLocal: true),
         new("SpawnArea.Side",        AttributeIds.SpawnAreaSide,       AttributeValueKind.CsString,  typeof(Hrot.Common.SpawnArea), BrainLocal: true),
         new("SpawnArea.FacingDeg",   AttributeIds.SpawnAreaFacingDeg,  AttributeValueKind.CsFloat64, typeof(Hrot.Common.SpawnArea), BrainLocal: true, Unit: "°"),
+        new("SpawnArea.Site",        AttributeIds.SpawnAreaSite,       AttributeValueKind.CsInt64,   typeof(Hrot.Common.SpawnArea), BrainLocal: true),
+        new("SpawnArea.Mode",        AttributeIds.SpawnAreaMode,       AttributeValueKind.CsInt32,   typeof(Hrot.Common.SpawnArea), BrainLocal: true),
         // ⭐ ONE attribute for the four mounts: the mount index is the sub-index (JSON {"Ammo":{"2":5}}); the numeric segment normalises to '*'.
         new("Ammo.*",                AttributeIds.Ammo,                AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Combat.Components.WeaponState), BrainLocal: true, Unit: "rounds"),
         new("Stance",                AttributeIds.Stance,              AttributeValueKind.CsInt32,   typeof(Hrot.MuscleCharacter.Animation.Components.StanceIntent)),
@@ -102,6 +104,8 @@ public static class AttributeVocabulary
         new("Weapon.AimPoint.*",     AttributeIds.WeaponAimPoint,      AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Combat.Components.WeaponPosture), Unit: "m"),
         new("Weapon.AimTarget",      AttributeIds.WeaponAimTarget,     AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Combat.Components.WeaponPosture)),
         new("Weapon.HeldItem",       AttributeIds.WeaponHeldItem,      AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Combat.Components.WeaponPosture)),
+        // ⭐ CE-6639 — a vehicle's light discipline; VehicleLights is replicated (dtVehicleLights), applied by its owner
+        new("Lights.Discipline",     AttributeIds.LightsDiscipline,    AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Behavior.Components.VehicleLights)),
         // ⭐ Initial state S5 (docs/UX/DESIGN_Initial_State.md §3) — the damage per part, and the mobility kill as one switch (1 / 0)
         new("Damage.Part.*",              AttributeIds.DamagePart,                 AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Physics.BodyParts.PartDamage), Unit: "0-255"),
         new("Damage.MobilityKill",        AttributeIds.DamageMobilityKill,         AttributeValueKind.CsInt32,   typeof(Fdp.Toolkit.Physics.BodyParts.PartDamage)),

@@ -15,6 +15,7 @@ related-designs:
   - ../../blueprints/batches/NOTE_UnrealIg_To_Backend_Magura_V7_And_Fpv_Bay.md — OWNS the numbers of both Maguras: hatch, rails, water lines
   - DESIGN_Water_And_Boats.md — OWNS boat motion, the `coast` map with its quay (W1), and flooding (what a hit does to a ship)
   - ../../UX/DESIGN_Mission_Plan_Editor.md — OWNS mission plans, "when another unit's task is finished", "give up after"
+  - ../../presentation/tutorials/TUTORIAL_T55_The_Harbour_Attack.md — OWNS the takes: this show built by a person in the editor
   - ../modern-front/DESIGN_Combat_Ugv.md — OWNS the crewless vehicle on land; these boats follow it
 -->
 # DESIGN — DEMO: SEA DRONES ATTACK A HARBOUR

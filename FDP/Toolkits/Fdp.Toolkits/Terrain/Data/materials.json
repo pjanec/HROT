@@ -7,7 +7,8 @@
     "forest": "dense-vegetation",
     "water": "water",
     "scrub": "grass",
-    "paved": "asphalt"
+    "paved": "asphalt",
+    "sand": "sand"
   },
   "materials": {
     "concrete":          { "sight": 0.0,  "resistanceMmRhaPerM": 1500, "soundDb": 40, "blocksMovement": true, "thermalClass": "concrete" },

@@ -1377,6 +1377,10 @@ public sealed class ClusterMasterBootstrapTests
         view.Update();
         Assert.Equal(Fdp.Toolkit.Orchestration.ClusterState.Idle, view.State);
         Assert.Equal((OrchestrationStatusCode.Failure, reason), view.OutcomeOf(request)!.Value);
+        // ⭐ CE-6636 — Idle clears the ERROR, so the failed load's reason travels on the state broadcast: every station's view says why (🔴 PublishOpStatus
+        //   without the LastLoadError set, or ClusterView not copying it ⇒ red)
+        Assert.Equal(reason, view.LastLoadError);
+        Assert.Equal(reason, master.LastLoadError);
     }
 
     /// <summary>
@@ -1562,11 +1566,12 @@ public sealed class ClusterMasterBootstrapTests
         Assert.Equal(request, master.ParkedRequestId);                                                       // parked: its files are being staged
         Assert.Equal((request, "scn-p"), (view.LastLoadRequestId, view.LastLoadScenario));                    // … and it is already THE load
 
-        bus.PublishManaged(new PrefetchDistributionCompletedEvent { RequestId = request, ScenarioId = "scn-p", IsSuccess = false });
+        bus.PublishManaged(new PrefetchDistributionCompletedEvent { RequestId = request, ScenarioId = "scn-p", IsSuccess = false, Error = "the autosave is stale" });
         Step(bus, master); view.Update();
         var status = Assert.Single(bus.ReadManaged<ClusterOpCompletedEvent>().Where(e => e.RequestId == request));
         Assert.Equal(OrchestrationStatusCode.Failure, status.StatusCode);
         Assert.Equal((request, OrchestrationStatusCode.Failure), (view.LastLoadRequestId, view.OutcomeOf(request)!.Value.Status));
+        Assert.Equal("the autosave is stale", view.LastLoadError);   // ⭐ CE-6636 — the stager's own reason reaches every station
     }
 
     /// <summary>

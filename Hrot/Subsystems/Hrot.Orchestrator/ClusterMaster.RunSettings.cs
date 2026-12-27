@@ -105,6 +105,9 @@ public sealed partial class ClusterMaster
     /// <summary>⭐ CE-3354 ⑦ — the scenario that load named.</summary>
     public string? LastLoadScenario { get; private set; }
 
+    /// <summary>⭐ <c>CE-6636</c> — why that load FAILED (empty = it has not): broadcast so a station's Start screen can say it; cleared when the next load (or move out of Idle) is taken.</summary>
+    public string LastLoadError { get; private set; } = string.Empty;
+
     /// <summary>
     /// ⭐ <c>CE-3354</c> ⑦ — a scenario load request is TAKEN by the master (held for the mandatory set, parked for its staging, planned, or refused): from this moment it IS the cluster's current load, announced at once, so
     /// <c>/status.load</c> never shows the PREVIOUS load's outcome after a new request. Whatever then happens to it — a refusal, a failed staging, a timeout, a failed round — publishes its op status for THIS id.
@@ -114,6 +117,7 @@ public sealed partial class ClusterMaster
         if (!IsScenarioLoad(intent) || LastLoadRequestId == intent.TransactionId) return;
         LastLoadRequestId = intent.TransactionId;
         LastLoadScenario  = intent.ScenarioId;
+        LastLoadError     = string.Empty;   // ⭐ CE-6636
         PublishClusterState(_currentDsmState);
     }
 

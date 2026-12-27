@@ -705,6 +705,7 @@ namespace Hrot.UI.Common.Map3D.Director
             Report.UsedBake = fresh;
             // ⭐ CE-1303 D3 — a seekable source's sim clock IS the run's (a recording of it), so a take's times mean the same there as in the editor
             _t0 = _host.CanSeek ? 0d : _host.SimTime;
+            WatchLoads();
             _book = NewBook(take, fresh ? baked!.Times : null);
             _book.ObserveEvents(_units);   // ⭐ CR-5 — a recording's index already holds the run: the plan below places every event anchor it names
             // ⭐ CE-4117 (§11s-1 N2) — on a recording, the `near` cues are answered ahead of play: the coarse window from the position track, refined by seeking
@@ -791,6 +792,7 @@ namespace Hrot.UI.Common.Map3D.Director
             _take = start.Take;
             Report.TickHz = start.Take.TickHz;
             _t0 = start.T0;
+            WatchLoads();
             _book = NewBook(start.Take, null);
             _roundsAtStart = _host.World is { } w0 ? Fdp.Toolkit.Combat.ShotLog.Peek(w0)?.Count ?? 0 : 0;
             Replan();
@@ -968,8 +970,44 @@ namespace Hrot.UI.Common.Map3D.Director
             }
         }
 
+        // ⭐ CE-6655 (DESIGN_Scenario_Regression §3) — a mid-run world load (a training course's CommitLoad) resets the sim clock; the run's time stays
+        //   monotonic: once the host has counted the load, the first frame whose clock is below the highest seen moves t0 back by the drop. A review's jump
+        //   back counts no load, so it is left to the verifier's own clamp (CE-6513). Non-seeking hosts only (a recording's times are the source's own).
+        private long _loadsSeen;
+        private bool _loadPending;
+        private double _highSim;
+
+        private void WatchLoads()
+        {
+            _loadsSeen = _host.WorldLoads;
+            _loadPending = false;
+            _highSim = _host.SimTime;
+        }
+
+        private void RebaseAfterLoad()
+        {
+            if (_host.CanSeek) return;
+            double sim = _host.SimTime;
+            long loads = _host.WorldLoads;
+            if (loads != _loadsSeen) { _loadsSeen = loads; _loadPending = true; }
+            if (_loadPending && sim < _highSim - 1e-9)
+            {
+                double shift = _highSim - sim;
+                _t0 -= shift;
+                _ext?.ClockRebased(shift);
+                _loadPending = false;
+                _highSim = sim;
+            }
+            else if (sim > _highSim)
+            {
+                if (_loadPending && sim > _highSim + 1d) _loadPending = false;   // the load went FORWARD: nothing to shift
+                _highSim = sim;
+            }
+        }
+
         private void TickPlaying()
         {
+            RebaseAfterLoad();
             if (AwaitingSeek()) return;   // ⭐ CE-11091 — no step, no frame, no judgement while a seek is in flight
             // ⭐ CE-4127 — on a SEEKING host the step of the last frame is taken HERE, at the start of the next one: a recording moves at once
             //   when stepped, and the map draws AFTER this tick — stepped at the end, every picture showed the world one step past the moment its
