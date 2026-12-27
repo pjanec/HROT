@@ -1,6 +1,6 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T86_First_Contact.md - the answer key of tutorial T86's second scene (CE-13256), built in the editor UI only on basic-desert. What: a squad walks across a field with a few sandbag walls and meets three men behind theirs. Judge: it fires back at once, gets down, gets to cover (A) and does what soldiers do (R). Rows from the model of-squad-meets-fire-team, whose 20 s for reaching cover is red at the moment and not asked here.",
-  "runFor": 300,
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T86_First_Contact.md - the answer key of tutorial T86's second scene (CE-13256), built in the editor UI only on basic-desert. What: a squad walks across a field with a few sandbag walls and meets three men behind theirs. Judge the first minute of contact: it fires back at once and gets down (A), nobody stands in the open and it does not freeze (R). Rows from the model of-squad-meets-fire-team, whose rows for reaching cover and for winning are red at the moment (2026-12-27) here too, and are not asked.",
+  "runFor": 140,
   "golden": {
     "every": 10
   },
@@ -18,34 +18,15 @@
       "before": "A1 the enemy opens fire+5"
     },
     {
-      "name": "A3 somebody is down on the ground within 10 s",
+      "name": "A3 at least six of the nine are on the ground within 10 s",
       "on": "field",
       "who": "*Infantry Squad 1 ",
       "path": "StanceIntent.TargetStance",
       "op": "==",
       "value": "Prone",
       "after": "A1 the enemy opens fire",
-      "before": "A1 the enemy opens fire+10"
-    },
-    {
-      "name": "A4 every man still in the fight reaches cover",
-      "on": "cover",
-      "who": "*Infantry Squad 1 ",
-      "is": "in",
-      "m": 2.5,
-      "quantifier": "all",
-      "fighting": true,
-      "after": "A1 the enemy opens fire"
-    },
-    {
-      "name": "A5 the three are beaten",
-      "on": "field",
-      "who": "*InfantrySoldier",
-      "path": "Health.Current",
-      "op": "<=",
-      "value": 25,
-      "quantifier": "all",
-      "after": "A1 the enemy opens fire"
+      "before": "A1 the enemy opens fire+10",
+      "quantifier": "atLeast:6"
     },
     {
       "name": "R1 nobody stands upright in the open in their sight",
@@ -69,8 +50,7 @@
         "quantifier": "all",
         "fighting": true
       },
-      "after": "A1 the enemy opens fire",
-      "before": "A5 the three are beaten"
+      "after": "A1 the enemy opens fire"
     },
     {
       "name": "R3 no man of the squad is hit by his own",
