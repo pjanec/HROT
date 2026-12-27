@@ -123,6 +123,20 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(FlightGround.OnTheGround(w, heli), "a helicopter standing on a deck ON ITS GEAR is on the ground");
             Assert.False(AirContacts.IsAir(w, in mem, 0), "and is no air contact its own side can be cued at");
 
+            // ⭐ CE-15029 (found walking tutorial T82) — an aircraft BORN on the ground (Add Entity, a runway's parking spot) stands on that gear too; a soldier's feet are at 0.
+            //   🔴 Red-proof: drop the RestHeightOf line in SpawnLevels.Apply ⇒ 0 instead of 1.75 ⇒ red.
+            float BornAt(LocomotionClass cls)
+            {
+                var born = w.CreateEntity();
+                w.AddComponent(born, new Locomotion { Class = cls });
+                w.AddComponent(born, new SimTransform { Position = new Vector3(200f, 200f, 77f), Rotation = Quaternion.Identity });
+                w.AddComponent(born, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)9404 });
+                Fdp.Toolkit.NetworkSpawning.SpawnLevels.Request(w, born, Fdp.Toolkit.NetworkSpawning.SpawnHeight.OnGround);
+                return w.GetComponentRO<SimTransform>(born).Position.Z;
+            }
+            Assert.Equal(1.75f, BornAt(LocomotionClass.Rotorcraft), 2);
+            Assert.Equal(0f, BornAt(LocomotionClass.Pedestrian), 2);
+
             // ⛔ a body with NO gear contacts - a quadcopter - hovering still 4 m up is NOT on the ground.
             //   ⚠ Deliberately over OPEN GROUND, not over the deck: 4 m above a deck, SurfaceZ answers the ground BENEATH her, so a drone there is
             //   excluded by the surface and not by the clearance - measured, a first version of this rail stayed green under a flat 5 m and proved
