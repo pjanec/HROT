@@ -86,3 +86,32 @@ flies into rock. ⇒ **the capability is "author it correctly", not "it avoids t
 | **2** | ⭐ **G2, the helicopter's obstacle sense** — the smallest useful form is a **look-ahead along the flown route** that refuses or climbs over a drawn line that enters rock | ⭐ it makes a low run SAFE to author; ⛔ full air routing is not needed for any scene we have |
 | **3** | **G3, an intercept/board pursuit** | only when a non-shooting chase is actually wanted |
 | ⛔ | **G1 is not ours** and gates nothing else | ⭐ the open-water scenes do not need it |
+
+## 5. ⭐⭐ THE JET SKI MEASURED — **its carve is RIGHT at the speed it actually travels; the worst case is still untested** *(aero, `2026-12-27`)*
+
+⭐ `nv-jet-ski-carves` (new, PASSES): on `sparse-sea-mini` a jet ski (TKB 168) is ordered 600 m south, then reversed north at 30 s. ⭐ Backend's
+`nv-jet-ski-ride` covers boarding and a straight run — ⛔ nothing covered TURNING, which is what §3's 3.2 g question needed.
+
+```
+✅ W140 · W80 · W60 · W40 · W20   it never swings more than 20 m off the line
+✅ S29 · S25 · S18 · S10          it NEVER exceeds 10 m/s
+```
+
+### 5.1 ⭐ What the two rows say together
+
+| 📐 | |
+|---|---|
+| ⭐⭐ **it never exceeded 10 m/s** — ⛔ **it never reached its registered 30 m/s top speed**, in a 600 m leg that is long enough for it (4 m/s² ⇒ ~7.5 s, ~110 m) | |
+| ⭐ **the swing was under 20 m ⇒ radius under 10 m** | 📐 and at **10 m/s with 60 °/s the radius is 9.5 m** — ✅ **the two agree exactly** |
+| ⇒ 🔒 **the carve it actually performed was 10 m/s at 9.5 m = 1.07 g** | ⭐ **the physical figure, and the same as the rest of the fleet** |
+
+### 5.2 ⛔ So the 3.2 g question is NOT answered — ⭐ and the reason is itself a finding
+
+| ⭐ | |
+|---|---|
+| ✅ **at operational speed the registered 60 °/s is RIGHT** | ⇒ ⛔ **no reason for backend to change `CE-3899`** on anything measured so far. ⭐ My §3 concern does not bite in practice |
+| ⛔ **the worst case remains untested** | ⚠ 3.2 g only happens AT 30 m/s, and **it never got there** ⇒ I measured a different manoeuvre from the one I set out to measure |
+| ⭐⭐ **and THAT is the open question worth passing on** | 🔒 **why does a jet ski ordered 600 m never exceed a third of its top speed?** ⚠ Unknown: `MoveToLocation` may pace it, the basin may be small or shallow, or the arrival slowdown may dominate. ⛔ **Not chased** — ⭐ but if a race is ever authored, *this* is what would decide it, far more than the turn rate |
+
+⚠ **Stated plainly: this measurement did not reach its own condition.** ⭐ It still earns its place — it shows the carve is physical where it matters and it found a
+speed behaviour nobody had looked at — ⛔ but it must not be read as clearing 60 °/s at top speed.

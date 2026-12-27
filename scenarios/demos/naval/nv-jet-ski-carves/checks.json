@@ -1,0 +1,131 @@
+{
+ "$doc": "aero measurement for backend's CE-3899: the jet ski's carve radius at top speed. The W rows bracket the swing; none of them is a defect if it fails - read which passes.",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "run south, up to top speed",
+   "at": 2,
+   "order": {
+    "who": "Blue Jet Ski",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      10000,
+      17520,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "reverse: back north",
+   "at": 30,
+   "order": {
+    "who": "Blue Jet Ski",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      10000,
+      18120,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it gets back north to its start",
+   "on": "near",
+   "who": "Blue Jet Ski",
+   "point": [
+    10000,
+    18120,
+    0
+   ],
+   "within": 30,
+   "atEnd": true
+  },
+  {
+   "name": "W40 it never swings more than 40 m off the north-south line",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10040,
+   "never": false
+  },
+  {
+   "name": "W60 it never swings more than 60 m off the north-south line",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10060,
+   "never": false
+  },
+  {
+   "name": "W80 it never swings more than 80 m off the north-south line",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10080,
+   "never": false
+  },
+  {
+   "name": "W140 it never swings more than 140 m off the north-south line",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10140,
+   "never": false
+  },
+  {
+   "name": "S10 it NEVER exceeds 10 m/s",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimVelocity.Linear.1",
+   "op": ">",
+   "value": -10.0
+  },
+  {
+   "name": "S18 it NEVER exceeds 18 m/s",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimVelocity.Linear.1",
+   "op": ">",
+   "value": -18.0
+  },
+  {
+   "name": "S25 it NEVER exceeds 25 m/s",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimVelocity.Linear.1",
+   "op": ">",
+   "value": -25.0
+  },
+  {
+   "name": "S29 it NEVER exceeds 29 m/s",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimVelocity.Linear.1",
+   "op": ">",
+   "value": -29.0
+  },
+  {
+   "name": "W20 swing under 20 m (radius under 10 m)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 10020
+  }
+ ]
+}
