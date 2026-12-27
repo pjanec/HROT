@@ -6,6 +6,15 @@ current-answer: the whole file
 
 # DECISIONS — ui
 
+## CE-6668 — a scenario SAVED with a half-built rule cannot be opened again: admit it disabled on an EDIT load, or stop the save? *(ui, `2026-12-27`; found walking T59)*
+
+**Question:** a *MemberEvaluation* rule added and saved without its *Library* — Ctrl+S accepts it, and every later load is refused (*'library' is required*);
+*Recover* does not reach a saved file, so only a hand edit of `scenario.json` gets the author back. **Lean: (a)** an **Edit** load admits a rule whose params are
+refused, DISABLED, and lists it in Problems (the recovery load's path) — the author is mid-edit; **Live / exercise loads stay strict**. Also (b) Save warns
+(*"1 rule is incomplete — it will not run"*) but does not refuse. **Why it needs you:** (a) narrows your CE-6636 ruling *"a normal load stays strict"*
+(`2026-12-26`) to *Live loads stay strict*. Blast radius: the scenario-load path's behaviour-problem gate (one switch on the load mode) + the Save warning;
+no file format change. What would change the lean: if a refused rule must never be in an authored world at all — then (b) as a refusal instead.
+
 ## CE-6672 — how is a PLACED device's parameters block edited? *(ui, `2026-12-27`; found walking T78)*
 
 **DECIDED `2026-12-27` (user: *"approve CE-6672 lean"*): the lean below — a *Parameters* section on the *Device* tab, drawn by `BehaviorParamsForm` over the device behaviour's params DTO, saved as `DeviceParams`, checked by the behaviour's validator; READ-ONLY in a live run (no behaviour restart). Mockup first (R-4143). Yours to build (R-4436), after tutorial batch 9.**
