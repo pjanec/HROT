@@ -49,7 +49,8 @@ which is why their ORDER can be asserted against the launch.
 | 107.3 | ✅ | **Place the downed pilot** — an `InfantrySoldier` out in the open | ⚠ the first point was refused: *"covered by the panel `Details###scenario_details`"* — ⭐ **the editor will not click through its own panel**, which is protection, not a fault |
 | 107.4 | ⭐⭐ | **Ask the helicopter what it can be told** | **20 tasks** — `Move`, `Attack`, `Strike`, `Hold`, `Convoy`, **`Cabin vehicle`**, `Drone launch swarm`, **`Return to base`**, `Follow route`, `Wait`… ⛔ **and NO `Unload`** |
 | 107.5 | ⭐⭐⭐ | **…because the drop is not a task** | ⭐ **`Follow route`** takes a **`Route entity id`** ⇒ the route is **its own entity**, and T10 §1 already says it: *"a waypoint carries the ORDER TO ACT, not just a place — `Unload` sets the aircraft down and lets them out"* |
-| 107.6 | ✅ | **Draw the route** — `Add Entity` ▸ **`Map Graphics...`** ▸ `Route` ▸ `Place on map`, then **a click per waypoint and `Return` to finish** | **`Route 1`** (TKB **8802**) — ⭐ the same type the model `ua-air-rescue` carries, so the walk and the model author the same thing |
+| 107.6 | ✅ | **Draw the route** — `Add Entity` ▸ **`Map Graphics...`** ▸ `Route` ▸ `Place on map`, then **a click per waypoint and `Return` to finish** | **`Route 1`** (TKB **8802**) — ⭐ the same type the model `ua-air-rescue` carries |
+| 107.7 | ⭐⭐⭐ | **Save, and read what was written** | ⭐⭐ **`RoutePlan: {Waypoints:[{X:2860,Y:3080,Z:0,TargetSpeed:0}, …×3], IsLoop:false}`** — ⭐ **exactly the shape T10's model carries**, at the coordinates clicked ⇒ **the authoring works end to end** |
 
 ### ⭐⭐ What the walk taught that the models could not
 
@@ -68,12 +69,20 @@ which is why their ORDER can be asserted against the launch.
 ⛔ **But it reports `hasSelection: false`, `selectedVertexIndex: -1`, and nothing I clicked changed that.** 📐 Measured: the route selected via
 `POST /selection`, the camera posed on it, and a `map_click` at each of the three authored vertices — ⛔ all three left the panel unselected.
 
+⚠⚠ **A WRONG TURN, recorded because it is instructive.** The live entity shows **`MapGraphic` + `RouteTrajectoryCache` and NO `RoutePlan`**, where
+T10's model route carries `RoutePlan`. ⇒ I was about to file *"the editor's map-graphic Route is a DIFFERENT THING from the `RoutePlan` that
+`FollowRoute` consumes"* — a large claim. 📐 **The saved file disproved it:** the editor wrote
+**`RoutePlan` with all three waypoints and no `MapGraphic` at all.** ⇒ ⭐ same entity, **`RoutePlan` on disk, `MapGraphic` + cache as the runtime
+projection.** ⛔ **Never read a live component list as the authored model.**
+
 ⭐⭐⭐ **That is MY HARNESS, not a defect.** 🔒 A waypoint is selected through the **`RouteWaypointGizmo`** *(`OnInteractionStarted(token, point)`)*, and
 `scripts/ui_walk.py` has **no gizmo support at all** — ⭐ the product's own rail
 **`RouteWaypointGizmoTests.CE1096_AClickedWaypointStaysSelected_AndThePanelsAirFieldsAreCommittedToTheRoute`** asserts the real thing works, *"the
 field the panel changes is COMMITTED to the route at once."* ⇒ ⛔ **filing an editor row here would have been my SEVENTH false alarm of the day.**
 
-⇒ ⭐ **CE-18104** *(tutorial)*: teach `ui_walk.py` to select and edit a route waypoint. ⏳ Until then T107's LZ half and the SAM half are unwalked.
+⇒ ⭐ **CE-18104** *(tutorial)*: teach `ui_walk.py` to select and edit a route waypoint — ⭐ **narrowed by take 107.7: only the per-waypoint `Hold` / `HeightAgl` needs it.** The route, its waypoints and their coordinates all author correctly without any gizmo.
+
+⚠ **And one open question for whoever takes CE-18104**: the menu item that arms the tool, **`Edit overlay`**, is gated on `EditablePolyline` (`PlayerApplication.cs:1182-1187`) — ⛔ which this route does NOT have. ⭐ `ActivateAreaEditingTool`'s own doc says a **`RoutePlan`** entity gets the `RouteWaypointGizmo` ⇒ **how a person arms it for a route is not yet established** — ⛔ do not assume it is `Edit overlay`.
 
 ⚠ **One thing worth noting for `CE-18103`** *(the Location pick returns the surface)*: this panel has **BOTH** a `positionZ` **and** a separate
 `heightAgl` ⇒ ⭐ a waypoint already distinguishes *"where"* from *"how high above the ground"*. ⛔ That is a precedent the CE-18103 row should weigh
