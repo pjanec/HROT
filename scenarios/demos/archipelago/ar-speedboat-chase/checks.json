@@ -1,0 +1,74 @@
+{
+ "$doc": "ar-speedboat-chase (aero): the chase the archipelago proposal section 2a asks for, built from parts that pass - BoatDuel on the pursuer (it CLOSES: 'outside the band it closes with him 50 degrees off'), a plain run on the quarry. NEVER cues where never is meant (DESIGN_Scenario_Regression section 3a).",
+ "runFor": 180,
+ "golden": false,
+ "do": [
+  {
+   "name": "Blue runs east",
+   "at": 2,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 25,
+     "speed": 13,
+     "target": [
+      3000,
+      500,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "Red gives chase",
+   "at": 3,
+   "order": {
+    "who": "Red Swift",
+    "kind": "behavior",
+    "behavior": "BoatDuel",
+    "params": {
+     "target": "unit:Blue Swift"
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) Red CLOSES on her - within 400 m at some point",
+   "on": "close",
+   "who": "Red Swift",
+   "from": "Blue Swift",
+   "m": 400
+  },
+  {
+   "name": "(F2) Blue really runs - 1.5 km east of her start",
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 2400.0
+  },
+  {
+   "name": "(R1) Blue NEVER runs aground",
+   "never": {
+    "on": "field",
+    "who": "Blue Swift",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) Red NEVER runs aground",
+   "never": {
+    "on": "field",
+    "who": "Red Swift",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  }
+ ]
+}

@@ -1,0 +1,133 @@
+{
+ "$doc": "ar-heli-hunts-the-boat (aero): the archipelago proposal section 2b. A helicopter CANNOT tail a boat - 70 m/s against 13 - so the scene is passes and returns, authored as three legs because a rotorcraft flies its route exactly (no air routing exists). Once rows ask 'did it ever'; the never cue is a never cue.",
+ "runFor": 200,
+ "golden": false,
+ "do": [
+  {
+   "name": "the boat runs east",
+   "at": 2,
+   "order": {
+    "who": "Blue Swift",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 25,
+     "speed": 13,
+     "target": [
+      3000,
+      500,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "name": "pass 1: ahead of her",
+   "at": 5,
+   "order": {
+    "who": "Red Helo",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 30,
+     "speed": 60,
+     "target": [
+      2200,
+      500,
+      45
+     ]
+    }
+   }
+  },
+  {
+   "name": "pass 2: back astern",
+   "at": 55,
+   "order": {
+    "who": "Red Helo",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 30,
+     "speed": 60,
+     "target": [
+      1100,
+      500,
+      45
+     ]
+    }
+   }
+  },
+  {
+   "name": "pass 3: ahead again",
+   "at": 105,
+   "order": {
+    "who": "Red Helo",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 30,
+     "speed": 60,
+     "target": [
+      3000,
+      500,
+      45
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it passes CLOSE over her at some point (within 120 m)",
+   "on": "close",
+   "who": "Red Helo",
+   "from": "Blue Swift",
+   "m": 120
+  },
+  {
+   "name": "(F2) pass 1: it gets AHEAD, east of x 2100",
+   "on": "field",
+   "who": "Red Helo",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 2100.0,
+   "after": 5
+  },
+  {
+   "name": "(F3) pass 2: it comes BACK astern, west of x 1200",
+   "on": "field",
+   "who": "Red Helo",
+   "path": "SimTransform.Position.0",
+   "op": "<",
+   "value": 1200.0,
+   "after": 55
+  },
+  {
+   "name": "(F4) pass 3: it is ahead again, east of x 2800",
+   "on": "field",
+   "who": "Red Helo",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 2800.0,
+   "after": 105
+  },
+  {
+   "name": "(F5) she keeps running - 1.2 km east of her start",
+   "on": "field",
+   "who": "Blue Swift",
+   "path": "SimTransform.Position.0",
+   "op": ">",
+   "value": 2100.0
+  },
+  {
+   "name": "(R1) the helo NEVER touches the water",
+   "never": {
+    "on": "field",
+    "who": "Red Helo",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": 5.0
+   }
+  }
+ ]
+}
