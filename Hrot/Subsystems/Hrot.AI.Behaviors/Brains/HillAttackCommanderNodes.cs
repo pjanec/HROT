@@ -373,7 +373,24 @@ namespace Hrot.AI.Behaviors.Brains
 
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
             int rosterCount  = roster.Count;
-            bool allParticipate = rosterCount <= 3;
+            // ⭐⭐ CE-3891 ① — the waves split by RANK among the LIVE tanks (a stable order by entity index), never by Entity.Index % 2:
+            //   📐 tests/hill-attack-close: the tanks were entities 1, 13, 19, 21 — all odd ⇒ every even wave dispatched NOBODY (1 755 of
+            //   1 758 dispatches with attackers=0). And no live tank left ⇒ the attack ENDS (Failure breaks the wave loop; the platoon's
+            //   return to the baseline follows), never a spin of empty waves.
+            int liveCount = 0;
+            for (int i = 0; i < rosterCount; i++)
+            {
+                var e = roster.SubordinateEntities[i];
+                if (e.PackedValue != 0 && CombatLife.IsAlive(world, e)) liveCount++;
+            }
+            if (liveCount == 0)
+            {
+                s.CachedEqsRequestId = -1;
+                s.EqsRequestTime     = (SimInstant)0f;
+                BehaviorLog.Debug(self, world, "No live tank left: the attack ends.");
+                return NodeStatus.Failure;
+            }
+            bool allParticipate = rosterCount <= 3 || liveCount < 2;   // a lone survivor goes every wave
             int* avail = stackalloc int[16];
 
             int activeTankIndexInWave = 0;
@@ -399,8 +416,8 @@ namespace Hrot.AI.Behaviors.Brains
                 if (packed == 0) continue;
                 if (!CombatLife.IsAlive(world, sub)) continue;   // CE-466: knocked-out tanks take no orders
 
-                // Wave parity: use Entity.Index (immutable) NOT roster index i.
-                if (!allParticipate && (sub.Index % 2) != s.CurrentWave) continue;
+                // ⭐ CE-3891 ① — wave = the tank's rank among the live tanks (by entity index), alternating
+                if (!allParticipate && (LiveRank(in roster, rosterCount, sub, world) % 2) != s.CurrentWave) continue;
 
                 int availCount = 0;
                 // ⭐ CE-2230 H-6 — a pair needs distinct POINTS, not distinct slots: the mate's point is avoided by PickFiringPoint.
@@ -534,6 +551,19 @@ namespace Hrot.AI.Behaviors.Brains
             if (BehaviorLog.IsDebugEnabled)
                 BehaviorLog.Debug(self, world, "Wave dispatched. Wave=" + dispatchWave + " attackers=" + s.ActiveAttackerCount + " targets=" + targetCount + " nextWave=" + s.CurrentWave + ".");
             return NodeStatus.Success;
+        }
+
+        /// <summary>⭐ CE-3891 ① — <paramref name="sub"/>'s rank among the roster's LIVE tanks ordered by entity index (0 = the lowest index).</summary>
+        internal static int LiveRank(in UnitRoster roster, int rosterCount, Entity sub, EntityRepository world)
+        {
+            int rank = 0;
+            for (int i = 0; i < rosterCount; i++)
+            {
+                var e = roster.SubordinateEntities[i];
+                if (e.PackedValue == 0 || e == sub || e.Index >= sub.Index) continue;
+                if (CombatLife.IsAlive(world, e)) rank++;
+            }
+            return rank;
         }
 
         /// <summary>⭐ CE-2230 H-5 — the settle after the slowest arrival before the wave goes (s): the hull stops, the gun lays.</summary>

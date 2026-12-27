@@ -121,7 +121,7 @@ man's 12-gauge, 12 pellets over 15 mils, spent past 60 m — `NedTkbCatalog.cs:5
 🔒 User, `2026-11-17`: *"could we include also a rabbit which lives in the woods and when frightened it runs away in zigzag pattern?"*
 
 📐 Measured: the animal brain (`AnimalBehavior`, one HSM for every species) flees by ONE `LocomotionMoveTo` leg straight away from the fright
-(`AnimalBehavior.cs:22, 141, 116-117`: flee speed and distance from the type's temperament); the terrain knows FOREST cells
+(`AnimalBehavior.cs:22, 141, 116-117`: flee speed and distance from the type's temperament); ⭐ **CE-18059 (`2026-12-27`): a flee leg that FAILS (the mover blocked) is not "arrived" — the next leg tries the free side, ±60°, ±120°, then 180° off the away line (`FleeSideDegrees`), never the same line again** (📐 a cow by an APC's hull re-issued the same blocked flee every 2 s for 60 s+); the terrain knows FOREST cells
 (`TerrainSurfaceType.Forest`, `TerrainWorld.cs:17`); a species is a catalogue row (`AnimalTkbCatalog.cs:30-40`). ⛔ No rabbit or hare; no zigzag.
 **The proven pattern:** a hare or rabbit relies on **freezing** (crouched, hard to see) until a threat is close, then **bolts in zigzags** (sharp jinks
 every second or so) to break a predator's or hunter's line, toward cover.

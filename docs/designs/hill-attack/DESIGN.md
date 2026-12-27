@@ -502,8 +502,15 @@ survivors shift left and their roster indices change, but their `Entity.Index` v
 are immutable for the entity's lifetime. Using roster index parity would corrupt the
 wave doctrine after any tank death.
 
-A tank with `subordinate.Index % 2 == 0` belongs to wave 0; `% 2 == 1` belongs to
-wave 1. If `roster.Count <= 3` all tanks are dispatched in a single wave (no alternation).
+⭐⭐ **CE-3891 (`2026-12-27`, user-approved) — the wave is the tank's RANK among the LIVE tanks, not its index parity.**
+`LiveRank` = the count of live subordinates with a smaller `Entity.Index` (still stable across roster compaction);
+rank % 2 picks the wave. If `roster.Count <= 3` or fewer than 2 tanks live, all live tanks go in every wave.
+No live tank left ⇒ the dispatch FAILS ⇒ the wave loop breaks and the platoon returns to its baseline.
+📐 Why: `tests/hill-attack-close`'s tanks were entities 1, 13, 19 (+1) — all ODD ⇒ wave 0 was always empty, an empty
+wave "completed" at once and the Repeater re-dispatched every tick (1 755 of 1 758 dispatches had `attackers=0`).
+
+⛔ *SUPERSEDED:* ~~A tank with `subordinate.Index % 2 == 0` belongs to wave 0; `% 2 == 1` belongs to
+wave 1. If `roster.Count <= 3` all tanks are dispatched in a single wave (no alternation).~~
 
 For each dispatched tank:
 - Select a random firing slot from `~(BurnedSlotsMask | WaveUsedSlotsMask)`.
@@ -588,7 +595,7 @@ A scenario-based integration test in `Hrot.SimHost.Tests` or `Hrot.CGF` tests sh
 | 1D slot indices stored, not 2D coordinates | Eliminates `fixed float` arrays; bitmask suffices for 16 slots; JIT interpolation at dispatch |
 | SoA tracker decoupled from `UnitRoster` | `UnitHierarchySystem` compacts `UnitRoster` on entity destruction; SoA tracker remains stable |
 | Node working-state occurrence slot reused (not a new component) | Preserves the 256 component-type budget |
-| Wave assignment by `Entity.Index % 2`, not roster index | `UnitHierarchySystem` compacts `UnitRoster` on death, shifting indices; `Entity.Index` is immutable for the entity lifetime |
+| Wave assignment by the rank among LIVE tanks by `Entity.Index` (CE-3891; was `Entity.Index % 2`), not roster index | `UnitHierarchySystem` compacts `UnitRoster` on death, shifting indices; `Entity.Index` is immutable for the entity lifetime |
 | `HasStartedRun` flag guards wave completion | `AssignTacticalIntentEvent` takes one frame to propagate through ingress pipeline; a premature hash check would falsely signal completion before the behavior starts |
 | `Action_AbortEngagement` no-op in BTree | Guarantees `Action_ReverseToBaseline` runs even when `Action_CreepToAndBeyondSlot` fails on overshoot; avoids stranded tanks |
 | `Repeater(-1)` terminates on child Failure | Standard FastBTree semantics; zero custom termination logic |

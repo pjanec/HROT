@@ -546,6 +546,25 @@ namespace Hrot.SimHost.Tests
             Assert.NotEqual("FireFromSeat", far.TaskName);
         }
 
+        /// <summary>⭐ <c>CE-2612</c> — rounds come close from an enemy BEYOND his reach (a gunboat duel at 400–500 m): he ducks and comes up CROUCHED behind the gunwale,
+        /// ⛔ never upright — seeing nobody is not proof the side is too high (📐 `tut-67-gunboat-fight`: riders upright 10 s+ under fire). With no wall above his crouched eyes
+        /// (here no world at all) he stays crouched. 🔴 Red-proof: the side test answering "too high" ⇒ he stands ⇒ red.</summary>
+        [Fact]
+        public void CE2612_RoundsFromAnEnemyBeyondReach_NeverStandAManOnADeckUpright()
+        {
+            var w = OnDeck(new System.Numerics.Vector3(0f, FireFromSeatBehavior.DeckRangeM + 30f, 0f));
+            int upright = 0, inReaction = 0;
+            for (int i = 0; i < 60 * 15; i++)
+            {
+                if (i % 30 == 0) w.Sense(SensorChange.NearMiss);   // steady fire from afar
+                w.KeepSeeing(); w.Tick();
+                if (w.TaskName == "FireFromSeat") inReaction++;
+                if (Asked(w) == StanceId.Standing && i > 30) upright++;
+            }
+            Assert.True(inReaction > 600, $"the near misses keep him in the deck reaction: {inReaction} frames");
+            Assert.Equal(0, upright);
+        }
+
         // ── ⭐ CE-2331 / CE-2332 / CE-2333 (AQ98, R-2070) — the cover reaction fights back and ends; an idle man engages what he sees ────
 
         /// <summary>⭐ AQ98 B — the reaction ENDS after a quiet lapse though the threat is still remembered (the hide-only rule lasted while
