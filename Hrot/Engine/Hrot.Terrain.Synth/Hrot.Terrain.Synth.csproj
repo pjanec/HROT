@@ -12,5 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Hrot.Terrain.InputSet\Hrot.Terrain.InputSet.csproj" />
+    <ProjectReference Include="..\Hrot.Terrain.Osm\Hrot.Terrain.Osm.csproj" />
   </ItemGroup>
 </Project>

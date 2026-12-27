@@ -204,12 +204,18 @@ public sealed partial class TerrainImporter : ITerrainImporter
             // ⭐ CE-12020 — the authored earthworks, terrain-local (input − the south-west corner, as every other feature)
             var earthworks = set.ReadGround().Select(g => g with { Points = g.Points.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList() }).ToList();
             rep.GroundFeatures = earthworks.Count;
+            // ⭐ CE-5503 — sand areas (beaches), terrain-local
+            List<IReadOnlyList<(double X, double Y)>>? Local(string layer) => set.Has(layer)
+                ? set.ReadAreas(layer).Select(a => (IReadOnlyList<(double X, double Y)>)a.Ring.Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList()).ToList()
+                : null;
+            var sand = Local(InputSetLayout.Sand);
+            var scrub = Local(InputSetLayout.Scrub);   // ⭐ CE-5502
             progress?.Report(new ImportProgress("vegetation", 1));
             Stage("vegetation");
             ct.ThrowIfCancellationRequested();
 
             string worldFile = name + ".world.geojson";
-            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp);
+            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp, sand, scrub);
             TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");
@@ -218,6 +224,9 @@ public sealed partial class TerrainImporter : ITerrainImporter
             // ⭐ CE-4393 — the whole navmesh into tmp/navtiles, BEFORE the swap: a cancelled or failed bake leaves no half-baked folder
             if (NavmeshPrefill != null)
             {
+                // ⭐ CE-5502 — the committed preview goes in BEFORE the bake: the bake's stamp holds the folder's content hash, which reads it; carried only after
+                //   the swap (CE-14019) the hash never matched again, and the first load gathered and hashed every tile (📐 arch-lipe: 87 s against 3 s)
+                CarryCommittedPreview(target, tmp, rep);
                 var navProgress = progress == null ? null : new Progress1(f => progress.Report(new ImportProgress("navmesh", f)));
                 var nav = NavmeshPrefill.Bake(tmp, navProgress, ct);
                 rep.NavmeshTiles = nav.Tiles; rep.NavmeshBaked = nav.Baked; rep.NavmeshFiles = nav.Files; rep.NavmeshBytes = nav.Bytes;

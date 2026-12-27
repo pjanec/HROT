@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "archipelago",
+  "description": "What: the composed 20 x 20 km archipelago (three real islands at 1 m in a 50 m sea; generated and imported by the suite from its recipe). A speedboat lies in open sea south of the karst inset; at 2 s it is ordered 11 km east across the open sea, at 10 s north into the karst inset. Judge: the load keeps R-5079 (30 s, 4 GB; the first import is not counted); both plans are whole; it crosses the coarse-to-fine seam and arrives. CE-5504."
+ },
+ "entities": {
+  "a5504000-0000-4000-8000-000000000400": {
+   "SimTransform": {
+    "Position": [
+     3397,
+     9200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Blue Speedboat",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

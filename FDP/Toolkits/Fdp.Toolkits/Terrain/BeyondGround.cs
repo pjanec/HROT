@@ -20,6 +20,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>The hills' total amplitude (m): the three octaves sum to at most this, either way.</summary>
         public const float HillAmplitude = 25f;   // ⭐ 2026-10-30 — 10 m read as flat under the haze (the user wanted "a bit hilly"); 25 m, the waves shorter
 
+        /// <summary>⭐ CE-5505 — the edge height above the sea (m) at which the ground beyond has its full hills and field pull; at or under the sea it has none.</summary>
+        public const float SeaFadeMetres = 3f;
+
         /// <summary>No outside field: the edge height plus hills.</summary>
         public static readonly BeyondGround Default = new(null, null);
 
@@ -98,10 +101,14 @@ namespace Fdp.Toolkit.Terrain
         /// The ground at (x, y) outside the terrain. <paramref name="edge"/> is the terrain's height at the nearest point of its own rectangle,
         /// <paramref name="dTerrain"/> the distance to that rectangle (m).
         /// <c>level = lerp(edge, field, ramp(dTerrain))</c> · <c>hills = Hills · ramp(dTerrain) · ramp(dField)</c>.
+        /// <para>⭐ <c>CE-5505</c> — beyond a SEA edge the ground is the sea bed: where <paramref name="seaLevel"/> is set, the field's pull and the hills are scaled by how
+        /// DRY the edge is (0 at or under the sea, 1 from <see cref="SeaFadeMetres"/> above it), so past a sea edge the edge's own depth is held. NaN (no sea): unchanged.</para>
         /// </summary>
-        public float HeightAt(float x, float y, float edge, float dTerrain)
+        public float HeightAt(float x, float y, float edge, float dTerrain, float seaLevel = float.NaN)
         {
-            float rt = Ramp(dTerrain);
+            float dry = float.IsNaN(seaLevel) ? 1f : Math.Clamp((edge - seaLevel) / SeaFadeMetres, 0f, 1f);
+            if (dry <= 0f) return edge;
+            float rt = Ramp(dTerrain) * dry;
             if (Field == null) return edge + Hills(x, y) * rt;
             float level = edge + (Field(x, y) - edge) * rt;
             return level + Hills(x, y) * rt * Ramp(DistanceToField(x, y));

@@ -1,0 +1,89 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - ar-sub-refuses-the-reef.",
+ "runFor": 420,
+ "golden": false,
+ "do": [
+  {
+   "name": "go",
+   "at": 2,
+   "order": {
+    "who": "Submarine",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 20,
+     "target": [
+      1700,
+      500,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the plan goes round the reef's north end",
+   "on": "route",
+   "who": "Submarine",
+   "after": 2,
+   "before": 10,
+   "planned": true,
+   "ends": [
+    1700,
+    500
+   ],
+   "passes": [
+    1163,
+    660
+   ],
+   "within": 140
+  },
+  {
+   "name": "(F2) it reaches the far side of the pool",
+   "on": "near",
+   "who": "Submarine",
+   "point": [
+    1700,
+    500
+   ],
+   "within": 60,
+   "before": 410
+  },
+  {
+   "name": "(R1) it never runs aground",
+   "never": {
+    "on": "field",
+    "who": "Submarine",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Submarine",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R3) it never comes onto the reef",
+   "never": {
+    "on": "near",
+    "who": "Submarine",
+    "point": [
+     1163,
+     350
+    ],
+    "within": 100
+   }
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-karst",
+  "description": "What: On arch-karst (real Phang Nga karst islets from OSM and Copernicus), a speedboat south of the islets is ordered 2 km north, through the channel between two sheer islands. Judge: (F1) the plan is whole and takes the channel; (F2) it arrives; (R1) it never runs aground; (R2) its move never fails; (R3) it never goes over an island. Fail: no plan, a plan round the outside, or a hull on a cliff. CE-5504."
+ },
+ "entities": {
+  "a5504000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1560,
+     600,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 127
+   },
+   "EntityInfo": {
+    "Name": "Speedboat",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

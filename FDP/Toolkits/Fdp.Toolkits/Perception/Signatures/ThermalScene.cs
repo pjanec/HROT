@@ -77,6 +77,7 @@ namespace Fdp.Toolkit.Perception.Signatures
         {
             "open" or "scrub" => "grass",
             "forest" => "dense-vegetation",
+            "sand" => "sand",   // ⭐ CE-5503 — a beach
             "water" => "water",
             "paved" => "asphalt",   // ⭐ CE-13133
             _ => "soil-dry",   // "ground": bare ground

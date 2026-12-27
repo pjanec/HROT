@@ -15,7 +15,8 @@ public static class CoastlineRules
     public static List<PolyRegion> Sea(OsmModel model, AreaBounds b)
     {
         var chains = Chains(new GeometryAssembler(model).Lines(t => OsmTags.Is(t, "natural", "coastline")));
-        if (chains.Count == 0) return new List<PolyRegion>();
+        var mapped = MappedIslands(model);
+        if (chains.Count == 0 && mapped.Count == 0) return new List<PolyRegion>();
         var rect = new RectD(b.MinX, b.MinY, b.MaxX, b.MaxY);
         var pieces = new List<PathD>();
         var islands = new PathsD();
@@ -25,6 +26,7 @@ public static class CoastlineRules
             foreach (var piece in Polygons.ClipLines(path, b.MinX, b.MinY, b.MaxX, b.MaxY))
                 if (piece.Count >= 2) pieces.Add(Snap(piece, b));
         }
+        foreach (var ring in mapped) islands.Add(ring);
         var sea = new PathsD();
         if (pieces.Count == 0)
         {
@@ -46,6 +48,19 @@ public static class CoastlineRules
             foreach (var r in result)
                 if (Polygons.Contains(r.Outer, h[0].x, h[0].y)) { r.Holes.Add(h); break; }
         return result;
+    }
+
+    /// <summary>⭐ CE-5502 — islands mapped as areas (<c>place=island|islet</c>), not as coastline: Peleliu's outline is such a multipolygon of 34 untagged ways.</summary>
+    private static List<PathD> MappedIslands(OsmModel model)
+        => new GeometryAssembler(model).Areas(t => (OsmTags.Is(t, "place", "island") || OsmTags.Is(t, "place", "islet")) && !OsmTags.Is(t, "natural", "coastline"))
+                                       .SelectMany(a => a.Regions).Select(r => Polygons.Ccw(new PathD(r.Outer))).ToList();
+
+    /// <summary>⭐ CE-5502 — every island's outline: the closed coastline chains and the mapped island areas. An open chain (a mainland coast) is not one.</summary>
+    public static List<PathD> Islands(OsmModel model)
+    {
+        var rings = Chains(new GeometryAssembler(model).Lines(t => OsmTags.Is(t, "natural", "coastline"))).Where(c => c.Closed).Select(c => Polygons.Ccw(c.Path)).ToList();
+        rings.AddRange(MappedIslands(model));
+        return rings;
     }
 
     /// <summary>The coastline ways chained end to start (a way whose first node is another's last continues it); each chain and whether it closed.</summary>

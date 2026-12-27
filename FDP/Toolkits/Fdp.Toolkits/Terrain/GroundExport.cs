@@ -179,6 +179,7 @@ namespace Fdp.Toolkit.Terrain
                     ["cell"] = (double)p.Cell, ["cols"] = p.Cols, ["rows"] = p.Rows,
                 };
                 if (p.Over != null) o["over"] = p.Over;
+                if (p.Kind == "band" && BandSeaLevel(world) is { } seaLevel) o["seaLevel"] = seaLevel;
                 if (p.Collar is { } k) o["collar"] = new[] { (double)k.Min.X, (double)k.Min.Y, (double)k.Max.X, (double)k.Max.Y };
                 list.Add(o);
             }
@@ -189,6 +190,9 @@ namespace Fdp.Toolkit.Terrain
             };
             return JsonSerializer.Serialize(obj, new JsonSerializerOptions { WriteIndented = true }).Replace("\r\n", "\n") + "\n";
         }
+
+        /// <summary>⭐ CE-5505 — the sea level the band continues, as the manifests name it; null (omitted) for a terrain with no sea.</summary>
+        private static double? BandSeaLevel(TerrainWorld world) => float.IsFinite(world.SeaLevel) ? world.SeaLevel : null;
 
         /// <summary>The manifest <c>ground.json</c>: what the two stores are and where they sit. Indented, invariant, deterministic (no clock); <paramref name="commit"/> is the HROT commit the export was made at ("unknown" when none).</summary>
         public static string Manifest(TerrainWorld world, Part core, Part band, float bandExtent, string commit, string coreFile = "core.heights", string bandFile = "band.heights")
@@ -214,9 +218,11 @@ namespace Fdp.Toolkit.Terrain
                     collarMinX = lat.Ci0 * (double)c, collarMinY = lat.Cj0 * (double)c, collarMaxX = lat.Ci1 * (double)c, collarMaxY = lat.Cj1 * (double)c,
                     skippedColumns = new[] { lat.Ci0 + 1 - lat.Gi0, lat.Ci1 - 1 - lat.Gi0 },
                     skippedRows = new[] { lat.Cj0 + 1 - lat.Gj0, lat.Cj1 - 1 - lat.Gj0 },
+                    seaLevel = BandSeaLevel(world),   // ⭐ CE-5505 — beyond a sea edge the band is the sea bed: the IG may lay its water sheet over it (omitted: no sea)
                 },
             };
-            return JsonSerializer.Serialize(obj, new JsonSerializerOptions { WriteIndented = true }).Replace("\r\n", "\n") + "\n";
+            var options = new JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
+            return JsonSerializer.Serialize(obj, options).Replace("\r\n", "\n") + "\n";
         }
     }
 }
