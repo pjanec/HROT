@@ -217,6 +217,33 @@ namespace Fdp.Toolkits.Tests.Aggregate
             Assert.Equal(serial, Duel(7u, 90, parallel: true, threads: 8).State);
         }
 
+        /// <summary>⭐ CE-18089 (tutorial T73) — the SAME systems fight again after the clock went back (a second Preview in one session): the losses of the first seconds are those of the first run.
+        /// 🔴 Red-proof: <c>Due</c>'s first term dropped ⇒ no man is hurt until the clock passes 83 s.</summary>
+        [Fact]
+        public void CE18089_AfterTheClockGoesBack_TheUnitsFightAtOnce()
+        {
+            var was = KillerVictimTable.Current;
+            KillerVictimTable.Current = Table();
+            try
+            {
+                var fire = new StochasticFirePhase(); var loss = new StochasticLossPhase();
+                float Hurt(int from)   // a fresh pair of squads, ten steps from `from` on: the health lost
+                {
+                    using var w = World();
+                    var a = Squad(w, Vector3.Zero); var b = Squad(w, new Vector3(0, 200, 0));
+                    Sees(w, a, b); Sees(w, b, a);
+                    float Sum() { float n = 0; foreach (var e in new[] { a, b }) { var t = w.GetComponentRO<UnitSlotTable>(e); for (int i = 0; i < t.Count; i++) n += (float)t.Slots[i].Health; } return n; }
+                    float full = Sum();
+                    for (int s = from; s < from + 10; s++) { w.SetSingleton(new GlobalTime { TotalTime = s }); fire.Execute(w, 1f); loss.Execute(w, 1f); }
+                    return full - Sum();
+                }
+                Assert.True(Hurt(74) > 0f, "the first run");
+                Assert.True(Hurt(1) > 0f, "the second run, the clock back at 1 s");
+            }
+            finally { KillerVictimTable.Current = was; }
+            Assert.True(StochasticCombat.Due((SimInstant)0.0, (SimInstant)83.0)); Assert.False(StochasticCombat.Due((SimInstant)5.5, (SimInstant)5.0)); Assert.True(StochasticCombat.Due((SimInstant)6.0, (SimInstant)5.0));
+        }
+
         /// <summary>⭐ R-2084 — a steady step allocates nothing.</summary>
         [Fact]
         public void TheSteadyStep_AllocatesNothing()

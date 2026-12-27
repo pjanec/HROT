@@ -122,7 +122,7 @@ namespace Fdp.Toolkit.Aggregate
             if (view is not EntityRepository repo || !repo.IsComponentTypeRegistered<AggregateUnit>() || !repo.IsComponentTypeRegistered<UnitDetections>()
                 || !repo.IsComponentTypeRegistered<UnitSlotTable>() || !repo.IsComponentTypeRegistered<EntityInfo>()) return;
             SimInstant now = repo.HasSingleton<GlobalTime>() ? (SimInstant)repo.GetSingleton<GlobalTime>().TotalTime : SimInstant.Zero;
-            if ((double)now - (double)_lastStep < UnitDetection.StepSeconds - 1e-6) return;
+            if (!StochasticCombat.Due(now, _lastStep, UnitDetection.StepSeconds)) return;
             _lastStep = now;
             if (!ReferenceEquals(_queriesFor, repo))
             {

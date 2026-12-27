@@ -43,8 +43,9 @@ namespace Fdp.Toolkit.Aggregate
         /// for a minute after its men break; a broken side that falls silent loses ~1 man where the physical one costs the winner ~3).</summary>
         public const float BrokenFireShare = 1f;   // ⭐ re-fitted `2026-11-16`: rung 1 shows no slowing of a broken man's fire (0.6 was fitted to bleed-out times)
 
-        /// <summary>Is the step due at <paramref name="now"/> after <paramref name="last"/>?</summary>
-        internal static bool Due(SimInstant now, SimInstant last) => (double)now - (double)last >= StepSeconds - 1e-6;
+        /// <summary>Is the step due at <paramref name="now"/> after <paramref name="last"/>? The ONE rule of the unit steps (fire, losses, sensing, resolution). ⭐ CE-18089 — also when the clock
+        /// went BACK (a new Preview, a load, a seek): ⛔ a step that kept the old time stood still until the clock had passed it — in a second Preview no unit saw, fired or split.</summary>
+        public static bool Due(SimInstant now, SimInstant last, float stepSeconds = StepSeconds) => (double)now < (double)last || (double)now - (double)last >= stepSeconds - 1e-6;
     }
 
     /// <summary>
