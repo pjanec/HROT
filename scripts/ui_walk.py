@@ -273,8 +273,15 @@ class Walk:
     #     which looks exactly like "nothing is selected".
     def arm_route_edit(self, x, y):
         """Right-click the route AT A WAYPOINT and arm the waypoint gizmo. (x, y) is a world point
-        ON the route — its own waypoint coordinates are the reliable choice."""
-        self.menu_at(x, y, "Edit Route")
+        ON the route — its own waypoint coordinates are the reliable choice.
+        ⭐ Idempotent: arming STICKS across scripts, and an armed route answers the right-click with
+        "Insert waypoint after / Delete waypoint / Finish / Cancel" instead — that is success, not a miss."""
+        try:
+            self.menu_at(x, y, "Edit Route")
+        except WalkError as e:
+            if "Finish" not in str(e):
+                raise
+            self.key("Escape")      # already armed from an earlier run
         time.sleep(2.0)
 
     def waypoint_panel(self, tries=5):
@@ -290,6 +297,11 @@ class Walk:
 
     def select_waypoint(self, x, y, index=None):
         """Click the waypoint at world (x, y) with the route tool ARMED; returns the panel model.
+
+        ⛔⛔ READ-ONLY, and that is a PRODUCT limit, not an oversight here (CE-18106): the model's
+        `controls` rects (##speed ##kind ##height ##hold) are in the panel's LOCAL pixel space, and
+        the panel publishes no window origin — so clicking them lands on the map and DESELECTS.
+        ⇒ Hold / HeightAgl cannot be set from a walk yet; read them here, author them in the file.
         Raises if nothing got selected, naming what the panel said - never a silent miss."""
         self.map_click(x, y)
         time.sleep(1.5)

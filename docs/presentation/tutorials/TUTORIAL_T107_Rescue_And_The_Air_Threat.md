@@ -80,7 +80,24 @@ projection.** ⛔ **Never read a live component list as the authored model.**
 **`RouteWaypointGizmoTests.CE1096_AClickedWaypointStaysSelected_AndThePanelsAirFieldsAreCommittedToTheRoute`** asserts the real thing works, *"the
 field the panel changes is COMMITTED to the route at once."* ⇒ ⛔ **filing an editor row here would have been my SEVENTH false alarm of the day.**
 
-⇒ ⭐ **CE-18104** *(tutorial)*: teach `ui_walk.py` to select and edit a route waypoint — ⭐ **narrowed by take 107.7: only the per-waypoint `Hold` / `HeightAgl` needs it.** The route, its waypoints and their coordinates all author correctly without any gizmo.
+⭐⭐⭐ **RESOLVED `2026-12-27` — CE-18104 is FIXED**, and the cause was in my own guess above, not in the editor:
+
+| | |
+|---|---|
+| ⭐⭐ **the tool must be ARMED first** | right-click **ON a waypoint** ▸ **`Edit Route`** — ⛔ *not* `Edit overlay` *(that is the `EditablePolyline` arm; a route carries `RoutePlan` and gets `GlobalActionIds.EditRoute`, `EditorSubsystem.cs:2866`)*. ⚠ The item appears **only on the line** — my first three clicks were ~40 m off and got the bare map menu |
+| ⭐⭐ **the panel publishes only when DRAWN** | read it through `POST /panels/editor_waypoint_editor/focus`; ⛔ otherwise the `GET` 404s *"published no model"*, **which looks exactly like "nothing is selected"** — that is what I mis-read |
+| ✅ **proven** | `hasSelection:true`, vertex **0** then **1**, positions `(2860,3080)` / `(2900,3030)` matching the authored waypoints; **3 red proofs** (unarmed · wrong index · off-line) |
+
+⭐ `scripts/ui_walk.py` gains **`arm_route_edit`** *(idempotent — an armed route answers with `Insert waypoint after / … / Finish`, which is success)*,
+**`select_waypoint`** and **`waypoint_panel`**.
+
+### ⏳ Why the LZ half is STILL not walked — **a smaller, separate gap (CE-18106)**
+
+⛔ The waypoint editor publishes its controls — **`##speed ##kind ##height ##hold`** *(⭐ `##height` is the very control T27 take 27.4 named)* — in
+**panel-LOCAL pixels**, with no window origin. 📐 Clicking `##height` at its published `(291,172)` lands on the map and **deselects the waypoint**.
+⇒ ⭐ **a walk can now READ a waypoint but not SET one**; `Hold: Unload` + `HeightAgl` wait on **CE-18106** *(`ui`/`backend` own the panel)*.
+
+⭐ *(Superseded: CE-18104 originally read "teach `ui_walk.py` to select and edit a route waypoint"*
 
 ⚠ **And one open question for whoever takes CE-18104**: the menu item that arms the tool, **`Edit overlay`**, is gated on `EditablePolyline` (`PlayerApplication.cs:1182-1187`) — ⛔ which this route does NOT have. ⭐ `ActivateAreaEditingTool`'s own doc says a **`RoutePlan`** entity gets the `RouteWaypointGizmo` ⇒ **how a person arms it for a route is not yet established** — ⛔ do not assume it is `Edit overlay`.
 
