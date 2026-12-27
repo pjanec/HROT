@@ -1131,7 +1131,8 @@
      "capability": "Civilian and fighter types (Afghan village) spawn as their types, idle, unharmed and holding their posts",
      "mechanism": "civilians-crowds",
      "scenarios": [
-      "scenarios/demos/civilians-and-crowd/civ-afghan-village"
+      "scenarios/demos/civilians-and-crowd/civ-afghan-village",
+      "scenarios/tutorials/tut-99-friend-foe-and-civilian"
      ]
     },
     {
@@ -2609,7 +2610,8 @@
      "capability": "A soldier shoots the most threatening visible hostile and never the neutral civilian or unseen enemy",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/infantry-and-squads/ua-threat-ranking"
+      "scenarios/demos/infantry-and-squads/ua-threat-ranking",
+      "scenarios/tutorials/tut-99-friend-foe-and-civilian"
      ]
     },
     {
@@ -2649,7 +2651,8 @@
      "mechanism": "perception",
      "scenarios": [
       "scenarios/demos/civilians-and-crowd/ua-armed-blend-back",
-      "scenarios/demos/civilians-and-crowd/ua-armed-draw-aim"
+      "scenarios/demos/civilians-and-crowd/ua-armed-draw-aim",
+      "scenarios/tutorials/tut-99b-the-covert-man"
      ]
     },
     {

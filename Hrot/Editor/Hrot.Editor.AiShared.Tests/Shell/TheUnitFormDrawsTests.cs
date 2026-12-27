@@ -685,6 +685,20 @@ public sealed class TheUnitFormDrawsTests
         var sent = world.Bus.Read<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>();
         Assert.Equal(1, sent.Length);
         Assert.Equal(launcher, sent[0].Passenger); Assert.Equal(man, sent[0].Vehicle);
+
+        // ⭐ CE-6673 — Stowed in: the rifle in his back station is asked into his hands (CarryStationSystem applies it). 🔴 Red-proof (compiles): Stow not calling Ask ⇒ the seat stays ⇒ red
+        var stow = HrotForms.Unit.Fields.First(f => f.Label == "Stowed in");
+        Assert.True(stow.Has!(world, rifle));
+        Assert.False(stow.Has!(world, man));
+        Assert.Equal(1, (int)stow.ReadNumber!(world, rifle));
+        world.RegisterEvent<Fdp.Toolkit.Behavior.RestationEvent>();
+        Assert.Null(stow.Apply!(world, rifle, 0, default));
+        world.Bus.SwapBuffers();
+        new Fdp.Toolkit.Behavior.CarryStationSystem().Execute(world, 0f);
+        world.Bus.SwapBuffers();
+        Assert.Equal(0, world.GetComponentRO<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(rifle).Seat);
+        Assert.Equal(0, (int)stow.ReadNumber!(world, rifle));
+        Assert.Equal("he has no such station", stow.Apply!(world, rifle, 2, default));   // no concealed station on this man
     }
 
     /// <summary>⭐ U-24 / S6 (DESIGN_Initial_State §4.2) — the Unit form's <b>Character</b> section in a real frame: Skill and Bravery / Obedience / Nerve / Resolve read the EFFECTIVE values; an authored value that differs from the type's
