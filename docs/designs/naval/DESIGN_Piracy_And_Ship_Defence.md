@@ -87,3 +87,31 @@ freeboard and a locked door.** ⇒ ⭐ a scenario that turns into a shoot-out ha
 
 ⇒ 🔒 **M1 stands open with a strong negative lean.** ⭐ The design's expectation (§4) that this is *"unproven, not missing"* is unchanged — ⛔ but the first
 measurement went against it, and a placement sweep is what would settle it.
+
+### 5.1 ✅ THE SWEEP — **not a placement miss: five offsets, all the same**
+
+📐 The caveat in §5 run down. The ladder placed at **3 · 5 · 7.94 · 10 · 13 m** seaward of her centre line, the boarder 4 m beyond it each time:
+
+```
+zz-ladder-off3   L1 ⛔  L2 ⛔
+zz-ladder-off5   L1 ⛔  L2 ⛔
+(the original)   L1 ⛔  L2 ⛔     7.94 m
+zz-ladder-off10  L1 ⛔  L2 ⛔
+zz-ladder-off13  L1 ⛔  L2 ⛔
+zz-ladder-control  — L2 ✅        the quay side, by her gangway
+```
+
+🔒 **No crossing at any offset, and never aboard.** ⇒ ⭐⭐ **M1 is CLOSED: a world-placed ladder beside a hull gives no way aboard a ship, and my "maybe I just missed
+her side" caveat is dead.**
+
+### 5.2 ⭐ What is still open, stated exactly
+
+⚠ **What was tested is a ladder at a WORLD POSITION beside her.** ⛔ What was NOT tested is a ladder **parented to the vessel** — placed in her own coordinates and
+carried with her. 🔒 **That is precisely what `DESIGN_Undersea_Warfare` §48 means by *"a ladder crossing kept in a moving hull's own coordinates"***, and it is a
+different mechanism from anything these five runs touched.
+
+| ⇒ so, for the piracy design | |
+|---|---|
+| ⛔ **a scenario cannot today lay a ladder against a ship and have men climb it** | the obvious authoring route is closed, at any offset |
+| ⭐ **the remaining candidate is a FRAME-PARENTED ladder** | ⚠ whether a scenario can even express one is unmeasured; ⭐ the undersea design names the shape and the Decks design names the retarget rule it would need |
+| ⭐ **M2 (freeboard) and M3 (suppressing fire) are untouched** | ⛔ and are now the cheaper questions |
