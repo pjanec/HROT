@@ -363,3 +363,25 @@ which is evidence AGAINST my §8 reading.
 🔒 **The lesson, recorded because it is the same shape as two earlier misses today:** ⭐ **a log line that explains an observation is not the same as the
 explanation.** ⛔ I had one fact (a 50 m grid exists) that FIT the symptom, and I stopped looking — the exact *"stop on fit, not on coverage"* failure this
 repo's own rules name.
+
+## 10. ✅ KO PHAWT MEASURED — **every channel is wide; the question is MOOT for the showcase** *(aero, `2026-12-27`)*
+
+⭐ Terrain's `58e8baa6` replaced Phang Nga with **Ko Phawt** (Mergui Archipelago, Myanmar) — `arch-karst` is **deleted**, the terrain is **`arch-phawt`**,
+5393 × 6580 m at 1 m. 📐 Generated and measured by §6's method:
+
+| | |
+|---|---|
+| land / water | 16.6 % land · heights **−55 m to +224 m** |
+| ⭐⭐ **the gaps, exact, shore to shore** | **136 · 152 · 164 · 168 · 207 m**, then 404 m and wider |
+
+🔒 **Nothing is narrow.** ⇒ ⭐ **every craft fits everywhere**: a speedboat needs 69 m, a helicopter 120 m, and **the tightest channel here is 136 m.**
+
+| ⭐ what that settles | |
+|---|---|
+| ✅ **the showcase is UNBLOCKED** | ⛔ my `CE-14038` blocks **nothing** on the terrain we actually have ⇒ the chase, the ski race and the heli run are all authorable on `arch-phawt` |
+| ⭐ **and it is consistent with terrain's own scenario** | `ar-speedboat-between-towers` asserts the plan **takes the channel** — ⭐ with 136 m channels that should simply work |
+| ⚠ **the old question is now UNREPRODUCIBLE** | `arch-karst` is deleted, so *"why did the boat fall back to the open-water route on a 51 m gap?"* **cannot be re-measured** ⇒ ⭐ it stays an open question for any FUTURE tight terrain, ⛔ not a live defect |
+| ⭐ **the useful residue** | 🔒 **the two-router fact** — the `Naval` navmesh layer first, the 50 m open-water grid as the fallback (`NavalMotion.cs:841`) — ⭐ that is worth knowing whoever next designs a tight-water scene, and it is what my §8 got wrong |
+
+⇒ ⭐⭐ **`CE-14038` should be closed as MOOT-and-unreproducible**, not as fixed. ⚠ **Its original explanation was wrong (§9) and its observation cannot be
+repeated** — ⛔ carrying it as an open blocker on another lane would be the worse error.
