@@ -1317,7 +1317,8 @@
       "scenarios/demos/platoons-and-vehicles/pc-defend-house",
       "scenarios/tests/pc-corridor-fight",
       "scenarios/tests/pd-area-wide-sector",
-      "scenarios/tests/village-street-fight"
+      "scenarios/tests/village-street-fight",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {
@@ -1325,7 +1326,8 @@
      "capability": "A platoon given an area and wide sector places its line squads separately and engages an approach before the enemy gets through",
      "mechanism": "command-orders",
      "scenarios": [
-      "scenarios/tests/pd-area-wide-sector"
+      "scenarios/tests/pd-area-wide-sector",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {
@@ -1333,7 +1335,8 @@
      "capability": "A guard chooses coverage posts around an area and engages approaching attackers before they close",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/infantry-and-squads/ia-area-defend"
+      "scenarios/demos/infantry-and-squads/ia-area-defend",
+      "scenarios/tutorials/tut-100b-the-guard"
      ]
     },
     {
@@ -2672,7 +2675,8 @@
       "scenarios/demos/platoons-and-vehicles/pc-defend-house",
       "scenarios/demos/urban-fight/uf-car-shootout",
       "scenarios/demos/urban-fight/uf-corner-assault",
-      "scenarios/demos/urban-fight/uf-corner-fight"
+      "scenarios/demos/urban-fight/uf-corner-fight",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {
@@ -3294,7 +3298,8 @@
       "scenarios/demos/aggregates/agg-squad-holds-house",
       "scenarios/demos/infantry-and-squads/ia-house-hunt",
       "scenarios/demos/infantry-and-squads/sq-defend-house",
-      "scenarios/demos/platoons-and-vehicles/pc-defend-house"
+      "scenarios/demos/platoons-and-vehicles/pc-defend-house",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {
@@ -3439,7 +3444,8 @@
       "scenarios/demos/platoons-and-vehicles/llm-platoon-attack",
       "scenarios/demos/platoons-and-vehicles/pc-attack-dry",
       "scenarios/demos/platoons-and-vehicles/pc-defend-house",
-      "scenarios/tests/village-street-mg-flank"
+      "scenarios/tests/village-street-mg-flank",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {

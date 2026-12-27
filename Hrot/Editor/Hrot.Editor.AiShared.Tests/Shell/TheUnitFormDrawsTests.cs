@@ -358,6 +358,9 @@ public sealed class TheUnitFormDrawsTests
         var sent = world.Bus.Read<Fdp.Toolkit.Perception.Events.SeedTargetCommand>();
         Assert.Equal(1, sent.Length);
         Assert.Equal(man, sent[0].Perceiver); Assert.Equal(enemy, sent[0].Target);
+        // CE-6675 — the seed must outlast a fight, not be forgotten in 5 s: how long it stays above the forget floor
+        Assert.True((sent[0].ScoreBoost - Fdp.Toolkit.Perception.PerceptionConstants.ForgetThreatScore)
+                    / Fdp.Toolkit.Perception.PerceptionConstants.ThreatScoreDecayPerSecond >= 600f);
         Draw(man);
         Assert.Equal(new[] { "Pending", "Enemy 1" }, view.ListRows.Skip(view.ListRows.Count - 2).ToArray());   // sent, unanswered
         var seeds = Hrot.Common.Orders.KnowledgeOrders.SeedsOf(world);
