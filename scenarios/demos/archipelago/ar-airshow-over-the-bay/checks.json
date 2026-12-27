@@ -1,5 +1,5 @@
 {
- "$doc": "ar-airshow-over-the-bay (aero): as-solo's programme re-staged on arch-phawt for the archipelago showcase (PROPOSAL_Archipelago_Scenario_Showcase section 2b). Waypoints scaled 0.55 along an EAST-WEST line so it fits; figure sizes and the line's heading are UNCHANGED, because the rows measure figure size and compass direction.",
+ "$doc": "ar-airshow-over-the-bay (aero) \u2014 COMMITTED RED, and honestly: four attempts, three causes found and fixed, still failing. Fixed: (1) I scaled the figure sizes the rows measure; (2) I rotated the display line 90 degrees when the rows name compass headings; (3) the rows carry hard-coded X windows inside their 'also' lists, not in 'point' fields, so my remap never touched them - 20 of them. What still fails is every FIGURE row while every REALISM row passes (never too low, too slow, lost, or smoking early). BEST REMAINING EXPLANATION, NOT VERIFIED: the solo programme needs its full 9.5 km of display line and arch-phawt is 5.4 km wide, so scaling to 0.55 leaves 880 m between waypoints for figures that are 600-1300 m across - the jet may never complete a figure before the next waypoint pulls it on. If that is right the fix is NOT more scaling: the display belongs on a wider terrain, or on a diagonal/offshore line. DO NOT try another scale factor without first measuring what the jet actually flies.",
  "runFor": 330,
  "golden": false,
  "expect": [
@@ -34,12 +34,12 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 3250
+     "value": 2938
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 3550
+     "value": 3102
     },
     {
      "path": "DisplaySmoke.On",
@@ -70,12 +70,12 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 5000
+     "value": 3900
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 5600
+     "value": 4230
     }
    ],
    "before": 125
@@ -96,12 +96,12 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 5000
+     "value": 3900
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 8100
+     "value": 5605
     },
     {
      "path": "SimTransform.Position.2",
@@ -122,12 +122,12 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 3000
+     "value": 2800
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 3700
+     "value": 3185
     },
     {
      "path": "SimVelocity.Linear.0",
@@ -153,12 +153,12 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 3000
+     "value": 2800
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 3700
+     "value": 3185
     },
     {
      "path": "SimVelocity.Linear.0",
@@ -214,12 +214,12 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": -700
+     "value": 765
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 1600
+     "value": 2030
     },
     {
      "path": "SimTransform.Position.2",
@@ -265,12 +265,12 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 3000
+     "value": 2800
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 3900
+     "value": 3295
     }
    ],
    "before": 245
@@ -291,12 +291,12 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 3400
+     "value": 3020
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 6000
+     "value": 4450
     },
     {
      "path": "SimTransform.Position.2",
@@ -327,12 +327,12 @@
     {
      "path": "SimTransform.Position.0",
      "op": ">",
-     "value": 2000
+     "value": 2250
     },
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 3800
+     "value": 3240
     },
     {
      "path": "SimVelocity.Linear.0",
@@ -353,7 +353,7 @@
     {
      "path": "SimTransform.Position.0",
      "op": "<",
-     "value": 0
+     "value": 1150
     },
     {
      "path": "SimVelocity.Linear.0",
@@ -376,7 +376,7 @@
      {
       "path": "SimTransform.Position.0",
       "op": "<",
-      "value": -1100
+      "value": 545
      },
      {
       "path": "SimVelocity.Linear.0",
