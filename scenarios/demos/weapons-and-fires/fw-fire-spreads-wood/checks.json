@@ -1,0 +1,92 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-3903 (flame §9 W-9): fire spreads through a wood, never over bare ground; a hose protects a house.",
+  "runFor": 300,
+  "golden": {
+    "every": 20
+  },
+  "expect": [
+    {
+      "name": "the edge house catches fire",
+      "on": "fire",
+      "point": [
+        99,
+        293
+      ],
+      "within": 1,
+      "before": 15
+    },
+    {
+      "name": "the fire spreads into the wood",
+      "on": "fire",
+      "point": [
+        99,
+        305
+      ],
+      "within": 2,
+      "before": 60
+    },
+    {
+      "name": "the unhosed house catches fire from the burning wood",
+      "on": "fire",
+      "point": [
+        64,
+        333
+      ],
+      "within": 1,
+      "before": 295
+    },
+    {
+      "name": "the burning wood reaches the hosed house",
+      "on": "fire",
+      "point": [
+        147,
+        333
+      ],
+      "within": 2,
+      "before": 295
+    },
+    {
+      "name": "the hosed house catches fire (the wood lights it)",
+      "on": "fire",
+      "point": [
+        154,
+        333
+      ],
+      "within": 1,
+      "before": 295
+    },
+    {
+      "name": "the hosed house is not burning at the end",
+      "never": {
+        "on": "fire",
+        "point": [
+          154,
+          333
+        ],
+        "within": 0.5
+      },
+      "after": 295
+    },
+    {
+      "name": "no fire on the bare street south of the edge house",
+      "never": {
+        "on": "fire",
+        "point": [
+          99,
+          275
+        ],
+        "within": 3
+      }
+    },
+    {
+      "name": "the firefighter is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Firefighter",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ]
+}

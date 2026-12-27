@@ -31,6 +31,7 @@ namespace Fdp.Toolkit.Combat.Modules
                                      new NapalmSystem(),
                                      new StructureFlameSystem(),   // ⭐ CE-3488 (flame FL-4) — a flame jet on a burnable wall sets its building alight (before the record writer below)   // ⭐ CE-3487 (flame FL-3) — a napalm burst: the fireball (men alight) and the ground fire's spots, from the same bursts
                                      new WaterJetSystem(),   // ⭐ CE-3901 (flame §9 W-3) — where each water stream lands: the douse event (consumed by FireDouseSystem after the writers)
+                                     new FireSpreadSystem(),   // ⭐ CE-3903 (flame §9 W-9) — every whole second a burning spot lights the burnable ground / building beside it (before the writers below)
                                      new Fdp.Toolkit.Squad.DangerArea.ShelledAreaSystem(),   // ⭐ CE-4583 — the shelled areas, from the same bursts
                                      new Fdp.Toolkit.Terrain.BuildingDamageSystem(),   // ⭐ CE-4391 S-1 — the breaches it decided, written into the building's damage entity (after it: B-5)
                                      new Fdp.Toolkit.Terrain.GroundDamageSystem(),   // ⭐ CE-4591 (P-4) — the craters it decided, written into the cell's ground-damage entity

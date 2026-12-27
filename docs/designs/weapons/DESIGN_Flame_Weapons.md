@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — ✅ APPROVED 2026-11-19 (R-3111); FL-0…FL-4 BUILT (§6, §7, §7a, §7b, §7c); FL-5 drills are the behaviors lane's
-build-state: BUILT — FL-0…FL-4 (§7, §7a, §7b, §7c) · BUILDING — §9 v2 water + spread (CE-3900…CE-3904)
+build-state: BUILT — FL-0…FL-4 (§7, §7a, §7b, §7c) · §9 v2 water + spread (CE-3900…CE-3904, as built §9.6)
 updated: 2026-12-27 (§9 v2: the water stream, dousing, fire spread — aero's handoff, backend) · 2026-12-11 (§7c CE-4870 no EQS place inside a fire, behaviors) · 2026-11-25 (§7b CE-11057 a napalm bomb bursts on the ground, backend) · 2026-11-19
 current-answer: §0 the picture · §3 decisions (F-1…F-12, approved) · §5 slices · §7 / §7a / §7b / §7c as built (FL-1, FL-2, FL-3, FL-4) · §9 v2 (water, dousing, spread)
 related-designs:
@@ -494,7 +494,7 @@ sequenceDiagram
 Acceptance (the handoff's): A-1 frame rails per picture (`Map3DFrameRail` family, `xvfb-run -a`), each drawn where §6 says and gone when out; A-2 0 B per
 steady frame; A-3 `th-burning-wreck` passes; A-4 the FL scenarios when backend's FL-1…FL-3 land.
 
-## 9. v2 — WATER and SPREAD: a stream that arcs, water that cools, fire that spreads *(backend, `2026-12-27`, CE-3900…CE-3904; aero's [HANDOFF](../../blueprints/batches/HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md); `build-state: BUILDING`)*
+## 9. v2 — WATER and SPREAD: a stream that arcs, water that cools, fire that spreads *(backend, `2026-12-27`, CE-3900…CE-3904; aero's [HANDOFF](../../blueprints/batches/HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md); `build-state: BUILT` — §9.6)*
 
 🔒 User, `2026-12-27`: *"You can also put handoff to backend for hose 'weapon' and water stream and reducing the fire"* · *"burning houses simulation with flames
 spreading and extinguishing seems very interesting"*. ⛔ Aero's W4 (a stream that PUSHES a man) is not here: a general push mechanic, `DESIGN_Piracy_And_Ship_Defence`.
@@ -653,7 +653,7 @@ spread events never cross a node (the napalm precedent, N-3); the douse runs AFT
 | W2 douse | CE-3900 | rails (`FireDouseTests`) — water needs a stream to land, so its scenario is W1's |
 | W1 stream + the fireman | CE-3901 (+ the fireman of CE-3902) | `fw-hose-douses-house` — a fireman's hose puts out a timber house a flamer lit; the house beside it, unhosed, burns on |
 | W3 the fire engine | CE-3902 | `fw-fire-engine-monitor` — a fire engine's roof monitor puts out a burning house from 40 m |
-| W5 spread | CE-3903 | `fw-fire-spreads-wood` — a fire at a wood's edge spreads into the wood, never over the bare street; `fw-fire-held-at-a-line` — a fireman at the line keeps it from the house behind |
+| W5 spread | CE-3903 | `fw-fire-spreads-wood` — a fire at a wood's edge spreads into the wood, never over the bare street, and lights the houses in it; ⭐ the "held at a line" case is folded in: a firefighter's hose keeps the house at the wood's edge (one hose cannot hold a 120 m front — so the realistic hold is protecting the exposure) |
 | the cue | CE-3904 | `fire` (DESIGN_Scenario_Regression §3): a burning spot within `within` of `point` |
 
 ### 9.6 As built *(backend, `2026-12-27`; where it differs from 9.2–9.5, THIS wins)*
@@ -664,4 +664,5 @@ spread events never cross a node (the napalm precedent, N-3); the douse runs AFT
 | W1 stream — CE-3901 | ✅ as drawn: `WeaponCategory.WaterCannon` 17 · `WarheadKind.Water` 9 · `WarheadDto.StreamSpeedMps / StreamFlowLps / SplashRadiusM` · `WeaponCategories.IsStream` (FireProcessingSystem, BarrelHeat, SoundEmissionSystem, ui's `EffectRules.IsFuelShot` — cross-lane, one line) · `FlameJets.TryGetStream` (+ `Jet.Kind / StreamSpeedMps / FlowLps / SplashRadiusM / Arcs`; `TryGet` = flame only) · `Combat/StreamArc.cs` · `WaterJetSystem` (after `StructureFlameSystem`). ⭐ **Deviation:** the water munitions are `Silent` (no report, no muzzle flash, no barrel heat, nothing for the AI's ears — a hose is no gunshot; the "every type that fires is heard" rail exempts a silent munition, BW-9's rule) — so the hiss is not a sound source yet (⏳ a `SoundSourceClass` for it is ui/audio's). Rails `WaterStreamTests` — red-proved: `TryGet` not narrowed · the high root · the litres not × the tick · `InTube` never |
 | W3 carriers — CE-3902 | ✅ `Civilian_Firefighter` 1117 (`CivilianTkbCatalog.Firefighter`: a tactical BTree civilian, ONE WaterCannon mount on 6081 — `HoseShots` 6000 at 600 a minute; DIS `3.1.0.130.200.0.70`) · `Truck_FireEngine` 170 (`NedTkbCatalog`, after the police Defender: 9.5 × 2.5 × 3.3 m, 18 t, 25 m/s, a roof monitor on a turret — pivot 3.4 m up, −15…75°, 60°/s — on 6082; driver + 4; DIS `1.1.0.7.210.0.0`) · munitions 6081 / 6082 (DIS `2.9.0.2.210 / .211`, cost 1 per shot). Picker photos packed (`thumbnails.py --types 170 1117 --pack`) |
 | the cue — CE-3904 | ✅ `fire` (`ScenarioVerification.FireHolds`, `ScenarioChecks` kinds + the `point` check); the cluster tier reports it `skipped` |
-| scenarios | ✅ `fw-hose-douses-house` (6/6: both houses alight at 2.25 s, the hosed one out by 35 s, the unhosed one burning at 90 s) · ✅ `fw-fire-engine-monitor` (6/6: the monitor's arc lands 40 m out, the house out by 20 s) |
+| W5 spread — CE-3903 | ✅ as drawn (9.2 W-8…W-10): `Combat/Systems/FireSpreadSystem.cs` (+ `Terrain.GroundBurn`), registered after `WaterJetSystem`, before the record writers; `FireState`'s `ICellRecord.TryAdd` appends. ⭐ **Found by the scenario, fixed:** the building probe asked `BurnableAt(p, 5 m)`, so the burning house's own circle answered for the grass beside it and nothing ever spread from a building — it asks within 0 m now, and beside a footprint the ground decides. ⭐ The wind is read 2 m up (the log profile is 0 at the ground). Rails `FireSpreadTests` — red-proved: bare ground read as open · the delay dropped · the intensity left out · the wind's sign flipped · a ground record reusing a burnt slot |
+| scenarios | ✅ `fw-hose-douses-house` (6/6: both houses alight at 2.25 s, the hosed one out by 35 s, the unhosed one burning at 90 s) · ✅ `fw-fire-engine-monitor` (6/6: the monitor's arc lands 40 m out, the house out by 20 s) · ✅ `fw-fire-spreads-wood` (8/8 on test-town: into North Wood at 23 s, the unhosed house alight at 143 s, the wood at the hosed house at 163 s, the hosed house alight at 183 s and out by the end, never on the bare street) |
