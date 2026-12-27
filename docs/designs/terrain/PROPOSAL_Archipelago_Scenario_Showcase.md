@@ -184,3 +184,50 @@ round for another pass (5.4 s). ⭐ **That is a genuine cat-and-mouse, and it fa
 ⚠ **What is NOT measured**: the actual gaps between the generated karst towers — ⛔ the synth caps an islet at **1 km²** and the design places *"1 island + 12 islets
 in a 4 × 4 km box"*, but the real OSM outlines decide the channels. ⇒ ⭐ **the one generation of `arch-karst` (§4a) answers it**, and the numbers above say what to
 measure: **is there a 70 m lane for the boat, and a 120 m one for the helicopter?**
+
+## 6. ⛔⛔ MEASURED ON THE GENERATED TERRAIN — **the karst cut is NOT a tight maze** *(aero, `2026-12-27`)*
+
+⭐ `arch-karst` generated with `hrot-terrain-synth --preset arch-karst` *(~3 min; the real pipeline — it reported `phangnga: 4 buildings, forest 235.1 ha OSM + 37.0
+ha WorldCover, sand 1.3 ha`, so §0's OSM + WorldCover v2 IS built and running)*. 📐 Measured on its 1 m height field, 4670 × 3579 m, sea level 0.
+
+### 6.1 What is there
+
+| | |
+|---|---|
+| land / water | **14.3 % land**, 85.7 % water · heights **−54 m to +313 m** *(the designed deep bed, and genuinely tall karst)* |
+| land masses | **9 of ≥ 0.2 ha**: ⛔ **ONE dominant island of 172 ha (1.6 × 1.6 km)**, then 41 ha, 14 ha, and six true tower-sized islets of **0.2–4 ha** |
+| cluster water | 8.33 km² within 500 m of land; **median lane 480 m**, 5th percentile 57 m |
+
+### 6.2 ⛔⛔ The gaps — **exact, shore to shore**
+
+```
+  63.1 m   #1 - #8     ⛔ TOO TIGHT for both (a speedboat needs 69 m to weave)
+ 314.0 m   #3 - #6     both fit
+ 364.2 m   #1 - #4     both fit
+ 371.7 m   #2 - #3     both fit
+ 505.4 m   #2 - #9     both fit
+ ... every other pair is wider still
+```
+
+🔒 **There is exactly ONE narrow pass in the whole cut, and it is too tight even for the boat. Every other gap is 314 m or more.**
+
+### 6.3 ⭐⭐⭐ So the answer to *"is it realistic among the towers?"* has TWO halves
+
+| | |
+|---|---|
+| ⭐ **the SPEEDS are fine** — §5 stands | a speedboat turns in 34 m, the helicopter corners at 60 m ⇒ **both fit comfortably in a 314 m gap**, and the helicopter no longer needs to slow for clearance |
+| ⛔⛔ **but the TERRAIN does not give the scene** | 🔒 **"weaving between towers" does not exist here.** The islets ARE tower-sized (0.2–4 ha) but they are **300 m–1 km apart** ⇒ what this cut actually offers is **a chase in open water with islands as scenery**, not a channel maze. ⚠ That is a fine scene — it is simply not the one the design promised (*"impressive speed boat runs and chasing"*) |
+
+⇒ ⚠ **My §5.2 line — *"Phang Nga's channels are comfortably that"* — was ASSUMED from the real bay, not measured. The generated cut says otherwise.** ⭐ The
+physics in §5 is unaffected; what changes is the stage.
+
+### 6.4 ⭐ What to do — my lean, for terrain
+
+| option | |
+|---|---|
+| ⭐⭐ **A — a denser source box** *(my lean)* | the inset is Phang Nga **8.24–8.34 N, 98.47–98.53 E**; ⚠ it yielded one 172 ha mass plus scattered islets. ⭐ The bay's famous dense cluster is tighter than this box caught ⇒ **re-cut the box around the Ko Hong / Ko Phanak group**, where islets sit tens of metres apart. ⛔ Cheap: a box change, not a pipeline change |
+| **B — accept it** | author the chase as **open-water, islands as cover** — it works today and needs nothing |
+| ⛔ **C — place synthetic islets** | ⛔ against §0's *"real shapes, not synthetic"* ruling |
+
+⚠ **What I have NOT checked**: whether `#1` (172 ha) is a merge of several real islets by the DEM/coastline step, or genuinely one island in that box. ⭐ If it is a
+merge, that is a pipeline finding for terrain and would change option A's answer.
