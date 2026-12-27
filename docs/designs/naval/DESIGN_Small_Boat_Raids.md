@@ -281,7 +281,7 @@ assumption) to "fires on a depth gunner while the RHIBs run in, before 300 s" (R
 |---|---|
 | ⭐ an empty boat goes to the wave's HOLDING point — `ShipToShore.HoldingPoint`: 400 m back from the lane toward the ship's launch point, on the water it ran in over — and waits there (`BoatWave`'s `Home`) | SR-12: out of the beach fight, minutes from the beach for an extraction; ⛔ never waiting on the beach |
 | a ship nearer than 400 + 60 m ⇒ the holding point is its launch point (the boats go back aboard, `ShipToShore.TryRecover`) | the stock return of W&B §10.9 R-6 stays for a close ship; it does not fire at a holding point far from the ship |
-| ⭐ each boat its own spot there: slot 0 on the point, then left, right, … 15 m apart across the run-in (`BoatWaveBehavior.HoldingSpot`) | 📐 the probe (`2026-12-23`): both RHIBs parked on ONE point (300, 317) — two hulls in one place |
+| ⭐ each boat its own spot there, on its own STRIP (§7e; ⛔ superseded `2026-12-27`: slot 0 on the point, then left, right, 15 m apart, `HoldingSpot`) | 📐 the probe (`2026-12-23`): both RHIBs parked on ONE point (300, 317) — two hulls in one place |
 | ⭐ SR-11 contact afloat: `sr-river-ambush` PASSES on the existing machinery (the gunners return fire at 1.2 s; the move goes on — never still in the reach; the lagoon at 79 s) | ⚠ measured with an ambush that did not stop the boat; an EMPTY boat that is HIT still takes `BasicVehicleSop`'s "Hit → fight from cover" row (the push-through row needs troops aboard, CE-2307) — ⏳ a boat afloat should push through too: a row of its own when a run shows it stopping |
 | ⭐ **BUILT `2026-12-23` — the river COLUMN (SR-12's transit half)**, the user approving the lean: the road convoy's follow serves boats (`PlatformConvoy` per boat, the gunboat rank 0) — the lead's trail and each follower's place, gap and speed from `ConvoyLeadSystem` / `ConvoyFollowSystem`, the boat steered there by `NavalMotionModel.Column`; a boat lead capped while its column stretches (📄 [Road Convoy §6](../vehicle-tactics/DESIGN_Road_Convoy.md)). ⛔ Not a boat-only follow. Cross-lane edits (toolkit CarKinem + Motion) | `sr-river-transit` PASS 6/6: the Swift in the lagoon 100 s, the speedboats 102 / 104 s, none in the channel first, none aground, never within 4 m. ⭐ the followers name the lead `"@swift"` (a `RefKey`) — resolved at the behaviour ingress since CE-2600 (`2026-12-23`; before it only the mission path resolved an order's links, and the followers had to carry the lead's network id) |
 | ⏳ the extraction call | a later slice |
@@ -321,6 +321,34 @@ stateDiagram-v2
 | its gunners fire for themselves as it passes (`FireFromSeat`) | as in the duel and at a station: the boat steers, the gunners fire |
 
 Rails: `ShipToShoreTests.CE13123_AFiringPass_RunsFromTheWaterNearestTheBoat_ToTheFarEnd_NeverAShortRun`. Scenario: `sr-gun-run`.
+
+## 7e. SR-13 — each boat of a wave has its own STRIP *(ship, `2026-12-27`; build-state: BUILT; CE-19052)*
+
+```mermaid
+sequenceDiagram
+    participant W as BoatWave (the wave's group)
+    participant A as RHIB 1 (lies right)
+    participant B as RHIB 2 (lies left)
+    W->>W: StripOf - rank the boats across the run-in, keep each strip in BoatWaveState.Strips
+    W->>A: MoveToLocation - the lane + half a spacing
+    W->>B: MoveToLocation - the lane - half a spacing
+    A-->>W: beached, empty
+    W->>A: MoveToLocation - the holding point + the SAME offset
+    B-->>W: beached, empty
+    W->>B: MoveToLocation - the holding point - the SAME offset
+```
+*Caption:* what the picture shows that prose hid — the strip is chosen ONCE, on the way in, and read again on the way back; nothing on the way back asks who else is alive.
+
+| decision | reason |
+|---|---|
+| ⭐ one strip of water and beach per boat, `StripSpacingM` 25 m apart, centred on the lane | the proven way: landing craft run in line abreast, each in its own lane. 📐 With one beach point for all: the tracks closed in, the hulls touched at 24 s, and at 36 s RHIB 1 ran into the stern of RHIB 2 braking for the beach (~8 m/s); RHIB 2 lost 42 % of its health, flooded and sank 92 m short of the holding point |
+| ⭐ the strips go to the boats in the ORDER they lie in across the run-in, ⛔ not by roster slot | by slot (centre, left, right) the tracks of three boats cross |
+| ⭐ the strip is kept (`BoatWaveState.Strips`), ⛔ not worked out again for the way back | a boat lost on the beach would shift the others onto each other's strips |
+| 25 m, not the launch's 15 m | room for a backed-off boat to turn. Aero's 15 m strips (`7e177509da`) were dropped because they still ended in a collision |
+| ⭐ a boat weighs the water it displaces (`FrameContacts.DisplacementKg`: length × beam × draught × 0.5) | no boat type states a mass. 📐 Of two equal RHIBs the ramming one counted 20 t (a frame's default) and the other 1.5 t, so the one that was hit took 13 times the harm |
+| ⏳ two small boats that DO meet still do not steer round each other (`OpenWaterSteer` is for ships, draught > 4 m) | not needed for a wave now; a row of its own when a scenario shows it |
+
+Rails: `ShipToShoreTests.CE19052_AWavesBoats_RunInAndBack_EachOnItsOwnStrip_InTheOrderTheyLie` · `FrameContactTests.CE19052_ABoatWeighsTheWaterItDisplaces` · `CE5078_…` (equal hulls, equal harm). Scenarios: `sr-ship-raid-quiet`, `sr-raid-opposed`.
 
 ## 8. Scenarios — written FIRST *(scenarios/demos/naval/, the `coast` terrain; R = realism, strict; F = feature; outcomes as bands)*
 
