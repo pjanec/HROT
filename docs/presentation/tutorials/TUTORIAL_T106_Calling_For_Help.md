@@ -1,0 +1,36 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-27
+current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+related-designs:
+  - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R96 (this row, CE-13282)
+  - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_11.md — batch 11 row 4 (dispatched at `c3f1a9ee94`)
+  - docs/presentation/tutorials/TUTORIAL_T93_Orders_And_Commanders.md — the single order; this row is the CHAIN of them
+-->
+# T106 — Calling for help  *(batch 11 row 4, CE-13282)*
+
+## 1 · ⭐ What it teaches — **nobody calls the strike; a CHAIN does**
+
+⭐⭐ T93 taught one order from one commander. ⭐⭐⭐ **This row is four parties in a row, and each model names every link:**
+
+| | |
+|---|---|
+| ⭐⭐⭐ **spotter → HQ → mortars → aircraft, all asserted** | `uc-request-chain` (20 entities): *the spotter runs **`SpotForFire`*** → *the HQ runs **`SupportCommand`*** → ***mortar rounds land*** → *the HQ sends the Apache on an **armed search** (`AirArmedSearch`)* · and the platoon is defending throughout (`PlatoonDefend`) |
+| ⭐⭐⭐ **and the ORDER of the chain is itself a row** | `sr-call-for-fire`: **`R nothing is sent before the mortar's first launch`** ⇒ ⛔ a cluster of helpers that happened to arrive would FAIL — ⭐ the call must *cause* the help |
+| ⭐⭐ **the help fits the caller** | the same model: *the HQ sends the **Swift** to support by fire* → *the Swift's guns fire **AT the mortar** within 60 s* ⇒ ⭐ a gunboat for a coastal call, an Apache for armour |
+| ⭐ **air defence answers first, and a crisis buys the reserve** | `uc-a10-zu23-dry` · `uc-reinforce-dry` |
+
+## 2 · ⭐⭐ INVENTORY
+
+⭐ **Graph:** `search_graph {"name_pattern":".*SupportCommand.*|.*SpotForFire.*|.*CallForFire.*","label":"Class"}` → **9**:
+**`SupportCommandBehavior`** (**68-514** — the largest behaviour any tutorial in these two batches touches) with its blackboard, and the
+`SpotForFire` family: **`SpotForFireBehavior`** (37-102), `…Blackboard`, **`SpotForFireOrder`** (158-192), `SpotForFireParams`.
+⇒ ⭐⭐ **the asker and the answerer are SEPARATE behaviours** — `SpotForFire` *requests*, `SupportCommand` *decides* — ⭐ which is why the models can
+assert the order of events: two parties, two behaviours, one causal row between them.
+⛔ **No `CallForFire` class** — the scenario's name is the ACT, not a type.
+⚠ `label:"Class"` hides structs, fields and rules; the HQ's choice of *which* asset to send is almost certainly data + a rule, ⛔ not established here.
+
+## 3 · Takes — ⏳ to be walked
+
+⭐ 20 entities per model — ⚠ **the largest cast of batch 11**, so the walk authors the CHAIN, not the men: a spotter with `SpotForFire`, an HQ with
+`SupportCommand`, and the assets it may send. ⭐ T93 §3's Orders-tab recipe applies unchanged.
