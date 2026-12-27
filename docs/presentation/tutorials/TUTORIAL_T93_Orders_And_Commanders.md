@@ -38,6 +38,18 @@ related-designs:
 
 ⭐⭐ **Row (3) is the realism row** (R-3130): a man who was *told* to attack does not silently fall back on his contact reflex. ⇒ the answer key copies it.
 
+### ✅ Models — **4 of 4 pass** *(`20261227-111839`)*
+
+| | |
+|---|---|
+| `intent-order-while-paused` | ✅ the order runs at the next step |
+| `plan-held-by-order` | ✅ **the plan stays held until Resume** · drives north to the order's point (12.5 s) · **goes no further east while held** · Resume releases it (30.25 s) · the plan's task then reaches (489,296) at 75 s |
+| `ia-attack-order-live` | ✅ Rifleman 1 fires (0.22 s) · Rifleman 2 down by 95 s · **the attack is never replaced by `FightFromCover`** |
+| `va-attack-order-live` | ✅ the Bradley fires (1.6 s) · **never replaced by `VehicleFightFromCover`** |
+
+⭐⭐ **`plan-held-by-order` is the richest of the four** — it asserts the hold *and* the release *and* that the plan's own task still completes
+afterwards. ⇒ the order does not cancel the plan, it **suspends** it, and the key says so in those three rows.
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ The standing opening (`DESIGN_Simulated_User_Input.md`): pose the camera and **assert the map menu has items** *(the direct "the click landed
