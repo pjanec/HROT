@@ -1,0 +1,40 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-peleliu",
+  "description": "What: On arch-peleliu (real Peleliu from OSM and Copernicus), an A-10 parked beside the south-west end of the island's 1 829 m runway is ordered north-east. The runway is the terrain's own feature (OSM aeroway), not a scenario's. Judge: (F1) it lifts off between the thresholds at 69 m/s or more; (F2) it reaches the ordered point; (R) it is never on the ground past either threshold, holds the runway heading until 150 m up, and is never lost. CE-5504 / decision H."
+ },
+ "entities": {
+  "a5504000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     1729.6,
+     1160.6,
+     4.46
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.91706,
+     0.398749
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 405
+   },
+   "EntityInfo": {
+    "Name": "A-10",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 1500,
+    "Max": 1500
+   }
+  }
+ }
+}

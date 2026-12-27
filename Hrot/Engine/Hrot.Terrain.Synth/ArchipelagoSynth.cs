@@ -24,7 +24,7 @@ public static class ArchipelagoSynth
     /// <summary>The designed reef across the karst → Ko Lipe short cut (composed set only).</summary>
     public static readonly Box Reef = new(-2200, 3000, -400, 3250);
     /// <summary>The submarine's water in the karst: a deep pool and a reef bar standing in it from its south side.</summary>
-    public static readonly Box Pool = new(-7700, -80, -6300, 520), PoolBar = new(-7025, -500, -6975, 330);
+    public static readonly Box Pool = new(-7700, -80, -6300, 520), PoolBar = new(-7025, -500, -6975, 140);
     public const double ReefDepth = 3, PoolDepth = 35;
 
     public readonly record struct Box(double MinX, double MinY, double MaxX, double MaxY)

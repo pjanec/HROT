@@ -1,0 +1,257 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-peleliu",
+  "description": "What: On arch-peleliu, a landing craft lies beached bow-east on the island's western shore by the village (OSM buildings). At 2 s its seated trooper is ordered out (the bow ramp lowers); at 14 s all eight move 120 m inland to the village. Judge: (F) each reaches the village; (R) nobody goes under the water. CE-5504."
+ },
+ "entities": {
+  "a5504000-0000-4000-8000-000000000100": {
+   "SimTransform": {
+    "Position": [
+     948,
+     453,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 126
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft",
+    "ForceId": "Friend"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "a5504000-0000-4000-8000-000000000101"
+    ],
+    "Seats": [
+     1
+    ]
+   }
+  },
+  "a5504000-0000-4000-8000-000000000101": {
+   "SimTransform": {
+    "Position": [
+     948,
+     453,
+     1.2
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 1",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "a5504000-0000-4000-8000-000000000100",
+    "Seat": 1
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "a5504000-0000-4000-8000-000000000102": {
+   "SimTransform": {
+    "Position": [
+     945,
+     454,
+     0.32
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "a5504000-0000-4000-8000-000000000103": {
+   "SimTransform": {
+    "Position": [
+     945,
+     452,
+     0.32
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 3",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "a5504000-0000-4000-8000-000000000104": {
+   "SimTransform": {
+    "Position": [
+     946.5,
+     454,
+     0.32
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 4",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "a5504000-0000-4000-8000-000000000105": {
+   "SimTransform": {
+    "Position": [
+     946.5,
+     452,
+     0.32
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 5",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "a5504000-0000-4000-8000-000000000106": {
+   "SimTransform": {
+    "Position": [
+     948,
+     454,
+     0.32
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 6",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "a5504000-0000-4000-8000-000000000107": {
+   "SimTransform": {
+    "Position": [
+     948,
+     452,
+     0.32
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 7",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "a5504000-0000-4000-8000-000000000108": {
+   "SimTransform": {
+    "Position": [
+     949.5,
+     454,
+     0.32
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 8",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}

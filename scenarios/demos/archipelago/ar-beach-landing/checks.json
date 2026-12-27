@@ -1,0 +1,331 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - the beach landing.",
+ "runFor": 180,
+ "golden": false,
+ "do": [
+  {
+   "name": "Trooper 1 out (lowers the ramp)",
+   "at": 2,
+   "order": {
+    "who": "Blue Trooper 1",
+    "kind": "behavior",
+    "behavior": "Disembark",
+    "params": {}
+   }
+  },
+  {
+   "name": "Blue Trooper 1 to the village",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 1",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3,
+     "arrivalRadius": 4,
+     "target": [
+      1062,
+      448,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Blue Trooper 2 to the village",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 2",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3,
+     "arrivalRadius": 4,
+     "target": [
+      1066,
+      448,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Blue Trooper 3 to the village",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 3",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3,
+     "arrivalRadius": 4,
+     "target": [
+      1070,
+      448,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Blue Trooper 4 to the village",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 4",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3,
+     "arrivalRadius": 4,
+     "target": [
+      1074,
+      448,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Blue Trooper 5 to the village",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 5",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3,
+     "arrivalRadius": 4,
+     "target": [
+      1062,
+      456,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Blue Trooper 6 to the village",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 6",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3,
+     "arrivalRadius": 4,
+     "target": [
+      1066,
+      456,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Blue Trooper 7 to the village",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 7",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3,
+     "arrivalRadius": 4,
+     "target": [
+      1070,
+      456,
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "name": "Blue Trooper 8 to the village",
+   "at": 14,
+   "order": {
+    "who": "Blue Trooper 8",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "speed": 3,
+     "arrivalRadius": 4,
+     "target": [
+      1074,
+      456,
+      1.5
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) Blue Trooper 1 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 1",
+   "point": [
+    1062,
+    448
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 2 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 2",
+   "point": [
+    1066,
+    448
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 3 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 3",
+   "point": [
+    1070,
+    448
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 4 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 4",
+   "point": [
+    1074,
+    448
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 5 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 5",
+   "point": [
+    1062,
+    456
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 6 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 6",
+   "point": [
+    1066,
+    456
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 7 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 7",
+   "point": [
+    1070,
+    456
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(F) Blue Trooper 8 reaches the village",
+   "on": "near",
+   "who": "Blue Trooper 8",
+   "point": [
+    1074,
+    456
+   ],
+   "within": 8,
+   "before": 175
+  },
+  {
+   "name": "(R) Blue Trooper 1 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 1",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 2 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 2",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 3 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 3",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 4 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 4",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 5 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 5",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 6 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 6",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 7 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 7",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R) Blue Trooper 8 never swims",
+   "never": {
+    "on": "field",
+    "who": "Blue Trooper 8",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  }
+ ]
+}

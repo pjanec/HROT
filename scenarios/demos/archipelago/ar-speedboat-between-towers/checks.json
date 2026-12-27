@@ -1,0 +1,105 @@
+{
+ "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - ar-speedboat-between-towers.",
+ "runFor": 300,
+ "golden": false,
+ "do": [
+  {
+   "name": "go",
+   "at": 2,
+   "order": {
+    "who": "Speedboat",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 20,
+     "target": [
+      1560,
+      2600,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) the plan is whole and goes through the channel",
+   "on": "route",
+   "who": "Speedboat",
+   "after": 2,
+   "before": 10,
+   "planned": true,
+   "ends": [
+    1560,
+    2600
+   ],
+   "passes": [
+    1580,
+    1100
+   ],
+   "within": 200
+  },
+  {
+   "name": "(F2) it reaches the far side",
+   "on": "near",
+   "who": "Speedboat",
+   "point": [
+    1560,
+    2600
+   ],
+   "within": 60,
+   "before": 290
+  },
+  {
+   "name": "(R1) it never runs aground",
+   "never": {
+    "on": "field",
+    "who": "Speedboat",
+    "path": "NavigationStatus.Phase",
+    "op": "==",
+    "value": "Aground"
+   }
+  },
+  {
+   "name": "(R2) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Speedboat",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  },
+  {
+   "name": "(R3) it never crosses the west island",
+   "never": {
+    "on": "near",
+    "who": "Speedboat",
+    "point": [
+     1200,
+     1600
+    ],
+    "within": 150
+   }
+  },
+  {
+   "name": "(R3) it never crosses the south island",
+   "never": {
+    "on": "near",
+    "who": "Speedboat",
+    "point": [
+     2050,
+     950
+    ],
+    "within": 100
+   }
+  }
+ ],
+ "load": {
+  "maxSeconds": 30,
+  "maxMb": 4096
+ }
+}
