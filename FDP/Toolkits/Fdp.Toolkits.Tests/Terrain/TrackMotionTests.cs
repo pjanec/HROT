@@ -187,6 +187,24 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-15027</c> (tutorial T80) — a man who steps into the doorway while the door is CLOSING on a departure (the call already taken off the queue) opens it again; once he steps away the car still
+        /// goes where it was called. 🔴 Red-proof: the open car looks at the queue only ⇒ it never leaves ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE15027_AManWhoStepsInWhileItCloses_DoesNotMakeItForgetItsCall()
+        {
+            var car = Car();
+            Tick();
+            Call(car, 2);
+            Assert.True(Run(() => State(car).Phase == TrackPhase.Closing, 10f));
+            var man = Body(new Vector3(8.0f, 3f, Stops()[0].Z));
+            Assert.True(Run(() => State(car).Phase == TrackPhase.Open, 10f), "it opens again for him");
+            Assert.False(Run(() => State(car).Phase == TrackPhase.Moving, 15f), "and waits while he stands there");
+            _w.SetComponent(man, new SimTransform { Position = new Vector3(5f, 3f, Stops()[0].Z), Rotation = Quaternion.Identity });
+            Assert.True(Run(() => State(car).At == 2, 30f), "then it goes to the floor it was called to");
+        }
+
+        /// <summary>
         /// ⭐ D2 ② — the car does not leave while a landing door is OPEN (both shut, TR-5): the ground floor's landing door entity held open ⇒ the car stays; shut ⇒ it leaves.
         /// 🔴 Red-proof: leave without reading the doors (DoorsShut always true) ⇒ it leaves with the landing door open.
         /// </summary>

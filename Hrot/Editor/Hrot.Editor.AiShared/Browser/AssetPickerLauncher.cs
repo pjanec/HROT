@@ -129,6 +129,8 @@ public sealed class AssetPickerLauncher
 
     public void Open(AssetKindFilter kinds, Action<IEditableAsset?>? onPicked = null)
     {
+        // ⭐ CE-15026 (found walking tutorial T80) — a scenario made or saved since the host started was not in the list until a restart: nobody told the catalog. Asked HERE, so every host's list is fresh.
+        if ((kinds & AssetKindFilter.Scenario) != 0) _catalog.Refresh(AssetKind.Scenario);
         var source = new AssetPickerSource(_catalog, kinds, _baseFolderResolver, _describe);
 
         var request = new PickerRequest

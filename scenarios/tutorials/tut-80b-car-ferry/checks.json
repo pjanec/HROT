@@ -1,0 +1,94 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T80_Life_Aboard.md - (F) what happens, (R) realism (R-3130); rows from its model nv-ferry-jeep-round-trip",
+ "runFor": 600,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) the jeep drives to its place on the car deck",
+   "on": "near",
+   "in": "Ferry",
+   "who": "Jeep",
+   "point": [
+    4,
+    0,
+    0.85
+   ],
+   "within": 2,
+   "dz": 0.3,
+   "before": 180
+  },
+  {
+   "name": "(F2) it is carried by the ferry",
+   "on": "aboard",
+   "who": "Jeep",
+   "of": "Ferry",
+   "how": "standing",
+   "before": 180
+  },
+  {
+   "name": "(F3) then the ferry sails 250 m out",
+   "on": "far",
+   "who": "Ferry",
+   "point": [
+    200,
+    411
+   ],
+   "m": 250,
+   "after": "(F1) the jeep drives to its place on the car deck"
+  },
+  {
+   "name": "(R1) out there the jeep is still at its place",
+   "on": "near",
+   "in": "Ferry",
+   "who": "Jeep",
+   "point": [
+    4,
+    0,
+    0.85
+   ],
+   "within": 2,
+   "dz": 0.3,
+   "after": "(F3) then the ferry sails 250 m out"
+  },
+  {
+   "name": "(F4) she comes back to the beach",
+   "on": "near",
+   "who": "Ferry",
+   "point": [
+    200,
+    420
+   ],
+   "within": 30,
+   "after": "(F3) then the ferry sails 250 m out"
+  },
+  {
+   "name": "(F5) the jeep drives ashore",
+   "on": "near",
+   "who": "Jeep",
+   "point": [
+    212,
+    500
+   ],
+   "within": 8,
+   "after": "(F4) she comes back to the beach"
+  },
+  {
+   "name": "(R2) it is never under the water",
+   "never": {
+    "on": "field",
+    "who": "Jeep",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R3) it never passes the ferry's side",
+   "never": {
+    "on": "throughwall",
+    "who": "Jeep",
+    "of": "Ferry"
+   }
+  }
+ ]
+}

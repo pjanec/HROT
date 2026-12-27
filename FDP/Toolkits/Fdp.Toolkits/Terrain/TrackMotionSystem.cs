@@ -176,7 +176,8 @@ namespace Fdp.Toolkit.Terrain
                     // a call for the stop it stands at keeps it open; the next call (or a shuttle's next stop) closes it after its hold
                     while (st.CallCount > 0 && st.CallAt(0) == st.At) { st.Dequeue(); st.PhaseTime = 0f; }
                     float hold = track.Dwell > 0f ? track.Dwell : HoldOpenSeconds;
-                    if (st.PhaseTime >= hold && (st.CallCount > 0 || track.Dwell > 0f))
+                    // ⭐ CE-15027 (found walking tutorial T80) — or it was already leaving when a man stepped into its door: the call is no longer queued, it is the Target. 📐 It stood open for good, its rider inside
+                    if (st.PhaseTime >= hold && (st.CallCount > 0 || st.Target != TrackState.None || track.Dwell > 0f))
                     {
                         if (!DoorwaysClear(repo, car, plan, st.At)) { Held++; break; }
                         Enter(ref st, TrackPhase.Closing);
