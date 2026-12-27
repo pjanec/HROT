@@ -155,6 +155,30 @@ public static class HrotForms
     /// <summary>⭐ SD-S5e — the Kit list's row words, by the row's place (static: the label column lines up).</summary>
     private static readonly string[] KitWords = { "Kit 1", "Kit 2", "Kit 3", "Kit 4", "Kit 5", "Kit 6", "Kit 7", "Kit 8", "Kit 9", "Kit 10", "Kit 11", "Kit 12" };
 
+    /// <summary>The key as the row shows it, with no string made (the form reads it every frame).</summary>
+    private static FixedString64 KeyText(FixedString32 key)
+    {
+        Span<char> chars = stackalloc char[32];
+        return new FixedString64(chars.Slice(0, key.CopyTo(chars)));
+    }
+
+    /// <summary>⭐ CE-18095 — writes the unit's <c>RefKey</c> as one undo step; a duplicate or a key that is too long is refused with the reason, an empty text takes it away.</summary>
+    internal static string? SetRefKey(EntityRepository w, Entity e, string text)
+    {
+        var scope = Hrot.UI.Common.Rules.AuthoredRules.ScopeOf(w);
+        scope.Invalidate();   // a key given a moment ago counts
+        var current = w.HasComponent<Fdp.Toolkit.Scenario.RefKey>(e) ? w.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e) : default;
+        if (!Fdp.Presentation.Editing.ReferenceLeafDrawers.TryApplyRefKey(text, current, scope, out var key, out var problem)) return problem;
+        Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Set the key", (sim, x) =>
+        {
+            bool has = sim.HasComponent<Fdp.Toolkit.Scenario.RefKey>(x);
+            if (key.Value.IsEmpty) { if (has) sim.RemoveComponent<Fdp.Toolkit.Scenario.RefKey>(x); }
+            else if (has) sim.SetComponent(x, key);
+            else sim.AddComponent(x, key);
+        });
+        return null;
+    }
+
     /// <summary>
     /// ⭐ D3 — the <b>Unit</b> form (§3): name · side · posture · strength · playable side / slot; ⚙ the entity's network id and TKB template.
     /// ⏳ Not yet (each needs a field kind or an attribute this commit does not add): the type's name (a derived, cached text), rounds of mounts 1–3 (<c>Ammo.*</c>
@@ -365,6 +389,14 @@ public static class HrotForms
                 Label = "Shown as", Kind = FieldKind.Text, Expert = true,
                 Has = (w, e) => !EntityFacts.ShownAsFixed(w, e).IsEmpty,
                 ReadText = EntityFacts.ShownAsFixed,
+            },
+            // ⭐ CE-18095 (tutorial T88) — his authored name for references (RefKey, Scenario Rules SR-63): a rule, an order or a macro finds him as "@Key". Nothing in the editor could write it.
+            new FormField
+            {
+                Label = "Key", Kind = FieldKind.Text, Expert = true, Has = static (w, _) => w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>(),
+                ReadText = static (w, e) => w.HasComponent<Fdp.Toolkit.Scenario.RefKey>(e) ? KeyText(w.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e).Value) : default,
+                Apply = static (w, e, _, text) => SetRefKey(w, e, text ?? ""),
+                InfoTip = "The name rules, orders and macros find this one by, written @Key there. Empty = none.",
             },
             new FormField
             {

@@ -108,4 +108,21 @@ public sealed class AircraftStartTests : IDisposable
             Assert.True(row.TryReadNumber(_w, f16, out s)); Assert.Equal(skill.ToString(), row.Choices![(int)s]);
         }
     }
+
+    /// <summary>⭐ CE-18095 (tutorial T88) — the <i>Key</i> row writes the name references use (a macro's <c>@CounterAttackFrom</c>): set, changed, refused when another one has it, taken away when empty.
+    /// 🔴 Red-proof: the refusal ignored ⇒ two units carry one key. Read every frame: no allocation.</summary>
+    [Fact]
+    public void CE18095_TheKeyRow_WritesTheReferenceKey_AndRefusesATakenOne()
+    {
+        if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>()) _w.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();
+        var row = Row("Key"); var a = Unit(102, LocomotionClass.Wheeled); var b = Unit(102, LocomotionClass.Wheeled);
+        Assert.True(row.Has!(_w, a)); Assert.Equal("", row.ReadText!(_w, a).ToString());
+        Assert.Null(row.Apply!(_w, a, 0, "@CounterAttackFrom"));
+        Assert.Equal("CounterAttackFrom", _w.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(a).Value.ToString());
+        Assert.Equal("CounterAttackFrom", row.ReadText(_w, a).ToString());
+        Assert.Contains("already used", row.Apply(_w, b, 0, "CounterAttackFrom"));
+        Assert.False(_w.HasComponent<Fdp.Toolkit.Scenario.RefKey>(b));
+        long n = GC.GetAllocatedBytesForCurrentThread(); row.ReadText(_w, a); Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - n);
+        Assert.Null(row.Apply(_w, a, 0, "")); Assert.False(_w.HasComponent<Fdp.Toolkit.Scenario.RefKey>(a));
+    }
 }
