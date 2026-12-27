@@ -109,6 +109,11 @@ public static class BehaviorParamsForm
                 sector.Picks = picks; sector.Drawer = drawer; sector.Bind(sectorOwner);
                 drawer.AfterField = sector.AfterField;
             }
+            else if (holder.Place is { } place && ComponentEditDrawer.FieldsOwner(session.Document.Root) is { } placeOwner)   // ⭐ CE-15024 — bare X / Y / Z get "Pick on map"
+            {
+                place.Picks = picks; place.Drawer = drawer; place.Bind(placeOwner);
+                drawer.AfterField = place.AfterField;
+            }
             else drawer.AfterField = null;
             drawer.DrawRoot(session.Document.Root);
         }
@@ -119,7 +124,9 @@ public static class BehaviorParamsForm
     private static bool TrySectorRow(DrawerHolder holder, IEditSession session)
     {
         if (holder.SectorChecked) return true;
-        holder.Sector = SectorPickRow.For(ComponentEditDrawer.FieldsOwner(session.Document.Root)?.ClrType);
+        var owner = ComponentEditDrawer.FieldsOwner(session.Document.Root)?.ClrType;
+        holder.Sector = SectorPickRow.For(owner);
+        holder.Place = holder.Sector is null ? PlacePickRow.For(owner) : null;
         return true;
     }
 
@@ -129,7 +136,7 @@ public static class BehaviorParamsForm
     /// <summary>For rails (CE-4970): the ONE drawer a session's form draws with, or null before its first frame.</summary>
     public static ComponentEditDrawer? DrawerFor(IEditSession session) => Drawers.TryGetValue(session, out var h) ? h.Drawer : null;
 
-    private sealed class DrawerHolder { public bool SectorChecked; public SectorPickRow? Sector; public ParamFieldNotes? Notes; public ComponentEditDrawer Drawer = null!; public IMapPickContext? Picks; public Fdp.Presentation.Editing.IParamBindContext? Binds; public Fdp.Presentation.Editing.Types.TypeCatalogue? Types; public IServiceProvider? Services; }
+    private sealed class DrawerHolder { public bool SectorChecked; public SectorPickRow? Sector; public PlacePickRow? Place; public ParamFieldNotes? Notes; public ComponentEditDrawer Drawer = null!; public IMapPickContext? Picks; public Fdp.Presentation.Editing.IParamBindContext? Binds; public Fdp.Presentation.Editing.Types.TypeCatalogue? Types; public IServiceProvider? Services; }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IEditSession, DrawerHolder> Drawers = new();
 
     /// <summary>⭐ CE-3384 — ONE drawer per session (it was built EVERY FRAME: its text cells, open flags and refusal lines lived one frame): rebuilt only when a host passes a different pick context / bind context / catalogue.

@@ -216,6 +216,14 @@ namespace Hrot.ScenarioEditor.Gizmos
                     length = shape.Length;
                     width = shape.Width;
                 }
+                // ⭐ CE-15025 (found walking tutorial T80) — a ship or an aircraft has no kinematics either, and drew at that same default: a 60 m ship was a 5 m box, and nobody could tell
+                //   where her deck is. Her type's own hull — for the DRAWING only (the pick area stays small: her deck is where men are placed); ⛔ never smaller than the default (a drone, a man).
+                else if (view is EntityRepository repo && Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.HullDimensions(repo, entity, out float hullL, out float hullW)
+                         && hullL > Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.DefaultLengthMetres)
+                {
+                    length = hullL;
+                    width = hullW;
+                }
                 return;
             }
 

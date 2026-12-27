@@ -83,6 +83,11 @@ namespace Fdp.Toolkit.Diagnostics.Gizmos
                 lengthMetres = vp.Length;
                 widthMetres  = vp.Width;
             }
+            else if (template.GetDescriptor<Fdp.Toolkit.Tkb.Domain.BodyGeometryDto>() is { Length: > DefaultLengthMetres, Width: > 0f } hull)   // ⭐ CE-15025 — a ship's ghost is her hull
+            {
+                lengthMetres = hull.Length;
+                widthMetres  = hull.Width;
+            }
             ApplyFallback(ref lengthMetres, ref widthMetres);
         }
 

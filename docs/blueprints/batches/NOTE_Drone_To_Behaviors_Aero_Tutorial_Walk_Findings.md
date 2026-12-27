@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-26
+updated: 2026-12-27
 current-answer: the table below
 stale-below: nothing
 related-designs:
@@ -19,3 +19,10 @@ related-designs:
 | 3 | behaviors | the boat duel's *Near m* / *Far m*: with 200 / 300 the boats never came nearer than 400 m, and Blue lost instead of winning | same scenario, probe of the distance over 240 s |
 | 4 | aero | **CE-15016** — a *Move* order's height is ignored by an aircraft (it flies at its own 120 m) | `AirPlatformMoveBehavior.Resolve` copies X and Y only |
 | 5 | behaviors | `sr-raid-opposed` and `sr-ship-raid-quiet` stay red on *both RHIBs beached at once* | known, A/B-proved before this batch (`STATUS_Drone_Bug_Sweep.md`) |
+
+## Batch 2 *(`2026-12-27`)*
+
+| # | for | what | evidence |
+|---|---|---|---|
+| 6 | aero | the **Submarine (Type 209)**, type 167, has no 3-D family (drawn as the unknown box) and no picture in the *Add* window: two rails are red on it | `Map3DTests.S1_EveryPlaceableBuiltInType_HasAFamily_UnitsExcepted` · `EntityTypeCatalogTests.CE4967_EveryTypeThePickerOffers_…` |
+| 7 | behaviors | `bus-stand-and-sit` is red: (F1) *all four are out, 10 m from the bus* | drone's model check at `4f118f4dc7` |
