@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-27
-current-answer: §1 (what to build next, in order) — then §2 (the state) and §4 (the traps)
+current-answer: §0 (the live queue, `2026-12-27` evening) — §1 is the morning's four, now done or re-planned in §0
 stale-below: none
 related-designs:
   - batches/HANDOFF_Coordinator_To_Behaviors_Smoke_Reds.md — the batch this continues (B-1 … B-5)
@@ -13,6 +13,21 @@ related-designs:
   - ../DESIGN_Scenario_Regression.md — the `exposed` cue's `upright` (a man in a fighting position)
 -->
 # RESUME — behaviors lane: the smoke reds and the four approved fixes (`2026-12-27`)
+
+## §0 — THE LIVE QUEUE (`2026-12-27` evening; the hourly self-wake-up reads THIS first)
+
+🔒 User, `2026-12-27` evening: *"fix (A). enable hourly wakeup"*. The old wake-up `trig_015daaem4DjxRfaxPRdophn4` was gone (deleted in the app); a new one was created for this session.
+
+| # | row | state / next step |
+|---|---|---|
+| **1** | **CE-13206 (A)** the trench exit — a man in his bay with a CLIMB waypoint 0.63–0.78 m ahead never begins the climb (`CarKinematicsSystem.TryBeginClimb`: `LinkTraversals.StartReachM` = 0.6 m, and the walker never covers the last 0.1–0.2 m) | 🔒 APPROVED fix: a climb mark just ahead on his path, at his level, within ~1 m, while he makes no progress ⇒ the climb begins from where he stands. Rail red-proved; `front-trench-exit` (baseline today 2 / 4), `-occupy` 4 / 4, `-assault-under-drone`, `lt-trench-climb-out` / `front-trench-move` must not regress. Cross-lane file (FDP toolkit): say so in the commit |
+| **2** | **CE-13206 (B)** paths that WALK up the trench wall (no climb link) | a NOTE to backend (navigation / terrain): the probe lines are in the tracker row |
+| **3** | CE-13206 — two men in ONE bay (entities 29 / 21 at 0.1 m, the same climb point) | measure after (A): how the bays were handed out |
+| **4** | **CE-2611** the gunboat aground at the cove's mouth | 🔒 APPROVED lean: ask the EQS for the TURN WATER (an on-water spot near each end with a clear radius ≥ the turning circle) — design it first (`DESIGN_Small_Boat_Raids` §7d), then build |
+| **5** | `ua-hill-attack` — the rounds fly (CE-3891 ①) but neither enemy tank dies | measure why (outcome rows, R-3130, but the feature's only scenario) |
+| **6** | CE-2613 the 0.1 s CoverSearch re-issue churn | open, low |
+
+Closed today: CE-3891 (① built; ② withdrawn — the two Berlin tests RETIRED), CE-18071, CE-18059 (behaviors half), CE-2612. ⛔ CE-2611's button-hook (3 forms) and CE-13206's HoldTheArrived exemption were tried and NOT committed — the tracker rows carry the measurements.
 
 🔒 **User, `2026-12-27`, verbatim:** *"Pause hourly wakeup. Approved all 4. Write resumption doc for another session"*
 ⇒ the hourly self-wake-up (`trig_015daaem4DjxRfaxPRdophn4`, "behaviors self-wake-up") is **DISABLED, not deleted** — ⛔ never delete it; re-enable only
