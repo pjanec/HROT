@@ -490,7 +490,7 @@ public static class ArchipelagoSynth
             new NetconvertRoadBuilder(box.MinX, box.MinY, box.MaxX, box.MaxY).BuildAsync(file, frame, Path.GetFullPath(Path.Combine(dir, "roads")), CancellationToken.None).GetAwaiter().GetResult();
             log.WriteLine($"roads: {ways.Count} ways");
         }
-        catch (Exception e) when (e is not OperationCanceledException) { log.WriteLine("No roads were composed — " + e.Message); }
+        catch (Exception e) when (e is not OperationCanceledException) { log.WriteLine("WARNING: this terrain has NO ROADS — SUMO's netconvert is required (run scripts/install-sumo.sh, or set HROT_SUMO_HOME): " + e.Message); /* ⭐ CE-5133 */ }
     }
 
     private static void WriteManifest(string dir, string name, ManifestHead head)

@@ -481,6 +481,7 @@ namespace Fdp.Toolkit.Terrain
                             surfaces.Add(new TerrainSurface
                             {
                                 Type = type, Polygon = poly, Triangles = PolygonMath.Triangulate(poly), Min = min, Max = max,
+                                Label = (string?)props["label"],   // ⭐ CE-5506
                                 // ⭐ CE-4369 (R-4190) — a wood's trees per hectare and canopy height; the defaults where absent
                                 Density = props["density"] is JsonNode dn ? ReadFloat(dn, where + ".density") : TerrainWoods.DefaultDensity,
                                 Canopy = props["canopy"] is JsonNode cn ? ReadFloat(cn, where + ".canopy") : TerrainWoods.DefaultCanopy,

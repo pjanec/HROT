@@ -133,3 +133,44 @@ Byte-identical output for the same terrain (the panels tool's rails are the mode
 **Rails.** `Fdp.Toolkits.Tests/Terrain/GroundExportTests` (basic-desert core is 1 m and every post equals `GroundHeightAt`; a finer-stored terrain keeps its cell; a carved ground appears; the band is the apron's lattice, collar margin 20..60 m, skipped posts hold the core's edge height, the rest the world's ground; sloped offset-bounds terrain; deterministic; manifest; HRTH round trip), `Hrot.Tools.IgExport.Tests/IgExportToolTests` (the exe as a process: panels / roads hashes of the retired tools, ground two runs identical and = in-process `GroundHeightAt`, `ground` alone = `ground` inside `all` on city-battle, `all` on a net-less terrain, usage exit 1), and the existing `BuildingPanelDumpTests`. **Mutations (each red, restored):** the band's skip-the-core dropped (2 rails), the core at the stored cell (2), the collar's margin dropped (1), the core-edge clamp dropped (1), `ground` without the net prepare (1).
 
 **Callers switched (D-2).** `scripts/terrain-to-unreal.py` (the `--panels` help names `hrot-ig-export panels`), `scripts/terrain_look.py`, `scripts/demo-city-green.py`, `scripts/unreal/hrot_add_roads.py`, `scripts/unreal/hrot_look.py`, `scripts/unreal/look.py` — all were COMMENTS / help strings naming the old tools (none ran an exe by name: Unreal's pipeline takes the output folders as inputs); `BuildingPanelDump.cs` and `BuildingPanelDumpTests.cs` doc comments; one cross-lane pointer line at the top of [DRAFT_Unreal_Image_Generator.md](DRAFT_Unreal_Image_Generator.md) (Unreal's lane's file; its older lines keep the names they were written with, and the U-28 section names no tool). The dated NOTE / HANDOFF files under `docs/blueprints/batches/` are history and are left as written.
+
+### 7.1 Sea band and surfaces *(terrain, `2026-12-27`, CE-5505 / CE-5506, unreal-ig's ask)*
+
+```mermaid
+classDiagram
+  direction LR
+  class TerrainWorld { <<exists>> SeaLevel NEW · GroundHeightAt }
+  class BeyondGround { <<exists>> HeightAt(…, seaLevel) NEW arg }
+  class GroundExport { <<exists>> band.seaLevel NEW }
+  class SurfaceExport { <<NEW, Fdp.Toolkits>> Write(stream, world, commit) }
+  class TerrainSurface { <<exists>> Label NEW }
+  class SurfacesVerb { <<NEW, hrot-ig-export>> surfaces and all }
+  TerrainWorld --> BeyondGround : outside the bounds
+  GroundExport ..> TerrainWorld
+  SurfaceExport ..> TerrainSurface
+  SurfacesVerb ..> SurfaceExport
+```
+
+```mermaid
+sequenceDiagram
+  participant T as hrot-ig-export
+  participant F as TerrainFolderWorld.ReadWorld
+  participant X as SurfaceExport
+  participant G as GroundExport
+  T->>F: folder
+  F->>F: parse, BaseFeatures.Expand (the runway becomes paved parts)
+  T->>X: surfaces.geojson from world.Surfaces
+  T->>G: ground (the band reads GroundHeightAt, hence BeyondGround with SeaLevel)
+```
+
+| piece | as built |
+|---|---|
+| why the band rose | ⚠ D-5 named the hills; 📐 the larger cause was the SUMO ground field (a terrain with roads attaches it): `arch-karst`'s band median was +20 m with an edge median of −36 m, more than the 25 m hills can do. Both are now scaled by how dry the edge is (0 at or under the sea, 1 from 3 m above) |
+| band medians after | `arch-karst` −43 m · `arch-peleliu` −38 m · `arch-lipe` −38 m · composed −45 m (the sparse path had the same fault: +13 m before) |
+| `seaLevel` | the highest stored level of the `sea` surfaces, or the sparse outer's sea; a sea surface with no stored level does not count. `ground.json` `band.seaLevel` (v2: on the `band` part), omitted on land, so a land manifest is byte-identical |
+| `surfaces.geojson` | format `hrot-surfaces/1`, terrain frame, world order (later over earlier); `kind`, `label`, `water` + `level`, and on a runway's strip and pads `runway` + `runwayWidth`. No markings: HROT has none |
+| Peleliu's runway | 12 m wide: OSM's way says `width=12`, `surface=gravel`; HROT's expansion paves it (`paved`) |
+| roads need netconvert | the export recipe is `hrot-terrain-synth` → `hrot-terrain-import` → `hrot-ig-export all`, with SUMO's `netconvert` present (`scripts/install-sumo.sh`, or `HROT_SUMO_HOME`); without it the archipelago is composed with NO roads, now a `WARNING:` line (CE-5133, this terrain only) |
+
+Rails: `GroundExportTests.CE5505_*` (a sea-edge world with a field at +20 m; a land world unchanged), `CE5506_*` (a runway read from a folder).
+

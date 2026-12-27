@@ -99,6 +99,8 @@ namespace Fdp.Toolkit.Terrain
         public float Density { get; init; } = TerrainWoods.DefaultDensity;
         /// <summary>⭐ CE-4369 (R-4190 T-7) — a forest's canopy top above the ground, m (<c>canopy</c>; <see cref="TerrainWoods.DefaultCanopy"/>).</summary>
         public float Canopy { get; init; } = TerrainWoods.DefaultCanopy;
+        /// <summary>⭐ <c>CE-5506</c> — the world file's <c>label</c> (a feature's part key, e.g. <c>runway-0/2</c>); null when it has none.</summary>
+        public string? Label { get; init; }
         /// <summary>⭐ <c>CE-13092</c> (DESIGN_Water_And_Boats §3a) — a water body's kind (<c>river</c> · <c>lake</c> · <c>pond</c> · <c>sea</c>; the world file's <c>water</c>, else the
         /// label's first word); null on a non-water surface or an unknown kind.</summary>
         public string? WaterKind { get; init; }
@@ -351,7 +353,7 @@ namespace Fdp.Toolkit.Terrain
             var g = bare ? near!.SimHeight : near!.Height;
             float edge = g.Sample(Math.Clamp(x, near.Min.X, near.Max.X), Math.Clamp(y, near.Min.Y, near.Max.Y));
             if (_outer is { } outer) return OuterHeightAt(outer, x, y, edge, nd);   // ⭐ CE-5093 — between and round the insets: the coarse ground, blended over the seam
-            return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, nd);
+            return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, nd, SeaLevel);
         }
 
         private float GroundHeightOf(TerrainHeightGrid? grid, float x, float y)
@@ -364,7 +366,7 @@ namespace Fdp.Toolkit.Terrain
             float edge = grid?.Sample(cx, cy) ?? GroundZ;
             float dx = x - cx, dy = y - cy;
             if (_outer is { } outer) return OuterHeightAt(outer, x, y, edge, MathF.Sqrt(dx * dx + dy * dy));   // ⭐ CE-5093 — the coarse ground round the rectangle
-            return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, MathF.Sqrt(dx * dx + dy * dy));
+            return (_beyond ?? BeyondGround.Default).HeightAt(x, y, edge, MathF.Sqrt(dx * dx + dy * dy), SeaLevel);
         }
 
         /// <summary>
@@ -378,13 +380,35 @@ namespace Fdp.Toolkit.Terrain
             {
                 float ox = Math.Clamp(x, outer.Min.X, outer.Max.X), oy = Math.Clamp(y, outer.Min.Y, outer.Max.Y);
                 float odx = x - ox, ody = y - oy;
-                return (_beyond ?? BeyondGround.Default).HeightAt(x, y, outer.Grid.Sample(ox, oy), MathF.Sqrt(odx * odx + ody * ody));
+                return (_beyond ?? BeyondGround.Default).HeightAt(x, y, outer.Grid.Sample(ox, oy), MathF.Sqrt(odx * odx + ody * ody), SeaLevel);
             }
             float o = outer.Grid.Sample(x, y);
             if (distanceFromFine >= outer.SeamM) return o;
             float t = distanceFromFine / outer.SeamM;
             return fineEdge + (o - fineEdge) * t;
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-5505</c> — the terrain's SEA level (m): the highest stored level of its <c>sea</c> water surfaces, or the outer ground's sea; NaN = no sea. The ground
+        /// beyond the terrain (<see cref="BeyondGround"/>) holds the sea bed where the edge is under it.
+        /// </summary>
+        public float SeaLevel
+        {
+            get
+            {
+                if (_surfaceSea is not { } sea)
+                {
+                    sea = float.NaN;
+                    for (int i = 0; i < Surfaces.Count; i++)
+                        if (Surfaces[i] is { Type: TerrainSurfaceType.Water, WaterKind: WaterBed.Sea } s && float.IsFinite(s.WaterLevel) && !(s.WaterLevel <= sea))
+                            sea = s.WaterLevel;
+                    _surfaceSea = sea;
+                }
+                float outer = _outer?.SeaLevel ?? float.NaN;
+                return float.IsNaN(outer) || sea >= outer ? sea : outer;
+            }
+        }
+        private float? _surfaceSea;
 
         private BeyondGround? _beyond;
         private OuterGround? _outer;
