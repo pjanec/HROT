@@ -194,7 +194,7 @@ public static class ArchipelagoSynth
                     var island = _islands[i];
                     if (!Polygons.Contains(island.Land[k], x, y)) continue;
                     var (lat, lon) = island.ToGeo(x, y);
-                    double h = Math.Max(0.6, island.Dem.HeightAt(lat, lon));
+                    double h = Math.Max(0.3, island.Dem.HeightAt(lat, lon));
                     if (island.KarstTop[k] > 0)
                     {
                         // ⭐ the DEM smooths a karst tower into a low hill: sheer to near its top within 4 m of the outline, a domed top inland
@@ -205,7 +205,7 @@ public static class ArchipelagoSynth
                 }
             // the designed bed: shelving 1 : 20 from the coast down to 35–55 m
             double deep = 45 + 10 * Math.Sin(x / 1900) * Math.Cos(y / 2300);
-            double z = -Math.Min(deep, 0.6 + DistanceToCoast(x, y) * 0.05);
+            double z = -Math.Min(deep, 0.1 + DistanceToCoast(x, y) * 0.05);   // ⭐ from the waterline: a beach has no step
             double reef = Reef.DistanceTo(x, y);
             if (reef < 150) z = Math.Max(z, -ReefDepth - reef * 0.15);
             double pool = Pool.DistanceTo(x, y);
