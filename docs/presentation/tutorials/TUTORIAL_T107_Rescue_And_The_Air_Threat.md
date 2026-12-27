@@ -28,6 +28,16 @@ which is why their ORDER can be asserted against the launch.
 ⛔ **No `SamSite`, no `SeekerLock`, no `AirRescue` class** — ⇒ the site, the lock floor and the rescue are **composed from parts**, not types:
 ⚠ the seeker's lock floor is certainly **data** and this query cannot reach it *(the T26 lesson — backend corrected me there)*.
 
+### ✅ Models — **3 of 3 · 25 rows · 0 failures**
+
+| | |
+|---|---|
+| ✅ **`ua-air-rescue` 14/14** | the LZ, the dismount, the pickup, and **the count** *(10 aboard)* — nobody left behind |
+| ✅ **`sam-site` 7/7** | ⭐ the whole ordered sequence — `SEARCHED` → `TRACKED` **before** the launch → salvo → radar **off** — ⭐⭐ **and the FPV never fired at** |
+| ✅ **`ac-dogfight-1v1` 4/4** | close to 2 km (14 s) · a shot inside 120 s (16.35 s) · one shot down (231.5 s) · **the fight stays over the map** |
+
+⇒ ⭐⭐ **Every lesson in §1 is carried by a green row** — ⭐ the strongest model set of batch 11.
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ The helicopter half reuses **T10's `Unload` / `Hold` gestures** (T10 §3) — ⭐ a reader who did T10 already knows the controls; what is new here is
