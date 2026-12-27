@@ -5,7 +5,7 @@ using Fdp.Toolkit.Terrain;
 namespace Hrot.Tools.TerrainSynth;
 
 /// <summary>
-/// ⭐ <c>CE-5509</c> (docs/designs/terrain/DESIGN_Archipelago_Showcase.md §0.2, "runway width + clearing") — a runway as wide as the treeless band it lies in, and the woods held back from it.
+/// ⭐ <c>CE-5509</c> (docs/designs/terrain/DESIGN_Archipelago_Showcase.md §0.2, "runway width + clearing") — a runway as wide as the treeless band it lies in (at most 45 m), centred on it, and the woods held back from it.
 /// 📐 OSM maps Peleliu's 04/22 as <c>width=12</c>, so it came out a 12 m strip down the middle of a ~65 m clearing (user, `2026-12-27`: <i>"just 12 m wide road … needs
 /// to be full width of the current treeless band … some gap between the road and trees"</i>). <see cref="FitToBand"/> measures the band from the vegetation (the
 /// median free distance each side, across the middle 80 % of the strip — the ends run into the woods) and returns the runway that fills it, re-centred on it;
@@ -16,11 +16,15 @@ public static class RunwayClearing
 {
     /// <summary>The clear ground between the paving and the first tree (m).</summary>
     public const double Gap = 20;
+    /// <summary>The widest a runway is made: the standard runway (<see cref="TerrainRunway.DefaultWidth"/>, 45 m). 🔒 User, `2026-12-27`, on the 66 m band fill:
+    /// <i>"66m is too much please make it 45m"</i>.</summary>
+    public const double MaxWidth = TerrainRunway.DefaultWidth;
     /// <summary>The spacing of the measuring stations along the strip, the share of each end left out, and how far a ray looks for a tree (m).</summary>
     private const double Station = 25, EndShare = 0.1, Reach = 150;
 
     /// <summary>
-    /// <paramref name="runway"/> widened to the treeless band of <paramref name="vegetation"/> around it and moved across onto the band's middle; ⛔ never narrowed.
+    /// <paramref name="runway"/> widened to the treeless band of <paramref name="vegetation"/> around it, at most <see cref="MaxWidth"/>, and moved across onto the band's
+    /// middle; ⛔ never narrowed.
     /// No vegetation within reach ⇒ unchanged.
     /// </summary>
     public static GroundFeature FitToBand(GroundFeature runway, PathsD vegetation)
@@ -45,7 +49,7 @@ public static class RunwayClearing
             right.Add(Free(near, px, py, -nx, -ny));
         }
         double l = Median(left), r = Median(right);
-        double width = Math.Round(l + r);
+        double width = Math.Min(Math.Round(l + r), MaxWidth);
         if (width <= (runway.Width ?? 0)) return runway;
         double s = (l - r) / 2;   // toward the wider side
         (double, double) Shift((double X, double Y) p) => (Math.Round(p.X + nx * s, 2), Math.Round(p.Y + ny * s, 2));

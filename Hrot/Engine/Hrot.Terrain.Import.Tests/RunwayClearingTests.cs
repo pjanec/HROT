@@ -16,18 +16,20 @@ public sealed class RunwayClearingTests
     private static PathD Rect(double x0, double y0, double x1, double y1) => new(new[] { new PointD(x0, y0), new PointD(x1, y0), new PointD(x1, y1), new PointD(x0, y1) });
     private static readonly PathsD Woods = new() { Rect(-200, 30, 1200, 300), Rect(-200, -300, 1200, -35) };
 
-    /// <summary>The runway is as wide as the band (30 + 35 = 65 m) and on its middle (y = −2.5); its thresholds keep their place along it.
+    /// <summary>The runway is as wide as the band (30 + 35 = 65 m) up to 45 m, and on its middle (y = −2.5); its thresholds keep their place along it.
     /// 🔴 Red-proof: return the OSM runway unchanged ⇒ red.</summary>
     [Fact]
     public void CE5509_TheRunway_FillsTheTreelessBand_OnItsMiddle()
     {
         var fitted = RunwayClearing.FitToBand(Osm, Woods);
-        Assert.Equal(65, fitted.Width);
+        Assert.Equal(45, fitted.Width);                                                          // the band is 65 m: capped at 45 (user)
         Assert.Equal(new[] { (0.0, -2.5), (1000.0, -2.5) }, fitted.Points);
         Assert.Equal(Osm.Label, fitted.Label);
         Assert.Same(Osm, RunwayClearing.FitToBand(Osm, new PathsD()));                         // no woods near: as mapped
         var wide = Osm with { Width = 80 };
         Assert.Same(wide, RunwayClearing.FitToBand(wide, Woods));                                // ⛔ never narrowed
+        var narrow = RunwayClearing.FitToBand(Osm, new PathsD { Rect(-200, 20, 1200, 300), Rect(-200, -300, 1200, -20) });
+        Assert.Equal(40, narrow.Width);                                                          // a band under the cap: filled
     }
 
     /// <summary>After the cut no wood lies within the gap of the strip or of either pad, wood away from the runway stays, and a lone tree beside the paving is
@@ -40,7 +42,7 @@ public sealed class RunwayClearingTests
         var areas = Woods.Select(p => new AreaFeature(p.Append(p[0]).Select(q => (q.x, q.y)).ToList(), null, 400)).ToList();
         var cut = new PathsD(RunwayClearing.Cut(areas, clear).Select(a => new PathD(a.Ring.Select(p => new PointD(p.X, p.Y)))));
         Assert.All(RunwayClearing.Cut(areas, clear), a => Assert.Equal(400, a.Density));
-        double half = 32.5, gap = RunwayClearing.Gap;
+        double half = 22.5, gap = RunwayClearing.Gap;
         for (double x = 0; x <= 1000; x += 10)
         {
             Assert.False(RunwayClearing.Inside(cut, x, -2.5 + half + gap - 1), $"wood within the gap north of the strip at x {x}");
@@ -51,7 +53,7 @@ public sealed class RunwayClearingTests
         Assert.False(RunwayClearing.Inside(cut, 920, -2.5 - half - 65 - gap + 1));
         Assert.True(RunwayClearing.Inside(cut, 500, -2.5 - half - gap - 5));                    // mid-strip, past the gap: still wood
         Assert.True(RunwayClearing.Inside(cut, 500, 200));
-        Assert.True(RunwayClearing.Inside(clear, 500, 45));                                      // a lone tree 15 m off the paving goes
+        Assert.True(RunwayClearing.Inside(clear, 500, 35));                                      // a lone tree 15 m off the paving goes
     }
 
     /// <summary>⛔ A clearing wholly inside one area would leave a hole an area cannot hold (and dropping it would fill the clearing) ⇒ it throws.</summary>
