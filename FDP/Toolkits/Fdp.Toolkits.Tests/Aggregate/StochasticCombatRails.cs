@@ -141,6 +141,39 @@ namespace Fdp.Toolkits.Tests.Aggregate
             }
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18088</c> (tutorial: a unit placed as one ignored <i>Hold fire</i>) — a stochastic unit obeys its ROE as a man does: on Hold fire it
+        /// never fires (its enemy loses no one); on Return fire it answers once fired upon; two Return-fire units never open a fight.
+        /// 🔴 Red-proof: the ROE gate removed from <c>Allocate</c> ⇒ the Hold-fire squad kills ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill, Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire, false, true)]     // B holds: A is never hit
+        [InlineData(Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill, Fdp.Toolkit.Behavior.Components.RoeFire.ReturnFire, true, true)]    // B answers A's fire
+        [InlineData(Fdp.Toolkit.Behavior.Components.RoeFire.ReturnFire, Fdp.Toolkit.Behavior.Components.RoeFire.ReturnFire, false, false)]  // nobody opens fire
+        public void CE18088_AUnitObeysItsRoe(Fdp.Toolkit.Behavior.Components.RoeFire roeA, Fdp.Toolkit.Behavior.Components.RoeFire roeB, bool aHit, bool bHit)
+        {
+            var wasTable = KillerVictimTable.Current;
+            KillerVictimTable.Current = Table();
+            try
+            {
+                using var w = World();
+                w.RegisterComponent<Fdp.Toolkit.Behavior.Components.Roe>();
+                w.SetSingleton(new RunSeed { Value = 11u });
+                var a = Squad(w, Vector3.Zero);
+                var b = Squad(w, new Vector3(0, 200, 0));
+                w.AddComponent(a, new Fdp.Toolkit.Behavior.Components.Roe { Fire = roeA, SetBy = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator });
+                w.AddComponent(b, new Fdp.Toolkit.Behavior.Components.Roe { Fire = roeB, SetBy = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator });
+                Sees(w, a, b); Sees(w, b, a);
+                var fire = new StochasticFirePhase(); var loss = new StochasticLossPhase();
+                for (int s = 1; s <= 120; s++) { w.SetSingleton(new GlobalTime { TotalTime = s }); fire.Execute(w, 1f); loss.Execute(w, 1f); }
+                Assert.Equal(aHit, Hurt(w.GetComponentRO<UnitSlotTable>(a)));
+                Assert.Equal(bHit, Hurt(w.GetComponentRO<UnitSlotTable>(b)));
+            }
+            finally { KillerVictimTable.Current = wasTable; }
+
+            static bool Hurt(in UnitSlotTable t) { for (int i = 0; i < t.Count; i++) if ((float)t.Slots[i].Health < 25f) return true; return false; }
+        }
+
         /// <summary>⭐ C-2 / C-3 / C-4 — two squads in the open at 200 m: both lose men, ammunition is spent, the target is suppressed; the same
         /// run seed repeats the same fight, another seed fights another (C-8). ✅ Red-proof: phase B not reading the enemy's lines ⇒ no losses ⇒ red.</summary>
         [Fact]
