@@ -231,3 +231,67 @@ physics in §5 is unaffected; what changes is the stage.
 
 ⚠ **What I have NOT checked**: whether `#1` (172 ha) is a merge of several real islets by the DEM/coastline step, or genuinely one island in that box. ⭐ If it is a
 merge, that is a pipeline finding for terrain and would change option A's answer.
+
+## 7. ⭐⭐⭐ KO THALU MEASURED — **it IS a maze**, and what that means for the jet ski *(aero, `2026-12-27`)*
+
+⭐ Regenerated after terrain's `827cf205` (**CE-5510**, *"arch-karst moved to the Ko Thalu cluster"*). 📐 Same method as §6: 1 m height field, 4009 × 3690 m.
+
+### 7.1 ⛔ The difference is night and day
+
+| | old karst box (§6) | ⭐ **Ko Thalu** |
+|---|---|---|
+| gaps **under 69 m** (a speedboat cannot weave) | **1** | ⭐⭐ **6** |
+| the tightest | 63 m | ⭐ **6.7 m and 7.0 m** — two islets all but touching |
+| then | 314 m | **51 · 57 · 62 · 62 m**, then 187 m |
+| heights | −54 … +313 m | −51 … +252 m |
+
+🔒 **Ko Thalu delivers what the old box did not: a cluster you must thread, with six genuine passes and two that nothing can take.** ⭐ My §6 lean (re-cut the box)
+is CLOSED by terrain's own change — ⛔ and their choice is better than the group I suggested.
+
+### 7.2 ⛔⛔ But the jet ski's advantage is NOT what I expected — **two guesses killed by measurement**
+
+| my guess | 📐 measured | verdict |
+|---|---|---|
+| *"a jet ski turns tighter"* | ⛔ **the engine turns every hull at its own `TurnRateDeg`, so radius = v / ω** ⇒ at the SAME speed a speedboat and a ski turn the SAME. ⚠ The RHIB (35 °/s) is actually the most agile hull in the game | ⛔ **false** |
+| *"it escapes over shallows the boats cannot cross"* | ⛔ **the designed bed shelves too steeply**: a 0.25 m ski reaches **99.6 %** of the water, a 1.25 m Swift **97.2 %** ⇒ the "ski lane" is a **0.30 km² fringe (2.4 %)** along the shores, not a route | ⛔ **false** |
+
+### 7.3 ⭐⭐ What the jet ski really brings — and it makes a BETTER race
+
+📐 Through a 51–62 m gap **every** craft must slow to the same radius *(r ≤ gap/2 ⇒ ~12–15 m/s at a boat's turn rate)*. ⇒ 🔒 **the gaps are a leveller, not an
+advantage.** ⭐ **The edge is getting back up to speed afterwards:**
+
+| | jet ski *(proposed)* | speedboat | CB90 |
+|---|---|---|---|
+| top speed | **28 m/s** | 18 | 20 |
+| ⭐⭐ **acceleration** | **6 m/s²** | 2.5 | 2 |
+| draught | 0.25 m | 0.40 | 0.90 |
+
+⇒ ⭐⭐⭐ **A twisty course through Ko Thalu's six gaps rewards ACCELERATION, not top speed** — the ski re-accelerates **2.4×** harder out of every turn. ⛔ On open
+water the speedboat closes again. 🔒 **That is a real racing dynamic and it falls out of the measured gaps, not out of tuning.**
+
+### 7.4 ⭐ Proposed hull — **motion only; unreal owns the dimensions** *(user, `2026-12-27`: "Jet ski being prepared by unreal, will tell us the dimensions")*
+
+```csharp
+.WithHull(TkbEntityTypes.Boat_JetSki, new HullParamsDto
+    { MaxSpeedMps = 28f, TurnRateDeg = 30f, AccelMps2 = 6f, DraughtM = 0.25f })
+```
+
+| ⭐ why each number | |
+|---|---|
+| **28 m/s** (~100 km/h) | a performance PWC; ⭐ fastest hull in the game, by 40 % over the CB90 |
+| **30 °/s** | ⚠ r = 53 m at full speed ⇒ **1.5 g** — hotter than the fleet's ~1 g (speedboat 0.99, CB90 1.13, RHIB 0.84), ⭐ defensible for a light hull whose rider leans, ⛔ but it is the one number I would want a second opinion on |
+| **6 m/s²** | ⭐ **the load-bearing one** — it is what makes §7.3's race work |
+| **0.25 m** | ⚠ realistic, but measured as **nearly worthless on this terrain** (§7.2) ⇒ ⛔ do not build a scenario on it |
+| ⛔ **geometry, mass, seats** | **unreal's**, when the model lands |
+
+### 7.5 ⭐ The four jet-ski scenarios you named
+
+| scenario | what it shows | needs |
+|---|---|---|
+| `ar-ski-race` | ⭐ a timed run through the six Ko Thalu gaps — **acceleration decides it**, not top speed | the hull + a route; ⚠ **no race/lap feature exists** — judge it as a time-to-waypoints scenario |
+| `ar-ski-chase` | smugglers on skis, a CB90 in pursuit: ⭐ they gain in the gaps, she closes on the open legs | the hull; ⭐ the `Hunt` behaviour is the candidate (⚠ unverified for boats, §3 A) |
+| `ar-ski-lands` | a ski runs up a beach and the rider dismounts | ⭐ beaching exists (`nv-beach`); ⚠ a rider dismounting to foot is the gangway/embark path — **check it covers a one-man open hull** |
+| `ar-ski-attack` | armed skis make a run at a moored ship | ⭐ gunners on boats exist (`gb-two-guns-two-targets`); ⚠ a one-man hull that is BOTH helm and gunner may not be expressible — **the one thing to check before promising it** |
+
+⚠ **Not measured**: whether a 6.7 m gap is even navigable by the boat mesh *(the water network may not thread it)*, and whether `Hunt` takes a boat. ⭐ Both are
+one short run each, on a terrain that now exists.
