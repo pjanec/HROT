@@ -61,7 +61,7 @@ public static class InputSetChecks
         }
         foreach (var o in set.ReadUnassigned())
             if (o.Type != "door" && o.Type != "window") { problems.Add($"unassigned: type '{o.Type}'"); break; }
-        foreach (var rel in new[] { InputSetLayout.Water, InputSetLayout.Scrub, InputSetLayout.Woods })
+        foreach (var rel in new[] { InputSetLayout.Water, InputSetLayout.Scrub, InputSetLayout.Woods, InputSetLayout.Sand })
             foreach (var a in set.ReadAreas(rel))
             {
                 Ring(problems, rel, a.Ring);

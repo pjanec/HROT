@@ -470,8 +470,9 @@ namespace Fdp.Toolkit.Terrain
                             "water" => TerrainSurfaceType.Water,
                             "scrub" => TerrainSurfaceType.Scrub,   // ⭐ T-2 (CE-4429) — low brush: a surface that is drawn and walked on
                             "paved" => TerrainSurfaceType.Paved,   // ⭐ CE-13133 — a runway's strip and pads (⛔ never a road: CE-3128)
+                            "sand" => TerrainSurfaceType.Sand,     // ⭐ CE-5503 — a beach
                             _ => throw new ArgumentException(
-                                $"Terrain world {where}: unknown surface '{surface}' (open, forest, water, scrub, paved)."),
+                                $"Terrain world {where}: unknown surface '{surface}' (open, forest, water, scrub, paved, sand)."),
                         };
                         foreach (var ring in OuterRings(geometry, geomType, where))
                         {
