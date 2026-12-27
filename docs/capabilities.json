@@ -5614,7 +5614,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-checkin-after-end",
-      "scenarios/tests/tr-checkin-unauthenticated"
+      "scenarios/tests/tr-checkin-unauthenticated",
+      "scenarios/tutorials/tut-77-check-in-refused-and-retried"
      ]
     },
     {
@@ -5653,7 +5654,8 @@
      "capability": "A repeated deploy request with the same id never makes a second man.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/tr-checkin-retry"
+      "scenarios/tests/tr-checkin-retry",
+      "scenarios/tutorials/tut-77-check-in-refused-and-retried"
      ]
     },
     {
@@ -5688,7 +5690,8 @@
      "capability": "Two trainee stations possess different units at once without taking each other's",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/sr-two-stations"
+      "scenarios/tests/sr-two-stations",
+      "scenarios/tutorials/tut-77b-two-stations"
      ]
     },
     {
