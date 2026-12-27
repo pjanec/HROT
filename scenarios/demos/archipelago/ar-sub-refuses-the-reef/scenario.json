@@ -7,14 +7,14 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "arch-karst",
-  "description": "What: On arch-karst, a surfaced submarine (draught 5.5 m) in the deep pool is ordered east across it. A reef 3 m deep stands across the straight line, open only at its north end. Judge: (F1) the plan goes round the reef's north end, not over it; (F2) it arrives; (R1) it never runs aground; (R2) its move never fails; (R3) it never comes onto the reef. Fail: a straight line over the reef. CE-5504."
+  "description": "What: On arch-karst, a surfaced submarine (draught 5.5 m) in the deep pool is ordered east across it. A reef 3 m deep stands across the straight line, open only at its north end. Judge: (F1) the plan goes round the reef's north end, not over it; (F2) it arrives; (R1) it never runs aground; (R2) its move never fails; (R3) it never comes onto the reef. Fail: a straight line over the reef. CE-5504; the pool moved to the open water NE of the Ko Thalu cluster, CE-5510."
  },
  "entities": {
   "a5504000-0000-4000-8000-000000000002": {
    "SimTransform": {
     "Position": [
-     700,
-     500,
+     2800,
+     3150,
      -2.5
     ],
     "Rotation": [

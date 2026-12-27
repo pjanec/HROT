@@ -24,7 +24,8 @@ public static class ArchipelagoSynth
     /// <summary>The designed reef across the karst → Ko Lipe short cut (composed set only).</summary>
     public static readonly Box Reef = new(-2200, 3000, -400, 3250);
     /// <summary>The submarine's water in the karst: a deep pool and a reef bar standing in it from its south side.</summary>
-    public static readonly Box Pool = new(-7700, -80, -6300, 520), PoolBar = new(-7025, -500, -6975, 140);
+    /// ⭐ CE-5510: in the open water NE of the Ko Thalu cluster, ≥ 150 m from every islet (was −7700, −80, −6300, 520 / −7025, −500, −6975, 140 by James Bond Island).
+    public static readonly Box Pool = new(-5562, 2559, -4512, 3109), PoolBar = new(-5062, 2209, -5012, 2779);
     public const double ReefDepth = 3, PoolDepth = 35;
 
     public readonly record struct Box(double MinX, double MinY, double MaxX, double MaxY)
@@ -61,7 +62,7 @@ public static class ArchipelagoSynth
     public static readonly IslandSource[] Islands =
     {
         new("peleliu", Peleliu, new GeoBox(6.984, 134.214, 7.011, 134.250), 7.025, 134.240, 3000, -3300, false),
-        new("phangnga", Karst, new GeoBox(8.262, 98.474, 8.289, 98.511), 8.290, 98.500, -5000, 3000, true),
+        new("phangnga", Karst, new GeoBox(8.294, 98.475, 8.322, 98.506), 8.322, 98.501, -5000, 3000, true),   // ⭐ CE-5510: the Ko Thalu cluster (was 8.262–8.289 / 98.474–98.511, James Bond Island)
         new("kolipe", Lipe, new GeoBox(6.476, 99.290, 6.497, 99.318), 6.490, 99.300, 5500, 5000, false),
     };
 
