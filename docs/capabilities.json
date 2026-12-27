@@ -4408,7 +4408,8 @@
      "capability": "A hidden enemy is remembered for a while and then forgotten",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/sensing-and-weather/pe-seen-then-hidden"
+      "scenarios/demos/sensing-and-weather/pe-seen-then-hidden",
+      "scenarios/tutorials/tut-102b-seen-then-hidden"
      ]
     },
     {
@@ -4417,7 +4418,8 @@
      "mechanism": "perception",
      "scenarios": [
       "scenarios/demos/sensing-and-weather/ld-sentry-surprise",
-      "scenarios/demos/sensing-and-weather/ld-sentry-surprise-360"
+      "scenarios/demos/sensing-and-weather/ld-sentry-surprise-360",
+      "scenarios/tutorials/tut-102-sentries-and-the-senses"
      ]
     }
    ]
@@ -4477,7 +4479,8 @@
      "mechanism": "perception",
      "scenarios": [
       "scenarios/demos/modern-front/front-line-terrain",
-      "scenarios/demos/modern-front/front-line-terrain-short"
+      "scenarios/demos/modern-front/front-line-terrain-short",
+      "scenarios/tutorials/tut-102c-the-hedge-hides"
      ]
     },
     {

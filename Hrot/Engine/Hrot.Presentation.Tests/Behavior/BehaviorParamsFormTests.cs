@@ -522,6 +522,14 @@ namespace Hrot.Presentation.Tests.Behavior
             public int Lights;
         }
 
+        /// <summary>⭐ CE-6676 — a tooltip carries no design citation: the MoveToLocation doc leaked "(rules §9.8.0, )".</summary>
+        [Fact]
+        public void CE6676_TheHelpCitesNoDesign()
+        {
+            var help = ParamFieldNotes.FirstSentence("\u2B50 S0 item 5 (DESIGN_Scenario_Rules §9.8.0, SR-135) — WHERE to go: one place. More.");
+            Assert.Equal("WHERE to go: one place.", help);
+        }
+
         /// <summary>⭐ CE-4955 — what the notes say: the unit (from the doc, else the name), the first sentence as the help, a documented "0 =" reads <i>default</i> (a plain count does not), a
         /// <c>[RequiredAnyOf]</c> pair is labelled as "or", and <i>Lights</i> is hidden for a man (DIS kind 3) but not for a vehicle or when no unit is known.
         /// 🔴 Red-proof (compiles): <c>ZeroReadsDefault</c> returning false ⇒ the "default" assert fails.</summary>
