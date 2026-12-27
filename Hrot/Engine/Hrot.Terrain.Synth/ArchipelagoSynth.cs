@@ -303,11 +303,13 @@ public static class ArchipelagoSynth
                     bool hit = c < cog.Width && cog.Pixel(c, r) == cls;
                     if (hit) { if (from < 0) from = c; continue; }
                     if (from < 0) continue;
-                    var sw = island.Local(cog.OriginLat - (r + 0.5) * cog.StepLat, cog.OriginLon + (from - 0.5) * cog.StepLon);
-                    var ne = island.Local(cog.OriginLat - (r - 0.5) * cog.StepLat, cog.OriginLon + (c - 0.5) * cog.StepLon);
+                    // ⭐ the four corners, not a rectangle: the pixel grid is slightly turned in UTM (meridian convergence), and a long run's rectangle leaves stripes
+                    double south = cog.OriginLat - (r + 0.5) * cog.StepLat, north = cog.OriginLat - (r - 0.5) * cog.StepLat;
+                    double west = cog.OriginLon + (from - 0.5) * cog.StepLon, east = cog.OriginLon + (c - 0.5) * cog.StepLon;
                     from = -1;
-                    if (ne.X < box.MinX || sw.X > box.MaxX || ne.Y < box.MinY || sw.Y > box.MaxY) continue;
-                    squares.Add(Polygons.Rect(sw.X, sw.Y - 0.05, ne.X, ne.Y + 0.05));   // a hair over, so rows join
+                    var quad = new[] { island.Local(south, west), island.Local(south, east), island.Local(north, east), island.Local(north, west) };
+                    if (quad[2].X < box.MinX || quad[0].X > box.MaxX || quad[2].Y < box.MinY || quad[0].Y > box.MaxY) continue;
+                    squares.Add(new PathD(quad.Select(q => new PointD(Math.Round(q.X, 2), Math.Round(q.Y, 2)))));
                 }
             }
             return Clipper.Intersect(Clipper.Union(squares, new PathsD(), FillRule.NonZero, 2), new PathsD { Polygons.Rect(box.MinX, box.MinY, box.MaxX, box.MaxY) }, FillRule.NonZero, 2);
