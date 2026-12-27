@@ -84,6 +84,8 @@ field the panel changes is COMMITTED to the route at once."* ⇒ ⛔ **filing an
 
 ⚠ **And one open question for whoever takes CE-18104**: the menu item that arms the tool, **`Edit overlay`**, is gated on `EditablePolyline` (`PlayerApplication.cs:1182-1187`) — ⛔ which this route does NOT have. ⭐ `ActivateAreaEditingTool`'s own doc says a **`RoutePlan`** entity gets the `RouteWaypointGizmo` ⇒ **how a person arms it for a route is not yet established** — ⛔ do not assume it is `Edit overlay`.
 
+⭐⭐ **Narrowed further by T103's walk `2026-12-27`:** the `Anti-tank ditch` it drew saves with **`EditablePolyline`** *(and `TerrainFeature`)*, where this route saves with **`RoutePlan`** and no `EditablePolyline`. ⇒ ⭐ **`Edit overlay` is the arming path for POLYLINE shapes** *(ditches, areas)*, and a route's must be another one — ⛔ so the CE-18104 build should look for the ROUTE path, not re-use the ditch's.
+
 ⚠ **One thing worth noting for `CE-18103`** *(the Location pick returns the surface)*: this panel has **BOTH** a `positionZ` **and** a separate
 `heightAgl` ⇒ ⭐ a waypoint already distinguishes *"where"* from *"how high above the ground"*. ⛔ That is a precedent the CE-18103 row should weigh
 before anyone adds a third way to say height.
