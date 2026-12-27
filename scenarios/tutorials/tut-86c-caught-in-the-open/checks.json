@@ -1,0 +1,60 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T86_First_Contact.md - the answer key of tutorial T86's third scene (CE-13256), built in the editor UI only on basic-desert. What: a soldier walks across open ground; a man behind sandbags fires at him, one short burst every three seconds, 40 rounds. Judge: he drops flat, fires back and goes on in short rushes (A); he never just stands there (R). Rows from the model rf-pinned-in-open, whose man cannot die; here he can.",
+  "runFor": 120,
+  "golden": {
+    "every": 5
+  },
+  "expect": [
+    {
+      "name": "A1 he is shot at in the open",
+      "on": "shot",
+      "by": "InfantrySoldier 2"
+    },
+    {
+      "name": "A2 he drops flat within 3 s",
+      "on": "field",
+      "who": "InfantrySoldier 1",
+      "path": "StanceIntent.TargetStance",
+      "op": "==",
+      "value": "Prone",
+      "after": "A1 he is shot at in the open",
+      "before": "A1 he is shot at in the open+3"
+    },
+    {
+      "name": "A3 he fires back",
+      "on": "shot",
+      "by": "InfantrySoldier 1",
+      "after": "A1 he is shot at in the open"
+    },
+    {
+      "name": "A4 he works his way forward",
+      "on": "near",
+      "who": "InfantrySoldier 1",
+      "point": [
+        215,
+        300
+      ],
+      "within": 95
+    },
+    {
+      "name": "R1 he never stands in the open in the other's sight for 10 s",
+      "never": {
+        "on": "exposed",
+        "who": "InfantrySoldier 1",
+        "by": "InfantrySoldier 2",
+        "upright": true,
+        "for": 10
+      },
+      "after": "A1 he is shot at in the open"
+    },
+    {
+      "name": "R2 he lives",
+      "on": "field",
+      "who": "InfantrySoldier 1",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 25,
+      "atEnd": true
+    }
+  ]
+}
