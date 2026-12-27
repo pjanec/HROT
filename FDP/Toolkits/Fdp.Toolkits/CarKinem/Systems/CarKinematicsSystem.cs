@@ -2534,7 +2534,8 @@ namespace CarKinem.Systems
             if (k == 0) return preferredVel;
             return RVOAvoidance.ApplyAvoidance(
                 preferredVel, selfPos, selfVel, neighborData.Slice(0, k),
-                @params.AvoidanceRadius, @params.MaxSpeedFwd);
+                @params.AvoidanceRadius, @params.MaxSpeedFwd,
+                byIntent: @params.Class == VehicleClass.Pedestrian);   // ⭐ CE-18078 — a walker held up still steps round (vehicles as before)
         }
     }
 }
