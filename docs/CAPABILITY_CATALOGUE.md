@@ -81,7 +81,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | training | `STATION-UI-DEBRIEF` | Trainee station screens and debrief | 5 | 5 |
 | training | `TRAINEE-CHECK-IN` | A trainee checks in at a station | 12 | 11 |
 | training | `TRAINING-PLANS` | Training plans, progression and navigation exercises | 7 | 6 |
-| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 12 | 8 |
+| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 13 | 8 |
 | vehicles-riding | `CONVOYS-TRAFFIC` | Convoys and road traffic | 8 | 7 |
 | vehicles-riding | `CREW-CABIN` | A crew trains in a shared vehicle cabin | 10 | 10 |
 | vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 9 |
@@ -993,6 +993,7 @@ Troops and vehicles board and leave boats and ships over quays, ramps and sides,
 
 - ⚠ `SEA-SHIP-LOADS-AT-QUAY` — Troops board a ship from a quay over a ramp and sail away with it · `os-carrier-loads`, `os-carrier-sails`
 - `SEA-BOARD-BOAT-FROM-BEACH` — Soldiers wade and swim out to a boat and climb over its side · `nv-board-speedboat`, `tut-50-boarding-by-sea`
+- ⚠ `SEA-JET-SKI-RIDE` — A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899) · `nv-jet-ski-ride`
 - `SEA-BOARD-CRAFT-OVER-RAMP` — Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full · `nv-board-and-stand`, `tut-50-boarding-by-sea`
 - `SEA-LEAVE-BOAT-OVER-SIDE` — Seated soldiers leave a boat over the side and get ashore, wading in shallows and swimming in deep water · `nv-speedboat-to-beach`, `nv-wade-ashore`
 - `SEA-DISEMBARK-OVER-RAMP` — A landing craft lowers its ramp and troops walk off the bow onto the beach, not before the ramp is down · `nv-landing-craft-beach-standing`, `nv-landing-craft-seated`, `ar-beach-landing`, `tut-50-boarding-by-sea`

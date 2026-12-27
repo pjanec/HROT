@@ -1054,6 +1054,8 @@ namespace Hrot.Map.Common.Tests
         [InlineData(TkbEntityTypes.Boat_RescueInflatable, "1.3.0.101.3.0.0", 4.90f, 2.42f, 0.18f, 0.98f, 8)]
         [InlineData(TkbEntityTypes.Boat_Crrc, "1.3.225.65.2.0.0", 4.02f, 1.80f, 0.27f, 0.58f, 8)]
         [InlineData(TkbEntityTypes.Boat_FastRib, "1.3.225.65.200.0.0", 4.66f, 1.68f, 0.20f, 1.18f, 7)]
+        [InlineData(TkbEntityTypes.Boat_JetSki, "1.3.0.84.200.0.0", 3.40f, 1.31f, 0.27f, 0.98f, 3)]    // ⭐ CE-3899 — the two jet skis (NOTE_UnrealIg_To_Backend_Jet_Ski)
+        [InlineData(TkbEntityTypes.Boat_JetSki2, "1.3.0.84.201.0.0", 3.30f, 1.24f, 0.26f, 0.86f, 3)]
         public void CE13178_TheSmallBoats_AsTheIgKitsDescribeThem(long type, string dis, float length, float beam, float draft, float top, int seats)
         {
             var t = BuildDatabase().GetByType(type)!;
@@ -1068,6 +1070,15 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(seats, c.Count);
             Assert.Single(c, x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
             Assert.Empty(t.GetDescriptor<WeaponSuiteDto>()?.Mounts ?? new());
+            if (type is TkbEntityTypes.Boat_JetSki or TkbEntityTypes.Boat_JetSki2)   // ⭐ CE-3899 — seat 0 the driver, then two passengers astride behind him, on the centre line, at the kit's hips
+            {
+                Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, c[0].Role);
+                Assert.All(c, x => Assert.Equal(Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, x.Pose));
+                Assert.All(c, x => Assert.Equal(0f, x.Y));
+                Assert.True(c[0].X > c[1].X && c[1].X > c[2].X);   // driver forward, passengers aft
+                Assert.Equal(type == TkbEntityTypes.Boat_JetSki ? (-0.35f, 0.78f, 0.90f) : (-0.35f, 0.75f, 0.81f), (c[0].X, c[0].Z, c[2].Z));
+                Assert.Equal(30f, t.GetDescriptor<HullParamsDto>()!.MaxSpeedMps);
+            }
 
             var rhib = BuildDatabase().GetByType(TkbEntityTypes.Boat_AssaultRhib)!.GetDescriptor<CarrierDefDto>()!.Seats;
             Assert.Equal(12, rhib.Count);

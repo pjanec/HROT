@@ -1441,6 +1441,23 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-58 The archipelago drawn — `arch-karst`, `arch-peleliu`, `arch-lipe`, `archipelago` *(unreal-ig, `2026-12-27`; build-state: BUILT, levels only — no live run yet)*
+
+🔒 User: *"Archipelago ready, pls import"* (terrain's [landed note](../../blueprints/batches/NOTE_Terrain_To_UnrealIg_Archipelago_Landed.md), on `terrain`). Real islands
+(Phang Nga karst, Peleliu, Ko Lipe) from OSM + Copernicus + ESA WorldCover; built in HROT-live at `terrain` `9f10d54676` (`hrot-terrain-synth --preset`,
+`hrot-terrain-import` — ⚠ needs `netconvert`: `HROT_SUMO_HOME`, else no roads), then the usual chain (`look.py --sea-bed-level 0`).
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ `sand` | `terrain-to-unreal`: cover **B = 51** (0.2) under HROT's `surface: sand` (below the meadow's 128..255); `hrot_look`: `sand_mask` (1 at 0.2, 0 by ±0.08) mixes the **soil surface paled** (×2.5 / 2.3 / 1.8) over the ground; no landscape grass and no near-view grass on it | CE-5503 (HROT's new kind); no sand surface among the installed Megascans |
+| ⭐ objects on the FINEST ground | `terrain-to-unreal` `refine`: forest trees, lone trees, shrubs, clutter, near grass, building bases and views take their height from the 1 m inset under them; the composite only places the masks | the 20 km outer forces a **5 m** look composite (`--look-cell-max 5`, as `sparse-sea-mini`) — 1 000 houses and the karst-top woods would sit on 5 m heights. Ko Lipe draws the same in `archipelago` as in `arch-lipe` |
+| ⭐ several fine water boxes | `hrot_water_mesh.py --fine "box;box;box"` (each snapped out to the far lattice; the far grid skips every box) | one box round three insets 15 km apart was ~14 × 13 km of fine cells; built: 6.4 M cells, 1 718 tiles, 92 s |
+| levels | `arch_karst_look` (632 s), `arch_peleliu_look` (399 s), `arch_lipe_look` (461 s), `archipelago_look` (1 714 s) | HrotUnreal — the water pass exits 0xC0000005 after "saved" on two of them (as beach-yard) |
+
+⏳ HROT's side ([NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Archipelago_Band_And_Runway.md)): the band around a sea terrain is LAND (median +12..+19 m:
+a meadow beyond a straight shore) · Peleliu's runway reaches us as a centreline only (expanded on load). ⏳ Ours: a tropical tree set + palms · a cliff material
+for the towers' walls (the top-down ground stretches) · a live run (`ar-*` scenarios; the editor and gateway in HROT-live need the rebuild first).
+
 ## ⭐ U-55 Sparse terrains drawn — `sparse-sea-mini`, `sparse-land-mini` *(unreal-ig, `2026-12-24`…`26`; build-state: BUILT, live ✅ both; builds on U-29 v2)*
 
 🔒 User, live: *"a band cut out from the water surface"* · *"the shallows' bed drew as a second blue water"* · *"in low LOD from distance the inset seams are
