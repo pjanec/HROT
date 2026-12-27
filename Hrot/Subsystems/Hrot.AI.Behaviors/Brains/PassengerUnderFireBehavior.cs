@@ -74,6 +74,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (vehicle.IsNull || !CabinNodes.HasDoors(world, vehicle, out var cabin))
             {
                 StanceRequest.Set(world, self, StanceId.Crouched, 0.3f);
+                if (ws.Down > 0 && CabinNodes.StepClear(ref ws.Out, self, world) == NodeStatus.Running) return NodeStatus.Running;   // ⭐ CE-15033 — out of the next man's way first
                 return ws.Down > 0 ? NodeStatus.Success : NodeStatus.Failure;   // out: what he does now is his own fight
             }
             double now = Math.Max(world.SimulationTime, 1e-6);

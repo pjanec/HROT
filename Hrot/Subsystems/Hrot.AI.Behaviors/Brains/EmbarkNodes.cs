@@ -48,6 +48,9 @@ namespace Hrot.AI.Behaviors.Brains
         public byte AnchorIndex;
         /// <summary>⭐ H-1 — a jumper's landing point (zero = none): his <c>Descent.Target</c>. Appended.</summary>
         public Vector3 Landing;
+        /// <summary>⭐ CE-15033 — runtime: the place clear of the door he steps to once he is out of a cabin (<see cref="CabinNodes.StepClear"/>), and whether it waits (1) or he walks (2). Never authored. Appended.</summary>
+        [JsonIgnore] public Vector3 ClearTo;
+        [JsonIgnore] public byte Clear;
     }
 
     /// <summary>Log category of the embark nodes.</summary>
@@ -240,7 +243,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-3759 — out of a cabin he leaves by its door: up from his seat, to the door, out
             if (p.Exit == Fdp.Toolkit.Motion.ExitKind.StepOut && CabinNodes.Inside(world, self) is var bus && !bus.IsNull && CabinNodes.HasDoors(world, bus, out var cabin))
                 return CabinNodes.Leave(ref p, self, world, bus, cabin, default);
-            if (!world.HasComponent<IsEmbarkedTag>(self)) return NodeStatus.Success;   // not aboard: nothing to leave
+            if (!world.HasComponent<IsEmbarkedTag>(self)) return CabinNodes.StepClear(ref p, self, world);   // not aboard: nothing to leave — but out of the next man's way
             if (!world.HasComponent<InteractionChannel>(self))
             {
                 Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Disembark: the entity has no InteractionChannel. (entity {self.Index})");
