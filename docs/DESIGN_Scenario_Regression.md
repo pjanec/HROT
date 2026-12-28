@@ -1721,6 +1721,12 @@ stops). The report's gate table carries a SMOKE row (CLAUDE.md gate contract row
 
 ⭐ **CI (`2026-12-26`, user: *"run the small set (canaries) and not those more than 700 scenarios"*):** `.github/workflows/scenario-regression.yml`'s NIGHTLY run is the smoke list, editor tier only, on `coordinator`; the full set (`scenarios=all`), a group (`group:FEATURE`) and the cluster tier run only on a manual dispatch. ⚠ A schedule runs the DEFAULT branch's copy of the file (`main`).
 
+⭐ **`--macro <name>…` (ML-G5, CE-13301, built `2026-12-28`) — run it after editing a macro.**
+
+| tier | when | selects |
+|---|---|---|
+| `scripts/scenario-regression.sh --macro forces/red-qrf` | on any macro edit | every checked `scenario.json` that names the macro (a `Macro` / `macro` key: an instance or an `InsertMacro` step), directly or through a macro under `macros/` that contains it; no user ⇒ exit 2. ⚠ a macro named only by a `checks.json` row (the `course` of an episode) is not selected |
+
 ### 23.6 Tasks *(to file when the user names the lane)*
 
 | # | task | done when |
