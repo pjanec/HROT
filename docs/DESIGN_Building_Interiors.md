@@ -1818,6 +1818,16 @@ the same `Ramp` walkable. Validation, refused with the field's path: width ≥ 4
 deck above is authored as floor rings (as `underground-post`). ⭐ If a wide stairs entry already bakes on the vehicle layer (D-12, measured first),
 `vehicleRamps` is only the validated name for it, nothing else changes.
 
+**As built, vehicle ramps (`CE-13293`, `2026-12-28`)**
+
+| | |
+|---|---|
+| D-12, measured | ✅ YES: a plain `stairs` entry 5 m wide at 10° already bakes on the vehicle layer (path from the ground to the upper deck complete, end at z 3.0). ⇒ the bake and the walkable are unchanged |
+| parse | `TerrainBuildingExpander.ReadRamp` reads one flight for BOTH `stairs` and `vehicleRamps` |
+| refused | `…vehicleRamps[j].width` < 4.5 · `…vehicleRamps[j].to` slope > 12° (rise / horizontal run) · headroom < 2.4 m (`CheckHeadroom`) |
+| headroom | measured, not the storey-height approximation: every other walkable of the building (deck, roof, another ramp) over the ramp, sampled every 0.5 m along the middle and both edges. A wall or a ladder over the ramp is not checked |
+| rails | `RecastNavmeshFactoryTests.CE13293_*` |
+
 ```mermaid
 sequenceDiagram
   participant V as vehicle (NavState)

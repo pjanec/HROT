@@ -25,6 +25,7 @@ related-designs:
 | | |
 |---|---|
 | key | a storey-level `"vehicleRamps": [ … ]` array, the stairs' shape: `from`, `to`, `width`, `toStorey`?, `fromRise`?, `toRise`? |
-| limits | width ≥ 4.5 m · slope ≤ 12° · headroom ≥ 2.4 m |
+| refused (`ArgumentException`) | width < 4.5 m (`…vehicleRamps[j].width`) · slope over 12° (`…vehicleRamps[j].to`; a 3 m storey needs a run of at least 14.2 m) · under 2.4 m of headroom below any floor, roof or ramp of the building |
+| made into | the same ramp walkable as `stairs` (the IG dump lists it under `walkables` as `"ramp"`); it bakes for men and vehicles |
 | the deck | the hole in the upper floor is authored as floor rings (as `underground-post`) |
-| status | schema frozen (D-13); the parser follows in the next `backend` push |
+| status | on `backend` now; a bake rail drives the vehicle layer from the ground to an upper deck |
