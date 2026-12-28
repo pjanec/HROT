@@ -301,7 +301,70 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         /// <summary>A landing craft's well (lcm-well) at the origin, bow +X, with the LCM's shaped bow ramp at <paramref name="state"/> (since <paramref name="since"/>; now 10 s),
         /// over ground at <paramref name="groundZ"/>.</summary>
-        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f, bool sea = false)
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-16032</c> (📄 docs/designs/naval/DESIGN_Piracy_And_Ship_Defence.md §6b, route ②) — OVER HER SIDE ONTO HER DECK, where she has NO lowered ramp.
+        /// The craft's ramp is CLOSED, so the ramp climb (CE-3801) declines and the SIDE climb must serve. Her deck stands <c>craftZ + 0.27</c> over the sea.
+        /// <para>⭐ The three rows ARE the design (§6b): he climbs when the rise is over a step and within his reach; her FREEBOARD refuses him when it is not;
+        /// and the MUSCLE takes no decision — a target that is not aboard starts nothing.</para>
+        /// 🔴 Red-proof: drop the <c>rise &gt; BoardingReachM</c> guard ⇒ the freeboard row goes green when it must not.
+        /// </summary>
+        [Theory]
+        [InlineData(1.0f, true,  true,  "within reach: he climbs")]
+        [InlineData(2.5f, false, true,  "her freeboard refuses him")]
+        [InlineData(1.0f, false, false, "his way is not aboard: the BRAIN did not send him, so the MUSCLE starts nothing")]
+        public void CE16032_AManInTheWaterBesideHer_ClimbsOverHerSide_OrHerFreeboardRefusesHim(float craftZ, bool expectClimb, bool targetAboard, string why)
+        {
+            var (repo, t, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -6f, sea: true, craftZ: craftZ);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            repo.RegisterEvent<Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent>();
+            repo.RegisterEvent<Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent>();
+            var craft = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 16032 });
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, TimeScale = 1f });
+
+            // he floats off her starboard quarter, inside the frame's reach box but outside her footprint (x -8.05 .. 7.54)
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(9.0f, 0f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            // ⭐ the BRAIN's intent, and nothing else, decides where he goes: aboard her, or away to seaward
+            var dest = targetAboard ? new Vector3(0f, 0f, craftZ + 0.27f) : new Vector3(30f, 0f, 0f);
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = dest, TargetSpeed = 1.5f, ArrivalRadius = 0.5f });
+
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            bool climbed = false;
+            for (int i = 0; i < 60 * 20; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                if (repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man)
+                    && repo.GetComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man).Kind == Fdp.Toolkit.Navigation.TraversalKind.OverSide)
+                { climbed = true; break; }
+            }
+            var end = repo.GetComponent<SimTransform>(man).Position;
+            Assert.True(climbed == expectClimb,
+                System.FormattableString.Invariant($"{why}: craftZ {craftZ}, deck ~{craftZ + 0.27f:F2} over the sea, targetAboard {targetAboard} => climbed {climbed}, expected {expectClimb}; ends ({end.X:F2},{end.Y:F2},{end.Z:F2})"));
+        }
+
+        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f, bool sea = false, float craftZ = 0f)
         {
             var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"
                 + groundZ.ToString(System.Globalization.CultureInfo.InvariantCulture) + "},\"features\":[" + (sea ? SeaFeature : "") + "]}", "c3749", Assets());
@@ -323,7 +386,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0 });
             var e = repo.CreateEntity();
             repo.AddComponent(e, new FramedBuilding { Template = new FixedString32("lcm-well") });
-            repo.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(e, new SimTransform { Position = new Vector3(0f, 0f, craftZ), Rotation = Quaternion.Identity });   // ⭐ CE-16032 — craftZ raises her deck over the water (the freeboard rail)
             repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)126 });
             var o = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
             o.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = state, Since = since };
