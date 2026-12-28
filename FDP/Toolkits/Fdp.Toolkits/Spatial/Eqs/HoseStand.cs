@@ -22,7 +22,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
         public float StreamSpeed { get; set; } = 20f;
 
         /// <inheritdoc/>
-        public int CostPerCandidate => EqsCost.Sight * 4;   // the arc's pieces, each a sight line
+        public int CostPerCandidate => EqsCost.Sight * 16;   // four arcs (the margin, below), their pieces each a sight line
         /// <inheritdoc/>
         public EqsTestPhase Phase => EqsTestPhase.FilterExpensive;
 
@@ -39,7 +39,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
             {
                 ref var c = ref candidates[i];
                 if (c.EntityId == -1L) continue;
-                if (!Reaches(terrain, sight, new Vector3(c.PositionX, c.PositionY, c.PositionZ), aim, building, room, NozzleHeight, StreamSpeed)) c.EntityId = -1;
+                if (!ReachesWithMargin(terrain, sight, new Vector3(c.PositionX, c.PositionY, c.PositionZ), aim, building, room, NozzleHeight, StreamSpeed)) c.EntityId = -1;
             }
         }
 
@@ -51,6 +51,31 @@ namespace Fdp.Toolkit.Spatial.Eqs
             var t = Fdp.Toolkit.Combat.LiquidStreams.Trace(feet + new Vector3(0f, 0f, nozzleHeight), aim, speed, sight);
             var landed = Fdp.Toolkit.Combat.LiquidStreams.Classify(terrain, t.Landing, t.Stopped, t.Beyond, out int b, out int r);
             return landed == Fdp.Toolkit.Combat.StreamLanding.Inside && b == building && (room < 0 || r == room);
+        }
+
+        /// <summary>How far ahead of the feet the water may really leave (m) — the barrel reach (<c>ShotOrigin.From</c>: the muzzle comes from the man's pose, ~0.6 m forward).</summary>
+        public const float BarrelReachM = 0.6f;
+        /// <summary>How far to either side the stream must still get in (m) — so a pass on the very edge of a door or window does not count.</summary>
+        public const float SideMarginM = 0.25f;
+
+        /// <summary>
+        /// ⭐ <see cref="Reaches"/> with a MARGIN: the stream must land inside from the nozzle over the feet AND from the barrel reach ahead (<see cref="BarrelReachM"/>, toward
+        /// the aim), each shifted <see cref="SideMarginM"/> to either side. 📌 CE-2615, measured on ff-one-fireman: one trace from the feet slipped through the opening's edge
+        /// while the real stream, leaving the muzzle 0.6 m ahead, hit the wall beside it — the man sprayed the outside wall for 100 s. No allocation.
+        /// </summary>
+        public static bool ReachesWithMargin(TerrainWorld terrain, ILosService? sight, Vector3 feet, Vector3 aim, int building, int room, float nozzleHeight, float speed)
+        {
+            var flat = new Vector2(aim.X - feet.X, aim.Y - feet.Y);
+            if (flat.LengthSquared() < 1e-4f) return false;
+            flat = Vector2.Normalize(flat);
+            var fwd = new Vector3(flat.X, flat.Y, 0f);
+            var side = new Vector3(-flat.Y, flat.X, 0f);
+            for (int k = 0; k < 4; k++)
+            {
+                var at = feet + fwd * (k < 2 ? 0f : BarrelReachM) + side * ((k & 1) == 0 ? -SideMarginM : SideMarginM);
+                if (!Reaches(terrain, sight, at, aim, building, room, nozzleHeight, speed)) return false;
+            }
+            return true;
         }
 
         private static void RejectAll(Span<EqsResult> candidates) { for (int i = 0; i < candidates.Length; i++) candidates[i].EntityId = -1; }

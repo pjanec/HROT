@@ -2611,6 +2611,14 @@
      ]
     },
     {
+     "id": "FIRES-FIREFIGHTER",
+     "capability": "A firefighter told to put a house out finds a stand from which his hose's water gets into the burning room (never inside the house), sprays it room by room and puts the house out",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/weapons-and-fires/ff-one-fireman"
+     ]
+    },
+    {
      "id": "FIRES-SPREAD",
      "capability": "A fire runs through a wood (faster downwind), never over bare ground, lights the timber houses in its path, and a hose keeps one of them",
      "mechanism": "fire",

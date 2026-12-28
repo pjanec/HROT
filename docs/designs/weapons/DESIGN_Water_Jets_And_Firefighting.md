@@ -165,4 +165,30 @@ sequenceDiagram
 | `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/HoseStand.cs` | `StreamLandsInsideTest` (FilterExpensive): the stream from the candidate's nozzle (1.05 m) to the room point (slot 1), traced as the water flies (`LiquidStreams.Trace`) and classified (`LiquidStreams.Classify`) — kept only when it lands INSIDE the aim's building and room; ⛔ a candidate inside that building never (the realism rule) · `FindHoseStand` template: 4 rings × 20 round the room, 3–18 m, `StreamLandsInsideTest` then `NavmeshReachableTest`, nearest the man first; the fire filter comes with every template |
 | 📐 measured on the rail | from 5 m in front of a room's outside opening the water lands in the room; round the house some points do and some do not (blank walls); a 20 m/s hand line reaches v²/g ≈ 41 m (the 18 m ring is a choice: a man close enough to work the hose, never the ballistic limit) |
 | rail | `HoseStandTests.CE2615_AHoseStand_PutsTheWaterIntoTheRoom_ThroughAnOpening_NeverFromInside` (bt-range House A) — red-proved twice ("landed anywhere" ⇒ red; "inside allowed" ⇒ red); EQS / water / room-fire 193 / 193; `EqsModuleTests` 49 / 49 (the template is discovered) |
-| ⏳ next | `Extinguish` (one fireman: nearest burning room from the fire records → ask `FindHoseStand` → go → `FireAtPoint` at the room until out → next) |
+| ⛔ SUPERSEDED (§6.5) | one trace per candidate — ⭐ the filter now needs a MARGIN (`ReachesWithMargin`) |
+
+### 6.5 As built — `Extinguish` *(behaviors, `2026-12-28`, CE-2615 piece 2 of 4)*
+
+```mermaid
+stateDiagram-v2
+    [*] --> PickRoom
+    PickRoom --> Ask: a burning spot within SearchMetres of the house (FireZones.CollectSpots)
+    PickRoom --> [*]: none left = Success
+    Ask --> Go: FindHoseStand answers (first kept point)
+    Ask --> PickRoom: empty (3 empty = Failure)
+    Go --> Spray: arrived (LocomotionMoveTo)
+    Go --> PickRoom: not reached
+    Spray --> PickRoom: that spot is out
+    Spray --> PickRoom: after 2 s his own stream is not INSIDE (3 dry stands = Failure)
+```
+*What the picture shows that prose hid: two different give-up counters — no stand found (`Misses`, reset by a found stand) and a stand that puts no water in (`Dry`, never reset) — and that a dry stand goes back to a FRESH ask (a new child-sensor id), not the same one.*
+
+| | |
+|---|---|
+| `Hrot/Subsystems/Hrot.AI.Behaviors/Brains/ExtinguishBehavior.cs` | the four stages above; spraying is the existing `FireAtPointNodes.FireAtPoint` (the douse exists: `WaterJetSystem` → `FireDouseSystem`). Offered to Civilian, Infantry, SecurityForce (`Library/Combat`); params `Target` (the house), `SearchMetres` 25, `Seconds` 900, `Mount` |
+| ⭐ the stream check (R-2037-clean) | he reads only his OWN `LiquidStream` (the result of his own spraying): not `Inside` after `StreamCheckSeconds` 2 s ⇒ another stand. ⛔ never the building |
+| ⭐ the margin in `StreamLandsInsideTest` | 📌 **measured on `ff-one-fireman`**: one trace from the feet + 1.05 m slipped through the edge of the house's opening, while the real stream — leaving the MUZZLE 0.6 m ahead (`ShotOrigin.From`, pose-dependent) — hit the wall beside it at (303.5, 299.9, 1.57); he sprayed the outside wall for 100 s. ⇒ `ReachesWithMargin`: the stream must get in from the nozzle AND from the barrel reach ahead (`BarrelReachM` 0.6), each ± `SideMarginM` 0.25 to the side. 📐 Ruled out on the way: smoke (no cloud on the line), vehicle boxes (none), a door/view mismatch (the solver's view and the live one block the same piece) |
+| ⭐ parallel | `FireState` declared a brain-phase read (`BrainReads`) — 📌 `HROT_READ_CHECK=1` threw on `FireZones.CollectSpots` from the brain; the fire and douse systems write it outside the phase |
+| scenario | `scenarios/demos/weapons-and-fires/ff-one-fireman` 4 / 4 (the house catches fire · he spends water · ⭐ the house is out by 120 s · he is never hurt), also under `HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 HROT_PARALLEL_SIM=1` |
+| rail | `HoseStandTests.CE2615_AHoseStand_NeedsAMargin_NotAPassOnTheOpeningsEdge` — red-proved (margin → one trace ⇒ "0 rejected"); EQS / water / room-fire / stream 319 / 319 |
+| ⏳ next | `Firefight` (the engine's crew: dismount, one `Extinguish` per man), then the callout (`RequestKind.FireService`) |
