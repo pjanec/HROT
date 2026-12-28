@@ -95,6 +95,8 @@ shortens a fire"*, never as a firefighting simulation.
 | `SupportCommandBehavior` | an HQ answers `RequestKind` FireSupport / Reinforce / Engineers / Lift with a FREE asset (`Free(world, self, SupportAsset.X, …)`), one job at a time | ✅ **the callout is this chain** (aero's third question): a new `RequestKind` + `SupportAsset`, ⛔ no second request mechanism |
 | `MemberOrderKind.Disembark` / `SquadDismount` | the passengers of a stopped vehicle get out (the landing craft's path) | ✅ the crew's dismount |
 | grep `Firefight\|Extinguish` in `Hrot.AI.Behaviors` | **0** | ⛔ the ONE new behaviour |
+| `FireDousing.SameSide` | a douse reaches only the spots on the water's side of the building's walls (inside ⇔ the water landed inside) | ⭐ the stream must go THROUGH an opening — the stand point is the real problem |
+| R-2037 / R-4405 | the brain never reads world geometry: a place to stand is an EQS query on the muscle | ⭐ F-2 is an EQS template (`FindGunRunWater`'s shape), not brain code |
 
 ### 6.1 The shape
 
@@ -104,7 +106,8 @@ classDiagram
   class RequestKind { <<exists, enum>> +FireService (APPENDED 8) }
   class SupportAsset { <<exists, enum>> +FireService (APPENDED 8): a unit whose roster holds a 170 engine or 1117 firemen }
   class Firefight { <<NEW behaviour, the engine's unit>> drive to a stand-off · dismount · post each man · monitor on the house }
-  class Extinguish { <<NEW behaviour, one fireman>> nearest burning room · stand-off point · FireAtPoint until out · next room }
+  class Extinguish { <<NEW behaviour, one fireman>> nearest burning room · asks FindHoseStand · FireAtPoint until out · next room }
+  class FindHoseStand { <<NEW EQS template, solved on the muscle>> reach ring · not in fire · the stream lands inside the room }
   class FireAtPoint { <<exists>> fire a mount at a point }
   class FireZones { <<exists>> Collect · Inside · KeepOutM }
   class BuildingDamageRecord { <<exists>> one fire spot per room (W-11/W-12) }
@@ -114,7 +117,8 @@ classDiagram
   Firefight --> Extinguish : one per dismounted fireman (a room each)
   Firefight --> FireAtPoint : the engine's roof monitor
   Extinguish --> BuildingDamageRecord : reads the burning rooms
-  Extinguish --> FireZones : the stand-off stays out of every fire
+  Extinguish --> FindHoseStand : asks where to stand (R-2037)
+  FindHoseStand --> FireZones : RejectPositionsInFire
   Extinguish --> FireAtPoint : sprays the room
   FireAtPoint ..> FireDouseSystem : the stream lands, the room cools (exists)
 ```
@@ -142,7 +146,7 @@ sequenceDiagram
 | # | decision | ⭐ lean | rejected |
 |---|---|---|---|
 | **F-1** | how a fireman sprays | the EXISTING `FireAtPoint` node at the room's point (its fire spot's centre, or the nearest opening into it) | ⛔ a hose-specific fire node (ruling 9) |
-| **F-2** | where he stands | a point within the hose's reach (munition 6081: ~20 m) with an UNBROKEN line into the room — through a door / window (the stream's own trace, `LiquidStreams.Trace`) or onto its burnable wall — and **outside every fire** (`FireZones.Inside` + `KeepOutM`) | ⛔ inside the house (the realism row) |
+| **F-2** | where he stands | ⭐⭐ **an EQS ask solved on the MUSCLE** (`FindHoseStand`, a sibling of `FindGunRunWater`): candidates on the navmesh round the burning room within the hose's reach (munition 6081: ~20 m) · ⛔ none inside a fire (`FireZones.RejectPositionsInFire`, the cover search's own filter) · ⭐ a NEW test: the stream from that point (`LiquidStreams.Trace`) lands INSIDE the room — through a door or window (📐 `FireDousing.SameSide`: water douses only spots on its own side of the walls, so water on the outside wall does NOT reach the room) · nearest the man first. The brain reads the answer, never the layout | ⛔ the brain reading `BuildingLayout`'s outside portals (📐 my first lean — it breaks **R-2037**, *"the brain never reads world geometry"*, and R-4405) · ⛔ aiming at the wall (it douses nothing inside) |
 | **F-3** | the crew | `Firefight` on the engine's UNIT: drive (`MoveToLocation`) to a stand-off clear of the fire, stop, dismount (the existing dismount), then each fireman `Extinguish` with his own room; the engine's roof monitor `FireAtPoint` on the house meanwhile | ⛔ the engine as a man's mount |
 | **F-4** | the callout | `RequestKind.FireService` (appended) answered by `SupportCommand` like `Engineers`: the oldest request, a FREE `SupportAsset.FireService` unit, order `Firefight` at the request's point, one job per unit | ⛔ a second request mechanism (aero's handoff, ruling 9) |
 | **F-5** | who REQUESTS | ⏳ **open, the one unmeasured piece**: a unit that SEES a burning building — ⚠ whether perception reports a building fire at all is unmeasured. First cut: the scenario / operator raises the request (a `do` row posts it), so the crew and the HQ are proved first; a sighting SOP row follows once perception's fire report is measured | ⛔ an HQ that knows every fire (omniscience) |
@@ -153,3 +157,77 @@ sequenceDiagram
 |---|---|
 | `ff-crew-puts-out-house` | F: the engine stops within 40 m of the house · F: ≥ 2 firemen dismount · F: water lands in the house (a douse) · O: the house is out by 300 s · ⛔ R: **never** a fireman inside a burning room · ⛔ R: **never** a fireman hurt by fire |
 | `ff-callout` | F: before the request the engine has no task (a `never` row, `before` the request) · F: after it the HQ orders `Firefight` · F: the engine arrives · O: the house is out by 400 s |
+
+### 6.4 As built — `FindHoseStand` *(behaviors, `2026-12-28`, CE-2615 piece 1 of 4)*
+
+| | |
+|---|---|
+| `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/HoseStand.cs` | `StreamLandsInsideTest` (FilterExpensive): the stream from the candidate's nozzle (1.05 m) to the room point (slot 1), traced as the water flies (`LiquidStreams.Trace`) and classified (`LiquidStreams.Classify`) — kept only when it lands INSIDE the aim's building and room; ⛔ a candidate inside that building never (the realism rule) · `FindHoseStand` template: 4 rings × 20 round the room, 3–18 m, `StreamLandsInsideTest` then `NavmeshReachableTest`, nearest the man first; the fire filter comes with every template |
+| 📐 measured on the rail | from 5 m in front of a room's outside opening the water lands in the room; round the house some points do and some do not (blank walls); a 20 m/s hand line reaches v²/g ≈ 41 m (the 18 m ring is a choice: a man close enough to work the hose, never the ballistic limit) |
+| rail | `HoseStandTests.CE2615_AHoseStand_PutsTheWaterIntoTheRoom_ThroughAnOpening_NeverFromInside` (bt-range House A) — red-proved twice ("landed anywhere" ⇒ red; "inside allowed" ⇒ red); EQS / water / room-fire 193 / 193; `EqsModuleTests` 49 / 49 (the template is discovered) |
+| ⛔ SUPERSEDED (§6.5) | one trace per candidate — ⭐ the filter now needs a MARGIN (`ReachesWithMargin`) |
+
+### 6.5 As built — `Extinguish` *(behaviors, `2026-12-28`, CE-2615 piece 2 of 4)*
+
+```mermaid
+stateDiagram-v2
+    [*] --> PickRoom
+    PickRoom --> Ask: a burning spot within SearchMetres of the house (FireZones.CollectSpots)
+    PickRoom --> [*]: none left = Success
+    Ask --> Go: FindHoseStand answers (first kept point)
+    Ask --> PickRoom: empty (3 empty = Failure)
+    Go --> Spray: arrived (LocomotionMoveTo)
+    Go --> PickRoom: not reached
+    Spray --> PickRoom: that spot is out
+    Spray --> PickRoom: after 2 s his own stream is not INSIDE (3 dry stands = Failure)
+```
+*What the picture shows that prose hid: two different give-up counters — no stand found (`Misses`, reset by a found stand) and a stand that puts no water in (`Dry`, never reset) — and that a dry stand goes back to a FRESH ask (a new child-sensor id), not the same one.*
+
+| | |
+|---|---|
+| `Hrot/Subsystems/Hrot.AI.Behaviors/Brains/ExtinguishBehavior.cs` | the four stages above; spraying is the existing `FireAtPointNodes.FireAtPoint` (the douse exists: `WaterJetSystem` → `FireDouseSystem`). Offered to Civilian, Infantry, SecurityForce (`Library/Combat`); params `Target` (the house), `SearchMetres` 25, `Seconds` 900, `Mount` |
+| ⭐ the stream check (R-2037-clean) | he reads only his OWN `LiquidStream` (the result of his own spraying): not `Inside` after `StreamCheckSeconds` 2 s ⇒ another stand. ⛔ never the building |
+| ⭐ the margin in `StreamLandsInsideTest` | 📌 **measured on `ff-one-fireman`**: one trace from the feet + 1.05 m slipped through the edge of the house's opening, while the real stream — leaving the MUZZLE 0.6 m ahead (`ShotOrigin.From`, pose-dependent) — hit the wall beside it at (303.5, 299.9, 1.57); he sprayed the outside wall for 100 s. ⇒ `ReachesWithMargin`: the stream must get in from the nozzle AND from the barrel reach ahead (`BarrelReachM` 0.6), each ± `SideMarginM` 0.25 to the side. 📐 Ruled out on the way: smoke (no cloud on the line), vehicle boxes (none), a door/view mismatch (the solver's view and the live one block the same piece) |
+| ⭐ parallel | `FireState` declared a brain-phase read (`BrainReads`) — 📌 `HROT_READ_CHECK=1` threw on `FireZones.CollectSpots` from the brain; the fire and douse systems write it outside the phase |
+| scenario | `scenarios/demos/weapons-and-fires/ff-one-fireman` 4 / 4 (the house catches fire · he spends water · ⭐ the house is out by 120 s · he is never hurt), also under `HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 HROT_PARALLEL_SIM=1` |
+| rail | `HoseStandTests.CE2615_AHoseStand_NeedsAMargin_NotAPassOnTheOpeningsEdge` — red-proved (margin → one trace ⇒ "0 rejected"); EQS / water / room-fire / stream 319 / 319 |
+| ⛔ SUPERSEDED (§6.6) | "next: Firefight" — built |
+
+### 6.6 As built — `Firefight` *(behaviors, `2026-12-28`, CE-2615 piece 3 of 4)* — ⚠ DEVIATES from F-3
+
+```mermaid
+sequenceDiagram
+  participant E as Fire engine (Firefight)
+  participant M as each rider (Extinguish)
+  E->>E: stand = 25 m short of the house on its line, a 2-D point, crew = its own PassengerBuffer
+  E->>E: drive there (LocomotionMoveTo, on-surface)
+  E->>M: Disembark (CommandOrders.Assign, once - Gave)
+  Note over E: until none of them is still among its riders, or 15 s
+  E->>M: Extinguish on the house (once)
+  M->>M: finds his own stand (FindHoseStand), sprays room by room (§6.5)
+  E->>E: roof monitor FireAtPoint on the burning spot nearest it
+  E->>E: no fire left near the house = Success (monitor released)
+```
+*What the picture shows that prose hid: the engine never reads its men — whether a man is still aboard is answered from ITS OWN `PassengerBuffer`, and every order goes out once through the command helper; the men choose their own stands.*
+
+| | |
+|---|---|
+| ⚠ **deviation from F-3** | F-3 put `Firefight` on the engine's UNIT (a squad play over a roster). ⭐ Built on the ENGINE itself, its RIDERS as the crew: firemen ride their engine, so the riders ARE the crew; no crew-unit authoring; the callout's asset (F-4) can be the engine. ⛔ The rejected "engine as a man's mount" is unchanged (the men are passengers, each with his own hose). F-3's row above is the prior state |
+| `Hrot/Subsystems/Hrot.AI.Behaviors/Brains/FirefightBehavior.cs` | stages: plan (stand-off point, crew from its own `PassengerBuffer`, ≤ 4) → drive → crew out (`Disembark`) → fight (`Extinguish` to each man out, the monitor on the nearest fire). Offered to `WheeledUtility` (the fire engine, TKB 170: 4 passenger seats + the roof monitor). Params `Target`, `StandOffMetres` 25, `SearchMetres` 25, `Seconds` 900. The crew's order JSON is built once per thread (hot path) |
+| ⭐ shared | `ExtinguishBehavior.ReleaseFire` — the one "stop the fire-at-point action" both behaviours use (lifted out of `Extinguish`, ruling 9) |
+| 📌 measured on the way | ① the stand at the engine's own z (7.9 m on a slope) was UNREACHABLE — a vehicle move is sent as a 2-D point with the on-surface flag, as `MoveToLocation` does (`CgfNodes.WriteMoveTo`, CE-1035 Q0b) ⇒ `StandOff` returns z 0 and `Issue(…, onSurface: true)`; ② from the south the roof monitor's water went through the opening and put the room out before the crew sprayed (realistic for a deck gun) ⇒ the scenario sends the engine from the house's BLANK north side, so the crew must work round to the openings |
+| scenario | `scenarios/demos/weapons-and-fires/ff-crew-puts-out-house` 6 / 6 (catches fire · the engine stops within 40 m · ≥ 2 firemen out near the house · the crew spends water · ⭐ out by 300 s · ⛔ no fireman hurt), also under `HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 HROT_PARALLEL_SIM=1` |
+| rail | `FirefightTests.CE2615_TheEngineStopsShortOfTheHouse_OnItsLine_AsA2DPoint` (`Hrot.SimHost.Tests`) — red-proved (the engine's z kept ⇒ red) |
+| ⛔ SUPERSEDED (§6.7) | "next: the callout" — built |
+
+### 6.7 As built — the CALLOUT *(behaviors, `2026-12-28`, CE-2615 piece 4 of 4)*
+
+| | |
+|---|---|
+| `RequestKind.FireService = 8` (appended, `FDP/Toolkits/Fdp.Toolkits/Squad/Command/CommandReports.cs` — a cross-lane FDP file) | the request a unit raises up the chain; the debug API and a scenario `do` row name it `"FireService"` (`POST /entities/{id}/reports`) |
+| `SupportAsset.FireService = 8` + `SupportCommandBehavior.IsFireEngine` | a WHEELED or TRACKED vehicle whose first mount is a `WaterCannon` (the roof monitor) — ⛔ a man with a hose is not one. In `KindOf` before the gunboat / strike tests |
+| `SupportCommandBehavior.FireService` | the oldest FireService request → the first FREE engine (`Free`) → `Firefight` at the request's point (`CommandOrders.Assign`), answered once; none free ⇒ it waits in the picture; a busy engine is not taken off its job — the `Engineers` shape (F-4) |
+| F-5 (who requests) | ⏳ still the first cut: a scenario `do` row / the operator raises it; a sighting SOP row follows once perception's building-fire report is measured |
+| scenario | `scenarios/demos/weapons-and-fires/ff-callout` 7 / 7 (catches fire · no Firefight before the request · the HQ orders it at 15.25 s · the engine arrives · the crew sprays · ⭐ out by 400 s · ⛔ no fireman hurt), also under `HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 HROT_PARALLEL_SIM=1` |
+| rail | `SquadManeuverTests.CE2615_AFireServiceRequest_SendsTheFreeFireEngine_Firefight` — red-proved (the water-mount test changed ⇒ no asset ⇒ red); the HQ rails CE13023 / CE13120 / CE2442 / CE5047 7 / 7 |
+| ✅ CE-2615 | all four pieces built (§6.4–§6.7) |

@@ -41,7 +41,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | fire | `ANTI-ARMOUR` | Vehicle armour and weapon choice | 10 | 10 |
 | fire | `ARCHERY-MOUNTED` | Bows, crossbows and mounted warriors | 9 | 9 |
 | fire | `BOAT-DAMAGE-SINKING` | Boat damage and sinking | 5 | 5 |
-| fire | `FLAME-WEAPONS` | Flame weapons and burning | 16 | 15 |
+| fire | `FLAME-WEAPONS` | Flame weapons and burning | 18 | 17 |
 | fire | `FRIEND-FOE-TARGETING` | Who a soldier may shoot | 10 | 9 |
 | fire | `GRENADES` | Hand grenades | 4 | 4 |
 | fire | `GUIDED-MISSILE-OPERATION` | A trainee fires a guided missile | 7 | 7 |
@@ -485,8 +485,10 @@ Flamethrowers, firebombs and dragon breath set men, buildings, wrecks and ground
 - `PEOPLE-BUILDING-BURNS` — A timber building set alight burns and kills those inside; a brick one does not burn · `dr-dragon-village`, `timber-house`
 - `FIRES-BUILDING-FIRE` — A flame sets a timber building alight and the fire kills those inside, while a brick one never burns. · `fl-timber-house`
 - `FIRES-HOSE-DOUSES` — A fire hose or a fire engine's roof monitor puts out a burning house; the unhosed house beside it burns on · `fw-hose-douses-house`, `fw-fire-engine-monitor`
+- `FIRES-FIREFIGHTER` — A firefighter told to put a house out finds a stand from which his hose's water gets into the burning room (never inside the house), sprays it room by room and puts the house out; a fire engine drives up, puts its crew out to do so and plays its roof monitor on the fire; a unit's FireService request makes the HQ send its free engine · `ff-one-fireman`, `ff-crew-puts-out-house`, `ff-callout`
 - ⚠ `FIRES-SPREAD` — A fire runs through a wood (faster downwind), never over bare ground, lights the timber houses in its path, and a hose keeps one of them · `fw-fire-spreads-wood`
 - `FIRES-ROOM-BY-ROOM` — Any house burns its rooms' contents, room by room through its doors and up its stair; a hose at a door holds the fire on its side · `fw-house-burns-room-by-room`, `fw-hose-holds-at-door`
+- `FIRES-STREAM-END` — A water or flame stream ends where its arc comes down: inside a room through a window, against a solid wall outside; the water puts out only the room it reaches · `fw-hose-through-window`, `fw-hose-at-solid-wall`, `fw-monitor-upstairs-window`
 
 ## `FRIEND-FOE-TARGETING` — Who a soldier may shoot
 

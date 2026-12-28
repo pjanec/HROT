@@ -1,0 +1,125 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "basic-desert",
+  "description": "What: ONE FIREFIGHTER puts a burning house OUT (CE-2615, docs/designs/weapons/DESIGN_Water_Jets_And_Firefighting.md \u00a76, Extinguish). On basic-desert a timber 'Burning House' (SW corner 300, 300) is set alight by a FlamethrowerSoldier 15 m west of it (6 s on its west wall). A 'Firefighter' (TKB 1117, a hand line: 20 m/s, 8 L/s, splash 1.5 m) stands 25 m south with no task; at 15 s he is ordered Extinguish on the house. He takes the burning room nearest him, asks where his water lands INSIDE it (FindHoseStand, solved on the muscle), walks there, and sprays the room through its opening until it is out, then the next room. Judge: (F) the house catches fire; (F) he spends water; (O) the house is out by 120 s; (R) he is never hurt (never inside the fire). Fail: he never sprays, sprays from inside, or the house burns on."
+ },
+ "entities": {
+  "c3902000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "timber-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     300,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Burning House",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3902000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     285,
+     300.8,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2022
+   },
+   "EntityInfo": {
+    "Name": "Flamer A",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 300,
+     "y": 300.8,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "fa261500-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     304,
+     275,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Firefighter",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   }
+  }
+ }
+}

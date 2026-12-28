@@ -18,7 +18,8 @@ namespace Hrot.AI.Behaviors.Brains
     /// <summary>⭐ <c>CE-2312</c> (HQ-6) — what an HQ's asset is, for the answers.</summary>
     public enum SupportAsset : byte { None = 0, AttackHelicopter = 1, StrikePlane = 2, Battery = 3, GroundUnit = 4, /** ⭐ CE-2442 D-2 — a unit with a TKB 116 clearer */ Engineers = 5,
         /** ⭐ CE-13023 (Drone_War §7 / §14 DW-26) — a DRONE HQ: a drone team (a unit whose roster holds a drone) or a type carrying Gen.DroneHq (the post) */ DroneHq = 6,
-        /** ⭐ CE-13120 (Small Boat Raids §7a, SR-7) — a boat with a gun: its own mount, or a weapon on one of its stations (the Swift's crewed guns) */ Gunboat = 7 }
+        /** ⭐ CE-13120 (Small Boat Raids §7a, SR-7) — a boat with a gun: its own mount, or a weapon on one of its stations (the Swift's crewed guns) */ Gunboat = 7,
+        /** ⭐ CE-2615 (Water_Jets §6.2 F-4) — a fire engine: a ground vehicle whose first mount throws water (the roof monitor) */ FireService = 8 }
 
     /// <summary>⭐ <c>CE-2312</c> (HQ-6) — the HQ's task: how near an air defence counts, and how long a reported one stays a threat.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -55,6 +56,8 @@ namespace Hrot.AI.Behaviors.Brains
         public SimInstant DroneDue;
         /// <summary>Drone strikes ordered (a test / diagnostics probe).</summary>
         public int DroneStrikes;
+        /// <summary>⭐ <c>CE-2615</c> — fire engines sent (a test / diagnostics probe).</summary>
+        public int FireJobs;
     }
 
     /// <summary>
@@ -186,7 +189,27 @@ namespace Hrot.AI.Behaviors.Brains
             }
             Engineers(ref ws, self, world, now);   // ⭐ CE-2442 D-2
             DroneStrike(ref ws, self, world, now);   // ⭐ CE-13023
+            FireService(ref ws, self, world);   // ⭐ CE-2615
             return NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2615</c> (📄 docs/designs/weapons/DESIGN_Water_Jets_And_Firefighting.md §6.2 F-4, §6.7) — a <c>FireService</c> request: the first FREE fire engine
+        /// (<see cref="SupportAsset.FireService"/>) is ordered <c>Firefight</c> at the request's point — it drives up, puts its crew out and fights the fire. None free ⇒ the
+        /// request waits in the picture. A busy engine (still on its <c>Firefight</c>) is not taken off it (<see cref="Free"/>).
+        /// </summary>
+        private static void FireService(ref SupportCommandState ws, Entity self, EntityRepository world)
+        {
+            int req = CommandPictureOps.FirstRequest(world, self, RequestKind.FireService);
+            if (req < 0) return;
+            var engine = Free(world, self, SupportAsset.FireService, Entity.Null);
+            if (engine.IsNull) return;
+            var at = world.GetComponentRO<CommandPicture>(self).Requests.Items[req].At;
+            CommandOrders.Assign(world, self, engine, BehaviorNames.Firefight,
+                JsonSerializer.Serialize(new FirefightParamsJsonDto { Target = at }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+            CommandPictureOps.Answered(world, self, req);
+            ws.Answered++;
+            ws.FireJobs++;
         }
 
         /// <summary>
@@ -445,11 +468,20 @@ namespace Hrot.AI.Behaviors.Brains
                 return world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(a)
                        && world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(a).TkbType == Hrot.Map.Common.TkbEntityTypes.Unit_ArtilleryBattery
                     ? SupportAsset.Battery : SupportAsset.GroundUnit;
+            if (IsFireEngine(world, a)) return SupportAsset.FireService;   // ⭐ CE-2615 — before the mount test: its water mount is no strike weapon
             if (IsGunboat(world, a)) return SupportAsset.Gunboat;   // ⭐ CE-13120 — before the mount test: a Swift's guns are on its stations, not its own
             if (CombatTkb.MountOf(world, a, 0) == null) return SupportAsset.None;
             var loco = Fdp.Toolkit.Motion.Locomotions.Of(world, a);
             return loco == Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft ? SupportAsset.AttackHelicopter
                  : loco == Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing ? SupportAsset.StrikePlane : SupportAsset.None;
+        }
+
+        /// <summary>⭐ <c>CE-2615</c> — a fire engine: a wheeled or tracked vehicle whose first mount throws water (the roof monitor). ⛔ A man with a hose is not one.</summary>
+        public static bool IsFireEngine(EntityRepository world, Entity a)
+        {
+            var loco = Fdp.Toolkit.Motion.Locomotions.Of(world, a);
+            if (loco != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled && loco != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Tracked) return false;
+            return CombatTkb.MountOf(world, a, 0) is { } m && m.Category == Fdp.Toolkit.Tkb.Domain.WeaponCategory.WaterCannon;
         }
 
         /// <summary>⭐ <c>CE-13120</c> (SR-7) — a boat (<see cref="Fdp.Toolkit.Motion.MotionDomain.Naval"/>) with a gun of its own, or a weapon standing in one of its STATIONS.</summary>

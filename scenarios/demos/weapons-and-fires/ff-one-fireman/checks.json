@@ -1,0 +1,66 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - firefighting (docs/designs/weapons/DESIGN_Water_Jets_And_Firefighting.md \u00a76, CE-2615). R-3130: (R) realism strict, (F) feature, (O) outcome.",
+ "runFor": 150,
+ "golden": false,
+ "do": [
+  {
+   "name": "Extinguish on the house",
+   "at": 15,
+   "order": {
+    "who": "Firefighter",
+    "kind": "behavior",
+    "behavior": "Extinguish",
+    "params": {
+     "Target": [
+      304,
+      304,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) the house catches fire",
+   "on": "fire",
+   "point": [
+    304,
+    303
+   ],
+   "within": 1,
+   "before": 15
+  },
+  {
+   "name": "(F) the firefighter spends water",
+   "on": "field",
+   "who": "Firefighter",
+   "path": "WeaponAmmo.Ammo0",
+   "op": "<",
+   "value": 6000,
+   "before": 90
+  },
+  {
+   "name": "(O) the house is out by 120 s",
+   "never": {
+    "on": "fire",
+    "point": [
+     304,
+     303
+    ],
+    "within": 3
+   },
+   "after": 120
+  },
+  {
+   "name": "(R) the firefighter is never hurt (never inside the fire)",
+   "never": {
+    "on": "field",
+    "who": "Firefighter",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 99
+   }
+  }
+ ]
+}
