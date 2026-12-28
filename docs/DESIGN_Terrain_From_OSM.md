@@ -1,10 +1,11 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — §14 library side BUILT 2026-11-10 (CE-4373, as-built table §14.8; the live Overpass run is not tested); §6 wizard MOCKUP for the user; §4a the wizard ⇄ pipeline contract BUILT as types (coordinator 2026-11-09); reviewed (builder check + coordinator review F-1…F-11, folded in 2026-11-09), Q-O1…Q-O9 answered; map background / imagery LEFT OPEN for the user (§8)
-updated: 2026-12-28 (§15 a coarse area with 1 m insets — DESIGN, R-5082…R-5084, terrain) · 2026-11-10 (§14.8 as built — CE-4373; §14 detailed design of the library side — coordinator) · 2026-11-09 (source-data session)
-current-answer: ⭐ §15 a coarse area with 1 m insets (DESIGN, R-5082…R-5084; the Area step mockup) · ⭐ §14 the detailed design (inventory, measured sample, classes, sequence, modules, E-1…E-12, Q-O10…Q-O12) · §4a the wizard contract · §5 the rules · §13 the review
+updated: 2026-12-28 (§16 Living City POIs + garages — READY-TO-BUILD, CE-13304) · 2026-12-28 (§15 a coarse area with 1 m insets — DESIGN, R-5082…R-5084, terrain) · 2026-11-10 (§14.8 as built — CE-4373; §14 detailed design of the library side — coordinator) · 2026-11-09 (source-data session)
+current-answer: ⭐ §16 POIs and garages (Living City S1) · ⭐ §15 a coarse area with 1 m insets (DESIGN, R-5082…R-5084; the Area step mockup) · ⭐ §14 the detailed design (inventory, measured sample, classes, sequence, modules, E-1…E-12, Q-O10…Q-O12) · §4a the wizard contract · §5 the rules · §13 the review
 known-rot: §5.1 / §7 / Q-O3 "max 6 × 6 km" as a REFUSAL — R-5082 makes it a recommendation (§15.4) · §5.5's "split along the shortest cut" for holes is replaced by §14.5 E-4 (a cut through each hole's centre)
 related-designs:
+  - designs/city-life/DESIGN_City_Pattern_Of_Life.md — OWNS what the activity spots ARE (§4.1, PL-16); §16 here only imports them
   - designs/terrain/DESIGN_Sparse_Terrain_Build.md — OWNS the coarse + insets format, its checks (§12), the sparse import and the measured costs; §15 here PRODUCES that format from OSM
   - designs/terrain/DESIGN_Archipelago_Showcase.md — the prior art for §15: the OSM pipeline run per inset and merged into one layout set (its composition moves into §15's OsmLayoutWriter)
   - designs/structure-damage/DESIGN_Solid_Building_Collapse.md — OWNS collapsing SOLID buildings (garages, sheds: R-4193's solid prisms) by an HE burst or a heavy vehicle's ram, into the house's rubble mound, recorded in its own per-cell `SolidDamage` (a `CellRecordSystem` sibling of `TreeDamage`, CE-11116)
@@ -1015,3 +1016,74 @@ fetching everything on the coarse area — a 40 km city download is hundreds of 
 
 Rails: `InputSetTests.ABrokenLayout_IsNamed(ring)` · `OsmAreaRulesTests` (4) · `ImportEstimateTests` (3) · `LayoutWriteTests` (3: one box alone = today's bytes; an inset ⇒ one layout set, buildings only inside; a hard problem refused before any download) · `OsmLayoutImportTests` (the set imports: one 1 m inset, a 20 m outer) — each red-proved.
 
+
+## 16. ⭐ LIVING CITY — points of interest and garages from OSM *(terrain, `2026-12-28`; build-state: READY-TO-BUILD — R-4453, CE-13304)*
+
+🔒 Basis: [PLAN_Living_City](designs/city-life/PLAN_Living_City.md) S1 item 1.11 and §6 D-5 / D-6 · [City Pattern of Life](designs/city-life/DESIGN_City_Pattern_Of_Life.md)
+§4.1 (activity spots DERIVED at load from OSM — one vocabulary, SumoSharp's `PedPoiKind`) and PL-16 (an OSM `building=garage` is a garage with a Garage door,
+not a solid prism) · [Urban Incident](designs/urban-incident/DESIGN_Urban_Incident_Response.md) IR-36 (an OSM hospital keeps its own shape; its role comes later).
+
+**INVENTORY** (2026-12-28): `search_code "pois"` — 59 results, every hit in SumoSharp (`PedPoi`, `PedPoiReader`, `LiveCityScene`) or docs; ⛔ none in the HROT importer,
+input set or terrain world. `grep amenity|shop|bus_stop|helipad` over `Hrot.Terrain.Osm` — one hit, `RoadRules.NotRoads` skipping a `highway=bus_stop` WAY.
+`BuildingRules.SolidTypes` makes `garage` SOLID (`BuildingRules.cs:16`). `TerrainWorldParser` THROWS on an unknown feature kind (`TerrainWorldParser.cs:498`).
+Prior art for a point list carried input set → world: the bridge piers (`InputSetLayout.Piers`, `GeoJsonWriter.WritePiers`, `InputSetReader.ReadPiers`, CE-5070).
+
+```mermaid
+classDiagram
+  class PoiRules { <<NEW, Hrot.Terrain.Osm/Rules>> Apply(OsmModel, AreaBounds) List~PoiFeature~ }
+  class BuildingRules { <<existing>> garage: SOLID today → enterable, a Garage door NEW }
+  class PoiFeature { <<NEW, InputSet Model>> Kind · X · Y · Tag · Name? · Entrance? }
+  class Opening { <<existing record>> Type · X · Y · Z · Heading · Storey · DoorKind? NEW · Width? NEW }
+  class InputSetLayout { <<existing>> Pois = "pois/pois.geojson" NEW }
+  class GeoJsonWriter { <<existing>> WritePois NEW }
+  class InputSetReader { <<existing>> ReadPois NEW }
+  class TerrainImporter { <<existing>> carries pois into world.geojson NEW }
+  class BuildingTemplateGenerator { <<existing>> writes doorKind + width on a door NEW }
+  class TerrainWorldParser { <<existing, FDP>> case "poi" NEW → TerrainWorld.Pois }
+  class PedPoiKind { <<existing SumoSharp>> the kind names }
+  PoiRules ..> PoiFeature
+  PoiFeature ..> PedPoiKind : Kind is one of its names (+ Helipad)
+  GeoJsonWriter ..> InputSetLayout
+  InputSetReader ..> PoiFeature
+  TerrainImporter ..> InputSetReader
+  TerrainImporter ..> TerrainWorldParser : world.geojson
+  BuildingRules ..> Opening : DoorKind Garage
+  BuildingTemplateGenerator ..> Opening
+```
+*What the picture shows: POIs ride the SAME input-set → world path the piers took — no second loader; the garage needs no new type, only two optional fields
+on the opening the chain already carries, and the expander's `doorKind` parse is backend's (D-5, PLAN §6.7).*
+
+```mermaid
+sequenceDiagram
+  participant P as OsmTerrainPipeline
+  participant R as PoiRules / BuildingRules
+  participant S as input set (pois.geojson, buildings.geojson)
+  participant I as TerrainImporter
+  participant W as world.geojson
+  participant L as TerrainWorldParser (load)
+  P->>R: Apply(model, bounds)
+  R-->>P: pois · a garage ≥ 4.8 m wall ⇒ Garage door, else a Single door + a note
+  P->>S: WritePois · buildings with DoorKind / Width
+  I->>S: ReadPois
+  I->>W: a Point feature per POI, kind "poi", terrain-local
+  L->>W: case "poi" ⇒ TerrainWorld.Pois
+```
+
+| the mapping (`Kind` ← OSM) | |
+|---|---|
+| `Venue` | `amenity=cafe / restaurant / bar / pub / fast_food / hospital / clinic / police / fire_station / pharmacy` · any `shop=*` |
+| `DwellSpot` | `amenity=bench` |
+| `TransitStop` | `highway=bus_stop` (node) · `public_transport=platform` |
+| `ParkingLot` / `ParkingAccess` | `amenity=parking` / `amenity=parking_entrance` (cheap round-out) |
+| `Helipad` | `aeroway=helipad` — ⚠ outside `PedPoiKind`; the City design's `SpotKind` extends it (§3 there) |
+| point · entrance | a node's position, or a polygon's centroid; `Entrance` = an `entrance=*` node on that polygon's ring (or inside the building that holds a node POI), else none |
+| `Tag` | the deciding `key=value`, so later stages can refine (`SpotKind`) without a re-import |
+
+| the garage (D-6) | |
+|---|---|
+| `building=garage` (⛔ not `garages`, a row stays solid) | enterable, one storey, flat roof |
+| its road-facing wall ≥ 4.8 m + 2 × 0.3 m jamb | one door, `DoorKind: Garage`, width **4.8**, head **2.4** |
+| narrower | a `Single` door (drawn; no vehicle passes) and one `NoteKinds` line "garage narrower than a vehicle door" |
+
+⛔ WHY not a separate `pois.json` beside the world: every consumer already loads `world.geojson` on every node (R-4452 "derived at load"); a second file is a
+second loader. ⛔ WHY not `SpotKind` now: the vocabulary refinement is S2's (City §7), the `Tag` keeps the data for it.
