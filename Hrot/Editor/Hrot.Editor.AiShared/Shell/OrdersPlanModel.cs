@@ -70,6 +70,7 @@ public static class OrdersPlanModel
             case ThenPreset.RuleFires:
             {
                 var link = OrdersPlanEdits.TargetOf(t);
+                if (!Names(link)) return "when a rule fires (pick one)";
                 return "when " + (ruleWords?.Invoke(link.Ref.NetworkId) ?? $"{Fdp.Toolkit.ReplayBrowser.Search.Conditions.ConditionSentence.NameOf(link, refs)} fires");
             }
         }
@@ -96,7 +97,16 @@ public static class OrdersPlanModel
 
     /// <summary>Why the task cannot run as written, or null — a Wait needs a <i>then</i> (E9: it has no behaviour to finish).</summary>
     public static string? ProblemOf(MissionTask t)
-        => string.IsNullOrEmpty(t.BehaviorId) && ConditionText(t, MissionTriggerHelper.ThenType) is null ? "a Wait needs a condition to end it" : null;
+    {
+        if (string.IsNullOrEmpty(t.BehaviorId) && ConditionText(t, MissionTriggerHelper.ThenType) is null) return "a Wait needs a condition to end it";
+        // ⭐ CE-13289 (found walking tutorial T113) — a then that names no rule / unit never fires: the task would be held forever (§5.9)
+        var (preset, _) = OrdersPlanEdits.ThenOf(t);
+        if (preset is ThenPreset.RuleFires or ThenPreset.UnitFinishesTask && !Names(OrdersPlanEdits.TargetOf(t)))
+            return preset == ThenPreset.RuleFires ? "pick the rule: with none, this then never fires" : "pick the unit: with none, this then never fires";
+        return null;
+    }
+
+    private static bool Names(Fdp.Toolkit.Replication.EntityLink link) => !link.Ref.IsNone || !link.Spec.IsNone;
 
     /// <summary>The text of the task's <paramref name="type"/> entry (Then / GiveUp), translating the two legacy types the files still hold (§5.7).</summary>
     public static string? ConditionText(MissionTask t, string type, Fdp.Toolkit.Scenario.LiveRefScope? refs = null)

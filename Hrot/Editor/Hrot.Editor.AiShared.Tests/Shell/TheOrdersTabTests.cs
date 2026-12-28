@@ -428,6 +428,15 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
             Operator = Fdp.Toolkit.ReplayBrowser.Search.LogicalOperator.None,
             Conditions = { new InputAbovePredicateDto { Input = "AmmoFraction", Threshold = 0.3f } },
         }));
+        // a then that names nothing never fires: said on the row, so Apply refuses it
+        var none = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(none, OrdersPlanEdits.ThenRuleFires(Fdp.Toolkit.Replication.EntityLink.None));
+        Assert.Equal("Hold, then when a rule fires (pick one)", OrdersPlanModel.SentenceOf(none));
+        Assert.Contains("never fires", OrdersPlanModel.ProblemOf(none));
+        var noUnit = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(noUnit, OrdersPlanEdits.ThenUnitFinishes(Fdp.Toolkit.Replication.EntityLink.None, 1));
+        Assert.Contains("never fires", OrdersPlanModel.ProblemOf(noUnit));
+        Assert.Null(OrdersPlanModel.ProblemOf(new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" }));
         Assert.Equal("Wait — until this unit is under fire", Row(OrdersPlanEdits.Then(ThenPreset.UnderFire), behaviour: ""));
 
         // E5: in a plan's condition editor the bare fact is a row about "this unit", written back unchanged — not a Custom row
