@@ -1,0 +1,40 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "osm-two-insets",
+  "description": "What: On osm-two-insets — a real place imported by the OSM wizard with a 20 m COARSE area and two 1 m INSETS (DESIGN_Terrain_From_OSM §15; Štěchovice and Hradištko on the Vltava, 1.1 × 3.1 km, made by scripts/walk-osm-coarse-insets.py) — an M1 tank stands on a street in the north of the Štěchovice inset (334, 908) and at 2 s is ordered to a street in the Hradištko inset (639, 2491), 1.6 km north, across the 20 m outer. (The inset's southern old town is not the start: its bridge over the Kocába does not join it to the rest on ANY import of this place, dense too — CE-5521.) The route is planned across both insets and the outer of ONE terrain (the layout set's grids and navmesh). Judge: (P1) its plan is whole and ends at the target, no longer than 3 km; (F1) it reaches the Hradištko street within 15 m; (F2) its move reports Arrived; (R1) its move never fails; (R2) on its way it is out on the OUTER, between the insets (within 150 m of (436, 1756)). CE-5517 / CE-5518 (PLAN_Build_OSM_Coarse_Insets step 10)."
+ },
+ "entities": {
+  "5bb30000-0000-4000-8000-000000000101": {
+   "SimTransform": {
+    "Position": [
+     334,
+     908,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 100
+   },
+   "EntityInfo": {
+    "Name": "Blue Tank",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

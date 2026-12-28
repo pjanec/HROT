@@ -346,7 +346,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the boat runs east",
+    "Name": "Rule 1 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

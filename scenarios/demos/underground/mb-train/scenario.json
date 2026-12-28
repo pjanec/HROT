@@ -318,7 +318,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the Walker to car 2",
+    "Name": "Rule 1 (t = 18 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -360,7 +360,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Second Trooper into his car's south doorway",
+    "Name": "Rule 2 (t = 39 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -401,7 +401,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Walker Trooper into his car's south doorway",
+    "Name": "Rule 3 (t = 39 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -442,7 +442,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Third Trooper into his car's south doorway",
+    "Name": "Rule 4 (t = 39 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -483,7 +483,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Fourth Trooper into his car's NORTH doorway",
+    "Name": "Rule 5 (t = 39 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -524,7 +524,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Second Trooper out onto the platform",
+    "Name": "Rule 6 (t = 44 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -565,7 +565,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Walker Trooper out onto the platform",
+    "Name": "Rule 7 (t = 44 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -606,7 +606,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Third Trooper out onto the platform",
+    "Name": "Rule 8 (t = 44 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -647,7 +647,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Fourth Trooper out onto the north platform",
+    "Name": "Rule 9 (t = 44 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

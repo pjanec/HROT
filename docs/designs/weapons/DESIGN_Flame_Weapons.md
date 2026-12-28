@@ -5,6 +5,7 @@ updated: 2026-12-27 (§9.7 the water look, ui; §10 v3 any house burns, room by 
 current-answer: §0 the picture · §3 decisions (F-1…F-12, approved) · §5 slices · §7 / §7a / §7b as built (FL-1…FL-3) · §7c FL-4 (B-1 / B-4 SUPERSEDED by §10) · §9 v2 (water, dousing, spread) · §9.7 (the water LOOK) · §10 v3 (any house burns, room by room)
 known-rot: §7c B-1 (one spot per building) and B-4 ("brick never burns") — SUPERSEDED by §10 (R-3135)
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — a high-explosive blast that ignites burnable rooms through this design's building-fire rule
   - ../IG/DESIGN_Unreal_Ig_Models_To_Types.md — §3: 170 re-sized to the IG's fire truck and the hand line's muzzle (CE-3908)
   - ../../DESIGN_Building_Interiors.md — OWNS the rooms and portals (BuildingLayout) §10's room fire walks
   - ../../blueprints/batches/HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md — aero's proposal §9 answers (W4, the push, is NOT here: DESIGN_Piracy_And_Ship_Defence)

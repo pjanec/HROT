@@ -37,7 +37,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "launch west",
+        "Name": "Rule 1 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -77,7 +77,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "launch east",
+        "Name": "Rule 2 (t = 30 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

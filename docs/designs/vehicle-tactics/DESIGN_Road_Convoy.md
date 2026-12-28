@@ -8,6 +8,8 @@ known-rot: none
 known-conflict: none
 supersedes: DRAFT_Road_Convoy.md (the direction; every row of it is carried here)
 related-designs:
+  - ../city-life/DESIGN_City_Pattern_Of_Life.md — background cars pulling over for a siren, honking, panicking (PL-7)
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — emergency vehicles driving to an incident with priority, and the beacon/siren lit by it
   - ../naval/DESIGN_Small_Boat_Raids.md — a river COLUMN of boats (SR-12) uses this column follow (§6, 2026-12-23)
   - DRAFT_Road_Convoy.md — SUPERSEDED by this file; kept for the user's words and the first measurements
   - ../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md — OWNS the SUMO traffic node: §13 our bodies into SUMO (`TrafficBodies`), §14 the handover (`TrafficHandover`, the shadow `hrot:<id>`), §15 replicas; this design extends §13 (gap fillers) and §14 (priority + a speed cap)

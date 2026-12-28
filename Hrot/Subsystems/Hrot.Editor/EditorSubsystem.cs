@@ -573,6 +573,10 @@ namespace Hrot.Editor
         /// <summary>⭐⭐⭐ CE-3329 row 21 — <b>THE time facade</b>, the one every host uses (user: *"One facade."*): built ONCE, read each
         /// frame beside the cluster cache, handed to the status bar, the toolbar, the timeline, the debug API and the director.</summary>
         private Hrot.UI.Common.Adapters.ClusterTimeTransportAdapter? _timeTransport;
+
+        /// <summary>⭐ CE-13289 (found walking tutorial T113) — the editor's <i>the sim is up</i>: a Preview <b>or a Live run</b> (as CGF's). ⛔ Preview alone made the run state read
+        /// Planning in Live, so the Orders tab offered no <i>Jump</i> there (CE-4958) and the variables showed authored defaults.</summary>
+        internal static bool SimIsUp(bool inPreview, Hrot.UI.Common.Facades.TransportMode? mode) => inPreview || mode == Hrot.UI.Common.Facades.TransportMode.Live;
         /// <summary>⭐ CE-4316 — Run to … (Preview); ticked once per frame in <see cref="Update"/>.</summary>
         private Hrot.UI.Common.RunMode.RunToController? _runTo;
         /// <summary>⭐ CE-4316 — Run to …, for the debug API and the mode menu.</summary>
@@ -2032,7 +2036,9 @@ namespace Hrot.Editor
                             _wm?.MessageLogRegistry),
                         // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host, for /training/*. ⛔ The editor HOLDS it (the silent-default rule): a rail asserts it is passed.
                         training: () => TrainingCore.Host,
-                        trainingSeats: () => TrainingCore.Seats);
+                        trainingSeats: () => TrainingCore.Seats,
+                        // ⭐ CE-5517 — the OSM wizard, for GET /ui/osm-wizard (the walk, PLAN_Build_OSM_Coarse_Insets 9a)
+                        osmWizard: () => _osmWizard);
 
                     // ⭐⭐ MD-002 — the editor path has no PerspectiveScopedDispatcher, so it hands its own
                     //    kernel snapshot over directly. ⛔ On the cluster path this is NOT repeated: there
@@ -2108,6 +2114,7 @@ namespace Hrot.Editor
                     geoTransform:       geoTransform,
                     areaGizmo:          (onPicked, onRemove) => new Hrot.Editor.Gizmos.ModalBoxSelectionGizmo(onPicked, onRemove: onRemove));
                 // ⭐ CE-3169 — the map menu's Move Here / Engage follow-up picks.
+                _editorMapInteraction!.MenuOrders.Missions = () => _missionService;   // ⭐ CE-13289 — Add to the plan commits through the Orders tab's facade
                 _editorMapInteraction!.MenuOrders.PickService = () => _mapPickAdapter;   // built above (the lines below assume it too)
 
                 // ⭐ CE-1017 — THE shared spawn adapter, built by the map pack (EntityAuthoring) over this host's
@@ -3912,7 +3919,7 @@ namespace Hrot.Editor
             //     programme three sessions over exactly that.
             //   ⚠ Behaviour is unchanged for the AI perspectives: these ARE the lambdas that were
             //     inline in the call below, moved out verbatim.
-            Func<bool> isSimUpSignal  = () => _previewController?.IsInPreviewMode ?? false;
+            Func<bool> isSimUpSignal  = () => SimIsUp(_previewController?.IsInPreviewMode ?? false, _timeTransport?.Mode);
             Func<bool> isFrozenSignal = () => (_bpManager?.IsPaused ?? false)
                                            || (_bpTimeAdapter?.IsPausedByDebugger ?? false)
                                            || ClockIsHalted();
@@ -4391,7 +4398,9 @@ namespace Hrot.Editor
             string osmCache = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-terrain-osm-cache");
             var osmHttp = Hrot.Terrain.Osm.HttpRetry.CreateClient();
             var osmServices = new Hrot.UI.Common.TerrainOsm.OsmWizardServices(
-                Pipeline: Hrot.Terrain.Osm.OsmPipelines.Online(osmCache, osmHttp),
+                // ⭐ CE-5517 — HROT_OSM_FILE: the map data from a file (offline, and the cloud VM where Overpass is unreachable); the DEM and netconvert stay live
+                Pipeline: EnvVars.Read(EnvVars.HrotOsmFile) is { Length: > 0 } osmFile ? Hrot.Terrain.Osm.OsmPipelines.FromFile(osmFile, osmCache, osmHttp)
+                                                                                        : Hrot.Terrain.Osm.OsmPipelines.Online(osmCache, osmHttp),
                 Tiles: new Hrot.Terrain.Osm.OsmTileSource(osmHttp, System.IO.Path.Combine(osmCache, "map-tiles"),
                                                           EnvVars.Read(EnvVars.HrotOsmTileUrl) ?? Hrot.Terrain.Osm.OsmTileSource.DefaultUrl),
                 Search: new Hrot.Terrain.Osm.NominatimPlaceSearch(osmHttp),

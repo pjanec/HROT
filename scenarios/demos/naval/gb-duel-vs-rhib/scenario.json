@@ -281,7 +281,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Blue attacks",
+        "Name": "Rule 1 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -316,7 +316,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the RHIB runs west on its errand",
+        "Name": "Rule 2 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

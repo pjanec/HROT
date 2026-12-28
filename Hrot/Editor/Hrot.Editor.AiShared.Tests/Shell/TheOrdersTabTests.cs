@@ -404,6 +404,54 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         Assert.EndsWith("has finished task 3", named);
     }
 
+    /// <summary>⭐ CE-13289 (found walking tutorial T113) — every preset reads in the picker's words, and the plain condition it stores never reads as a technical summary:
+    /// ⛔ before, <i>"The task has run for 1 min"</i>, <i>"Input above"</i>, <i>"Compound[None](1): Input above"</i>, <i>"On one thing"</i>.
+    /// 🔴 Red-proof (compiles): <c>ThenWords</c> answering the condition sentence for every preset ⇒ red; <c>ConditionSentence</c> projecting without <c>bareIsThisUnit</c> ⇒ red.</summary>
+    [Fact]
+    public void CE13289_EveryPreset_ReadsInThePickersWords_AndAnAdvancedUnitFactNeverReadsAsInputAbove()
+    {
+        static string Row(Fdp.Toolkit.ReplayBrowser.Search.SearchPredicateDto? then, double? giveUp = null, Func<int, string?>? rules = null, string behaviour = "Order.Hold")
+        {
+            var t = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = behaviour };
+            OrdersPlanEdits.WithThen(t, then);
+            if (giveUp is { } g) OrdersPlanEdits.WithGiveUp(t, g);
+            return OrdersPlanModel.SentenceOf(t, null, rules);
+        }
+        Assert.Equal("Hold, then after 1 min", Row(OrdersPlanEdits.Then(ThenPreset.After, 60)));
+        Assert.Equal("Hold, then when under fire · give up after 30 s", Row(OrdersPlanEdits.Then(ThenPreset.UnderFire), 30));
+        Assert.Equal("Hold, then when strength below 50 %", Row(OrdersPlanEdits.Then(ThenPreset.StrengthBelow, 0.5)));
+        var phase = OrdersPlanEdits.ThenRuleFires(new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(7)));
+        Assert.Equal("Hold, then when Phase 1 begins", Row(phase, rules: n => n == 7 ? "Phase 1 begins" : null));
+        Assert.Equal("Hold, then when #7 fires", Row(phase));
+        Assert.Equal("Hold, then when this unit's ammunition is below 30 %", Row(new Fdp.Toolkit.ReplayBrowser.Search.CompoundPredicateDto
+        {
+            Operator = Fdp.Toolkit.ReplayBrowser.Search.LogicalOperator.None,
+            Conditions = { new InputAbovePredicateDto { Input = "AmmoFraction", Threshold = 0.3f } },
+        }));
+        Assert.Equal("Phase 1", OrdersTab.PhaseName(1, "Phase 1"));
+        Assert.Equal("Phase 2: hold", OrdersTab.PhaseName(2, "Phase 2: hold"));
+        Assert.Equal("Phase 1 Assault", OrdersTab.PhaseName(1, "Assault"));
+
+        // a then that names nothing never fires: said on the row, so Apply refuses it
+        var none = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(none, OrdersPlanEdits.ThenRuleFires(Fdp.Toolkit.Replication.EntityLink.None));
+        Assert.Equal("Hold, then when a rule fires (pick one)", OrdersPlanModel.SentenceOf(none));
+        Assert.Contains("never fires", OrdersPlanModel.ProblemOf(none));
+        var noUnit = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
+        OrdersPlanEdits.WithThen(noUnit, OrdersPlanEdits.ThenUnitFinishes(Fdp.Toolkit.Replication.EntityLink.None, 1));
+        Assert.Contains("never fires", OrdersPlanModel.ProblemOf(noUnit));
+        Assert.Null(OrdersPlanModel.ProblemOf(new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" }));
+        Assert.Equal("Wait — until this unit is under fire", Row(OrdersPlanEdits.Then(ThenPreset.UnderFire), behaviour: ""));
+
+        // E5: in a plan's condition editor the bare fact is a row about "this unit", written back unchanged — not a Custom row
+        var bare = new InputAbovePredicateDto { Input = "AmmoFraction", Threshold = 0.3f };
+        var (rows, _) = Fdp.Toolkit.ReplayBrowser.Search.Conditions.RowProjection.FromDto(bare, bareIsThisUnit: true);
+        Assert.False(rows[0].IsCustom);
+        Assert.Equal(Fdp.Toolkit.ReplayBrowser.Search.Conditions.SubjectKind.This, rows[0].Who.Kind);
+        Assert.Equal(ConditionCache.ToJson(bare), ConditionCache.ToJson(Fdp.Toolkit.ReplayBrowser.Search.Conditions.RowProjection.ToDto(rows[0])));
+        Assert.True(Fdp.Toolkit.ReplayBrowser.Search.Conditions.RowProjection.FromDto(bare).Rows[0].IsCustom);   // a rule's editor is unchanged
+    }
+
     /// <summary>⭐ CE-6644 (DESIGN_Mission_Plan_Editor §5.2) — <i>when a unit finishes a task</i> waits for that task to END, so the row warns while it has no give-up (a sapper
     /// killed by the charge he lays never finishes it); a give-up silences it, and another <i>then</i> never warns. 🔴 Red-proof (compiles): the give-up test dropped ⇒ red.</summary>
     [Fact]

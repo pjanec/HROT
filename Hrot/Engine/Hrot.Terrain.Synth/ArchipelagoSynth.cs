@@ -305,7 +305,7 @@ public static class ArchipelagoSynth
             .Select(p => new AreaFeature(p.Append(p[0]).Select(q => (Math.Round(q.x, 2), Math.Round(q.y, 2))).ToList(), kind, density)).ToList();
         f.Woods.AddRange(osmWoods); f.Woods.AddRange(AsAreas(trees, null, VegetationRules.DefaultDensityPerHa));
         f.Scrub.AddRange(osmScrub); f.Scrub.AddRange(AsAreas(shrubs, "scrub", null));
-        f.Sand.AddRange(AsAreas(ShoreSand.WithoutHoles(Clipper.Union(Clipper.Union(beaches, bare, FillRule.NonZero, 2), beach, FillRule.NonZero, 2)), "sand", null));   // ⭐ CE-5511: OSM beaches, WorldCover bare shore and the shore band, one set
+        f.Sand.AddRange(AsAreas(Hrot.Terrain.Import.HoleFree.Split(Clipper.Union(Clipper.Union(beaches, bare, FillRule.NonZero, 2), beach, FillRule.NonZero, 2)), "sand", null));   // ⭐ CE-5511: OSM beaches, WorldCover bare shore and the shore band, one set
 
         static double Ha(PathsD p) => p.Sum(Clipper.Area) / 10000.0;
         log.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,

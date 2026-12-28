@@ -34,6 +34,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
             switch (who.Kind)
             {
                 case SubjectKind.World: return expr;
+                case SubjectKind.This: return expr;
                 case SubjectKind.One: return new OnEntityPredicateDto { Ref = who.One, Predicate = expr };
             }
             SearchPredicateDto set = who.Set == SetKind.Side
@@ -54,23 +55,23 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
         }
 
         /// <summary>The rows <paramref name="dto"/> says and how they join; an unknown shape is one Custom row (the DTO untouched).</summary>
-        public static (List<ConditionRow> Rows, LogicalOperator Op) FromDto(SearchPredicateDto? dto)
+        public static (List<ConditionRow> Rows, LogicalOperator Op) FromDto(SearchPredicateDto? dto, bool bareIsThisUnit = false)
         {
             var rows = new List<ConditionRow>();
             if (dto is null) return (rows, LogicalOperator.And);
             if (dto is CompoundPredicateDto c && Plain(c))
             {
-                if (c.Operator == LogicalOperator.None && c.Conditions.Count == 1 && RowOf(dto) is { IsCustom: false } single)
+                if (c.Operator == LogicalOperator.None && c.Conditions.Count == 1 && RowOf(dto, bareIsThisUnit) is { IsCustom: false } single)
                 { rows.Add(single); return (rows, LogicalOperator.And); }   // a one-row None group IS the row negated
-                for (int i = 0; i < c.Conditions.Count; i++) rows.Add(RowOf(c.Conditions[i]));
+                for (int i = 0; i < c.Conditions.Count; i++) rows.Add(RowOf(c.Conditions[i], bareIsThisUnit));
                 return (rows, c.Operator);
             }
-            rows.Add(RowOf(dto));
+            rows.Add(RowOf(dto, bareIsThisUnit));
             return (rows, LogicalOperator.And);
         }
 
         /// <summary>One DTO as one row, or a Custom row.</summary>
-        public static ConditionRow RowOf(SearchPredicateDto d)
+        public static ConditionRow RowOf(SearchPredicateDto d, bool bareIsThisUnit = false)
         {
             switch (d)
             {
@@ -95,7 +96,12 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
                     return new ConditionRow(who, f.Entry.Id, f.Negated, f.Values);
                 }
                 default:
-                    if (FactOf(d) is { } w && w.Entry.WorldOnly) return new ConditionRow(Subject.World, w.Entry.Id, w.Negated, w.Values);
+                    if (FactOf(d) is { } w)
+                    {
+                        if (w.Entry.WorldOnly) return new ConditionRow(Subject.World, w.Entry.Id, w.Negated, w.Values);
+                        // ⭐ CE-13289 — a mission task's bare unit fact is about the task's own unit (E5); ⛔ read as Custom before ("Custom condition (Expert)")
+                        if (bareIsThisUnit) return new ConditionRow(Subject.ThisUnit, w.Entry.Id, w.Negated, w.Values);
+                    }
                     break;
             }
             return ConditionRow.OfCustom(d);

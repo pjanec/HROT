@@ -75,7 +75,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the gunner fires at the gunwale",
+        "Name": "Rule 1 (t = 3 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

@@ -193,7 +193,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 1 embarks",
+    "Name": "Rule 1 (t = 1 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -229,7 +229,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 2 embarks",
+    "Name": "Rule 2 (t = 1 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -265,7 +265,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 3 embarks",
+    "Name": "Rule 3 (t = 1 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -301,7 +301,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 4 embarks",
+    "Name": "Rule 4 (t = 1 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -337,7 +337,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 5 embarks",
+    "Name": "Rule 5 (t = 1 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -373,7 +373,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 6 embarks",
+    "Name": "Rule 6 (t = 1 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

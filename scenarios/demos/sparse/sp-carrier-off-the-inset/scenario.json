@@ -81,7 +81,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Landing craft 1 to the beach",
+    "Name": "Rule 1 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -121,7 +121,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Landing craft 2 to the beach",
+    "Name": "Rule 2 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

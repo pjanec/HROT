@@ -9,6 +9,13 @@
    "path": "Moored.State",
    "op": "==",
    "value": "Moored"
+  },
+  "start": {
+   "on": "field",
+   "who": "*Rule 1 (t = 1 s)",
+   "path": "ObjectiveStatus.FireCount",
+   "op": ">",
+   "value": 0
   }
  },
  "expect": [

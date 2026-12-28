@@ -59,7 +59,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "run the leg",
+    "Name": "Rule 1 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -99,7 +99,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "engage",
+    "Name": "Rule 2 (t = 100 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

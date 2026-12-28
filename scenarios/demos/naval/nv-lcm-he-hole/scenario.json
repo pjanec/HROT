@@ -109,7 +109,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the rocket at the side",
+    "Name": "Rule 1 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -149,7 +149,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the rifle at the hole",
+    "Name": "Rule 2 (t = 20 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

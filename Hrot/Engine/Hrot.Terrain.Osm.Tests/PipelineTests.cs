@@ -283,11 +283,12 @@ public class WriteTests
     public void Measure_RefusesInvertedTooLargeAndTinyBoxes()
     {
         var p = Fx.Pipeline(FuncDem.Flat(), new TestRoads(), new DownloadCache("x"));
-        Assert.Equal(6000.0, p.MaxSideMetres);
+        Assert.Equal(6000.0, p.RecommendedSideMetres);
         var (w, h, ok) = p.Measure(Fx.Box);
         Assert.Null(ok); Assert.InRange(w, 598, 603); Assert.InRange(h, 498, 503);
         Assert.NotNull(p.Measure(new GeoBox(49.1, 15, 49.0, 15.1)).Refusal);                  // inverted
-        Assert.Contains("6000", p.Measure(new GeoBox(49.0, 15.0, 49.1, 15.1)).Refusal!);       // ≈ 11 km tall
+        Assert.Contains("M posts", p.Measure(new GeoBox(49.0, 15.0, 49.1, 15.1)).Refusal!);    // ≈ 11 × 7 km at 1 m: more than the grid holds
+        Assert.Null(p.Measure(new GeoBox(49.0, 15.0, 49.063, 15.096)).Refusal);                // ⭐ R-5082: ≈ 7 × 7 km — over the 6 km RECOMMENDATION, allowed
         Assert.NotNull(p.Measure(new GeoBox(49.0, 15.0, 49.0001, 15.0001)).Refusal);          // a few metres
     }
 }

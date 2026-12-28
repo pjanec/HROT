@@ -29,6 +29,38 @@ public sealed class OsmMapView
     public Vector2 CanvasMax { get; private set; }
     /// <summary>The box's screen rectangle last frame (null = no box).</summary>
     public (Vector2 Min, Vector2 Max)? BoxRect { get; private set; }
+    /// <summary>Every box drawn last frame in the Area step, with its colour: [0] = the area, [1…] = the insets.</summary>
+    public readonly List<(Vector2 Min, Vector2 Max, Vector4 Colour)> Boxes = new();
+    /// <summary>Their chips, in the same order.</summary>
+    public readonly List<(Vector2 Min, Vector2 Max, Vector4 Border)> Chips = new();
+    /// <summary>The too-close popup and its Merge button last frame (null = no pair too close).</summary>
+    public (Vector2 Min, Vector2 Max)? MergePopup { get; private set; }
+    public (Vector2 Min, Vector2 Max)? MergeButton { get; private set; }
+    internal OsmAreaDisplay Display { get; } = new();
+
+    // ── the projection of the last drawn frame (CE-5517: the walk drives the map with it) ──
+    private double _lLat, _lLon, _lZoom = 13;
+    private Vector2 _lMin, _lMax;
+
+    /// <summary>The canvas of the last drawn frame (screen pixels).</summary>
+    public (float X, float Y, float W, float H) LastCanvas => (_lMin.X, _lMin.Y, _lMax.X - _lMin.X, _lMax.Y - _lMin.Y);
+
+    /// <summary>Where the last drawn frame put a point (screen pixels).</summary>
+    public Vector2 ScreenOf(double lat, double lon)
+    {
+        var (cx, cy) = WebMercator.ToPixel(_lLat, _lLon, _lZoom);
+        var (x, y) = WebMercator.ToPixel(lat, lon, _lZoom);
+        var mid = (_lMin + _lMax) * 0.5f;
+        return new Vector2((float)(mid.X + (x - cx)), (float)(mid.Y + (y - cy)));
+    }
+
+    /// <summary>The point the last drawn frame showed at a screen position.</summary>
+    public (double Lat, double Lon) GeoOf(Vector2 screen)
+    {
+        var (cx, cy) = WebMercator.ToPixel(_lLat, _lLon, _lZoom);
+        var mid = (_lMin + _lMax) * 0.5f;
+        return WebMercator.ToGeo(cx + (screen.X - mid.X), cy + (screen.Y - mid.Y), _lZoom);
+    }
     /// <summary>The size chip's rectangle and colour last frame (C-7).</summary>
     public (Vector2 Min, Vector2 Max, Vector4 Border)? SizeChip { get; private set; }
     /// <summary>The layers panel's rectangle last frame (C-11).</summary>
@@ -156,6 +188,8 @@ public sealed class OsmMapView
         var dl = ImGui.GetWindowDrawList();
         CanvasMin = ImGui.GetCursorScreenPos();
         CanvasMax = CanvasMin + size;
+        (_lLat, _lLon, _lZoom, _lMin, _lMax) = (Lat, Lon, Zoom, CanvasMin, CanvasMax);
+        ImGui.SetNextItemAllowOverlap();   // the zoom / tool / search / Merge widgets drawn over the canvas take their own clicks
         ImGui.InvisibleButton("##osm_map", size, ImGuiButtonFlags.MouseButtonLeft | ImGuiButtonFlags.MouseButtonRight | ImGuiButtonFlags.MouseButtonMiddle);
         bool hovered = ImGui.IsItemHovered(), active = ImGui.IsItemActive();
         var afterCanvas = ImGui.GetCursorScreenPos();
@@ -165,7 +199,9 @@ public sealed class OsmMapView
         DrawTiles(dl, tiles);
         if (preview != null) dl.AddRectFilled(CanvasMin, CanvasMax, ImGui.GetColorU32(new Vector4(0.06f, 0.06f, 0.06f, 0.72f)));   // dimmed under the data (C-10)
         BoxRect = null; SizeChip = null; Hovered = null;
-        if (model.Box is { } box)
+        Boxes.Clear(); Chips.Clear(); MergePopup = null; MergeButton = null;
+        if (preview == null && editBox) DrawAreaBoxes(dl, model, s);
+        else if (model.Box is { } box)
         {
             var a = ToScreen(box.North, box.West); var b = ToScreen(box.South, box.East);
             BoxRect = (a, b);
@@ -174,30 +210,6 @@ public sealed class OsmMapView
                 dl.AddRectFilled(a, b, ImGui.GetColorU32(new Vector4(0.06f, 0.06f, 0.06f, 0.35f)));
                 DrawPreview(dl, preview, a, b, s);
                 DashedRect(dl, a, b, ImGui.GetColorU32(ACC), 1.5f * s, 5 * s, 4 * s, CanvasMin, CanvasMax);
-            }
-            else
-            {
-                dl.AddRectFilled(a, b, ImGui.GetColorU32(ACC with { W = 0.10f }));
-                dl.AddRect(a, b, ImGui.GetColorU32(ACC), 0, ImDrawFlags.None, 2f * s);
-                HandleCount = 0;
-                foreach (var h in Handles(a, b))
-                {
-                    HandleCount++;
-                    dl.AddRectFilled(h - new Vector2(4 * s), h + new Vector2(4 * s), ImGui.GetColorU32(WHITE));
-                    dl.AddRect(h - new Vector2(4 * s), h + new Vector2(4 * s), ImGui.GetColorU32(ACC), 0, ImDrawFlags.None, 1.5f * s);
-                }
-                // the size chip above the top edge: RED above the limit (C-7)
-                string text = WebMercator.SizeText(model.BoxWidthM, model.BoxHeightM);
-                var border = model.BoxTooLarge ? RED : ACC;
-                var ts = ImGui.CalcTextSize(text);
-                var chipMin = new Vector2((a.X + b.X) * 0.5f - Math.Max(62 * s, ts.X * 0.5f + 12 * s), a.Y - 26 * s);
-                var chipMax = new Vector2((a.X + b.X) * 0.5f + Math.Max(62 * s, ts.X * 0.5f + 12 * s), a.Y - 6 * s);
-                dl.AddRectFilled(chipMin, chipMax, ImGui.GetColorU32(POPUP), 10 * s);
-                dl.AddRect(chipMin, chipMax, ImGui.GetColorU32(border), 10 * s, ImDrawFlags.None, model.BoxTooLarge ? 2f : 1f);
-                var tp = new Vector2((chipMin.X + chipMax.X - ts.X) * 0.5f, (chipMin.Y + chipMax.Y - ts.Y) * 0.5f);
-                dl.AddText(tp, ImGui.GetColorU32(model.BoxTooLarge ? RED : TXT), text);
-                dl.AddText(tp + new Vector2(0.6f, 0), ImGui.GetColorU32(model.BoxTooLarge ? RED : TXT), text);   // bold, as the mockup
-                SizeChip = (chipMin, chipMax, border);
             }
         }
         dl.PopClipRect();
@@ -232,7 +244,8 @@ public sealed class OsmMapView
             }
         }
 
-        drawOverlay?.Invoke();   // the search field (Area) / the layers panel (Preview) — drawn over the canvas
+        drawOverlay?.Invoke();   // the tools and search field (Area) / the layers panel (Preview) — drawn over the canvas
+        if (preview == null && editBox) DrawPairPopup(model, s);
         if (preview != null) DrawLayersPanel(dl, s);
         ImGui.SetCursorScreenPos(afterCanvas);
 
@@ -300,29 +313,25 @@ public sealed class OsmMapView
             return;
         }
         if (!editBox) return;
-        if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
-        {
-            _dragStart = mouse; _drag = Drag.Draw;
-            if (BoxRect is { } r && model.Box is { } box)
-            {
-                _boxAtStart = box;
-                int i = 0;
-                foreach (var h in Handles(r.Min, r.Max)) { if (Vector2.Distance(h, mouse) <= 7) { _drag = Drag.Handle; _handle = i; break; } i++; }
-                if (_drag == Drag.Draw && mouse.X > r.Min.X && mouse.X < r.Max.X && mouse.Y > r.Min.Y && mouse.Y < r.Max.Y) _drag = Drag.Move;
-            }
-        }
+        if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left) && !Within(MergePopup, mouse)) StartDrag(model, mouse);
         if (_drag == Drag.None) return;
         if (!ImGui.IsMouseDown(ImGuiMouseButton.Left)) { _drag = Drag.None; return; }
         if (!active && _drag == Drag.Draw) return;
+        if (mouse == _lastDrag) return;
+        _lastDrag = mouse;
         var g0 = ToGeo(_dragStart); var g1 = ToGeo(mouse);
         switch (_drag)
         {
             case Drag.Draw:
-                if (Vector2.Distance(_dragStart, mouse) > 4) model.SetBox(new GeoBox(g1.Lat, g0.Lon, g0.Lat, g1.Lon));
+                if (Vector2.Distance(_dragStart, mouse) <= 4) break;
+                var drawn = new GeoBox(g1.Lat, g0.Lon, g0.Lat, g1.Lon);
+                if (_target == NewInset) _target = model.AddInset(drawn);
+                else if (_target >= 0) model.SetInsetBox(_target, drawn);
+                else model.SetBox(drawn);
                 break;
             case Drag.Move:
                 double dLat = g1.Lat - g0.Lat, dLon = g1.Lon - g0.Lon;
-                model.SetBox(new GeoBox(_boxAtStart.South + dLat, _boxAtStart.West + dLon, _boxAtStart.North + dLat, _boxAtStart.East + dLon));
+                Apply(model, new GeoBox(_boxAtStart.South + dLat, _boxAtStart.West + dLon, _boxAtStart.North + dLat, _boxAtStart.East + dLon));
                 break;
             case Drag.Handle:
                 var b = _boxAtStart;
@@ -338,9 +347,162 @@ public sealed class OsmMapView
                     case 6: w = g1.Lon; break;
                     case 7: e = g1.Lon; break;
                 }
-                model.SetBox(new GeoBox(sth, w, n, e));
+                Apply(model, new GeoBox(sth, w, n, e));
                 break;
         }
+    }
+
+    private const int AreaTarget = -1, NewInset = -2;
+    private int _target = AreaTarget;
+    private Vector2 _lastDrag;
+
+    private void Apply(OsmWizardModel model, GeoBox box)
+    {
+        if (_target >= 0) model.SetInsetBox(_target, box);
+        else model.SetBox(box);
+    }
+
+    private static bool Within((Vector2 Min, Vector2 Max)? r, Vector2 p)
+        => r is { } q && p.X >= q.Min.X && p.Y >= q.Min.Y && p.X <= q.Max.X && p.Y <= q.Max.Y;
+
+    /// <summary>The handle of box <paramref name="index"/> (of <see cref="Boxes"/>) under the mouse: the first <paramref name="count"/> (4 = corners), or -1.</summary>
+    private int HandleAt(int index, int count, Vector2 mouse)
+    {
+        var h = Handles(Boxes[index].Min, Boxes[index].Max);
+        for (int i = 0; i < count; i++) if (Vector2.Distance(h[i], mouse) <= 7) return i;
+        return -1;
+    }
+
+    /// <summary>A press: a handle of the selected box, a corner of any box, inside an inset (select and move), else with Add inset a new inset, with Area the area (move inside, draw outside).</summary>
+    private void StartDrag(OsmWizardModel model, Vector2 mouse)
+    {
+        _dragStart = mouse; _lastDrag = mouse; _drag = Drag.None;
+        int selected = model.SelectedInset is { } i ? i + 1 : 0;
+        int hit = selected < Boxes.Count ? HandleAt(selected, 8, mouse) : -1, box = selected;
+        for (int k = Boxes.Count - 1; hit < 0 && k >= 0; k--) { hit = HandleAt(k, 4, mouse); box = k; }
+        if (hit >= 0) { Select(model, box, Drag.Handle); _handle = hit; return; }
+        for (int k = Boxes.Count - 1; k >= 1; k--)
+            if (Within((Boxes[k].Min, Boxes[k].Max), mouse)) { Select(model, k, Drag.Move); return; }
+        bool inArea = Boxes.Count > 0 && Within((Boxes[0].Min, Boxes[0].Max), mouse);
+        if (model.Tool == AreaTool.Inset && model.Box != null)
+        {
+            if (inArea) model.SelectedInset = null;   // a click without a drag selects the area
+            _target = NewInset; _drag = Drag.Draw;
+        }
+        else if (inArea) Select(model, 0, Drag.Move);
+        else { model.SelectedInset = null; _target = AreaTarget; _drag = Drag.Draw; }
+    }
+
+    private void Select(OsmWizardModel model, int box, Drag drag)
+    {
+        model.SelectedInset = box == 0 ? null : box - 1;
+        _target = box - 1;
+        _boxAtStart = box == 0 ? model.Box!.Value : model.Insets[box - 1].Box;
+        _drag = drag;
+    }
+
+    // ── the Area step's boxes (§15.6) ─────────────────────────────────────────────────────
+
+    private void DrawAreaBoxes(ImDrawListPtr dl, OsmWizardModel model, float s)
+    {
+        Display.Refresh(model);
+        HandleCount = 0;
+        if (model.Box is not { } area) return;
+        int selected = model.SelectedInset is { } i ? i + 1 : 0;
+        bool insets = model.Insets.Count > 0;
+        for (int k = 0; k <= model.Insets.Count; k++)
+        {
+            var geo = k == 0 ? area : model.Insets[k - 1].Box;
+            var a = ToScreen(geo.North, geo.West); var b = ToScreen(geo.South, geo.East);
+            var d = Display.Boxes[k];
+            Boxes.Add((a, b, d.Colour));
+            float fill = k == 0 ? (insets ? 0.05f : 0.10f) : d.Status == OsmAreaDisplay.Status.Amber ? 0.14f : 0.16f;
+            dl.AddRectFilled(a, b, ImGui.GetColorU32(d.Colour with { W = fill }));
+            dl.AddRect(a, b, ImGui.GetColorU32(d.Colour), 0, ImDrawFlags.None, 2f * s);
+        }
+        BoxRect = (Boxes[0].Min, Boxes[0].Max);
+        for (int k = 0; k < Boxes.Count; k++)
+        {
+            var (a, b, colour) = Boxes[k];
+            var h = Handles(a, b);
+            int count = k == selected ? 8 : 4;
+            for (int j = 0; j < count; j++)
+            {
+                dl.AddRectFilled(h[j] - new Vector2(3.5f * s), h[j] + new Vector2(3.5f * s), ImGui.GetColorU32(WHITE));
+                dl.AddRect(h[j] - new Vector2(3.5f * s), h[j] + new Vector2(3.5f * s), ImGui.GetColorU32(colour), 0, ImDrawFlags.None, 1.5f * s);
+            }
+            if (k == selected) HandleCount = count;
+        }
+        for (int k = 0; k < Boxes.Count; k++) Chip(dl, Boxes[k].Min, Display.Boxes[k], s);
+        SizeChip = Chips[0];
+        if (Display.PairOffending >= 0) GapLine(dl, Boxes[Display.PairOther + 1], Boxes[Display.PairOffending + 1], s);
+    }
+
+    /// <summary>The mockup's chip above a box's top-left corner: the name and size, bordered in the box's colour.</summary>
+    private void Chip(ImDrawListPtr dl, Vector2 corner, OsmAreaDisplay.Box box, float s)
+    {
+        float size = 11.5f * s, k = size / ImGui.GetFontSize();
+        var ts = ImGui.CalcTextSize(box.Chip) * k;
+        var min = new Vector2(corner.X, corner.Y - 20 * s);
+        var max = new Vector2(corner.X + ts.X + 18 * s, corner.Y - 2 * s);
+        dl.AddRectFilled(min, max, ImGui.GetColorU32(POPUP), 9 * s);
+        dl.AddRect(min, max, ImGui.GetColorU32(box.Colour), 9 * s);
+        var at = new Vector2(min.X + 8 * s, (min.Y + max.Y - ts.Y) * 0.5f);
+        dl.AddText(ImGui.GetFont(), size, at, ImGui.GetColorU32(TXT), box.Chip);
+        dl.AddText(ImGui.GetFont(), size, at + new Vector2(0.6f, 0), ImGui.GetColorU32(TXT), box.Chip);   // bold, as the mockup
+        Chips.Add((min, max, box.Colour));
+    }
+
+    /// <summary>The red dashed gap between the two insets that are too close (the mockup's <c>gap</c>); nothing when they overlap.</summary>
+    private void GapLine(ImDrawListPtr dl, (Vector2 Min, Vector2 Max, Vector4 Colour) a, (Vector2 Min, Vector2 Max, Vector4 Colour) b, float s)
+    {
+        uint red = ImGui.GetColorU32(RED);
+        bool horizontal = a.Max.X <= b.Min.X || b.Max.X <= a.Min.X;
+        if (!horizontal && !(a.Max.Y <= b.Min.Y || b.Max.Y <= a.Min.Y)) return;
+        Vector2 p, q, tick;
+        if (horizontal)
+        {
+            float y = (Math.Max(a.Min.Y, b.Min.Y) + Math.Min(a.Max.Y, b.Max.Y)) * 0.5f;
+            p = new Vector2(Math.Min(a.Max.X, b.Max.X), y); q = new Vector2(Math.Max(a.Min.X, b.Min.X), y); tick = new Vector2(0, 5 * s);
+        }
+        else
+        {
+            float x = (Math.Max(a.Min.X, b.Min.X) + Math.Min(a.Max.X, b.Max.X)) * 0.5f;
+            p = new Vector2(x, Math.Min(a.Max.Y, b.Max.Y)); q = new Vector2(x, Math.Max(a.Min.Y, b.Min.Y)); tick = new Vector2(5 * s, 0);
+        }
+        DashLine(dl, p, q, red, 1.5f * s, 3 * s, 2 * s, CanvasMin, CanvasMax);
+        dl.AddLine(p - tick, p + tick, red, 1.5f * s); dl.AddLine(q - tick, q + tick, red, 1.5f * s);
+    }
+
+    /// <summary>The popup by the offending inset of a too-close pair: the finding, Merge, "or move it".</summary>
+    private void DrawPairPopup(OsmWizardModel model, float s)
+    {
+        if (Display.PairOffending < 0 || Display.PairOffending + 1 >= Boxes.Count) return;
+        var dl = ImGui.GetWindowDrawList();
+        var box = Boxes[Display.PairOffending + 1];
+        float size = 11 * s, k = size / ImGui.GetFontSize();
+        var ts = ImGui.CalcTextSize(Display.PairText) * k;
+        var dim = new Vector2(Math.Max(196 * s, ts.X + 32 * s), 46 * s);
+        var min = new Vector2(box.Min.X + 5 * s, box.Max.Y + 6 * s);
+        min = Vector2.Max(CanvasMin, Vector2.Min(min, CanvasMax - dim));
+        var max = min + dim;
+        dl.PushClipRect(CanvasMin, CanvasMax, true);
+        dl.AddRectFilled(min, max, ImGui.GetColorU32(POPUP), 4 * s);
+        dl.AddRect(min, max, ImGui.GetColorU32(RED), 4 * s);
+        dl.AddText(ImGui.GetFont(), size, min + new Vector2(8, 7) * s, ImGui.GetColorU32(RED), XMARK);
+        dl.AddText(ImGui.GetFont(), size, min + new Vector2(24, 7) * s, ImGui.GetColorU32(TXT), Display.PairText);
+        var bMin = min + new Vector2(24, 23) * s; var bMax = bMin + new Vector2(90, 20) * s;
+        var save = ImGui.GetCursorScreenPos();
+        ImGui.SetCursorScreenPos(bMin);
+        bool clicked = ImGui.InvisibleButton("##osm_merge", bMax - bMin);
+        dl.AddRectFilled(bMin, bMax, ImGui.GetColorU32(ImGui.IsItemHovered() ? BTNSEL : BTN), 3 * s);
+        dl.AddText(ImGui.GetFont(), 12 * s, bMin + new Vector2(7, 4) * s, ImGui.GetColorU32(SUB), MERGE);
+        dl.AddText(ImGui.GetFont(), 13 * s, bMin + new Vector2(24, 3) * s, ImGui.GetColorU32(TXT), "Merge");
+        dl.AddText(ImGui.GetFont(), size, min + new Vector2(122, 27) * s, ImGui.GetColorU32(NOTE), "or move it");
+        dl.PopClipRect();
+        ImGui.SetCursorScreenPos(save);
+        MergePopup = (min, max); MergeButton = (bMin, bMax);
+        if (clicked) model.MergeInsets(Display.PairOther, Display.PairOffending);
     }
 
     // ── the preview (C-10 … C-12) ─────────────────────────────────────────────────────────

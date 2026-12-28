@@ -41,7 +41,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "out of the village",
+        "Name": "Rule 1 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -81,7 +81,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "back to the village",
+        "Name": "Rule 2 (t = 900 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

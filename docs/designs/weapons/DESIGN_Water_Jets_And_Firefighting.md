@@ -7,6 +7,7 @@ stale-below: §2–§5 are the `2026-12-27` proposal: W1 the stream, W2 the dous
 known-rot: §2 rows "anything that puts a fire OUT: nothing", "a fire engine, a fireman: no such types" and §5 "fire does NOT spread" — all overtaken by CE-3901/3902/3903 (`2026-12-27`)
 known-conflict: none
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — the urban incident: one dispatch HQ answering FireService with ambulances and police, and a blast that ignites rooms
   - DESIGN_Flame_Weapons.md — OWNS the projected stream: FlameJets, FlameSystem, the cone per tick, and the "short ballistic stream — v2" this proposes to build (its F-1 row)
   - ../naval/DESIGN_Piracy_And_Ship_Defence.md — the OTHER use of a hose: pushing a boarder off a rail; it needs the PUSH that firefighting does not
   - ../../CAPABILITIES.md — §1c flame weapons; this would extend that section

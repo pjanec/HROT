@@ -83,6 +83,7 @@ namespace Hrot.Common.Actions
     /// <summary>⭐ B-11 A1 — the facts about a unit that its menu depends on, read ONCE per menu (exactly what <c>MenuJsonFor</c> read).</summary>
     public readonly record struct UnitFacts(bool Degraded, bool Brain, bool Orders, DISEntityType Dis, bool IsUnit, bool Form, bool Manned,
                                             EmbarkOffer Embark, Fdp.Toolkit.Behavior.Diagnostics.AiOverlayFlags Pins, bool TraceOn,
+                                            bool AddsToPlan = false,   // ⭐ CE-13289 — this station can append an order to the unit's plan
                                             bool Plan = false,   // ⭐ W-1 / P-8 8d-2 — the unit has a mission plan (Edit plan on the map)
                                             byte Aggregate = 0,  // ⭐ CE-8615 — an aggregate unit's resolution / pin / split stage (ResolutionRequests.Pack; 0 = not aggregate)
                                             int DeviceStations = 0,   // ⭐ SD-S5e — how many stations take a device (a man's kit, a vehicle's device station): Equip ▸ is offered when > 0

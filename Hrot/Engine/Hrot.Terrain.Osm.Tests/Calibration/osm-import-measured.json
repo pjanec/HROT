@@ -1,0 +1,4 @@
+{"$doc":"CE-5518 — measured by scripts/osm-estimate-calibrate.py on the PLAN_Build_OSM_Coarse_Insets §4 area; the estimate's calibration rail reads it","measured":"2026-12-28","cases":[
+ {"case":"cal-one-box","fineKm2":0.12,"coarseKm2":0.0,"cellM":1,"buildings":94,"importSeconds":9.3,"importPeakGb":0.43,"diskMb":3.9,"netconvert":true},
+ {"case":"cal-two-insets","fineKm2":0.5,"coarseKm2":3.49,"cellM":20,"buildings":139,"importSeconds":19.7,"importPeakGb":0.6,"diskMb":11.2,"netconvert":true},
+ {"case":"cal-dense-area","fineKm2":3.49,"coarseKm2":0.0,"cellM":1,"buildings":1726,"importSeconds":116.4,"importPeakGb":0.8,"diskMb":58.3,"netconvert":true}]}

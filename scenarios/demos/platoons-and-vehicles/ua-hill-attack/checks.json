@@ -10,9 +10,10 @@
       "is": "PlatoonHillAttack"
     },
     {
-      "name": "a tank fires its first round",
+      "name": "an M1 fires its first round at a T-72",
       "on": "shot",
-      "by": "*Tank"
+      "by": "*Tank",
+      "at": "*Enemy Tank"
     },
     {
       "name": "Enemy Tank 1 dies",

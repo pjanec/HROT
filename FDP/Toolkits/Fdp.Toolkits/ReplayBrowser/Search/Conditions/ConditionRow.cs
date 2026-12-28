@@ -6,7 +6,8 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
 {
     /// <summary>⭐ U-14 / C2 (docs/UX/DESIGN_Condition_Editor.md §2) — WHO a row is about. A trigger evaluates its condition on ITSELF (a positionless rule
     /// entity), so a fact about a unit must be wrapped: one named thing ⇒ <c>OnEntity</c>; a set ⇒ <c>CountMatching</c>; the world (time) ⇒ no wrapper.</summary>
-    public enum SubjectKind : byte { World, One, Any, AtLeast, All, None }
+    /// <summary>⭐ CE-13289 — <see cref="This"/>: the unit a mission task's own condition is asked of (Mission plan E5: stored with NO <c>OnEntity</c> wrapper).</summary>
+    public enum SubjectKind : byte { World, One, Any, AtLeast, All, None, This }
 
     /// <summary>The set a counted subject ranges over: a side, or a unit and everyone under it (<c>InUnit</c>).</summary>
     public enum SetKind : byte { Side, UnitsMen }
@@ -15,6 +16,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
     public sealed record Subject(SubjectKind Kind, EntityLink One = default, SetKind Set = SetKind.Side, ForceId Side = ForceId.Neutral, EntityLink Unit = default, int N = 1)
     {
         public static readonly Subject World = new(SubjectKind.World);
+        public static readonly Subject ThisUnit = new(SubjectKind.This);
         public static Subject Thing(EntityLink thing) => new(SubjectKind.One, One: thing);
         public static Subject OfSide(SubjectKind kind, ForceId side, int n = 1) => new(kind, Set: SetKind.Side, Side: side, N: n);
         public static Subject OfUnit(SubjectKind kind, EntityLink unit, int n = 1) => new(kind, Set: SetKind.UnitsMen, Unit: unit, N: n);

@@ -281,7 +281,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "north at 8 m/s",
+        "Name": "Rule 1 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -322,7 +322,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the turn to the east",
+        "Name": "Rule 2 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -363,7 +363,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "rider 1 to the aft deck",
+        "Name": "Rule 3 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -405,7 +405,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "rider 2 to the aft deck",
+        "Name": "Rule 4 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -447,7 +447,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "rider 3 to the aft deck",
+        "Name": "Rule 5 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

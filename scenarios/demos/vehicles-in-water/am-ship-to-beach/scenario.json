@@ -181,7 +181,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "ramp A down (his dismount lowers it)",
+    "Name": "Rule 1 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -214,7 +214,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "amtrac A ashore",
+    "Name": "Rule 2 (t = 11 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -255,7 +255,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "ramp B down (his dismount lowers it)",
+    "Name": "Rule 3 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -288,7 +288,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "amtrac B ashore",
+    "Name": "Rule 4 (t = 11 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

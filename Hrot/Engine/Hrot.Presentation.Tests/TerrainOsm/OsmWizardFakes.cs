@@ -201,7 +201,7 @@ public static class OsmFakeWorld
 /// <summary>⭐ W-2 — the fake pipeline: <see cref="IOsmTerrainPipeline"/> over <see cref="OsmFakeWorld"/>. Each call can be HELD (a rail shows the running state) and released.</summary>
 public sealed class FakeOsmPipeline : IOsmTerrainPipeline
 {
-    public double MaxSideMetres { get; init; } = 6000;
+    public double RecommendedSideMetres { get; init; } = 6000;
     public BudgetVerdict Verdict { get; set; } = BudgetVerdict.Ok;
     public string? VerdictReason { get; set; }
     public string? FailPreviewWith { get; set; }
@@ -222,7 +222,23 @@ public sealed class FakeOsmPipeline : IOsmTerrainPipeline
     {
         var (w, h) = WebMercator.SizeOf(area);
         if (area.North <= area.South || area.East <= area.West) return (w, h, "the box is inverted");
-        return (w, h, w > MaxSideMetres || h > MaxSideMetres ? $"the box is larger than {MaxSideMetres / 1000:0} × {MaxSideMetres / 1000:0} km" : null);
+        // as AreaFrame.Measure (R-5082): a box is refused only when the grid cannot hold it at 1 m
+        return (w, h, (Math.Ceiling(w) + 1) * (Math.Ceiling(h) + 1) > Hrot.Terrain.InputSet.InputSetChecks.MaxPosts ? "the box is too large for a 1 m grid" : null);
+    }
+
+    /// <summary>The last <see cref="OsmArea"/> a preview or a write was asked for.</summary>
+    public OsmArea? LastArea;
+
+    public Task<OsmPreview> PreviewAsync(OsmArea area, OsmImportOptions options, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+    {
+        LastArea = area;
+        return PreviewAsync(area.Outer, options, progress, cancellation);
+    }
+
+    public Task<string> WriteInputSetAsync(OsmArea area, OsmImportOptions options, string outputFolder, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+    {
+        LastArea = area;
+        return WriteInputSetAsync(area.Outer, options, outputFolder, progress, cancellation);
     }
 
     public async Task<OsmPreview> PreviewAsync(GeoBox area, OsmImportOptions options, IProgress<OsmProgress>? progress, CancellationToken cancellation)

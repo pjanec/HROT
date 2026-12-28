@@ -27,5 +27,7 @@
   <ItemGroup>
     <!-- a SYNTHETIC hand-designed OSM XML (invented coordinates, no real OSM data) -->
     <None Include="Fixtures\synthetic-town.osm" CopyToOutputDirectory="PreserveNewest" />
+    <!-- CE-5518: the measured OSM imports the estimate is held to -->
+    <None Include="Calibration\osm-import-measured.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

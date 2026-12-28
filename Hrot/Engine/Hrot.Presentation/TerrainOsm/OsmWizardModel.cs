@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +12,9 @@ namespace Hrot.UI.Common.TerrainOsm;
 
 /// <summary>The four steps of the wizard (OSM §6, the step bar).</summary>
 public enum OsmWizardStep { Area, Options, Preview, Import }
+
+/// <summary>Which map tool the Area step drags with (OSM §15.6): the area's box, or a new 1 m inset.</summary>
+public enum AreaTool { Area, Inset }
 
 /// <summary>Where a worker run stands (the preview fetch, the import).</summary>
 public enum OsmRunState { Idle, Running, Done, Failed }
@@ -63,36 +67,133 @@ public sealed class OsmWizardModel
     public OsmWizardServices Services => _services;
     public OsmWizardStep Step { get; private set; } = OsmWizardStep.Area;
 
-    /// <summary>The largest side (m): the pipeline's, else the design's 6 km (Q-O3).</summary>
-    public double MaxSideMetres => _services.Pipeline?.MaxSideMetres ?? 6000.0;
+    /// <summary>The RECOMMENDED largest side of a 1 m box (m): the pipeline's, else the design's 6 km. ⭐ R-5082: a recommendation, never a refusal.</summary>
+    public double RecommendedSideMetres => _services.Pipeline?.RecommendedSideMetres ?? OsmAreaRules.RecommendedInsetSideM;
 
-    // ── ① Area ─────────────────────────────────────────────────────────────────────────────
+    // ── ① Area (§15.6): one box = a dense 1 m terrain; with insets the box is the coarse area ──
 
     public GeoBox? Box { get; private set; }
     public double BoxWidthM { get; private set; }
     public double BoxHeightM { get; private set; }
-    /// <summary>Why the box cannot be used (the pipeline's refusal, or larger than the limit); null = it can.</summary>
+    /// <summary>Why the area cannot be used — the first HARD problem: the pipeline's refusal of a lone box, else the first hard rule finding as "who: text"; null = it can.</summary>
     public string? BoxRefusal { get; private set; }
+    private string? _measureRefusal;
 
-    /// <summary>The box is over the limit (the size chip RED, Next greyed — C-7).</summary>
-    public bool BoxTooLarge => Box != null && (BoxWidthM > MaxSideMetres || BoxHeightM > MaxSideMetres);
+    private readonly List<OsmInsetBox> _insets = new();
+    public IReadOnlyList<OsmInsetBox> Insets => _insets;
+    /// <summary>R-5084 — the coarse area's height cell (m), used once an inset exists.</summary>
+    public double OuterCellM { get; private set; } = OsmArea.DefaultOuterCellM;
+    public AreaTool Tool { get; set; } = AreaTool.Area;
+    private int? _selectedInset;
+    /// <summary>The inset selected in the list and on the map (null = none).</summary>
+    public int? SelectedInset
+    {
+        get => _selectedInset;
+        set => _selectedInset = value is { } i && i >= 0 && i < _insets.Count ? i : null;
+    }
 
-    /// <summary>Sets and measures the box (before any download).</summary>
+    /// <summary>The picked area (null without a box). Rebuilt on change only; its inset list is a copy, so a worker may hold it.</summary>
+    public OsmArea? Area { get; private set; }
+    /// <summary>The rules' findings (§15.4) — recomputed on change, never per frame.</summary>
+    public IReadOnlyList<AreaFinding> Findings { get; private set; } = Array.Empty<AreaFinding>();
+    /// <summary>The cost estimate (§15.5) — recomputed on change and when a preview brings its building count.</summary>
+    public ImportEstimate.Figures Estimate { get; private set; }
+    private int? _buildings;
+    /// <summary>The building count of the last preview of the CURRENT area (null = not previewed since it changed).</summary>
+    public int? PreviewedBuildings => _buildings;
+
+    /// <summary>Sets and measures the area's box (before any download).</summary>
     public void SetBox(GeoBox box)
     {
-        var b = new GeoBox(Math.Min(box.South, box.North), Math.Min(box.West, box.East), Math.Max(box.South, box.North), Math.Max(box.West, box.East));
+        var b = Normalised(box);
         Box = b;
         if (_services.Pipeline is { } p)
         {
             var (w, h, refusal) = p.Measure(b);
-            BoxWidthM = w; BoxHeightM = h; BoxRefusal = refusal;
+            BoxWidthM = w; BoxHeightM = h; _measureRefusal = refusal;
         }
         else
         {
             (BoxWidthM, BoxHeightM) = WebMercator.SizeOf(b);
-            BoxRefusal = null;
+            _measureRefusal = null;
         }
-        if (BoxRefusal == null && BoxTooLarge) BoxRefusal = $"larger than {MaxSideMetres / 1000.0:0} × {MaxSideMetres / 1000.0:0} km";
+        AreaChanged();
+    }
+
+    /// <summary>Adds a 1 m inset (a unique <c>inset-N</c> name when none is given), selects it and returns its index.</summary>
+    public int AddInset(GeoBox box, string? name = null)
+    {
+        _insets.Add(new OsmInsetBox(name ?? FreeInsetName(), Normalised(box)));
+        _selectedInset = _insets.Count - 1;
+        AreaChanged();
+        return _insets.Count - 1;
+    }
+
+    public void SetInsetBox(int i, GeoBox box) { _insets[i] = _insets[i] with { Box = Normalised(box) }; AreaChanged(); }
+
+    public void RenameInset(int i, string name) { _insets[i] = _insets[i] with { Name = name }; AreaChanged(); }
+
+    public void RemoveInset(int i)
+    {
+        _insets.RemoveAt(i);
+        if (_selectedInset == i) _selectedInset = null;
+        else if (_selectedInset > i) _selectedInset--;
+        AreaChanged();
+    }
+
+    /// <summary>Merge: inset <paramref name="i"/> becomes the union box of both (keeping its name), inset <paramref name="j"/> goes.</summary>
+    public void MergeInsets(int i, int j)
+    {
+        if (i == j) throw new ArgumentException("two different insets are needed", nameof(j));
+        _insets[i] = _insets[i] with { Box = OsmAreaRules.Union(_insets[i].Box, _insets[j].Box) };
+        _insets.RemoveAt(j);
+        _selectedInset = j < i ? i - 1 : i;
+        AreaChanged();
+    }
+
+    public void SetOuterCell(double metres)
+    {
+        if (Array.IndexOf(OsmArea.OuterCells, metres) < 0) throw new ArgumentOutOfRangeException(nameof(metres), "the coarse cell is one of OsmArea.OuterCells");
+        OuterCellM = metres;
+        AreaChanged();
+    }
+
+    private static GeoBox Normalised(GeoBox box)
+        => new(Math.Min(box.South, box.North), Math.Min(box.West, box.East), Math.Max(box.South, box.North), Math.Max(box.West, box.East));
+
+    private string FreeInsetName()
+    {
+        for (int n = 1; ; n++)
+        {
+            string name = "inset-" + n.ToString(CultureInfo.InvariantCulture);
+            bool taken = false;
+            for (int i = 0; i < _insets.Count; i++) taken |= _insets[i].Name == name;
+            if (!taken) return name;
+        }
+    }
+
+    private void AreaChanged()
+    {
+        _buildings = null;   // a building count belongs to the area it was previewed on
+        Recompute();
+    }
+
+    private void Recompute()
+    {
+        if (Box is not { } box) { Area = null; Findings = Array.Empty<AreaFinding>(); Estimate = default; BoxRefusal = null; return; }
+        Area = new OsmArea(box, _insets.ToArray(), OuterCellM);
+        Findings = OsmAreaRules.Check(Area);
+        Estimate = ImportEstimate.Of(Area, _buildings);
+        // the pipeline measures a box imported whole at 1 m — it says nothing about a coarse area
+        BoxRefusal = (Area.IsDense ? _measureRefusal : null) ?? FirstHard(Findings);
+    }
+
+    private static string? FirstHard(IReadOnlyList<AreaFinding> findings)
+    {
+        for (int i = 0; i < findings.Count; i++)
+            if (findings[i].Severity == AreaSeverity.Hard)
+                return findings[i].Who is { } who ? who + ": " + findings[i].Text : findings[i].Text;
+        return null;
     }
 
     public (double Lat, double Lon) BoxCentre => Box is { } b ? ((b.South + b.North) * 0.5, (b.West + b.East) * 0.5) : (0, 0);
@@ -120,16 +221,15 @@ public sealed class OsmWizardModel
     /// stopped pumping when it turned false never saw the results — "no result for Kolín" with Nominatim answering).</summary>
     public bool Searching => _searchTask is not null;
 
-    /// <summary>A result picked: the box becomes the place's own (clamped to the limit), else a 2 km box round it. Returns the box.</summary>
+    /// <summary>A result picked: the place's own box, else a 2 km box round it — a new inset with the <see cref="AreaTool.Inset"/> tool (once there is an area), else the
+    /// area's box. Returns the box.</summary>
     public GeoBox PickResult(int index)
     {
         var r = SearchResults[index];
         GeoBox box = r.Box ?? WebMercator.BoxAround(r.Lat, r.Lon, 2000, 2000);
-        var (w, h) = WebMercator.SizeOf(box);
-        if (w > MaxSideMetres || h > MaxSideMetres)   // clamped 1 m INSIDE the limit: a box of exactly the limit measures a hair over it (rounding) and would be refused
-            box = WebMercator.BoxAround(r.Lat, r.Lon, Math.Min(w, MaxSideMetres - 1), Math.Min(h, MaxSideMetres - 1));
         SearchResults = Array.Empty<(string, double, double, GeoBox?)>();
-        SetBox(box);
+        if (Tool == AreaTool.Inset && Box != null) AddInset(box);
+        else SetBox(box);
         return box;
     }
 
@@ -288,12 +388,12 @@ public sealed class OsmWizardModel
     private void StartPreview()
     {
         CancelPreview();
-        if (_services.Pipeline is not { } pipeline || Box is not { } box) { PreviewState = OsmRunState.Failed; Failure = "no pipeline"; return; }
+        if (_services.Pipeline is not { } pipeline || Area is not { } area) { PreviewState = OsmRunState.Failed; Failure = "no pipeline"; return; }
         _previewCts = new CancellationTokenSource();
         var ct = _previewCts.Token; var options = Options;
         var sync = new SyncProgress<OsmProgress>(p => _previewProgress = p);
         Failure = null; Preview = null; PreviewState = OsmRunState.Running;
-        _previewTask = Task.Run(() => pipeline.PreviewAsync(box, options, sync, ct), ct);
+        _previewTask = Task.Run(() => pipeline.PreviewAsync(area, options, sync, ct), ct);
     }
 
     private void CancelPreview()
@@ -305,7 +405,7 @@ public sealed class OsmWizardModel
 
     private void StartImport()
     {
-        if (_services.Pipeline is not { } pipeline || Box is not { } box) { ImportState = OsmRunState.Failed; Failure = "no pipeline"; return; }
+        if (_services.Pipeline is not { } pipeline || Area is not { } area) { ImportState = OsmRunState.Failed; Failure = "no pipeline"; return; }
         _importCts = new CancellationTokenSource();
         var ct = _importCts.Token; var options = Options; string name = Name; bool replace = Replace;
         var importer = _services.Importer;
@@ -319,7 +419,7 @@ public sealed class OsmWizardModel
         _elapsed.Restart();
         _importTask = Task.Run(async () =>
         {
-            string set = await pipeline.WriteInputSetAsync(box, options, folder, osm, ct).ConfigureAwait(false);
+            string set = await pipeline.WriteInputSetAsync(area, options, folder, osm, ct).ConfigureAwait(false);
             string? terrain = importer == null ? null : await importer.ImportAsync(set, name, replace, imp, ct).ConfigureAwait(false);
             return (set, terrain);
         }, ct);
@@ -367,7 +467,11 @@ public sealed class OsmWizardModel
         }
         if (_previewTask is { IsCompleted: true } pt)
         {
-            if (pt.IsCompletedSuccessfully) { Preview = pt.Result; PreviewState = OsmRunState.Done; }
+            if (pt.IsCompletedSuccessfully)
+            {
+                Preview = pt.Result; PreviewState = OsmRunState.Done;
+                _buildings = Preview.Counts.Buildings; Recompute();
+            }
             else if (pt.IsCanceled) PreviewState = OsmRunState.Idle;
             else { PreviewState = OsmRunState.Failed; Failure = "the preview failed (" + StageWords(_previewProgress.Stage) + ") — " + (pt.Exception?.GetBaseException().Message ?? "unknown"); }
             _previewTask = null;

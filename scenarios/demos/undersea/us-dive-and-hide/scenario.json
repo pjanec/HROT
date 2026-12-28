@@ -74,7 +74,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "it sails east",
+    "Name": "Rule 1 (t = 1 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -114,7 +114,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the helicopter comes over",
+    "Name": "Rule 2 (t = 5 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -155,7 +155,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "and flies away",
+    "Name": "Rule 3 (t = 130 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

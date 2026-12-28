@@ -54,5 +54,14 @@
     "of": "Blue Swift"
    }
   }
- ]
+ ],
+ "anchors": {
+  "the turn to the east": {
+   "on": "field",
+   "who": "*Rule 2 (t = 14 s)",
+   "path": "ObjectiveStatus.FireCount",
+   "op": ">",
+   "value": 0
+  }
+ }
 }

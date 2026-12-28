@@ -201,7 +201,7 @@
       "path": "Stress.LastFireAt",
       "op": ">",
       "value": 0,
-      "after": "fire"
+      "after": 80
     },
     {
       "name": "under fire, 10 s after the first near miss: Stress.Level at least 0.050 (the floor rate 0.005 / s)",

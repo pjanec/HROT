@@ -125,7 +125,6 @@ namespace Hrot.SimHost.Tests
                 if (SeesWhen is { } sight) See(sight());   // ⭐ CE-4691 — sight decided by the rail each step
                 var status = VehicleFightFromCoverNodes.VehicleFightFromCover(ref P, ref Ws, Self, Repo);
                 Repo.FlushCommandBuffers();
-                AnswerLaneSurvey();
                 Body();
                 Weapon();
                 Time += dt;
@@ -215,28 +214,6 @@ namespace Hrot.SimHost.Tests
             }
 
             public Entity Sensor(int site) => EqsChildSensor.Find(Repo, Self, site);
-
-            /// <summary>⭐ <c>CE-2576</c> — the MUSCLE's answer to the lane's ground survey (R-2037), from this ground; flat by default (no crest
-            /// ⇒ the order's cap, as before). <c>null</c> = the muscle never answers.</summary>
-            public System.Func<float, float, float>? Ground = (x, y) => 0f;
-
-            private void AnswerLaneSurvey()
-            {
-                if (Ground == null) return;
-                var child = EqsChildSensor.Find(Repo, Self, VehicleFightFromCoverNodes.CrestSite);
-                if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasManagedComponent<Fdp.Toolkit.Perception.Survey.WorldSurveyRequest>(child)) return;
-                if (Repo.HasComponent<Fdp.Toolkit.Perception.Survey.WorldSurveyStatus>(child)
-                    && Repo.GetComponentRO<Fdp.Toolkit.Perception.Survey.WorldSurveyStatus>(child).Version != 0) return;
-                var request = ((Fdp.ModuleHost.Abstractions.ISimulationView)Repo).GetManagedComponentRO<Fdp.Toolkit.Perception.Survey.WorldSurveyRequest>(child);
-                var points = new List<Fdp.Toolkit.Perception.Survey.SurveyPoint>();
-                foreach (var q in request.Points)
-                    points.Add(new Fdp.Toolkit.Perception.Survey.SurveyPoint { X = q.X, Y = q.Y, GroundZ = Ground(q.X, q.Y) });
-                Repo.SetComponent(child, new Fdp.Toolkit.Perception.Survey.WorldSurveyStatus { LastUpdateTick = 1, LastUpdateTimeSeconds = (float)Time, Version = 1 });
-                Repo.SetManagedComponent(child, new Fdp.Toolkit.Perception.Survey.WorldSurveyAnswer
-                {
-                    Payload = new Fdp.Toolkit.Perception.Survey.WorldSurveyPayload { Kind = Fdp.Toolkit.Perception.Survey.WorldSurveyKind.PointSurvey, Points = points },
-                });
-            }
 
             /// <summary>Writes a sensor's answer: points in rank order (score falls by 0.1 per rank).</summary>
             public void Answer(int site, uint tick, params Vector3[] points)
@@ -347,55 +324,43 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-2576</c> — the lane's creep never passes the crest, read from the MUSCLE's answer (a point survey of the lane's ground,
-        /// R-2037 — the brain never reads the terrain): a ridge peaking 30 m past the lane start caps the creep 4 m short of it (26 m, not the
-        /// order's 50 m); flat ground (no crest) keeps the cap; ground still rising at the cap keeps the cap. 🔒 User, 2026-12-15: <i>"by no means
-        /// they should go down the hill towards the enemy"</i> · <i>"only the muscle knows the terrain"</i>. 📐 hill-attack (stechovice): Tanks 2 / 4
-        /// crept 20 m over the crest. 🔴 Red-proof: CrestCap returning the cap ⇒ 50 ⇒ red.
+        /// ⭐⭐⭐ <c>R-2180</c> (CE-2619) — VISION ONLY: the lane drive goes on until it SEES its target — here 30 m past the lane start, where a
+        /// target below a hill first shows — then aims, fires its one round and backs. 🔒 User, 2026-12-28: <i>"The tank should be going as far
+        /// until it sees the targets below the hill … There is no extra waiting on the top. This is all controlled by the vision to the target,
+        /// nothing else."</i> 📐 ua-hill-attack: the old crest cap (CE-2576) stopped the hull before it could see the T-72s; no M1 ever fired.
+        /// 🔴 Red-proof: a cap of 20 m ⇒ it backs off dry, never Engaging.
         /// </summary>
         [Fact]
-        public void CE2576_TheLaneCreep_StopsBehindTheCrest_NeverOverIt()
+        public void R2180_TheLaneDrive_GoesOnUntilItSeesTheTarget_ThenFiresOneRound()
         {
-            static System.Collections.Generic.List<Fdp.Toolkit.Perception.Survey.SurveyPoint> Lane(float cap, System.Func<float, float> ground)
-            {
-                var pts = new System.Collections.Generic.List<Fdp.Toolkit.Perception.Survey.SurveyPoint>();
-                int n = VehicleFightFromCoverNodes.CrestPoints;
-                for (int k = 0; k < n; k++)
-                {
-                    float y = 20f + cap * k / (n - 1);
-                    pts.Add(new Fdp.Toolkit.Perception.Survey.SurveyPoint { X = 50f, Y = y, GroundZ = ground(y) });
-                }
-                return pts;
-            }
-            static float Ridge(float y) => System.MathF.Max(0f, 10f - System.MathF.Abs(y - 50f) * 0.5f);
-            Assert.InRange(VehicleFightFromCoverNodes.CrestCap(Lane(50f, Ridge), new Vector2(50f, 20f), Vector2.UnitY, 50f), 25.5f, 26.5f);   // crest 30 m ⇒ 26
-            Assert.Equal(50f, VehicleFightFromCoverNodes.CrestCap(Lane(50f, _ => 3f), new Vector2(50f, 20f), Vector2.UnitY, 50f));         // flat: no crest
-            Assert.Equal(20f, VehicleFightFromCoverNodes.CrestCap(Lane(20f, Ridge), new Vector2(50f, 20f), Vector2.UnitY, 20f));           // still rising
+            var d = HillDuel(seesFromX: 70f);
+            Assert.Equal(VehiclePhase.Engaging, d.RunUntil(VehiclePhase.Engaging, 40));
+            Assert.InRange(d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X, 70f, 71.5f);   // stopped where it first saw
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 600 && status == NodeStatus.Running; i++) status = d.Step();
+            Assert.Equal(NodeStatus.Success, status);
+            Assert.Equal(1, d.AimedRounds);
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-2576</c> (R-2037) — through the node: the lane's ground is ASKED of the muscle; with a ridge 20 m past the lane start (x 60)
-        /// and no sight, the hull creeps no further than 4 m short of it (x ≤ 56.5) and backs into its hide; with the muscle NEVER answering it
-        /// is held at the lane start (x ≤ 41.5), never the open 50 m cap. 🔴 Red-proofs: the cap read from the order alone ⇒ x ≈ 90 ⇒ red.
+        /// ⭐⭐ <c>R-2180</c> — <i>"Of course, this only makes sense if there is any target."</i>: with nothing to see the drive ends at the ORDER's
+        /// limit (<c>MaxOvershootMetres</c>, 50 m past the lane start) and backs off — it never drives on for ever. 🔴 Red-proof: no limit ⇒ the
+        /// hull passes x 91.
         /// </summary>
         [Fact]
-        public void CE2576_TheLaneSurvey_IsAskedOfTheMuscle_NoAnswerHoldsTheCreepAtTheLaneStart()
+        public void R2180_NothingToSee_TheDriveEndsAtTheOrdersLimit_AndBacksOff()
         {
-            float Furthest(System.Func<float, float, float>? ground)
+            var d = HillDuel(seesFromX: 1000f);
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 900 && status == NodeStatus.Running; i++)
             {
-                var d = HillDuel(seesFromX: 1000f);
-                d.Ground = ground;
-                float furthest = 0f;
-                NodeStatus status = NodeStatus.Running;
-                for (int i = 0; i < 800 && status == NodeStatus.Running; i++)
-                {
-                    status = d.Step();
-                    furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
-                }
-                return furthest;
+                status = d.Step();
+                furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
             }
-            Assert.InRange(Furthest((x, y) => MathF.Max(0f, 8f - MathF.Abs(x - 60f) * 0.4f)), 40f, 56.5f);   // a crest at x 60 ⇒ behind it
-            Assert.InRange(Furthest(null), 38f, 41.5f);                                                       // no answer ⇒ the lane start
+            Assert.InRange(furthest, 85f, 91f);   // the lane start (40) + the order's 50 m
+            Assert.Equal(0, d.AimedRounds);
+            Assert.True(new Vector2(d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X, 0f).Length() <= 10f, "backed off toward its hide");
         }
 
         [Fact]

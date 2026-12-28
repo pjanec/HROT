@@ -440,7 +440,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 1 out (lowers the ramp)",
+        "Name": "Rule 1 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -473,7 +473,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 1 up the beach",
+        "Name": "Rule 2 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -514,7 +514,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 2 up the beach",
+        "Name": "Rule 3 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -555,7 +555,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 3 up the beach",
+        "Name": "Rule 4 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -596,7 +596,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 4 up the beach",
+        "Name": "Rule 5 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -637,7 +637,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 5 up the beach",
+        "Name": "Rule 6 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -678,7 +678,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 6 up the beach",
+        "Name": "Rule 7 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -719,7 +719,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 7 up the beach",
+        "Name": "Rule 8 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -760,7 +760,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 8 up the beach",
+        "Name": "Rule 9 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -801,7 +801,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 9 up the beach",
+        "Name": "Rule 10 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -842,7 +842,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 10 up the beach",
+        "Name": "Rule 11 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -883,7 +883,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 11 up the beach",
+        "Name": "Rule 12 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -924,7 +924,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 12 up the beach",
+        "Name": "Rule 13 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -965,7 +965,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 13 up the beach",
+        "Name": "Rule 14 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -1006,7 +1006,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 14 up the beach",
+        "Name": "Rule 15 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -1047,7 +1047,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 15 up the beach",
+        "Name": "Rule 16 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

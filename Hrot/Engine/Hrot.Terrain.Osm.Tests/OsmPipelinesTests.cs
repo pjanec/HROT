@@ -21,7 +21,7 @@ public sealed class OsmPipelinesTests
         var made = new List<AreaBounds>();
         var p = OsmPipelines.ForAreas(src, FuncDem.Flat(), new DownloadCache(tmp.Combine("cache")), roads: b => { made.Add(b); return new TestRoads(); });
 
-        Assert.Equal(AreaFrame.MaxSideMetres, p.MaxSideMetres);
+        Assert.Equal(AreaFrame.RecommendedSideMetres, p.RecommendedSideMetres);
         Assert.Null(p.Measure(Fx.Box).Refusal);
         await p.PreviewAsync(Fx.Box, Opt, null, default);
         await p.WriteInputSetAsync(Fx.Box, Opt, tmp.Combine("out"), null, default);

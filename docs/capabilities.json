@@ -1390,7 +1390,8 @@
      "capability": "An operator order holds the unit's mission plan until Resume restarts it at the held task",
      "mechanism": "command-orders",
      "scenarios": [
-      "scenarios/tests/plan-held-by-order"
+      "scenarios/tests/plan-held-by-order",
+      "scenarios/tutorials/tut-113b-the-mission-plan-held"
      ]
     },
     {
@@ -1399,7 +1400,8 @@
      "mechanism": "command-orders",
      "scenarios": [
       "scenarios/demos/infantry-and-squads/ua-universal-soldier",
-      "scenarios/tests/test-move"
+      "scenarios/tests/test-move",
+      "scenarios/tutorials/tut-113-the-mission-plan"
      ]
     },
     {
@@ -5114,6 +5116,14 @@
       "scenarios/demos/archipelago/ar-lipe-village",
       "scenarios/tutorials/tut-62-the-big-map",
       "scenarios/tutorials/tut-62b-out-of-the-harbour"
+     ]
+    },
+    {
+     "id": "SEA-OSM-TWO-INSETS-DRIVE",
+     "capability": "An OSM terrain made by the wizard as a 20 m coarse area with two 1 m insets: a vehicle drives from one inset to the other across the outer (CE-5517, DESIGN_Terrain_From_OSM §15)",
+     "mechanism": "movement",
+     "scenarios": [
+      "scenarios/demos/sparse/osm-two-insets-drive"
      ]
     },
     {

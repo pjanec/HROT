@@ -63,7 +63,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the jeep onto the car deck",
+        "Name": "Rule 1 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -105,7 +105,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the ferry backs off the beach and sails",
+        "Name": "Rule 2 (t = 125 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

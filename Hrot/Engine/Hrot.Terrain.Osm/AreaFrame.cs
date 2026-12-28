@@ -17,7 +17,9 @@ public sealed record AreaBounds(UtmFrame Frame, double MinX, double MinY, double
 /// </summary>
 public static class AreaFrame
 {
-    public const double MaxSideMetres = 6000;
+    /// <summary>⭐ R-5082 (DESIGN_Terrain_From_OSM §15.4) — the RECOMMENDED largest side of a 1 m box (m): over it the wizard shows amber; ⛔ it no longer refuses
+    /// (Q-O3's 6 km limit was a refusal until `2026-12-28`). What refuses is the grid: <see cref="Hrot.Terrain.InputSet.InputSetChecks.MaxPosts"/>.</summary>
+    public const double RecommendedSideMetres = OsmAreaRules.RecommendedInsetSideM;
     private const double MetresPerDegree = 111320.0;
 
     public static string? Validate(GeoBox b)
@@ -55,14 +57,16 @@ public static class AreaFrame
 
     public static (double Lat, double Lon) ToGeo(UtmFrame f, double x, double y) => Utm.ToGeodetic(x + f.E0, y + f.N0, f.Zone, f.South);
 
-    /// <summary>The size in metres, or the reason the area is refused — no download needed.</summary>
+    /// <summary>The size in metres of ONE box imported whole at 1 m, or the reason it is refused — no download needed. ⭐ R-5082: refused only what the grid
+    /// cannot hold (inverted, too small, over <see cref="Hrot.Terrain.InputSet.InputSetChecks.MaxPosts"/> posts); a box over <see cref="RecommendedSideMetres"/> is
+    /// allowed (<see cref="OsmAreaRules"/> reports it as a recommendation).</summary>
     public static (double WidthM, double HeightM, string? Refusal) Measure(GeoBox b)
     {
         if (Validate(b) is string bad) return (0, 0, bad);
         var a = FromBox(b);
-        if (a.Width > MaxSideMetres + 0.5 || a.Height > MaxSideMetres + 0.5)
-            return (a.Width, a.Height, $"the area is {a.Width:0} × {a.Height:0} m — the largest side is {MaxSideMetres:0} m; pick a smaller box");
-        if (a.Width < 20 || a.Height < 20) return (a.Width, a.Height, $"the area is {a.Width:0} × {a.Height:0} m — too small to be a terrain");
+        if (a.Width < OsmAreaRules.MinSideM || a.Height < OsmAreaRules.MinSideM) return (a.Width, a.Height, $"the area is {a.Width:0} × {a.Height:0} m — too small to be a terrain");
+        if ((Math.Ceiling(a.Width) + 1) * (Math.Ceiling(a.Height) + 1) > Hrot.Terrain.InputSet.InputSetChecks.MaxPosts)
+            return (a.Width, a.Height, $"the area is {a.Width:0} × {a.Height:0} m — at 1 m that is more than {Hrot.Terrain.InputSet.InputSetChecks.MaxPosts / (1024 * 1024)} M posts; pick a smaller box or add insets");
         return (a.Width, a.Height, null);
     }
 
