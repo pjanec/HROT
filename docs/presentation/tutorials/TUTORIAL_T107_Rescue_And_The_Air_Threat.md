@@ -91,6 +91,27 @@ field the panel changes is COMMITTED to the route at once."* ⇒ ⛔ **filing an
 ⭐ `scripts/ui_walk.py` gains **`arm_route_edit`** *(idempotent — an armed route answers with `Insert waypoint after / … / Finish`, which is success)*,
 **`select_waypoint`** and **`waypoint_panel`**.
 
+### ⭐ The SAM half — **walked `2026-12-27`**
+
+⭐ Answer key: **`scenarios/tutorials/tut-107b-the-air-threat`** on **`city-battle`**.
+
+| # | | the take | what the editor answered |
+|---|---|---|---|
+| 107.8 | ✅ | **Place the threat and the target** — `Radar SAM vehicle` (TKB **114**, Hostile) and `A-10C Thunderbolt II` (**405**, Friendly) | ⭐ two picks for the whole lesson |
+| 107.9 | ⭐⭐ | **Ask the SAM what it can be told** | **20 tasks**, incl. **`Radar sam engage`**, `Engage aircraft`, **`Shelter from air`**, `Mine strike`, `Back out` ⇒ ⭐ an air-defence vehicle has a vocabulary of its own |
+| 107.10 | ⭐⭐⭐ | **Give it `Radar sam engage` and look at its fields** | ⛔ **NONE — it takes no parameters**, saved as `RadarSamEngage` with empty params |
+| 107.11 | ⭐ | **And the A-10's `Air armed search`** | `Location · Radius m · Seconds · **Height agl**` |
+
+### ⭐⭐⭐ Take 107.10 is the lesson
+
+⛔ The whole sequence `sam-site` asserts — radar on → **`SEARCHED`** → **`TRACKED` before the launch** → a salvo of 2+ → **radar off to relocate** →
+**and never a shot at the FPV** — is produced by a task with **nothing to configure**.
+⇒ ⭐⭐ **the doctrine lives in the behaviour, not in the author's hands**: a person places the vehicle and says *"engage"*; the restraint, the
+ordering and the shoot-and-scoot come free. ⭐ That is the honest teaching point — ⛔ not *"here is how to tune a SAM"*.
+
+⚠ **A third place HEIGHT is authored** *(after the waypoint's `heightAgl` and the `Location` row's z box)*: **`Air armed search` has `Height agl`.**
+⇒ ⭐ worth weighing in **CE-18103** — the engine already says *how high* in several places, so a new height surface would be a fourth.
+
 ### ⏳ Why the LZ half is STILL not walked — **a smaller, separate gap (CE-18106)**
 
 ⛔ The waypoint editor publishes its controls — **`##speed ##kind ##height ##hold`** *(⭐ `##height` is the very control T27 take 27.4 named)* — in
