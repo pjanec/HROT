@@ -96,6 +96,16 @@ public static class WeatherPresets
             new[] { new CloudLayer(700f, 1800f, 8, CloudKind.Stratus) }),
     };
 
+    private static readonly WeatherConditions[] Built = Array.ConvertAll(All, static p => Build(p));
+
+    /// <summary>⭐ The index of the preset <paramref name="weather"/> states, or −1 (the combo reads <i>Custom</i>). 0 B: the presets are built once.</summary>
+    public static int Match(in WeatherConditions weather)
+    {
+        for (int i = 0; i < Built.Length; i++)
+            if (weather.SameWeatherAs(Built[i])) return i;
+        return -1;
+    }
+
     /// <summary>The preset names, for the combo (built once).</summary>
     public static readonly string[] Names = Array.ConvertAll(All, p => p.Name);
 
@@ -107,6 +117,7 @@ public static class WeatherPresets
     {
         var w = default(WeatherConditions);
         w.GroundTemperatureC = preset.TemperatureC;
+        w.LapseRateKPerKm = 6.5f;   // the standard atmosphere's (the built-in weather's): a preset states a sky, not a lapse
         w.SeaLevelPressureHpa = preset.PressureHpa;
         w.RelativeHumidity = preset.Humidity;
         w.VisibilityM = preset.VisibilityM;

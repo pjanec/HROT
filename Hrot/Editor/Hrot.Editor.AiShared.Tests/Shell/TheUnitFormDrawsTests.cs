@@ -1090,10 +1090,71 @@ public sealed class TheUnitFormDrawsTests
         });
         Assert.Equal(2, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnWindRows);
         Assert.Equal(1, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnCloudRows);
-        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Gameplay", "Traffic", "Traffic", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());   // ⭐ CE-18040 — Traffic: the tick, or the line saying why there is none; never both
+        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Gameplay", "Traffic", "Traffic", "Global weather", "Sea" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());   // ⭐ CE-18040 — Traffic: the tick, or the line saying why there is none; never both
         var dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-frames");
         System.IO.Directory.CreateDirectory(dir);
         frame.Screenshot(System.IO.Path.Combine(dir, "ce4346-scenario-tab.png"));
+    }
+
+    /// <summary>
+    /// ⭐ CE-18107 (mockup <c>designs/weather/weather-preset-and-sea.svg</c>, R-4138) — the Scenario form on a terrain WITH water: the <b>Preset</b> combo is the first row of <i>Global weather</i> (it reads the
+    /// matching preset), the <b>Sea</b> section's three rows follow the weather rows, every control starts at one x and the rows keep one pitch; on a landlocked terrain no sea row is drawn.
+    /// 🔴 Red-proof (compiles): the sea rows' <c>Has</c> answering true ⇒ the landlocked frame draws them ⇒ red. Renders: <c>ce18107-weather-preset-sea.png</c>.
+    /// </summary>
+    [SkippableFact]
+    public void CE18107_ThePresetAndTheSea_AreDrawnAsTheMockup()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        ComponentTypeRegistry.Clear();
+        HrotForms.EnsureRegistered();
+        var withWater = WorldWithWeather(water: true, out var env);
+        var view = new FormView { CaptureLayout = true };
+        using var frame = UiFrameHarness.Begin();
+        new Fdp.Presentation.Fonts.EditorFontService().Initialize(1f, 1f);
+        void Draw(EntityRepository w, Entity e, FormView v) => frame.StepN(3, () =>
+        {
+            ImGui.SetNextWindowPos(new System.Numerics.Vector2(10, 10)); ImGui.SetNextWindowSize(new System.Numerics.Vector2(600, 760));
+            ImGui.Begin("Details##preset-sea");
+            v.Draw(HrotForms.Scenario, w, new[] { e }, editable: true);
+            ImGui.End();
+        });
+        Draw(withWater, env, view);
+        int At(string label) { for (int i = 0; i < HrotForms.Scenario.Fields.Count; i++) if (HrotForms.Scenario.Fields[i].Label == label) return i; return -1; }
+        (System.Numerics.Vector2 Min, System.Numerics.Vector2 Max) Rect(string label) { var r = view.ItemRects.First(x => x.Field == At(label)); return (r.Min, r.Max); }
+        Assert.Contains("Preset = Fresh breeze", view.Rows);
+        Assert.Contains("Wave height = 1.25", view.Rows.Select(r => r.Replace(" m", "")));
+        var labels = new[] { "Preset", "Temperature", "Pressure", "Edge fade", "Wave height", "Wave period", "Waves from" };
+        float x = Rect("Preset").Min.X;
+        foreach (var l in labels) Assert.Equal(x, Rect(l).Min.X);
+        float pitch = Rect("Pressure").Min.Y - Rect("Temperature").Min.Y;
+        Assert.Equal(pitch, Rect("Temperature").Min.Y - Rect("Preset").Min.Y, 0.5f);   // the preset is the row above Temperature
+        Assert.Equal(pitch, Rect("Wave period").Min.Y - Rect("Wave height").Min.Y, 0.5f);
+        Assert.Equal(pitch, Rect("Waves from").Min.Y - Rect("Wave period").Min.Y, 0.5f);
+        Assert.True(Rect("Wave height").Min.Y > Rect("Edge fade").Max.Y + pitch * 0.5f, "the Sea heading separates it from the weather rows");
+        Assert.Equal(1, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnWindRows - 1);   // context: the preset's two wind levels are drawn, unchanged
+        var dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-frames");
+        System.IO.Directory.CreateDirectory(dir);
+        frame.Screenshot(System.IO.Path.Combine(dir, "ce18107-weather-preset-sea.png"));
+
+        var dry = WorldWithWeather(water: false, out var dryEnv);
+        var dryView = new FormView { CaptureLayout = true };
+        Draw(dry, dryEnv, dryView);
+        Assert.DoesNotContain(dryView.Rows, r => r.StartsWith("Wave", StringComparison.Ordinal));
+        Assert.Contains(dryView.Rows, r => r.StartsWith("Preset", StringComparison.Ordinal));
+        withWater.Dispose(); dry.Dispose();
+    }
+
+    private static EntityRepository WorldWithWeather(bool water, out Entity env)
+    {
+        var world = new EntityRepository();
+        world.RegisterComponent<Fdp.Toolkit.Weather.ScenarioClock>(); world.RegisterComponent<Fdp.Toolkit.Weather.WeatherConditions>();
+        env = world.CreateEntity();
+        world.AddComponent(env, new Fdp.Toolkit.Weather.ScenarioClock { StartUtcTicks = new DateTime(2026, 6, 1, 6, 0, 0, DateTimeKind.Utc).Ticks, DisplayUtcOffsetMinutes = 120 });
+        world.AddComponent(env, Hrot.UI.Common.Weather.WeatherPresets.Build(Hrot.UI.Common.Weather.WeatherPresets.All[2]));   // Fresh breeze, the mockup's
+        var lake = """{"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":2,"label":"sea 0"},"geometry":{"type":"Polygon","coordinates":[[[-40,-40],[40,-40],[40,40],[-40,40],[-40,-40]]]}}""";
+        world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+            "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-60,-60,60,60],\"groundZ\":0},\"features\":[" + (water ? lake : "") + "]}", "preset-sea"));
+        return world;
     }
 
     /// <summary>⭐ U-23 / D5 — the <b>Scenario</b> form is the WORLD form: its target is the World Environment (the clock + the global weather); the start reads as a
