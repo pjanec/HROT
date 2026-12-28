@@ -12,28 +12,28 @@ public sealed class ImportEstimateTests
 {
     private static double Ring(double w, double h) => (w + 0.2) * (h + 0.2);   // km, a 100 m ring each side
 
-    /// <summary>State A, as the mockup shows it: ≈ 1087 MB · 15 min · 29.6 GB · 2.5 GB · 17 s, the load inside R-5079's limits.
-    /// 🔴 Red-proof: drop the buildings from the disk row ⇒ the 1087 MB row reds.</summary>
+    /// <summary>State A, as the mockup shows it: ≈ 650 MB · 15 min · 2.8 GB · 2.5 GB · 17 s, the load inside R-5079's limits.
+    /// 🔴 Red-proof: drop the buildings from the disk row ⇒ the 650 MB row reds.</summary>
     [Fact]
     public void TheMockupsStateA_GivesItsNumbers()
     {
         var e = ImportEstimate.From(Ring(4.3, 4.8) + Ring(3.5, 3.6) + Ring(2.9, 2.7), 30 * 22.4, 20, 3310);
-        Assert.InRange(e.DiskMb, 1082, 1092);                 // "≈ 1087 MB"
+        Assert.InRange(e.DiskMb, 645, 655);                   // "≈ 650 MB"
         Assert.InRange(e.ImportSeconds / 60, 15.0, 16.0);
-        Assert.Equal(29.6, e.ImportPeakGb, 1);
+        Assert.Equal(2.8, e.ImportPeakGb, 1);
         Assert.Equal(2.5, e.LoadGb, 1);
         Assert.InRange(e.LoadSeconds, 16.5, 17.5);
         Assert.False(e.LoadOverLimit);
     }
 
-    /// <summary>State B: ≈ 1329 MB · 25 min · 31.0 GB · 3.2 GB · 23 s.</summary>
+    /// <summary>State B: ≈ 893 MB · 25 min · 4.2 GB · 3.2 GB · 23 s.</summary>
     [Fact]
     public void TheMockupsStateB_GivesItsNumbers()
     {
         var e = ImportEstimate.From(Ring(6.7, 7.2) + Ring(3.6, 3.1) + Ring(4.1, 3.0), 30 * 22.4, 20, 4100);
-        Assert.InRange(e.DiskMb, 1324, 1334);                 // "≈ 1329 MB"
+        Assert.InRange(e.DiskMb, 888, 898);                   // "≈ 893 MB"
         Assert.InRange(e.ImportSeconds / 60, 24.0, 25.0);
-        Assert.Equal(31.0, e.ImportPeakGb, 1);
+        Assert.Equal(4.2, e.ImportPeakGb, 1);
         Assert.Equal(3.2, e.LoadGb, 1);
         Assert.InRange(e.LoadSeconds, 22.5, 23.5);
     }

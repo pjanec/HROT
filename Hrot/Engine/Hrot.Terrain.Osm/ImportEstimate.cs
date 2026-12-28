@@ -13,7 +13,9 @@ public static class ImportEstimate
 
     // the calibrated constants (§15.5): per km² of 1 m ground (rings included), per km² of coarse area, per building
     private const double HeightsMbPerKm2 = 4, NavmeshMbPerKm2 = 2, BuildingMb = 0.025;
-    private const double RoadNetMbPerKm2 = 1;                                  // the .net.xml: 3.5 MB for 3.49 km²
+    private const double RoadNetMbPerKm2 = 1;                                  // the .net.xml: 3.5 MB for 3.49 km² of town
+    // ⚠ CE-5518 — UNMEASURED for a large RURAL coarse area (the only coarse measurement is a 3.49 km² town): refit when one is measured
+    private const double CoarseRoadNetMbPerKm2 = 0.35;
     private const double BakeSecondsPerKm2 = 16, OuterSecondsPerMillionPosts = 20, BuildingSeconds = 0.05;   // a 40 km outer at 20 m = 4 M posts = 80 s (bigland)
     private const double ImportBaseGb = 0.45, ImportGbPerKm2 = 0.04, ImportGbPerThousandBuildings = 0.15;
     // load memory and time: not measured by the OSM calibration (the calibration imports, it does not load)
@@ -56,9 +58,10 @@ public static class ImportEstimate
         double n = buildings ?? 0;
         double c = coarseCellM > 0 ? coarseCellM : 1;
         double coarseMillionPosts = coarse > 0 ? coarse / (c * c) : 0;                                                          // km² × 10⁶ / c² posts, in millions
-        double disk = (HeightsMbPerKm2 + NavmeshMbPerKm2) * fine + 8 * coarseMillionPosts + BuildingMb * n + RoadNetMbPerKm2 * (fine + coarse);   // coarse: 4 B × (heights + steep store) per post
+        double disk = (HeightsMbPerKm2 + NavmeshMbPerKm2) * fine + 8 * coarseMillionPosts + BuildingMb * n + RoadNetMbPerKm2 * fine + CoarseRoadNetMbPerKm2 * coarse;   // coarse: 4 B × (heights + steep store) per post
         double import = BakeSecondsPerKm2 * fine + OuterSecondsPerMillionPosts * coarseMillionPosts + BuildingSeconds * n;
-        double peak = ImportBaseGb + ImportGbPerKm2 * (fine + coarse) + ImportGbPerThousandBuildings * n / 1000;
+        // ⚠ CE-5518 — no coarse-area term: UNMEASURED for a large rural coarse area (the only coarse measurement is a 3.49 km² town); refit when one is measured
+        double peak = ImportBaseGb + ImportGbPerKm2 * fine + ImportGbPerThousandBuildings * n / 1000;
         double load = LoadBaseGb + LoadGbPerKm2 * fine + LoadGbPerBuilding * n;
         double loadS = LoadBaseSeconds + LoadSecondsPerKm2 * fine + LoadSecondsPerBuilding * n;
         return new Figures(fine, coarse, disk, import, peak, load, loadS);
