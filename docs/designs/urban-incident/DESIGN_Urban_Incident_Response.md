@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
-build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) await the user; no tracker rows until approved
-current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
+updated: 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
+build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 await the user; no tracker rows until approved
+current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30); Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
 stale-below: §6 (stages — replaced by §15); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
@@ -19,6 +19,8 @@ related-designs:
   - ../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md — OWNS the SUMO node; §8 / §15: SUMO pedestrians and cars near a blast become our frightened civilians (TrafficPanic)
   - ../../DESIGN_Ground_Patches_And_Road_Blockage.md — OWNS road blockage (static roadblocks close BOTH nets) — why the cordon closes SUMO's net only (IR-5)
   - ../audio/DESIGN_Ambience.md — OWNS positional sound beds (alarm.emergency); the vehicle siren is a per-vehicle sound, not a bed (IR-10)
+  - ../modern-front/DESIGN_Drone_War_Behaviours.md — OWNS the STOCK and the on-demand group (§14.10, DW-27…DW-29, R-4424) the stations generalise (§16)
+  - ../naval/DESIGN_Water_And_Boats.md — OWNS boats created per wave with their squads aboard (§10 NV-15, A3) — the one-request vehicle-with-crew precedent
   - ../../DESIGN_Scenario_Regression.md — OWNS the checks.json grammar; §5 here lists the rows that need new grammar (stage G)
 -->
 # DESIGN — urban incident response: a bomb or a car ram, and the emergency services answering
@@ -476,3 +478,92 @@ requests — exactly the shape the HQ already has.*
 | **I** | unreal-ig | beacon, siren, `Treating` / `PanicRun` gestures, the new vehicle and helicopter models | B |
 | **J** | terrain | OSM hospitals and helipads at import | B |
 | **K** | behaviors, then ui / tutorial | `ir-cafe-bomb` showcase; a tutorial | all |
+
+## 16. Stations and vehicles on demand — like the drone stock *(2026-12-28, user's model; measured against what is built)*
+
+> 🔒 **User, `2026-12-28`, verbatim:** *"the ambulances and police cars and firetrucks might be treated as a resource something like a drones, that is created on
+> demand near the hospital, while the police cars they would either exist already, patrolling the streets, which might be a new behavior we could create - sumo
+> vehicle whose target places are calculated by city patrol behavior, and the fire truck is something that might be created on demand on firefighter station …
+> Each such a building will define how many of these vehicles are available, the same way as we define how many drones are available on a drone station. The
+> police helicopter might need to be parked close to the police station or maybe on its roof. Or created somewhere randomly … the medical helicopter … creating
+> it on the heliport of the hospital makes most sense to me … Firetruck and ambulances might need to be as sumo priority vehicles when coming to the incident
+> place … removed from sumo to our vehicle, and back to priority sumo vehicle on the way back to hospital."* · *"Always go over the designs and check previous
+> art. A lot of stuff have been done already."*
+
+⛔ **SUPERSEDES Part 1's "the HQ sends its first free PRE-PLACED asset" for the emergency services** (IR-1 stands: one dispatch HQ — but its assets are STATIONS
+and patrolling police cars, not authored vehicles).
+
+**Prior art — every piece below already exists:**
+
+| piece | ✅ built (where) | design basis |
+|---|---|---|
+| a STOCK on a type, "any TKB type ⇒ count", live and recorded | `DroneStockDto` / `DroneStock` (`FDP/Toolkits/Fdp.Toolkits/Motion/DroneStock.cs:16-71`); drone post, ships and the Type 209 carry it (`NedTkbCatalog.cs:2609, 3133, 3648`) | Drone War §14.10 DW-27 (R-4424) |
+| a request CREATES a group + its items at the holder | `DroneStrikeGroups.Request` → `TryTake` → `Launch` → `EntityCreationRequest`s (`DroneStrikeGroups.cs:39-129`) at `DroneHqs.LaunchPointOf` (`DroneHq.cs:68`); boats per wave use the same `Launch` (`ShipToShore.cs:95-139`) | DW-28 · Water & Boats §10 NV-15 |
+| give-up, dissolve, return to stock | `DroneStrikeGroupSystem` on CGF (`:279-337`): not created in 20 s ⇒ count back; unused and home ⇒ +1 and destroyed (`TryRecover`, ⚠ drone-only: needs `DroneBattery` / `FlightState`); empty group dissolves | DW-29 |
+| vehicles created WITH their crew aboard | ship-to-shore boats created with their stowed squads in ONE request (Water & Boats §10 A3 — runtime creation returns no ids, so never two requests) | NV-15 |
+| a parallel-safe stock change | a follow-up after the phase (`ParallelReadCheck.CurrentBatch.Later`, `DroneStrikeBehavior.cs:339`) | R-4212 |
+| driving in SUMO with priority, out of SUMO near the goal, back in | `MoveTo` with `RoadUse.InTrafficPriority` ⇒ handover (`TrafficHandover.cs:46-103`), the priority twin (`Engine.cs:2877`), the same entity follows its shadow; at the route's end `MoveToExecutor.TryDriveOn` drives the rest off-road (`:225-238`); any new intent despawns the shadow — scenarios `cv-red-lights`, `cv-mode-1-to-2` | Road Convoy C-1, C-2, S-1; AQ93 §3.3, R-4023 |
+| a vehicle given successive destinations SUMO drives | composable: a behaviour issuing `MoveTo(InTraffic)` legs (each respawns the shadow) | AQ93 §9 |
+
+```mermaid
+classDiagram
+  class StationStockDto { <<existing DroneStockDto, generalised>> type to count }
+  class StationStock { <<existing DroneStock, generalised>> live counts, recorded }
+  class StationDto { <<NEW TKB descriptor>> Service · LaunchBay offset · Helipad offset (optional, on the roof) }
+  class HospitalDto { <<section 10>> beds by priority · helipad }
+  class StationLaunch { <<existing DroneStrikeGroups.Launch>> one request: vehicle + its crew aboard }
+  class StockRecovery { <<existing DroneStrikeGroupSystem.TryRecover, generalised>> drone: landed near the launch · vehicle: parked at the bay, idle }
+  class SupportCommandBehavior { <<existing>> asks the nearest station with stock, or sends a free patrol car }
+  class CityPatrolBehavior { <<NEW>> picks the next road target in its district, MoveTo InTraffic }
+  class EmergencyRun { <<NEW, shared by the responder plays>> InTrafficPriority to the scene road, off-road to the stand, back to the road, InTrafficPriority home }
+  class MapEdgeEntry { <<NEW fallback>> a service with no station on the terrain enters from the map edge }
+  StationStockDto --> StationStock : translated
+  SupportCommandBehavior ..> StationLaunch : station has stock
+  SupportCommandBehavior ..> CityPatrolBehavior : a free patrol car is near
+  SupportCommandBehavior ..> MapEdgeEntry : no station, no patrol
+  StationLaunch ..> StationDto : where (bay or helipad)
+  StockRecovery ..> StationStock : +1, entity removed
+  EmergencyRun ..> StockRecovery : home and idle
+```
+*What the picture shows: a hospital, a fire station and a police station are the drone post's twin — the same stock, the same one-request launch, the same
+return; only WHERE it launches (a vehicle bay, or a rooftop helipad) and how a vehicle counts as "home" are new. ⚠ Generalising the drone names is a Roslyn
+rename (CLAUDE.md ②), never text.*
+
+```mermaid
+sequenceDiagram
+  participant D as dispatch HQ
+  participant H as hospital (station)
+  participant A as ambulance
+  participant S as SUMO
+  participant SC as scene
+  D->>H: Casevac request (count)
+  H->>A: created at the bay with 2 paramedics aboard (stock - 1)
+  A->>S: MoveTo InTrafficPriority to the cordon's access point
+  S->>S: drives with bluelight, cars pull aside, reds run
+  S->>A: route ends at the access road point
+  A->>SC: our own path to its stand (inside the cordon SUMO is closed)
+  SC->>A: loaded (P1 first)
+  A->>A: our own path back to the road (within 10 m of a lane)
+  A->>S: MoveTo InTrafficPriority to the hospital
+  S->>A: route ends at the hospital road point
+  A->>H: our own path to the bay, unload, admit
+  H->>H: back at the bay and idle: stock + 1, entity removed
+```
+*What the picture shows: the SUMO legs and the HROT legs meet at the cordon's ACCESS POINT — the cordon closes SUMO inside it (IR-5), so a vehicle's SUMO
+route naturally ends there and our own driving takes over exactly where the scene begins. The missing piece "an HROT vehicle gets no bluelight right of way"
+never bites: its only HROT legs are inside the closed cordon, or the last metres to a bay.*
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **IR-25** | where emergency vehicles come from | **stations with a stock**: hospital (ambulances, the medical helicopter on its helipad), fire station (engines), police station (cars, the police helicopter on its roof or pad) — the drone stock generalised (one stock, one launch, one recovery) | pre-placed vehicles — the user: "created on demand"; a second stock for vehicles — a duplicate of `DroneStock` |
+| **IR-26** | police cars | patrolling cars exist on the streets (`CityPatrol`: road targets chosen in its district, SUMO drives each leg); the dispatch sends the nearest FREE patrol car if within an SOP time, else the police station creates one | only on demand — real police are already out; patrol cars only — a quiet town may have none near |
+| **IR-27** | helicopters | from their station's helipad (hospital roof, police station roof or pad); **news helicopters and vans from a news station** if the terrain has one; **any service with no station on the map enters from the map edge** (the nearest edge to its real base) | created at a random spot — teleporting looks wrong when watched; required stations — "incident can happen anywhere" |
+| **IR-28** | the trip | ONE shared `EmergencyRun`: `InTrafficPriority` to the cordon access point, our own path to the stand, our own path back to a road (≤ 10 m from a lane — else SUMO refuses, measured), `InTrafficPriority` home, our own path to the bay | right of way for a vehicle outside SUMO — an upstream SumoSharp change (a bluelight flag on `ExternalBody`), and not needed while the cordon closes SUMO inside |
+| **IR-29** | returning to stock | home at its bay (or landed on its helipad) and idle ⇒ the entity removed, stock + 1 (the drone recovery, generalised to "home" per kind) | keep them — the town fills with parked vehicles |
+| **IR-30** | traffic look | the police car, fire engine and ambulance get SUMO traffic entries (their vType), so the priority twin drives the right body | SUMO's default car — the wrong size in SUMO's lanes |
+
+**Stages added to §15:** **B** (backend) — generalise the stock, launch and recovery (Roslyn rename); `StationDto` with bay and helipad; the station, hospital,
+fire station, police station and news station types; the traffic entries; the map-edge entry. **C** (behaviors) — the dispatch asks stations and patrol cars;
+`EmergencyRun`. **D** (behaviors) — `CityPatrol`. **Scenarios:** `ir-station-launch` (an ambulance created at the hospital bay with its crew, the stock falls,
+it returns and the stock rises) · `ir-patrol-answers` (the nearest patrol car is sent, not a new one) · `ir-priority-run` (the ambulance runs a red light on
+the way and leaves SUMO at the access point) · `ir-heli-from-roof` (the medical helicopter takes off from the hospital roof and lands there again).
