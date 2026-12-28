@@ -91,6 +91,8 @@ public sealed class EditorTerrainSourceServiceTests : IDisposable
         Assert.False(svc.Offer("not-a-terrain").HasSource);   // an unknown terrain has none either
 
         Directory.Delete(Path.Combine(ContentLayout.TerrainAssets(_root), "base-t"), true);   // the ground the source is built on is gone
+        Assert.Null(svc.Offer("town-1").EditDisabledReason);   // … the catalogue resolves the ground the terrain kept in source/base
+        Directory.Delete(Path.Combine(ContentLayout.TerrainAssets(_root), "town-1", TerrainCatalog.KeptGroundPath), true);
         var gone = svc.Offer("town-1");
         Assert.True(gone.HasSource);
         Assert.Contains("no longer in the catalogue", gone.EditDisabledReason);
