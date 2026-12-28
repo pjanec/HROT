@@ -385,6 +385,7 @@ on every new behaviour.
 | ⭐⭐⭐ **each states its expectation TWICE, the same way:** the `description` (*What* happens · how to *Judge* it) for people, and `checks.json` `expect` rows for the machine (`docs/DESIGN_Scenario_Regression.md` §3) + a `golden` | ⛔ never a verdict read from a log or judged by an agent; a cue the grammar cannot say ⇒ extend the grammar |
 | ⭐⭐ **DONE = `scripts/scenario-regression.sh <name>` passes** in the deterministic editor run (and, once built, the nightly cluster run with replication) — ⚠ the 1 / 4 / 8-thread `stepped-hash.py` is a DIFFERENT test (parallel safety), kept under the parallel rule, never part of a scenario's verdict (user, `2026-11-16`) | ⛔ green rails alone are not "the feature works" |
 | ⭐⭐ **every handoff lists its scenarios and their expect rows UPFRONT**, and `docs/CAPABILITIES.md` marks the feature by them (✅ / ⚠ / ⏳) | the suite runs in the background (T3), never a foreground blocker |
+| ⛔⛔ **a checks.json `do` row is NEVER the scenario's story** *(user, `2026-12-28`, CE-2618)* — only `--verify` plays it, so a live run (editor, cluster, Unreal) stands idle. ⭐ What the units do is authored IN THE SCENARIO (mission plans, Trigger entities); `do` only for what a scenario cannot express — an operator's / trainee's / tester's input (an operator order, a possessed body, a UI click, a malfunction) | ⭐ enforced: `ScenarioChecksTests.CE2618_NoScenarioCarriesItsStory_InTimedDoOrders`; opt-out `"$doOrdersAreOperatorInputs": "<why>"` when the order IS the test |
 
 
 
