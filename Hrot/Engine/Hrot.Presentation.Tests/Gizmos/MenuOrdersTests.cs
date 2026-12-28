@@ -397,6 +397,31 @@ public sealed class MenuOrdersTests : IDisposable
         Assert.Contains("\"Location\":[-40,120]", order.JsonParams);    // ⭐ S0 item 5: local metres [x, y] (⭐ CE-3713: a 2-D click gives no height) (the stub has no frame: x = the longitude field)
     }
 
+    /// <summary>⭐ CE-13289 (Mission plan §5.8 E7, found walking tutorial T113) — <i>Add to the plan ▸ Move</i>: offered only on a unit with a plan; the same point pick, then a
+    /// plan commit with one more task at the END — no order published (that would hold the plan). 🔴 Red-proof (compiles): <c>AddToPlan</c> replaced by <c>Send</c> ⇒ red.</summary>
+    [Fact]
+    public void CE13289_AddToThePlan_AppendsATask_InsteadOfOrdering()
+    {
+        _w.RegisterManagedComponent<ActiveMissionPlan>();
+        var (mi, pick) = Live();
+        DrawFrame(mi.OrderForm!);
+        Assert.DoesNotContain("Add to the plan", ContextMenuProjectorGizmo.MenuJsonFor(_w, _unit));   // no plan yet
+        _w.SetManagedComponent(_unit, new ActiveMissionPlan { Plan = new() { Tasks = { new() { TaskId = Guid.NewGuid(), BehaviorName = "Order.Hold" } } } });
+        var menu = ContextMenuProjectorGizmo.MenuJsonFor(_w, _unit);
+        Assert.Contains("Add to the plan", menu);
+        int action = GlobalActionIds.AddToPlanBase + (Id("Move") - OrderMenu.ActionBase);
+        Assert.Contains($"\"id\":{action},", menu);
+
+        Click(mi, action);
+        pick.Location!.SetResult(new GeoPoint(120, -40, 0));
+        Assert.Empty(Published(mi));                                                    // ⛔ not an order
+        var intent = Assert.Single(_w.Bus.ReadManaged<Hrot.Common.Events.MissionControlIntent>().ToArray());
+        Assert.Equal(UnitId, intent.TargetEntityId);
+        var tasks = intent.Payload.FullMissionData!.Tasks;
+        Assert.Equal(new[] { "Order.Hold", "Order.Move" }, tasks.Select(t => t.BehaviorId).ToArray());
+        Assert.Contains("\"Location\":[-40,120]", tasks[1].BehaviorParams);
+    }
+
     // ── ⭐ CE-6500 (docs/designs/engineering/DESIGN_Bridge_Laying.md §13; NOTE_Backend_To_Ui_Bridge_Laying) — Lay bridge: ONE two-point pick ─────────────────
 
     private const int EngineerId = 99;

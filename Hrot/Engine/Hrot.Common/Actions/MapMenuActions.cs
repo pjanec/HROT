@@ -53,6 +53,25 @@ namespace Hrot.Common.Actions
                     return new ContextMenuItemDto { Label = "Order with options", Children = withOptions };
                 },
             });
+            // ⭐ CE-13289 (Mission plan §5.8 E7, found walking tutorial T113) — beside the order that HOLDS a plan, one that APPENDS to it; only for a unit that has a plan.
+            catalogue.Declare(new ActionDecl(0, "Add to the plan", ActionGroup.Orders, First + 1, Unit)
+            {
+                Modes = ActionModes.Running,
+                Offer = ctx =>
+                {
+                    if (!ctx.Unit.Orders || !ctx.Unit.Form || !ctx.Unit.Plan) return null;
+                    var offered = Hrot.Common.Orders.OrderMenu.OfferedFor(ctx.Unit.Dis);
+                    if (offered.Count == 0) return null;
+                    var rows = new ContextMenuItemDto[offered.Count];
+                    for (int i = 0; i < offered.Count; i++)
+                        rows[i] = new ContextMenuItemDto
+                        {
+                            Id = GlobalActionIds.AddToPlanBase + (offered[i].ActionId - Hrot.Common.Orders.OrderMenu.ActionBase),
+                            Label = offered[i].Name,
+                        };
+                    return new ContextMenuItemDto { Label = "Add to the plan", Children = rows };
+                },
+            });
             // ⭐ CE-2149 (F7 stage 1, §13.3) — the standing target / point / route / sector a later order may take; only on a unit that takes orders.
             catalogue.Declare(new ActionDecl(0, "Designate", ActionGroup.Orders, First + 2, Unit)
             {

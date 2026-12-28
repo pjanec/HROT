@@ -122,6 +122,8 @@ namespace Hrot.Common.Constants
         // --- Order with options (CE-1059, §13.12 O5) — the unit menu's submenu opening the ORDER FORM for an order, prefilled:
         //     id = OrderWithOptionsBase + the order's index (OrderMenu.ActionBase + index ⇒ +80). ⚠ 480–543 measured free 2026-10-13.
         public const int OrderWithOptionsBase = 480;
+        /// <summary>⭐ CE-13289 (Mission plan E7) — the unit menu's <i>Add to the plan</i> rows: id = AddToPlanBase + the order's index. ⚠ 2500–2563 measured free on every lane.</summary>
+        public const int AddToPlanBase = 2500;
         /// <summary>⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-173 ③, mockup 27) — the map's <i>Equip ▸</i> rows: one per device type, by its index in
         /// <c>DeviceMenu.Types</c>. ⚠ 2450–2469 measured free on every lane `2026-11-28`.</summary>
         public const int EquipDeviceBase = 2450;
