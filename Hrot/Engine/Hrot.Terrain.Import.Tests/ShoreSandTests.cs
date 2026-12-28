@@ -52,7 +52,7 @@ public sealed class ShoreSandTests
         var ring = ShoreSand.Band(Island(), (x, y) => 200 - Math.Sqrt(x * x + y * y) <= 10 ? 0 : 50);   // a 10 m beach all round
         double area = ring.Sum(Clipper.Area);
         Assert.Contains(ring, p => Clipper.Area(p) < 0);                                                 // the input does hold a hole
-        var pieces = ShoreSand.WithoutHoles(ring);
+        var pieces = Hrot.Terrain.Import.HoleFree.Split(ring);
         Assert.All(pieces, p => Assert.True(Clipper.Area(p) > 0, "no hole left"));
         Assert.Equal(area, pieces.Sum(Clipper.Area), 0);
         Assert.False(pieces.Any(p => Clipper.PointInPolygon(new PointD(0, 0), p) != PointInPolygonResult.IsOutside), "the island's middle is in no piece");

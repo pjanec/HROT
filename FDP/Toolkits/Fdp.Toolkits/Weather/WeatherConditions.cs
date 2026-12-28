@@ -186,7 +186,8 @@ namespace Fdp.Toolkit.Weather
             if (GroundTemperatureC != o.GroundTemperatureC || LapseRateKPerKm != o.LapseRateKPerKm || SeaLevelPressureHpa != o.SeaLevelPressureHpa
                 || RelativeHumidity != o.RelativeHumidity || WindCount != o.WindCount || CloudCount != o.CloudCount || VisibilityM != o.VisibilityM
                 || FogTopM != o.FogTopM || FogVisibilityM != o.FogVisibilityM || Precipitation != o.Precipitation
-                || PrecipitationMmPerHour != o.PrecipitationMmPerHour || FeatherM != o.FeatherM) return false;
+                || PrecipitationMmPerHour != o.PrecipitationMmPerHour || FeatherM != o.FeatherM
+                || WaveHeightM != o.WaveHeightM || WavePeriodS != o.WavePeriodS || WaveFromDeg != o.WaveFromDeg) return false;   // ⭐ CE-18107 — the sea state is weather too (CE-13093 appended it without this)
             for (int i = 0; i < WindCount && i < MaxWindLevels; i++)
                 if (WindAltitudeM[i] != o.WindAltitudeM[i] || WindFromDeg[i] != o.WindFromDeg[i] || WindSpeedMps[i] != o.WindSpeedMps[i]
                     || WindGustMps[i] != o.WindGustMps[i]) return false;

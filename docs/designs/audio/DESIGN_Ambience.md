@@ -7,6 +7,8 @@ stale-below: nothing (§2's module diagram said the expiry system's pack was "ch
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../city-life/DESIGN_City_Pattern_Of_Life.md — city sound beds: street, market, traffic, regional prayer call (PL-11)
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — a per-vehicle siren on emergency vehicles (not a positional bed)
   - docs/designs/audio/DESIGN_FPS_Audio.md — HROT's OWN ambient beds (wind, birds, town, the battle rumble from shots out of earshot, AU-6); this file adds AUTHORED layers any renderer reads; slice A3 there may follow a battle.* layer (§5 slice 3)
   - docs/designs/weather/DESIGN_Weather_And_Time.md — the precedent shape (authored state on positionless / area entities, replicated, a late joiner gets it); weather reaches DPS with this file's gateway half
   - docs/DESIGN_Scenario_Rules.md — SR-93, the ONE action vocabulary: SetAmbience joins it

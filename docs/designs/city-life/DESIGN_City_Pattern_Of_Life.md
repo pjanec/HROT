@@ -1,0 +1,258 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
+build-state: DESIGN — decisions PL-1…PL-20 (§5, §8) await the user; parked until the user picks it up (with the urban incident work, or later)
+current-answer: §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
+stale-below: nothing
+known-rot: none
+known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
+related-designs:
+  - ../../DESIGN_Scenario_Macros.md — §19.3: the protest and market-day macros (LC-3, LC-4) this design's crowds use
+  - PLAN_Living_City.md — OWNS the staged build plan (S0…S6) of the Living City programme this design is part of
+  - ../../DESIGN_Civilians_And_Crowd_Control.md — OWNS the civilian state machine (Routine, fear, panic, shelter, onlookers, watch, protest, riot) and the 300-civilian ceiling (R-3029); this design adds what a CALM civilian does
+  - ../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md — OWNS the SUMO node, its walkers and cars, the conversion of frightened walkers into civilians (§15) and panicking cars (P8, not built); this design adds time-of-day demand and the calm hand-back
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — OWNS the incident and the response; a witness's call (PL-8) starts it from the city, and patrolling police (§16 IR-26) are one of this design's jobs
+  - ../audio/DESIGN_Ambience.md — OWNS positional sound beds; PL-11 adds city beds
+  - ../animals/DESIGN_Animals.md — OWNS dogs, birds, cats, herds; PL-10 adds strays
+  - ../weather/DESIGN_Weather_And_Time.md — OWNS the clock, the sun and weather regions the schedules and the rain response read
+  - ../sensor-view/DESIGN_Sensor_View.md — OWNS light sources (§9); PL-9 adds street lights and lit windows
+  - ../vehicle-tactics/DESIGN_Road_Convoy.md — OWNS priority driving and cars pulling over (C-1…C-3); PL-7 uses it
+  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS buried buildings, tunnels (tunnel-vehicle) and lifts (TR-1, TR-7); §8 builds underground garages and car-park lifts on them
+  - ../../DESIGN_Building_Interiors.md — OWNS the building format and the vehicle layer's door rule (N2); §8 adds VehicleRamp and PL-17 the garage-door passage
+  - ../group-maneuvers/DESIGN_City_Battle_Showcase.md — OWNS the watchers and filmers (§3c) and a city scene's civilian budget
+  - ../group-maneuvers/DESIGN_Demo_City_Showcase.md — OWNS demo-city, the SUMO recipe scene this design's traffic items extend
+-->
+# DESIGN — a living city: what calm civilians and traffic do, by time of day
+
+> 🔒 **User, `2026-12-28`, verbatim:** *"What kind of civil city behaviors we might need to simulate to give the impression of a pattern of life in a city? We
+> can take some inspiration from GTA 5 or 6 game series. Of course, just something that fits the engine"* · *"yes, write the pattern of life design, we will
+> get to it later or together with the incidents."*
+
+## 1. INVENTORY *(2026-12-28 — one read-only sweep, design docs first, then code)*
+
+Queries run: `scripts/cbm.sh search_graph` `label: Class` with `.*(Civilian|Routine|Schedule|Pedestrian|Traffic|Ambience|Restless|Idle|Crowd|Animal|Dress|Wardrobe).*`;
+`search_code` and grep over `docs/` and `.dev/` for pattern of life, routine, schedule, idle, restless, demand, POI, dwell, bench, queue, vendor, patrol.
+⚠ `check_index_coverage` is not available through the CLI — absences are "not found", not proven.
+
+| area | ✅ built (where, scenario) | ⛔ missing |
+|---|---|---|
+| calm civilians | Routine: wanders within 12 m of his `Home`, lingers 3–10 s (`CivilianBehavior.cs:354`; `Home` in `Creatures/CreatureComponents.cs:51`) — `ua-civ-routine-alarm` · idle moods smoking / shifting / stretching / looking about (`RestlessSystem.cs:460`, `Gestures.cs:26-32`) — `il-idle-life` · phone out in 30 % of pauses (`CivilianBehavior.cs:84,364`) | schedules by time of day · going into a building by choice · work · shopping · bags · talking · benches · queues |
+| reactions | fear, panic, shelter, cower, contagion, onlookers, watchers who film, protest, riot, police line (Civilians §5c–§5m) — `ua-civ-*` | a watcher turning to face the fight · witnesses calling the police |
+| SUMO walkers | targets 160 walkers / 200 cars in demo-city (`Traffic/TrafficDemand.cs:22-64`); random sidewalk endpoints, a 2–6 s pause, signalled crossings (`LiveCitySim.cs:316-341`, `PedDemand.cs:1421`); ⭐ **SumoSharp already has activity points** — `PedPoiKind` BuildingEntrance · Venue · DwellSpot · TransitStop · ParkingAccess (`Sim.Pedestrians/PedPoi.cs:14`) — read only by its own viewers | time-of-day demand · bus stops · parking · taxis · the calm hand-back (a civilian back to SUMO) |
+| SUMO cars | car mix from TKB types incl. city bus, delivery van, box truck (`UrbanCombatTkbCatalog.cs:192-198`); a hit car becomes ours; a driver within 25 m of a shot abandons the car (`TrafficPanic.cs:135`) | panicking cars (AQ93 P8) · honking · pulling over for a siren (Road Convoy C-1…C-3, ready to build) |
+| jobs | police and security squads, checkpoint searches, firefighters | vendors, shopkeepers, cleaners, guards, taxis; police patrols (designed: Urban Incident §16 IR-26) |
+| animals | guard dogs, birds that flush and give an ambush away, cats, herds (DESIGN_Animals) — `tut-70b`, `ua-animal-flock-flush` | stray dogs |
+| time and light | the clock and sun drive light and perception (Weather_And_Time §6.1, §8.5) | street lights · lit windows (the only light sources are vehicle lamps, fires, blasts — Sensor_View §9) · a rain response |
+| sound | the "Town" hum grows with buildings, drops under fire (`Presentation/Audio/SoundSources.cs:44,702`); ambience kinds battle / event / alarm / naval (Ambience §3) | street, market, traffic, prayer-call beds |
+| scale | 300 civilians at ≤ 100 ms per frame per node (R-3029); at 500 measured CGF 338 ms (Civilians §5f.1, §7.4a); SUMO far walkers on a cheap model, HROT replicas only near units (AQ93 §15.8) | — |
+| dress | outfits by type and region (Person_Outfits, building) | — |
+
+## 2. The proven solution, and what we take *(CLAUDE.md "start from the proven solution")*
+
+Open-world city games (the GTA series and its kin) give a living city with four techniques. Each is measured against the engine:
+
+| technique | what it is | ⭐ we… | why here |
+|---|---|---|---|
+| **population by zone and time** | a table per district type: who is about, how many, at what hour | ✅ adopt — per civilian TYPE a daily schedule, per district its mix | the scenario clock and sun exist; nothing uses them for people |
+| **activity spots ("scenario points")** | benches, smoking corners, bus stops, shop fronts, cafés, ATMs — a passer-by walks to one, does its activity, moves on | ✅ adopt — and ⭐ ONE vocabulary for SUMO walkers AND our civilians (SumoSharp's `PedPoiKind` already has it) | the most "alive" for the least cost; already half-built in SumoSharp |
+| **cheap far, detailed near** | ambient agents near the player only, others crude or absent | ✅ adopt as built — SUMO far, full civilians near — and add the HAND-BACK of calm civilians | the 300-civilian ceiling |
+| **events that propagate** | witnesses react, others notice, someone calls the police | ✅ adopt — a witness's call starts the incident response | ties the city to the incident design |
+| "wanted levels", police chasing the player | a game mechanic | ⛔ reject | not a training concept |
+| spawning ambient people right behind the camera | a game trick | ⛔ reject | many viewers (instructors, IG, replay) — people come from buildings, the map edge or SUMO, never from thin air in view |
+
+## 3. The picture
+
+```mermaid
+classDiagram
+  class ActivitySpot { <<NEW, derived at load>> Kind · Point · Facing · Capacity · Hours }
+  class PedPoiKind { <<existing SumoSharp>> BuildingEntrance · Venue · DwellSpot · TransitStop · ParkingAccess }
+  class SpotKind { <<NEW, extends PedPoiKind>> Bench · SmokingCorner · ShopFront · CafeTable · Kiosk · Doorway · WorkPost }
+  class SpotSource { <<NEW, at terrain load>> OSM amenity / shop / bench / bus stop · building entrances · the composed demo-city POIs }
+  class CivilianSchedule { <<NEW TKB descriptor per civilian type>> hour bands to activity weights }
+  class CivilianHsm { <<existing>> Routine gains GoToSpot · DoActivity · EnterBuilding NEW }
+  class Home { <<existing component>> Centre · Radius }
+  class TrafficDemand { <<existing>> cars · walkers · gains an hourly profile NEW }
+  class CalmHandBack { <<NEW, CGF>> a calm civilian far from units returns to SUMO }
+  class TrafficPanic { <<existing>> frightened walkers become civilians }
+  class WitnessCall { <<NEW>> a witness raises the incident call (Urban Incident IR-3 verb) }
+  SpotSource ..> ActivitySpot
+  ActivitySpot --> SpotKind
+  SpotKind --|> PedPoiKind : one vocabulary
+  CivilianHsm ..> ActivitySpot : picks by schedule
+  CivilianHsm ..> CivilianSchedule
+  CivilianHsm ..> Home
+  CalmHandBack ..> TrafficPanic : the reverse way
+  CivilianHsm ..> WitnessCall : on a crime or blast seen
+```
+*What the picture shows: the activity spots are ONE list both SUMO's walkers and our civilians use — SumoSharp's `PedPoiKind` extended, never a second
+vocabulary; spots are DERIVED from the map at load, so no scenario authors them; the hand-back is the existing conversion run the other way.*
+
+```mermaid
+stateDiagram-v2
+  [*] --> Wander
+  Wander --> GoToSpot : the schedule picks an activity and a free spot
+  GoToSpot --> DoActivity : arrived
+  DoActivity --> Wander : done, or the spot's hours end
+  Wander --> EnterBuilding : the schedule says home, work or shop
+  EnterBuilding --> Indoors
+  Indoors --> Wander : the schedule says out
+  Wander --> Alarmed : fear (existing)
+  DoActivity --> Alarmed : fear (existing)
+```
+*What the picture shows: everything new sits INSIDE today's Routine state; every fear edge stays exactly where it is, so the reactive half is untouched. Indoors
+a civilian is gone from the street (no rendering cost) and may be handed back to SUMO.*
+
+```mermaid
+graph TD
+  Load[terrain load, every node] --> SS[SpotSource: spots from OSM and entrances]
+  BP[BrainPhase on CGF] --> Civ[Civilian HSM: schedule, spots]
+  CGF[CGF node] --> HB[CalmHandBack]
+  TN[traffic node, where SUMO runs] --> TD[TrafficDemand hourly profile]
+  TN --> TP[TrafficPanic conversion]
+  HB -->|hand-back request| TN
+  Civ -->|follow-up| WC[WitnessCall -> incident dispatch]
+```
+*What the picture shows: spots are computed once per node at load (deterministic, no wire traffic); the schedule runs in the parallel brain phase like all
+civilian logic; demand and the two conversions live on the traffic node, where SUMO runs.*
+
+## 4. The parts — WHY each is shaped as it is *(the WHAT is in §3)*
+
+1. **Activity spots** — derived at terrain load from OSM (`amenity=bench`, `cafe`, `shop=*`, `highway=bus_stop`, …) and building entrances, plus the composed
+   demo-city POIs; each has a kind, a facing, a capacity and opening hours. ⭐ WHY: "incident can happen anywhere" applies to the city too (R-4452) — nothing is
+   authored per scenario. ⚠ The OSM importer reads neither `amenity` nor `shop` today (Urban Incident §1) — the terrain lane adds them.
+2. **Schedules** — a TKB descriptor per civilian type (worker, shopper, student, elderly, vendor): hour bands → activity weights (home, work, shop, leisure,
+   transit). The district mix comes from the land use around the spot. ⭐ WHY: the clock already drives light and perception; one table per type, never per
+   scenario.
+3. **Activities** — sit (bench, café), smoke, phone, browse a shop front, wait at a stop, queue at a kiosk, chat in a pair or three (a standing ring, like the
+   gather ring), work at a post. New gestures only where the IG needs one (sitting, browsing); the rest reuse the idle gestures.
+4. **Traffic by time** — `TrafficDemand` gains an hourly profile (cars, walkers); buses stop at `TransitStop`s, delivery vans double-park, cars park at
+   `ParkingAccess` and leave. ⭐ WHY: the SumoSharp points exist and are unread.
+5. **Groups** — pairs and threes walk together (a leader and followers on one path), stop to talk; speech bubbles and waving (designed: CE-2249, CE-2255).
+6. **Jobs** — a vendor at a stall, a shopkeeper in his doorway, a cleaner, a guard, a taxi at a rank; police patrols are Urban Incident §16's `CityPatrol`.
+7. **Reacting traffic** — cars pull over for a siren (Road Convoy C-1…C-3), honk in a jam (a sound), and panic after a blast (AQ93 P8).
+8. **Witness calls** — a civilian who sees a crime or a blast raises the incident call (the incident design's `RaiseRequest` path), so the response can start
+   from the city with no Trigger. ⭐ WHY: "events that propagate".
+9. **Night** — street lights and lit windows as light sources (Sensor_View §9's model), fewer people, more near bars and cafés by schedule.
+10. **Animals** — stray dogs roaming a district, pigeons on squares (DESIGN_Animals' herds and flocks, given a district instead of a pen).
+11. **Sound beds** — street, market, traffic, a call to prayer where regional (new Ambience kinds).
+12. **The calm hand-back** — a civilian far from every unit, calm, and between spots is handed back to SUMO as a walker (the reverse of `TrafficPanic`), so the
+    300-civilian ceiling holds over a long run.
+
+## 5. Decisions — leans for the user
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **PL-1** | activity spots | derived at terrain load from OSM + entrances + composed POIs; one vocabulary = SumoSharp's `PedPoiKind` extended | a second spot list for civilians — duplicate |
+| **PL-2** | ⚠ supersedes Civilians §5d "authored routine points later" | spots found from the map, never authored | authored per scenario — the user: "incident can happen anywhere" |
+| **PL-3** | schedules | per civilian TYPE in the TKB, hour bands → activity weights | per scenario — scripted |
+| **PL-4** | where new activities live | inside the Routine state; fear edges unchanged | a new behaviour — a second civilian machine (CE-2322 already keeps two in step) |
+| **PL-5** | traffic by time | an hourly profile on `TrafficDemand`; buses, parking, delivery from SumoSharp's points | constant density — no rush hour |
+| **PL-6** | groups | a pair or three walking one path, a leader and followers | every civilian alone — reads as a crowd of strangers |
+| **PL-7** | traffic reactions | pull over (C-1…C-3), honk, panic (P8) | none — a siren no one yields to |
+| **PL-8** | witness calls | a witness raises the incident call | Triggers only — the city never reacts by itself |
+| **PL-9** | night | street lights and lit windows as light sources, schedules thin the streets | none — a dark city at night with daytime crowds |
+| **PL-10** | animals | stray dogs and pigeons given a district | pets only |
+| **PL-11** | sound | street, market, traffic, regional prayer-call beds | the town hum only |
+| **PL-12** | scale | the calm hand-back to SUMO | more civilians — past the measured ceiling |
+
+## 6. Scenarios *(R-4277; realism rows where a cue exists; prefix `pl-`; ⚠ rows marked (G) need the grammar stage the incident design also needs)*
+
+| scenario | what happens | expect rows |
+|---|---|---|
+| `pl-spots` | a small town at noon | civilians sit on benches, wait at stops, stand at shop fronts **(G — at a spot of a kind)** · **never** two on one single seat |
+| `pl-schedule` | the same town at 07:00, 12:00, 22:00 | street counts rise for the commute, peak at midday, fall at night **(G — count by hour)** |
+| `pl-bus` | a bus route with two stops | the bus stops at each stop · walkers board and leave |
+| `pl-groups` | a pedestrian street | pairs walk together within 2 m · a group stops to talk |
+| `pl-witness` | a shot in a street | a witness raises the call · the dispatch answers (the incident design) |
+| `pl-handback` | a long run | the civilian count stays under the ceiling · calm far civilians return to SUMO |
+| `pl-night` | 22:00 | street lights on · windows lit · fewer walkers |
+
+## 7. Stages *(parked — the user: "we will get to it later or together with the incidents")*
+
+| stage | lane | parts | depends on |
+|---|---|---|---|
+| **A** | terrain | OSM `amenity` / `shop` / bench / bus stop read at import; entrances kept (shared with the incident design's stage J) | — |
+| **B** | backend | `ActivitySpot` + `SpotSource` (one vocabulary with SumoSharp); `TrafficDemand` hourly profile; buses, parking, delivery; the calm hand-back | A |
+| **C** | behaviors | schedules, spots and activities inside Routine (both civilian behaviours); groups; jobs; witness calls | B |
+| **D** | behaviors + backend | traffic reactions (C-1…C-3, honk, P8) | — |
+| **E** | backend + unreal-ig | street lights, lit windows, the sitting / browsing gestures, sound beds, strays | C |
+
+## 8. Car parks, underground garages and house garages — cars made and removed out of sight *(2026-12-28)*
+
+> 🔒 **User, `2026-12-28`, verbatim:** *"underground garages and above-the ground packing houses? they can have inner ramps and they have no doors; they are
+> still buildings with multiple floors including ramps wide enough for a vehicle (so they might count to the road net); they can also have elevators for both
+> people and for vehicles; the underground floor might remove the need to go through a door that closes behind a vehicle. These places are very well suited for
+> automatic car creation and removal to add to the relaism of the pattern of life; but the garages with door are almost essential for the family house garages to
+> create some vehicke-based pattern of life (to create a car for a persong going to the work of for shopping or to remove a car for those coming home - that
+> would fill the living wuarters with some life at certain time of days"* · *"the door is a problem that we want to solve anyway, there should be no principial
+> blocker in it, just fixing some not yet handled cases"*
+
+**Prior art (measured — one read-only sweep, design docs first):**
+
+| piece | ✅ built (where) | ⏳ designed / ⛔ missing |
+|---|---|---|
+| vehicle decks on several levels | slabs + ramps baked as their own triangles (`TerrainWorldMesh.cs:17`); `SurfaceZ` / `HullSurfaceZ` keep a unit on its deck (`TerrainWorld.cs:744-760`); the vehicle navmesh layer climbs 20° (`RecastNavmeshBaker.cs:40`); ⭐ `test-town` already has a car-park deck at z 3 with a 10 m × 20 m ramp (`test-town.world.geojson:361,400`) | ⛔ no rail drives a vehicle up that ramp · ⛔ the building format has no VEHICLE ramp (stairs become people ramps, `TerrainBuildingExpander.cs:153-172`) |
+| underground | buried buildings and the ground rule; `tunnel-vehicle` 4.2 × 3.5 m, the vehicle layer routes through it (`TunnelTests.cs:73`) | ⏳ D-3 "a house which is underground, including ramps" (Buried_Buildings) · ⛔ no underground garage template |
+| lifts | people lifts BUILT: `Lift Car` 8880 on `TrackMotionSystem`, `LiftRide` — `mb-lift-ride`, `mb-lift-safety`, `tut-80c-the-lift` (Buried_Buildings §7.6b; ⚠ the README's 🚧 on lifts is out of date) | ⏳ a vehicle lift — TR-7 "later" |
+| road levels | road nodes keep a height above ground, a point snaps to a deck or ramp (`Navigation/RoadHeights.cs`); OSM bridges become decks | ⛔ a car-park ramp / deck as part of the road net |
+| SUMO parking | `ParkingArea` (`Sim.Ingest/ParkingArea.cs:10`) and `ParkingController` (travel → manoeuvre → parked → depart, `Sim.Pedestrians/Parking/ParkingController.cs:35-52`); `PedPoiKind.ParkingAccess` / `ParkingLot` | ⛔ nothing outside SumoSharp's Parking folder calls them; the composed POIs' `polygon`, `lane_seam`, `boardable_car` are read but unused |
+| house garages | OSM `building=garage` is a solid prism (`BuildingRules.cs:16`) | ⛔ no garage door kind (designed: Urban Incident §17 `doorKind`), no car owned by a household |
+| out-of-sight creation | a civilian who goes indoors deletes himself (`CivilianBehavior.cs:508-531`); SUMO removes a car at its trip's end (`CommandBuffer.cs:140`) | — |
+
+```mermaid
+classDiagram
+  class CarParkTemplate { <<NEW building template>> decks + inner vehicle ramps · no doors · people lift / stairs · an entrance link to the road }
+  class UndergroundGarage { <<NEW template, buried building>> a ramp down · one or more levels }
+  class HouseGarage { <<NEW, in house templates and for OSM garages>> a Garage-kind door }
+  class VehicleRamp { <<NEW building-format element>> width and slope the vehicle layer accepts }
+  class GarageDoorPassage { <<NEW, shared with Urban Incident §17>> the vehicle layer passes an OPEN Garage-kind door }
+  class Household { <<NEW on the civilian's Home>> its garage · its car type · who drives }
+  class ParkingSpot { <<NEW, derived at load>> a car park's bays · a garage's bay · SUMO ParkingArea }
+  class CarLifecycle { <<NEW>> create inside, drive out, drive in, remove inside }
+  class SumoParking { <<existing, unused>> ParkingArea · ParkingController }
+  CarParkTemplate *-- VehicleRamp
+  UndergroundGarage *-- VehicleRamp
+  HouseGarage ..> GarageDoorPassage
+  Household --> HouseGarage
+  CarLifecycle ..> ParkingSpot
+  ParkingSpot ..> SumoParking : the same bays for SUMO cars
+```
+*What the picture shows: three places, ONE lifecycle — a car is created inside (a car park's upper or underground level, or a house garage behind its door),
+drives out, and is removed inside again; the bays are ONE list SUMO's own parking uses too. The only door work is ONE fix shared with the stations.*
+
+```mermaid
+sequenceDiagram
+  participant R as resident (schedule)
+  participant G as house garage
+  participant C as his car
+  participant S as SUMO
+  participant P as car park near work
+  R->>G: 07:40 leaves for work, walks to the garage
+  G->>C: created inside, behind the shut door, the resident aboard
+  G->>G: the door opens
+  C->>S: drives out, then MoveTo InTraffic to the car park
+  S->>P: route ends at the car park entrance
+  C->>P: our own path up the ramp to a free bay
+  P->>P: car and driver removed on the upper deck (out of sight)
+  Note over P,G: 17:30, the reverse — created on the deck, driven home, the door opens, it drives in, the door shuts, removed
+```
+*What the picture shows: every appearance and disappearance happens where no viewer can see it — behind a shut garage door or on an upper / underground deck;
+the street only ever sees cars driving. SUMO drives the long middle; our own path does the ramp and the garage.*
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **PL-13** | car parks | a building template of decks with inner VEHICLE ramps and no doors, a people lift or stairs, an entrance linked to the road; bays derived at load | free slabs authored per terrain (test-town's way) — not reusable |
+| **PL-14** | underground garages | a buried building (Buried_Buildings D-3) with a ramp down; the same bays and lifecycle | none — an underground floor needs no door at all, the cheapest hidden creation point |
+| **PL-15** | the building format | gains a `VehicleRamp` (width and slope the vehicle layer accepts) | reuse stair ramps — they are people-sized |
+| **PL-16** | house garages | a Garage-kind door in house templates; an OSM `building=garage` becomes a garage with that door instead of a solid prism | keep prisms — no car can come out |
+| **PL-17** | ⭐ vehicles through a garage door (the user: "no principal blocker … just fixing not yet handled cases") | the vehicle layer passes an OPEN Garage-kind door (the door-aware filter people already use, given to the vehicle layer for Garage-kind doors wide enough) — ONE fix serving house garages and station bays | design around it — the user rejected that |
+| **PL-18** | households and cars | a household on the civilian's `Home`: its garage, its car type, who drives; a schedule's "work" / "shop" trip makes the car (car + driver, one request), the return trip removes it | SUMO-only cars — no car ever leaves a house |
+| **PL-19** | SUMO parking | car parks' bays become SUMO `ParkingArea`s; SUMO's background cars park and leave there (`ParkingController`, today unused) | our own parking for SUMO cars — a duplicate |
+| **PL-20** | vehicle lifts | ⏳ later (Buried_Buildings TR-7) — ramps first | now — a car park works with ramps |
+
+**Scenarios added:** `pl-carpark-ramp` (a car drives up the inner ramp to an upper bay and is removed there — the rail test-town never had) ·
+`pl-underground` (a car created on an underground level drives out up the ramp) · `pl-house-garage` (at 07:40 a car leaves a house garage — the door opens,
+the car drives out, the door shuts; at 17:30 it returns and is removed inside) · `pl-sumo-parks` (SUMO cars park in a car park and leave).
+**Stages added:** **B** (backend) — `VehicleRamp` in the building format, the car-park and underground-garage templates, bays, SUMO `ParkingArea` wiring;
+**B′** (backend, shared with Urban Incident §17) — ⭐ PL-17 the vehicle layer through an open Garage-kind door; **C** (behaviors) — households and the car
+lifecycle; **A** (terrain) — OSM garages as garages with doors.

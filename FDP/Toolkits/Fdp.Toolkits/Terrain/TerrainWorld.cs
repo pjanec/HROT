@@ -1459,6 +1459,23 @@ namespace Fdp.Toolkit.Terrain
         public bool InEarth(Vector3 p, DoorStates? doors = null)
             => p.Z < GroundHeightAt(p.X, p.Y, doors) - TerrainHeightGrid.EndTolerance && !InVolume(p);
 
+        /// <summary>
+        /// ⭐ CE-3425 — an UPPER BOUND of <see cref="GroundHeightAt(float, float, DoorStates?)"/> over the ground shadow of <paramref name="a"/>→<paramref name="b"/> (its bounding box): a point above it is
+        /// never <see cref="InEarth"/>. ONE grid, the box inside the terrain's rectangle and no crater under the segment ⇒ the grid's block maxima; any other case (several insets, the outer / beyond
+        /// ground, a crater) ⇒ +∞ (no bound — the caller samples as before). No allocation.
+        /// </summary>
+        public float GroundCeiling(Vector3 a, Vector3 b, DoorStates? doors)
+        {
+            if (doors?.Craters is { } craters && !craters.Misses(a, b)) return float.PositiveInfinity;
+            var r = Rect;
+            if (r.Valid && (MathF.Min(a.X, b.X) < r.MinX || MathF.Max(a.X, b.X) > r.MaxX || MathF.Min(a.Y, b.Y) < r.MinY || MathF.Max(a.Y, b.Y) > r.MaxY)) return float.PositiveInfinity;
+            var ins = Insets;
+            if (ins.Count == 0) return GroundZ;
+            if (!ins[0].Whole) return float.PositiveInfinity;
+            var grid = doors == null ? ins[0].Height : ins[0].SimHeight;   // the grid GroundHeightAt(x, y, doors) samples: no view ⇒ the cache, a view ⇒ the bare ground
+            return grid.HighestIn(a.X, a.Y, b.X, b.Y);
+        }
+
         private bool GroundCrossesBuried(Vector3 from, Vector3 to, DoorStates? doors, out float tHit, out float crest, bool wholeCrest)
         {
             tHit = 1f; crest = float.NegativeInfinity;

@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: ⛔ 2026-10-20 (live, user) — a man down is still moved and turned by collision avoidance — CE-2321 (backend). ⛔ SUPERSEDED: "§6 I4 'units stop shooting him' does NOT hold" — fixed 2026-10-20 by CE-2318, §8a.
 known-conflict: none
 related-designs:
+  - designs/urban-incident/DESIGN_Urban_Incident_Response.md — the medic who treats: builds §6 I3's "stabilised" flag
   - UX/DESIGN_Edit_Framework.md — OWNS Edits.Submit and its kinds; §9 adds the Revive kind in the F3 shape
   - UX/DESIGN_Details_Forms.md — OWNS the Unit form; §9 adds the Strength row's trailing Revive action
   - DESIGN_Man_Downed_Event.md — OWNS the ONE event raised when a HIT moves a man out of the fight (CE-3364): the downing, with who fired, read by kills / assists / team kills

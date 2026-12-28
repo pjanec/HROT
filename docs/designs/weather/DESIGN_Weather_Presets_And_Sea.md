@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
-build-state: READY-TO-BUILD
+build-state: BUILT
 updated: 2026-12-28
-current-answer: §1 the picture · §2 the INVENTORY · §3 the UML · §4 the decisions · §5 what is NOT in scope
-stale-below: nothing
+current-answer: §7 AS BUILT · §3 the UML (as built) · §4 the decisions · §5 what is NOT in scope
+stale-below: "§2 INVENTORY's MISSING rows and the measured counts in it describe the state BEFORE CE-18107; §7 is what exists now"
 known-rot: none
 known-conflict: none
 related-designs:
@@ -72,17 +72,22 @@ classDiagram
     class HrotForms {
         <<existing, EXTENDED>>
         +WeatherRows(section) FormField[]
-        +SeaRows(section) FormField[]
+        +SeaRows() FormField[]
+        -PresetRow FormField
     }
     class WeatherPresets {
         <<NEW>>
         +All : Preset[]
+        +Build(preset) WeatherConditions
+        +Match(weather) int
         +Apply(world, e, index) bool
     }
     class Preset {
         <<NEW, readonly struct>>
         +string Name
-        +WeatherConditions Value
+        +float scalars and sea
+        +WindLevel[] Winds
+        +CloudLayer[] Clouds
     }
     WeatherPresets o-- Preset : holds 6-8
     WeatherPresets ..> WeatherEdit : Set (ONE write)
@@ -102,23 +107,25 @@ editor already uses ⇒ **the preset cannot drift from hand editing, by construc
 sequenceDiagram
     actor User
     participant Form as Scenario form
+    participant S as EditSteps
     participant P as WeatherPresets
     participant E as WeatherEdit
     participant W as World, the owner
     User->>Form: pick "Storm" in Preset
-    Form->>P: Apply(world, weatherEntity, 3)
-    P->>E: TryRead(current)
-    Note over P: start from the preset's whole<br/>WeatherConditions - scalars, sea,<br/>wind levels, cloud layers
-    P->>E: Set(world, e, preset.Value)
-    E->>W: one EditStep - the owner writes, another node asks it
+    Form->>S: Run(world, entity, "Weather preset")
+    S->>P: Apply(owning world, entity, 4)
+    Note over P: Build the preset's whole<br/>WeatherConditions - scalars, sea,<br/>wind levels, cloud layers
+    P->>E: Set(world, e, value)
+    E->>W: restamp, write, or ask the owner
     W-->>Form: component changed
-    Form-->>User: every row redraws, sea included
+    Form-->>User: every row redraws, the combo reads Match()
     User->>Form: types 1.8 into Wave height
-    Form->>E: Set by the attribute path - the preset is NOT re-applied
+    Form->>E: the attribute path - the preset is NOT re-applied
+    Form-->>User: the combo reads "Custom"
 ```
 
 ⭐ **Caption:** the second half is the point — **after a preset, every row is still an ordinary editable row.** The
-combo shows the last preset picked as a *label*, and ⛔ nothing re-applies it; a preset is a starting point, not a mode.
+combo names the preset the values MATCH (else *Custom*), and ⛔ nothing re-applies it; a preset is a starting point, not a mode.
 
 ### 3c · Module — **who draws this, and on which host**
 
@@ -126,7 +133,7 @@ combo shows the last preset picked as a *label*, and ⛔ nothing re-applies it; 
 graph TD
     SF["Scenario FormDecl<br/>(HrotForms.cs:1329)"] -->|Fields| WR["WeatherRows('Global weather')<br/>10 scalars, existing"]
     SF -->|Fields NEW| SR["SeaRows('Sea')<br/>3 rows, Has = HasWater"]
-    SF -->|Fields NEW| PC["Preset combo<br/>FieldKind.Choice"]
+    SF -->|Fields NEW| PC["Preset combo<br/>FieldKind.Choice + ChoiceMenu"]
     SF -->|After| WLE["WeatherLayersEditor.Draw<br/>wind + cloud, existing"]
     PC -->|Apply| WP["WeatherPresets<br/>NEW, pure data"]
     WP --> WE["WeatherEdit.Set"]
@@ -147,7 +154,7 @@ a layer edit cannot disagree. 🟩 green = new.
 | # | decision | why |
 |---|---|---|
 | **WX-1** | ⭐⭐⭐ **a preset writes the WHOLE `WeatherConditions`** — scalars, sea, wind levels, cloud layers | 🔒 user: *"weather preset should cover everything"*. ⭐ And it is the honest shape: *"Storm"* with a calm wind would surprise anyone, and wave height / period / wind want to agree |
-| **WX-2** | ⭐⭐ **every row stays editable afterwards; the preset is never re-applied** | ⭐ a starting point, not a mode — the combo is a label of what was last picked |
+| **WX-2** | ⭐⭐ **every row stays editable afterwards; the preset is never re-applied** | ⭐ a starting point, not a mode — the combo names the preset the current values match, else *Custom* (as built) |
 | **WX-3** | ⭐ **the `Sea` section is gated `Has = HasWater`** | ⭐ mirrors `DESIGN_Stochastic_Unit_UI` UI-1's gated Resolution section; ⛔ no sea rows on a landlocked terrain |
 | **WX-4** | ⭐⭐ **three new attributes — `Weather.WaveHeightM`, `Weather.WavePeriodS`, `Weather.WaveFromDeg`** | ⛔ without them the rows cannot write: the other ten rows all go through an attribute path. ⭐ **This is the real work**, not the combo |
 | **WX-5** | ⭐ **the preset list is DATA, in one static table** | ⭐ a reviewer reads the numbers in one place; ⛔ no per-preset code |
@@ -167,3 +174,21 @@ a layer edit cannot disagree. 🟩 green = new.
 | ⭐ a rail picks each preset and asserts the **whole component** matches its table row — sea, wind count and cloud count included | ⇒ *"covers everything"* is machine-checked, not asserted in prose |
 | ⭐ a rail edits a row **after** a preset and asserts the preset is **not** re-applied *(WX-2)* | |
 | ⭐ the walk: **T28 (sea drones)** re-walked to set *Fresh breeze* and show the boats working a real sea | ⭐ that is the tutorial this unblocks |
+
+## 7 · ⭐ AS BUILT  *(ui, `2026-12-28`)*
+
+| the part | where |
+|---|---|
+| the Preset row | `HrotForms.PresetRow` — a `ChoiceMenu` combo with the wand glyph (`weather/preset`, blue), the first row of *Global weather*; one edit step (`EditSteps.Run`) around `WeatherPresets.Apply` |
+| *Custom* | `WeatherPresets.Match` compares the whole weather (`SameWeatherAs`); it is a word the combo reads, not an entry it offers. ⚠ Superseded: *"a label of what was last picked"* — nothing is remembered |
+| the Sea section | `HrotForms.SeaRows`, `Has` = the loaded terrain's `TerrainWater.Any` |
+| rails | `TheUnitFormDrawsTests.CE18107_…` (measured layout; no sea row on a landlocked terrain) · `WeatherPresetTests` (every preset writes the whole weather; one edit step; edited after ⇒ kept, *Custom*) · `TheFourRoutingTablesAgreeTests` (the three paths) |
+
+| ⭐ found reviewing the attribute / preset data committed ahead of the form | fix |
+|---|---|
+| the three `Weather.Wave*` paths had **no reader** (`AttributeReaders`) ⇒ a form row on them could not show | three readers |
+| a preset left `LapseRateKPerKm` and nothing else set it ⇒ **0 K/km** written over the scenario's value | 6.5, the built-in weather's |
+| `WeatherConditions.SameWeatherAs` ignored the wave fields ⇒ a sea-only change kept the old `Since`, and *Match* could not see it | the three fields added |
+
+⚠ **No scenario cue:** a preset is a UI pick, which `checks.json` cannot perform; the rails above are its proof. The T28 walk (§6) is the tutorial lane's.
+

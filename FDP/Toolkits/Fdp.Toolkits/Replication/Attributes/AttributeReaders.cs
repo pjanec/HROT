@@ -387,6 +387,9 @@ public static class AttributeReaders
         D<Fdp.Toolkit.Aggregate.AggregateUnit>(AttributeIds.AggregateHeading, static c => c.Heading.Degrees);
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherPrecipitationMmPerHour, static c => c.PrecipitationMmPerHour);
         D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherFeatherM, static c => c.FeatherM);
+        D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherWaveHeightM, static c => c.WaveHeightM);   // ⭐ CE-18107 — the sea
+        D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherWavePeriodS, static c => c.WavePeriodS);
+        D<Fdp.Toolkit.Weather.WeatherConditions>(AttributeIds.WeatherWaveFromDeg, static c => c.WaveFromDeg);
 
         return t;
     }

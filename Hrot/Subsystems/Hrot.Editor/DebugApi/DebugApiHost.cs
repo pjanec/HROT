@@ -1451,7 +1451,9 @@ namespace Hrot.Editor.DebugApi
             _routes.Add(new("GET", "/ui/input", _ => RunMainResult(s => Ui(s.GetUiInput()))));
             _routes.Add(new("POST", "/ui/input", ctx => RunMainResult(s => Ui(s.PostUiInput(ctx.Body)))));
             _routes.Add(new("GET", "/ui/hud", _ => RunMainResult(s => Ui(s.GetUiHud()))));
-            _routes.Add(new("GET", "/ui/probe", _ => RunMainResult(s => Ui(s.GetUiProbe()))));   // ⭐ CE-18012 — the kit's inner clickables, by name
+            _routes.Add(new("GET", "/ui/probe", _ => RunMainResult(s => Ui(s.GetUiProbe()))));
+            _routes.Add(new("GET", "/ui/osm-wizard", _ => RunMainResult(s => Ui(s.GetOsmWizard()))));   // ⭐ CE-5517 — the OSM wizard as last drawn (read-only), for a walking agent
+            _routes.Add(new("GET", "/ui/osm-wizard/screen", ctx => RunMainResult(s => Ui(s.GetOsmWizardScreen(ctx.Query("lat"), ctx.Query("lon"))))));   // ⭐ CE-18012 — the kit's inner clickables, by name
             _routes.Add(new("POST", "/ui/hud/click", ctx => RunMainResult(s => Ui(s.ClickUiHud(ctx.Body)))));
             _routes.Add(new("POST", "/ui/hud/key", ctx => RunMainResult(s => Ui(s.KeyUiHud(ctx.Body)))));
             _routes.Add(new("POST", "/ui/input/record", ctx => RunMainResult(s => Ui(s.RecordInput(ctx.Body)))));

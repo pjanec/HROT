@@ -100,7 +100,7 @@ public sealed record OsmPreview
 public interface IOsmTerrainPipeline
 {
     /// <summary>The largest side the area may have (m) — 6 000 (Q-O3).</summary>
-    double MaxSideMetres { get; }
+    double RecommendedSideMetres { get; }
 
     /// <summary>The area's size in metres, or the reason it is refused (too large, inverted) — before any download.</summary>
     (double WidthM, double HeightM, string? Refusal) Measure(GeoBox area);
@@ -113,6 +113,16 @@ public interface IOsmTerrainPipeline
     /// <returns>the input set folder</returns>
     Task<string> WriteInputSetAsync(GeoBox area, OsmImportOptions options, string outputFolder,
                                     IProgress<OsmProgress>? progress, CancellationToken cancellation);
+
+    /// <summary>⭐ CE-5516 (§15.3) — the preview of an <see cref="OsmArea"/>: a dense one is exactly <see cref="PreviewAsync(GeoBox, OsmImportOptions, IProgress{OsmProgress}?, CancellationToken)"/>;
+    /// with insets the whole coarse area is read once and the content (buildings, openings, trees) is counted INSIDE the insets only (R-5083).</summary>
+    Task<OsmPreview> PreviewAsync(OsmArea area, OsmImportOptions options, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+        => area.IsDense ? PreviewAsync(area.Outer, options, progress, cancellation) : throw new NotSupportedException("this pipeline imports one box only");
+
+    /// <summary>⭐ CE-5516 (§15.3) — write an <see cref="OsmArea"/>: a dense one is exactly today's set; with insets ONE layout set (schemaVersion 2): the coarse heights,
+    /// each inset's 1 m heights with its ring, the features once. Refused when <see cref="OsmAreaRules"/> finds a HARD problem.</summary>
+    Task<string> WriteInputSetAsync(OsmArea area, OsmImportOptions options, string outputFolder, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+        => area.IsDense ? WriteInputSetAsync(area.Outer, options, outputFolder, progress, cancellation) : throw new NotSupportedException("this pipeline imports one box only");
 }
 
 /// <summary>Map tiles for the wizard's Area step (OSM design §6 step 1). The real source fetches OSM tiles with attribution and a

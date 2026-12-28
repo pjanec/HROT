@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 2,
+  "name": "osm-two-insets",
+  "frame": {
+    "utm": {
+      "zone": 33,
+      "hemisphere": "N",
+      "e0": 457500,
+      "n0": 5523200
+    }
+  },
+  "axes": "x east, y north, z up (absolute); headings compass degrees, 0 = north, clockwise",
+  "bounds": [
+    -612,
+    -1518,
+    519,
+    1588
+  ],
+  "sumoAnchor": [
+    0,
+    0
+  ],
+  "layout": {
+    "outer": {
+      "bounds": [
+        -612,
+        -1518,
+        519,
+        1588
+      ],
+      "cellM": 20,
+      "heights": "outer/heights"
+    },
+    "ringM": 100,
+    "insets": [
+      {
+        "name": "stechovice",
+        "bounds": [
+          -381,
+          -1109,
+          -86,
+          -457
+        ],
+        "cellM": 1,
+        "heights": "insets/stechovice/heights"
+      },
+      {
+        "name": "hradistko",
+        "bounds": [
+          -113,
+          870,
+          197,
+          1162
+        ],
+        "cellM": 1,
+        "heights": "insets/hradistko/heights"
+      }
+    ]
+  },
+  "source": {
+    "osm": "unknown",
+    "dem": "Copernicus DEM GLO-30",
+    "attribution": "\u00A9 OpenStreetMap contributors \u00B7 Copernicus DEM GLO-30",
+    "licence": "OpenStreetMap data: ODbL 1.0 (https://www.openstreetmap.org/copyright)",
+    "box": [
+      49.84599930961424,
+      14.40000116797026,
+      49.874028727732195,
+      14.416086093829023
+    ],
+    "generator": "hrot-terrain-osm"
+  },
+  "files": {
+    "buildings/buildings.geojson": {
+      "sha256": "e24120f02d14d9220c92e0bcd3f4ba04907d0f5e67fa342e7713f202976db43d",
+      "bytes": 435625,
+      "features": 216
+    },
+    "buildings/unassigned.geojson": {
+      "sha256": "40c4f12562d56f517a54822c0d60ac6bffcd08b0c015b9c133f80d020c83172e",
+      "bytes": 199,
+      "features": 0
+    },
+    "insets/hradistko/heights/heights.f32": {
+      "sha256": "83273086347cabcfa50c73c53f7f245bac8ab277357f04840647ba4eaae37113",
+      "bytes": 1007692,
+      "rows": 493,
+      "cols": 511
+    },
+    "insets/hradistko/heights/heights.hdr": {
+      "sha256": "c439d7b093332ca304aecfd81ec88fabbe738f9fae71c608a974248f63ab284f",
+      "bytes": 180
+    },
+    "insets/hradistko/heights/heights.json": {
+      "sha256": "b2a8061f05ca66d9d10563f55e8df1472a2369e3df50f7c9652acfe37b4b4add",
+      "bytes": 398
+    },
+    "insets/stechovice/heights/heights.f32": {
+      "sha256": "b84cf0e0361af6ccc752708ea7ec7690f5abd6d7629be3c2dcc126f743ac85bf",
+      "bytes": 1692352,
+      "rows": 853,
+      "cols": 496
+    },
+    "insets/stechovice/heights/heights.hdr": {
+      "sha256": "cc0b0423027bd5a966b0fa59c5944512c036bb5e52f58b13fabd4daa7dd3a5cc",
+      "bytes": 180
+    },
+    "insets/stechovice/heights/heights.json": {
+      "sha256": "13e1186b5c8f3cdbf44f23e42c131fd5d06366d81cd9f61195141dd955192e62",
+      "bytes": 401
+    },
+    "outer/heights/heights.f32": {
+      "sha256": "49b3ec53e1cb1ec08d3a76ff6ace73ee60d3a868784f2f7b92655e67857c176d",
+      "bytes": 36424,
+      "rows": 157,
+      "cols": 58
+    },
+    "outer/heights/heights.hdr": {
+      "sha256": "d97817b6c277823dd8cdde365b8f06d62b1805f0bbc866acf8c33d45092d8df3",
+      "bytes": 179
+    },
+    "outer/heights/heights.json": {
+      "sha256": "39f93600de75e4b78a5a83261b330329017708c54ce474f88894f35429fb3ac7",
+      "bytes": 399
+    },
+    "roads/roads.net.xml": {
+      "sha256": "647cc1f7effb7986ff8d15189ec2d176a2e53cf4582bb35d0d3f257ca8dd5610",
+      "bytes": 3561075
+    },
+    "trees/trees.csv": {
+      "sha256": "3cca24606e54cc0378b27c50e37c77ed76d570d7ccd8b1caaa62199882bea93f",
+      "bytes": 36,
+      "rows": 1
+    },
+    "vegetation/scrub.geojson": {
+      "sha256": "a8ac5db550cdda2e60fac10cacb0bd84b16ec99970e2fdfed0dd63b61ac662bb",
+      "bytes": 3632,
+      "features": 10
+    },
+    "vegetation/woods.geojson": {
+      "sha256": "b26b9503c16e8912ed8fff3ecc6916dc1004c1171542c0d523c4b77ae37d00bc",
+      "bytes": 10088,
+      "features": 24
+    },
+    "walls/walls.geojson": {
+      "sha256": "3974c73646c33df931a0a01ff7af8b427583547a200983f02a4f25f6b0a11f94",
+      "bytes": 1013,
+      "features": 4
+    },
+    "water/water.geojson": {
+      "sha256": "74c3f77a23112815f93ea0070d3bf1a4c06171395abece2a55f3bbcd9a507ec3",
+      "bytes": 60654,
+      "features": 313
+    }
+  }
+}

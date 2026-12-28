@@ -27,6 +27,16 @@ Terrain: `sparse-sea-tiny`, the smallest sea there is. Model: `usv-boats-sail` (
 
 ⭐ No step was blocked: everything it needed was already in the editor.
 
+## 2b · ⭐ The weather preset and the sea — **re-walked `2026-12-28`** *(CE-18107, built by ui on this lane's design)*
+
+| # | | the take | what the editor answered |
+|---|---|---|---|
+| 28.7 | ✅ | **empty-map click ▸ the Scenario tab** | ⭐ the form now offers **`Preset`** at the head of *Global weather*, and — because this terrain has water — **`Wave height · Wave period · Waves from`**. 📐 Measured live: 19 fields, the three sea rows among them |
+| 28.8 | ⛔ | **pick *Fresh breeze* in the combo** | ⛔ **the WALK cannot** — an ImGui combo popup is not instrumented, so `ui_walk` has nothing to click (**CE-18109**, my harness). ⚠ **Not an editor fault:** the field is wired `Apply → WeatherPresets.Apply` in one undo step, and ui's `WeatherPresetTests` pass **3/3** |
+
+⇒ ⭐⭐ **What T28 can now teach:** the sea is no longer invisible — a reader opens the Scenario form, picks a preset and the boats work a real sea.
+⛔ **What this walk did NOT prove by itself:** that picking it works; that rests on ui's rails until **CE-18109** lets the harness reach the popup.
+
 ## 3 · The answer key
 
 `scenarios/tutorials/tut-28-sea-drones` — ⭐ **PASS 10 / 10**, golden recorded (`2026-12-26`): all three at their stations at 53.75 s, arrived at 56.5 s, none aground.

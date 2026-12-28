@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Xml;
+using Clipper2Lib;
 using Fdp.Toolkit.Terrain;
 
 namespace Hrot.Terrain.Import;
@@ -26,10 +27,20 @@ internal static class VegetationStage
         var trees = set.ReadTrees();
         if (set.Has(InputSetLayout.Woods))
         {
+            // ⭐ CE-5512 (W-8 for wood POLYGONS) — a road through a wood is left open, the trees RoadGap back from its edge
+            var corridors = RoadClearing.Corridors(roads, RoadClearing.Gap);
             foreach (var a in set.ReadAreas(InputSetLayout.Woods))
-                res.Woods.Add(new Wood(a.Ring.Take(a.Ring.Count - 1).Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList(), a.Density ?? TerrainWoods.DefaultDensity, a.Look));
+            {
+                var ring = a.Ring.Take(a.Ring.Count - 1).Select(p => (Math.Round(p.X - swX, 3), Math.Round(p.Y - swY, 3))).ToList();
+                var pieces = RoadClearing.Cut(ring, corridors);
+                if (pieces == null) { res.Woods.Add(new Wood(ring, a.Density ?? TerrainWoods.DefaultDensity, a.Look)); continue; }
+                rep.WoodsCutByRoads++;
+                foreach (var piece in pieces) res.Woods.Add(new Wood(piece, a.Density ?? TerrainWoods.DefaultDensity, a.Look));
+            }
             rep.WoodsPolygons = res.Woods.Count;
-            foreach (var (x, y, _) in trees) AddLone(res, x - swX, y - swY, width, height);
+            foreach (var (x, y, _) in trees)
+                if (!RoadClearing.Inside(corridors, x - swX, y - swY)) AddLone(res, x - swX, y - swY, width, height);
+                else rep.TreesOffRoads++;
         }
         else
         {
@@ -78,5 +89,55 @@ internal static class NetRoads
             for (int i = 0; i + 1 < pts.Count; i++) list.Add(new TerrainWoods.RoadSegment(pts[i], pts[i + 1], half));
         }
         return list;
+    }
+}
+
+/// <summary>
+/// ⭐ <c>CE-5512</c> (DESIGN_Terrain_World W-8, for wood POLYGONS) — the roads' corridors and the woods cut by them. W-8 left a wood CELL a road crosses open, but only
+/// for woods clustered from tree points; a wood POLYGON (OSM <c>natural=wood</c>, WorldCover) was planted straight over its roads. 🔒 User, `2026-12-28`: <i>"If there is a
+/// road on the island, then we cannot plant the trees in the middle of the road. The trees must stay away from the road and also a little with some gap from the road."</i>
+/// </summary>
+public static class RoadClearing
+{
+    /// <summary>The clear ground between a lane's edge and the first tree (m).</summary>
+    public const double Gap = 3;
+    /// <summary>A piece of wood smaller than this after the cut is dropped (m²).</summary>
+    public const double MinPiece = 25;
+
+    /// <summary>Every lane, its half width + <paramref name="gap"/> each side, round ends (so junctions close), as one set of polygons.</summary>
+    public static PathsD Corridors(IReadOnlyList<TerrainWoods.RoadSegment> roads, double gap)
+    {
+        var result = new PathsD();
+        // grouped by width: one inflate per width keeps it linear
+        foreach (var byWidth in roads.GroupBy(r => Math.Round(r.HalfWidth, 2)))
+        {
+            var lines = new PathsD(byWidth.Select(r => new PathD(new[] { new PointD(r.A.X, r.A.Y), new PointD(r.B.X, r.B.Y) })));
+            result.AddRange(Clipper.InflatePaths(lines, byWidth.Key + gap, JoinType.Round, EndType.Round, 2, 2));
+        }
+        return result.Count == 0 ? result : Clipper.Union(result, new PathsD(), FillRule.NonZero, 2);
+    }
+
+    /// <summary>The wood <paramref name="ring"/> (open, terrain-local) with <paramref name="corridors"/> cut out, as hole-free rings (<see cref="HoleFree"/>);
+    /// null when no corridor touches it (kept exactly as it was).</summary>
+    public static List<List<(double X, double Y)>>? Cut(IReadOnlyList<(double X, double Y)> ring, PathsD corridors)
+    {
+        if (corridors.Count == 0) return null;
+        var wood = new PathD(ring.Select(p => new PointD(p.X, p.Y)));
+        var wb = Clipper.GetBounds(new PathsD { wood });
+        var near = new PathsD(corridors.Where(c => Clipper.GetBounds(new PathsD { c }).Intersects(wb)));
+        if (near.Count == 0) return null;
+        var left = Clipper.Difference(new PathsD { wood }, near, FillRule.NonZero, 2);
+        if (Math.Abs(left.Sum(Clipper.Area) - Math.Abs(Clipper.Area(wood))) < 0.01) return null;
+        return HoleFree.Split(left).Where(p => Clipper.Area(p) >= MinPiece)
+            .Select(p => p.Select(q => (Math.Round(q.x, 3), Math.Round(q.y, 3))).ToList()).ToList();
+    }
+
+    /// <summary>Is (<paramref name="x"/>, <paramref name="y"/>) on a corridor?</summary>
+    public static bool Inside(PathsD corridors, double x, double y)
+    {
+        int w = 0; var pt = new PointD(x, y);
+        foreach (var c in corridors)
+            if (Clipper.PointInPolygon(pt, c) != PointInPolygonResult.IsOutside) w += Clipper.Area(c) >= 0 ? 1 : -1;
+        return w > 0;
     }
 }

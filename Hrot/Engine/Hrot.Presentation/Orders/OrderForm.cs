@@ -26,6 +26,11 @@ namespace Hrot.Presentation.Orders;
 /// </summary>
 public sealed class OrderForm : IOrderForm
 {
+    /// <summary>⭐ CE-13289 — set by the map pack: whether this station's menu has a mission service to append with.</summary>
+    public Func<bool>? CanAddToPlans { get; set; }
+
+    bool IOrderForm.AddsToPlans => CanAddToPlans?.Invoke() == true;
+
     private readonly EntityRepository _world;
     private readonly MapPickBroker _picks;
     private readonly IComponentEditService _edit = ComponentEditServices.CreateBuilder().Build();

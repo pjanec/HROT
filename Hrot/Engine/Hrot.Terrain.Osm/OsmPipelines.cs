@@ -24,6 +24,14 @@ public static class OsmPipelines
         return ForAreas(new OverpassSource(http), CopernicusDem.Online(http, Path.Combine(cacheRoot, "dem-tiles")), new DownloadCache(cacheRoot));
     }
 
+    /// <summary>⭐ CE-5517 (PLAN_Build_OSM_Coarse_Insets step 9) — the same pipeline with the map data read from an <c>.osm</c> FILE instead of Overpass (the editor's
+    /// <c>HROT_OSM_FILE</c>): offline authoring, and the cloud VM where Overpass is unreachable; the DEM (Copernicus) and netconvert stay the real ones.</summary>
+    public static IOsmTerrainPipeline FromFile(string osmFile, string cacheRoot, HttpClient? http = null)
+    {
+        http ??= HttpRetry.CreateClient();
+        return ForAreas(new FileOsmSource(osmFile), CopernicusDem.Online(http, Path.Combine(cacheRoot, "dem-tiles")), new DownloadCache(cacheRoot));
+    }
+
     /// <summary>A pipeline over the given sources whose road builder is made for each area asked about.</summary>
     public static IOsmTerrainPipeline ForAreas(IOsmSource osm, IDemSource dem, DownloadCache cache, OsmBudget? budget = null,
                                                Func<AreaBounds, IRoadBuilder>? roads = null)
@@ -50,7 +58,7 @@ public static class OsmPipelines
             _roads = roads;
         }
 
-        public double MaxSideMetres => AreaFrame.MaxSideMetres;
+        public double RecommendedSideMetres => AreaFrame.RecommendedSideMetres;
 
         public (double WidthM, double HeightM, string? Refusal) Measure(GeoBox area) => AreaFrame.Measure(area);
 
@@ -59,6 +67,13 @@ public static class OsmPipelines
 
         public Task<string> WriteInputSetAsync(GeoBox area, OsmImportOptions options, string outputFolder, IProgress<OsmProgress>? progress, CancellationToken cancellation)
             => For(area).WriteInputSetAsync(area, options, outputFolder, progress, cancellation);
+
+        // ⭐ CE-5516 — an area's pipeline is its COARSE box's: one road net over the whole area
+        public Task<OsmPreview> PreviewAsync(OsmArea area, OsmImportOptions options, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+            => For(area.Outer).PreviewAsync(area, options, progress, cancellation);
+
+        public Task<string> WriteInputSetAsync(OsmArea area, OsmImportOptions options, string outputFolder, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+            => For(area.Outer).WriteInputSetAsync(area, options, outputFolder, progress, cancellation);
 
         /// <summary>The area's pipeline (the last one kept: Preview then Write of one box share it).</summary>
         internal OsmTerrainPipeline For(GeoBox area)

@@ -59,6 +59,7 @@ namespace Fdp.Toolkit.Terrain
         public bool HasBuried => World.Buried.Count > 0;
         public bool InVolume(Vector3 p) => World.InVolume(p);
         public bool InEarth(Vector3 p) => World.InEarth(p, Doors);
+        public float GroundCeiling(Vector3 from, Vector3 to) => World.GroundCeiling(from, to, Doors);   // ⭐ CE-3425 — GroundEntry's skip
 
         public bool OnDeck(float x, float y, float z) => World.OnDeck(x, y, z, Doors);   // ⭐ CE-4692 BL-12
         public float HullPointZ(float x, float y, float zHint) => World.DeckSurfaceAt(x, y, Doors) is var d && !float.IsNaN(d) ? d : HullSurfaceZ(x, y, zHint);   // ⭐ CE-4692 BL-12

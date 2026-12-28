@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - designs/urban-incident/DESIGN_Urban_Incident_Response.md — builds the §2 "bomb in a city" scenario end to end: civilian blast reaction, medics who treat, police cordon, one dispatch HQ, beacons
   - designs/hit-location/DESIGN_Body_Parts_And_Hit_Location.md — S2 is the build design of D1's per-compartment vehicle damage (PartDamage, zones ⇒ mobility / firepower / destroyed)
   - docs/designs/structure-damage/DESIGN_Structure_Damage.md — OWNS the "building damage" engine row (founded 2026-10-15, CE-2181)
   - docs/designs/indirect-fire/DESIGN_Indirect_Fire.md — OWNS mortars and artillery: CallFireMission (AIR-1, SQD-9) — the battery play and the observer

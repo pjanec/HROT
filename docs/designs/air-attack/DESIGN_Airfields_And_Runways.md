@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: Air_Operations B9 ("planes do not land in v1 … runways and taxiing") and §6a's "a Ground waypoint … is flown over / ignored" — RETIRED for planes by AF-3 once built
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — medical and police helicopters returning to a station pad via ReturnToBase (§16, §18)
   - ../naval/DESIGN_Shipboard_Aviation.md — OWNS the framed runway: a runway that belongs to a FRAME (a carrier's deck) instead of the terrain, and the aircraft that lands on it
   - ../eqs-2/EQS_Design_v1.3_final.md — OWNS the query machinery (templates, flag bits §4.2, the shared answer) the runway queries plug into
   - ../modern-front/DESIGN_Drone_War_Behaviours.md — the drones' RETURN HOME and ENDURANCE, extended for planes (§12a B1)

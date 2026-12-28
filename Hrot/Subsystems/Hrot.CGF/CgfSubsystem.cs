@@ -1292,6 +1292,7 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
                   geoTransform: _context.GeoTransform)   // ⭐ P2 — a location pick is geodetic
             : null;
         _cgfMapPick = cgfCanvasAdapter;   // ⭐ also the Watch's entity picker (BuildAiShell)
+        if (_cgfMapInteraction != null) _cgfMapInteraction.MenuOrders.Missions = () => _missionService;   // ⭐ CE-13289 — Add to the plan commits through the Orders tab's facade
         if (_cgfMapInteraction != null) _cgfMapInteraction.MenuOrders.PickService = () => _cgfMapPick;   // ⭐ CE-3169 — the menu orders' follow-up picks
         MapPickBroker? cgfPickBroker = cgfCanvasAdapter != null
             ? new MapPickBroker(cgfCanvasAdapter) { EntityList = Hrot.Presentation.Orders.EntityListSource.Opener(() => _context?.World, () => _shellPickers),

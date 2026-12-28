@@ -74,6 +74,9 @@ namespace Hrot.Common.Orders
     public interface IOrderForm
     {
         void Open(OrderDraft draft);
+
+        /// <summary>⭐ CE-13289 (Mission plan E7) — the station can also APPEND an order to a unit's plan (it has a mission service): the unit menu offers <i>Add to the plan</i>.</summary>
+        bool AddsToPlans => false;
     }
 
     /// <summary>

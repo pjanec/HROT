@@ -22,6 +22,9 @@ public static class OsmWizardStyle
         /// <summary>mockup_kit separator_text's label colour.</summary>
         SEPTEXT = Hex(0x9FB7D8);
 
+    /// <summary>The 1 m inset's green and the red row's ground (the coarse-insets mockup).</summary>
+    public static readonly Vector4 INSET = Hex(0x2E9E5B), REDROW = Hex(0x4A2424);
+
     /// <summary>The light map the tiles show where none has arrived yet (the mockup's tile ground).</summary>
     public static readonly Vector4 MapGround = Hex(0xF2EFE9), MapGrid = Hex(0xE2DED6);
 
@@ -45,6 +48,8 @@ public static class OsmWizardStyle
     };
 
     // mockup_kit FA (FontAwesome 6 solid) — the glyph strings the window draws
+    public const string AREA_TOOL = "\uf31e", MERGE = "\uf066", TRASH = "\uf1f8";
+
     public const string CHECK = "", XMARK = "", SEARCH = "", LOCATION = "", INFO_G = "", CIRCLE_CHECK = "", WARNING = "",
         HOUSE = "", EYE = "", HOURGLASS = "", CIRCLE = "", FILE = "", FOLDER_OPEN = "", ROUTE = "", PLUS = "",
         MINUS = "", CROSSHAIRS = "", BACK = "", NEXT = "", TREE = "", FENCE = "", WATER_G = "", SQUARE = "",
