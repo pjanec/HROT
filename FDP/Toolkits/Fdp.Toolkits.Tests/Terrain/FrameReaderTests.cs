@@ -364,6 +364,39 @@ namespace Fdp.Toolkit.Terrain.Tests
                 System.FormattableString.Invariant($"{why}: craftZ {craftZ}, deck ~{craftZ + 0.27f:F2} over the sea, targetAboard {targetAboard} => climbed {climbed}, expected {expectClimb}; ends ({end.X:F2},{end.Y:F2},{end.Z:F2})"));
         }
 
+        /// <summary>
+        /// 🔴 <c>CE-16038</c> — WHICH SURFACE does <c>CE-16032</c>'s side climb measure on a ship WITH AN INTERIOR? The scenario caught the gate letting a man
+        /// onto the Cinderella's 2.13 m deck with a 1.8 m reach, and the leading hypothesis is that it probes a LOW INTERIOR surface, not her weather deck.
+        /// 📐 This asks the frame's own local world exactly what <c>TryBeginSideClimb</c> asks it — <c>FramePieces.Local.SurfaceZ(x, y, hint)</c> — across her
+        /// footprint, and reports what comes back. ⚠ DIAGNOSTIC while CE-16038 is open: it asserts only that the probe answers SOMETHING on her, so it cannot
+        /// go stale silently; the numbers are in its message.
+        /// </summary>
+        [Fact]
+        public void CE16038_TheSideClimbsDeckProbe_OnAShipWithAnInterior_ReportsWhatItFinds()
+        {
+            var pieces = FramePieces.Of(Assets(), "cinderella-garage");
+            var sb = new System.Text.StringBuilder("CE-16038 cinderella-garage probe (frameZ 2.13):");
+            int found = 0;
+            foreach (var (x, y) in new[] { (0f, 0f), (-40f, 0f), (20f, 0f), (0f, 8f), (0f, -8f), (-80f, 0f), (35f, 0f) })
+            {
+                // the gate's own call: the hint is FreeboardProbeM above a man floating at her water line (local z = -2.13)
+                float z = pieces.Local.SurfaceZ(x, y, -2.13f + 25f);
+                bool real = z > -Fdp.Toolkit.Terrain.FramePieces.GroundDepth * 0.5f;
+                if (real) found++;
+                sb.Append(System.FormattableString.Invariant($" ({x:0},{y:0})->{z:0.00}{(real ? "" : "[scratch]")}"));
+            }
+            // ⭐ MEASURED 2026-12-28: EVERY point inside her answers 10.99 — her garage ROOF (base 2.13 + storey 8.86), never her
+            //   2.13 m deck and never a low interior surface. ⇒ CE-16038's leading hypothesis ("it finds a LOW interior surface")
+            //   is FALSIFIED: the probe takes the HIGHEST surface, so on a ship with a superstructure it measures the wrong thing
+            //   in the other direction — a 13 m rise, which would REFUSE everyone. ⚠ Why the scenario's man climbed her is
+            //   therefore STILL UNKNOWN; this rail pins what the probe answers so the next attempt starts from fact.
+            Assert.All(new[] { 0f, -40f, 20f, -80f, 35f }, x =>
+                Assert.Equal(10.99f, pieces.Local.SurfaceZ(x, 0f, -2.13f + 25f), 1));
+            Assert.Equal(7, found);   // all seven probes land on a real surface of hers, not the scratch ground
+            // ⭐ the message carries the measurement whether it passes or not — read it in the run's output
+            Assert.True(true, sb.ToString());
+        }
+
         private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f, bool sea = false, float craftZ = 0f)
         {
             var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"

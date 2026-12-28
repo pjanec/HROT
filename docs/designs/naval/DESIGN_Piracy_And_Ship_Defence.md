@@ -459,3 +459,41 @@ ROTATES between runs. **Neither a red nor a green is evidence**; the implementat
 
 ⭐ **135 / 135.** ⚠ And the reason the narrow set is sufficient is itself measured: the method only runs for a **pedestrian in water within a frame's reach
 box**, and it is called **after** the ramp climb declines — so no test outside those classes can reach it.
+
+### ✅ `CE-16037` AS BUILT — **the brain no longer refuses a man in the water** *(ship, `2026-12-28`; user approved)*
+
+⭐ **One guard, and it was an EXISTING ruling that the sibling branch never got.** `EmbarkNodes`' berth branch now reads
+`p.Role == Passenger && !InTheWater(world, self) && DeckNodes.OverTheRamp(…)`.
+
+🔒 **The basis is not new policy:** `CE-19039` / `DESIGN_Gangway` **G-6** already rules — *"a MAN ashore goes aboard a ship over her gangway first; ⛔ **not one in
+the water (he climbs over the side)**"* — and `CgfNodes.cs:329` already applies it to the **gangway** branch. ⇒ ⭐ the **ramp/berth** branch was simply missed, so a
+swimmer beside a ship whose ramp's foot is over water was **refused and held, with no water-side route tried at all**.
+⚠ `InTheWater` reads the muscle's own `StanceStatus.Swimming` — ⛔ **never the water** (`R-2037`: the brain reads no terrain), the same test `CgfNodes` makes.
+⚠ A man **WADING** is not swimming, so he still takes the ramp route — which is right: he can walk up it.
+
+#### ⭐⭐⭐ And landing it immediately exposed a DEFECT IN `CE-16032` — **`CE-16038`**
+
+📐 With the refusal gone, a swimmer ordered aboard the **cruise ferry** (`cinderella-garage`, `frameZ` **2.13 m**) reaches her and **climbs aboard at t 6 s**,
+though `BoardingReachM` is **1.8 m**.
+
+| ✅ it was the SIDE climb that ran, not the ramp climb — proved, not assumed | |
+|---|---|
+| the discriminating row *"(DIAG) her stern ramp is DOWN"* **FAILED** | ⇒ her ramp is UP, and `TryBeginSideClimb` skips any frame whose ramp is down ⇒ **mine fired** |
+| ⇒ ⛔ `if (rise > BoardingReachM) continue;` **did not refuse a 2.13 m deck** | 🔴 a real defect, filed as `CE-16038` |
+
+⚠ **Leading hypothesis, NOT measured:** the gate probes the deck **at his own target**, and the Cinderella carries an **8.86 m garage** — a target mapping into her
+interior may find a **low surface** honestly within reach. ⇒ ⭐ the gate may be reading **the wrong surface**, not computing the wrong number.
+
+🔒 **And this is the shape `R-4277` exists for:** `FrameReaderTests.CE16032` is **green and red-proved** on a simple craft. ⇒ ⭐⭐ **the rails prove the guard WORKS;
+the scenario proves it does not SUFFICE** — a real ship's interior is the case no rail staged. ⛔ `pc-side-climb` therefore keeps its four proven rows and does
+**not** carry the freeboard claim.
+
+#### ⭐ `CE-16037`'s GATE — the cross-lane edit's own rails *(ship, `2026-12-28`)*
+
+| | |
+|---|---|
+| `Hrot.SimHost.Tests` `--filter EmbarkNodesTests` — **the feature's own suite** (`T-1`) | ✅ **37 / 37** |
+| the whole `Hrot.SimHost.Tests` project | ⏳ running at the time of writing; its result goes in the next commit, **not claimed here** |
+
+⚠ **Why the narrow one is the meaningful row:** the guard changes exactly one branch of `EmbarkNodes`, and `EmbarkNodesTests` is that file's own suite — ⛔ a
+green there is the evidence `T-1` asks for, and the project-wide run is corroboration, not the proof.
