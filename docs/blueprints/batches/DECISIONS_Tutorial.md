@@ -93,3 +93,16 @@ the designs that own the number:
 - CE-4987 (`2026-12-16`) brought the squad's one 100-health grenadier **down** to 25, to match the others.
 
 ⇒ 100 would unbalance the unit fights. The odd one out is the urban *InfantrySoldier* family (100), which the older street scenarios are built on. No change.
+
+## D-4 (`2026-12-28`) — **CE-18107: which weather PRESETS, and named how?** *(asked; the build does not wait on it)*
+
+⭐ The user asked for a weather presets picker and ruled that **a preset covers everything** *(WX-1, settled)*.
+⛔ **What is NOT settled is the LIST** — WX-6's starting set is my judgement, not theirs:
+**Calm · Light airs · Fresh breeze · Gale · Storm · Fog · Overcast rain**.
+
+| | |
+|---|---|
+| ⭐ **my lean** | **plain-language names, not Beaufort numbers.** A person authoring a scenario says *"make it a gale"*, not *"force 8"* — ⭐ and the Beaufort figures are the VALUES in the table, so nothing is lost by labelling them in words |
+| ⚠ what would change it | if these presets are meant to line up with a doctrine or a customer's own weather classes, the names should be theirs. ⭐ Also worth a word: whether **Fog** and **Overcast rain** belong in the same list as the sea states, or in a second row — they vary *visibility*, not wind |
+| ⭐ **blast radius: tiny** | WX-5 keeps the list as **one static data table** ⇒ renaming or re-cutting it is a one-file edit, with no code per preset |
+| ⛔ **not blocking** | the design is `READY-TO-BUILD` on WX-1…WX-5; the list can be settled while WX-4's three attributes are built, or after |
