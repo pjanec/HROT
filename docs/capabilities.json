@@ -31,7 +31,8 @@
      "mechanism": "aggregates",
      "scenarios": [
       "scenarios/demos/aggregates/agg-defend-fires",
-      "scenarios/tutorials/tut-43-battalion-fight"
+      "scenarios/tutorials/tut-43-battalion-fight",
+      "scenarios/demos/aggregates/agg-hold-fire-lifts-on-contact"
      ]
     },
     {
@@ -170,7 +171,8 @@
      "scenarios": [
       "scenarios/demos/aggregates/agg-platoon-splits-into-squads",
       "scenarios/demos/aggregates/agg-split-keeps-order",
-      "scenarios/demos/aggregates/agg-split-on-contact"
+      "scenarios/demos/aggregates/agg-split-on-contact",
+      "scenarios/demos/aggregates/agg-hold-fire-split"
      ]
     },
     {
@@ -1814,7 +1816,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/tests/tr-device-replica-input",
-      "scenarios/tests/wm-replica-no-banner"
+      "scenarios/tests/wm-replica-no-banner",
+      "scenarios/tutorials/tut-111-replicas-and-malfunctions"
      ]
     },
     {
@@ -1822,7 +1825,8 @@
      "capability": "A silent replica is detected as no signal (also in pause), reported lost and reported back.",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/tests/tr-device-replica-drop"
+      "scenarios/tests/tr-device-replica-drop",
+      "scenarios/tutorials/tut-111-replicas-and-malfunctions"
      ]
     },
     {
@@ -1842,7 +1846,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/tests/mf-refused-kind",
-      "scenarios/tests/wm-not-listed"
+      "scenarios/tests/wm-not-listed",
+      "scenarios/tutorials/tut-111-replicas-and-malfunctions"
      ]
     },
     {
@@ -3731,7 +3736,8 @@
      "capability": "A killed soldier can be revived to full health with movement and fire restored",
      "mechanism": "editor-tools",
      "scenarios": [
-      "scenarios/demos/infantry-and-squads/ua-revive"
+      "scenarios/demos/infantry-and-squads/ua-revive",
+      "scenarios/tutorials/tut-112-nerve-bravery-and-the-wounded"
      ]
     },
     {
@@ -3740,7 +3746,8 @@
      "mechanism": "infantry-tactics",
      "scenarios": [
       "scenarios/demos/infantry-and-squads/ua-posture",
-      "scenarios/demos/infantry-and-squads/ua-three-hosts"
+      "scenarios/demos/infantry-and-squads/ua-three-hosts",
+      "scenarios/tutorials/tut-112-nerve-bravery-and-the-wounded"
      ]
     },
     {
@@ -3759,7 +3766,8 @@
       "scenarios/demos/infantry-and-squads/ts-fire-discipline",
       "scenarios/demos/infantry-and-squads/ts-house-defenders",
       "scenarios/demos/infantry-and-squads/ts-three-defenders",
-      "scenarios/demos/infantry-and-squads/uf-squad-under-fire"
+      "scenarios/demos/infantry-and-squads/uf-squad-under-fire",
+      "scenarios/tutorials/tut-112-nerve-bravery-and-the-wounded"
      ]
     }
    ]
@@ -5369,7 +5377,8 @@
      "scenarios": [
       "scenarios/tests/fc-debrief-c6",
       "scenarios/tests/fc-static",
-      "scenarios/tests/fc-windows"
+      "scenarios/tests/fc-windows",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5378,7 +5387,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/tests/fc-movers",
-      "scenarios/tests/fc-tracking-record"
+      "scenarios/tests/fc-tracking-record",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5408,7 +5418,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/fc-nofire",
-      "scenarios/tests/fc-nofire-record"
+      "scenarios/tests/fc-nofire-record",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5619,7 +5630,8 @@
      "scenarios": [
       "scenarios/tests/tr-start-self-training",
       "scenarios/tests/tr-station-screens",
-      "scenarios/tests/tr-station-screens-bad-pin"
+      "scenarios/tests/tr-station-screens-bad-pin",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     },
     {
@@ -5629,7 +5641,8 @@
      "scenarios": [
       "scenarios/tests/tr-mk-engage-watch",
       "scenarios/tests/tr-mk-watch-replay",
-      "scenarios/tests/tr-watch-replay"
+      "scenarios/tests/tr-watch-replay",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     },
     {
@@ -5640,7 +5653,8 @@
       "scenarios/tests/tr-mk-debrief",
       "scenarios/tests/tr-mk-debrief-holes",
       "scenarios/tests/tr-mk-engage-debrief",
-      "scenarios/tests/tr-station-episode-step"
+      "scenarios/tests/tr-station-episode-step",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     },
     {
@@ -5648,7 +5662,8 @@
      "capability": "The fire-control debrief opens with the run's rounds and hits.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/fc-debrief-c6"
+      "scenarios/tests/fc-debrief-c6",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5657,7 +5672,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-mk-watch-replay",
-      "scenarios/tests/tr-station-episode-step"
+      "scenarios/tests/tr-station-episode-step",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     }
    ]
@@ -5827,7 +5843,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-nav-guided",
-      "scenarios/tests/tr-nav-proficiency-fade"
+      "scenarios/tests/tr-nav-proficiency-fade",
+      "scenarios/tutorials/tut-110-land-navigation-training"
      ]
     },
     {
@@ -5838,7 +5855,8 @@
       "scenarios/tests/tr-nav-early-checkpoint",
       "scenarios/tests/tr-nav-go",
       "scenarios/tests/tr-nav-level2-go",
-      "scenarios/tests/tr-nav-order"
+      "scenarios/tests/tr-nav-order",
+      "scenarios/tutorials/tut-110-land-navigation-training"
      ]
     },
     {
@@ -5847,7 +5865,9 @@
      "mechanism": "rules-objectives",
      "scenarios": [
       "scenarios/tests/tr-nav-forbidden-area",
-      "scenarios/tests/tr-nav-level2-go"
+      "scenarios/tests/tr-nav-level2-go",
+      "scenarios/tutorials/tut-110-land-navigation-training",
+      "scenarios/tutorials/tut-110b-the-forbidden-area"
      ]
     },
     {
@@ -5855,7 +5875,8 @@
      "capability": "Giving up records an aborted attempt that unlocks nothing.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/tr-nav-give-up"
+      "scenarios/tests/tr-nav-give-up",
+      "scenarios/tutorials/tut-110-land-navigation-training"
      ]
     }
    ]
@@ -5889,7 +5910,9 @@
      "capability": "A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899)",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/naval/nv-jet-ski-ride"
+      "scenarios/demos/naval/nv-jet-ski-ride",
+      "scenarios/demos/naval/nv-jet-ski-carves",
+      "scenarios/demos/naval/nv-jet-ski-carve-g"
      ]
     },
     {
@@ -5957,7 +5980,8 @@
       "scenarios/demos/naval/nv-man-overboard",
       "scenarios/demos/naval/nv-swim-round-the-hull",
       "scenarios/tutorials/tut-81-swimmers",
-      "scenarios/tutorials/tut-81b-the-ford"
+      "scenarios/tutorials/tut-81b-the-ford",
+      "scenarios/demos/naval/pc-side-climb"
      ]
     },
     {

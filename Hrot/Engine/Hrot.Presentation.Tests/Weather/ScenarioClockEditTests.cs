@@ -120,6 +120,25 @@ public sealed class ScenarioClockEditTests : IDisposable
         Assert.Equal(1.0, row.ReadNumber!(w, e));
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-6677</c> — the Scenario form's <i>Respawn delay (s)</i> row: in the Gameplay section, on the attribute the vocabulary declares, its tooltip saying what 0 means, and a World Environment with NO
+    /// <c>GameplaySettings</c> reads the default 10 s. 🔴 Red-proof: the row's <c>ReadNumber</c> removed ⇒ an absent component shows 0 (observe for good), red.
+    /// </summary>
+    [Fact]
+    public void CE6677_TheScenarioForm_HasTheRespawnDelayRow_AnAbsentComponentReadsTenSeconds()
+    {
+        var row = Hrot.Presentation.Forms.HrotForms.Scenario.Fields.Single(f => f.Label == "Respawn delay (s)");
+        Assert.Equal("Gameplay", row.Section);
+        Assert.Equal("World.RespawnDelaySeconds", row.Attribute);
+        Assert.NotNull(row.Definition);
+        Assert.True(row.Min == 0 && row.Max == 3600);
+        Assert.Contains("observes for good", row.InfoTip);
+        Assert.NotNull(row.ReadNumber);
+        using var w = new EntityRepository();
+        var e = w.CreateEntity();
+        Assert.Equal(10.0, row.ReadNumber!(w, e));
+    }
+
     private static Fdp.Presentation.Forms.FormField Row(string label) => Hrot.Presentation.Forms.HrotForms.Scenario.Fields.Single(f => f.Label == label);
 
     /// <summary>

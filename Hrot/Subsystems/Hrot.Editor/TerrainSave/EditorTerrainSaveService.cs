@@ -89,7 +89,7 @@ public sealed class EditorTerrainSaveService : ITerrainSaveService
         if (scenarioDir is not null)
         {
             Directory.CreateDirectory(scenarioDir);
-            File.WriteAllText(Path.Combine(scenarioDir, "scenario.json"), r.Scenario.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(Path.Combine(scenarioDir, "scenario.json"), r.Scenario.ToJsonString(Fdp.Core.Serialization.FdpJsonOptionsRegistry.Indented));
         }
         return new TerrainSaveOutcome(r.Folder, scenarioName);
     }

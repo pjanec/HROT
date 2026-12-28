@@ -402,3 +402,19 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - Scenarios: `fw-hose-through-window`, `fw-hose-at-solid-wall`, `fw-monitor-upstairs-window` ✅. R-3130 rewords (a stream now ends where it lands): `fl-flamethrower-cone`, `dr-dragon-breath`, `fl-clear-the-bunker`, `ah-flame-attack`, `dr-dragon-attack`.
 - Gates (worker's report): fire/combat rails 844/846 under the parallel checks (`CE2166` cooldown red at base; laser allocation green alone) · 3 mutations red · NED ownership 34/34 · stepped-hash 1/4/8 equal · replay keyframe rail ✅ · **smoke 75/75, 0 VOID** · rulings 895/895. Red at base: `player-station`; two stechovice showcases VOID.
 - Filed CE-3911 (behaviors): an air flame attack should sweep its breath across a group. Notes: unreal-ig (ui copied) `NOTE_Backend_To_UnrealIg_Liquid_Stream.md`.
+
+## 2026-12-28 — CE-3912, CE-6677, CE-6686, CE-3914 done; CE-3913 filed
+
+- CE-3912 `1f96b493ce`: a stochastic unit lifts an operator's own hold on contact (behaviors' option A, `RoeOf.IsOwnLiftableHold`); scenario `agg-hold-fire-lifts-on-contact` ✅.
+- CE-6677 `789a09c49d`: `dtGameplaySettings` = 285 for ui's respawn-delay field; composition goldens re-captured (`469c19d9dc`, 284/285 + other lanes' missing rows).
+- CE-6686 `640554f195`: a dry run's exit is a counted world reset ⇒ `tr-start-self-training` no longer hangs (DirectorRunner rebases); §24 row; note to ui (they re-run the scenario).
+- CE-3914 `cb60cae42e`: a start on a climb link's foot keeps the Climb mark (front-trench-exit e=3 / e=33; provider + RoutePlanner merge); note to behaviors (they re-run front-trench-exit).
+- CE-3913 OPEN: SimVelocity ~1.6× high at 8× (tutorial); straight-path substeps ruled out.
+- **SMOKE after CE-3914: 75/75, 0 VOID** (`artifacts/scenario-regression/20261228-035102`).
+
+## 2026-12-28 — CE-3915 done (water reach), CE-3916 (fixed-wing UAV hit boxes)
+
+- CE-3915 `06283c4e33` (user: "shorten the water reach to realistic distances"): hose 15.7 m/s ≈ 25 m, monitor 24.3 m/s ≈ 60 m, by nozzle speed (drag-free arc = what the IG draws); all 8 fw-* pass unmoved; FLAME-WEAPONS 23/26 (the 3 reds red at base `65a3680003`); note to unreal-ig.
+- CE-3916: `bodies.json` `FixedWingUav` for Orion-E (420) and Chaklun (421), on the Jet kit (ui's CE-6680 ask); note to ui.
+- Lane notes read: Tr_Start hang = CE-6686 (done), respawn descriptor = CE-6677 (done), 8× SimVelocity = CE-3913 (open), fire truck + ships = CE-3908 (done), aero CE-3905 ack (FYI).
+- **SMOKE after CE-3915: 75/75 + 2/2 windowed, 0 VOID** (`artifacts/scenario-regression/20261228-090731`).

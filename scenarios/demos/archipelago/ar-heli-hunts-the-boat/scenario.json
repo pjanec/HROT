@@ -1,0 +1,345 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-phawt",
+  "description": "What: a HELICOPTER hunts a speedboat on arch-phawt - the ASYMMETRIC chase the fast-craft design measured (a UH-60 does 70 m/s against a Swift's 13, so it cannot FOLLOW her, only PASS). She runs east from (900, 500) at 9 m/s; the helo flies a drawn ROUTE (as a rotorcraft must - nothing plans for it) whose legs run AHEAD of her to x 2200, BACK astern to 1100, ahead again to 3000 and back to 1600: four overpasses. Judge: (F1) it passes close over her (within 120 m); (F2, F3, F4) it reaches the ahead, the back and the ahead-again legs, which IS the overshoot-and-return; (F5) she keeps running; (R1) it never touches the water. Fail: a helo that sits on her tail - it cannot, it is five times her speed."
+ },
+ "entities": {
+  "fb131491-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     900,
+     500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 124
+   },
+   "EntityInfo": {
+    "Name": "Blue Swift",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 700,
+    "Max": 700
+   },
+   "SeatPresetsFilled": {
+    "Filled": 1
+   },
+   "PassengerBuffer": {
+    "Count": 5,
+    "Passengers": [
+     "fb131491-0000-4000-8000-000000000002",
+     "fb131491-0000-4000-8000-000000000003",
+     "fb131491-0000-4000-8000-000000000004",
+     "fb131491-0000-4000-8000-000000000005",
+     "fb131491-0000-4000-8000-000000000006"
+    ],
+    "Seats": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  "fb131491-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     904.5999999999999,
+     500.0,
+     1.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Coxswain",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 0
+   }
+  },
+  "fb131491-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     902.7,
+     500.0,
+     3.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Tub Gunner",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 1
+   }
+  },
+  "fb131491-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     895.5999999999999,
+     500.0,
+     1.9
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Aft Gunner",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 2
+   }
+  },
+  "fb131491-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     903.3,
+     500.0,
+     3.6
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 600
+   },
+   "EntityInfo": {
+    "Name": "Blue Tub Gun",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 3
+   }
+  },
+  "fb131491-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     895.0999999999999,
+     500.0,
+     1.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 600
+   },
+   "EntityInfo": {
+    "Name": "Blue Aft Gun",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 4
+   }
+  },
+  "fb131491-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     896.4000000000001,
+     501.20000000000005,
+     1.05
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rider 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fb131491-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     895.0,
+     499.0,
+     1.05
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rider 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce140000-0000-4000-8000-0000000000a1": {
+   "SimTransform": {
+    "Position": [
+     400,
+     500,
+     60
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 404
+   },
+   "EntityInfo": {
+    "Name": "Red Helo",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 800,
+    "Max": 800
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "ce140000-0000-4000-8000-0000000000a2",
+     "Speed": 55
+    },
+    "Origin": "Superior"
+   }
+  },
+  "ce140000-0000-4000-8000-0000000000a2": {
+   "SimTransform": {
+    "Position": [
+     400,
+     500,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Helo passes",
+    "ForceId": "Hostile"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 400,
+      "Y": 500,
+      "Z": 60,
+      "TargetSpeed": 55
+     },
+     {
+      "X": 2200,
+      "Y": 500,
+      "Z": 45,
+      "TargetSpeed": 55
+     },
+     {
+      "X": 1100,
+      "Y": 500,
+      "Z": 45,
+      "TargetSpeed": 55
+     },
+     {
+      "X": 3000,
+      "Y": 500,
+      "Z": 45,
+      "TargetSpeed": 55
+     },
+     {
+      "X": 1600,
+      "Y": 500,
+      "Z": 45,
+      "TargetSpeed": 55
+     }
+    ],
+    "IsLoop": false
+   }
+  }
+ }
+}

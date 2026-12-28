@@ -135,7 +135,13 @@ namespace Hrot.AI.Behaviors.Brains
                 return DeckNodes.Stand(ref p, self, world, vehicle, rampSlot, deckRamp);
 
             // ⭐⭐ CE-5132 (Open_Sea_Navigation §7 OS-R5a) — a deep ship at its berth: over the ramp onto its deck, then to his seat; not at a quay ⇒ refused, he holds
-            if (p.Role == SeatRole.Passenger && DeckNodes.OverTheRamp(world, vehicle, out int berthSlot, out var berthRamp))
+            // ⭐⭐⭐ CE-16037 (ship, 2026-12-28; user approved) — ⛔ BUT NOT FOR A MAN IN THE WATER: he takes no ramp route at all, he CLIMBS OVER HER SIDE
+            //   (the muscle's CE-16032 side climb, or CE-3801's climb onto a lowered ramp's lip). 🔒 This is CE-19039 / DESIGN_Gangway G-6's existing ruling —
+            //   "a MAN ashore goes aboard a ship over her gangway first; ⛔ not one in the water (he climbs over the side)" — which CgfNodes already applies to
+            //   the GANGWAY branch (CgfNodes.cs:329) and which this sibling branch never got. ⇒ before, a swimmer beside a ship whose ramp's foot is over water
+            //   was REFUSED and held, with no water-side route tried at all.
+            //   ⭐ Swimming is the muscle's own flag on his StanceStatus, not a terrain read (R-2037: the brain reads no water) — the same test CgfNodes makes.
+            if (p.Role == SeatRole.Passenger && !InTheWater(world, self) && DeckNodes.OverTheRamp(world, vehicle, out int berthSlot, out var berthRamp))
             {
                 if (VehicleCabins.StandsIn(world, self) != vehicle && !DeckNodes.FootAshore(world, vehicle, berthRamp))
                 {
@@ -285,5 +291,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Walking != 0) LocomotionMoveTo.Stop(world, self);
             p.Walking = 0;
         }
+
+        /// <summary>⭐ <c>CE-16037</c> — is he AFLOAT? The muscle's own <c>StanceStatus.Swimming</c>, never a terrain read (<c>R-2037</c>: the brain reads no
+        /// water). ⚠ A man WADING is not swimming, so he still takes the ramp route — which is right: he can walk up it.</summary>
+        private static bool InTheWater(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<Hrot.MuscleCharacter.Animation.Components.StanceStatus>()
+               && world.HasComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self)
+               && world.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceStatus>(self).Swimming != 0;
     }
 }

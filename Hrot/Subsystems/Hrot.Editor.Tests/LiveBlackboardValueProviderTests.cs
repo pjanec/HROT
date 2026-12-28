@@ -142,12 +142,12 @@ public class LiveBlackboardValueProviderTests
 
         var values = provider.GetLiveVariableValues(MakeAsset("BasicSquadSop"));
 
-        Assert.Equal(new[] { "UnderFire", "LeaderDown", "Contact", "MemberDown", "AreaAhead" }, values.Keys.ToArray());
+        Assert.Equal(new[] { "UnderFire", "LeaderDown", "Contact", "MemberDown", "AreaAhead", "AirSense" }, values.Keys.ToArray());
         Assert.Contains("Kind=SquadUnderFire", values["UnderFire"]);
         Assert.Contains("Seconds=3", values["UnderFire"]);
         Assert.Contains("Kind=SquadMemberDown", values["MemberDown"]);
         Assert.Contains("WithinMetres=30", values["AreaAhead"]);
-        Assert.Equal(5, provider.GetLiveBytes(MakeAsset("BasicSquadSop"))!.Count);   // the byte arm (the Details cells) too
+        Assert.Equal(6, provider.GetLiveBytes(MakeAsset("BasicSquadSop"))!.Count);   // the byte arm (the Details cells) too
     }
 
     /// <summary>
@@ -188,8 +188,8 @@ public class LiveBlackboardValueProviderTests
             .GetRows();
         var formatter = new Hrot.Editor.AiShared.Variables.VariableValueFormatter(Hrot.Editor.AiShared.Variables.RawValueDecoder.Instance);
 
-        Assert.Equal(5, rows.Count);
-        Assert.Equal(new[] { "UnderFire", "LeaderDown", "Contact", "MemberDown", "AreaAhead" }, rows.Select(r => r.ShortName).ToArray());
+        Assert.Equal(6, rows.Count);   // ⭐ the SOP reads AirSense too
+        Assert.Equal(new[] { "UnderFire", "LeaderDown", "Contact", "MemberDown", "AreaAhead", "AirSense" }, rows.Select(r => r.ShortName).ToArray());
         Assert.All(rows, r => Assert.True(r.HasEverBeenWritten, $"{r.ShortName} has a live value"));
         Assert.Contains("SquadUnderFire", formatter.Cell(rows[0], width: 200));
         Assert.Contains("SquadMemberDown", formatter.Cell(rows[3], width: 200));

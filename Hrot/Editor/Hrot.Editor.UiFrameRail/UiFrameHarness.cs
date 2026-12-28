@@ -148,8 +148,9 @@ public static class UiFrameHarness
             if (!GlxContext.Bind(kept))
                 throw new InvalidOperationException("the kept window's GL context could not be bound on this thread");
             if (width == _windowWidth && height == _windowHeight) return;
+            if (ResizeKeptWindow) { Resize(width, height); return; }
             Fdp.Presentation.Raylib.HiddenWindow.Release();
-            Raylib_cs.Raylib.CloseWindow();   // another size: a new window (rare — the rails all ask for the default)
+            Raylib_cs.Raylib.CloseWindow();   // another size: a new window
             _keptWindow = null;
         }
 
@@ -168,6 +169,29 @@ public static class UiFrameHarness
         _windowWidth = width;
         _windowHeight = height;
         if (OperatingSystem.IsLinux()) _keptWindow = GlxContext.Current();
+    }
+
+    /// <summary>A test project whose rails hold process-wide GL caches sets this: another size then resizes the kept window. ⛔ Off by default: a resized window keeps the pointer and input
+    /// state of the rail before, which pointer-driving rails (the blackboard's drop target) do not survive.</summary>
+    public static bool ResizeKeptWindow { get; set; }
+
+    /// <summary>⭐ CE-6680 — with <see cref="ResizeKeptWindow"/>, another size RESIZES the kept window, never a new one: a new window is a new GL context, and every texture, shader and mesh a process-wide cache holds (the map's frame
+    /// caches, the lit shader, the fonts) then draws nothing — six rails were red in the full run and green alone for that.</summary>
+    private static void Resize(int width, int height)
+    {
+        Fdp.Presentation.Raylib.HiddenWindow.Release();
+        Raylib_cs.Raylib.SetWindowSize(width, height);
+        for (int i = 0; i < 100 && (i < 4 || Raylib_cs.Raylib.GetScreenWidth() != width || Raylib_cs.Raylib.GetScreenHeight() != height); i++)   // a few frames even once the size is in: the new back buffers
+        {
+            Raylib_cs.Raylib.BeginDrawing();   // the size arrives with the frame's event poll
+            Raylib_cs.Raylib.EndDrawing();
+            System.Threading.Thread.Sleep(5);
+        }
+        if (Raylib_cs.Raylib.GetScreenWidth() != width || Raylib_cs.Raylib.GetScreenHeight() != height)
+            throw new InvalidOperationException($"the kept window did not resize to {width} × {height}");
+        Fdp.Presentation.Raylib.HiddenWindow.AfterInit();
+        _windowWidth = width;
+        _windowHeight = height;
     }
 
     /// <summary>Ends a session's use of the window: releases the kept one's context, or closes the window.

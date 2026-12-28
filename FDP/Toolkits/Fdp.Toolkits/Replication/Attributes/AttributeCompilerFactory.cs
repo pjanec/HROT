@@ -375,6 +375,14 @@ public static class AttributeCompilerFactory
                 kind: def.Kind);
         }
 
+        {   // ⭐ CE-6677 — the world's respawn delay (s, never negative; 0 = observe for good)
+            var def = AttributeVocabulary.All.Single(d => d.AttributeId == AttributeIds.WorldRespawnDelaySeconds);
+            builder.RegisterValuePath<Hrot.Common.GameplaySettings>(
+                def.JsonPath,
+                (ref Hrot.Common.GameplaySettings c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => c.RespawnDelaySeconds = (float)Math.Clamp(r.GetDouble(), 0.0, FormAttributes.MaxRespawnDelaySeconds),
+                kind: def.Kind);
+        }
+
         foreach (var id in FormAttributeInstaller.WeatherIds)
         {
             ushort attribute = id;

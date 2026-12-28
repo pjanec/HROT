@@ -666,6 +666,7 @@ spread events never cross a node (the napalm precedent, N-3); the douse runs AFT
 | W2 douse — CE-3900 | ✅ as drawn: `Combat/FireDousing.cs` (`FireDouseEvent` 5117 · `FireDousing.Douse / Reaches / WritesHere` · `FireDouseSystem`, registered in `DamageAssessmentModule` right after `GroundFireSystem`). Rails `FireDouseTests` (the law; one landing shared, every holder kind; a replica never cooled; 0 B) — red-proved: Seconds scaled by the cooling · the full litres to every spot · `WritesHere` true |
 | W1 stream — CE-3901 | ✅ as drawn: `WeaponCategory.WaterCannon` 17 · `WarheadKind.Water` 9 · `WarheadDto.StreamSpeedMps / StreamFlowLps / SplashRadiusM` · `WeaponCategories.IsStream` (FireProcessingSystem, BarrelHeat, SoundEmissionSystem, ui's `EffectRules.IsFuelShot` — cross-lane, one line) · `FlameJets.TryGetStream` (+ `Jet.Kind / StreamSpeedMps / FlowLps / SplashRadiusM / Arcs`; `TryGet` = flame only) · `Combat/StreamArc.cs` · `WaterJetSystem` (after `StructureFlameSystem`). ⭐ **Deviation:** the water munitions are `Silent` (no report, no muzzle flash, no barrel heat, nothing for the AI's ears — a hose is no gunshot; the "every type that fires is heard" rail exempts a silent munition, BW-9's rule) — so the hiss is not a sound source yet (⏳ a `SoundSourceClass` for it is ui/audio's). Rails `WaterStreamTests` — red-proved: `TryGet` not narrowed · the high root · the litres not × the tick · `InTube` never |
 | W3 carriers — CE-3902 | ✅ `Civilian_Firefighter` 1117 (`CivilianTkbCatalog.Firefighter`: a tactical BTree civilian, ONE WaterCannon mount on 6081 — `HoseShots` 6000 at 600 a minute; DIS `3.1.0.130.200.0.70`) · `Truck_FireEngine` 170 (`NedTkbCatalog`, after the police Defender: ⭐ CE-3908 the IG's Ural AC-40 — 7.27 × 2.64 × 2.89 m (⛔ was 9.5 × 2.5 × 3.3), 18 t, 25 m/s, a roof monitor on a turret — pivot on the cab-roof post (0.98, 0, 2.6) (⛔ was (0.5, 0, 3.4)), −15…75°, 60°/s — on 6082; 4 passengers then the driver, all at the IG's seats (driver (1.22, 0.49, 1.78), left-hand drive); DIS `1.1.0.7.210.0.0`) · ⭐ CE-3908 the hand line's muzzle at his hands (`MuzzleOffsetX` 0.6, `MuzzleOffsetZ` 1.05; ⛔ was none ⇒ his eye — ui's ask) · munitions 6081 / 6082 (DIS `2.9.0.2.210 / .211`, cost 1 per shot). Picker photos packed (`thumbnails.py --types 170 1117 --pack`) |
+| the reach — CE-3915 | ✅ (user, `2026-12-28`: *"shorten the water reach to realistic distances"*) — the nozzle SPEEDS carry it: hose 6081 **15.7 m/s** (best 45° reach v²/g ≈ **25 m**, ⛔ was 20 m/s ⇒ 41 m), monitor 6082 **24.3 m/s** (≈ **60 m**, ⛔ was 32 m/s ⇒ 104 m); flow and splash unchanged (`MunitionTkbCatalog.HoseStreamMps / MonitorStreamMps`, the one place every carrier and warhead reads). ⛔ Rejected: a drag term in `StreamArc` — the drag-free arc `Origin + V t − ½·9.81 t²` is what `LiquidStream` sends and the IG draws (§9.8, R-3136); drag would make the sim's arc and the drawn one differ. Rail `NedTkbBuilderCombatTests.CE3915_*` |
 | the cue — CE-3904 | ✅ `fire` (`ScenarioVerification.FireHolds`, `ScenarioChecks` kinds + the `point` check); the cluster tier reports it `skipped` |
 | W5 spread — CE-3903 | ✅ as drawn (9.2 W-8…W-10): `Combat/Systems/FireSpreadSystem.cs` (+ `Terrain.GroundBurn`), registered after `WaterJetSystem`, before the record writers; `FireState`'s `ICellRecord.TryAdd` appends. ⭐ **Found by the scenario, fixed:** the building probe asked `BurnableAt(p, 5 m)`, so the burning house's own circle answered for the grass beside it and nothing ever spread from a building — it asks within 0 m now, and beside a footprint the ground decides. ⭐ The wind is read 2 m up (the log profile is 0 at the ground). Rails `FireSpreadTests` — red-proved: bare ground read as open · the delay dropped · the intensity left out · the wind's sign flipped · a ground record reusing a burnt slot |
 | scenarios | ✅ `fw-hose-douses-house` (6/6: both houses alight at 2.25 s, the hosed one out by 35 s, the unhosed one burning at 90 s) · ✅ `fw-fire-engine-monitor` (6/6: the monitor's arc lands 40 m out, the house out by 20 s) · ✅ `fw-fire-spreads-wood` (8/8 on test-town: into North Wood at 23 s, the unhosed house alight at 143 s, the wood at the hosed house at 163 s, the hosed house alight at 183 s and out by the end, never on the bare street) |
@@ -767,6 +768,8 @@ graph TD
 `V4` (steam only where reached), `V5` (fade), `A2` (0 B steady with a terrain and a ticking world), `V6` (both types' looks, the monitor, the nozzle) +
 `FlameVisualsFrameRail.Water_AHose…` (GL, `DISPLAY`). Red-proved by mutation: straight to the aim (`V1`), reach test dropped (`V4`), intensity ignored (`V5`), style ignored for a
 utility (`V6`), the stream not drawn (frame), trace every frame (`A2`, 640 B).
+
+Gates (tree `329b8f0c2e`): `fw-hose-douses-house`, `fw-fire-engine-monitor`, `fw-fire-spreads-wood` 3 / 3; smoke 77 / 77, 0 VOID, 61 min.
 
 ### 9.8 ONE LIQUID STREAM — the arc and where it ENDS, computed once by the owner *(backend, `2026-12-27`, CE-3909; user ruling R-3136; `build-state: BUILT`)*
 
@@ -1000,3 +1003,47 @@ node; the douse after the writers works per room with no change.
 | `fl-timber-house` | ⚠ its red row ("the man in the timber house is never caught by the jet itself", the Hut Flamer engages him at 9.25 s) fails identically at `e56dfbddbf`, BEFORE §9/§10 — room fire does not change it (the house is one room; he dies at 11 s either way). Not this lane's to chase |
 | rails | `RoomFireTests` (6: a brick room's contents; an open door at 60 s, the stair at 30 s; a doused room 4× later; one fire per room; a flame through the door lights that room; 0 B) · `BuildingFireTests.CE3906_*`, `NapalmSystemTests` (both houses now) — red-proved: `Burnable` back to walls · the delay ignored · the stair swapped · the intensity left out · the per-room test dropped · the into-room path dropped |
 | scenarios | ✅ `fw-house-burns-room-by-room` (bt-range House A, brick: the east room at 2.25 s, up the stair at 33 s, through the open hall door at 63 s) · ✅ `fw-hose-holds-at-door` (the west room behind the hose never burns; the east room out by 60 s) · ✅ `fw-fire-spreads-wood` re-read with house rows at their height |
+
+### 10.6 How a room fire looks from outside — as ui draws it *(ui, `2026-12-27`, CE-6682; mockup [`UX/room-fire-visuals.svg`](../../UX/room-fire-visuals.svg), `scripts/gen-room-fire-mockup.py`; `build-state: BUILT`)*
+
+📐 Measured first, filming `fw-house-burns-room-by-room` from outside: the upstairs room's flames stood as a column **through the intact roof** at once, a ground-floor room showed
+**nothing** outside its walls, and the only trace was a glow behind some glass. ⇒ the shared rule (`FlameLook`, so 2-D, 3-D and any renderer) now reads a building damage record's
+spot as a ROOM fire.
+
+| part | rule (starter numbers) |
+|---|---|
+| inside | the spot's flames, sized to stay under the room's ceiling; no smoke column (seen only through openings) |
+| openings to outside | flames + thick smoke (`FlameKind.Vent`, smoke 0.7 × flames) just outside the wall, top half of the opening: an open door / gap from 8 s, a window from 25 s (its glass breaks), a shut or locked door never; grows over 20 s |
+| roof | only a room with no indoor room above it, from 90 s, growing over 40 s |
+| doused | the vents weaken with the spot's intensity and stop when it goes out |
+
+```mermaid
+classDiagram
+  direction LR
+  class FlameLook { <<exists>> +Resolve : room spots split (new Room) }
+  class BuildingDamage { <<exists>> Building }
+  class BuildingLayoutCache { <<exists>> +Of +Rooms +Portals +Faces }
+  class BuildingFires { <<exists>> +RoomOf }
+  class DoorStates { <<exists>> +Of : live door }
+  class EffectLayer { <<exists>> +Vent drawn as a spot }
+  FlameLook --> BuildingDamage
+  FlameLook --> BuildingFires
+  FlameLook --> BuildingLayoutCache
+  FlameLook --> DoorStates
+  EffectLayer --> FlameLook
+```
+*What it shows:* no new state — the look reads the same record, layout and doors the spread itself reads.
+
+```mermaid
+sequenceDiagram
+  participant M as map frame
+  participant L as FlameLook
+  M->>L: Resolve
+  L->>L: each burning spot on a BuildingDamage record: RoomOf
+  L->>L: inside flame (under the ceiling), Vent per outside opening, roof if top storey and old
+  L-->>M: specs
+```
+
+*Who calls it:* the same `EffectLayer` every map draws each frame; no new system. Rail `EffectTests.Flame_U6_ARoomFire…` (bt-range House A; under the ceiling, vents outside,
+roof only for the top room, 0 B), red-proved by drawing room spots as plain spots. ⚠ A moving building's room fire is drawn as plain spots (no layout in its frame yet).
+

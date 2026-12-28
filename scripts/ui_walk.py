@@ -262,6 +262,62 @@ class Walk:
             self.press(row[0])
             self.until("the task to unfold", is_open, 10)
 
+    # ⭐⭐ CE-18104 — ROUTE WAYPOINTS. The waypoint editor is REAL and complete, but two things
+    # defeat a naive click, and both are measured (2026-12-27):
+    #   ① the gizmo must be ARMED first — right-click ON A WAYPOINT and choose "Edit Route".
+    #     ⛔ Not "Edit overlay": that is the EditablePolyline arm (ditches, areas). A route carries
+    #     RoutePlan and gets GlobalActionIds.EditRoute instead (EditorSubsystem.cs:2866).
+    #     ⚠ The menu is only offered ON the line — a right-click 40 m away gives the bare map menu.
+    #   ② the panel publishes ONLY on a frame where its window is drawn, so read it through
+    #     POST /panels/editor_waypoint_editor/focus — otherwise GET 404s "published no model",
+    #     which looks exactly like "nothing is selected".
+    def arm_route_edit(self, x, y):
+        """Right-click the route AT A WAYPOINT and arm the waypoint gizmo. (x, y) is a world point
+        ON the route — its own waypoint coordinates are the reliable choice.
+        ⭐ Idempotent: arming STICKS across scripts, and an armed route answers the right-click with
+        "Insert waypoint after / Delete waypoint / Finish / Cancel" instead — that is success, not a miss."""
+        try:
+            self.menu_at(x, y, "Edit Route")
+        except WalkError as e:
+            if "Finish" not in str(e):
+                raise
+            self.key("Escape")      # already armed from an earlier run
+        time.sleep(2.0)
+
+    def waypoint_panel(self, tries=5):
+        """The waypoint editor's model, forcing a draw first. None if it still will not publish."""
+        self.post("/panels/editor_waypoint_editor/focus", {}, ok=False)
+        time.sleep(1.0)
+        for _ in range(tries):
+            try:
+                return self.panel("editor_waypoint_editor")
+            except WalkError:
+                time.sleep(0.6)
+        return None
+
+    def select_waypoint(self, x, y, index=None):
+        """Click the waypoint at world (x, y) with the route tool ARMED; returns the panel model.
+
+        ⛔⛔ READ-ONLY, and that is a PRODUCT limit, not an oversight here (CE-18106): the model's
+        `controls` rects (##speed ##kind ##height ##hold) are in the panel's LOCAL pixel space, and
+        the panel publishes no window origin — so clicking them lands on the map and DESELECTS.
+        ⇒ Hold / HeightAgl cannot be set from a walk yet; read them here, author them in the file.
+        Raises if nothing got selected, naming what the panel said - never a silent miss."""
+        self.map_click(x, y)
+        time.sleep(1.5)
+        p = self.waypoint_panel()
+        if p is None:
+            raise WalkError("the waypoint editor published no model even after a focus - "
+                            "is the Route tool armed? (arm_route_edit on a waypoint first)")
+        if not p.get("hasSelection"):
+            raise WalkError(f"clicking ({x}, {y}) selected no waypoint; the panel reports "
+                            f"selectedVertexIndex={p.get('selectedVertexIndex')}. "
+                            "The click must land ON a waypoint, and the tool must be armed.")
+        if index is not None and p.get("selectedVertexIndex") != index:
+            raise WalkError(f"expected waypoint {index}, got {p.get('selectedVertexIndex')} "
+                            f"at ({p.get('positionX')}, {p.get('positionY')})")
+        return p
+
     def apply_orders(self):
         self.press(self.field("button: Apply"))
 

@@ -7,7 +7,31 @@ related-designs:
 -->
 # STATUS — tutorial lane, queue B of PLAN_Tutorials (T8a · M2 · T10 · T11)
 
-⏸ **PAUSED `2026-12-25` by the user; the hourly wake-up is DISABLED (not deleted).** ⭐ **Resume from [`RESUME_Tutorial_Lane.md`](../RESUME_Tutorial_Lane.md) §1** — it names the two things waiting on the user and the one waiting on this lane.
+▶️ **ACTIVE `2026-12-27`** — this session took the lane over (user: *"the other session is on hold, you now take the job"*); the hourly wake-up is ON again (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23).
+⭐ **Resume from [`RESUME_Tutorial_Lane.md`](../RESUME_Tutorial_Lane.md) §1.**
+
+## 0 · ⭐ **IDLE — waiting for a handoff** *(`2026-12-28 06:12 UTC`)*
+
+⭐ The overnight autonomous run is complete and **nothing in this lane's queue can be advanced alone**.
+
+| | |
+|---|---|
+| ✅ **done tonight** | batch 11 designed + 18 models judged + 4 walks · T8a walked · **CE-18104 built** · **4 answer keys are regression tests** · **`--smoke` 75/75 + 2/2 clean** |
+| ⏳ **waits on other lanes** | CE-18105 / CE-18106 *(ui)* · 3 behaviour reds *(behaviors)* · the `hill-attack` model question *(coordinator)* · how a unit becomes an aggregate *(agg-ui)* |
+| 🔴 **needs a human** | the hourly wake-up's CURRENT QUEUE is **STALE** *(names T94–T97, CE-18048, T28 — all finished)*; ⛔ a firing may not edit a scheduled task (R-4292), so it must be corrected when someone is present |
+| ⭐ **first thing next session** | `RESUME_Tutorial_Lane.md` §1, **not** the wake-up's queue line |
+
+## 1c. ⭐ BATCH 10 — in progress `2026-12-27`
+
+| row | state |
+|---|---|
+| **T93 Orders and commanders** (CE-13263) | ✅ **WALKED** — models 4/4; `Order.Attack` authored through the UI with `Target: {NetworkId}` picked from the map. ⭐ Found: the Attack task takes a TARGET **or** a POSITION in one task, with `Hold back` and `Search radius` |
+| **T94 The platoon attack** (CE-13264) | 🔨 design + inventory written; models **1 green / 2 red / 1 VOID**. ✅ `cc-platoon-bound` 10/10 is the spine. ⛔ Two reds noted to behaviors (`NOTE_Tutorial_To_Behaviors_T94_Two_Reds.md`) — a strict REALISM red in `village-street-mg-flank`, a timing row in `of-platoon-flank-contact`; **my tree level with behaviors, so neither is a stale tree**. ⚠ `platoon-attack` (50 entities, Stechovice) was VOID; terrain now WARM (import finished) and being re-judged |
+| **T95 Houses held and cleared** (CE-13265) | 🔨 design + inventory; models **2 / 4** — ⛔ the two reds ARE the defender half (`bd-sixth-sense-clear`, `rf-wall-hugger`), noted to behaviors after merging their 3 newest commits and re-running identical |
+| **T96 Units on the march** (CE-13266) | 🔨 design + inventory; models ✅ **4 / 4**. ⭐ Two of them assert the NEGATIVE and the CONTROL (no fourth re-request; at 450 m it DOES plan) — the check-writing lesson |
+| **T97 Into the earth** (CE-13267) | 🔨 design + inventory; models ✅ **4 / 4**. ⭐ The doorway settles in 0.25 s / 1.35 s, and `ug-underground-post` carries a VALIDITY row that makes its realism row mean something |
+
+⭐ **Housekeeping `2026-12-27`:** cleared **849 MB** of abandoned `assets/terrain/*.import-*` litter (a Stechovice attempt from a killed run, an `airfield` one two days stale) — aero's note warns to check for it.
 
 Lane `tutorial`, branch `tutorial`, id blocks **`CE-18000`–`CE-18999`** and **`R-18000`–`R-18999`**.
 Scope FROZEN at `6766bf1445` on `coordinator` (handoff rule); later documents are FYI only.
@@ -111,6 +135,17 @@ models pin. ⭐⭐ **No silent corruption:** every type I placed is the right on
 (T-1: it exists, so extend it — ⛔ never a parallel class). ⭐ The API it asserts: `BehaviorParamsForm.CaptureLayout` is **opt-in**,
 `LastFieldRects` is `(Label, Min, Max)` per leaf field, `ClearLastFieldRects()` resets it. ⭐ The shape: with the flag on, one `DrawOneFrame`
 records a labelled rectangle per leaf (`Position` among them); with the flag off, a later frame records none.
+
+## 1d. ⭐ SEQUENCING, decided by me `2026-12-27` *(not escalated — a lean, per the wake-up's rule 7)*
+
+⭐ The three gaps of batch 10 are **investigated to the end**; only ONE still warrants a build. ⇒ **batch 11 goes first.**
+
+| | |
+|---|---|
+| ✅ **CE-18031** | **not a bug** — `GET /panels` answers `captureEnabled: true`, 85 registered / 5 captured; my probe read the object as a list |
+| ⬇ **CE-18103** | **P3, build NOT warranted** — the depth is typeable today (`DrawXyz` draws `##z`); only the PICK cannot reach it. T97 teaches the two-step instead |
+| 🔨 **CE-18102** | **the one real build** — a catalogue entry per aggregate type *(the Components alternative is ruled out: the editor has no add-component affordance at all)* |
+| ⭐⭐ **my lean, taken** | **batch 11 (T103–T107) first**, then CE-18102's build. ⭐ Why: the lane exists to walk tutorials and find gaps, batch 11 is five rows of that; CE-18102 is a sizeable editor feature whose investigation is already banked and will not rot. ⚠ What would change it: a user or coordinator word that aggregate authoring blocks something else |
 
 ## 1a. Lane checks (the hourly firing, `trig_01TqUFTuQnjwZ26s1o8du1hp`)
 

@@ -41,7 +41,7 @@ public sealed class UnitSymbolFrameRail
     {
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
         using var frame = UiFrameHarness.Begin(W, H);
-        Fdp.Presentation.Fonts.GizmoFont.Load();
+        using var font = new GizmoFontScope();
         var canvas = new MapCanvas(input: null);
         var camera = new MapCamera();
         var target = new Vector2(View.X - W / 2f / Zoom, View.Y + H / 2f / Zoom);

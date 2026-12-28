@@ -3,6 +3,8 @@ usage at run time: it draws the default grey material instead - "missing usage f
 
     UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      HROT_MATERIAL_USAGE = { "materials": { "<asset path>": ["<flag>", ...] },
                                                                                                     "meshes": ["<static mesh path>", ...], "out" }
+⭐ U-60 (2026-12-28) "folders": {"<content folder>": ["<flag>", ...]} - every MATERIAL under each folder gets the flags (a bought pack scattered by the look:
+the Tropical Island Environment's jacaranda / island trees lacked MATUSAGE_INSTANCED_STATIC_MESHES - MapCheck "missing the usage flag").
 A material instance's flags live on its ROOT material: the flags are set there. Flags are unreal.MaterialUsage names (e.g. MATUSAGE_INSTANCED_STATIC_MESHES,
 MATUSAGE_NANITE). "meshes" only reports each mesh's height (to judge a scatter's scale). LFS assets come back READ-ONLY: clear the flag before running.
 """
@@ -42,6 +44,15 @@ try:
         done.append(props)
         saved = bool(unreal.EditorAssetLibrary.save_loaded_asset(root, only_if_is_dirty=False))
         R["materials"][path] = {"root": root.get_path_name(), "set": done, "saved": saved}
+    reg = unreal.AssetRegistryHelpers.get_asset_registry()
+    for folder, flags in JOB.get("folders", {}).items():   # U-60: every Material under the folder
+        for ad in reg.get_assets_by_path(folder, recursive=True):
+            if str(ad.asset_class_path.asset_name) != "Material": continue
+            path = str(ad.package_name); root = unreal.load_asset(path); done = []
+            for f in flags:
+                ok = unreal.MaterialEditingLibrary.set_material_usage(root, getattr(unreal.MaterialUsage, f))
+                done.append(f"{f}={ok[0] if isinstance(ok, tuple) else ok}")
+            R["materials"][path] = {"root": path, "set": done, "saved": bool(unreal.EditorAssetLibrary.save_loaded_asset(root, only_if_is_dirty=False))}
     for path in JOB.get("meshes", []):
         sm = unreal.load_asset(path)
         if not sm: R["meshes"][path] = "missing"; continue

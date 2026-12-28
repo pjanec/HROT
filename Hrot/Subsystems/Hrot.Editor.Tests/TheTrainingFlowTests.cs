@@ -1294,6 +1294,26 @@ public sealed class TheTrainingFlowTests
         finally { editor.Shutdown(); }
     }
 
+    /// <summary>⭐ CE-6685 — the SCENARIO path: releasing his man (Esc) is giving up, not dying — Aborted "released his man". 🔴 Red-proof: <c>Choosing</c> judged with <c>Dead</c> ⇒ "died" ⇒ red.</summary>
+    [Fact(Timeout = 300_000)]
+    public void Flow_Scenario_ReleaseIsGiveUp()
+    {
+        var editor = NewEditor();
+        try
+        {
+            var flow = SelfRun(editor);
+            Frames(editor, () => flow.AttemptStarted, "the attempt started", () => Where(flow));
+            var world = editor.NodeForTest!.World;
+            Assert.True(editor.NodeForTest!.EntityMap.TryGetEntity(flow.ManNetId, out var man));
+            var station = world.GetComponentRO<Fdp.Toolkit.Behavior.Possession.PossessedBy>(man).StationNodeId;
+            world.Bus.Publish(new Fdp.Toolkit.Behavior.Possession.ReleasePossessionEvent { Unit = man, StationNodeId = station });
+            Frames(editor, () => flow.State == TrainingFlowState.Debriefing, "the release ends the attempt", () => Where(flow));
+            Assert.Equal(Outcome.Aborted, flow.Verdict!.Outcome);
+            Assert.Equal("released his man", flow.Verdict.EndReason);
+        }
+        finally { editor.Shutdown(); }
+    }
+
     /// <summary>⭐ B-7 — the station's own spawn point for the loaded scenario wins over the header's <c>start</c>: desk-02 stands his man at <c>@Start2</c> (y 120), not <c>@Start</c> (y 100). 🔴 Red-proof: the station's spawns ignored ⇒ he stands at <c>@Start</c> ⇒ red.</summary>
     [Fact(Timeout = 300_000)]
     public void Flow_StationSpawn_OverridesTheHeaderStart()

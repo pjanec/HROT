@@ -813,6 +813,27 @@ public sealed class DirectorRunnerTests : IDisposable
         Assert.InRange(session, 2.9, 3.2);            // ⭐ runFor counts the session, not the new world's clock alone
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-6686</c> — the backstop: a master that stops taking the asked steps fails the item by name after <see cref="DirectorRunner.StepStallSeconds"/> wall seconds,
+    /// ⛔ never a hang until the kill. 🔴 Red-proof (compiles): <c>StepsStalled</c> answering false ⇒ the item is still playing after 500 wall seconds.
+    /// </summary>
+    [Fact]
+    public void CE6686_AMasterThatStopsSteppingFailsTheItemByName()
+    {
+        var host = new FakeEditor(Store());
+        var runner = new DirectorRunner(host, new Cinema(), new Layers());
+        Assert.Empty(runner.Play(new PlayRequest(Reel.Of("s-a", "main"))));
+        for (int f = 0; f < 500 && runner.Busy; f++)
+        {
+            runner.Tick(); host.EndFrame();
+            if (runner.Phase == DirectorPhase.Playing && host.SimTime >= 0.5) host.Lag = 1_000_000;   // from here nothing is taken
+            host.Wall += 1.0;
+        }
+        Assert.False(runner.Busy, $"still {runner.Phase}");
+        Assert.Equal("failed", runner.Reports.Single().Status);
+        Assert.Contains(runner.Reports.Single().Problems, p => p.Contains("the master took no step for 60 s"));
+    }
+
     private static void Run(DirectorRunner runner, FakeEditor host, int maxFrames = 20000)
     {
         for (int f = 0; f < maxFrames && runner.Busy; f++) { runner.Tick(); host.EndFrame(); }

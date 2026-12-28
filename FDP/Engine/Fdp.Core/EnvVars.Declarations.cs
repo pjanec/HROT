@@ -145,6 +145,7 @@ namespace Fdp.Core
         public static readonly EnvVar HrotSystemTests = new("HROT_SYSTEM_TESTS", EnvCategory.Test, "0|1", "0", "enable the system (E2E) tests", "");
         public static readonly EnvVar HrotSystemTestsBootTimeout = new("HROT_SYSTEM_TESTS_BOOT_TIMEOUT", EnvCategory.Test, "int", "built-in", "system tests: editor boot timeout in seconds", "");
         public static readonly EnvVar HrotRunFlaky = new("HROT_RUN_FLAKY", EnvCategory.Test, "0|1", "0", "run the tests marked Flaky", "Blueprint_Issues_Tracker.md");
+        public static readonly EnvVar HrotGpuRails = new("HROT_GPU_RAILS", EnvCategory.Test, "0|1", "0", "a GPU runs the frame rails: assert the drawing speed claims too", "Blueprint_Issues_Tracker.md");
         public static readonly EnvVar HrotRunExternalConformance = new("HROT_RUN_EXTERNAL_CONFORMANCE", EnvCategory.Test, "0|1", "0", "run the external-host conformance tests", "DESIGN_Cross_Node_Construction_Barrier.md");
         public static readonly EnvVar HrotRunMeasure = new("HROT_RUN_MEASURE", EnvCategory.Test, "0|1", "0", "run the measuring tests", "DESIGN_Terrain_Import_UTM.md");
         public static readonly EnvVar HrotRunTownBudget = new("HROT_RUN_TOWN_BUDGET", EnvCategory.Test, "0|1", "0", "run the town budget test", "DESIGN_Terrain_Authoring.md");

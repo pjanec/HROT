@@ -147,3 +147,40 @@ speed behaviour nobody had looked at — ⛔ but it must not be read as clearing
 | ✅ **the carve is physical where it happens** — 10 m/s at ≤ 10 m radius ≈ **1.07 g**, the fleet's figure | ⇒ ⛔ no reason to change `CE-3899`'s `TurnRateDeg = 60` |
 | ⛔ **the 3.2 g worst case is STILL untested** | ⚠ and now known to be **hard to reach** — ⛔ not merely unmeasured |
 | ⭐⭐ **the open question for backend** | 🔒 **what holds a jet ski to ~10 m/s when its hull says 30 and the order asks for 30?** ⭐ `DefaultMoveToSpeed = 15` is a candidate but is NOT sufficient — ⚠ and **this, not the turn rate, is what would decide a race** |
+
+## 6. ⛔⛔ §1.3's "a chase is authorable today" is WRONG — **`BoatDuel` is a DUEL, not a PURSUIT** *(aero, `2026-12-28`)*
+
+🔒 **I claimed**: *"a chase is authorable TODAY: `BoatDuel` on the pursuer, `FollowRoute` on the quarry."* 📐 **Measured four times. It is false.**
+
+| the run | quarry | pursuer starts | **did it close?** |
+|---|---|---|---|
+| ① | Swift, 13 m/s | 500 m astern | ⛔ no |
+| ② | Swift, **9 m/s** | 500 m astern | ⛔ no |
+| ③ | Swift, 9 m/s | **1.4 km** astern | ⛔ no |
+| ④ | Swift, 9 m/s | **1.0 km** astern | ⛔ no |
+
+⭐ In every run the quarry really ran (1.5 km east) and neither grounded — ⛔ **the pursuer simply never came.**
+
+⇒ 🔒 **`BoatDuel` fights a boat that FIGHTS BACK.** Its *"outside the band it closes with him 50° off"* is about an **engagement**, not about running something down. ⇒
+⭐⭐ **the pursuit gap named in `DESIGN_Fast_Craft_Racing_And_Pursuit` R2 is REAL**, and `ar-speedboat-chase` is committed **red as its proof**.
+
+### 6.1 ✅ AND IT IS NOT PERCEPTION — **the pursuer SEES her and still does not come**
+
+📐 `DX1` (`on: perceives`, Red → Blue): ✅ **PASSES at 4.75 s.** ⇒ ⛔ **contact acquisition is NOT the explanation** — the pursuer has her, from the first seconds,
+for the whole run, and never pursues.
+
+⇒ 🔒 **The gap is the BEHAVIOUR, confirmed.** ⭐ `BoatDuel` watches a boat run away and does nothing about it, because running something down is not what it
+does. ⇒ **`DESIGN_Fast_Craft_Racing_And_Pursuit` R2 is not a nice-to-have: there is no pursuit in the engine at all**, and `ar-speedboat-chase` now proves it with
+the obvious alternative explanation ruled out.
+
+## 7. ✅ The helicopter hunt WORKS — **5 → 6 of 6**, and it needed a route, not orders
+
+⭐ `ar-heli-hunts-the-boat` **passes**: it passes within 120 m of her, gets ahead (x > 2100 at 40 s), comes **back astern** (x < 1200 at 60 s), is **ahead again**
+(x > 2800 at 93 s), she keeps running, and it never touches the water.
+
+| ⛔ two of my own errors on the way | |
+|---|---|
+| `ForceId: "Enemy"` | ⛔ not a value — it is **`Hostile`**; the loader threw and the run went VOID |
+| ⛔⛔ **`MoveToLocation` on a rotorcraft** | 🔒 **it flew into the sea.** A helicopter takes a **ROUTE ENTITY under a `FollowRoute` Behavior** — measured from `ua-air-assault` and the air show, ⛔ not guessed |
+
+⇒ ⭐ **this is the asymmetric hunt §5.3 predicted**, now real: it cannot tail her, so it passes, overshoots and comes back.

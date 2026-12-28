@@ -38,4 +38,20 @@ public sealed class TheEditorCleansUpPartsTests
             editor.Shutdown();
         }
     }
+
+    /// <summary>
+    /// ⭐⭐ CE-6690 — a shut-down editor takes its world's undo recorder with it. 📐 Measured: the entry, reached through a disposed snapshot a thread's pool slot still held, kept every
+    /// editor of a test run (229 MB each) until the kernel's OOM killer took the test host. 🔴 Red-proof (compiles): drop <c>EditSteps.Uninstall</c> from <c>EditorSubsystem.Shutdown</c> ⇒ red.
+    /// </summary>
+    [Fact(Timeout = 120_000)]
+    public void CE6690_Shutdown_TakesTheWorldsUndoRecorderAway()
+    {
+        var editor = new EditorSubsystem();
+        editor.Initialize(new SubsystemConfig { Headless = true });
+        for (int i = 0; i < 10; i++) editor.Update(0.016f);
+        var world = editor.NodeForTest!.World;
+        Assert.NotNull(Fdp.Toolkit.Replication.Edits.EditSteps.Of(world));   // the editor installed it
+        editor.Shutdown();
+        Assert.Null(Fdp.Toolkit.Replication.Edits.EditSteps.Of(world));
+    }
 }
