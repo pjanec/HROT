@@ -50,7 +50,7 @@ public static class OsmPipelines
             _roads = roads;
         }
 
-        public double MaxSideMetres => AreaFrame.MaxSideMetres;
+        public double RecommendedSideMetres => AreaFrame.RecommendedSideMetres;
 
         public (double WidthM, double HeightM, string? Refusal) Measure(GeoBox area) => AreaFrame.Measure(area);
 

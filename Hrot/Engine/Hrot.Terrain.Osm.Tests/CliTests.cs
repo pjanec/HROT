@@ -34,7 +34,7 @@ public class CliTests
         Assert.Equal(2, (await Run("--bbox", "1,2,3", "--name", "x")).Code);
         Assert.Equal(2, (await Run("--bbox", Bbox, "--name", "x", "--frobnicate")).Code);
         var big = await Run("--bbox", "49.0,15.0,49.1,15.1", "--name", "x");
-        Assert.Equal(2, big.Code); Assert.Contains("6000", big.Err);
+        Assert.Equal(2, big.Code); Assert.Contains("M posts", big.Err);   // ⭐ R-5082: refused for the grid (≈ 11 × 7 km at 1 m), not for the 6 km recommendation
     }
 
     [Fact]

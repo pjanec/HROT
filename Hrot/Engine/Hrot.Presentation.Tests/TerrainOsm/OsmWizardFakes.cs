@@ -201,7 +201,7 @@ public static class OsmFakeWorld
 /// <summary>⭐ W-2 — the fake pipeline: <see cref="IOsmTerrainPipeline"/> over <see cref="OsmFakeWorld"/>. Each call can be HELD (a rail shows the running state) and released.</summary>
 public sealed class FakeOsmPipeline : IOsmTerrainPipeline
 {
-    public double MaxSideMetres { get; init; } = 6000;
+    public double RecommendedSideMetres { get; init; } = 6000;
     public BudgetVerdict Verdict { get; set; } = BudgetVerdict.Ok;
     public string? VerdictReason { get; set; }
     public string? FailPreviewWith { get; set; }
@@ -222,7 +222,7 @@ public sealed class FakeOsmPipeline : IOsmTerrainPipeline
     {
         var (w, h) = WebMercator.SizeOf(area);
         if (area.North <= area.South || area.East <= area.West) return (w, h, "the box is inverted");
-        return (w, h, w > MaxSideMetres || h > MaxSideMetres ? $"the box is larger than {MaxSideMetres / 1000:0} × {MaxSideMetres / 1000:0} km" : null);
+        return (w, h, w > RecommendedSideMetres || h > RecommendedSideMetres ? $"the box is larger than {RecommendedSideMetres / 1000:0} × {RecommendedSideMetres / 1000:0} km" : null);
     }
 
     public async Task<OsmPreview> PreviewAsync(GeoBox area, OsmImportOptions options, IProgress<OsmProgress>? progress, CancellationToken cancellation)

@@ -270,7 +270,7 @@ public sealed class OsmTerrainWizardWindow : IDisposable
         dl.AddRect(iMin, iMax, ImGui.GetColorU32(BORDER), 3 * s);
         Rects["info.largest"] = (iMin, iMax);
         Glyph("largest", INFO_G, INFO, W(RightX + 8, y + 196, s) - new Vector2(0, Ascent()));
-        TextAt(RightX + 28, y + 196, s, SUB, $"Largest box: {m.MaxSideMetres / 1000:0} × {m.MaxSideMetres / 1000:0} km");
+        TextAt(RightX + 28, y + 196, s, SUB, $"Largest box: {m.RecommendedSideMetres / 1000:0} × {m.RecommendedSideMetres / 1000:0} km");
         Separator("estimate", RightX, y + 232, RightX + RightW, "Estimate (from the map, before download)", s);
         TextAt(RightX, y + 262, s, NOTE, "The content check runs in Preview —");
         TextAt(RightX, y + 276, s, NOTE, "a town packs ≈ 1 000 buildings per km²;");

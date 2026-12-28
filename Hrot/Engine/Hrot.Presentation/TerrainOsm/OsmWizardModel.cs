@@ -64,7 +64,7 @@ public sealed class OsmWizardModel
     public OsmWizardStep Step { get; private set; } = OsmWizardStep.Area;
 
     /// <summary>The largest side (m): the pipeline's, else the design's 6 km (Q-O3).</summary>
-    public double MaxSideMetres => _services.Pipeline?.MaxSideMetres ?? 6000.0;
+    public double RecommendedSideMetres => _services.Pipeline?.RecommendedSideMetres ?? 6000.0;
 
     // ── ① Area ─────────────────────────────────────────────────────────────────────────────
 
@@ -75,7 +75,7 @@ public sealed class OsmWizardModel
     public string? BoxRefusal { get; private set; }
 
     /// <summary>The box is over the limit (the size chip RED, Next greyed — C-7).</summary>
-    public bool BoxTooLarge => Box != null && (BoxWidthM > MaxSideMetres || BoxHeightM > MaxSideMetres);
+    public bool BoxTooLarge => Box != null && (BoxWidthM > RecommendedSideMetres || BoxHeightM > RecommendedSideMetres);
 
     /// <summary>Sets and measures the box (before any download).</summary>
     public void SetBox(GeoBox box)
@@ -92,7 +92,7 @@ public sealed class OsmWizardModel
             (BoxWidthM, BoxHeightM) = WebMercator.SizeOf(b);
             BoxRefusal = null;
         }
-        if (BoxRefusal == null && BoxTooLarge) BoxRefusal = $"larger than {MaxSideMetres / 1000.0:0} × {MaxSideMetres / 1000.0:0} km";
+        if (BoxRefusal == null && BoxTooLarge) BoxRefusal = $"larger than {RecommendedSideMetres / 1000.0:0} × {RecommendedSideMetres / 1000.0:0} km";
     }
 
     public (double Lat, double Lon) BoxCentre => Box is { } b ? ((b.South + b.North) * 0.5, (b.West + b.East) * 0.5) : (0, 0);
@@ -126,8 +126,8 @@ public sealed class OsmWizardModel
         var r = SearchResults[index];
         GeoBox box = r.Box ?? WebMercator.BoxAround(r.Lat, r.Lon, 2000, 2000);
         var (w, h) = WebMercator.SizeOf(box);
-        if (w > MaxSideMetres || h > MaxSideMetres)   // clamped 1 m INSIDE the limit: a box of exactly the limit measures a hair over it (rounding) and would be refused
-            box = WebMercator.BoxAround(r.Lat, r.Lon, Math.Min(w, MaxSideMetres - 1), Math.Min(h, MaxSideMetres - 1));
+        if (w > RecommendedSideMetres || h > RecommendedSideMetres)   // clamped 1 m INSIDE the limit: a box of exactly the limit measures a hair over it (rounding) and would be refused
+            box = WebMercator.BoxAround(r.Lat, r.Lon, Math.Min(w, RecommendedSideMetres - 1), Math.Min(h, RecommendedSideMetres - 1));
         SearchResults = Array.Empty<(string, double, double, GeoBox?)>();
         SetBox(box);
         return box;

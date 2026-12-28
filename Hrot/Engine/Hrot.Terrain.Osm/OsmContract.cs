@@ -100,7 +100,7 @@ public sealed record OsmPreview
 public interface IOsmTerrainPipeline
 {
     /// <summary>The largest side the area may have (m) — 6 000 (Q-O3).</summary>
-    double MaxSideMetres { get; }
+    double RecommendedSideMetres { get; }
 
     /// <summary>The area's size in metres, or the reason it is refused (too large, inverted) — before any download.</summary>
     (double WidthM, double HeightM, string? Refusal) Measure(GeoBox area);

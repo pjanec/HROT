@@ -21,7 +21,7 @@ public sealed class OsmTerrainPipeline : IOsmTerrainPipeline
         _osm = osm; _dem = dem; _roads = roads; _cache = cache; _budget = budget ?? OsmBudget.Default;
     }
 
-    public double MaxSideMetres => AreaFrame.MaxSideMetres;
+    public double RecommendedSideMetres => AreaFrame.RecommendedSideMetres;
 
     public (double WidthM, double HeightM, string? Refusal) Measure(GeoBox area) => AreaFrame.Measure(area);
 
