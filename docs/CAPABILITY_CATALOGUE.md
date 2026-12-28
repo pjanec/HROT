@@ -1056,7 +1056,7 @@ Men stand, walk and go below on moving ships and ride lifts and trains as moving
 
 Tanks and gun trucks fight hull-down, peek and shoot-and-scoot, and pop smoke when targeted.
 
-- ⚠ `GROUND-VEH-HILL-ATTACK` — A tank platoon attacks in alternating pairs from hull-down or baseline positions, firing and reversing back to new slots · `ua-hill-attack`, `hill-attack`, `hill-attack-close`
+- ⚠ `GROUND-VEH-HILL-ATTACK` — A tank platoon attacks in alternating pairs from hull-down or baseline positions, firing and reversing back to new slots · `ua-hill-attack`
 - `GROUND-VEH-PEEK-FIRE` — A tank ranks the anti-tank threat first and fights by peeking between hide and firing points · `ua-tank-corner`
 - `GROUND-VEH-SHOOT-SCOOT` — Gun trucks edge out from cover, fire at long range and scoot back · `ua-technical-scoot`
 - `GROUND-VEH-POP-SMOKE` — A tank hit by a missile launch pops smoke and backs out of sight · `va-pop-smoke`

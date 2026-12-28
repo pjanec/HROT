@@ -29,6 +29,7 @@ namespace Fdp.Toolkit.Combat.Modules
         public IReadOnlyList<IEcsModuleSystem> SimulationSystems { get; } =
             new IEcsModuleSystem[] { new DamageCalculationSystem(), new AreaEffectSystem(),   // ⭐ CE-1032 W-5 — the area effect beside the direct hit
                                      new NapalmSystem(),
+                                     new LiquidStreamSystem(),   // ⭐ CE-3909 (flame §9.8, R-3136) — the MUSCLE traces each lit stream once from the brain's intent (WeaponPosture + the shots in WeaponAmmo): arc, landing, room → LiquidStream (before its readers below)
                                      new StructureFlameSystem(),   // ⭐ CE-3488 (flame FL-4) — a flame jet on a burnable wall sets its building alight (before the record writer below)   // ⭐ CE-3487 (flame FL-3) — a napalm burst: the fireball (men alight) and the ground fire's spots, from the same bursts
                                      new WaterJetSystem(),   // ⭐ CE-3901 (flame §9 W-3) — where each water stream lands: the douse event (consumed by FireDouseSystem after the writers)
                                      new FireSpreadSystem(),   // ⭐ CE-3903 (flame §9 W-9) — every whole second a burning spot lights the burnable ground / building beside it (before the writers below)

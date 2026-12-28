@@ -2629,6 +2629,16 @@
       "scenarios/demos/weapons-and-fires/fw-house-burns-room-by-room",
       "scenarios/demos/weapons-and-fires/fw-hose-holds-at-door"
      ]
+    },
+    {
+     "id": "FIRES-STREAM-END",
+     "capability": "A water or flame stream ends where its arc comes down: inside a room through a window, against a solid wall outside; the water puts out only the room it reaches",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/weapons-and-fires/fw-hose-through-window",
+      "scenarios/demos/weapons-and-fires/fw-hose-at-solid-wall",
+      "scenarios/demos/weapons-and-fires/fw-monitor-upstairs-window"
+     ]
     }
    ]
   },
@@ -6308,9 +6318,7 @@
      "capability": "A tank platoon attacks in alternating pairs from hull-down or baseline positions, firing and reversing back to new slots",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/platoons-and-vehicles/ua-hill-attack",
-      "scenarios/tests/hill-attack",
-      "scenarios/tests/hill-attack-close"
+      "scenarios/demos/platoons-and-vehicles/ua-hill-attack"
      ]
     },
     {

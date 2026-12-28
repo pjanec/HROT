@@ -1,0 +1,67 @@
+{
+  "$doc": "CE-3912: a stochastic unit lifts its own (operator's) hold on first contact - DA-35 at the stochastic resolution (RoeOf.IsOwnLiftableHold). Slot health 25 when whole; 'hit' = Health < 24.9. R-3130: realism rows strict.",
+  "runFor": 60,
+  "golden": false,
+  "expect": [
+    {
+      "name": "(F1) Blue lifts its own hold on contact: Fire at will",
+      "on": "field",
+      "who": "Blue Stochastic Platoon",
+      "path": "Roe.Fire",
+      "op": "==",
+      "value": "FireAtWill",
+      "before": 20
+    },
+    {
+      "on": "field",
+      "who": "Red Stochastic Squad",
+      "path": "UnitSlotTable.Slots.*.Health",
+      "op": "<",
+      "value": 24.9,
+      "where": {
+        "CompositeSlot": [
+          ">",
+          0
+        ]
+      },
+      "name": "(F2) lifted, Blue fires: a Red man is hit",
+      "before": 60
+    },
+    {
+      "name": "(R1) the lift keeps the order's rank: still the operator's",
+      "never": {
+        "on": "field",
+        "who": "Blue Stochastic Platoon",
+        "path": "Roe.SetBy",
+        "op": "!=",
+        "value": "Operator"
+      }
+    },
+    {
+      "name": "(R2) Red holds (a superior's hold): no Blue man is ever hit",
+      "never": {
+        "on": "field",
+        "who": "Blue Stochastic Platoon",
+        "path": "UnitSlotTable.Slots.*.Health",
+        "op": "<",
+        "value": 24.9,
+        "where": {
+          "CompositeSlot": [
+            ">",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "(R3) Red's superior's hold is never lifted",
+      "never": {
+        "on": "field",
+        "who": "Red Stochastic Squad",
+        "path": "Roe.Fire",
+        "op": "!=",
+        "value": "HoldFire"
+      }
+    }
+  ]
+}

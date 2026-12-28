@@ -61,6 +61,9 @@ namespace Hrot.Core.Tkb
         public const float MineApInjuryRadiusM = 5f, MineAtInjuryRadiusM = 12f, LineChargeInjuryRadiusM = 15f;
         public const string Mortar60mmSmokeName = "60mm mortar smoke", Mortar81mmSmokeName = "81mm mortar smoke", Mortar120mmSmokeName = "120mm mortar smoke";
         public const string VehicleSmokeGrenadeName = "vehicle smoke grenade";
+        /// <summary>⭐ <c>CE-3909</c> (R-3136: <i>"flamethrower is no straight line either, it is pretty much the same as water stream"</i>) — the nozzle speed whose 45° arc reaches
+        /// <paramref name="reachM"/> on level ground (√(reach·g)): a burning-fuel stream falls on the same arc as a hose's water (DESIGN_Flame_Weapons §9.8).</summary>
+        public static float StreamSpeedFor(float reachM) => MathF.Sqrt(reachM * 9.81f);
         public const string FlameFuelName = "flamethrower fuel";
         /// <summary>The man-portable jet's reach (m) — LPO-50 / M2 class (20–70 m).</summary>
         public const float FlameReachM = 40f;
@@ -332,7 +335,7 @@ namespace Hrot.Core.Tkb
                                       Fuze = FuzeKind.Time, FuzeDelayS = 1.5f, Indirect = true, SmokeBlocksInfrared = true });
             // ⭐ CE-4635 FL-1 — the flamethrower's fuel: no round flies (FireProcessingSystem); FlameJets reads this jet off the burst record
             Register(tkb, FlameFuelName, TkbEntityTypes.Munition_FlameFuel, BuiltInDisTypes.Of(TkbEntityTypes.Munition_FlameFuel),
-                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = FlameReachM, FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f });
+                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = FlameReachM, StreamSpeedMps = StreamSpeedFor(FlameReachM), FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f });
             // ⭐⭐ CE-3901 (flame §9 W-7) — WATER: no round flies (a stream, FireProcessingSystem); WaterJetSystem reads the stream off the burst record and lands it on its arc
             Register(tkb, HoseWaterName, TkbEntityTypes.Munition_HoseWater, BuiltInDisTypes.Of(TkbEntityTypes.Munition_HoseWater),
                      new WarheadDto { Kind = WarheadKind.Water, StreamSpeedMps = HoseStreamMps, StreamFlowLps = HoseFlowLps, SplashRadiusM = HoseSplashM, Silent = true });   // no report: a hose is no gunshot (no muzzle flash, no barrel heat, nothing for the AI's ears)
@@ -340,10 +343,10 @@ namespace Hrot.Core.Tkb
                      new WarheadDto { Kind = WarheadKind.Water, StreamSpeedMps = MonitorStreamMps, StreamFlowLps = MonitorFlowLps, SplashRadiusM = MonitorSplashM, Silent = true });
             // ⭐ CE-3486 FL-2 — the flame tank's fuel
             Register(tkb, TankFlameFuelName, TkbEntityTypes.Munition_TankFlameFuel, BuiltInDisTypes.Of(TkbEntityTypes.Munition_TankFlameFuel),
-                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = TankFlameReachM, FlameHalfAngleDeg = 5f, FlameIntensity = 1f, BurnSeconds = 60f });
+                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = TankFlameReachM, StreamSpeedMps = StreamSpeedFor(TankFlameReachM), FlameHalfAngleDeg = 5f, FlameIntensity = 1f, BurnSeconds = 60f });
             // ⭐ CE-4634 D-1 — a dragon's breath (the fun pack's carrier of the shared flame, DESIGN_Flame_Weapons F-11)
             Register(tkb, DragonFireName, TkbEntityTypes.Munition_DragonFire, BuiltInDisTypes.Of(TkbEntityTypes.Munition_DragonFire),
-                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = DragonFireReachM, FlameHalfAngleDeg = 9f, FlameIntensity = 1f, BurnSeconds = 60f });
+                     new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = DragonFireReachM, StreamSpeedMps = StreamSpeedFor(DragonFireReachM), FlameHalfAngleDeg = 9f, FlameIntensity = 1f, BurnSeconds = 60f });
             Register(tkb, SmokeGrenadeName, TkbEntityTypes.Munition_SmokeGrenade, BuiltInDisTypes.Of(TkbEntityTypes.Munition_SmokeGrenade),
                      new WarheadDto { Kind = WarheadKind.Smoke, CloudRadiusM = 8f, CloudHeightM = 4f, CloudSeconds = 75f,
                                       Fuze = FuzeKind.Time, FuzeDelayS = 1.5f, Indirect = true });   // ⭐ CE-2278 — thrown on the arc (as the stun grenade, CE-3230)

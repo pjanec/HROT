@@ -138,6 +138,7 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtPlaceRequest, GlobalComponentIds.PlaceRequest);          // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point: the Brain group's, applied by the SimTransform owner
         map.RegisterMapping((long)EDescriptorType.dtLethalitySettings, GlobalComponentIds.LethalitySettings);   // ⭐ CE-6016 — the scenario's lethality scales: the Brain group's, read by the muscle
         map.RegisterMapping((long)EDescriptorType.dtFibreOpticShare, GlobalComponentIds.FibreOpticShare);       // ⭐ CE-6569 — the scenario's fibre-optic share: the Brain group's
+        map.RegisterMapping((long)EDescriptorType.dtGameplaySettings, GlobalComponentIds.GameplaySettings);     // ⭐ CE-6677 — the scenario's gameplay settings (the respawn delay): the Brain group's
         map.RegisterMapping((long)EDescriptorType.dtBridgeCarried, GlobalComponentIds.BridgeCarried);       // ⭐ CE-4693 (BL-S3) — the engineer's span and order: the Brain group's, read by the mover
         map.RegisterMapping((long)EDescriptorType.dtMineClearing, GlobalComponentIds.MineClearing);          // ⭐ CE-4624 MS-T4 — the clearer's tool marker: the Brain group's, read by the Muscle that clears
         map.RegisterMapping((long)EDescriptorType.dtTreeDamage, GlobalComponentIds.TreeDamage);
@@ -162,6 +163,7 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtRadarEmission, GlobalComponentIds.RadarEmission);           // ⭐ CE-4617 — a radar's emission
         map.RegisterMapping((long)EDescriptorType.dtAboard, GlobalComponentIds.Aboard);                         // ⭐ CE-3611 (C7) — a body in a moving building (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtLinkTraversal, GlobalComponentIds.LinkTraversal);           // ⭐ CE-3725 (LT-8) — a body's crossing (Muscle)
+        map.RegisterMapping((long)EDescriptorType.dtLiquidStream, GlobalComponentIds.LiquidStream);   // ⭐ CE-3909
         map.RegisterMapping((long)EDescriptorType.dtHeatSource, GlobalComponentIds.HeatSource);                 // ⭐ CE-4657 (TD-3) — the heat source (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtFireState, GlobalComponentIds.FireState);                   // ⭐ CE-4657 (TD-6) — the fire spots (Brain: the Health owner)
         map.RegisterMapping((long)EDescriptorType.dtVehicleOpenings, GlobalComponentIds.VehicleOpenings);       // ⭐ CE-4670 (VA-S2) — hatches / doors / ramps (Brain: the passenger list's owner)

@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-4635 FL-1 (flame weapons \u00a77): the flamethrower's jet lights what its cone reaches with a clear line, nothing else.",
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-4635 FL-1 (flame weapons §7): the flamethrower's jet lights what its cone reaches with a clear line, nothing else.",
   "runFor": 90,
   "golden": {
     "every": 10
@@ -42,13 +42,14 @@
       "before": 30
     },
     {
-      "name": "the Car in the cone catches fire",
-      "on": "field",
-      "who": "Car",
-      "path": "FireState.Count",
-      "op": ">=",
-      "value": 1,
-      "before": 15
+      "name": "the Car 10 m beyond the Target is not lit by the stream aimed at the Target (it ends where it lands — R-3130 / R-3136; was: the car in the cone catches fire)",
+      "never": {
+        "on": "field",
+        "who": "Car",
+        "path": "FireState.Count",
+        "op": ">=",
+        "value": 1
+      }
     },
     {
       "name": "Hidden behind the car never burns",

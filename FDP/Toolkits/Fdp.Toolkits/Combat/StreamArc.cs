@@ -84,8 +84,17 @@ namespace Fdp.Toolkit.Combat
         /// ⭐ W-4 — is <paramref name="point"/> inside the stream's TUBE: within <c>tan(halfAngle)</c> × the distance along the arc of the nearest arc piece (a flame on
         /// the arc spreads as its cone does), before <paramref name="time"/>?
         /// </summary>
-        public static bool InTube(Vector3 origin, Vector3 velocity, float time, float halfAngleRad, Vector3 point)
+        public static bool InTube(Vector3 origin, Vector3 velocity, float time, float halfAngleRad, Vector3 point) => InTube(origin, velocity, time, halfAngleRad, point, out _);
+
+        /// <inheritdoc cref="InTube(Vector3, Vector3, float, float, Vector3)"/>
+        /// <summary>⭐ CE-3909 — as above, also the stream's point nearest <paramref name="point"/> (a caller checks nothing solid stands between them).</summary>
+        public static bool InTube(Vector3 origin, Vector3 velocity, float time, float halfAngleRad, Vector3 point, out Vector3 at)
+            => InTube(origin, velocity, time, halfAngleRad, point, float.PositiveInfinity, out at);
+
+        /// <summary>⭐ CE-3909 — as above, the tube's radius at most <paramref name="maxRadius"/> (a liquid stream stays a rod; it spreads where it lands — the splash).</summary>
+        public static bool InTube(Vector3 origin, Vector3 velocity, float time, float halfAngleRad, Vector3 point, float maxRadius, out Vector3 at)
         {
+            at = origin;
             float spread = MathF.Tan(halfAngleRad), along = 0f;
             var a = origin;
             for (int i = 1; i <= Segments; i++)
@@ -96,8 +105,8 @@ namespace Fdp.Toolkit.Combat
                 float k = len2 > 1e-8f ? Math.Clamp(Vector3.Dot(point - a, ab) / len2, 0f, 1f) : 0f;
                 float len = MathF.Sqrt(len2);
                 var nearest = a + ab * k;
-                float r = MathF.Max(0.3f, spread * (along + len * k));
-                if (Vector3.DistanceSquared(point, nearest) <= r * r) return true;
+                float r = MathF.Min(MathF.Max(0.3f, spread * (along + len * k)), maxRadius);
+                if (Vector3.DistanceSquared(point, nearest) <= r * r) { at = nearest; return true; }
                 along += len;
                 a = b;
             }

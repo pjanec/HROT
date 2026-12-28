@@ -636,7 +636,7 @@ namespace Hrot.SimHost.Tests
         // ── TASK-HA012: SC-HA012-1 through SC-HA012-8 ────────────────────────────
 
         /// <summary>SC-HA012-1: With 4-tank roster and CurrentWave=0, dispatch selects
-        /// the 2 tanks with Entity.Index % 2 == 0. ActiveAttackerCount == 2.</summary>
+        /// the 2 tanks of even rank among the live tanks (CE-3891 ①; was: Entity.Index % 2 == 0). ActiveAttackerCount == 2.</summary>
         [Fact]
         public void SC_HA012_1_DispatchWaveWithTargets_SelectsEvenIndexTanks_ForWave0()
         {
@@ -670,12 +670,8 @@ namespace Hrot.SimHost.Tests
             {
                 HillAttackCommanderNodes.Action_DispatchWaveWithTargets(ref p, ref GetHeavyState(repo, commander), ctx.Self, ctx.World);
 
-                // Count how many subs have even Entity.Index among all 4.
-                int expectedEven = 0;
-                foreach (var sub in subs)
-                    if (sub.Index % 2 == 0) expectedEven++;
-
-                Assert.Equal(expectedEven, s.ActiveAttackerCount);
+                // ⭐ CE-3891 ① — wave 0 = the live tanks of even RANK (by entity index): two of four, whatever their indices
+                Assert.Equal(2, s.ActiveAttackerCount);
             }
             finally
             {
@@ -1144,8 +1140,8 @@ namespace Hrot.SimHost.Tests
                 "Baseline slot 1 should be cleared after run completes");
         }
 
-        /// <summary>SC-HA012-6c: Entity.Index-based wave assignment is stable after roster
-        /// compaction: destroying one tank does not change surviving tank's wave assignment.</summary>
+        /// <summary>SC-HA012-6c: Entity.Index is unchanged by roster compaction. ⚠ CE-3891 ①: the waves now go by RANK among the live tanks
+        /// (<c>CE3891_…</c> below), so a death re-balances the waves — what this pins is only that the index itself is stable.</summary>
         [Fact]
         public void SC_HA012_6c_WaveAssignment_StableAfterRosterCompaction()
         {
@@ -1191,6 +1187,57 @@ namespace Hrot.SimHost.Tests
             int waveAfter = (int)(stableEntity.Index % 2);
 
             Assert.Equal(waveBefore, waveAfter);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3891</c> ① — THE WAVES SPLIT BY RANK AMONG THE LIVE TANKS: four tanks whose entity indices are ALL ODD (📐 tests/hill-attack-close: 1, 13, 19, 21)
+        /// give two waves of two, not one of four and one of none; a lone survivor goes in every wave; no live tank ⇒ the dispatch FAILS (the attack ends), never
+        /// an empty wave. 🔴 Red-proof: the old parity (<c>sub.Index % 2</c>) ⇒ wave 0 empty.
+        /// </summary>
+        [Fact]
+        public void CE3891_AllOddIndices_TwoWavesOfTwo_ALoneSurvivorGoesEveryWave_NoneLeftEndsTheAttack()
+        {
+            using var repo = CreateWorld();
+            var commander = repo.CreateEntity();
+            var odd = new System.Collections.Generic.List<Entity>();
+            while (odd.Count < 4) { var e = repo.CreateEntity(); if (e.Index % 2 == 1) odd.Add(e); }
+            AddRoster(repo, commander, odd.ToArray());
+            var p = new PlatoonHillAttackParams
+            {
+                StartX = 0f, StartY = 0f, EndX = 90f, EndY = 0f,
+                BaselineStartX = 0f, BaselineStartY = 50f, BaselineEndX = 90f, BaselineEndY = 50f,
+            };
+            ref var s = ref GetHeavyState(repo, commander);
+            s.TotalSlots = 4; s.CachedEqsRequestId = -1;
+            try
+            {
+                var waves = new int[2];
+                for (byte w = 0; w < 2; w++)
+                {
+                    s.CurrentWave = w; s.ActiveAttackerCount = 0;
+                    Assert.Equal(NodeStatus.Success, HillAttackCommanderNodes.Action_DispatchWaveWithTargets(ref p, ref s, commander, repo));
+                    waves[w] = s.ActiveAttackerCount;
+                }
+                Assert.Equal(new[] { 2, 2 }, waves);
+
+                if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+                for (int i = 1; i < 4; i++) repo.AddComponent(odd[i], new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });   // three knocked out
+                for (byte w = 0; w < 2; w++)
+                {
+                    s.CurrentWave = w; s.ActiveAttackerCount = 0;
+                    Assert.Equal(NodeStatus.Success, HillAttackCommanderNodes.Action_DispatchWaveWithTargets(ref p, ref s, commander, repo));
+                    Assert.Equal(1, s.ActiveAttackerCount);   // the survivor, in both waves
+                }
+
+                repo.AddComponent(odd[0], new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 100f });
+                s.ActiveAttackerCount = 0;
+                Assert.Equal(NodeStatus.Failure, HillAttackCommanderNodes.Action_DispatchWaveWithTargets(ref p, ref s, commander, repo));
+                Assert.Equal(0, s.ActiveAttackerCount);
+            }
+            finally
+            {
+                DisposeEqsSingletons(repo);
+            }
         }
 
         /// <summary>SC-HA012-7: BurnedSlotsMask prevents previously burned slots from

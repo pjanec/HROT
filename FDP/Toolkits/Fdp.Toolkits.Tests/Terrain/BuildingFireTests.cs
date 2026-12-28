@@ -57,6 +57,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             _w.RegisterComponent<TkbIdentity>();
             _w.RegisterComponent<WeaponPosture>();
             _w.RegisterComponent<WeaponAmmo>();
+            _w.RegisterComponent<LiquidStream>();   // ⭐ CE-3909 — the stream the flame lights at
             _w.RegisterComponent<VehicleParams>();
             _w.RegisterManagedComponent<TerrainObjectKey>();
             _w.RegisterEvent<BuildingDamageEvent>();
@@ -67,7 +68,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             man.AddDescriptor(new WeaponSuiteDto { Mounts = { new WeaponMountDto { Category = WeaponCategory.Flamethrower, AmmoGuid = Fuel, InitialAmmunition = 100 } } });
             db.Register(man);
             var fuel = new TkbTemplate("test flame fuel", Fuel);
-            fuel.AddDescriptor(new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = 40f, FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f });
+            fuel.AddDescriptor(new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = 40f, FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f, StreamSpeedMps = 19.8f });   // ⭐ CE-3909 — the stream arcs
             db.Register(fuel);
             _w.SetSingletonManaged<ITkbDatabase>(db);
             Clock();
@@ -137,6 +138,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         public void CE3488_AFlameJetOnATimberWall_SetsTheHouseAlightAfter2s_OnABrickWallNever()
         {
             var flames = new StructureFlameSystem();
+            var streams = new LiquidStreamSystem();
             var thrower = _w.CreateEntity();
             _w.AddComponent(thrower, new SimTransform { Position = new Vector3(5f, 23f, 0f), Rotation = Quaternion.Identity });
             _w.AddComponent(thrower, new TkbIdentity { TkbType = (TkbTypeId)FlameMan });
@@ -153,6 +155,7 @@ namespace Fdp.Toolkit.Terrain.Tests
                     ref var ammo = ref _w.GetComponentRW<WeaponAmmo>(thrower);
                     if (double.IsNegativeInfinity(ammo.BurstStartedAt0)) ammo.BurstStartedAt0 = _now;
                     ammo.LastShotAt0 = _now;
+                    streams.Execute(_w, 0.1f);
                     flames.Execute(_w, 0.1f);
                     _w.Bus.SwapBuffers();
                     lit += _w.ReadEvents<BuildingFireEvent>().ToArray().Count(f => f.Building == _timber);

@@ -770,6 +770,116 @@ utility (`V6`), the stream not drawn (frame), trace every frame (`A2`, 640 B).
 
 Gates (tree `329b8f0c2e`): `fw-hose-douses-house`, `fw-fire-engine-monitor`, `fw-fire-spreads-wood` 3 / 3; smoke 77 / 77, 0 VOID, 61 min.
 
+### 9.8 ONE LIQUID STREAM — the arc and where it ENDS, computed once by the owner *(backend, `2026-12-27`, CE-3909; user ruling R-3136; `build-state: BUILT`)*
+
+> 🔒 **User, `2026-12-27`:** *"HROT needs to calculate and send the point where the arc ends - it needs it for knowing where to extinguisg the flames. It is not somethign the
+> gateway has to calculate onits own from terrain - no way, it must come precalculated from HROT. Maybe some value together with the arc parameters. it must be able to end
+> up inside a room through a building window, door or a hole in the building."* · *"flamethrower is no straight line either, it is pretty much the same as water stream
+> (burning liquid fuel stream) so it needs somethign very similar. the new component is needed for telling where the stream ends, and yes it can contain the whole arc
+> parameters (derived from the weapon parameters)"*
+
+**INVENTORY** *(`scripts/cbm.sh search_graph '{"name_pattern":".*(Stream|Jet|Arc).*","label":"Class"}'` + `search_code` `StreamArc|WaterJetSystem.Trace|FlameJets.TryGet`, limit 100; grep the same)*:
+`StreamArc` (the arc law) · `WaterJetSystem.Trace` (traced per node per tick) · `FlameJets.TryGetStream` (the one reader of a lit stream) · `FlameSystem` (arc tube when a
+flame munition has a stream speed — none had) · `StructureFlameSystem` (cone over panels + CE-3906 "aim inside + clear line") · ui `FlameLook.Water` (traced again, cached) ·
+cone readers `LineOfFire`, `SoundSources`, the EQS fire rule, `AirAttackBehaviors`. ⛔ No component held a stream; the gateway's `FlameJet` carries no arc.
+
+```mermaid
+classDiagram
+    class LiquidStream {
+        <<unmanaged, recorded, Muscle group, dtLiquidStream 284>>
+        byte Active, Kind, Mount, LandedOn
+        WorldPoint Origin
+        Vector3 Velocity
+        float FlightSeconds
+        WorldPoint Landing
+        int Building, Room
+        float FlowLps, SplashRadiusM, Intensity, BurnSeconds, HalfAngleRad
+        At(t) Vector3
+    }
+    class LiquidStreams {
+        <<static — THE stream law>>
+        Trace(origin, aim, speed, sight)
+        Classify(terrain, landing, stopped, beyond)
+        Of(repo, thrower, jet, sight, terrain) LiquidStream
+    }
+    class StreamArc { <<existing>> Launch · Point · Landing }
+    class FlameJets { <<existing>> TryGetStream }
+    class BuildingFires { <<existing CE-3906>> RoomOf · TryOfRoom }
+    class LiquidStreamSystem { <<new, MUSCLE: DamageAssessmentModule>> }
+    class WaterJetSystem { <<existing — now a reader>> }
+    class StructureFlameSystem { <<existing — now a reader>> }
+    class FlameSystem { <<existing — reads it>> }
+    class FlameLook { <<ui, existing — reads it>> }
+    LiquidStreamSystem --> FlameJets : the lit stream
+    LiquidStreamSystem --> LiquidStreams : traces once
+    LiquidStreams --> StreamArc
+    LiquidStreams --> BuildingFires : the room
+    LiquidStreamSystem --> LiquidStream : self-write
+    WaterJetSystem ..> LiquidStream : douse at Landing
+    StructureFlameSystem ..> LiquidStream : light at Landing
+    FlameSystem ..> LiquidStream : who the arc / splash reaches
+    FlameLook ..> LiquidStream : draws the arc
+```
+*What the picture shows that prose hid: ONE trace, by ONE writer; every other box is a reader — before, four places traced (two per node per tick).*
+
+```mermaid
+graph TD
+    BR["Brain: CGF behaviours (FireAtPoint / FireAtTarget)"] -->|INTENT only: WeaponPosture mount + aim, the shots in WeaponAmmo| W1[(dtWeaponPosture / dtWeaponAmmo)]
+    W1 --> DAM["Muscle: SimHost DamageAssessmentModule, Simulation phase, ticked every frame by the SimHost kernel"]
+    DAM -->|1st| LSS[LiquidStreamSystem]
+    LSS -->|self-write, on the unit's dtLiquidStream owner| C[(LiquidStream)]
+    DAM -->|then| SFS[StructureFlameSystem]
+    DAM -->|then| WJS[WaterJetSystem]
+    C --> SFS
+    C --> WJS
+    C -->|dtLiquidStream on the NED client wire| IG[Image generator: draws P t, computes nothing]
+    C --> UI[ui FlameLook / EffectLayer]
+```
+*Who calls it each frame (user: "hose weapon = intent on brain, arc & landing point calculation is on muscle"): the brain writes only intent; the SimHost kernel ticks `DamageAssessmentModule`, whose FIRST stream system derives the arc and the end and whose next two read it in the same tick (the editor's single node runs the same module). ⛔ No behaviour computes stream geometry — measured: no brain-side reader of `StreamArc` / `LiquidStreams` exists.*
+
+```mermaid
+sequenceDiagram
+    participant R as Brain (behaviour: intent)
+    participant B as Muscle (LiquidStreamSystem)
+    participant W as wire (dtLiquidStream)
+    participant S as Muscle readers (Structure / Water / Flame systems)
+    participant G as IG gateway
+    R->>B: WeaponPosture aim and mount, shots in WeaponAmmo
+    B->>B: FlameJets.TryGetStream, lit and arcing
+    B->>B: LiquidStreams.Of traces pieces against EqsTerrainSight, bisects the stop, classifies
+    B->>B: Set when changed, Active 1, off sets Active 0
+    B->>W: sample when it changed
+    W->>S: LiquidStream on every node
+    S->>S: water douses at Landing, flame lights the room, wall or pool there
+    W->>G: the same fields, FlameJet arc and end
+```
+
+| the lean rests on | code — how it IS | design basis — how it was MEANT to be |
+|---|---|---|
+| the brain owns only the INTENT (aim, mount, trigger); the MUSCLE derives the stream | ✅ `WeaponPosture` / `WeaponAmmo` are brain-group (`HrotOwnershipGroups.cs`); `LiquidStream` is muscle-group; `LiquidStreamSystem` in `DamageAssessmentModule` (SimHost), gated by `HasAuthority<SimTransform>` (the muscle group; a component not yet added carries no claim — `OwnershipApplier.cs:99`) | ✅ user, coordinator relay `2026-12-27`: *"hose weapon = intent on brain, arc & landing point calculation is on muscle"*; R-3136 "precalculated from HROT" |
+| the sight line passes open doors / windows / breaches | ✅ `EqsTerrainSight.Sight` (live doors) — the §9 trace already used it | ✅ DESIGN_Building_Interiors (openings) · §10 W-15 |
+| the room is the CE-3906 rule | ✅ `BuildingFires.RoomOf` (§10.5) | ✅ §10 / R-3135 |
+| a flame stream falls on the same arc | ✅ the arc tube existed for any warhead with `StreamSpeedMps` (§9 W-4); the three incendiary munitions now carry √(reach·g) | ✅ R-3136 (the second quote) |
+| cone readers keep working | ✅ `RangeM` / `HalfAngleRad` unchanged on the jet — `LineOfFire`, `SoundSources`, the EQS rule and the air attack read them as the stream's reach and width | ⛔ searched docs/: no design asks the cone itself to stay a law |
+| proven solution: a projectile is traced once by its owner and its result replicated (never re-simulated per client) | ✅ the shot ledger / laser spot (dtLaserSpot) precedent | adopted: the stream is one projectile path; a per-client trace would disagree across nodes and the IG has no terrain sight |
+
+**As built:** `LiquidStream` (`GlobalComponentIds.LiquidStream` 510, NoScenario — a scenario starts unlit) · `LiquidStreams` (the law: `Trace` + bisection of the
+stopped piece to ~3 % so the end sits at the obstacle; `Classify` → Inside / Wall / Water / Ground / Aim) · `LiquidStreamSystem` (the MUSCLE — `DamageAssessmentModule`, before its readers; muscle-group `dtLiquidStream`; the first lit stream ADDS the
+component with its value, later only `Set` when it changed; `SameAs`) · `WaterJetSystem` and `StructureFlameSystem` read it (SUPERSEDED: the per-node trace; the cone over
+panels and CE-3906's "aim ≥ 0.5 m inside + clear line" — a flame now lights the room its stream ENTERS, the room behind a burnable wall it hits, or a fuel pool on the
+ground: 1.5 m, 30 s, after 0.5 s) · `FlameSystem`: with a component, a man in the splash or within the arc's width burns, ⛔ no straight sight line (a stream drops over a low
+wall); without one (an old recording) the §9 arc / cone law · the incendiary munitions' `StreamSpeedMps = √(reach·9.81)` (40 m ⇒ 19.8 m/s; 60 m ⇒ 24.3; the dragon 50 m ⇒ 22.1) ·
+wire `EntityLiquidStream` (`dtLiquidStream` 284) · ui `FlameLook` water from the component (cross-lane, backend). · ⭐ a stream flies PAST its aim (to 1 m below it, `PastAimDropM`) until the world stops it — aimed at a window it goes in and comes down on the floor or the back
+wall (no sight service ⇒ the aim) · in flight it stays a ROD: the tube is `tan(halfAngle)·along` but at most 1.5 m (`StreamRadiusMaxM`); burning fuel splashes 1 … 2 m
+(`FlameSplashMaxM`) · a man is reached only with nothing solid between the stream point (the splash, or the arc's nearest point) and him · water reaches only the storey
+it landed on (`FireDousing.VerticalReachM` 2 m) and only its side of the walls of the building it landed in or against (`FireDouseEvent.Footprint` / `Inside`).
+**R-3130 rows reworded** (the stream now ends where it lands): `fl-flamethrower-cone` — the car 10 m beyond the target is not lit (was: catches in the cone) ·
+`dr-dragon-breath` — Field Man 2, 3 m outside where the breath lands, is not burnt (was: burns in the 9° cone) · `fl-clear-the-bunker` — the man beside the window is not
+reached by the stream; once the room is alight he burns in it (was: never burns). · `ah-flame-attack`, `dr-dragon-attack` — the breath takes the squad man it comes
+down on (was: a second squad man burns in the cone; sweeping the breath across a group is the attack behaviour's — `CE-3911`, behaviors). ⭐ **Fixed with it:** CE-3906's
+burn band (`BurnSystem.VerticalBandM`) now applies only to a building's spots — it had kept the man beside a burning wreck from burning (`th-burning-wreck`). Rails `RoomFireTests.CE3909_…` (window ⇒ Inside + room;
+the solid wall ⇒ Wall, outside, at its face); scenarios `fw-hose-through-window`, `fw-hose-at-solid-wall`, `fw-monitor-upstairs-window`.
+
 ## 10. v3 — ANY HOUSE BURNS, ROOM BY ROOM *(backend, `2026-12-27`, CE-3906; user ruling R-3135; `build-state: BUILT` — §10.5)*
 
 🔒 User, `2026-12-27` (R-3135): *"any house burns; it is of course not the brick what burns but what is inside rooms (and what we do not have there but we can

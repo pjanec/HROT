@@ -393,3 +393,21 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - CE-3907 (OPEN): `DeviceInputMerge` times "heard" on the wall clock (ui T76) — lean: sim time.
 - CE-3908 `3f36eac0f5`: fire engine 170 at the IG's Ural size (seats, monitor pivot), the hand line's muzzle on 1117, five IG ships 171–175 (Suezmax, VLCC, coaster, Patrol18, PatrolM21). Scenarios `nv-tanker-holds-course`, `nv-patrol-boat-engages` + the four fw-* pass. Notes to unreal-ig (DIS types) and ui.
 - CE-3909 → the fire fork: HROT computes and PUBLISHES each water stream's arc + end point (one unmanaged recorded component on the thrower: origin, velocity, flight time, landing, landed-on, building, room) — user ruling to be recorded as R-3136; the gateway forwards it, computes nothing.
+
+## 2026-12-28 — CE-3910 done, CE-11138 answered, CE-3909 done (one liquid stream, R-3136)
+
+- CE-3910 `e51d747b67`: a unit that splits gives each man its effective ROE (SetBy Unmarked); rail `UnitResolutionRails.CE3910_*`, scenario `agg-hold-fire-split`. Note to behaviors: the stochastic squad should lift an operator's hold by the `SquadDefendBehavior.LiftOwnHold` rule (one shared predicate).
+- CE-11138 `a5e21f5554` (answered for ui-integration): in a review the controller time is the wall-axis playhead and `GlobalTime` the recorded sim time — intended (`DESIGN_Replay_Time_Axis_And_Review` §0, R-4012); no engine change; `DESIGN_Time_Architecture` §12 ① corrected.
+- CE-3909 `a5ae7700e6`: `LiquidStream` (component 510, `dtLiquidStream` 284, muscle group, recorded) — origin, velocity, flight time, landing, landed-on, building, room, flow/splash/intensity. Brain = intent (`WeaponPosture`, shots in `WeaponAmmo`); `LiquidStreamSystem` (DamageAssessmentModule, Simulation, on the node that moves the unit) traces each lit stream once; water and flame both on `StreamArc`. Design `DESIGN_Flame_Weapons` §9.8; R-3136 recorded.
+- Scenarios: `fw-hose-through-window`, `fw-hose-at-solid-wall`, `fw-monitor-upstairs-window` ✅. R-3130 rewords (a stream now ends where it lands): `fl-flamethrower-cone`, `dr-dragon-breath`, `fl-clear-the-bunker`, `ah-flame-attack`, `dr-dragon-attack`.
+- Gates (worker's report): fire/combat rails 844/846 under the parallel checks (`CE2166` cooldown red at base; laser allocation green alone) · 3 mutations red · NED ownership 34/34 · stepped-hash 1/4/8 equal · replay keyframe rail ✅ · **smoke 75/75, 0 VOID** · rulings 895/895. Red at base: `player-station`; two stechovice showcases VOID.
+- Filed CE-3911 (behaviors): an air flame attack should sweep its breath across a group. Notes: unreal-ig (ui copied) `NOTE_Backend_To_UnrealIg_Liquid_Stream.md`.
+
+## 2026-12-28 — CE-3912, CE-6677, CE-6686, CE-3914 done; CE-3913 filed
+
+- CE-3912 `1f96b493ce`: a stochastic unit lifts an operator's own hold on contact (behaviors' option A, `RoeOf.IsOwnLiftableHold`); scenario `agg-hold-fire-lifts-on-contact` ✅.
+- CE-6677 `789a09c49d`: `dtGameplaySettings` = 285 for ui's respawn-delay field; composition goldens re-captured (`469c19d9dc`, 284/285 + other lanes' missing rows).
+- CE-6686 `640554f195`: a dry run's exit is a counted world reset ⇒ `tr-start-self-training` no longer hangs (DirectorRunner rebases); §24 row; note to ui (they re-run the scenario).
+- CE-3914 `cb60cae42e`: a start on a climb link's foot keeps the Climb mark (front-trench-exit e=3 / e=33; provider + RoutePlanner merge); note to behaviors (they re-run front-trench-exit).
+- CE-3913 OPEN: SimVelocity ~1.6× high at 8× (tutorial); straight-path substeps ruled out.
+- **SMOKE after CE-3914: 75/75, 0 VOID** (`artifacts/scenario-regression/20261228-035102`).

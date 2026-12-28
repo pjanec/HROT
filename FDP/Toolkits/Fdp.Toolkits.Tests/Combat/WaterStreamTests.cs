@@ -34,6 +34,7 @@ namespace Fdp.Toolkit.Tests.Combat
             _w.RegisterComponent<EffectState>();
             _w.RegisterComponent<Health>();
             _w.RegisterEvent<FireDouseEvent>();
+            _w.RegisterComponent<LiquidStream>();
             var db = new TkbDatabase();
             Type(db, Engine, WeaponCategory.WaterCannon, Water);
             Munition(db, Water, new WarheadDto { Kind = WarheadKind.Water, StreamSpeedMps = 20f, StreamFlowLps = 8f, SplashRadiusM = 1.5f });
@@ -132,6 +133,7 @@ namespace Fdp.Toolkit.Tests.Combat
             var burning = Man(new Vector3(20.5f, 0, 0));
             var burningFar = Man(new Vector3(30f, 0, 0));
             var sys = new WaterJetSystem();
+            new LiquidStreamSystem().Execute(_w, 0.1f);   // ⭐ CE-3909 — the owner traces the stream once; the douse reads it
             _w.Bus.SwapBuffers();
             sys.Execute(_w, 0.1f);
             _w.Bus.SwapBuffers();
@@ -142,6 +144,32 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.True(_w.GetComponentRO<EffectState>(burning).BurningUntil.Seconds <= 100.0, "put out");
             Assert.True(_w.GetComponentRO<EffectState>(burningFar).BurningUntil.Seconds > 100.0, "out of the splash: burns on");
             Assert.Equal(1, sys.MenPutOut);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3909</c> (§9.8) — the stream REPLAYS: a keyframe of a world with a lit <see cref="LiquidStream"/> restores it whole into a fresh world (recorded by bytes),
+        /// and it is runtime state, never a scenario value. 🔴 Red-proof: <c>[DataPolicy(NoReplay)]</c> on the component ⇒ the restored world has none.
+        /// </summary>
+        [Fact]
+        public void CE3909_TheStream_ReplaysWhole_FromAKeyframe()
+        {
+            var policy = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<Fdp.Core.DataPolicyAttribute>(typeof(LiquidStream))!.Policy;
+            Assert.True(policy.HasFlag(Fdp.Core.DataPolicy.NoScenario));
+            using var src = new EntityRepository();
+            src.RegisterComponent<LiquidStream>();
+            var e = src.CreateEntity();
+            var stream = new LiquidStream { Active = 1, Kind = 1, LandedOn = (byte)StreamLanding.Inside, Origin = new Fdp.Core.WorldPoint(1f, 2f, 3f), Velocity = new Vector3(4f, 0f, 2f),
+                FlightSeconds = 0.6f, Landing = new Fdp.Core.WorldPoint(3.4f, 2f, 1f), Building = 2, Room = 5, FlowLps = 8f, SplashRadiusM = 1.5f, HalfAngleRad = 0.05f };
+            src.AddComponent(e, stream);
+            using var ms = new System.IO.MemoryStream();
+            using (var bw = new System.IO.BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true)) new Fdp.Core.FlightRecorder.RecorderSystem().RecordKeyframe(src, bw, 10);
+            using var live = new EntityRepository();
+            live.RegisterComponent<LiquidStream>();
+            ms.Position = 0;
+            using (var br = new System.IO.BinaryReader(ms)) new Fdp.Core.FlightRecorder.PlaybackSystem().ApplyFrame(live, br, processEvents: false);
+            int n = 0;
+            foreach (var r in live.Query().With<LiquidStream>().Build()) { Assert.True(stream.SameAs(live.GetComponentRO<LiquidStream>(r))); n++; }
+            Assert.Equal(1, n);
         }
 
         private Entity Man(Vector3 at)
@@ -178,9 +206,10 @@ namespace Fdp.Toolkit.Tests.Combat
         {
             var hose = Unit(Engine, Water, Vector3.Zero, new Vector3(20, 0, 0));
             var sys = new WaterJetSystem();
-            for (int i = 0; i < 3; i++) { _w.Bus.SwapBuffers(); sys.Execute(_w, 0.1f); }
+            var streams = new LiquidStreamSystem();
+            for (int i = 0; i < 3; i++) { streams.Execute(_w, 0.1f); _w.Bus.SwapBuffers(); sys.Execute(_w, 0.1f); }
             long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10; i++) { _w.Bus.SwapBuffers(); sys.Execute(_w, 0.1f); }
+            for (int i = 0; i < 10; i++) { streams.Execute(_w, 0.1f); _w.Bus.SwapBuffers(); sys.Execute(_w, 0.1f); }
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
             Assert.True(sys.Landings >= 13);
         }

@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "basic-desert",
-    "description": "What: on basic-desert a BLUE stochastic platoon (30 men) and a RED stochastic squad (10 slots) face each other 300 m apart on flat ground, both defending (the agg-platoon-duel fight) - but Blue's rules of engagement are HOLD FIRE (+ Stay on task), set by the operator; Red's are its default (fire at will). Judge: Red fires and hits Blue men; Blue NEVER fires - no Red man is ever hit and Red is never suppressed (CE-18088: a unit placed as one obeys its ROE as a man does). Check: scripts/scenario-regression.sh agg-hold-fire"
+    "description": "What: on basic-desert a BLUE stochastic platoon (30 men) and a RED stochastic squad (10 slots) face each other 300 m apart on flat ground, both defending (the agg-platoon-duel fight) - but Blue's rules of engagement are HOLD FIRE (+ Stay on task), set by its SUPERIOR (CE-3912: an operator's hold on the unit itself is lifted on first contact, DA-35 — see agg-hold-fire-lifts-on-contact); Red's are its default (fire at will). Judge: Red fires and hits Blue men; Blue NEVER fires - no Red man is ever hit and Red is never suppressed (CE-18088: a unit placed as one obeys its ROE as a man does). Check: scripts/scenario-regression.sh agg-hold-fire"
   },
   "entities": {
     "a9000010-0000-4000-8000-000000000001": {
@@ -49,7 +49,7 @@
       "Roe": {
         "Fire": "HoldFire",
         "Reactions": "StayOnTask",
-        "SetBy": "Operator",
+        "SetBy": "Superior",
         "ForceLevel": "Lethal"
       }
     },

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hill-attack live acceptance over the cluster debug HTTP API (hill-attack DESIGN §5.2: hostiles eliminated,
 commander finishes). Launch ClusterRunner --mode all with HROT_DEBUG_API_PORT=8111 first, then:
-    python3 scripts/hill-attack-check.py hill-attack-close 1000
+    python3 scripts/hill-attack-check.py ua-hill-attack 1000
 Pass = "commander finished by t=…", hostiles 1006/1007 at Health 0, tanks 1001-1004 back near the baseline.
 Measured 2026-10-02 (after ownership S8): hill-attack / -close / -close-bp all pass.
 """

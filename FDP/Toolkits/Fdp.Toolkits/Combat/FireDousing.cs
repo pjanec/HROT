@@ -21,6 +21,12 @@ namespace Fdp.Toolkit.Terrain
         public float X, Y, Z, Radius;
         /// <summary>How much water landed this tick (litres): the stream's flow × the tick.</summary>
         public float Litres;
+        /// <summary>⭐ CE-3909 (§9.8) — the building whose footprint decides which side of its walls the water is on, as its index + 1 (0 none: the open, no wall between — the
+        /// default, so an older publisher keeps the plain reach), and whether it landed INSIDE it (1) or against it, outside (0). A spot on the other side of that building's
+        /// walls is never reached — water does not pass a wall it was stopped by.</summary>
+        public int Footprint;
+        /// <summary>1 when the water landed inside the <see cref="Footprint"/> building.</summary>
+        public byte Inside;
     }
 }
 
@@ -53,6 +59,14 @@ namespace Fdp.Toolkit.Combat
         }
 
         /// <summary>Does water landing at (<paramref name="x"/>, <paramref name="y"/>) within <paramref name="radius"/> reach a spot centred at <paramref name="centre"/>?</summary>
+        /// <summary>⭐ CE-3909 — how far above or below the landing a burning spot is still reached (m): the storey it landed on, never the one above or below.</summary>
+        public const float VerticalReachM = 2f;
+
+        /// <summary>⭐ CE-3909 (§9.8) — the douse's reach: in the splash, on the same storey (<see cref="VerticalReachM"/>), and on the same side of the walls of the building the
+        /// stream landed in or against (<paramref name="sameSide"/>, the caller's footprint test).</summary>
+        public static bool Reaches(Vector3 centre, float spotRadius, in Fdp.Toolkit.Terrain.FireDouseEvent w, bool sameSide)
+            => sameSide && MathF.Abs(centre.Z - w.Z) <= VerticalReachM && Reaches(centre, spotRadius, w.X, w.Y, w.Radius);
+
         public static bool Reaches(Vector3 centre, float spotRadius, float x, float y, float radius)
         {
             float dx = centre.X - x, dy = centre.Y - y, r = spotRadius + radius;
@@ -87,6 +101,15 @@ namespace Fdp.Toolkit.Combat.Systems
         private EntityQuery? _holders;
         private EntityRepository? _holdersRepo;
 
+        /// <summary>⭐ CE-3909 — a spot is on the water's side of the building's walls: inside its footprint exactly when the water landed inside.</summary>
+        private static bool SameSide(Fdp.Toolkit.Terrain.TerrainWorld? terrain, System.Numerics.Vector3 c, in Fdp.Toolkit.Terrain.FireDouseEvent w)
+        {
+            int b = w.Footprint - 1;
+            if (b < 0 || terrain == null || b >= terrain.Buildings.Count) return true;
+            bool inside = Fdp.Toolkit.Terrain.BuildingLayoutCache.BuildingAt(terrain, new System.Numerics.Vector2(c.X, c.Y), c.Z) == b;
+            return inside == (w.Inside != 0);
+        }
+
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || Fdp.Toolkit.Replay.ReplayState.IsActive(view)) return;
@@ -97,6 +120,7 @@ namespace Fdp.Toolkit.Combat.Systems
             double now = FireZones.NowOf(repo);
             if (_reached.Length < water.Length) _reached = new int[Math.Max(water.Length, _reached.Length * 2)];
             Array.Clear(_reached, 0, water.Length);
+            var terrain = repo.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
 
             // ① how many burning spots each landing reaches (its water is shared among them)
             foreach (var e in _holders!)
@@ -110,7 +134,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (!s.IsBurning(now)) continue;
                     var c = FireZones.Centre(in xf, in s);
                     for (int k = 0; k < water.Length; k++)
-                        if (FireDousing.Reaches(c, s.Radius, water[k].X, water[k].Y, water[k].Radius)) _reached[k]++;
+                        if (FireDousing.Reaches(c, s.Radius, in water[k], SameSide(terrain, c, in water[k]))) _reached[k]++;
                 }
             }
 
@@ -129,7 +153,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     var c = FireZones.Centre(in xf, in s);
                     float litres = 0f;
                     for (int k = 0; k < water.Length; k++)
-                        if (_reached[k] > 0 && FireDousing.Reaches(c, s.Radius, water[k].X, water[k].Y, water[k].Radius)) litres += water[k].Litres / _reached[k];
+                        if (_reached[k] > 0 && FireDousing.Reaches(c, s.Radius, in water[k], SameSide(terrain, c, in water[k]))) litres += water[k].Litres / _reached[k];
                     if (!(litres > 0f)) continue;
                     var cooled = FireDousing.Douse(in s, litres, now);
                     next.Set(i, in cooled);

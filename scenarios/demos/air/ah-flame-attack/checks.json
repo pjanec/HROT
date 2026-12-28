@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-3490 (docs/designs/air-attack/DESIGN_Breath_Attack.md \u00a75): the flame helicopter \u2014 its breath on men, its rockets on armour.",
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-3490 (docs/designs/air-attack/DESIGN_Breath_Attack.md §5): the flame helicopter — its breath on men, its rockets on armour.",
   "runFor": 120,
   "golden": {
     "every": 10
@@ -33,13 +33,13 @@
       "before": 60
     },
     {
-      "name": "a second squad man burns",
+      "name": "the breath comes down on the squad: a squad man burns (R-3130 / R-3136 — the breath now falls on an arc and splashes at most 2 m where it lands, so it takes the man it comes down on; was: a second squad man burns in the cone; sweeping a group is the attack behaviour's, noted to behaviors)",
       "on": "field",
       "who": "*Squad Man ",
       "path": "Health.Current",
       "op": "<",
       "value": 100,
-      "quantifier": "atLeast:2",
+      "quantifier": "atLeast:1",
       "before": 90
     },
     {

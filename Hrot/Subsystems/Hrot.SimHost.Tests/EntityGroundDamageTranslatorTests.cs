@@ -362,6 +362,22 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-6677</c> — the scenario's respawn delay crosses the wire byte for byte on <c>dtGameplaySettings</c> = 285; a changed delay differs (it is sent).
+        /// 🔴 Red-proof: drop the <c>RespawnDelaySeconds</c> copy in <c>FromSample</c> ⇒ the bytes differ ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE6677_TheGameplaySettings_RoundTripByteForByte_OnOrdinal285()
+        {
+            Assert.Equal(285L, (long)Hrot.NED.Descriptors.EDescriptorType.dtGameplaySettings);
+            var settings = new Hrot.Common.GameplaySettings { RespawnDelaySeconds = 4.5f };
+            var s = EntityGameplaySettingsEgressTranslator.ToSample(7110, in settings);
+            Assert.Equal((7110, 4.5f), (s.EntityId, s.RespawnDelaySeconds));
+            Assert.True(SameBytes(in settings, EntityGameplaySettingsIngressTranslator.FromSample(in s)));
+            var next = settings; next.RespawnDelaySeconds = 0f;
+            Assert.NotEqual(EntityGameplaySettingsEgressTranslator.ToSample(7110, in next).RespawnDelaySeconds, s.RespawnDelaySeconds);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-4693</c> (bridge laying BL-S3) — a bridge engineer's <c>BridgeCarried</c> (count, order, the span type, both banks, the target) crosses the wire byte for byte
         /// on <c>dtBridgeCarried</c> = 247, component 292; an unchanged one matches its last sample (no resend); a changed order differs (it is sent).
         /// 🔴 Red-proof: drop the far bank's copy in <c>FromSample</c> ⇒ the bytes differ.

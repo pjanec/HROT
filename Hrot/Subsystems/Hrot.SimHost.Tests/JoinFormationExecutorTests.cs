@@ -175,6 +175,25 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13277</c> — nothing in production adds <see cref="InFormationTag"/>: the join succeeds once the formation's own state says the follower is IN HIS SLOT
+        /// (an active member, <c>FormationMemberState.InSlot</c>); catching up, it keeps running. 🔴 Red-proof: the follower-state test removed ⇒ never Success ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(CarKinem.Formation.FormationMemberState.InSlot, NodeStatus.Success)]
+        [InlineData(CarKinem.Formation.FormationMemberState.CatchingUp, NodeStatus.Running)]
+        public void CE13277_TheJoinSucceeds_WhenTheFormationSaysHeIsInHisSlot(CarKinem.Formation.FormationMemberState state, NodeStatus expected)
+        {
+            using var world = CreateWorld();
+            if (!world.IsComponentTypeRegistered<CarKinem.Formation.FormationFollower>()) world.RegisterComponent<CarKinem.Formation.FormationFollower>();
+            var entity = world.CreateEntity();
+            world.AddComponent(entity, new CarKinem.Formation.FormationFollower { IsInFormation = 1, State = state, SlotIndex = 1 });
+            var executor = new JoinFormationExecutor(vehicleAPI: null, new NetworkEntityMap());
+            var channel  = new LocomotionChannel { Status = NodeStatus.Running };
+            executor.Execute(entity, ref channel, world, dt: 0.016f);
+            Assert.Equal(expected, channel.Status);
+        }
+
+        /// <summary>
         /// When <see cref="InFormationTag"/> is absent,
         /// <see cref="JoinFormationExecutor.Execute"/> must leave the channel in
         /// <see cref="NodeStatus.Running"/> (keep polling).

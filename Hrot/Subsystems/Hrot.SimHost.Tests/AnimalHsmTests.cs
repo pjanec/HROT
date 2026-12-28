@@ -191,6 +191,39 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-18059</c> — A FLEE WHOSE WAY IS BLOCKED TAKES THE FREE SIDE: cow A panics (the fright from the west) and runs east; that move FAILS (📐 tut-45: an APC's
+        /// hull 3 m off on the line) ⇒ at once a new run turned 60° off it, and on a second failure the other side — never the same blocked line again, never "arrived"
+        /// without having moved. 🔴 Red-proof: the failure counted as arrived (the old rule) ⇒ no second move.
+        /// </summary>
+        [Fact]
+        public void CE18059_ABlockedFlee_TakesTheFreeSide_NeverTheSameLineAgain()
+        {
+            var w = new World();
+            w.Start(w.A); w.Start(w.B);
+            w.Run(0.5);
+            w.Repo.GetComponentRW<Fear>(w.A) = new Fear { Value = 0.95f, FrightFrom = new Vector3(-50, 0, 0), HasFrightFrom = 1, LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime };
+            w.Run(0.5);
+            Assert.Equal(AnimalMode.Flee, w.Mode(w.A));
+            var here = w.Repo.GetComponentRO<SimTransform>(w.A).Position;
+            var (first, _, m1) = w.Move(w.A);
+            Assert.True(m1);
+            float Bearing(Vector3 to) => MathF.Atan2(to.Y - here.Y, to.X - here.X) * 180f / MathF.PI;
+            Assert.InRange(Bearing(first), -15f, 15f);   // straight away (east)
+
+            w.Repo.GetComponentRW<LocomotionChannel>(w.A).Status = Fbt.NodeStatus.Failure;   // blocked
+            w.Run(0.1);
+            var (second, _, m2) = w.Move(w.A);
+            Assert.True(m2);
+            Assert.InRange(MathF.Abs(Bearing(second)), 45f, 75f);   // ±60° — the free side
+
+            w.Repo.GetComponentRW<LocomotionChannel>(w.A).Status = Fbt.NodeStatus.Failure;   // blocked again
+            w.Run(0.1);
+            var (third, _, _) = w.Move(w.A);
+            Assert.InRange(MathF.Abs(Bearing(third)), 45f, 75f);
+            Assert.True(MathF.Sign(Bearing(third)) != MathF.Sign(Bearing(second)), $"the other side: {Bearing(second):F0}° then {Bearing(third):F0}°");
+        }
+
         [Fact]
         public void CE4623_AHerd_Grazes_FleesAwayTogether_Recovers_AndGrazesAgainAwayFromTheFright()
         {
