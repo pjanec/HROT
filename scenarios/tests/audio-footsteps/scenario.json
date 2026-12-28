@@ -355,6 +355,88 @@
       "TargetMemory": {
         "Entries": []
       }
+    },
+    "3b7bf99b-b116-50b5-a496-7cadb65ce872": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Roader walks",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Roader walks",
+            "subject": "b5057000-0000-4000-8000-0000000000a2"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 3
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "b5057000-0000-4000-8000-0000000000a2",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 2,
+                  "target": [
+                    125,
+                    100,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "bb39d93c-7733-5aa2-8262-f6eccdf2c8c0": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Dryman walks",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Dryman walks",
+            "subject": "b5057000-0000-4000-8000-0000000000a3"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 3
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "b5057000-0000-4000-8000-0000000000a3",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 2,
+                  "arrivalRadius": 2,
+                  "target": [
+                    82,
+                    78,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -2,25 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 sr-gun-run (DESIGN_Small_Boat_Raids \u00a78, SR-10; CE-13123). Written FIRST: red until the firing pass. R-3130: realism rows strict, outcomes not judged.",
  "runFor": 300,
  "golden": false,
- "do": [
-  {
-   "name": "support by fire on the cove",
-   "at": 2,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "BoatSupportByFire",
-    "params": {
-     "Target": [
-      1700,
-      813.0,
-      3.1
-     ],
-     "Seconds": 280
-    }
-   }
-  }
- ],
  "anchors": {
   "in the cove": {
    "on": "near",

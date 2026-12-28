@@ -6,27 +6,6 @@
   "maxSeconds": 30,
   "maxMb": 4096
  },
- "do": [
-  {
-   "name": "to midtown",
-   "at": 2,
-   "order": {
-    "who": "Blue Jeep",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 8,
-     "speed": 10,
-     "roadUse": "Never",
-     "target": [
-      20000,
-      20000,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the plan to midtown is whole, no long way round",

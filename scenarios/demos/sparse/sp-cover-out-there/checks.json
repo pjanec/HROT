@@ -14,16 +14,6 @@
           "MagazineRounds": 0
         }
       }
-    },
-    {
-      "name": "take cover",
-      "at": 5,
-      "order": {
-        "who": "Runner",
-        "kind": "behavior",
-        "behavior": "TakeCover",
-        "params": {}
-      }
     }
   ],
   "expect": [

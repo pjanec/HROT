@@ -1,0 +1,101 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1010' height='900' viewBox='0 0 1010 900'>
+<rect x='0' y='0' width='1010' height='900' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scenario details - the weather PRESET and the SEA  (CE-18107)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Annotations in grey are not drawn by the app.</text>
+<rect x='40' y='54' width='560' height='770' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='40' y='54' width='560' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='48' y='68' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Details</text>
+<rect x='528.3076923076923' y='56' width='63.69230769230769' height='16' fill='#2A4A72' rx='8' opacity='1'/>
+<text x='560.1538461538462' y='68' fill='#CFE3FF' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Scenario</text>
+<path d='M48 109 L48 92 Q48 88 52 88 L139.0 88 Q143.0 88 143.0 92 L143.0 109 Z' fill='#3A3A48'/>
+<rect x='50' y='88' width='91.0' height='2' fill='#3369AD' rx='0' opacity='1'/>
+<path d='M384 -28 192 27 384 -28 192 27V412L384 357V-28ZM416 -27V360V-27V360L543 410Q556 415 565 408Q575 401 576 388V53Q575 38 561 31L416 -27ZM15 353 160 411 15 353 160 411V24L33 -27Q20 -31 11 -24Q1 -17 0 -4V331Q1 346 15 353Z' fill='#7FB4E8' fill-opacity='1' transform='translate(56,103.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='75' y='103' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scenario</text>
+<path d='M145.0 109 L145.0 92 Q145.0 88 149.0 88 L218.2 88 Q222.2 88 222.2 92 L222.2 109 Z' fill='#24242C'/>
+<path d='M96 297V87V297V87Q111 79 119 64H329Q329 64 329 64Q329 64 329 64L324 72L292 128Q290 128 288 128Q261 129 243 147Q225 165 224 192Q225 219 243 237Q261 255 288 256Q290 256 292 256L324 312L329 320H119Q111 305 96 297ZM384 96Q411 95 429 77Q447 59 448 32Q447 5 429 -13Q411 -31 384 -32Q347 -30 329 0H119Q101 -30 64 -32Q37 -31 19 -13Q1 5 0 32Q2 69 32 87V297Q2 315 0 352Q1 379 19 397Q37 415 64 416Q101 414 119 384H329Q347 414 384 416Q411 415 429 397Q447 379 448 352Q447 325 429 307Q411 289 384 288L380 280L348 224L346 220Q352 207 352 192Q352 177 346 164L348 160L380 104L384 96Z' fill='#9FD08A' fill-opacity='1' transform='translate(153.0,103.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='172.0' y='103' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Zones</text>
+<rect x='48' y='109' width='548' height='1.5' fill='#3369AD' rx='0' opacity='1'/>
+<text x='58' y='136' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Scenario time</text>
+<line x1='151.0' y1='132' x2='588' y2='132' stroke='#4A4A55' stroke-width='1'/>
+<text x='58' y='164' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Start</text>
+<rect x='300' y='150' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='164' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>2026-06-01  06:00</text>
+<text x='58' y='188' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Local time offset</text>
+<rect x='300' y='174' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='188' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>+120</text>
+<text x='58' y='220' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Terrain</text>
+<line x1='113.1' y1='216' x2='588' y2='216' stroke='#4A4A55' stroke-width='1'/>
+<text x='58' y='248' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Terrain</text>
+<rect x='300' y='234' width='290' height='19' fill='#1D2F48' rx='0' opacity='0.55'/>
+<text x='305' y='248' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>sparse-sea-tiny</text>
+<text x='58' y='280' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Global weather</text>
+<line x1='157.9' y1='276' x2='588' y2='276' stroke='#4A4A55' stroke-width='1'/>
+<rect x='48' y='289' width='544' height='29' fill='#17293D' rx='3' stroke='#6FCF7F' stroke-width='1.2' opacity='1'/>
+<text x='58' y='308' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Preset</text>
+<rect x='300' y='294' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<rect x='571' y='294' width='19' height='19' fill='#23415F' rx='0' opacity='1'/>
+<path d='M576 301 l4.5 5 l4.5 -5 z' fill='#FFFFFF'/>
+<path d='M14 -15Q0 -1 0 19Q0 38 14 53L395 434Q410 448 429 448Q448 448 463 434L498 399Q512 385 512 365Q512 346 498 331L117 -50Q102 -64 83 -64Q63 -64 49 -50L14 -15ZM348 260 453 365 348 260 453 365 429 389 324 284 348 260Z' fill='#7FB4E8' fill-opacity='1' transform='translate(305,307.7578125) scale(0.0234375,-0.0234375)'/>
+<text x='322' y='308' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Fresh breeze</text>
+<text x='600' y='308' fill='#6FCF7F' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>NEW</text>
+<text x='58' y='334' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>writes EVERY row below in one edit - the scalars, the sea,</text>
+<text x='58' y='349' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>the wind levels and the cloud layers. Each stays editable</text>
+<text x='58' y='364' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>afterwards: a starting point, not a mode.</text>
+<text x='58' y='392' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Temperature</text>
+<rect x='300' y='378' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='392' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>14.5</text>
+<text x='58' y='416' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Pressure</text>
+<rect x='300' y='402' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='416' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1013.25</text>
+<text x='58' y='440' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Humidity</text>
+<rect x='300' y='426' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='440' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>0.60</text>
+<text x='58' y='464' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Visibility</text>
+<rect x='300' y='450' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='464' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>12000</text>
+<text x='58' y='488' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Precipitation</text>
+<rect x='300' y='474' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<rect x='571' y='474' width='19' height='19' fill='#23415F' rx='0' opacity='1'/>
+<path d='M576 481 l4.5 5 l4.5 -5 z' fill='#FFFFFF'/>
+<text x='305' y='488' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>None</text>
+<text x='58' y='512' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Rate</text>
+<rect x='300' y='498' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='512' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>0</text>
+<text x='58' y='534' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>... Fog top | Fog visibility | Edge fade | Lapse rate unchanged</text>
+<text x='58' y='564' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Sea</text>
+<line x1='88.4' y1='560' x2='588' y2='560' stroke='#4A4A55' stroke-width='1'/>
+<text x='92' y='564' fill='#6FCF7F' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='bold' xml:space='preserve'>NEW</text>
+<text x='58' y='592' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Wave height</text>
+<rect x='300' y='578' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='592' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1.25</text>
+<text x='58' y='616' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Wave period</text>
+<rect x='300' y='602' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='616' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>6.0</text>
+<text x='58' y='640' fill='#C8C8D0' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Waves from</text>
+<rect x='300' y='626' width='290' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='305' y='640' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>215</text>
+<text x='58' y='662' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>shown only when the terrain has water - the same gating</text>
+<text x='58' y='677' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>idea as the Unit form's Resolution section (Has = ...)</text>
+<text x='58' y='703' fill='#9FB7D8' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Wind levels</text>
+<line x1='131.60000000000002' y1='699' x2='588' y2='699' stroke='#4A4A55' stroke-width='1'/>
+<text x='58' y='723' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>existing (CE-4346) - UNCHANGED, drawn as measured context</text>
+<rect x='58' y='731' width='524' height='20' fill='#1C344F' rx='2' opacity='1'/>
+<text x='66' y='745' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Altitude</text>
+<text x='170' y='745' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>From</text>
+<text x='274' y='745' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Speed</text>
+<text x='378' y='745' fill='#C8C8D0' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Gust</text>
+<text x='66' y='767' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>0</text>
+<text x='170' y='767' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>215</text>
+<text x='274' y='767' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>8.0</text>
+<text x='378' y='767' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>11.0</text>
+<path d='M343 297Q352 307 352 320Q352 333 343 343Q333 352 320 352Q307 352 297 343L192 237L87 343Q77 352 64 352Q51 352 41 343Q32 333 32 320Q32 307 41 297L147 192L41 87Q32 77 32 64Q32 51 41 41Q51 32 64 32Q77 32 87 41L192 147L297 41Q307 32 320 32Q333 32 343 41Q352 51 352 64Q352 77 343 87L237 192L343 297Z' fill='#808080' fill-opacity='1' transform='translate(482,765.861328125) scale(0.021484375,-0.021484375)'/>
+<text x='66' y='789' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>500</text>
+<text x='170' y='789' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>220</text>
+<text x='274' y='789' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>12.0</text>
+<text x='378' y='789' fill='#FFFFFF' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>16.0</text>
+<path d='M343 297Q352 307 352 320Q352 333 343 343Q333 352 320 352Q307 352 297 343L192 237L87 343Q77 352 64 352Q51 352 41 343Q32 333 32 320Q32 307 41 297L147 192L41 87Q32 77 32 64Q32 51 41 41Q51 32 64 32Q77 32 87 41L192 147L297 41Q307 32 320 32Q333 32 343 41Q352 51 352 64Q352 77 343 87L237 192L343 297Z' fill='#808080' fill-opacity='1' transform='translate(482,787.861328125) scale(0.021484375,-0.021484375)'/>
+<rect x='58' y='801' width='56' height='20' fill='#23415F' rx='3' opacity='1'/>
+<text x='86.0' y='815.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Add</text>
+<text x='58' y='837' fill='#8A8A96' font-size='11' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>cloud layers follow, unchanged</text>
+<text x='40' y='874' fill='#8A8A96' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>SCOPE: the Preset combo and the Sea section ONLY. Wind levels and cloud layers are measured context, NOT changed (R-4151).</text>
+</svg>

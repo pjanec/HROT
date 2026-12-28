@@ -6,32 +6,6 @@
   "Submarine W1 Boat 1",
   "Submarine W1 Boat 2"
  ],
- "do": [
-  {
-   "name": "it is ordered up",
-   "at": 10,
-   "order": {
-    "who": "Submarine",
-    "kind": "behavior",
-    "behavior": "SetDepth",
-    "params": {
-     "Depth": "Surface"
-    }
-   }
-  },
-  {
-   "name": "and down again",
-   "at": 150,
-   "order": {
-    "who": "Submarine",
-    "kind": "behavior",
-    "behavior": "SetDepth",
-    "params": {
-     "Depth": "Deep"
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(R1) no boat leaves a dived submarine",

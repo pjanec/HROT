@@ -69,6 +69,46 @@
         "Params": {},
         "Origin": "Superior"
       }
+    },
+    "e680a768-4072-59cd-9209-1b8fe34876fc": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the gunner fires at the gunwale",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the gunner fires at the gunwale",
+            "subject": "fe375001-0000-4000-8000-000000000601"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 3
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe375001-0000-4000-8000-000000000601",
+                "behavior": "FireAtPoint",
+                "params": {
+                  "x": 302.0,
+                  "y": 652.3,
+                  "z": 1.0,
+                  "mount": 0,
+                  "rounds": 60,
+                  "cooldownSeconds": 0.1
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

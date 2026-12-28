@@ -83,6 +83,124 @@
     "Current": 100,
     "Max": 100
    }
+  },
+  "03a965c9-9f9a-5fc1-a961-111750afe434": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the craft under way east, slowly",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the craft under way east, slowly",
+      "subject": "cd386601-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "cd386601-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          900,
+          300,
+          0
+         ],
+         "speed": 0.4,
+         "arrivalRadius": 10
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "08f9fae3-0311-533b-873f-cda2d7a5a0e6": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the man overboard swims back to it",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the man overboard swims back to it",
+      "subject": "cd386601-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "cd386601-0000-4000-8000-000000000002",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "cd386601-0000-4000-8000-000000000001",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "e3ad3acb-74ee-580e-a367-aa597534fe36": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the far swimmer makes for the shore",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the far swimmer makes for the shore",
+      "subject": "cd386601-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "cd386601-0000-4000-8000-000000000003",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          1000,
+          720,
+          0
+         ],
+         "arrivalRadius": 5,
+         "ford": true
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

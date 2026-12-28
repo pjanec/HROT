@@ -2,44 +2,6 @@
  "$doc": "aero: the jet ski's carve. \u2b50 The W rows were ONCE rows and measured NOTHING - true at t 0 while she stood still (backend's CE-3905 caught it). They are now NEVER cues taken after 28 s, so they see the reversal and not the run-in; the same fix is proved in nv-jet-ski-carve-g. Backend's F2/R1/R2 speed rows are untouched. Read which W holds: half of it bounds the turn radius.",
  "runFor": 90,
  "golden": false,
- "do": [
-  {
-   "name": "run south, up to top speed",
-   "at": 2,
-   "order": {
-    "who": "Blue Jet Ski",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 15,
-     "target": [
-      10000,
-      17520,
-      0
-     ],
-     "speed": 30
-    }
-   }
-  },
-  {
-   "name": "reverse: back north",
-   "at": 30,
-   "order": {
-    "who": "Blue Jet Ski",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 15,
-     "target": [
-      10000,
-      18120,
-      0
-     ],
-     "speed": 30
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) it gets back north to its start",

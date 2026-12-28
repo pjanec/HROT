@@ -115,6 +115,76 @@
    "StowedAboard": {
     "Ship": "c1904800-0000-4000-8000-000000000001"
    }
+  },
+  "68872f6f-e932-5db1-9a48-c7d2d98d07ac": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "it is ordered up",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "it is ordered up",
+      "subject": "c1904800-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 40
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1904800-0000-4000-8000-000000000001",
+        "behavior": "SetDepth",
+        "params": {
+         "Depth": "Surface"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "da084507-7f91-5040-8101-38e85e9374d6": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "and down again",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "and down again",
+      "subject": "c1904800-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 180
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1904800-0000-4000-8000-000000000001",
+        "behavior": "SetDepth",
+        "params": {
+         "Depth": "Deep"
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

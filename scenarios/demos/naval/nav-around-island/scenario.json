@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "coast",
-  "description": "What: On coast's lagoon, a speedboat lies west of the island (575, 770); the island (centre 650, 770, its waterline ~19 m out) stands on the straight line to the lagoon's east side (725, 770). At 2 s it is ordered there. Judge: (F1) it arrives within 12 m; (F2) its move reports Arrived; (R1) it never runs aground; (R3) it never comes within 20 m of the island's centre - it goes ROUND, never onto the island's bank. Fail: it steers straight and stops aground on the island, or never arrives. CE-13126 / CE-13129 / CE-13130 (DESIGN_Water_And_Boats §9g)."
+  "description": "What: On coast's lagoon, a speedboat lies west of the island (575, 770); the island (centre 650, 770, its waterline ~19 m out) stands on the straight line to the lagoon's east side (725, 770). At 2 s it is ordered there. Judge: (F1) it arrives within 12 m; (F2) its move reports Arrived; (R1) it never runs aground; (R3) it never comes within 20 m of the island's centre - it goes ROUND, never onto the island's bank. Fail: it steers straight and stops aground on the island, or never arrives. CE-13126 / CE-13129 / CE-13130 (DESIGN_Water_And_Boats \u00a79g)."
  },
  "entities": {
   "c1312603-0000-4000-8000-000000000001": {
@@ -30,6 +30,46 @@
    "EntityInfo": {
     "Name": "Blue Speedboat",
     "ForceId": "Friend"
+   }
+  },
+  "78622c82-bb70-519d-b5ae-10a1affdd8e6": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "round the island",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "round the island",
+      "subject": "c1312603-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1312603-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 10,
+         "target": [
+          725,
+          770,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
    }
   }
  }

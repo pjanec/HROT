@@ -241,6 +241,45 @@
     "Vehicle": "fa261500-0000-4000-8000-000000000010",
     "Seat": 2
    }
+  },
+  "5e5842c7-d28b-54a2-ae07-f9e01e8cea4a": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Firefight at the house",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Firefight at the house",
+      "subject": "fa261500-0000-4000-8000-000000000010"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fa261500-0000-4000-8000-000000000010",
+        "behavior": "Firefight",
+        "params": {
+         "Target": [
+          304,
+          304,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

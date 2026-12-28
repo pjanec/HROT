@@ -4347,5 +4347,50 @@ public sealed class ScenarioChecksTests
             Assert.Equal(Math.Round(hold * 60), Math.Round(integrated * 60), 9);   // a whole-frame editor hold: every frame at the full value (unchanged)
         Assert.Equal(1f, ScriptedStation.HoldScale(rel, double.PositiveInfinity, liveDt));   // a hold with no end
     }
+
+    /// <summary>⭐ <c>CE-2618</c> — a scenario's STORY never lives in checks.json <c>do</c> orders: a <c>do</c> row plays only under
+    /// <c>--verify</c>, so a demo whose boats are sent by <c>do</c> rows stands idle in the editor, the cluster and Unreal (📌 the user's
+    /// Unreal watch, `2026-12-27`: 12 of 13 scenarios did nothing). ⭐ The timed order belongs in a scenario Trigger
+    /// (<c>scripts/do-orders-to-triggers.py</c>); a scenario whose orders ARE the test says so with
+    /// <see cref="ChecksJson.OperatorOrdersKey"/>.</summary>
+    [Fact]
+    public void CE2618_NoScenarioCarriesItsStory_InTimedDoOrders()
+    {
+        string? root = AppContext.BaseDirectory;
+        while (root is not null && !System.IO.Directory.Exists(System.IO.Path.Combine(root, "scenarios", "tests"))) root = System.IO.Path.GetDirectoryName(root);
+        Assert.NotNull(root);
+        var offenders = new List<string>();
+        int files = 0;
+        foreach (string f in System.IO.Directory.EnumerateFiles(System.IO.Path.Combine(root!, "scenarios"), ChecksJson.FileName, System.IO.SearchOption.AllDirectories))
+        {
+            files++;
+            if (JsonNode.Parse(System.IO.File.ReadAllText(f)) is not JsonObject json) continue;
+            var rows = ChecksJson.StoryOrderRows(json);
+            if (rows.Count > 0) offenders.Add($"{System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(f))}: {string.Join("; ", rows)}");
+        }
+        Assert.True(files > 100, $"walked only {files} checks.json — wrong root?");
+        Assert.True(offenders.Count == 0, $"{offenders.Count} scenario(s) carry their story in timed do orders (convert with scripts/do-orders-to-triggers.py, "
+            + $"or mark \"{ChecksJson.OperatorOrdersKey}\": \"<why>\" when the orders ARE the test):\n" + string.Join("\n", offenders));
+    }
+
+    [Fact]
+    public void CE2618_StoryOrderRows_NamesTimedOrders_NotAnchoredOnes_NorOtherRows_AndHonoursTheOptOut()
+    {
+        var json = JsonNode.Parse("""
+            { "do": [
+              { "name": "go", "at": 2, "order": { "who": "Boat", "kind": "move", "x": 1, "y": 2 } },
+              { "at": 5, "order": { "who": "Boat", "kind": "behavior", "behavior": "MoveToLocation" } },
+              { "at": "taxi+1", "order": { "who": "Truck", "kind": "behavior", "behavior": "MoveToLocation" } },
+              { "at": 3, "after": "x", "order": { "who": "Truck", "kind": "behavior", "behavior": "MoveToLocation" } },
+              { "at": 4, "set": { "who": "Truck" } }
+            ] }
+            """)!.AsObject();
+        Assert.Equal(new[] { "do[0] go", "do[1] Boat" }, ChecksJson.StoryOrderRows(json));
+        json[ChecksJson.OperatorOrdersKey] = "the order's refusal is the test";
+        Assert.Empty(ChecksJson.StoryOrderRows(json));
+        var problems = new List<string>();
+        ChecksJson.Parse(json, "t", problems);
+        Assert.DoesNotContain(problems, p => p.Contains(ChecksJson.OperatorOrdersKey));   // the opt-out key is part of the grammar
+    }
 }
 

@@ -2,25 +2,6 @@
  "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - ar-sub-refuses-the-reef.",
  "runFor": 420,
  "golden": false,
- "do": [
-  {
-   "name": "go",
-   "at": 2,
-   "order": {
-    "who": "Submarine",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 20,
-     "target": [
-      1300,
-      2150,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the plan goes round the reef's north end",

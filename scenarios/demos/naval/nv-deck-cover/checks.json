@@ -2,50 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - cover on a moving deck (CE-3627 C9, Buried_And_Moving §7.12). R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 60,
  "golden": false,
- "do": [
-  {
-   "name": "the ship sails",
-   "at": 1,
-   "order": {
-    "who": "Blue Ship",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      1000,
-      560,
-      0
-     ],
-     "speed": 4,
-     "arrivalRadius": 20
-    }
-   }
-  },
-  {
-   "name": "the gunner fires",
-   "at": 3,
-   "order": {
-    "who": "Gunner",
-    "kind": "behavior",
-    "behavior": "FireAtTarget",
-    "params": {
-     "targetNetworkId": "unit:Sailor 1",
-     "maxRounds": 0,
-     "cooldownSeconds": 0.3
-    }
-   }
-  },
-  {
-   "name": "take cover",
-   "at": 5,
-   "order": {
-    "who": "Sailor 1",
-    "kind": "behavior",
-    "behavior": "TakeCover",
-    "params": {}
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the gunner fires",

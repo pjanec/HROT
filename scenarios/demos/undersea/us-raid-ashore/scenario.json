@@ -271,6 +271,76 @@
     "Params": {},
     "Origin": "Superior"
    }
+  },
+  "1297fe66-cefe-5539-a94a-cdd0d8a67b3a": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "it is ordered up",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "it is ordered up",
+      "subject": "c1904810-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 10
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1904810-0000-4000-8000-000000000001",
+        "behavior": "SetDepth",
+        "params": {
+         "Depth": "Surface"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "58c2e68b-677e-56ed-98f2-7dbb1dd937e1": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "and down again",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "and down again",
+      "subject": "c1904810-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 150
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1904810-0000-4000-8000-000000000001",
+        "behavior": "SetDepth",
+        "params": {
+         "Depth": "Deep"
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

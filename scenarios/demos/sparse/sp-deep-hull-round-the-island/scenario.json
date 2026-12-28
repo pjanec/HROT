@@ -31,6 +31,46 @@
     "Name": "Blue Carrier",
     "ForceId": "Friend"
    }
+  },
+  "030d9fef-dc0b-5206-b63b-a8b2d3106382": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "north round the island",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "north round the island",
+      "subject": "c5092000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5092000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 50,
+         "target": [
+          2000,
+          3400,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

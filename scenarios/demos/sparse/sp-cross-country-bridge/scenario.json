@@ -35,6 +35,46 @@
         "Name": "Blue Tank",
         "ForceId": "Friend"
       }
+    },
+    "c1757f1d-47f9-52f7-b70f-93fa2176c951": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "across the river",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "across the river",
+            "subject": "5bb30000-0000-4000-8000-000000000101"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "5bb30000-0000-4000-8000-000000000101",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "arrivalRadius": 12,
+                  "target": [
+                    3200,
+                    4000,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

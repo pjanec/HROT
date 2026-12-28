@@ -275,6 +275,214 @@
         "Current": 100,
         "Max": 100
       }
+    },
+    "7e212924-08ac-5719-9ed6-313ffda91f20": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "north at 8 m/s",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "north at 8 m/s",
+            "subject": "fb131461-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131461-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    600,
+                    480,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 15
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "907a2c8b-4426-54b8-b6d6-91ef643be285": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the turn to the east",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the turn to the east",
+            "subject": "fb131461-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131461-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    900,
+                    420,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 15
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "9abdc3ca-2992-5748-a1cb-ddbc8f7454c3": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "rider 1 to the aft deck",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rider 1 to the aft deck",
+            "subject": "fb131461-0000-4000-8000-000000000007"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131461-0000-4000-8000-000000000007",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "fb131461-0000-4000-8000-000000000001",
+                  "target": [
+                    -4.6,
+                    0.8,
+                    1.0
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "95eb3317-e956-5398-b8f8-7837d1c1dd63": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "rider 2 to the aft deck",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rider 2 to the aft deck",
+            "subject": "fb131461-0000-4000-8000-000000000008"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131461-0000-4000-8000-000000000008",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "fb131461-0000-4000-8000-000000000001",
+                  "target": [
+                    -4.6,
+                    -0.8,
+                    1.0
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "3787d2d3-2e84-51aa-9a10-945b7f3a1d27": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "rider 3 to the aft deck",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rider 3 to the aft deck",
+            "subject": "fb131461-0000-4000-8000-000000000009"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb131461-0000-4000-8000-000000000009",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "fb131461-0000-4000-8000-000000000001",
+                  "target": [
+                    -3.9999999999999996,
+                    0.0,
+                    1.0
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

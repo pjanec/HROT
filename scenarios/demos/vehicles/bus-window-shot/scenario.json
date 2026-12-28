@@ -74,6 +74,46 @@
         "Params": {},
         "Origin": "Superior"
       }
+    },
+    "0a933026-a481-5d9e-b99e-28bc01be34f2": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the rifleman fires at the fourth window",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the rifleman fires at the fourth window",
+            "subject": "fb375401-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 3
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375401-0000-4000-8000-000000000002",
+                "behavior": "FireAtPoint",
+                "params": {
+                  "x": 599.85,
+                  "y": 111.22,
+                  "z": 1.35,
+                  "mount": 0,
+                  "rounds": 10,
+                  "cooldownSeconds": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

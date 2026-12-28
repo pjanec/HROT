@@ -11,21 +11,6 @@
    "value": "Moored"
   }
  },
- "do": [
-  {
-   "name": "start",
-   "at": 1,
-   "order": {
-    "who": "Cinderella",
-    "kind": "behavior",
-    "behavior": "FollowRoute",
-    "params": {
-     "routeEntityId": "c5132001-0000-4000-8000-000000000002",
-     "speed": 6
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) she is moored within 0.5 m of the berth",

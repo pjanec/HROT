@@ -188,9 +188,12 @@ public sealed class MinefieldOpsTests
         Assert.True(MinefieldOps.Counts(w, e).Total < c.Total);
         // steady: 0 B
         MinefieldOps.Counts(w, e);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++) MinefieldOps.Counts(w, e);
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0L, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>   // ⭐ CE-6689 — one runtime event is not a per-frame allocation (CE-6678)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) MinefieldOps.Counts(w, e);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));
         Assert.Equal(default, MinefieldOps.Counts(w, Entity.Null));
     }
 

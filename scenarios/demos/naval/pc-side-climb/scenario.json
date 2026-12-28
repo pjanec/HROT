@@ -57,6 +57,42 @@
     "Current": 100,
     "Max": 100
    }
+  },
+  "677fd75e-743f-5652-a45d-dd8be8ab1c91": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the low man is ordered aboard",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the low man is ordered aboard",
+      "subject": "b6ea8cee-a471-4edf-9712-f7e7f825c24a"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "b6ea8cee-a471-4edf-9712-f7e7f825c24a",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "f3fa34c0-7d7a-4160-a25f-b494aeb850aa",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "coast",
-  "description": "What: On coast, a scenario bridge (6 m wide, 90 m) spans the river's deep reach at y 730 with ONE exact pier mid-river (its polyline's interior point, (485, 730): a concrete blade 1.4 m along the deck, 3.6 m across - DESIGN_Terrain_OSM_Bridges §9). A speedboat lies at sea off the mouth (480, 580); at 2 s it is ordered up the river past the bridge to (504, 870). Judge: (F1) it arrives within 15 m; (F2) its move reports Arrived; (R1) it never runs aground; (R2) its move never fails; (R3) it never comes within 2.5 m of the pier's centre - it passes BESIDE the pier, never through it (the boats' layer has a hole there). Fail: it sails through the pier (a pier the boats' layer does not see), or stops at the bridge. CE-5071 / CE-5072 / CE-5073."
+  "description": "What: On coast, a scenario bridge (6 m wide, 90 m) spans the river's deep reach at y 730 with ONE exact pier mid-river (its polyline's interior point, (485, 730): a concrete blade 1.4 m along the deck, 3.6 m across - DESIGN_Terrain_OSM_Bridges \u00a79). A speedboat lies at sea off the mouth (480, 580); at 2 s it is ordered up the river past the bridge to (504, 870). Judge: (F1) it arrives within 15 m; (F2) its move reports Arrived; (R1) it never runs aground; (R2) its move never fails; (R3) it never comes within 2.5 m of the pier's centre - it passes BESIDE the pier, never through it (the boats' layer has a hole there). Fail: it sails through the pier (a pier the boats' layer does not see), or stops at the bridge. CE-5071 / CE-5072 / CE-5073."
  },
  "entities": {
   "c5073001-0000-4000-8000-000000000001": {
@@ -76,6 +76,46 @@
    "EntityInfo": {
     "Name": "Blue Speedboat",
     "ForceId": "Friend"
+   }
+  },
+  "82656e10-2518-51c1-852a-2cde57fb2797": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "up the river past the bridge",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "up the river past the bridge",
+      "subject": "c5073001-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5073001-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 10,
+         "target": [
+          504,
+          870,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
    }
   }
  }

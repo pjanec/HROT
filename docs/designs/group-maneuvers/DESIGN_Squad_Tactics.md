@@ -1156,6 +1156,16 @@ survivor fell to his "Idle" row and STOOD in the street 60–120 s, a wounded ma
 `Alert`** — it would pause an order that arrives meanwhile · **in each man's SOP** — the man under command never reacts for himself; the squad is
 the one that decides (CE-2123 S2). Rail `SquadManeuverTests.CE2457_ASquadWithNoTask_HoldsWhileItKnowsAnEnemy` (3 cases), red-proved.
 
+**⭐ `CE-2617` (behaviors, `2026-12-28`; build-state: BUILT) — the same hold for a squad UNDER A PLATOON, between the platoon's orders.** ⛔ The
+CE-2457 row above sits BELOW the `UnderCommand` row ("Under a platoon → the platoon reacts for the squad", R-2072), which wins first ⇒ a platoon's
+squad never reached it. 📐 `of-platoon-flank-contact` (journal + walker probes): Blue Squad 2's bound (`InfantrySquadMove`) ended with Success,
+`PlatoonBound` gave it no order for 5–20 s, the squad and its men had NO behaviour, and Grenadier 4 stood crouched in the open, seen by a known enemy,
+under three near misses (the L1 realism red). ⭐ Now a row ABOVE `UnderCommand`: under a platoon · an enemy known · **do-when-idle `SquadHold`** — the
+lowest rank, so the platoon's next order replaces it at once, and no contact reaction is taken from the platoon (the `UnderCommand` row still stands
+the squad's contact rows aside: `CE2358_*` green). Rail `SquadManeuverTests.CE2617_ASquadUnderAPlatoon_WithNoTask_HoldsWhileItKnowsAnEnemy`.
+Rejected: **fixing `PlatoonBound` alone** — every platoon play would need the same gap filled; the squad's own idle fallback covers all of them by
+construction · **moving the CE-2457 row above `UnderCommand`** — it would sit above a lone squad's contact rows and pre-empt `ReactToContact`.
+
 Rail `SquadManeuverTests.CE2158_ReactToContact_AFarContact_IsClosedByFireAndMovement_ThenFlanked` (one man left behind); the cluster rail
 `SquadTacticsScenarioTests.CE2123_ABoundingSquadMeetsTheEnemy_…` now expects kinds 2 → 7 → 12 → 3 → 2; the near case stays
 `CE2123_ReactToContact_HoldsAndReturnsFire_ThenAStrongSquadAssaults` (60 m ⇒ the flank at once).

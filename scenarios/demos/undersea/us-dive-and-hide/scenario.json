@@ -68,6 +68,128 @@
      0.0
     ]
    }
+  },
+  "edfff351-3194-5550-a669-335043adbb48": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "it sails east",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "it sails east",
+      "subject": "c1901000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1901000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          3500,
+          600,
+          0
+         ],
+         "speed": 8
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "67e77026-89db-55cc-a5dd-b1945f00c8b1": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the helicopter comes over",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the helicopter comes over",
+      "subject": "c1901000-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 5
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1901000-0000-4000-8000-000000000002",
+        "behavior": "AirPlatformMove",
+        "params": {
+         "Location": [
+          1100,
+          700,
+          90
+         ],
+         "Speed": 35,
+         "ArrivalRadius": 40
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "a440cb06-47dd-50db-a4bb-4fd4396d66ca": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "and flies away",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "and flies away",
+      "subject": "c1901000-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 130
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1901000-0000-4000-8000-000000000002",
+        "behavior": "AirPlatformMove",
+        "params": {
+         "Location": [
+          1100,
+          3800,
+          250
+         ],
+         "Speed": 70,
+         "ArrivalRadius": 40
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

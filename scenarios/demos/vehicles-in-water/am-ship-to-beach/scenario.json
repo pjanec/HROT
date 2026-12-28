@@ -175,6 +175,154 @@
     "Name": "Amtrac B",
     "ForceId": "Friend"
    }
+  },
+  "7dd734f4-1b15-535e-9261-af1ce432fe25": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "ramp A down (his dismount lowers it)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "ramp A down (his dismount lowers it)",
+      "subject": "cd3a0400-0000-4000-8000-000000000101"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "cd3a0400-0000-4000-8000-000000000101",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "d3fc806b-7397-5e56-8f92-dfd80685aa7b": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "amtrac A ashore",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "amtrac A ashore",
+      "subject": "cd3a0400-0000-4000-8000-000000000102"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 11
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "cd3a0400-0000-4000-8000-000000000102",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 8,
+         "arrivalRadius": 6,
+         "target": [
+          300,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "73a87c17-f100-5a84-ab0b-571ff93ad0a8": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "ramp B down (his dismount lowers it)",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "ramp B down (his dismount lowers it)",
+      "subject": "cd3a0400-0000-4000-8000-000000001101"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "cd3a0400-0000-4000-8000-000000001101",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "53019cdf-35d9-526a-8936-667b2c6b97c1": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "amtrac B ashore",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "amtrac B ashore",
+      "subject": "cd3a0400-0000-4000-8000-000000001102"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 11
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "cd3a0400-0000-4000-8000-000000001102",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 8,
+         "arrivalRadius": 6,
+         "target": [
+          330,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

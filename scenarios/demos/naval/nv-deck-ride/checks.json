@@ -2,26 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - vehicles with decks B1 (docs/designs/naval/DESIGN_Vehicles_With_Decks.md CE-3747). R-3130: realism rows strict.",
  "runFor": 150,
  "golden": false,
- "do": [
-  {
-   "name": "the craft north",
-   "at": 2,
-   "order": {
-    "who": "Blue Landing craft",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "speed": 5,
-     "arrivalRadius": 10,
-     "target": [
-      300,
-      550,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the craft reaches (300, 550) within 15 m",

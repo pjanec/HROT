@@ -2,39 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3908 the 18 m patrol boat (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats). R-3130: the realism rows are strict; (O) is an outcome.",
  "runFor": 160,
  "golden": false,
- "do": [
-  {
-   "name": "run the leg",
-   "at": 2,
-   "order": {
-    "who": "Blue Patrol Boat",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      10000,
-      12000,
-      0
-     ],
-     "arrivalRadius": 15
-    }
-   }
-  },
-  {
-   "name": "engage",
-   "at": 100,
-   "order": {
-    "who": "Blue Patrol Boat",
-    "kind": "behavior",
-    "behavior": "FireAtTarget",
-    "params": {
-     "targetNetworkId": "unit:Red Speedboat",
-     "maxRounds": 0,
-     "cooldownSeconds": 0.2
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) it reaches (10000, 12000) within 30 m",

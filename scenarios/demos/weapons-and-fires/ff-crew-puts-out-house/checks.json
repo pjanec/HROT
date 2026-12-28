@@ -2,24 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - firefighting (docs/designs/weapons/DESIGN_Water_Jets_And_Firefighting.md \u00a76, CE-2615). R-3130: (R) realism strict, (F) feature, (O) outcome.",
  "runFor": 320,
  "golden": false,
- "do": [
-  {
-   "name": "Firefight at the house",
-   "at": 15,
-   "order": {
-    "who": "Fire Engine",
-    "kind": "behavior",
-    "behavior": "Firefight",
-    "params": {
-     "Target": [
-      304,
-      304,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F) the house catches fire",

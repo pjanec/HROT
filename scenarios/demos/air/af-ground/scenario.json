@@ -141,6 +141,45 @@
         "Name": "Truck",
         "ForceId": "Friend"
       }
+    },
+    "9868ac77-aa7e-5fb9-aea5-653f57c1072b": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "go",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "go",
+            "subject": "af000006-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "af000006-0000-4000-8000-000000000001",
+                "behavior": "Order.Move",
+                "params": {
+                  "Location": [
+                    8400,
+                    1100
+                  ],
+                  "Speed": 150
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

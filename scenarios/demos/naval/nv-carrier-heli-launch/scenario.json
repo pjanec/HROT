@@ -68,6 +68,88 @@
         "Current": 2000,
         "Max": 2000
       }
+    },
+    "bd63bc5f-1d37-5ea9-9d3d-742eb1003307": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the carrier sails",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the carrier sails",
+            "subject": "c1303818-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303818-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    1600.0,
+                    220.0,
+                    0
+                  ],
+                  "speed": 4,
+                  "arrivalRadius": 20
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "8caff8b1-8063-57bd-98ad-dd6c270f05ae": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the helicopter launches",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the helicopter launches",
+            "subject": "c1314004-0000-4000-8000-000000000011"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 20
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1314004-0000-4000-8000-000000000011",
+                "behavior": "AirPlatformMove",
+                "params": {
+                  "Location": [
+                    1290.0,
+                    800.0,
+                    170.0
+                  ],
+                  "Speed": 30,
+                  "ArrivalRadius": 15
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

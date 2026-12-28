@@ -8,44 +8,6 @@
    "by": "*Red Boat"
   }
  },
- "do": [
-  {
-   "name": "Blue Swift east at 8 m/s",
-   "at": 1,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      1300,
-      300,
-      0
-     ],
-     "speed": 8,
-     "arrivalRadius": 15
-    }
-   }
-  },
-  {
-   "name": "Red Boat east at 8 m/s",
-   "at": 1,
-   "order": {
-    "who": "Red Boat",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      1300,
-      560,
-      0
-     ],
-     "speed": 8,
-     "arrivalRadius": 15
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) rider 1 fires at the enemy boat from the moving deck",

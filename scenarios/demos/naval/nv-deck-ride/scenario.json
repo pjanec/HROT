@@ -187,6 +187,47 @@
         "Current": 100,
         "Max": 100
       }
+    },
+    "9096426d-9610-5048-ad1a-2926715570fa": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the craft north",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the craft north",
+            "subject": "fe374701-0000-4000-8000-000000000300"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fe374701-0000-4000-8000-000000000300",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "speed": 5,
+                  "arrivalRadius": 10,
+                  "target": [
+                    300,
+                    550,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

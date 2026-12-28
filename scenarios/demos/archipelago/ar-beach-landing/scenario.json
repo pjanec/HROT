@@ -294,6 +294,598 @@
     "Vehicle": "a5504000-0000-4000-8000-000000000100",
     "Seat": 8
    }
+  },
+  "d4ada18d-fcb4-5454-a8da-7d25e5367c09": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 1 out",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 1 out",
+      "subject": "a5504000-0000-4000-8000-000000000101"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000101",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "7dc16281-5224-50ac-987a-93d41d2f8a31": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 2 out",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 2 out",
+      "subject": "a5504000-0000-4000-8000-000000000102"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000102",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "524b6269-2dbc-5416-bfd9-3287c1fa810d": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 3 out",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 3 out",
+      "subject": "a5504000-0000-4000-8000-000000000103"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000103",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "6e51afe6-502b-5731-9a83-0d3ec27943a5": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 4 out",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 4 out",
+      "subject": "a5504000-0000-4000-8000-000000000104"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000104",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "da93a4c1-4d1d-52b9-8193-72d2f6da2060": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 5 out",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 5 out",
+      "subject": "a5504000-0000-4000-8000-000000000105"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000105",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "d17ddbbb-ae15-5da3-87ef-e0fd9238855f": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 6 out",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 6 out",
+      "subject": "a5504000-0000-4000-8000-000000000106"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000106",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "cc2cb1f9-712b-5e70-b393-0948f54f4a76": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 7 out",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 7 out",
+      "subject": "a5504000-0000-4000-8000-000000000107"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000107",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "a34f058b-c4f9-5ebe-a14e-9fb83d65a182": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 8 out",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 8 out",
+      "subject": "a5504000-0000-4000-8000-000000000108"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000108",
+        "behavior": "Disembark",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
+  },
+  "17e18443-7823-5158-82ca-73f3ba0c869a": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 1 to the village",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 1 to the village",
+      "subject": "a5504000-0000-4000-8000-000000000101"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000101",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3,
+         "arrivalRadius": 4,
+         "target": [
+          1062,
+          448,
+          1.5
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "09aa66aa-126e-5f81-93ff-1aa625b30438": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 2 to the village",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 2 to the village",
+      "subject": "a5504000-0000-4000-8000-000000000102"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000102",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3,
+         "arrivalRadius": 4,
+         "target": [
+          1066,
+          448,
+          1.5
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "450a3a1c-10b1-5da3-9a57-63785e2e2019": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 3 to the village",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 3 to the village",
+      "subject": "a5504000-0000-4000-8000-000000000103"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000103",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3,
+         "arrivalRadius": 4,
+         "target": [
+          1070,
+          448,
+          1.5
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "3a54af85-4771-5057-bc82-2d09af1a42aa": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 4 to the village",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 4 to the village",
+      "subject": "a5504000-0000-4000-8000-000000000104"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000104",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3,
+         "arrivalRadius": 4,
+         "target": [
+          1074,
+          448,
+          1.5
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "ae877009-c7fb-5e9e-9567-9a40535ca2ed": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 5 to the village",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 5 to the village",
+      "subject": "a5504000-0000-4000-8000-000000000105"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000105",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3,
+         "arrivalRadius": 4,
+         "target": [
+          1062,
+          456,
+          1.5
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "c83d04bc-0db3-54d0-9ded-50920270fd85": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 6 to the village",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 6 to the village",
+      "subject": "a5504000-0000-4000-8000-000000000106"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000106",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3,
+         "arrivalRadius": 4,
+         "target": [
+          1066,
+          456,
+          1.5
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "0404a125-e5ab-5cb4-a5c7-9357492ab3a2": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 7 to the village",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 7 to the village",
+      "subject": "a5504000-0000-4000-8000-000000000107"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000107",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3,
+         "arrivalRadius": 4,
+         "target": [
+          1070,
+          456,
+          1.5
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "757473cb-b278-5c46-8ecf-46ace5a52d6d": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Trooper 8 to the village",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Trooper 8 to the village",
+      "subject": "a5504000-0000-4000-8000-000000000108"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000108",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3,
+         "arrivalRadius": 4,
+         "target": [
+          1074,
+          456,
+          1.5
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

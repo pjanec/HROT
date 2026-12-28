@@ -262,6 +262,368 @@
         "Vehicle": "fb375901-0000-4000-8000-000000000001",
         "Seat": 6
       }
+    },
+    "c451b1e2-9fff-555d-8925-b7159b312b4a": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 1 gets out",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 1 gets out",
+            "subject": "fb375901-0000-4000-8000-000000000003"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 3.5
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000003",
+                "behavior": "Disembark",
+                "params": {}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ae1b1b4d-d466-5456-8455-9c4fb596ac02": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 1 to the line",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 1 to the line",
+            "subject": "fb375901-0000-4000-8000-000000000003"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 35
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000003",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    599.5,
+                    98,
+                    0
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.7
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "d56137ff-5959-504a-81af-d0429c894c67": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 2 gets out",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 2 gets out",
+            "subject": "fb375901-0000-4000-8000-000000000004"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 4.0
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000004",
+                "behavior": "Disembark",
+                "params": {}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "e7c4cb76-e3cb-5007-bf98-a875ee48b678": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 2 to the line",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 2 to the line",
+            "subject": "fb375901-0000-4000-8000-000000000004"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 35
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000004",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    601.0,
+                    98,
+                    0
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.7
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "337abdc7-a1b9-59b9-9517-6ba64bef9b88": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 3 gets out",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 3 gets out",
+            "subject": "fb375901-0000-4000-8000-000000000005"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 4.5
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000005",
+                "behavior": "Disembark",
+                "params": {}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ba955eb6-bcfc-5583-93b9-7bcda5a1ad3f": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 3 to the line",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 3 to the line",
+            "subject": "fb375901-0000-4000-8000-000000000005"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 35
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000005",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    602.5,
+                    98,
+                    0
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.7
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "4a3ba4e3-fce0-5062-ab58-6aad5b1b8d96": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 4 gets out",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 4 gets out",
+            "subject": "fb375901-0000-4000-8000-000000000006"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 5.0
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000006",
+                "behavior": "Disembark",
+                "params": {}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "d0245068-04cb-5226-a2fd-8ed11b88889a": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 4 to the line",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 4 to the line",
+            "subject": "fb375901-0000-4000-8000-000000000006"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 35
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000006",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    604.0,
+                    98,
+                    0
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.7
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "911e15b6-2c39-5b2d-b9b0-96aee8d3b89a": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 5 stands up",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 5 stands up",
+            "subject": "fb375901-0000-4000-8000-000000000007"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 4
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000007",
+                "behavior": "StandUp",
+                "params": {}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "1edf4fe5-7dab-5967-a8a7-ecce9c576855": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "passenger 5 sits down again",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "passenger 5 sits down again",
+            "subject": "fb375901-0000-4000-8000-000000000007"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 14
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375901-0000-4000-8000-000000000007",
+                "behavior": "SitDown",
+                "params": {}
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

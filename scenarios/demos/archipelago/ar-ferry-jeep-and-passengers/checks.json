@@ -2,45 +2,6 @@
  "$doc": "ar-ferry-jeep-and-passengers (aero): nv-ferry-jeep-round-trip's rows re-staged on arch-phawt for the archipelago showcase (PROPOSAL_Archipelago_Scenario_Showcase section 2c). Same rows; only the beach changes.",
  "runFor": 330,
  "golden": false,
- "do": [
-  {
-   "name": "the jeep onto the car deck",
-   "at": 2,
-   "order": {
-    "who": "Blue Jeep",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "on": "unit:Blue Car ferry",
-     "target": [
-      4,
-      0,
-      0.85
-     ],
-     "speed": 4,
-     "arrivalRadius": 1
-    }
-   }
-  },
-  {
-   "name": "the ferry backs off the beach and sails",
-   "at": 125,
-   "order": {
-    "who": "Blue Car ferry",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      2680,
-      1550,
-      0
-     ],
-     "speed": 6,
-     "arrivalRadius": 15
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the jeep stands on the car deck, at its place",

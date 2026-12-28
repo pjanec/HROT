@@ -517,11 +517,33 @@ namespace Hrot.Editor.Director
     {
         public const string FileName = "checks.json";
 
+        /// <summary>⭐ <c>CE-2618</c> — checks.json's opt-out: <c>"$doOrdersAreOperatorInputs": "&lt;why&gt;"</c> says this scenario's timed
+        /// orders ARE what it tests (an operator's order — its refusal, its pause, its hold on a plan), not its story.</summary>
+        public const string OperatorOrdersKey = "$doOrdersAreOperatorInputs";
+
+        /// <summary>⭐ <c>CE-2618</c> — the timed <c>do</c> rows that carry a scenario's STORY: an <c>order</c> (<c>kind</c> behavior / move)
+        /// at a fixed second with no <c>after</c> anchor. ⛔ A <c>do</c> row plays only under <c>--verify</c>; a live run (editor, cluster,
+        /// Unreal) reads only scenario.json, so such a story does nothing there — the order belongs in a scenario Trigger
+        /// (<c>scripts/do-orders-to-triggers.py</c>, which applies this same test). Empty when <see cref="OperatorOrdersKey"/> is set.</summary>
+        public static List<string> StoryOrderRows(JsonObject json)
+        {
+            var rows = new List<string>();
+            if (json.ContainsKey(OperatorOrdersKey) || json["do"] is not JsonArray doRows) return rows;
+            for (int i = 0; i < doRows.Count; i++)
+            {
+                if (doRows[i] is not JsonObject r || r["order"] is not JsonObject o || r.ContainsKey("after")) continue;
+                if (r["at"] is not JsonValue at || !at.TryGetValue(out double _)) continue;
+                string kind = (string?)o["kind"] ?? "";
+                if (kind is "behavior" or "move") rows.Add($"do[{i}] {(string?)r["name"] ?? (string?)o["who"] ?? "?"}");
+            }
+            return rows;
+        }
+
         public static ScenarioChecks Parse(JsonObject json, string scenario, List<string> problems)
         {
             json = RealismPack.Merge(json, problems);   // ⭐ CE-2539 — "realism": "combat" adds the shared pack's rows (every tier passes through here)
             foreach (var (k, _) in json)
-                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later" or "listener" or "load"))
+                if (k is not ("$doc" or "runFor" or "live" or "variant" or "review" or "windowed" or "golden" or "sampleEvery" or "anchors" or "do" or "expect" or "later" or "listener" or "load" or OperatorOrdersKey))
                     problems.Add($"unknown key '{k}'");
 
             double? every = null;

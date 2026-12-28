@@ -2,19 +2,6 @@
  "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - the runway take-off.",
  "runFor": 240,
  "golden": false,
- "do": [
-  {
-   "name": "go",
-   "at": 2,
-   "order": {
-    "who": "A-10",
-    "kind": "move",
-    "x": 5912,
-    "y": 5153,
-    "speed": 150
-   }
-  }
- ],
  "anchors": {
   "rolling": {
    "on": "field",

@@ -31,6 +31,86 @@
         "Name": "Drone Boat",
         "ForceId": "Friend"
       }
+    },
+    "6348832d-ec8d-5031-8072-3a4b833dfa65": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "launch west",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "launch west",
+            "subject": "f1902800-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "f1902800-0000-4000-8000-000000000001",
+                "behavior": "DroneLaunchSwarm",
+                "params": {
+                  "Position": [
+                    500,
+                    800,
+                    0
+                  ],
+                  "SearchRadius": 50
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "a913a3fa-70d6-5d51-a722-743a79c13fa6": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "launch east",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "launch east",
+            "subject": "f1902800-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 30
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "f1902800-0000-4000-8000-000000000001",
+                "behavior": "DroneLaunchSwarm",
+                "params": {
+                  "Position": [
+                    1100,
+                    800,
+                    0
+                  ],
+                  "SearchRadius": 50
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

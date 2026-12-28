@@ -6,26 +6,6 @@
   "maxSeconds": 30,
   "maxMb": 4096
  },
- "do": [
-  {
-   "name": "go",
-   "at": 2,
-   "order": {
-    "who": "Walker",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 4,
-     "speed": 2,
-     "target": [
-      1813.1,
-      1580.0,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F) he arrives",

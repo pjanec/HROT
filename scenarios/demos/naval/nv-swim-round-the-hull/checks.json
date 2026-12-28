@@ -2,21 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a swimmer goes ROUND a carved hull to its ramp (CE-3800 / CE-3829, DESIGN_Swimmers_On_The_Navmesh section 5). R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 150,
  "golden": false,
- "do": [
-  {
-   "name": "the swimmer embarks",
-   "at": 3,
-   "order": {
-    "who": "Blue Swimmer",
-    "kind": "behavior",
-    "behavior": "Embark",
-    "params": {
-     "vehicle": "unit:Blue Landing craft",
-     "speed": 2
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) he ends aboard, standing in the well",

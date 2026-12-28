@@ -303,6 +303,46 @@
         "Params": {},
         "Origin": "Superior"
       }
+    },
+    "2c932602-7c12-5139-9176-1055f8174394": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "up the river",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "up the river",
+            "subject": "5c0f0000-0000-4000-8000-000000000210"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "5c0f0000-0000-4000-8000-000000000210",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "arrivalRadius": 10,
+                  "target": [
+                    725,
+                    770,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

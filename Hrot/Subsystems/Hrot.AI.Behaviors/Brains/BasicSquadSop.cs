@@ -142,6 +142,16 @@ namespace Hrot.AI.Behaviors.Brains
                     Id("c2466000-0000-0000-0000-000000000c10"))
                     .Label("Covered ground ahead → hold short, ask for fire support")
                     .Comment("CE-2466 R6 (Squad Tactics §7.9, R-2140): the route reaches ground its side knows an enemy covers (UnderFire, Minefields §9b) and the planner could not go round it — hold short, never cross it as a drill; after 120 s ask for fire support and report TaskFailed. ABOVE the UnderCommand row like the minefield halt (S3): a squad of a platoon never walks into known covered ground either.")
+                .Sequence(row => row
+                    .Condition(SopConditions.UnderCommand, Id("c2617000-0000-0000-0000-000000000001"))
+                        .Label("Under a platoon")
+                    .Condition(SquadSopConditions.KnowsAnEnemy, Id("c2617000-0000-0000-0000-000000000002"))
+                        .Label("An enemy still known")
+                    .DoWhenIdle(BehaviorNames.SquadHold, Id("c2617000-0000-0000-0000-000000000003"))
+                        .Label("When idle: SquadHold"),
+                    Id("c2617000-0000-0000-0000-000000000000"))
+                    .Label("Under a platoon, no task, an enemy known → hold until the platoon orders")
+                    .Comment("CE-2617: the platoon reacts for its squad (the row below, R-2072) — but between its orders a squad whose task ENDED was left with none, its men standing in the open in contact. 📐 of-platoon-flank-contact: Blue Squad 2's bound (InfantrySquadMove) ended, PlatoonBound gave it nothing for 5–20 s, Grenadier 4 stood crouched, seen, shot at. Do-when-idle (the lowest rank): the platoon's next order replaces it at once; no contact reaction is taken from the platoon.")
                 .Condition(SopConditions.UnderCommand, Id("c2123000-0000-0000-0000-0000000000c1"))
                     .Label("Under a platoon → the platoon reacts for the squad")
                     .Comment("CE-2358 (AQ102 G, R-2072): true = the row wins and nothing is ordered — a squad under a live platoon gets its fight from its platoon's play (AQ97 A at the squad level); the carrier rows above stay the squad's own (mount, dismount, ride) — ⭐ and the minefield halt (CE-5040: the squad stops and asks its HQ for engineers). Every squad type now carries this SOP by default.")

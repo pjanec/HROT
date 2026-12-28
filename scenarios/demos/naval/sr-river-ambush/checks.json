@@ -2,25 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 sr-river-ambush (DESIGN_Small_Boat_Raids \u00a78, SR-11; CE-13124). Written FIRST. R-3130: realism rows strict, outcomes not judged.",
  "runFor": 240,
  "golden": false,
- "do": [
-  {
-   "name": "up the river",
-   "at": 2,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 10,
-     "target": [
-      725,
-      770,
-      0
-     ]
-    }
-   }
-  }
- ],
  "anchors": {
   "in the kill zone": {
    "on": "near",

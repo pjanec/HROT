@@ -53,6 +53,83 @@
     "Name": "Red Speedboat",
     "ForceId": "Hostile"
    }
+  },
+  "0ccbec3c-13dc-5c7c-bb1a-c6c31ad0d7e7": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "run the leg",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "run the leg",
+      "subject": "c3908000-0000-4000-8000-000000000011"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3908000-0000-4000-8000-000000000011",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          10000,
+          12000,
+          0
+         ],
+         "arrivalRadius": 15
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "1bac4884-bc5e-5f97-9972-9b02fd269911": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "engage",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "engage",
+      "subject": "c3908000-0000-4000-8000-000000000011"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 100
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3908000-0000-4000-8000-000000000011",
+        "behavior": "FireAtTarget",
+        "params": {
+         "targetNetworkId": "c3908000-0000-4000-8000-000000000012",
+         "maxRounds": 0,
+         "cooldownSeconds": 0.2
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

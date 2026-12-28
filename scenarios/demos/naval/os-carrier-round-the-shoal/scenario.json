@@ -31,6 +31,47 @@
     "Name": "Carrier",
     "ForceId": "Friend"
    }
+  },
+  "00045341-5e1d-5c3b-bc37-36f7a5ce7f56": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "sail north",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "sail north",
+      "subject": "c5084001-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5084001-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          10000,
+          16000,
+          0
+         ],
+         "arrivalRadius": 100,
+         "speed": 15
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

@@ -1,26 +1,7 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats \u00a79g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
  "runFor": 180,
  "golden": false,
- "do": [
-  {
-   "name": "up the river and into the channel",
-   "at": 2,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 10,
-     "target": [
-      533,
-      770,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the Swift reaches the channel's middle (533, 770) within 15 m",

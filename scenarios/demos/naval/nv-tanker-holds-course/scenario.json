@@ -31,6 +31,46 @@
     "Name": "Blue Tanker",
     "ForceId": "Friend"
    }
+  },
+  "d45e9d78-68ea-5683-9fb2-b24c4af92873": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "sail east",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "sail east",
+      "subject": "c3908000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3908000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          11500,
+          12000,
+          0
+         ],
+         "arrivalRadius": 100
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

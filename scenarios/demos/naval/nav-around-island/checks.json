@@ -1,26 +1,7 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats §9g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - boats find their way (DESIGN_Water_And_Boats \u00a79g, CE-13126). Realism rows strict: a boat never runs aground on its own path.",
  "runFor": 120,
  "golden": false,
- "do": [
-  {
-   "name": "round the island",
-   "at": 2,
-   "order": {
-    "who": "Blue Speedboat",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 10,
-     "target": [
-      725,
-      770,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the speedboat reaches the lagoon's east side (725, 770) within 12 m",
