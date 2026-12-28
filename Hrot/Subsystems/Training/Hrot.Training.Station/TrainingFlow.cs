@@ -725,6 +725,10 @@ namespace Hrot.Training.Station
 
         // ═══════════════════════════════════════════ running → the verdict (FL-4) → saving ═══════════════════════════════════════════
 
+        /// <summary>⭐ CE-6685 — whether <see cref="GiveUp"/> would act now (the station screens draw their Give up button on this).</summary>
+        public bool CanGiveUp => State == TrainingFlowState.Running
+            || (State == TrainingFlowState.OnSite && Mode == TrainingFlowMode.Self && _course.Length > 0 && _episodeId != Guid.Empty && _env.ManageEpisode is not null);
+
         /// <summary>The trainee gives up: the attempt is recorded Aborted "gave up".</summary>
         public string? GiveUp()
         {

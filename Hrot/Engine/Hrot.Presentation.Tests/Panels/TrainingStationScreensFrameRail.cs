@@ -39,7 +39,7 @@ public sealed class TrainingStationScreensFrameRail
         public RackItem[]? Rack => RackValue; public RackItem? Weapon => WeaponValue; public string? StationId => StationIdValue;
         public string? LogIn(string militaryId, string pin, string[] replicas) { LastReplicas = replicas; return LogIn(militaryId, pin); }
         public int CloseStations; public string? CloseAnswer; public string? CloseStation() { CloseStations++; return CloseAnswer; }
-        public string? LogOut() => null; public string? Choose(string stepId) { Chosen = stepId; return null; } public string? Back() { Backs++; return null; } public string? Start() { Starts++; return null; } public string? GiveUp() => null; public string? CloseDebrief() { Closes++; return null; }
+        public string? LogOut() => null; public string? Choose(string stepId) { Chosen = stepId; return null; } public string? Back() { Backs++; return null; } public string? Start() { Starts++; return null; } public bool CanGiveUpValue; public bool CanGiveUp => CanGiveUpValue; public int GiveUps; public string? GiveUp() { GiveUps++; return null; } public string? CloseDebrief() { Closes++; return null; }
     }
 
     private static string ShotPath(string name)
@@ -456,6 +456,45 @@ public sealed class TrainingStationScreensFrameRail
         }
         for (int i = 0; i < 4; i++) frame.Step(Both);
         Assert.True(screens.Probe.Focused);
+    }
+
+    /// <summary>
+    /// ⭐ CE-6685 (mockup T5) — while his self-training run can be ended by hand, a <b>Give up</b> button stands at the top right; one click only asks, a second ("Yes, give up") reaches the port once.
+    /// Nothing is drawn when the port says no. 🔴 Mutation: the first click calling <c>GiveUp</c> ⇒ the count after one click reds.
+    /// </summary>
+    [SkippableFact]
+    public void CE6685_Running_GiveUpAsksThenReachesThePortOnce()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation { State = StationScreenState.Running, Mode = TrainingStationMode.Self };
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        void Draw(int n = 4) { for (int i = 0; i < n; i++) frame.Step(screens.Render); }
+        void Click((Vector2 Min, Vector2 Max) r)
+        {
+            float mx = (r.Min.X + r.Max.X) / 2f, my = (r.Min.Y + r.Max.Y) / 2f;
+            void Pos() { ImGui.GetIO().AddMousePosEvent(mx, my); Raylib_cs.Raylib.SetMousePosition((int)mx, (int)my); }
+            frame.Step(() => { Pos(); screens.Render(); });
+            frame.Step(() => { Pos(); ImGui.GetIO().AddMouseButtonEvent(0, true); screens.Render(); });
+            frame.Step(() => { Pos(); ImGui.GetIO().AddMouseButtonEvent(0, false); screens.Render(); });
+            Draw(8);
+        }
+        Draw();
+        Assert.Empty(screens.Probe.Texts);   // the port says no: nothing
+        st.CanGiveUpValue = true; Draw();
+        var p = screens.Probe;
+        Assert.Contains("Give up", p.Texts);
+        Assert.True(p.GiveUpButton.Max.X > 1200f && p.GiveUpButton.Min.Y < 60f, "top right");
+        frame.Screenshot(ShotPath("training-t5-giveup.png"));
+        Click(p.GiveUpButton);
+        Assert.Equal(0, st.GiveUps);
+        Assert.Contains("Yes, give up", p.Texts); Assert.Contains("Keep going", p.Texts);
+        frame.Screenshot(ShotPath("training-t5-giveup-confirm.png"));
+        Click(p.GiveUpButton);
+        Assert.Equal(1, st.GiveUps);
+        Draw(3);
+        long d = -1; frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); d = GC.GetAllocatedBytesForCurrentThread() - a; });
+        Assert.Equal(0L, d);
     }
 
     private static IndicatorInfo Ind(string id, string name, string icon, string pass, bool hud) => new(id, name, icon, "", 1, 0, pass, hud);
