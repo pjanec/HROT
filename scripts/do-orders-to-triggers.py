@@ -44,19 +44,40 @@ def write_like(path, data):
     open(path, "w", encoding="utf-8").write(text)
 
 
-def retime(node, times):
-    """A moved row's NAME may be a time elsewhere in checks.json ("before": "emerges", "since": "the turn", "after": "emerges+5").
-    The row is gone from checks.json, so the name becomes the row's own second (plus the offset)."""
+NAME_ONLY = ("since", "if")   # keys that must NAME an anchor / action / expectation — a number is refused there
+
+
+def anchor_for(name):
+    """⭐ The moment a moved row's Trigger fired — its own name, its ObjectiveStatus.FireCount above 0."""
+    return {"on": "field", "who": "*" + name, "path": "ObjectiveStatus.FireCount", "op": ">", "value": 0}
+
+
+def retime(node, times, need=None, key=None):
+    """A moved row's NAME may be a time elsewhere in checks.json ("before": "emerges", "after": "emerges+5"). The row is gone, so the
+    name becomes the row's own second (plus the offset) — except under a NAME-ONLY key (`since`, `if`), where the name stays and an
+    anchor of that name (the trigger firing) is added to `need`."""
     if isinstance(node, dict):
-        return {k: retime(v, times) for k, v in node.items()}
+        return {k: retime(v, times, need, k) for k, v in node.items()}
     if isinstance(node, list):
-        return [retime(v, times) for v in node]
+        return [retime(v, times, need, key) for v in node]
     if isinstance(node, str) and times:
+        if key in NAME_ONLY:
+            if node in times and need is not None:
+                need.add(node)
+            return node
         m = re.fullmatch(r"(.+?)([+-]\d+(?:\.\d+)?)?", node)
         if m and m.group(1) in times:
             t = times[m.group(1)] + (float(m.group(2)) if m.group(2) else 0)
             return int(t) if float(t).is_integer() else t
     return node
+
+
+def add_anchors(checks, need):
+    if need:
+        anchors = checks.setdefault("anchors", {})
+        for n in sorted(need):
+            anchors.setdefault(n, anchor_for(n))
+    return checks
 
 
 def is_story_order(r):
@@ -128,7 +149,8 @@ def convert(name):
         print(f"{name}: no timed orders to move")
         return
     checks["do"] = kept
-    checks = retime(checks, times)
+    need = set()
+    checks = add_anchors(retime(checks, times, need), need)
     if not kept:
         del checks["do"]
     write_like(sp, scn)
