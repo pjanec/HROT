@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
-build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 await the user; no tracker rows until approved
-current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30); Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
+updated: 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
+build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
+current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36); Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
 stale-below: §6 (stages — replaced by §15); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
@@ -21,6 +21,9 @@ related-designs:
   - ../audio/DESIGN_Ambience.md — OWNS positional sound beds (alarm.emergency); the vehicle siren is a per-vehicle sound, not a bed (IR-10)
   - ../modern-front/DESIGN_Drone_War_Behaviours.md — OWNS the STOCK and the on-demand group (§14.10, DW-27…DW-29, R-4424) the stations generalise (§16)
   - ../naval/DESIGN_Water_And_Boats.md — OWNS boats created per wave with their squads aboard (§10 NV-15, A3) — the one-request vehicle-with-crew precedent
+  - ../../DESIGN_Building_Interiors.md — OWNS building templates, doors and the vehicle layer's door rule (§3a, §3g, §3j N2, §5c); §17 adds door kinds and station templates
+  - ../naval/DESIGN_Vehicles_With_Decks.md — OWNS vehicles on a framed building's floor, drive-on / drive-off and doors bound to openings (§3b, §5g, §5n) the station bay reuses
+  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS framed buildings; TR-1 is the static entity wearing a template that a station follows
   - ../../DESIGN_Scenario_Regression.md — OWNS the checks.json grammar; §5 here lists the rows that need new grammar (stage G)
 -->
 # DESIGN — urban incident response: a bomb or a car ram, and the emergency services answering
@@ -567,3 +570,72 @@ fire station, police station and news station types; the traffic entries; the ma
 `EmergencyRun`. **D** (behaviors) — `CityPatrol`. **Scenarios:** `ir-station-launch` (an ambulance created at the hospital bay with its crew, the stock falls,
 it returns and the stock rises) · `ir-patrol-answers` (the nearest patrol car is sent, not a new one) · `ir-priority-run` (the ambulance runs a red light on
 the way and leaves SUMO at the access point) · `ir-heli-from-roof` (the medical helicopter takes off from the hospital roof and lands there again).
+
+## 17. Station buildings from the catalogue, the garage bay, and door kinds *(2026-12-28)*
+
+> 🔒 **User, `2026-12-28`, verbatim:** *"the police station as well as hospital. I think this should be a building which has an internal bay, maybe on the ground
+> floor, where are the garages, and the cars can go from there, so they can be created inside the garage unnoticed, so it will be non-distracting. And maybe we
+> might need to develop a new type of doors, a wide ones, for the garage doors that are opening up. So the hospital and police station and news station, these
+> all, and fighter station, these all look like buildings from the catalog, that they should have some template which fulfills the requirements and already
+> carries the special type or whatever identifies them as having special role."* · *"We anyway want to have multiple types of doors, because the ones we have
+> now, the narrow one for one single person, they are not enough. Different buildings have different doors with different needs. So we probably need the garage
+> door and the 2 segment doors. They differ in the width, basically. Otherwise they work the same. They can be opened and closed. That's it."*
+
+**Prior art (measured):**
+
+| piece | ✅ built (where) | design basis |
+|---|---|---|
+| building templates: `assets/buildings/*.building.json`, the terrain's folder first, then the shared library; a placement is one line (point, template, rotation, base height, doors) | `TerrainBuildingExpander`; Add Entity ▸ Buildings (`TerrainPicks.cs:71`) | DESIGN_Building_Interiors §3a, §3g |
+| ⚠ a placed TERRAIN building is the generic type 8818 `TerrainFeature`, compiled into geometry — it cannot carry a role | `TkbEntityTypes.cs:434` | — |
+| ⭐ **any TKB type can WEAR a building template** (`DeckLayoutDto { Template }`, `Gen.DeckLayout`) — a translator adds `FramedBuilding` on every node; ships and aircraft use it (the ferry's vehicle garage `cinderella-garage.building.json`), and a **placed, static** lift car wears its cabin the same way | `FDP/Toolkits/Fdp.Toolkits/Terrain/DeckLayout.cs:13-35` | Buried_Buildings_And_Moving_Rooms TR-1 |
+| vehicles drive on a framed building's floor, off down a ramp and onto a deck | CE-3753, CE-5123 (`DeckNodes.DriveOn`) | Vehicles_With_Decks §5g, §5n |
+| a template door can be bound to the carrier's opening (`"opening": id`) — its state, open time and replication come from `VehicleOpenings` (`CargoDoor`, `OpenSeconds`, component 243) | CE-3757 | Vehicles_With_Decks §3b |
+| doors: Closed · Open · Locked · Destroyed; each opening has its OWN width, no maximum; every door is drawn as ONE hinged leaf swinging 90° in ~0.6 s, replicated and drawn in Unreal | `TerrainBuildings.cs:18`, `TerrainBuildingExpander.cs:294-319` | Building_Interiors; NOTE_UnrealIg_To_UiIntegration_Doors_Live |
+| ⚠ the vehicle layer never passes a door polygon, and a doorway narrower than ~3.6 m erodes away (vehicle radius 1.8 m) | `NavDoorways.cs:721` | Building_Interiors §3j N2, §5c |
+
+```mermaid
+classDiagram
+  class StationType { <<NEW TKB types>> Hospital · Police station · Fire station · News station }
+  class DeckLayoutDto { <<existing>> Template = the station's building file }
+  class StationTemplate { <<NEW building files>> hospital · police-station · fire-station · news-station .building.json }
+  class GarageBay { <<in the template>> a ground-floor room, vehicle floor, garage doors to the street }
+  class StationDto { <<section 16>> Service · Bays · Helipad (roof) }
+  class StationStock { <<section 16, the drone stock generalised>> type to count }
+  class HospitalDto { <<section 10>> beds · helipad }
+  class DoorKind { <<NEW on a template door>> Single · Double · Garage }
+  class VehicleOpenings { <<existing>> CargoDoor · OpenSeconds · replicated }
+  StationType --> DeckLayoutDto
+  DeckLayoutDto --> StationTemplate
+  StationTemplate *-- GarageBay
+  StationType --> StationDto
+  StationType --> StationStock
+  StationType --> HospitalDto : the hospital only
+  GarageBay *-- DoorKind : Garage doors
+  DoorKind ..> VehicleOpenings : a station's garage door is bound to its opening
+```
+*What the picture shows: a station is ONE catalogue entity — its TYPE carries the building (through the existing `DeckLayoutDto`, as a ferry carries its garage)
+AND its role and stock; placing it from the picker places both. No new "building with a role" mechanism: the lift car already is a placed, static entity
+wearing a template.*
+
+**How a vehicle leaves and returns, unseen:** the station creates the vehicle (and its crew aboard, one request) ON THE BAY FLOOR, behind closed garage doors
+→ the door's opening opens (`OpenSeconds`) → the vehicle drives out onto the street (the framed-floor drive-off of the ferry garage) → the door closes →
+`EmergencyRun` (§16). Back home: the door opens, the vehicle drives in, the door closes, and only then is it removed and the stock rises (IR-29) — the viewer
+never sees a vehicle appear or vanish.
+
+**Door kinds:** a template door gains `kind` — **Single** (today's door, the default), **Double** (two leaves), **Garage** (one wide panel that rolls or tilts
+up). ⭐ They differ in WIDTH and in HOW THEY ARE DRAWN only; the state machine (open · closed · locked · destroyed), the opening and closing, the breaching and
+the replication are the one door model for all three. They are available to EVERY building template, not just stations (shops, warehouses, garages, villas).
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **IR-31** | what a station is | a TKB catalogue type wearing its building through `DeckLayoutDto` + `StationDto` + stock (+ `HospitalDto`); placed from Add Entity like any entity | a terrain building + a separate marker — two things to keep together, and 8818 cannot carry a role |
+| **IR-32** | the bay | a ground-floor garage room on the template's vehicle floor; vehicles created there, door shut, and removed there | created on the street — seen appearing; at the map edge — only for services with no station (IR-27) |
+| **IR-33** | door kinds | `kind: Single / Double / Garage` on a template door; one door model, width and drawing differ; Unreal draws all three (unreal-ig) | a separate garage-door mechanism — a second door model |
+| **IR-34** | the station's garage door | bound to the station's `CargoDoor` opening (CE-3757), so its open time and replication come with it | a plain terrain door — no open time, and terrain doors do not pass vehicles |
+| **IR-35** | ⚠ a vehicle passing a garage door of a TERRAIN building (not a station) | ⏳ later: today the vehicle layer never passes a door; a station avoids it by being a framed building | now — touches every navmesh bake for a feature only stations need |
+| **IR-36** | OSM hospitals and stations (stage J) | the imported building keeps its own shape; a station entity is placed at its entrance with the role and stock, its vehicles entering from a hidden spot behind it | replacing the real building with the template — the real town changes shape |
+
+**Stages:** **B** (backend) — `DoorKind` in the template format and the expander; the four station templates (bay, garage doors bound to openings, the hospital
+and police station with a roof helipad); the four station TKB types; a rail: a vehicle created in the bay drives out through the opened garage door and back in.
+**I** (unreal-ig) — draw Double and Garage doors (the Garage panel rolling up), and the station buildings. ⚠ **Risk to measure first (backend):** the framed-floor
+drive-off is built for MOVING carriers (the ferry); a STATIC framed station's bay → street exit must be proved by that rail before the stations are built on it.

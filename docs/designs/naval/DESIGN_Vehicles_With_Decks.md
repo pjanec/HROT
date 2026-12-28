@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — §17: a STATIC station building whose garage bay vehicles drive out of, through a garage door bound to an opening
   - DESIGN_Gangway.md — OWNS the narrow ramp at a ship's side: men from a quay onto a deck, to a place, a seat or a gun aboard (DESIGN, 2026-12-25)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a watertight layout (a submarine), hatches that open only above the water, flooding by room (DESIGN, 2026-12-24)
   - DESIGN_Shipboard_Aviation.md — OWNS the AIR half of a deck: how an aircraft lands on a moving deck, rides it (CE-3819) and takes off again, and the framed runway a carrier is
