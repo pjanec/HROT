@@ -9,13 +9,13 @@
    "who": "*Trooper",
    "of": "Blue Bus",
    "quantifier": "atLeast:8",
-   "before": "the bus drives off"
+   "before": 50
   },
   {
    "name": "(F2) a man in the bus fires while it moves",
    "on": "shot",
    "by": "*Trooper",
-   "after": "the bus drives off",
+   "after": 50,
    "while": {
     "on": "field",
     "who": "Blue Bus",
@@ -31,7 +31,7 @@
    "path": "Health.Current",
    "op": "<",
    "value": 9950,
-   "after": "the bus drives off",
+   "after": 50,
    "while": {
     "on": "field",
     "who": "Blue Bus",
@@ -45,14 +45,14 @@
    "on": "window",
    "of": "Blue Bus",
    "is": "broken",
-   "after": "the bus drives off"
+   "after": 50
   },
   {
    "name": "(F5) Red fire reaches a man inside while it moves (through a window is bus-window-shot's row; CE-3755: RPGs now burst on the hull, so which round hits first is an outcome)",
    "on": "shot",
    "by": "*Red ",
    "hit": "*Trooper",
-   "after": "the bus drives off",
+   "after": 50,
    "while": {
     "on": "field",
     "who": "Blue Bus",
@@ -77,7 +77,7 @@
     "from": "Blue Bus",
     "m": 8
    },
-   "after": "the bus drives off",
+   "after": 50,
    "while": {
     "on": "field",
     "who": "Blue Bus",
@@ -92,7 +92,7 @@
    "who": "Blue Bus",
    "m": 2,
    "for": 5,
-   "after": "the bus drives off"
+   "after": 50
   }
  ]
 }

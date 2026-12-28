@@ -36,7 +36,7 @@
    "name": "(F3) stern to the quay: turned right about, within 2 degrees",
    "on": "heading",
    "who": "Cinderella",
-   "since": "start",
+   "since": 1,
    "op": ">=",
    "value": 178,
    "before": 480

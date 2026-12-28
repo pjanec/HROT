@@ -13,7 +13,7 @@ and the operator's {"order": {"who", "kind": "move", "x", "y", "speed"?, "arriva
 `"unit:<name>"` inside params becomes that entity's scenario GUID (resolved at load, like any authored link). Every other `do` row
 (set / report / possess / ui / an `after` anchor …) is left in checks.json untouched — it is a test input, not the scenario's story.
 """
-import json, os, sys, uuid, subprocess
+import json, os, re, sys, uuid, subprocess
 
 TRIGGER_TKB = 8861
 OPT_OUT = "$doOrdersAreOperatorInputs"   # checks.json: "<why>" — the timed orders ARE the test (an operator's order), not the story
@@ -42,6 +42,21 @@ def write_like(path, data):
     if old.endswith("\n"):
         text += "\n"
     open(path, "w", encoding="utf-8").write(text)
+
+
+def retime(node, times):
+    """A moved row's NAME may be a time elsewhere in checks.json ("before": "emerges", "since": "the turn", "after": "emerges+5").
+    The row is gone from checks.json, so the name becomes the row's own second (plus the offset)."""
+    if isinstance(node, dict):
+        return {k: retime(v, times) for k, v in node.items()}
+    if isinstance(node, list):
+        return [retime(v, times) for v in node]
+    if isinstance(node, str) and times:
+        m = re.fullmatch(r"(.+?)([+-]\d+(?:\.\d+)?)?", node)
+        if m and m.group(1) in times:
+            t = times[m.group(1)] + (float(m.group(2)) if m.group(2) else 0)
+            return int(t) if float(t).is_integer() else t
+    return node
 
 
 def is_story_order(r):
@@ -81,7 +96,7 @@ def convert(name):
             return [resolve(x) for x in v]
         return v
 
-    kept, moved = [], 0
+    kept, moved, times = [], 0, {}
     for i, r in enumerate(checks.get("do", [])):
         o = r.get("order")
         if not is_story_order(r):
@@ -107,10 +122,13 @@ def convert(name):
             }},
         }
         moved += 1
+        if r.get("name"):
+            times[r["name"]] = r["at"]
     if moved == 0:
         print(f"{name}: no timed orders to move")
         return
     checks["do"] = kept
+    checks = retime(checks, times)
     if not kept:
         del checks["do"]
     write_like(sp, scn)

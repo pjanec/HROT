@@ -8,7 +8,7 @@
    "on": "shot",
    "by": "Missile Boat",
    "n": 2,
-   "after": "fire two",
+   "after": 5,
    "before": 45
   },
   {
@@ -28,13 +28,13 @@
     500
    ],
    "within": 25,
-   "before": "set off"
+   "before": 30
   },
   {
    "name": "(F3) its charge goes off",
    "on": "blast",
    "by": "Ram Boat",
-   "after": "set off",
+   "after": 30,
    "before": 35
   },
   {
@@ -43,7 +43,7 @@
     "on": "blast",
     "by": "Ram Boat"
    },
-   "before": "set off"
+   "before": 30
   }
  ]
 }

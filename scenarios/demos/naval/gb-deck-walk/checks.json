@@ -22,7 +22,7 @@
    "name": "(F2) the boat turned 80 degrees or more while they walked",
    "on": "heading",
    "who": "Blue Swift",
-   "since": "the turn to the east",
+   "since": 14,
    "op": ">=",
    "value": 80,
    "before": 40

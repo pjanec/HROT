@@ -19,7 +19,7 @@
    "who": "Passenger 5",
    "of": "Blue Bus",
    "how": "standing",
-   "after": "passenger 5 stands up",
+   "after": 4,
    "before": 14
   },
   {
@@ -28,7 +28,7 @@
    "who": "Passenger 5",
    "of": "Blue Bus",
    "how": "seated",
-   "after": "passenger 5 sits down again",
+   "after": 14,
    "before": 30
   },
   {
