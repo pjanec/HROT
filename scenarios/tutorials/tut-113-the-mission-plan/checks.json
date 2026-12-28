@@ -1,0 +1,167 @@
+{
+ "$doc": "docs/presentation/tutorials/TUTORIAL_T113_The_Mission_Plan.md - every then of the Orders tab, authored in the editor.",
+ "runFor": 200,
+ "golden": false,
+ "anchors": {
+  "squad-holds": {
+   "on": "field",
+   "who": "Infantry Squad 1",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": "==",
+   "value": 1
+  },
+  "squad-moves-b": {
+   "on": "field",
+   "who": "Infantry Squad 1",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": "==",
+   "value": 2
+  },
+  "r1-moves": {
+   "on": "field",
+   "who": "Rifleman 1",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": "==",
+   "value": 1
+  }
+ },
+ "expect": [
+  {
+   "name": "the squad's Hold starts when its Move is done",
+   "on": "field",
+   "who": "Infantry Squad 1",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": "==",
+   "value": 1,
+   "after": 5,
+   "before": 80
+  },
+  {
+   "name": "after 1 min: the Hold lasts a minute",
+   "never": {
+    "on": "field",
+    "who": "Infantry Squad 1",
+    "path": "MissionPlanQueue.CurrentTask",
+    "op": ">=",
+    "value": 2
+   },
+   "after": "squad-holds",
+   "before": "squad-holds+59"
+  },
+  {
+   "name": "then the squad's second Move starts",
+   "on": "field",
+   "who": "Infantry Squad 1",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": "==",
+   "value": 2,
+   "after": "squad-holds+59",
+   "before": "squad-holds+65"
+  },
+  {
+   "name": "the Wait holds Rifleman 1 while the squad is on tasks 1-2",
+   "never": {
+    "on": "field",
+    "who": "Rifleman 1",
+    "path": "MissionPlanQueue.CurrentTask",
+    "op": ">=",
+    "value": 1
+   },
+   "before": "squad-moves-b-0.5"
+  },
+  {
+   "name": "the Wait ends when the squad finishes task 2",
+   "on": "field",
+   "who": "Rifleman 1",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": "==",
+   "value": 1,
+   "after": "squad-moves-b-0.5",
+   "before": "squad-moves-b+3"
+  },
+  {
+   "name": "under fire never comes: the Move is not left early",
+   "never": {
+    "on": "field",
+    "who": "Rifleman 1",
+    "path": "MissionPlanQueue.CurrentTask",
+    "op": ">=",
+    "value": 2
+   },
+   "after": "r1-moves",
+   "before": "r1-moves+29"
+  },
+  {
+   "name": "give up after 30 s: the plan goes on to Hold",
+   "on": "field",
+   "who": "Rifleman 1",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": "==",
+   "value": 2,
+   "after": "r1-moves+29",
+   "before": "r1-moves+35"
+  },
+  {
+   "name": "the Phase holds the squad's second Move until it begins (150 s)",
+   "never": {
+    "on": "field",
+    "who": "Infantry Squad 1",
+    "path": "MissionPlanQueue.CurrentTask",
+    "op": ">=",
+    "value": 3
+   },
+   "before": 149
+  },
+  {
+   "name": "Phase 1 begins: the squad's Hold starts",
+   "on": "field",
+   "who": "Infantry Squad 1",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": "==",
+   "value": 3,
+   "after": 149,
+   "before": 156
+  },
+  {
+   "name": "the Hold waits for the rule to fire (180 s)",
+   "never": {
+    "on": "field",
+    "who": "Infantry Squad 1",
+    "path": "MissionPlanQueue.CurrentTask",
+    "op": ">=",
+    "value": 4
+   },
+   "before": 179
+  },
+  {
+   "name": "Brief Blue fires: the squad's plan is done",
+   "on": "field",
+   "who": "Infantry Squad 1",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": "==",
+   "value": 4,
+   "after": 179,
+   "before": 186
+  },
+  {
+   "name": "under fire: Rifleman 2 leaves his Hold",
+   "on": "field",
+   "who": "Rifleman 2",
+   "path": "MissionPlanQueue.CurrentTask",
+   "op": ">=",
+   "value": 1,
+   "before": 60
+  },
+  {
+   "name": "the platoon moves on its own plan",
+   "on": "near",
+   "who": "Infantry Platoon 1 Squad 1 Leader",
+   "point": [
+    40,
+    150
+   ],
+   "within": 25,
+   "before": 200
+  }
+ ]
+}

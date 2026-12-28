@@ -58,6 +58,9 @@ namespace Hrot.ScenarioEditor.Map
         /// every selected unit when the clicked unit is one of them. Set by <see cref="MapInteractionPack"/>; null ⇒ the clicked unit.</summary>
         public Func<IReadOnlyCollection<Entity>>? Selected { get; set; }
 
+        /// <summary>⭐ CE-13289 (E7) — the host's mission facade: <i>Add to the plan</i> commits through the SAME instance the Orders tab does (D9, the one write path). Set by every host that has one; without it the item is not offered.</summary>
+        public Func<Hrot.UI.Common.Facades.IMissionEditorService?>? Missions { get; set; }
+
         /// <summary>True while a follow-up pick is waiting for the operator.</summary>
         public bool IsPicking => _location is { IsCompleted: false } || _enemy is { IsCompleted: false } || _segment is { IsCompleted: false };
 
@@ -93,6 +96,15 @@ namespace Hrot.ScenarioEditor.Map
                 actions.RegisterLocal(GlobalActionIds.OrderWithOptionsBase + i, (_, unit) =>
                 {
                     if (OrderMenu.TryGetById(orderId, out var order)) BeginForm(order, unit);
+                });
+            }
+            // ⭐ CE-13289 (Mission plan E7) — Add to the plan: the SAME gesture and draft as the order, sent as a task at the END of the unit's plan.
+            for (int i = 0; i < OrderMenu.MaxOrders; i++)
+            {
+                int orderId = OrderMenu.ActionBase + i;
+                actions.RegisterLocal(GlobalActionIds.AddToPlanBase + i, (_, unit) =>
+                {
+                    if (OrderMenu.TryGetById(orderId, out var order)) Begin(order, unit, addToPlan: true);
                 });
             }
             // ⭐ CE-3174 (§8d) — Possess (FPS): this station takes the unit; the map follows PossessedBy into first person
@@ -150,7 +162,7 @@ namespace Hrot.ScenarioEditor.Map
         /// <summary>⭐ CE-2143 (D4-E) / ⭐ <c>CE-2148</c> (F6) — the order goes as a DRAFT: complete ⇒ issued now; one missing
         /// <c>[Required]</c> pick ⇒ the operator picks it (an entity pick narrowed by the field's <c>[MapPickableEntity]</c> presets);
         /// more ⇒ the order form (<see cref="IOrderForm"/>), or refused when this host has none.</summary>
-        private void Begin(OrderInfo order, Entity unit)
+        private void Begin(OrderInfo order, Entity unit, bool addToPlan = false)
         {
             var pick = PickService?.Invoke();
             if (pick is null || !TryNetworkId(unit, out int id)) return;
@@ -164,7 +176,7 @@ namespace Hrot.ScenarioEditor.Map
             _location = null;
             _enemy = null;
             _segment = null;
-            _draft = OrderMenu.Draft(order, units, OrderContext.None, json => Send(units, order, json),
+            _draft = OrderMenu.Draft(order, units, OrderContext.None, json => addToPlan ? AddToPlan(units, order, json) : Send(units, order, json),
                 designation: DesignationLookup());
             if (_draft.IsComplete) { Report(Send(_draft)); return; }
             switch (order.Pick)
@@ -321,6 +333,27 @@ namespace Hrot.ScenarioEditor.Map
             if (orders is null) return Array.Empty<OrderResult>();
             var results = new OrderResult[units.Length];
             for (int i = 0; i < units.Length; i++) results[i] = orders.Order(units[i], order.Name, json);
+            return results;
+        }
+
+        /// <summary>⭐ CE-13289 (Mission plan E7) — the order as a new LAST task of each unit's plan, committed with the plan's version (the Orders tab's write path, D9); the running task keeps
+        /// running (E1). A unit with no plan gets a plan of this one task.</summary>
+        private IReadOnlyList<OrderResult> AddToPlan(int[] units, OrderInfo order, string json)
+        {
+            var results = new OrderResult[units.Length];
+            if (Missions?.Invoke() is not { } service)
+            {
+                FdpLog<MenuOrders>.Warn("[Orders] Add to the plan: this host has no mission service");
+                return Array.Empty<OrderResult>();
+            }
+            for (int i = 0; i < units.Length; i++)
+            {
+                var (plan, version) = service.GetMissionSnapshot(units[i]);
+                plan ??= new Hrot.Core.Mission.MissionPlan();
+                plan.Tasks.Add(new Hrot.Core.Mission.MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order." + order.Name, BehaviorParams = json });
+                _ = service.CommitMissionAsync(units[i], plan, version);
+                results[i] = new OrderResult(OrderRefusal.None, "added to the plan", "", json);
+            }
             return results;
         }
 

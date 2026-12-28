@@ -105,6 +105,7 @@ public sealed class TheScenarioWindowsAreSharedTests
         Assert.DoesNotContain("new MissionPanel(",  text);
         Assert.DoesNotContain("ScenarioMissionView", text);
         Assert.Matches(@"Missions:\s+\(\) => _missionService", text);   // the bundle's Orders tab over the one mission facade
+        Assert.Matches(@"MenuOrders\.Missions\s*=\s*\(\) => _missionService", text);   // ⭐ CE-13289 — and Add to the plan commits through it
     }
 
     /// <summary>⭐ P-7 7d — the production editor's Details catalogue offers the Orders tab and no Mission tab (a behavioural half for the Editor).</summary>

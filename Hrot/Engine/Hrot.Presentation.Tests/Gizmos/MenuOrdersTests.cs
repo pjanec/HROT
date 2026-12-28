@@ -397,6 +397,51 @@ public sealed class MenuOrdersTests : IDisposable
         Assert.Contains("\"Location\":[-40,120]", order.JsonParams);    // ⭐ S0 item 5: local metres [x, y] (⭐ CE-3713: a 2-D click gives no height) (the stub has no frame: x = the longitude field)
     }
 
+    /// <summary>⭐ CE-13289 (Mission plan §5.8 E7, found walking tutorial T113) — <i>Add to the plan ▸ Move</i>: offered only on a unit with a plan; the same point pick, then a
+    /// plan commit with one more task at the END — no order published (that would hold the plan). 🔴 Red-proof (compiles): <c>AddToPlan</c> replaced by <c>Send</c> ⇒ red.</summary>
+    [Fact]
+    public void CE13289_AddToThePlan_AppendsATask_InsteadOfOrdering()
+    {
+        _w.RegisterManagedComponent<ActiveMissionPlan>();
+        _w.RegisterComponent<MissionPlanQueue>();
+        _w.RegisterComponent<BehaviorState>();
+        _w.RegisterEvent<Hrot.Common.Events.MissionControlAckEvent>();
+        _w.SetSingletonUnmanaged(new GlobalTime { DeltaTime = 0.016f, TimeScale = 1f });
+        var (mi, pick) = Live();
+        DrawFrame(mi.OrderForm!);
+        Assert.DoesNotContain("Add to the plan", ContextMenuProjectorGizmo.MenuJsonFor(_w, _unit));   // no mission service yet
+        var missions = new Hrot.UI.Common.Adapters.ScenarioMissionService(_w.Bus, _w, new Fdp.Toolkit.Behavior.BehaviorRegistry());
+        mi.MenuOrders.Missions = () => missions;
+        Assert.DoesNotContain("Add to the plan", ContextMenuProjectorGizmo.MenuJsonFor(_w, _unit));   // no plan yet
+        _w.SetManagedComponent(_unit, new ActiveMissionPlan { Plan = new() { Tasks = { new() { TaskId = Guid.NewGuid(), BehaviorName = "Order.Hold" } } } });
+        var menu = ContextMenuProjectorGizmo.MenuJsonFor(_w, _unit);
+        Assert.Contains("Add to the plan", menu);
+        int action = GlobalActionIds.AddToPlanBase + (Id("Move") - OrderMenu.ActionBase);
+        Assert.Contains($"\"id\":{action},", menu);
+
+        // the plan has ENDED (E7: a finished plan makes the new task current): its one task done, the queue past it
+        var done = new MissionPlanQueue { TaskCount = 1, CurrentTask = 1 };
+        done.Outcomes[0] = MissionPhaseOutcome.Done;
+        _w.AddComponent(_unit, done);
+
+        Click(mi, action);
+        pick.Location!.SetResult(new GeoPoint(120, -40, 0));
+        Assert.Empty(Published(mi));                                                    // ⛔ not an order
+        var intent = Assert.Single(_w.Bus.ReadManaged<Hrot.Common.Events.MissionControlIntent>().ToArray());
+        Assert.Equal(UnitId, intent.TargetEntityId);
+        var tasks = intent.Payload.FullMissionData!.Tasks;
+        Assert.Equal(new[] { "Order.Hold", "Order.Move" }, tasks.Select(t => t.BehaviorId).ToArray());
+        Assert.Contains("\"Location\":[-40,120]", tasks[1].BehaviorParams);
+
+        // ⭐ through the executor: the appended task is the RUNNING one, the done one stays done
+        new Hrot.Common.Systems.MissionControlExecutionSystem(_map, new Fdp.Toolkit.Behavior.BehaviorRegistry(), new Fdp.Toolkit.Behavior.TacticalOrderMapper.TacticalIntentMapperRegistry())
+            .Execute(_w, 0.016f);
+        var queue = _w.GetComponentRO<MissionPlanQueue>(_unit);
+        Assert.Equal((2, 1, 0), ((int)queue.TaskCount, (int)queue.CurrentTask, (int)queue.Halted));
+        Assert.Equal(MissionPhaseOutcome.Done, queue.Outcomes[0]);
+        Assert.Equal(MissionPhaseOutcome.None, queue.Outcomes[1]);
+    }
+
     // ── ⭐ CE-6500 (docs/designs/engineering/DESIGN_Bridge_Laying.md §13; NOTE_Backend_To_Ui_Bridge_Laying) — Lay bridge: ONE two-point pick ─────────────────
 
     private const int EngineerId = 99;

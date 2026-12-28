@@ -767,3 +767,15 @@ stands above one found through its folder's name, recents included.
 ### 5.13a AS BUILT — the Brain tab reuses the picker *(ui, `2026-12-13`, CE-4954 / LC-26, `15485c00b4`)*
 
 The Brain tab's *Assign* section (*What he does* ▸ *Choose…*) calls `TaskPicker.OpenFor(registry, world, entity, missionService, onPick)` — the one entry *+ Add task* also calls. An *Order* pick is resolved to the unit's behaviour (`OrderMenu.Resolve`); *Wait* is a plan step and is refused there. Hosts with no picker registry keep the plain folder tree. No mockup of the Brain tab exists (only `unit-intent-mockup.svg`, the Intent section): the existing look is kept.
+
+### 5.14 AS BUILT — found walking tutorial T113 *(ui, `2026-12-28`, CE-13289)*
+
+| what | as built | superseded |
+|---|---|---|
+| a row's *then* words | the picker's own words (*after 1 min*, *when under fire*, *when strength below 50 %*, *when Phase 1 begins*, *when <rule> fires*, *when this unit's …* for an advanced one) — `OrdersPlanModel.ThenWords` | the condition summary's technical text |
+| E5 *this unit* | a plan's condition editor reads a bare unit fact as WHO = *this unit* (`SubjectKind.This`, `RowProjection.FromDto(bareIsThisUnit)`); a rule's editor is unchanged | a *Custom* row |
+| a *then* naming no rule / unit | a problem on the row; Apply refuses it | stored, never fired |
+| Jump in Live | the editor counts a Live run as a running sim (`EditorSubsystem.SimIsUp`) | only a Preview |
+| **E7** *Add to the plan* | unit menu submenu, for a unit with a plan on a station with a mission service (`IOrderForm.AddsToPlans`): the order's own gesture, a task appended at the END and committed with the plan's version through the host's one `IMissionEditorService` (`MenuOrders.Missions`); a finished plan runs the new task | not built |
+| Q7 wording | a map order **holds** the plan (CE-3494, R-3115), it no longer replaces it | §2.1 / §4 Q7 *"replaces the plan"* |
+
