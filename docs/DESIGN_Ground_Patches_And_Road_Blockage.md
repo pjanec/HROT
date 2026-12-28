@@ -7,6 +7,7 @@ stale-below: §4c-2 (the dugout's ramp / 2 m shelter / 0.7 m log-earth roof — 
 known-rot: §4c-2 only (marked inline)
 known-conflict: DESIGN_Terrain_Height.md TH-C ("a building stands on the LOWEST ground under its footprint") — overturned for a building that carries a pad, once G-2 is ruled
 related-designs:
+  - designs/urban-incident/DESIGN_Urban_Incident_Response.md — an incident cordon that closes SUMO's net only (not this design's both-nets blockage), so ambulances are not re-planned round their own scene
   - designs/modern-front/DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
   - designs/vehicle-tactics/DESIGN_FPV_Drone.md — OWNS the FPV's flight and its impact (`DroneImpactSystem`); §4c-3's net adds one catch question to its terrain arm
   - designs/modern-front/DESIGN_Drone_War_Behaviours.md — §9.1 DW-8 reads a sight line's transmittance ("leaves"); §4c-3's net is one such surface
