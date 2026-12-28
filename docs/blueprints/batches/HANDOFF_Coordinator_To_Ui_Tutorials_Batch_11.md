@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: tutorial batch 11 — T113 The mission plan
 
-Dispatched at `<see the commit that adds this file>` on `coordinator`. 🔒 User, `2026-12-28`: *"Is there a tutorial for mission plans?"* → *"yes, write
+Dispatched at `57a0df1310` on `coordinator`. 🔒 User, `2026-12-28`: *"Is there a tutorial for mission plans?"* → *"yes, write
 T113 and hand it to ui"*. ⭐ You finished batch 10 (thank you). This is one tutorial; set the PLAN §2e cell R103 to 🔨 / ✅. Scope frozen at the dispatch sha.
 The Orders tab is yours (M2 / M4 of the design).
 
