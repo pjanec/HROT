@@ -115,3 +115,63 @@ different mechanism from anything these five runs touched.
 | ⛔ **a scenario cannot today lay a ladder against a ship and have men climb it** | the obvious authoring route is closed, at any offset |
 | ⭐ **the remaining candidate is a FRAME-PARENTED ladder** | ⚠ whether a scenario can even express one is unmeasured; ⭐ the undersea design names the shape and the Decks design names the retarget rule it would need |
 | ⭐ **M2 (freeboard) and M3 (suppressing fire) are untouched** | ⛔ and are now the cheaper questions |
+
+## 6. ✅ M2 AND M3 MEASURED — **one is a near miss, one is already built** *(aero, `2026-12-27`)*
+
+### 6.1 ⚠ M2 — **freeboard EXISTS as a number and plays NO part in boarding**
+
+| 📐 measured | |
+|---|---|
+| ✅ **`FreeboardM` is a real hull parameter** | `HullParamsDto.FreeboardM`, **default 0.8 m** |
+| ⛔ **but it is used ONLY for FLOODING** | `NavalMotion.cs:459-460` — how a holed hull settles. ⛔ **Nothing reads it when a man boards** |
+| ⭐ **and boarding IS refused — on a DIFFERENT rule** | `CE-3875` (`EmbarkNodes.cs:165`): *"a vessel IN THE WATER that has no seat for him (and no deck) cannot take him — the embark is REFUSED at the order … ⛔ Never a swim to a hull he cannot board"* ⇒ 🔒 **the refusal is about SEATS AND DECK, never about HEIGHT** |
+
+⇒ ⭐⭐ **M2's answer is "nearly": the hook exists on BOTH sides and they are not joined.** A man boards a 15 m-sided container ship exactly as he boards a launch,
+if it has a seat. ⛔ **So the realism dial the pirate scene turns on does not exist today** — ⭐ but adding it is small and obvious: **`CE-3875`'s refusal is where a
+freeboard check belongs**, and `FreeboardM` is already the number to check.
+
+### 6.2 ✅ M3 — **suppressing fire is BUILT, and richly**
+
+| ✅ | |
+|---|---|
+| **the behaviour** | `SuppressAndManeuverBehavior` (`CE-2123`): the members who SEE the contact are the **base of fire** and hold; the rest flank |
+| **the fire itself** | *"a **suppressing burst of 3–5** at a **remembered spot**"* (`CE-11033`) — ⭐ **fire at a POSITION, not at a man**, which is exactly what a pirate does to a bridge |
+| **the pattern** | *"one half suppresses while the other rushes"*; **suppress** is one of the postures chosen by utility |
+
+⇒ ✅ **M3 needs nothing built.** ⭐ Pirates pinning a wheelhouse is suppressive fire at a remembered spot, which already runs.
+
+### 6.3 ⭐ A bonus the sweep turned up — **intercepting a MOVING ship is already modelled**
+
+🔒 `EmbarkNodes.cs` / `CE-3866`: *"a swimmer meets a **moving vessel at the intercept**; a faster one is not chased"* (`Embarkation.TryInterceptAim`).
+⇒ ⭐ **the approach half of a pirate attack — closing on a ship that is under way — is built**, and it even refuses the unrealistic case (a swimmer chasing a ship
+he cannot catch).
+
+### 6.4 🔒 Where piracy now stands
+
+| | |
+|---|---|
+| ⛔ **M1 — getting UP the side** | **CLOSED NEGATIVE** (§5.1, `CE-14039`): a world-placed ladder gives no way aboard at any offset. ⭐ A **frame-parented** ladder is untested (§5.2) |
+| ⚠ **M2 — freeboard** | **a near miss**: the number exists, the refusal path exists, they are not joined. ⭐ Small to add |
+| ✅ **M3 — suppressing fire** | **built** |
+| ✅ **the approach** | **built** — including the intercept of a moving ship |
+| ✅ **the fight aboard** | **built** — `CE-3766` makes a boarding enemy hittable; deck riflemen fire over the side |
+
+⇒ 🔒 **ONE thing stands between this scenario and existing parts: a way up the side.** ⛔ Everything else is built, nearly built, or authoring.
+
+### 5.3 ⛔ The FRAME-PARENTED ladder also gave nothing — ⚠ **with one caveat I could not close**
+
+📐 `zz-ladder-aboard`: the same probe with the ladder carrying an **`Aboard { Frame = her guid, Local = (0, −8, 0), LocalYaw = 0 }`** component — the
+frame-parented shape `DESIGN_Undersea_Warfare` §48 points at. ⭐ A scenario CAN name another entity in a component (measured: `dt-mf-motor` sets
+`"Vehicle": "<guid>"`), so this was authorable.
+
+```
+L1 a LADDER crossing   ⛔ never
+L2 aboard at the end    ⛔ no
+```
+
+⚠⚠ **The caveat: I did not verify the `Aboard` was APPLIED.** The scenario loaded and ran (not VOID), so the JSON parsed — ⛔ but whether the loader turned that
+component into a real carriage, or silently ignored a component scenarios never normally set, **is unmeasured**. ⇒ 🔒 **so this is "no crossing when authored this
+way", NOT "a frame-parented ladder cannot work".**
+
+⭐ **What would close it**: assert the ladder's own position tracks her once she moves (if it does, the carriage took; if it does not, the component was ignored and
+the probe says nothing). ⛔ Not run.

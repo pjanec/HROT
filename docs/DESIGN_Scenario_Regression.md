@@ -319,6 +319,36 @@ the verdict leaves the process **by its exit code** — the command line and a C
 
 A unit is a name or `*part` (any whose name contains it) — the take anchors' rule.
 
+## 3a. ⛔⛔⛔ THE ONCE-ROW TRAP — **a row true at t 0 passes FOR EVER** *(aero, `2026-12-27`, after backend's `CE-3905`)*
+
+⚠ **Measured THREE times in one day, by one lane, in three different scenarios.** ⭐ It is written here, in the grammar's own design, because it is a property of
+the grammar and not of any one feature.
+
+| ⭐ the two shapes, and they are NOT interchangeable | |
+|---|---|
+| ⭐ **a ONCE row** — a bare cue — asks *"did this EVER hold?"* | ✅ right for **"it reached 25 m/s"**, *"it got aboard"*, *"a ladder crossing happened"* |
+| ⭐⭐ **a `never` cue** — `{"name": …, "never": { …cue… }, "after": N}` — asks *"did this NEVER hold?"* | ✅ right for **"it never exceeds its top speed"**, *"it never swings more than 20 m"*, *"it never leaves the deck"* |
+
+⛔⛔ **Write the first where you mean the second and the row measures NOTHING**, because the condition is true in the opening instant — before the craft moves,
+before the order is given — ⭐ and the report prints a cheerful **`(t 0 s)`** next to it.
+
+### 📌 The three, all the same shape
+
+| the row I wrote | what I believed | what it did |
+|---|---|---|
+| `SimVelocity.Linear.1 > -10` as *"never above 10 m/s"* | a craft was capped | ⛔ true while it stood still ⇒ **a 10 m/s "cap" that did not exist**; backend measured the craft at 29.98 m/s |
+| `Position.0 < 10000+W` as *"never swings more than W"* | a 1.07 g turn | ⛔ same ⇒ **a g-figure that was never measured** |
+| `on: near … within: R` with no `atEnd` | *"it got within R of the spot"* | ⛔ passed at SPAWN, when it was parked there |
+
+### ⭐⭐ The checkable habit
+
+| | |
+|---|---|
+| ⭐⭐⭐ **read the `t` in the report** | 🔒 **a row that passes at `t 0 s` and was meant to describe something that happens LATER is a defect, not a pass** |
+| ⭐⭐ **add `after: N`** to a `never` cue that should ignore the run-in | 📌 the carve rows take `after: 28` so they see the reversal, not the approach |
+| ⭐ **`atEnd: true`** when you mean *"at the end"*, not *"at any time"* | |
+| ⚠ **a suspiciously clean sweep of rows is the tell** | ⭐ six brackets that ALL pass usually means none of them measured anything |
+
 ## 4. The golden
 
 | ⭐ rule | why |
