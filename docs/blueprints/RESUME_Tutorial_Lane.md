@@ -16,21 +16,42 @@ related-designs:
 ▶️ **RESUMED by the user `2026-12-26`** (*"continue with the tutorials"*). History: paused `2026-12-25` (*"Pause when you finish current tutorial"*, then *"pause hourly wakeup"*).
 ⭐ **The hourly self-wake-up is `trig_01BFBRLMbd41HuXapVebfwyr`** (`tutorial self-wake-up`, :23, into this session; user `2026-12-26`: *"please create hourly wakeup as other lanes have"*). The old one no longer exists.
 
-## 1 · ⭐⭐⭐ START HERE — batch 10 is WALKED; three gaps of mine are next
+## 1 · START HERE — **state at `2026-12-28 03:45 UTC`** *(overnight autonomous run; user: "keep going autonomously overnight")*
 
-⭐ **This session took the lane over `2026-12-27`** (user: *"the other session is on hold, you now take the job"*). Batches 4–9 were walked by
-that session; **I walked batch 10** — report: `batches/REPORT_Tutorial_Batch_10.md`. ⭐ Hourly wake-up ON (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23).
+### ⭐ What is DONE and needs nothing
 
-| # | what | state |
-|---|---|---|
-| **①** | **T93 · T94 · T95 (attacker half) · T97** walked; models **4/4 · 4/4** for T96 and T97; **SMOKE 75/75** | ✅ |
-| **②** | ⛔ **CE-18102** — the editor cannot place an **aggregate unit**. ⭐⭐ **Investigation CLOSED `2026-12-27`:** no aggregate entry in the 374-entry picker · no toggle on the unit form · and **nothing in the editor adds a component at all** *(the inspector's only buttons are Expand/Collapse All; `AddComponent` exists only as blueprint IR and a test mock)* ⇒ the Components alternative is **ruled out** and the lean — **a catalogue entry per aggregate type** — stands. ⭐ **What is left is the BUILD.** ⚠ Side finding: the Components view publishes only `{hasTarget, entityIndex}` at `scenario_details_variables/details.components`, so the component list is unobservable from outside — a reporting gap, worth its own row if a walk ever needs it |
-| **③** | ⛔ **CE-18103** — a **map pick returns the surface** (`z 2`) where the model authors the storey (`z −3.8`) ⇒ a man cannot be ordered underground by clicking. ⚠ Check a 3-D pick from INSIDE the post before designing; it would flip the lean | **mine** |
-| **④** | ⛔ **CE-18101** — the **static-obstacle bake reports no progress**: 30401 ms against a 30 s stall guard ⇒ `platoon-attack` VOID by 0.4 s even warm. ⭐ `CE-11038` is the precedent | **mine** |
-| **⑤** | ⏸ T95's **defender half** and T94's two reds — with **behaviors**, both reported after verifying my tree is level with theirs | theirs |
-| **⑥** | then: **CE-18048** (*Fire team* field) → **T8a A1** · **T28** Sea drones *(first models, with ship lane)* · **CE-18092** | **mine** |
+| | |
+|---|---|
+| **batch 11 (T103–T107)** | ⭐ all five DESIGNED with INVENTORY · **18 models judged (14 green)** · **4 walked** with answer keys committed · [report](batches/REPORT_Tutorial_Batch_11.md) |
+| **T8a** | ⭐ now **WALKED** — the Watch half ran `2026-12-28`: aboard 5 → 0 at **10.6 s** at the route's end, APC 125 m clear by 57 s |
+| **T28 sea drones** | ✅ **COMPLETE** *(walked `2026-12-26`, key **10/10** + golden)* — ⛔ the wake-up prompt still calls it *"needs its first models"*: **STALE** |
+| **CE-18048** *(the Fire team field)* | ✅ **built `2026-12-26`** — ⛔ also stale in the wake-up prompt |
+| **CE-18104** | ✅ **BUILT** — `ui_walk` gains `arm_route_edit` · `select_waypoint` · `waypoint_panel`, 3 red proofs |
 
-⚠ **A second tutorial session exists and is ON HOLD** — check `origin/tutorial` before starting a row.
+### ⛔ What is OPEN, and whose it is
+
+| row | |
+|---|---|
+| **CE-18106** *(tutorial → ui)* | the waypoint panel publishes control rects in PANEL-LOCAL pixels ⇒ a walk can READ a waypoint but not SET one. **Blocks T107's LZ half only** |
+| **CE-18105** *(tutorial → ui)* | **14 of 23** detail views publish no view model ⇒ those forms cannot be walked or asserted |
+| **CE-18092** *(tutorial)* | the seam to reuse is found (`DeviceEquip.KitOf` + `DeviceName`); ⛔ the order-param RENDER PATH is not located. `ui` owns it |
+| **CE-18103** | ⬇ **P3** — the depth IS typeable (`DrawXyz` draws `##z`); only the pick cannot reach it. ⛔ **No build warranted** |
+| **CE-18102** | ✅ **CLOSED** — already built (`HrotForms.cs:192-230`, gated `IsAggregate`) and owned by the `aggregate-units` programme. ⭐ One question [raised to them](batches/NOTE_Tutorial_To_AggUi_How_Does_A_Unit_Become_Aggregate.md); **T96 waits on their answer, not on us** |
+
+### ⚠ Waiting on other lanes — **nothing of ours is blocked**
+
+⭐ behaviors: T104's `MinefieldAhead`, T105's rifleman row + `hill-attack`, T106's reserve *(each sent with a measured lead, not a guess)*.
+⭐ coordinator: **is `hill-attack` the right model for T105?** *(`tests/hill-attack` was retired by the user; I judged the Stechovice showcase)*.
+⭐ backend: ✅ answered — **CE-18079 confirmed fixed** (tank 10.23 m/s at 8×, man 5.58).
+
+### 🔴 For the NEXT session — **read this before trusting the wake-up prompt**
+
+⛔⛔ **The hourly wake-up's "CURRENT QUEUE" is STALE**: it still names batch 10's T94–T97 *(all walked)*, CE-18048 *(built)* and T28 *(complete)*.
+⛔ I did not edit it — a firing may not change scheduled tasks (R-4292). ⇒ ⭐ **trust THIS section, and update the trigger's prompt when a human is present.**
+
+⭐⭐ **The night's most useful lesson, measured 11 times:** on this codebase the **LIVE component list and the AUTHORED model differ by design**
+*(a route is `RoutePlan` on disk and `MapGraphic` live; a form's fields are gated and hidden, not missing)*. ⇒ ⛔ **never read a live panel or a live
+entity as evidence of absence** — open the saved file, or count the siblings, first. Every phantom defect tonight came from that one mistake.
 
 ## 2 · Where the queue stands
 
