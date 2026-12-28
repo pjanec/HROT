@@ -191,4 +191,31 @@ stateDiagram-v2
 | ⭐ parallel | `FireState` declared a brain-phase read (`BrainReads`) — 📌 `HROT_READ_CHECK=1` threw on `FireZones.CollectSpots` from the brain; the fire and douse systems write it outside the phase |
 | scenario | `scenarios/demos/weapons-and-fires/ff-one-fireman` 4 / 4 (the house catches fire · he spends water · ⭐ the house is out by 120 s · he is never hurt), also under `HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 HROT_PARALLEL_SIM=1` |
 | rail | `HoseStandTests.CE2615_AHoseStand_NeedsAMargin_NotAPassOnTheOpeningsEdge` — red-proved (margin → one trace ⇒ "0 rejected"); EQS / water / room-fire / stream 319 / 319 |
-| ⏳ next | `Firefight` (the engine's crew: dismount, one `Extinguish` per man), then the callout (`RequestKind.FireService`) |
+| ⛔ SUPERSEDED (§6.6) | "next: Firefight" — built |
+
+### 6.6 As built — `Firefight` *(behaviors, `2026-12-28`, CE-2615 piece 3 of 4)* — ⚠ DEVIATES from F-3
+
+```mermaid
+sequenceDiagram
+  participant E as Fire engine (Firefight)
+  participant M as each rider (Extinguish)
+  E->>E: stand = 25 m short of the house on its line, a 2-D point, crew = its own PassengerBuffer
+  E->>E: drive there (LocomotionMoveTo, on-surface)
+  E->>M: Disembark (CommandOrders.Assign, once - Gave)
+  Note over E: until none of them is still among its riders, or 15 s
+  E->>M: Extinguish on the house (once)
+  M->>M: finds his own stand (FindHoseStand), sprays room by room (§6.5)
+  E->>E: roof monitor FireAtPoint on the burning spot nearest it
+  E->>E: no fire left near the house = Success (monitor released)
+```
+*What the picture shows that prose hid: the engine never reads its men — whether a man is still aboard is answered from ITS OWN `PassengerBuffer`, and every order goes out once through the command helper; the men choose their own stands.*
+
+| | |
+|---|---|
+| ⚠ **deviation from F-3** | F-3 put `Firefight` on the engine's UNIT (a squad play over a roster). ⭐ Built on the ENGINE itself, its RIDERS as the crew: firemen ride their engine, so the riders ARE the crew; no crew-unit authoring; the callout's asset (F-4) can be the engine. ⛔ The rejected "engine as a man's mount" is unchanged (the men are passengers, each with his own hose). F-3's row above is the prior state |
+| `Hrot/Subsystems/Hrot.AI.Behaviors/Brains/FirefightBehavior.cs` | stages: plan (stand-off point, crew from its own `PassengerBuffer`, ≤ 4) → drive → crew out (`Disembark`) → fight (`Extinguish` to each man out, the monitor on the nearest fire). Offered to `WheeledUtility` (the fire engine, TKB 170: 4 passenger seats + the roof monitor). Params `Target`, `StandOffMetres` 25, `SearchMetres` 25, `Seconds` 900. The crew's order JSON is built once per thread (hot path) |
+| ⭐ shared | `ExtinguishBehavior.ReleaseFire` — the one "stop the fire-at-point action" both behaviours use (lifted out of `Extinguish`, ruling 9) |
+| 📌 measured on the way | ① the stand at the engine's own z (7.9 m on a slope) was UNREACHABLE — a vehicle move is sent as a 2-D point with the on-surface flag, as `MoveToLocation` does (`CgfNodes.WriteMoveTo`, CE-1035 Q0b) ⇒ `StandOff` returns z 0 and `Issue(…, onSurface: true)`; ② from the south the roof monitor's water went through the opening and put the room out before the crew sprayed (realistic for a deck gun) ⇒ the scenario sends the engine from the house's BLANK north side, so the crew must work round to the openings |
+| scenario | `scenarios/demos/weapons-and-fires/ff-crew-puts-out-house` 6 / 6 (catches fire · the engine stops within 40 m · ≥ 2 firemen out near the house · the crew spends water · ⭐ out by 300 s · ⛔ no fireman hurt), also under `HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 HROT_PARALLEL_SIM=1` |
+| rail | `FirefightTests.CE2615_TheEngineStopsShortOfTheHouse_OnItsLine_AsA2DPoint` (`Hrot.SimHost.Tests`) — red-proved (the engine's z kept ⇒ red) |
+| ⏳ next | the callout: `RequestKind.FireService` + `SupportAsset.FireService` (an engine), `SupportCommand` orders `Firefight` — `ff-callout` (§6.3) |

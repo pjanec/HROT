@@ -1,0 +1,197 @@
+using System;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Fbt;
+using Fbt.Compiler;
+using Fbt.Kernel;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Executors;
+using Hrot.Map.Definitions.Behavior;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>⭐ <c>CE-2615</c> — the order of a fire engine's <c>Firefight</c> (resolved from <see cref="FirefightParamsJsonDto"/>).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FirefightParams
+    {
+        public Vector3 Target;
+        public float StandOffMetres, SearchMetres, Seconds;
+    }
+
+    /// <summary>⭐ <c>CE-2615</c> — what the engine keeps: the stage (0 plan · 1 drive · 2 crew out · 3 fight), when it began, when the stage began, where it stops, its
+    /// crew (the riders it set out with — at most <see cref="FirefightBehavior.MaxCrew"/>), and the roof monitor's own fire-at-point node state.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FirefightState
+    {
+        public byte Started, Stage, CrewCount;
+        public SimInstant StartedAt, Since;
+        public Vector3 Stand;
+        public Entity Crew0, Crew1, Crew2, Crew3;
+        public FireAtPointNodeParams Monitor;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-2615</c> (📄 docs/designs/weapons/DESIGN_Water_Jets_And_Firefighting.md §6.6) — <c>Firefight</c> on a FIRE ENGINE: it drives to a point
+    /// <see cref="FirefightParams.StandOffMetres"/> short of the house (on the line from where it starts), stops, puts its RIDERS out (the library <c>Disembark</c>) and gives
+    /// each man the library <c>Extinguish</c> on the house (he finds his own stand — R-2037); meanwhile its roof monitor plays on the burning spot nearest it
+    /// (<see cref="FireAtPointNodes.FireAtPoint"/>). Success when no fire is left near the house, or after its time. ⭐ The crew are the riders it set out with — read
+    /// from its OWN <see cref="PassengerBuffer"/>; ⛔ it never reads another entity's components. Orders go out through the command helper
+    /// (<see cref="CommandOrders.Assign"/>), each once (<see cref="CommandOrders.Gave"/>).
+    /// </summary>
+    public static class FirefightBehavior
+    {
+        public const int MaxCrew = 4;
+        public const float DefaultStandOffMetres = 25f, DefaultSearchMetres = 25f, DefaultSeconds = 900f, DriveSpeed = 8f, ArriveMetres = 3f;
+        /// <summary>How long the crew may take getting out (s) before the engine gives the orders to whoever is out.</summary>
+        public const float DismountSeconds = 15f;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Blackboard
+        {
+            public FirefightParams Order;
+            public FirefightState State;
+        }
+
+        [BehaviorResolver(BehaviorNames.Firefight)]
+        public static void Resolve(in FirefightParamsJsonDto authored, ref Blackboard block, EntityRepository world, Entity self)
+        {
+            block.Order = new FirefightParams
+            {
+                Target = authored.Target,
+                StandOffMetres = authored.StandOffMetres > 0f ? authored.StandOffMetres : DefaultStandOffMetres,
+                SearchMetres = authored.SearchMetres > 0f ? authored.SearchMetres : DefaultSearchMetres,
+                Seconds = authored.Seconds > 0f ? authored.Seconds : DefaultSeconds,
+            };
+            block.State = default;
+        }
+
+        [Behavior(BehaviorNames.Firefight, Classes = new[] { "WheeledUtility" }, Params = typeof(FirefightParamsJsonDto),
+            Description = "A fire engine drives up to a burning house, puts its crew out to fight the fire room by room, and plays its roof monitor on the fire.")]
+        [BTreeDefinition(BehaviorNames.Firefight, Curated = true, Group = "Library/Weapons and vehicles", ParamsType = typeof(Blackboard))]
+        public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<Blackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Order, bb => bb.State, Run);
+
+        /// <summary>One tick.</summary>
+        [SharedAiAction]
+        public static NodeStatus Run(ref FirefightParams p, ref FirefightState s, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Failure;
+            double now = world.SimulationTime;
+            var at = world.GetComponentRO<SimTransform>(self).Position;
+            if (s.Started == 0) { s.Started = 1; s.StartedAt = (SimInstant)now; s.Since = (SimInstant)now; }
+            if (now - (double)s.StartedAt >= p.Seconds) { ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor); return NodeStatus.Success; }
+            switch (s.Stage)
+            {
+                case 0:   // where to stop, and who rides
+                {
+                    s.Stand = StandOff(at, p.Target, p.StandOffMetres);
+                    TakeCrew(world, self, ref s);
+                    s.Stage = 1; s.Since = (SimInstant)now;
+                    if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(s.Stand.X, s.Stand.Y)) <= ArriveMetres) { s.Stage = 2; return NodeStatus.Running; }
+                    return world.HasComponent<LocomotionChannel>(self) && LocomotionMoveTo.Issue(world, self, s.Stand, DriveSpeed, ArriveMetres, onSurface: true) ? NodeStatus.Running : NodeStatus.Failure;
+                }
+                case 1:   // drive there
+                {
+                    var moving = LocomotionMoveTo.Status(world, self);
+                    if (moving == NodeStatus.Running) return NodeStatus.Running;
+                    s.Stage = 2; s.Since = (SimInstant)now;   // arrived, or stopped short: the crew gets out here
+                    return NodeStatus.Running;
+                }
+                case 2:   // the crew out
+                {
+                    bool aboard = false;
+                    for (int i = 0; i < s.CrewCount; i++)
+                    {
+                        var man = CrewAt(ref s, i);
+                        if (!Riding(world, self, man)) continue;
+                        aboard = true;
+                        if (!CommandOrders.Gave(world, self, man, BehaviorNames.Disembark, "{}")) CommandOrders.Assign(world, self, man, BehaviorNames.Disembark, "{}", newOrder: true);
+                    }
+                    if (aboard && now - (double)s.Since < DismountSeconds) return NodeStatus.Running;
+                    s.Stage = 3; s.Since = (SimInstant)now;
+                    return NodeStatus.Running;
+                }
+                default:  // fight: every man out gets Extinguish; the monitor plays on the nearest fire
+                {
+                    if (!ExtinguishBehavior.NearestFire(world, now, p.Target, p.SearchMetres, at, out var fire))
+                    {
+                        ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor);
+                        return NodeStatus.Success;
+                    }
+                    string json = ExtinguishJson(world, p);
+                    for (int i = 0; i < s.CrewCount; i++)
+                    {
+                        var man = CrewAt(ref s, i);
+                        if (man.IsNull || !world.IsAlive(man) || Riding(world, self, man)) continue;
+                        if (!CommandOrders.Gave(world, self, man, BehaviorNames.Extinguish, json)) CommandOrders.Assign(world, self, man, BehaviorNames.Extinguish, json, newOrder: true);
+                    }
+                    s.Monitor.Point = fire;
+                    s.Monitor.Mount = 0;
+                    s.Monitor.Rounds = int.MaxValue / 2;
+                    s.Monitor.CooldownSeconds = new SimDuration(0.1f);
+                    FireAtPointNodes.FireAtPoint(ref s.Monitor, self, world);
+                    return NodeStatus.Running;
+                }
+            }
+        }
+
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.FirefightBehavior.Run")]
+        public static void Deactivate_Run(ref FirefightParams p, ref FirefightState s, Entity self, EntityRepository world) => ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor);
+
+        /// <summary>⭐ Where the engine stops: <paramref name="standOff"/> short of the house on the line from <paramref name="from"/>, a 2-D point (the surface there);
+        /// already nearer ⇒ where it is.</summary>
+        public static Vector3 StandOff(Vector3 from, Vector3 house, float standOff)
+        {
+            var d = new Vector2(from.X - house.X, from.Y - house.Y);
+            float len = d.Length();
+            if (len <= standOff || len < 1e-3f) return from;
+            d /= len;
+            // ⭐ a 2-D point (z 0, sent with the on-surface flag as MoveToLocation does — CE-1035 Q0b). 📌 CE-2615: the engine's own z (7.9 m on a slope) put the
+            //   stand in the air — unreachable
+            return new Vector3(house.X + d.X * standOff, house.Y + d.Y * standOff, 0f);
+        }
+
+        private static void TakeCrew(EntityRepository world, Entity self, ref FirefightState s)
+        {
+            s.CrewCount = 0;
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(self)) return;
+            ref readonly var buf = ref world.GetComponentRO<PassengerBuffer>(self);
+            for (int i = 0; i < buf.Count && s.CrewCount < MaxCrew; i++)
+            {
+                var man = buf.Passengers[i];
+                if (man.IsNull) continue;
+                SetCrew(ref s, s.CrewCount++, man);
+            }
+        }
+
+        /// <summary>Is <paramref name="man"/> still among the engine's own riders (its <see cref="PassengerBuffer"/>)?</summary>
+        private static bool Riding(EntityRepository world, Entity self, Entity man)
+        {
+            if (man.IsNull || !world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(self)) return false;
+            ref readonly var buf = ref world.GetComponentRO<PassengerBuffer>(self);
+            for (int i = 0; i < buf.Count; i++) if (buf.Passengers[i] == man) return true;
+            return false;
+        }
+
+        /// <summary>The crew's order, built once per (house, radius) per thread — ⛔ never a string per tick (the hot-path rule).</summary>
+        private static string ExtinguishJson(EntityRepository world, in FirefightParams p)
+        {
+            if (t_json != null && t_jsonFor == p.Target && t_jsonRadius == p.SearchMetres) return t_json;
+            t_json = JsonSerializer.Serialize(new ExtinguishParamsJsonDto { Target = p.Target, SearchMetres = p.SearchMetres },
+                                              Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            t_jsonFor = p.Target; t_jsonRadius = p.SearchMetres;
+            return t_json;
+        }
+        [ThreadStatic] private static string? t_json;
+        [ThreadStatic] private static Vector3 t_jsonFor;
+        [ThreadStatic] private static float t_jsonRadius;
+
+        private static Entity CrewAt(ref FirefightState s, int i) => i switch { 0 => s.Crew0, 1 => s.Crew1, 2 => s.Crew2, _ => s.Crew3 };
+        private static void SetCrew(ref FirefightState s, int i, Entity e) { switch (i) { case 0: s.Crew0 = e; break; case 1: s.Crew1 = e; break; case 2: s.Crew2 = e; break; default: s.Crew3 = e; break; } }
+    }
+}

@@ -2612,10 +2612,11 @@
     },
     {
      "id": "FIRES-FIREFIGHTER",
-     "capability": "A firefighter told to put a house out finds a stand from which his hose's water gets into the burning room (never inside the house), sprays it room by room and puts the house out",
+     "capability": "A firefighter told to put a house out finds a stand from which his hose's water gets into the burning room (never inside the house), sprays it room by room and puts the house out; a fire engine drives up, puts its crew out to do so and plays its roof monitor on the fire",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/ff-one-fireman"
+      "scenarios/demos/weapons-and-fires/ff-one-fireman",
+      "scenarios/demos/weapons-and-fires/ff-crew-puts-out-house"
      ]
     },
     {

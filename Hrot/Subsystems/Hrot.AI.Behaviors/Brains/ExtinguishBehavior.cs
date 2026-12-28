@@ -209,18 +209,25 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool StillBurning(EntityRepository world, double now, Vector3 aim) => NearestFire(world, now, aim, SameSpotMetres, aim, out _);
 
         /// <summary>Stops the hose (the fire-at-point action he started) and his walk.</summary>
-        private static void Stop(EntityRepository world, Entity self, ref ExtinguishState s)
+        /// <summary>⭐ Stop the fire-at-point action this node started on <paramref name="self"/>'s weapon channel (the hose, the engine's monitor) — the one stop both
+        /// firefighting behaviours share.</summary>
+        public static void ReleaseFire(EntityRepository world, Entity self, ref FireAtPointNodeParams fire)
         {
-            if (s.Fire.Started != 0 && world.HasComponent<WeaponChannel>(self))
+            if (fire.Started != 0 && world.HasComponent<WeaponChannel>(self))
             {
                 ref var ch = ref world.GetComponentRW<WeaponChannel>(self);
-                if (ch.ActionInstanceId == s.Fire.Started && ch.ActiveAction == CombatConstants.ActionIdFireAtPoint)
+                if (ch.ActionInstanceId == fire.Started && ch.ActiveAction == CombatConstants.ActionIdFireAtPoint)
                 {
                     ch.ActiveAction = 0;
                     unchecked { ch.ActionInstanceId++; if (ch.ActionInstanceId == 0) ch.ActionInstanceId = 1; }
                 }
             }
-            s.Fire.Started = 0;
+            fire.Started = 0;
+        }
+
+        private static void Stop(EntityRepository world, Entity self, ref ExtinguishState s)
+        {
+            ReleaseFire(world, self, ref s.Fire);
             var child = EqsChildSensor.Find(world, self, Site, s.Asks);
             if (!child.IsNull) EqsChildSensor.Destroy(world, child);
         }

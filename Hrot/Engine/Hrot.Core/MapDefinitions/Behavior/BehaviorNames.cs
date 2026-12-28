@@ -252,6 +252,8 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>⭐ CE-2615 (DESIGN_Water_Jets_And_Firefighting §6) — a firefighter puts a burning house OUT: room by room, from where his hose's water lands inside each room.</summary>
         public const string Extinguish = "Extinguish";
+        /// <summary>⭐ CE-2615 (Water_Jets §6.6) — a fire engine puts a house out with its riders: drive to a stand-off, the crew out, each man <c>Extinguish</c>, the roof monitor on the fire.</summary>
+        public const string Firefight = "Firefight";
 
         /// <summary>⭐ CE-1118 H-3 (§6, D-24) — an aircraft's crew ejects (interaction action 11); Success once the aircraft is down.</summary>
         public const string Eject = "Eject";
