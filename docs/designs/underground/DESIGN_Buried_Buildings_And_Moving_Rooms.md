@@ -6,6 +6,7 @@ current-answer: ⭐ §7.6a stage D + §7.6b AS BUILT (terrain, the lifts and the
 stale-below: nothing yet
 known-conflict: ../../blueprints/batches/NOTE_Coordinator_To_Backend_Side_Dugout_Earth_Lid.md — leans to an EARTH LID (a slab over a carve) and asked that terrain holes wait for the user; the user decided for the ground exception (§0, R-3131), so the lid is rejected (§2)
 related-designs:
+  - ../city-life/DESIGN_City_Pattern_Of_Life.md — §8: underground garages (D-3) and car-park lifts; cars created and removed on hidden levels
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — §17: a station is a placed entity wearing its building template, as TR-1's lift car does
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS a moving building under water: dry inside, a ladder climbed while it moves (DESIGN, 2026-12-24)
   - ../../blueprints/Architect_Question_103_Idle_Life.md — OWNS idle life (the restless step); it holds the step while a man is Aboard a frame (CE-2605)

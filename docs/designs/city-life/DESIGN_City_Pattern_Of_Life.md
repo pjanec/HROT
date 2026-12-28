@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
-build-state: DESIGN — decisions PL-1…PL-12 (§5) await the user; parked until the user picks it up (with the urban incident work, or later)
-current-answer: §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages
+updated: 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
+build-state: DESIGN — decisions PL-1…PL-20 (§5, §8) await the user; parked until the user picks it up (with the urban incident work, or later)
+current-answer: §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
 stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
@@ -15,6 +15,8 @@ related-designs:
   - ../weather/DESIGN_Weather_And_Time.md — OWNS the clock, the sun and weather regions the schedules and the rain response read
   - ../sensor-view/DESIGN_Sensor_View.md — OWNS light sources (§9); PL-9 adds street lights and lit windows
   - ../vehicle-tactics/DESIGN_Road_Convoy.md — OWNS priority driving and cars pulling over (C-1…C-3); PL-7 uses it
+  - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS buried buildings, tunnels (tunnel-vehicle) and lifts (TR-1, TR-7); §8 builds underground garages and car-park lifts on them
+  - ../../DESIGN_Building_Interiors.md — OWNS the building format and the vehicle layer's door rule (N2); §8 adds VehicleRamp and PL-17 the garage-door passage
   - ../group-maneuvers/DESIGN_City_Battle_Showcase.md — OWNS the watchers and filmers (§3c) and a city scene's civilian budget
   - ../group-maneuvers/DESIGN_Demo_City_Showcase.md — OWNS demo-city, the SUMO recipe scene this design's traffic items extend
 -->
@@ -172,3 +174,83 @@ civilian logic; demand and the two conversions live on the traffic node, where S
 | **C** | behaviors | schedules, spots and activities inside Routine (both civilian behaviours); groups; jobs; witness calls | B |
 | **D** | behaviors + backend | traffic reactions (C-1…C-3, honk, P8) | — |
 | **E** | backend + unreal-ig | street lights, lit windows, the sitting / browsing gestures, sound beds, strays | C |
+
+## 8. Car parks, underground garages and house garages — cars made and removed out of sight *(2026-12-28)*
+
+> 🔒 **User, `2026-12-28`, verbatim:** *"underground garages and above-the ground packing houses? they can have inner ramps and they have no doors; they are
+> still buildings with multiple floors including ramps wide enough for a vehicle (so they might count to the road net); they can also have elevators for both
+> people and for vehicles; the underground floor might remove the need to go through a door that closes behind a vehicle. These places are very well suited for
+> automatic car creation and removal to add to the relaism of the pattern of life; but the garages with door are almost essential for the family house garages to
+> create some vehicke-based pattern of life (to create a car for a persong going to the work of for shopping or to remove a car for those coming home - that
+> would fill the living wuarters with some life at certain time of days"* · *"the door is a problem that we want to solve anyway, there should be no principial
+> blocker in it, just fixing some not yet handled cases"*
+
+**Prior art (measured — one read-only sweep, design docs first):**
+
+| piece | ✅ built (where) | ⏳ designed / ⛔ missing |
+|---|---|---|
+| vehicle decks on several levels | slabs + ramps baked as their own triangles (`TerrainWorldMesh.cs:17`); `SurfaceZ` / `HullSurfaceZ` keep a unit on its deck (`TerrainWorld.cs:744-760`); the vehicle navmesh layer climbs 20° (`RecastNavmeshBaker.cs:40`); ⭐ `test-town` already has a car-park deck at z 3 with a 10 m × 20 m ramp (`test-town.world.geojson:361,400`) | ⛔ no rail drives a vehicle up that ramp · ⛔ the building format has no VEHICLE ramp (stairs become people ramps, `TerrainBuildingExpander.cs:153-172`) |
+| underground | buried buildings and the ground rule; `tunnel-vehicle` 4.2 × 3.5 m, the vehicle layer routes through it (`TunnelTests.cs:73`) | ⏳ D-3 "a house which is underground, including ramps" (Buried_Buildings) · ⛔ no underground garage template |
+| lifts | people lifts BUILT: `Lift Car` 8880 on `TrackMotionSystem`, `LiftRide` — `mb-lift-ride`, `mb-lift-safety`, `tut-80c-the-lift` (Buried_Buildings §7.6b; ⚠ the README's 🚧 on lifts is out of date) | ⏳ a vehicle lift — TR-7 "later" |
+| road levels | road nodes keep a height above ground, a point snaps to a deck or ramp (`Navigation/RoadHeights.cs`); OSM bridges become decks | ⛔ a car-park ramp / deck as part of the road net |
+| SUMO parking | `ParkingArea` (`Sim.Ingest/ParkingArea.cs:10`) and `ParkingController` (travel → manoeuvre → parked → depart, `Sim.Pedestrians/Parking/ParkingController.cs:35-52`); `PedPoiKind.ParkingAccess` / `ParkingLot` | ⛔ nothing outside SumoSharp's Parking folder calls them; the composed POIs' `polygon`, `lane_seam`, `boardable_car` are read but unused |
+| house garages | OSM `building=garage` is a solid prism (`BuildingRules.cs:16`) | ⛔ no garage door kind (designed: Urban Incident §17 `doorKind`), no car owned by a household |
+| out-of-sight creation | a civilian who goes indoors deletes himself (`CivilianBehavior.cs:508-531`); SUMO removes a car at its trip's end (`CommandBuffer.cs:140`) | — |
+
+```mermaid
+classDiagram
+  class CarParkTemplate { <<NEW building template>> decks + inner vehicle ramps · no doors · people lift / stairs · an entrance link to the road }
+  class UndergroundGarage { <<NEW template, buried building>> a ramp down · one or more levels }
+  class HouseGarage { <<NEW, in house templates and for OSM garages>> a Garage-kind door }
+  class VehicleRamp { <<NEW building-format element>> width and slope the vehicle layer accepts }
+  class GarageDoorPassage { <<NEW, shared with Urban Incident §17>> the vehicle layer passes an OPEN Garage-kind door }
+  class Household { <<NEW on the civilian's Home>> its garage · its car type · who drives }
+  class ParkingSpot { <<NEW, derived at load>> a car park's bays · a garage's bay · SUMO ParkingArea }
+  class CarLifecycle { <<NEW>> create inside, drive out, drive in, remove inside }
+  class SumoParking { <<existing, unused>> ParkingArea · ParkingController }
+  CarParkTemplate *-- VehicleRamp
+  UndergroundGarage *-- VehicleRamp
+  HouseGarage ..> GarageDoorPassage
+  Household --> HouseGarage
+  CarLifecycle ..> ParkingSpot
+  ParkingSpot ..> SumoParking : the same bays for SUMO cars
+```
+*What the picture shows: three places, ONE lifecycle — a car is created inside (a car park's upper or underground level, or a house garage behind its door),
+drives out, and is removed inside again; the bays are ONE list SUMO's own parking uses too. The only door work is ONE fix shared with the stations.*
+
+```mermaid
+sequenceDiagram
+  participant R as resident (schedule)
+  participant G as house garage
+  participant C as his car
+  participant S as SUMO
+  participant P as car park near work
+  R->>G: 07:40 leaves for work, walks to the garage
+  G->>C: created inside, behind the shut door, the resident aboard
+  G->>G: the door opens
+  C->>S: drives out, then MoveTo InTraffic to the car park
+  S->>P: route ends at the car park entrance
+  C->>P: our own path up the ramp to a free bay
+  P->>P: car and driver removed on the upper deck (out of sight)
+  Note over P,G: 17:30, the reverse — created on the deck, driven home, the door opens, it drives in, the door shuts, removed
+```
+*What the picture shows: every appearance and disappearance happens where no viewer can see it — behind a shut garage door or on an upper / underground deck;
+the street only ever sees cars driving. SUMO drives the long middle; our own path does the ramp and the garage.*
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **PL-13** | car parks | a building template of decks with inner VEHICLE ramps and no doors, a people lift or stairs, an entrance linked to the road; bays derived at load | free slabs authored per terrain (test-town's way) — not reusable |
+| **PL-14** | underground garages | a buried building (Buried_Buildings D-3) with a ramp down; the same bays and lifecycle | none — an underground floor needs no door at all, the cheapest hidden creation point |
+| **PL-15** | the building format | gains a `VehicleRamp` (width and slope the vehicle layer accepts) | reuse stair ramps — they are people-sized |
+| **PL-16** | house garages | a Garage-kind door in house templates; an OSM `building=garage` becomes a garage with that door instead of a solid prism | keep prisms — no car can come out |
+| **PL-17** | ⭐ vehicles through a garage door (the user: "no principal blocker … just fixing not yet handled cases") | the vehicle layer passes an OPEN Garage-kind door (the door-aware filter people already use, given to the vehicle layer for Garage-kind doors wide enough) — ONE fix serving house garages and station bays | design around it — the user rejected that |
+| **PL-18** | households and cars | a household on the civilian's `Home`: its garage, its car type, who drives; a schedule's "work" / "shop" trip makes the car (car + driver, one request), the return trip removes it | SUMO-only cars — no car ever leaves a house |
+| **PL-19** | SUMO parking | car parks' bays become SUMO `ParkingArea`s; SUMO's background cars park and leave there (`ParkingController`, today unused) | our own parking for SUMO cars — a duplicate |
+| **PL-20** | vehicle lifts | ⏳ later (Buried_Buildings TR-7) — ramps first | now — a car park works with ramps |
+
+**Scenarios added:** `pl-carpark-ramp` (a car drives up the inner ramp to an upper bay and is removed there — the rail test-town never had) ·
+`pl-underground` (a car created on an underground level drives out up the ramp) · `pl-house-garage` (at 07:40 a car leaves a house garage — the door opens,
+the car drives out, the door shuts; at 17:30 it returns and is removed inside) · `pl-sumo-parks` (SUMO cars park in a car park and leave).
+**Stages added:** **B** (backend) — `VehicleRamp` in the building format, the car-park and underground-garage templates, bays, SUMO `ParkingArea` wiring;
+**B′** (backend, shared with Urban Incident §17) — ⭐ PL-17 the vehicle layer through an open Garage-kind door; **C** (behaviors) — households and the car
+lifecycle; **A** (terrain) — OSM garages as garages with doors.
