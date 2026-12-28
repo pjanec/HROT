@@ -1,4 +1,5 @@
 using System.Globalization;
+using Hrot.Terrain.InputSet;
 using Hrot.Tools.TerrainOsm;
 using Xunit;
 
@@ -13,6 +14,90 @@ public class CliTests
         var o = new StringWriter(); var e = new StringWriter();
         int code = await OsmCli.RunAsync(args, o, e, default);
         return (code, o.ToString(), e.ToString());
+    }
+
+    // as Run, over the offline DEM and road builder (no network, no netconvert); the OSM source and cache stay the CLI's
+    private static async Task<(int Code, string Out, string Err)> RunOffline(params string[] args)
+    {
+        var o = new StringWriter(); var e = new StringWriter();
+        int code = await OsmCli.RunAsync(args, o, e, default, (osm, _, cache) => Fx.Pipeline(FuncDem.EastSlope(), new TestRoads(), cache, source: osm));
+        return (code, o.ToString(), e.ToString());
+    }
+
+    // LayoutWriteTests' inset over the town's west half, and one 150 m east of it
+    private const double MidLat = 49.02288677, Lat = 1 / 111194.0, Lon = 1 / 72990.0;
+    private static string Inset(string name, double west, double east) => name + ":" + string.Create(CultureInfo.InvariantCulture,
+        $"{MidLat - 100 * Lat},{15.0 + west * Lon},{MidLat + 100 * Lat},{15.0 + east * Lon}");
+
+    [Fact]
+    public async Task AnInset_WritesALayoutSet_AtTheCoarseCell()
+    {
+        using var tmp = new TempDir();
+        var r = await RunOffline("--bbox", Bbox, "--name", "x", "--osm-file", Fx.FixturePath, "--inset", Inset("west", -150, 0), "--coarse-cell", "10", "--out", tmp.Combine("set"));
+        Assert.True(r.Code == 0, r.Err);
+        var layout = InputSetReader.Open(tmp.Combine("set")).Manifest.Layout!;
+        Assert.Equal("west", Assert.Single(layout.Insets).Name);
+        Assert.Equal(10, layout.Outer.CellM);
+    }
+
+    [Fact]
+    public async Task TwoInsetsTooClose_AreAnError_NamingTheInset_AndNothingIsWritten()
+    {
+        using var tmp = new TempDir();
+        var r = await RunOffline("--bbox", Bbox, "--name", "x", "--osm-file", Fx.FixturePath,
+            "--inset", Inset("west", -180, -100), "--inset", Inset("east", 50, 120), "--out", tmp.Combine("set"));
+        Assert.Equal(2, r.Code);
+        Assert.Contains("ERROR east: ", r.Err);
+        Assert.Contains("needs 200 m", r.Err);
+        Assert.False(Directory.Exists(tmp.Combine("set")));
+        Assert.DoesNotContain("enterable buildings", r.Out);   // refused before the download
+    }
+
+    [Theory]
+    [InlineData("west")]
+    [InlineData("west:1,2,3")]
+    [InlineData(":49.0,15.0,49.1,15.1")]
+    [InlineData("west:a,b,c,d")]
+    public async Task AMalformedInset_PrintsTheUsage_Exit2(string inset)
+    {
+        var r = await Run("--bbox", Bbox, "--name", "x", "--osm-file", Fx.FixturePath, "--preview-only", "--inset", inset);
+        Assert.Equal(2, r.Code); Assert.Contains("--inset must be", r.Err); Assert.Contains("usage:", r.Err);
+    }
+
+    [Fact]
+    public async Task TheCoarseCell_Is10Or20Or50_AndOnlyWithInsets()
+    {
+        var bad = await Run("--bbox", Bbox, "--name", "x", "--osm-file", Fx.FixturePath, "--preview-only", "--inset", Inset("west", -150, 0), "--coarse-cell", "30");
+        Assert.Equal(2, bad.Code); Assert.Contains("10, 20 or 50", bad.Err);
+        var alone = await Run("--bbox", Bbox, "--name", "x", "--osm-file", Fx.FixturePath, "--preview-only", "--coarse-cell", "20");
+        Assert.Equal(2, alone.Code); Assert.Contains("needs at least one --inset", alone.Err);
+    }
+
+    /// <summary>A box over 6 × 6 km is a NOTE, not a refusal (R-5082): the run goes on to the data (here a missing file, exit 1).</summary>
+    [Fact]
+    public async Task ABoxOverTheRecommendation_IsANote_AndGoesOn()
+    {
+        var r = await Run("--bbox", "49.0,15.0,49.063,15.04", "--name", "x", "--osm-file", "/nonexistent/none.osm", "--preview-only");
+        Assert.Contains("NOTE over 6 × 6 km at 1 m", r.Out);
+        Assert.Equal(1, r.Code); Assert.Contains("none.osm", r.Err);
+    }
+
+    /// <summary>R-4221 — the estimate line under a comma culture still has decimal points.</summary>
+    [Fact]
+    public async Task TheEstimate_HasNoDecimalComma_UnderCsCz()
+    {
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("cs-CZ");
+            Assert.Equal(",", CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator);   // else this rail is blind
+            var r = await Run("--bbox", Bbox, "--name", "x", "--osm-file", Fx.FixturePath, "--preview-only", "--inset", Inset("west", -150, 0));
+            Assert.True(r.Code == 0, r.Err);
+            string line = Assert.Single(r.Out.Split('\n'), l => l.StartsWith("estimate:", StringComparison.Ordinal)).Trim();
+            Assert.Matches(@"1 m ground 0\.\d\d km², coarse 0\.\d\d km²", line);
+            Assert.DoesNotMatch(@"\d,\d", line);
+        }
+        finally { CultureInfo.CurrentCulture = before; }
     }
 
     [Fact]
