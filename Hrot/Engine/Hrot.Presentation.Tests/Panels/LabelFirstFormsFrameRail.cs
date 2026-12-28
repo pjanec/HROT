@@ -46,7 +46,7 @@ public sealed class LabelFirstFormsFrameRail
         ("DirectorWindow.cs", "Loop shot", "transport-row option"), ("DirectorWindow.cs", "Pilot view", "toolbar option"), ("DirectorWindow.cs", "Director camera", "toolbar option"), ("DirectorWindow.cs", "replace", "option beside the Promote button"),
         // a selector on the same line as its action buttons — a toolbar row
         ("ClusterScenarioPanel.cs", "Step (s)", "transport row"), ("ClusterScenarioPanel.cs", "Speed", "transport row"),
-        ("ClusterScenarioPanel.cs", "Select Scenario", "selector + Load buttons on one line"), ("ClusterScenarioPanel.cs", "Select Exercise", "selector + Open AAR on one line"),
+        ("ClusterScenarioPanel.cs", "Select Exercise", "selector + Open AAR on one line"),
         ("SimHostControlPanels.cs", "Speed", "transport row"), ("ReportsWindow.cs", "Unit", "filter row"), ("ReportsWindow.cs", "Kind", "filter row"),
         // the Orders tab's task sentence — "then [preset] [5] min", "give up after [10] min": the inputs sit INSIDE the sentence (DESIGN_Mission_Plan_Editor §5.11, the ConditionEditor family)
         ("OrdersTab.cs", "then", "the task's then-sentence preset"), ("OrdersTab.cs", "min##", "inline in the task's sentence"), ("OrdersTab.cs", "%##", "inline in the task's sentence"),
@@ -55,6 +55,9 @@ public sealed class LabelFirstFormsFrameRail
         ("DataBreakpointManagerPanel.cs", "Expert view", "view option"), ("RuleDetails.cs", "Expert view", "view option"), ("ReplaySearchPanel.cs", "Expert view", "view option"),
         ("RuleDetails.cs", "times at most", "inline in the timing sentence"),
         ("ConditionEditor.cs", "N##n", "inline in a sentence row"), ("ConditionEditor.cs", "times", "inline in a sentence row"), ("ConditionEditor.cs", "task", "inline in a sentence row"), ("ConditionEditor.cs", "no end", "inline in a sentence row"),
+        ("MarksmanshipDebriefController.cs", "Show aim", "toolbar option (the debrief's view toggles)"), ("MarksmanshipDebriefController.cs", "Group circle", "toolbar option (the debrief's view toggles)"),
+        ("MarksmanshipDebriefController.cs", "Whole face", "toolbar option (the debrief's view toggles)"), ("EntityBrainView.cs", "Observe all brain units", "a global view option"),
+        ("MalfunctionsDetailsView.cs", "until ended", "a flag inside the duration field's value cell"),
         // search / filter boxes — the hint is the label (Q-C3)
         ("AssetBrowserPanel.cs", "Filter", "search box"), ("SpawnerPanel.cs", "Search", "search box"),
         // a field made of several flags — label in column 1, each flag keeps its text inside column 2 (§3.1)

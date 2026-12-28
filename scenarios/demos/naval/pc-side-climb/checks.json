@@ -1,0 +1,55 @@
+{
+ "$doc": "CE-16032 \u2014 the side climb onto a deck (DESIGN_Piracy_And_Ship_Defence \u00a76b). The freeboard refusal is rail-proved, not staged here: see the scenario's description for the two measured reasons.",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "the low man is ordered aboard",
+   "at": 1,
+   "order": {
+    "who": "Swimmer Low",
+    "kind": "behavior",
+    "behavior": "Embark",
+    "params": {
+     "vehicle": "unit:Low Craft",
+     "speed": 2
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(C) he starts in the water \u2014 swimming, not standing on her",
+   "on": "field",
+   "who": "Swimmer Low",
+   "path": "StanceStatus.Swimming",
+   "op": "==",
+   "value": 1,
+   "before": 6
+  },
+  {
+   "name": "(F) he climbs over her side by the one water-to-craft crossing",
+   "on": "field",
+   "who": "Swimmer Low",
+   "path": "LinkTraversal.Kind",
+   "op": "==",
+   "value": "OverSide"
+  },
+  {
+   "name": "(F) and ends up ABOARD her, walking her deck",
+   "on": "embark",
+   "who": "Swimmer Low",
+   "is": true,
+   "atEnd": true
+  },
+  {
+   "name": "(R) he is never aboard her before he has climbed",
+   "never": {
+    "on": "embark",
+    "who": "Swimmer Low",
+    "is": true
+   },
+   "before": 5
+  }
+ ]
+}

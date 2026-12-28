@@ -1,0 +1,93 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "harbour-yard",
+  "description": "PROBE (aero, DESIGN_Piracy_And_Ship_Defence section 5.2): can a ladder be PARENTED to a vessel - an Aboard component naming her as its Frame with a Local offset on her hull - rather than merely placed in the world beside her? zz-ladder-on-a-hull and its five-offset sweep showed a world-placed ladder gives no way aboard at any offset. This asks the other question, the one DESIGN_Undersea_Warfare section 48 means by 'a ladder crossing kept in a moving hull's own coordinates'. L1 PASS (a Ladder crossing) => the frame-parented route WORKS and piracy has its way up the side. L1 FAIL but the scenario LOADS => Aboard is authorable but buys nothing. A VOID or a load error => a scenario cannot express it at all, which is itself the answer."
+ },
+ "entities": {
+  "ce190381-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     250,
+     991.94,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 163
+   },
+   "EntityInfo": {
+    "Name": "Blue LSV",
+    "ForceId": "Friend"
+   }
+  },
+  "ce190381-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     250.0,
+     980.0,
+     2
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Boarder 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "ce190381-0000-4000-8000-00000000009a": {
+   "SimTransform": {
+    "Position": [
+     250.0,
+     983.94,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8827
+   },
+   "EntityInfo": {
+    "Name": "Ladder",
+    "ForceId": "Neutral"
+   },
+   "Aboard": {
+    "Frame": "ce190381-0000-4000-8000-000000000001",
+    "Local": [
+     0.0,
+     -8.0,
+     0.0
+    ],
+    "LocalYaw": 0.0
+   }
+  }
+ }
+}

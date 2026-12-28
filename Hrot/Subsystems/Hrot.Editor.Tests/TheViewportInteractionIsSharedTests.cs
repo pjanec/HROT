@@ -912,7 +912,7 @@ public sealed class TheViewportInteractionIsSharedTests
         //    a bare "new EntityRotatorGizmo" while a host wrote the fully-qualified form — and CGF writes
         //    exactly that here ("new Hrot.UI.Common.Adapters.ScenarioSpawnAdapter(").
         var ctor = new System.Text.RegularExpressions.Regex(
-            @"new\s+(?:[\w.]+\.)?ScenarioSpawnAdapter\s*\((?<args>[^;]*?)\)\s*;",
+            @"new\s+(?:[\w.]+\.)?ScenarioSpawnAdapter\s*\((?<args>[^;]*?)\)\s*(?:\{[^{}]*\})?\s*;",   // an object initialiser may follow
             System.Text.RegularExpressions.RegexOptions.Singleline);
 
         var m = ctor.Match(src);

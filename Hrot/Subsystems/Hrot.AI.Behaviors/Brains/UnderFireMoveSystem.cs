@@ -396,14 +396,22 @@ namespace Hrot.AI.Behaviors.Brains
             return Exposed(world, self, in u, at);
         }
 
+        /// <summary>⭐ <c>CE-2614</c> — fire that reached him this recently (a near miss or a hit, s) proves someone sees him: he counts as SEEN out of cover, whatever
+        /// the knowledge ask answered. The bound's own window (<see cref="BoundUpMaxSeconds"/>).</summary>
+        public const double FiredOnSeenSeconds = BoundUpMaxSeconds;
+
         /// <summary>⭐ <c>CE-13015</c> (D-16) — is his spot EXPOSED by his own knowledge? Seen by a known threat (the EQS exposure on his spot) ⇒ yes; hidden
-        /// from every known one ⇒ no; no known threat (only heard, a near miss) ⇒ open ground: no cover at hand. Not yet answered ⇒ no (no bound on a guess).</summary>
-        public static bool Exposed(EntityRepository world, Entity self, in UnderFireMove u, Vector3 at) => u.Exposure switch
+        /// from every known one ⇒ no; no known threat (only heard, a near miss) ⇒ open ground: no cover at hand. Not yet answered ⇒ no (no bound on a guess).
+        /// ⭐⭐ <c>CE-2614</c> (user, `2026-12-28`: <i>"yes man who has been fired on recently counts as seen, so he moves in short rushes"</i>) — and FIRED ON within
+        /// <see cref="FiredOnSeenSeconds"/>, out of cover ⇒ seen, even when every enemy he remembers is hidden from him or none is answered yet: being shot at proves
+        /// someone sees him. 📌 <c>village-street-mg-flank</c>: the clearing stack walked 6 s+ to the gun house upright in the gunner's sight, the ask answering hidden.</summary>
+        public static bool Exposed(EntityRepository world, Entity self, in UnderFireMove u, Vector3 at)
         {
-            ExposureSeen => true,
-            ExposureNoThreat => !StressModel.InCover(world, self, at),
-            _ => false,
-        };
+            if (u.Exposure == ExposureSeen) return true;
+            double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;   // the reflex's own clock (Step's now)
+            if (now - LastFire(world, self) <= FiredOnSeenSeconds && !StressModel.InCover(world, self, at)) return true;   // ⭐ CE-2614
+            return u.Exposure == ExposureNoThreat && !StressModel.InCover(world, self, at);
+        }
 
         /// <summary>⭐ <c>CE-13015</c> — the child sensor site of a moving man's exposure ask (<see cref="Fdp.Toolkit.Spatial.Eqs.MoverExposure"/>).</summary>
         public const int ExposureSite = 0x13015001;

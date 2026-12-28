@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-23
-build-state: WALKING — the Build half is part-walked; Watch and the answer key are owed
+build-state: WALKED — Build (§2, 1.1-1.14) and Watch (§2b) are walked; the answer key is `scenarios/tutorials/tut-8a-apc-dropoff`
 current-answer: §2 the takes (what is walked) · §3 the four editor questions · §4 the findings
 stale-below: nothing
 related-designs:
@@ -47,6 +47,26 @@ related-designs:
 | 1.13b | 🖥 | the Bradley's plan ▸ *Add task* ▸ **Wait** ▸ *then* **when a unit finishes a task** ▸ *Infantry Squad 1*, task **2** ▸ *Move up* ▸ **Apply** | The APC waits until the last man is out. | ✅ `2026-12-26` — Follow route · Wait · Move |
 | 1.14 | 🖥 | **File ▸ Save Scenario** | Keep it. | ✅ — the saved `scenario.json` carries both plans |
 | 1.15 | ⛔ | ~~on the carrier's FIRST task, set its *then*~~ — **WITHDRAWN: there was nothing to set.** | — | 🔴 **I had this wrong.** The *then* already reads **`when done`**, and an empty trigger list IS that: `ResolveTrigger` — *"no condition = when done"* (CE-4298). ⇒ the hand-over was authored all along; what actually happens is that **`FollowRoute` never reports done**, so the APC stops at its route's end (652, 318) with `CurrentTask 0/2` for the whole run — **CE-18027**, a behaviour row, not an authoring step |
+
+## 2b. ⭐ WATCH — **walked `2026-12-28`** *(the half that was owed)*
+
+⭐ `POST /scenario/load/live` on the saved answer key ▸ **`tut-8a-apc-dropoff`** *(13 entities, `demo-city`)* ▸ *Play*.
+📐 Measured twice *(4× and 2×; the 2× run is quoted — same shape)*:
+
+| # | | what to watch for | what actually happened |
+|---|---|---|---|
+| 2.1 | ✅ | **they start ABOARD** | `t = 0.8 s` — the Bradley's `PassengerBuffer.Count` = **5**, the squad's marker sitting with the carrier at `(630, 165)` |
+| 2.2 | ⭐⭐⭐ | **the drop happens AT THE ROUTE'S END, by itself** | `t = 10.6 s` — **aboard 5 → 0** with the APC at `(652, **231**)` ⇒ ⭐ the waypoint dragged to the drop in take 1.9 is **where they got out**, and nobody ordered a dismount |
+| 2.3 | ✅ | **the carrier does NOT linger** | `t = 57 s` — the APC is at `(652, **356**)`, **125 m past the drop**, running the withdrawal leg of take 1.12 |
+| 2.4 | ✅ | **the squad goes its own way** | the same moment — the men at `(683, 246)`, moving off the drop toward their objective |
+
+### ⭐⭐ What the Watch half proves that the Build half could not
+
+| | |
+|---|---|
+| ⭐⭐⭐ **the two plans INTERLOCK without a dismount order** | ⛔ nothing in either plan says *"get out"*: the APC has `Follow route` + `Move`, the squad has `Move` + `Wait`. ⭐ The drop falls out of the route ENDING where the men are wanted — ⇒ **that is the lesson of this row, and only running it shows it** |
+| ⭐ **the `Wait ▸ when a unit finishes a task` pair (1.13a/1.13b) holds** | the squad does not walk until it is down; the carrier does not withdraw until it has dropped |
+| ⭐ **10.6 s to the drop, ~46 s more to clear** | ⭐ a reader watching knows what "working" looks like, and how long to wait before suspecting a stall |
 
 ## 3. Weak spots — what a person would stumble on
 

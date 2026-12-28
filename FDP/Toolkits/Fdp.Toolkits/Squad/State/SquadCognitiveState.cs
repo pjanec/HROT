@@ -279,17 +279,4 @@ namespace Fdp.Toolkit.Squad
         public const int Contacts   = 432;
         public const int TotalSize  = 1024;
     }
-
-    // ── SquadStateMarker — ECS tag component ────────────────────────────────────
-
-    /// <summary>
-    /// Zero-data ECS tag marking an entity that carries a <see cref="SquadCognitiveState"/>.
-    /// ⛔ The words "projected onto its <c>Blackboard1024</c>" were here and are no longer true —
-    /// <c>O1</c> made the state its own component and <c>P4</c>-① retired that one.
-    /// Required for component-ID determinism across assemblies (Phase R0).
-    /// </summary>
-    [ComponentId(GlobalComponentIds.SquadStateMarker)]
-    [StructLayout(LayoutKind.Sequential, Size = 1)]
-    [DataPolicy(DataPolicy.Default)]   // ⭐ CE-3299 D7 — declared: world state: recorded, saved, snapshotted (what it got by default)
-    public struct SquadStateMarker { }
 }

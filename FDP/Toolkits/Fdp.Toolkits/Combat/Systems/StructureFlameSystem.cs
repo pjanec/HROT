@@ -5,6 +5,7 @@ using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Terrain;
+using Fdp.Toolkit.Perception.Signatures;
 
 namespace Fdp.Toolkit.Combat.Systems
 {
@@ -26,7 +27,7 @@ namespace Fdp.Toolkit.Combat.Systems
         private struct Exposure { public float Seconds; public double Last; }
 
         [Fdp.Core.WorldDerived("per-building flame exposure, cleared on a new world; not recorded by design (DESIGN_Flame_Weapons F-12, B-2)")]
-        private readonly Dictionary<int, Exposure> _exposure = new();
+        private readonly Dictionary<long, Exposure> _exposure = new();   // ⭐ CE-3906 — keyed by (building, room)
         private EntityQuery? _throwers;
         [Fdp.Core.WorldDerived("the world epoch last seen")]
         private int _epoch = -1;
@@ -45,37 +46,50 @@ namespace Fdp.Toolkit.Combat.Systems
             }
             if (Fdp.Toolkit.Replay.ReplayState.IsActive(view) || deltaTime <= 0f) return;
             if (!repo.Bus.IsRegistered<BuildingFireEvent>() || !repo.HasSingletonManaged<TerrainWorld>() || repo.GetSingletonManaged<TerrainWorld>() is not { } terrain) return;
-            var panels = BuildingFires.BurnablePanels(terrain);
-            if (panels.Count == 0) return;
             double now = HitModel.Now(repo);
-            Fdp.Toolkit.Spatial.Eqs.ILosService? sight = null;
-            bool sightAsked = false;
 
+            // ⭐⭐ CE-3909 (flame §9.8, R-3136; SUPERSEDES the cone over burnable panels and CE-3906's "aim inside + clear line") — the flame lights where its STREAM ENDS,
+            //   as the weapon's owner traced it once (LiquidStream: the arc through the world's live doors and openings): INSIDE a house ⇒ that room's contents; against a
+            //   burnable WALL ⇒ the room behind it; on the ground ⇒ a pool of burning fuel (F-3). Exposure per target, 2 s (F-3's building threshold)
+            bool streams = repo.IsComponentTypeRegistered<LiquidStream>();
+            bool ground = repo.Bus.IsRegistered<GroundFireEvent>();
             foreach (var thrower in _throwers)
             {
-                if (!FlameJets.TryGet(repo, thrower, now, out var jet)) continue;
-                var origin = FlameJets.Origin(repo, thrower, in jet);   // ⭐ CE-4634 DR-5 — from the mouth / nozzle when the type places one
-                var toAim = (Vector3)jet.AimPoint - origin;
-                if (toAim.LengthSquared() < 1e-6f) continue;
-                var dir = Vector3.Normalize(toAim);
-                int lastBuilding = -1;
-                for (int k = 0; k < panels.Count; k++)
+                if (!streams || !repo.HasComponent<LiquidStream>(thrower)) continue;
+                ref readonly var s = ref repo.GetComponentRO<LiquidStream>(thrower);
+                if (!s.IsActive || !s.IsFlame) continue;
+                var at = (Vector3)s.Landing;
+                var dir = s.Velocity.LengthSquared() > 1e-6f ? Vector3.Normalize(s.At(s.FlightSeconds) - s.At(MathF.Max(0f, s.FlightSeconds - 0.05f))) : Vector3.UnitX;
+                switch ((StreamLanding)s.LandedOn)
                 {
-                    var p = terrain.Panels[panels[k]];
-                    if (p.Building == lastBuilding) continue;   // this building already gained this tick
-                    var at = NearestToAxis(p, origin, dir);
-                    if (!FlameCone.Contains(origin, dir, jet.RangeM, jet.HalfAngleRad, at)) continue;
-                    var d = at - origin;
-                    float len = d.Length();
-                    var end = len > ShortOfWallM ? origin + d * ((len - ShortOfWallM) / len) : origin;
-                    if (!sightAsked) { sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
-                    if (sight != null && !sight.HasLineOfSight(origin, end)) continue;
-                    lastBuilding = p.Building;
-                    if (Expose(p.Building, deltaTime * jet.Intensity, now) < Ignition.BuildingSeconds) continue;
-                    if (!BuildingFires.TryOf(terrain, p.Building, now, jet.Intensity, out var fire)) continue;
-                    repo.Bus.Publish(fire);
-                    _exposure.Remove(p.Building);   // lit: a later stay counts again (the record keeps one fire at a time)
-                    Ignited++;
+                    case StreamLanding.Inside when s.Building >= 0 && s.Room >= 0:
+                    {
+                        long key = Key(s.Building, s.Room);
+                        if (Expose(key, deltaTime * s.Intensity, now) < Ignition.BuildingSeconds) break;
+                        var layout = Fdp.Toolkit.Terrain.BuildingLayoutCache.Of(terrain, s.Building);
+                        if (BuildingFires.TryOfRoom(terrain, s.Building, layout, s.Room, now, s.Intensity, out var roomFire)) { repo.Bus.Publish(roomFire); Ignited++; }
+                        _exposure.Remove(key);
+                        break;
+                    }
+                    case StreamLanding.Wall when s.Building >= 0 && BuildingFires.BurnSecondsOf(terrain, s.Building) > 0f:
+                    {
+                        long key = Key(s.Building, -1);
+                        if (Expose(key, deltaTime * s.Intensity, now) < Ignition.BuildingSeconds) break;
+                        if (BuildingFires.TryOf(terrain, s.Building, now, s.Intensity, out var wallFire, at + dir * 0.8f)) { repo.Bus.Publish(wallFire); Ignited++; }   // the room behind the wall
+                        _exposure.Remove(key);
+                        break;
+                    }
+                    case StreamLanding.Ground or StreamLanding.Aim when ground:
+                    {
+                        long key = PoolKey;
+                        if (Expose(key ^ thrower.Index, deltaTime * s.Intensity, now) < PoolSeconds) break;
+                        _exposure.Remove(key ^ thrower.Index);
+                        if (HasFireNear(repo, at, PoolRadiusM, now)) break;
+                        repo.Bus.Publish(GroundFireEvent.Of(new FireSpot(at.X, at.Y, at.Z, MathF.Max(PoolRadiusM, s.SplashRadiusM), (SimInstant)now,
+                            s.BurnSeconds > 0f ? s.BurnSeconds : PoolBurnSeconds, s.Intensity)));
+                        Ignited++;
+                        break;
+                    }
                 }
             }
         }
@@ -101,7 +115,45 @@ namespace Fdp.Toolkit.Combat.Systems
             return new Vector3(q, Math.Clamp(z, p.BaseZ + 0.1f, p.TopZ - 0.1f));
         }
 
-        private float Expose(int building, float amount, double now)
+        /// <summary>⭐ CE-3909 (F-3) — the burning-fuel pool a flame leaves where it lands on the ground: after this many seconds of stream there (× intensity), radius (m), burn (s).</summary>
+        public const float PoolSeconds = 0.5f, PoolRadiusM = 1.5f, PoolBurnSeconds = 30f;
+        private const long PoolKey = 0x7F00_0000_0000;
+
+        [ThreadStatic] private static System.Collections.Generic.List<Vector3>? t_near;
+
+        private static bool HasFireNear(EntityRepository repo, Vector3 at, float r, double now)
+        {
+            var list = t_near ??= new System.Collections.Generic.List<Vector3>();
+            list.Clear();
+            FireZones.Collect(repo, now, list);
+            for (int i = 0; i < list.Count; i++)
+            {
+                float dx = list[i].X - at.X, dy = list[i].Y - at.Y;
+                if (dx * dx + dy * dy < r * r) return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ CE-3906 — how far inside a footprint a flame's aim must be to reach a room's contents (m).</summary>
+        public const float InsideM = 0.5f;
+
+        /// <summary>Is <paramref name="p"/> inside <paramref name="footprint"/> by at least <paramref name="by"/> from every edge?</summary>
+        public static bool InsideBy(Vector2[] footprint, Vector2 p, float by)
+        {
+            if (footprint.Length < 3 || !Fdp.Toolkit.Terrain.PolygonMath.Contains(footprint, p)) return false;
+            for (int i = 0; i < footprint.Length; i++)
+            {
+                var a = footprint[i]; var b = footprint[(i + 1) % footprint.Length];
+                var ab = b - a; float l2 = ab.LengthSquared();
+                float k = l2 > 1e-9f ? Math.Clamp(Vector2.Dot(p - a, ab) / l2, 0f, 1f) : 0f;
+                if (Vector2.DistanceSquared(p, a + ab * k) < by * by) return false;
+            }
+            return true;
+        }
+
+        private static long Key(int building, int room) => ((long)building << 16) | (uint)(room + 1);
+
+        private float Expose(long building, float amount, double now)
         {
             _exposure.TryGetValue(building, out var e);
             if (now - e.Last > Ignition.ExposureGapSeconds) e.Seconds = 0f;   // a new stay

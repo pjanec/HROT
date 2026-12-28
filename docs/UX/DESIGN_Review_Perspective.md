@@ -795,7 +795,7 @@ target's own entities; correctness over speed.
 | `ActiveMissionPlan` | record | NoPreview | MissionPlanTranslator.cs | `FDP/Toolkits/Fdp.Toolkits/Behavior/Components/DomainMissionPlan.cs` |
 | `AirPath` | record | NoPreview | NoScenario | ⛔ none | `FDP/Toolkits/Fdp.Toolkits/Motion/AirRoute.cs` |
 | `BehaviorStartRecord` | record | NoPreview | NoScenario | ⛔ none | `FDP/Toolkits/Fdp.Toolkits/Behavior/Components/BehaviorStartRecord.cs` |
-| `BinaryGhostStore` | record | NoPreview | ⛔ none | `FDP/Toolkits/Fdp.Toolkits/Replication/Components/BinaryGhostStore.cs` |
+| ~~`BinaryGhostStore`~~ | — | — | — | DELETED 2026-12-27 (CE-13274, R-4451) |
 | `BpManagedCollectionDemo` | record | NoPreview | ⛔ none | `Hrot/Subsystems/Hrot.AI.Behaviors/Components/BpManagedCollectionDemo.cs` |
 | `CanvasContextMenuState` | class | — | ⛔ none | `Hrot/Engine/Hrot.Core/Components/Map/CanvasContextMenuState.cs` |
 | `ChildMap` | record | NoPreview | ⛔ none | `FDP/Toolkits/Fdp.Toolkits/Replication/Components/ChildMap.cs` |

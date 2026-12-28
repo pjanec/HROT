@@ -286,9 +286,7 @@ All coordinates are 3D world space (Sim Z-up). For 2D flat-earth queries use
 
 ### `IDtCrowdProvider`
 
-dtCrowd integration interface for local avoidance of infantry agents. State component is
-`FakeCrowdAgentState` (per-agent) and `FakeCrowdGlobalState` (singleton) for the fake
-implementation.
+dtCrowd integration interface for local avoidance of infantry agents.
 
 ### `IVolumetricPathProvider`
 
@@ -557,9 +555,7 @@ OffMeshLink: { int FromPolygonId, int ToPolygonId, Vector3 StartPos, Vector3 End
 
 ### `FakeDtCrowdProvider`
 
-Implements `IDtCrowdProvider` using a simple velocity-obstacle tick algorithm. Per-agent
-state stored in `FakeCrowdAgentState` (ECS component). Global state in
-`FakeCrowdGlobalState` (singleton component).
+Implements `IDtCrowdProvider` using a simple velocity-obstacle tick algorithm.
 
 ### `FakeVolumetricPathProvider`
 

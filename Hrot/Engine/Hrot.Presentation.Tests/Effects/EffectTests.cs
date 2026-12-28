@@ -114,7 +114,7 @@ public sealed partial class EffectTests
     public void E1_EveryEffectTypeIsInTheSharedTkb_WithItsLook_AndTheMunitionsNameTheirs()
     {
         var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
-        Assert.Equal(24, EffectTkbCatalog.BuiltIn.Count);   // + ⭐ CE-4618's missile launch flash and smoke (7173 / 7174) + ⭐ CE-4145's two impact puffs and two kinetic marks · W3's wreck fire and smoke + ⭐ CE-1090's backblast and gun blast + ⭐ CE-1115's flare and chaff cloud + ⭐ CE-1231's huge burst + ⭐ CE-4635's flame jet (7175)
+        Assert.Equal(25, EffectTkbCatalog.BuiltIn.Count);   // + ⭐ CE-4618's missile launch flash and smoke (7173 / 7174) + ⭐ CE-4145's two impact puffs and two kinetic marks · W3's wreck fire and smoke + ⭐ CE-1090's backblast and gun blast + ⭐ CE-1115's flare and chaff cloud + ⭐ CE-1231's huge burst + ⭐ CE-4635's flame jet (7175) + ⭐ CE-3901's water stream (7176)
         foreach (var (type, (_, look)) in EffectTkbCatalog.BuiltIn)
         {
             Assert.True(tkb.TryGetByType(type, out var t) && t != null, $"effect type {type} missing from CreateTkb");
@@ -1151,7 +1151,8 @@ public sealed partial class EffectTests
                                             TkbEntityTypes.Munition_ExplosiveCharge,   // ⭐ CE-3233 B-11b — the charge 618's 8 kg round (a new type on a new mount)   // ⭐ CE-3219 part 3 — the launcher man's gas grenades (a new type on a new mount); ⭐ CE-3223 — the security forces' non-lethal rounds (new types on new mounts)
                                             TkbEntityTypes.Munition_VehicleSmokeGrenade,   // ⭐ CE-11012 — CE-4670 VA-S5/VA-9's screening round (a new munition on a new mount): no combat number moved
                                             TkbEntityTypes.Munition_Mk77Firebomb, TkbEntityTypes.Munition_FlameFuel,   // ⭐ CE-11012 — the incendiaries (CE-3487 FL-3, CE-4635 FL-1,
-                                            TkbEntityTypes.Munition_TankFlameFuel, TkbEntityTypes.Munition_DragonFire };   // CE-3486 FL-2, CE-4634 D-1): new munitions on new mounts
+                                            TkbEntityTypes.Munition_TankFlameFuel, TkbEntityTypes.Munition_DragonFire,   // CE-3486 FL-2, CE-4634 D-1): new munitions on new mounts
+                                            TkbEntityTypes.Munition_HoseWater, TkbEntityTypes.Munition_MonitorWater };   // ⭐ CE-3902 — the water streams' warheads (new types on new mounts; red since backend's merge)
         int mounts = 0, tracerMixed = 0;
         foreach (var t in tkb.GetAll())
         {

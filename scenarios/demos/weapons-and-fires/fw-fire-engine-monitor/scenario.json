@@ -1,0 +1,213 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "basic-desert",
+  "description": "What: a FIRE ENGINE's roof monitor puts out a burning house from 40 m (CE-3902 / CE-3901, docs/designs/weapons/DESIGN_Flame_Weapons.md §9 W-7). On basic-desert two timber houses stand 34 m apart ('Hosed House' SW corner 300, 300; 'Unhosed House' 300, 340); a FlamethrowerSoldier 15 m west of each flames its west wall for 6 s, so both catch fire. A 'Fire Engine' (TKB 170: a roof monitor on a turret, 32 m/s, 30 L/s, splash 2.5 m) stands 40 m south of the hosed house, facing it, and plays its monitor on the house's south wall (FireAtPoint, mount 0). Judge: both houses catch fire; the monitor's water arcs 40 m onto the burning house and puts it out within seconds (~157 L at 30 L/s); the unhosed house still burns at the end; the engine spends water and is never damaged."
+ },
+ "entities": {
+  "c3902000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "timber-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     300,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Hosed House",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3902000-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "timber-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     300,
+     340,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Unhosed House",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3902000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     285,
+     300.8,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2022
+   },
+   "EntityInfo": {
+    "Name": "Flamer A",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 300,
+     "y": 300.8,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "c3902000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     285,
+     340.8,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2022
+   },
+   "EntityInfo": {
+    "Name": "Flamer B",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 300,
+     "y": 340.8,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "c3902000-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     304,
+     260,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "Health": {
+    "Current": 400,
+    "Max": 400
+   },
+   "TkbIdentity": {
+    "TkbType": 170
+   },
+   "EntityInfo": {
+    "Name": "Fire Engine",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 304,
+     "y": 300,
+     "z": 1.5,
+     "mount": 0,
+     "rounds": 900,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

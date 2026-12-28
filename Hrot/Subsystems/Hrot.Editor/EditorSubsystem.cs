@@ -6382,6 +6382,10 @@ namespace Hrot.Editor
             //    it is never registered on the kernel (only `new` + Initialize(_world) at :998), so its
             //    position relative to the kernel is immaterial — what matters is that it still precedes
             //    the world's disposal, and it does.
+            // ⭐ CE-6690 — before the world goes: the world's recorder entry roots this whole editor through a disposed snapshot repository a thread's pool slot still holds (📐 229 MB an editor)
+            if (_world != null) Fdp.Toolkit.Replication.Edits.EditSteps.Uninstall(_world);
+            if (_nodeWorld != null) Fdp.Toolkit.Replication.Edits.EditSteps.Uninstall(_nodeWorld);
+            UndoRecorder = null;
             _physicsModule?.Dispose();
             _trafficPack?.Dispose();   // ⭐ AQ93 — stops SUMO (its session is not the kernel's to release)
             _physicsModule = null;

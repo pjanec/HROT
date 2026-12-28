@@ -5481,6 +5481,46 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-2615</c> (📄 docs/designs/weapons/DESIGN_Water_Jets_And_Firefighting.md §6.2 F-4, §6.7) — the FIRE CALLOUT: a ground vehicle whose first mount throws water is a
+        /// <c>FireService</c> asset, and a FireService request sends the free one <c>Firefight</c> at the request's point — answered once. A man with a hose (on foot) is no fire
+        /// engine. 🔴 Red-proof: the water-mount test dropped from <c>IsFireEngine</c> ⇒ the vehicle is no asset ⇒ no order.
+        /// </summary>
+        [Fact]
+        public void CE2615_AFireServiceRequest_SendsTheFreeFireEngine_Firefight()
+        {
+            var p = Headquarters();
+            var repo = p.S.Repo;
+            Entity engine = p.S.Members[3];
+            const long engineType = 990_170, hoseManType = 990_117;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            foreach (var (type, name) in new[] { (engineType, "test fire engine"), (hoseManType, "test firefighter") })
+            {
+                var t = new Fdp.Interfaces.TkbTemplate(name, type);
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+                    { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.WaterCannon, Range = 40f, InitialAmmunition = 6000 } } });
+                db.Register(t);
+            }
+            repo.RemoveComponent<UnitEntity>(engine);
+            repo.AddComponent(engine, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)engineType });
+            repo.AddComponent(engine, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled });
+            Assert.Equal(SupportAsset.FireService, SupportCommandBehavior.KindOf(repo, engine));
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)hoseManType });
+            repo.AddComponent(man, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Pedestrian });
+            Assert.False(SupportCommandBehavior.IsFireEngine(repo, man), "a man with a hose is no fire engine");
+
+            var house = new Vector3(300f, 900f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireService, house);
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(engine, BehaviorNames.Firefight));   // ★ sent, once
+            var order = System.Text.Json.JsonSerializer.Deserialize<FirefightParamsJsonDto>(
+                p.S.Orders.Last(o => o.Entity.Equals(engine)).JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.True(Vector3.Distance(order.Target, house) < 1f, $"to the house: {(Vector3)order.Target}");
+            p.Ticks(8);
+            Assert.Equal(1, p.OrdersTo(engine, BehaviorNames.Firefight));   // ★ answered: not sent again
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-5047</c> (Command Chain §8d, the Free/Busy gap; found on the Stechovice showcase) — an asset already on a FIRE MISSION it did
         /// not get from this HQ (the scenario's author gave the helicopter an attack) is not taken off it: the request goes to the battery. An asset
         /// on an authored PATROL (the plane's FollowRoute — uc-a10-zu23-dry, uc-urban-battle) is still the HQ's: the air-defence strike takes it.

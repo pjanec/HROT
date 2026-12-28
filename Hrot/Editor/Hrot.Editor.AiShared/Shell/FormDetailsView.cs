@@ -38,6 +38,7 @@ public sealed class FormDetailsView : IDetailsViewInstance
     {
         if (_world() is not { } world) return;
         _view.Trailer = _trailer?.Invoke();   // ⭐ §6.13 — the host's watch eye (null: no trailer column)
+        _view.Running = context.Mode is VariableRunState.Running or VariableRunState.Paused;   // ⭐ CE-6672 — a form's own block is read-only while running
         _view.Pick = _pick?.Invoke();   // ⭐ U-23 / D4 — a list's add picks through the host's one pick context
         if (_form.WorldTarget != null)
         {

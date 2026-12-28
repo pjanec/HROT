@@ -1,0 +1,184 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T109_The_Trainees_Station.md - the station screens clicked through (ui rows, by their item ids); 'give up' is the flow's verb (the trainee's Esc). Windowed. Live; no golden.",
+  "windowed": true,
+  "live": true,
+  "runFor": 78,
+  "do": [
+    {
+      "name": "bind",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "type the id",
+      "at": 1.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_id",
+        "type": "DEV-001"
+      }
+    },
+    {
+      "name": "log in",
+      "at": 1.6,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_pin",
+        "type": "000000",
+        "enter": true
+      }
+    },
+    {
+      "name": "train",
+      "at": 4.0,
+      "ui": {
+        "imgui": "##mt_training_station/\uf061  Train##ts_train0"
+      }
+    },
+    {
+      "name": "select N-1",
+      "at": 7.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_steps/##ts_step_N-1"
+      }
+    },
+    {
+      "name": "open briefing",
+      "at": 10.0,
+      "ui": {
+        "imgui": "##mt_training_station/\uf518  Open briefing##ts_brief"
+      }
+    },
+    {
+      "name": "start",
+      "at": 14.0,
+      "ui": {
+        "imgui": "##mt_training_station/\uf04b  Start##ts_start"
+      }
+    },
+    {
+      "name": "give up",
+      "at": 40.0,
+      "training": {
+        "giveUp": true
+      }
+    },
+    {
+      "name": "watch replay",
+      "at": 48.0,
+      "ui": {
+        "imgui": "##mt_training_station/\uf03d  Watch replay##ts_replay"
+      }
+    },
+    {
+      "name": "back to the debrief",
+      "after": "watch replay",
+      "frames": 120,
+      "ui": {
+        "imgui": "##mt_training_station_review/\uf061  Back to the debrief##ts_backdebrief"
+      }
+    },
+    {
+      "name": "close",
+      "at": 62.0,
+      "ui": {
+        "imgui": "##mt_training_station/Done##ts_done"
+      }
+    },
+    {
+      "name": "log out",
+      "at": 70.0,
+      "ui": {
+        "imgui": "##mt_training_station/##ts_logout"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "he is logged in and choosing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "log in",
+      "before": "open briefing"
+    },
+    {
+      "name": "Open briefing moves the flow to the briefing",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "briefing",
+      "after": "open briefing",
+      "before": "start"
+    },
+    {
+      "name": "Start through the T4 button runs the step",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "running",
+      "after": "start",
+      "before": "give up"
+    },
+    {
+      "name": "the attempt is of step N1",
+      "on": "training",
+      "path": "lastAttempt.step",
+      "op": "==",
+      "value": "N-1",
+      "atEnd": true
+    },
+    {
+      "name": "giving up records the attempt Aborted",
+      "on": "training",
+      "path": "lastAttempt.outcome",
+      "op": "==",
+      "value": "aborted",
+      "atEnd": true
+    },
+    {
+      "name": "Watch replay opens the review of the run",
+      "on": "training",
+      "path": "flow(1).review",
+      "op": "==",
+      "value": true
+    },
+    {
+      "name": "the flow waits at its debrief under the review",
+      "on": "training",
+      "path": "flow(1).review.state",
+      "op": "==",
+      "value": "debriefing"
+    },
+    {
+      "name": "back at the debrief, the review is over",
+      "on": "training",
+      "path": "flow(1).review",
+      "op": "==",
+      "value": false,
+      "after": "back to the debrief+3",
+      "before": "close"
+    },
+    {
+      "name": "closing the debrief returns to the step list",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "close+3",
+      "before": "log out"
+    },
+    {
+      "name": "log out returns to the log-in page",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "atEnd": true
+    }
+  ]
+}

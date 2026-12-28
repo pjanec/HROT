@@ -270,9 +270,8 @@ namespace Hrot.Training.Station
         private static string RefKeyOfNet(EntityRepository world, int net)
         {
             if (net == 0 || !world.IsComponentTypeRegistered<RefKey>() || !world.IsComponentTypeRegistered<NetworkIdentity>()) return "";
-            foreach (var e in world.Query().With<RefKey>().With<NetworkIdentity>().Build())
-                if (world.GetComponentRO<NetworkIdentity>(e).Value == net) return world.GetComponentRO<RefKey>(e).Value.ToString();
-            return "";
+            var lane = Fdp.Toolkit.Replication.Services.NetworkIdResolver.FindEntityByNetworkId(world, net);
+            return !lane.IsNull && world.HasComponent<RefKey>(lane) ? world.GetComponentRO<RefKey>(lane).Value.ToString() : "";
         }
 
         // ═══════════════════════════════════════════ one attempt's life ═════════════════════════════════════════

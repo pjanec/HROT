@@ -1,0 +1,65 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-3906 (flame §10): a brick house burns room by room, up its stair, through its open door.",
+  "runFor": 150,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the east room catches fire (the flame through the back door)",
+      "on": "fire",
+      "point": [
+        107.5,
+        104,
+        1
+      ],
+      "within": 1,
+      "before": 15
+    },
+    {
+      "name": "the fire climbs the stair to the room above",
+      "on": "fire",
+      "point": [
+        105,
+        104,
+        4
+      ],
+      "within": 1,
+      "before": 70
+    },
+    {
+      "name": "the fire crosses the open hall door into the west room",
+      "on": "fire",
+      "point": [
+        102.5,
+        104,
+        1
+      ],
+      "within": 1,
+      "before": 110
+    },
+    {
+      "name": "the room above catches before the west room (a stair up beats a door)",
+      "on": "fire",
+      "point": [
+        105,
+        104,
+        4
+      ],
+      "within": 1,
+      "before": "the fire crosses the open hall door into the west room"
+    },
+    {
+      "name": "no fire on the bare ground around the house",
+      "never": {
+        "on": "fire",
+        "point": [
+          105,
+          94,
+          0
+        ],
+        "within": 2
+      }
+    }
+  ]
+}

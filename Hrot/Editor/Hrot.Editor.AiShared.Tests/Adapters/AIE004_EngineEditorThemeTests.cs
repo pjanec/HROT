@@ -80,7 +80,8 @@ public sealed class AIE004_EngineEditorThemeTests
     [Fact]
     public void EngineEditorTheme_GetFontForSize_NoContext_ReturnsZero()
     {
-        // Precondition: no ImGui context is active in this test process.
+        // Precondition: no fonts published — other rails of this process publish theirs into the static registry and leave them.
+        Fdp.Presentation.Fonts.EditorFontRegistry.Reset();
         var t = MakeTheme();
 
         nint result = t.GetFontForSize(14f);

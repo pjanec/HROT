@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-4634 D-1 (DESIGN_Dragon DR-4\u2026DR-6): the breath from the mouth, never its own pillion, a dragon fireproof.",
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-4634 D-1 (DESIGN_Dragon DR-4…DR-6): the breath from the mouth, never its own pillion, a dragon fireproof.",
   "runFor": 40,
   "golden": {
     "every": 10
@@ -24,13 +24,14 @@
       "before": 15
     },
     {
-      "name": "Field Man 2 burns",
-      "on": "field",
-      "who": "Field Man 2",
-      "path": "Health.Current",
-      "op": "<",
-      "value": 100,
-      "before": 15
+      "name": "Field Man 2, 3 m outside where the breath comes down, is not burnt by it (the breath falls on an arc and splashes where it lands — R-3130 / R-3136; was: Field Man 2 burns in the 9° cone)",
+      "never": {
+        "on": "field",
+        "who": "Field Man 2",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
     },
     {
       "name": "Field Man 1 dies",

@@ -46,6 +46,7 @@ namespace Fdp.Toolkits.Tests.Aggregate
                 W.RegisterComponent<Health>(); W.RegisterComponent<GlobalTime>();
                 W.RegisterComponent<PlannedPosts>(); W.RegisterComponent<Fdp.Toolkit.Perception.Components.TargetMemory>();
                 W.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+                W.RegisterComponent<Fdp.Toolkit.Behavior.Components.Roe>(); W.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();   // ⭐ CE-3910 — the ROE up the chain
                 Manager = new ResolutionManagerSystem(Switch) { SwitchBlocked = blocked };
                 Unit = W.CreateEntity();
                 W.AddComponent(Unit, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
@@ -73,6 +74,8 @@ namespace Fdp.Toolkits.Tests.Aggregate
                 {
                     Assert.True(r.IsTransient);                     // SV-4: never saved
                     var c = W.CreateEntity();
+                    // ⭐ CE-3910 — what BehaviorTkbTranslator gives every man first: his type's default ROE, set by nobody (fire at will)
+                    W.AddComponent(c, new Fdp.Toolkit.Behavior.Components.Roe { Fire = Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill });
                     foreach (var o in r.InitialComponents!)
                         switch (o)
                         {
@@ -82,9 +85,17 @@ namespace Fdp.Toolkits.Tests.Aggregate
                             case EntityInfo i: W.AddComponent(c, i); break;
                             case AggregateUnit u: W.AddComponent(c, u); break;      // ⭐ CE-8307 — a UNIT child (a platoon's squad)
                             case UnitSlotTable t: W.AddComponent(c, t); break;
+                            case Fdp.Toolkit.Behavior.Components.Roe roe: W.SetComponent(c, roe); break;   // ⭐ CE-3910 — SET over the type's default (NetworkSpawningSystem: Inject runs after the translators)
                         }
                     W.AddComponent(c, new Health { Current = 100f, Max = 100f });
                 }
+            }
+
+            /// <summary>⭐ CE-3910 — what <c>UnitHierarchySystem</c> does with this frame's assigns (a frame after the handover published them).</summary>
+            public void ApplyAssigns()
+            {
+                foreach (var a in W.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray())
+                    W.SetComponent(a.Subordinate, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = a.Commander, Designation = a.Designation });
             }
 
             public void MoveEnemy(float y) => W.GetComponentRW<SimTransform>(Enemy).Position = new Vector3(0, y, 0);
@@ -449,6 +460,52 @@ namespace Fdp.Toolkits.Tests.Aggregate
             h.Step(); h.Step(); h.Step();
             Assert.Equal(AggregateResolution.Physical, h.U.Resolution);
             Assert.Empty(h.W.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3910</c> (the follow-up to CE-3896) — a unit on HOLD FIRE that splits: every man it releases holds his fire too — at the handover
+        /// itself (before the roster lands a frame later), after it (his commander is the unit), and for a unit too big to roster its men (no
+        /// commander at all). RETURN FIRE likewise: the man may fire only when fired upon (nothing fired on him here ⇒ he may not). The men's own
+        /// type default is fire at will (BehaviorTkbTranslator), so only the split can give them the unit's rule. 🔴 Red-proof: the split's ROE
+        /// stamp dropped ⇒ the released men fire at will before the roster, and for ever in the unrostered unit.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire, 6)]
+        [InlineData(Fdp.Toolkit.Behavior.Components.RoeFire.ReturnFire, 6)]
+        [InlineData(Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire, 20)]
+        [InlineData(Fdp.Toolkit.Behavior.Components.RoeFire.ReturnFire, 20)]
+        public void CE3910_AUnitOnHoldOrReturnFire_Splits_AndEveryManItReleases_KeepsItsRule(Fdp.Toolkit.Behavior.Components.RoeFire rule, int men)
+        {
+            using var h = new Host(enemyAt: 500f);
+            if (men != 6)
+            {
+                var big = new UnitSlotTable { Count = (byte)men };
+                for (int i = 0; i < men; i++) big.Slots[i] = new UnitSlot { Role = SlotRole.Rifleman, Health = (Half)25f, CompositeSlot = (byte)(i + 1) };
+                h.W.SetComponent(h.Unit, big);
+            }
+            h.W.AddComponent(h.Unit, new Fdp.Toolkit.Behavior.Components.Roe { Fire = rule, SetBy = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator });
+            h.Step(); h.Step(); h.Step();                                    // Planning, Materialising, the handover
+            Assert.Equal(AggregateResolution.Physical, h.U.Resolution);
+            var released = h.Children();
+            Assert.NotEmpty(released);
+            foreach (var m in released)                                      // ① at the handover: no commander yet
+            {
+                Assert.Equal(rule, Fdp.Toolkit.Behavior.Components.RoeOf.Fire(h.W, m));
+                Assert.False(Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.RoePermitsFire(h.W, m), $"man {m} may fire at the handover under {rule}");
+            }
+            h.ApplyAssigns();                                                // ② the roster lands (a rosterable unit only)
+            foreach (var m in released)
+            {
+                Assert.Equal(men <= Fdp.Core.CommandHierarchy.UnitRoster.Capacity, h.W.HasComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>(m));
+                Assert.Equal(rule, Fdp.Toolkit.Behavior.Components.RoeOf.Fire(h.W, m));
+                Assert.False(Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.RoePermitsFire(h.W, m), $"man {m} may fire after the handover under {rule}");
+            }
+            // ③ the unit's rule is still the unit's: an operator order to the unit reaches its rostered men (the stamp never outranks the chain)
+            if (men <= Fdp.Core.CommandHierarchy.UnitRoster.Capacity)
+            {
+                h.W.SetComponent(h.Unit, new Fdp.Toolkit.Behavior.Components.Roe { Fire = Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill, SetBy = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator });
+                foreach (var m in released) Assert.True(Fdp.Toolkit.Combat.Executors.AimAndFireExecutor.RoePermitsFire(h.W, m));
+            }
         }
 
         // ── ⭐⭐ CE-8307 — split ONE level (DESIGN_Split_One_Level.md; R-8382 … R-8390) ────────────────────────────────────────────────────────

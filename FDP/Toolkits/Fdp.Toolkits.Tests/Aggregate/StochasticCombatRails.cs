@@ -162,7 +162,9 @@ namespace Fdp.Toolkits.Tests.Aggregate
                 var a = Squad(w, Vector3.Zero);
                 var b = Squad(w, new Vector3(0, 200, 0));
                 w.AddComponent(a, new Fdp.Toolkit.Behavior.Components.Roe { Fire = roeA, SetBy = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator });
-                w.AddComponent(b, new Fdp.Toolkit.Behavior.Components.Roe { Fire = roeB, SetBy = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator });
+                // ⭐ CE-3912 — a HOLD is a superior's here: an operator's hold on the unit itself is lifted on contact (DA-35, CE3912 below)
+                w.AddComponent(b, new Fdp.Toolkit.Behavior.Components.Roe { Fire = roeB, SetBy = roeB == Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire
+                    ? Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior : Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator });
                 Sees(w, a, b); Sees(w, b, a);
                 var fire = new StochasticFirePhase(); var loss = new StochasticLossPhase();
                 for (int s = 1; s <= 120; s++) { w.SetSingleton(new GlobalTime { TotalTime = s }); fire.Execute(w, 1f); loss.Execute(w, 1f); }
@@ -172,6 +174,60 @@ namespace Fdp.Toolkits.Tests.Aggregate
             finally { KillerVictimTable.Current = wasTable; }
 
             static bool Hurt(in UnitSlotTable t) { for (int i = 0; i < t.Count; i++) if ((float)t.Slots[i].Health < 25f) return true; return false; }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3912</c> (behaviors' decision, option A; DA-35 — the follow-up to CE-3910) — a stochastic unit LIFTS ITS OWN HOLD as the physical squad does
+        /// (<c>RoeOf.IsOwnLiftableHold</c>, the one predicate): an operator's hold on the unit itself + a reported contact in reach ⇒ ONE
+        /// <c>SetRoeEvent { FireAtWill, Self }</c>, raised once (a second step raises none); applied, the unit fires. A superior's hold and a TKB default
+        /// (Unmarked) never lift. 🔴 Red-proof: the predicate's SetBy test dropped (any hold lifts) ⇒ the superior's / Unmarked cases raise ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator, true)]
+        [InlineData(Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior, false)]
+        [InlineData(Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Unmarked, false)]
+        public void CE3912_AnOwnHoldIsLiftedOnContact_OnceAndOnlyByTheUnitsOwnOrder(Fdp.Toolkit.Behavior.Components.BehaviorOrigin setBy, bool lifts)
+        {
+            var wasTable = KillerVictimTable.Current;
+            KillerVictimTable.Current = Table();
+            try
+            {
+                using var w = World();
+                w.RegisterComponent<Fdp.Toolkit.Behavior.Components.Roe>();
+                w.Bus.Register<Fdp.Toolkit.Behavior.Events.SetRoeEvent>();
+                w.SetSingleton(new RunSeed { Value = 11u });
+                var a = Squad(w, Vector3.Zero);
+                var b = Squad(w, new Vector3(0, 200, 0));
+                w.AddComponent(b, new Fdp.Toolkit.Behavior.Components.Roe { Fire = Fdp.Toolkit.Behavior.Components.RoeFire.HoldFire, SetBy = setBy });
+                Sees(w, b, a);                                                  // B has A as a reported contact at 200 m; A sees nothing (it never fires)
+                var fire = new StochasticFirePhase();
+                int raised = 0;
+                for (int s = 1; s <= 3; s++)
+                {
+                    w.SetSingleton(new GlobalTime { TotalTime = s });
+                    fire.Execute(w, 1f);
+                    w.Bus.SwapBuffers();
+                    foreach (var e in w.Bus.Read<Fdp.Toolkit.Behavior.Events.SetRoeEvent>().ToArray())
+                    {
+                        Assert.Equal(b, e.Entity);
+                        Assert.Equal(Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill, e.Fire);
+                        Assert.Equal(Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Self, e.Origin);
+                        raised++;
+                    }
+                    Assert.False((w.GetComponentRO<AggregateUnit>(b).Activity & UnitActivity.Firing) != 0, "the step that asks still holds");
+                }
+                Assert.Equal(lifts ? 1 : 0, raised);                           // once, though the hold is not applied here (no RoeSystem)
+                if (!lifts) return;
+                // applied (what RoeSystem does with it), the next step fires — and asks nothing more
+                Fdp.Toolkit.Behavior.Systems.RoeSystem.Apply(w, new Fdp.Toolkit.Behavior.Events.SetRoeEvent { Entity = b, Fire = Fdp.Toolkit.Behavior.Components.RoeFire.FireAtWill, Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Self });
+                Assert.Equal(Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Operator, w.GetComponentRO<Fdp.Toolkit.Behavior.Components.Roe>(b).SetBy);   // the lift keeps the order's rank
+                w.SetSingleton(new GlobalTime { TotalTime = 4 });
+                fire.Execute(w, 1f);
+                w.Bus.SwapBuffers();
+                Assert.Empty(w.Bus.Read<Fdp.Toolkit.Behavior.Events.SetRoeEvent>().ToArray());
+                Assert.True((w.GetComponentRO<AggregateUnit>(b).Activity & UnitActivity.Firing) != 0, "lifted, it fires");
+            }
+            finally { KillerVictimTable.Current = wasTable; }
         }
 
         /// <summary>⭐ C-2 / C-3 / C-4 — two squads in the open at 200 m: both lose men, ammunition is spent, the target is suppressed; the same

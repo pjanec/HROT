@@ -343,4 +343,133 @@ public sealed class DeviceEquipUiTests : IDisposable
         var sent = _w.ReadEvents<Hrot.Common.Events.SelectEntityCommand>().ToArray();
         Assert.Equal(new[] { _w.GetComponentRO<NetworkIdentity>(station).Value }, sent.Select(c => c.NetworkId));
     }
+
+    // ═══ ⭐ CE-6672 (DESIGN_Simulated_Devices §3.10c, mockup mockups/device-params.svg panels 32 / 33) — the device's own Parameters section ═══
+
+    /// <summary>The production registry pieces the section asks (params type, validator), set as every host sets them; restored on dispose.</summary>
+    private sealed class Registry : IDisposable
+    {
+        private readonly Fdp.Toolkit.Behavior.BehaviorRegistry? _had = Hrot.Presentation.Renderers.BlueprintBlackboardRenderers.BehaviorRegistry;
+        public Registry()
+        {
+            var ai = typeof(Hrot.AI.Behaviors.Brains.CgfNodes).Assembly;
+            var registry = new Fdp.Toolkit.Behavior.BehaviorRegistry();
+            var staging = new Fdp.Toolkit.Blueprints.BlueprintRegistryStaging();
+            Fdp.Toolkit.Blueprints.BlueprintRegistrarScanner.Scan(ai, staging, registry);
+            Hrot.Presentation.Behavior.BehaviorSchemaDiscovery.BindJsonParamsDtoTypes(registry, Hrot.Map.Definitions.Behavior.ParamsDtoRegistry.Pinning(ai));
+            Hrot.Presentation.Behavior.BehaviorSchemaDiscovery.BindValidators(registry, ai);
+            Hrot.Presentation.Renderers.BlueprintBlackboardRenderers.BehaviorRegistry = registry;
+        }
+        public void Dispose() => Hrot.Presentation.Renderers.BlueprintBlackboardRenderers.BehaviorRegistry = _had;
+    }
+
+    private DeviceParams? ParamsOf(Entity d)
+        => _w.TryGetTable(typeof(DeviceParams), out _) && _w.HasManagedComponent<DeviceParams>(d) ? ((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetManagedComponentRO<DeviceParams>(d) : null;
+
+    private static StructEdit.Core.EditNode Field(DeviceForm.ParamsState s, string name)
+        => Fdp.Presentation.Editing.ComponentEditDrawer.FieldsOwner(s.Session!.Document.Root)!.Children.Single(c => c.Name == name);
+
+    /// <summary>P-1 / P-2 — Apply writes the whole params object; a value the device tick would refuse writes nothing and says why. 🔴 Red-proof: the validator call dropped ⇒ the refused value is written ⇒ red.</summary>
+    [Fact]
+    public void CE6672_Apply_WritesTheDevicesParams_ARefusedValueWritesNothing()
+    {
+        using var registry = new Registry();
+        var d = Of(TkbEntityTypes.Device_Binoculars, "Binoculars");
+        var s = DeviceForm.ParamsStateOf(_w, d);
+        Assert.NotNull(s.Session);
+        Field(s, "Zoom").Binding!.SetBoxed(6f);
+        Assert.False(DeviceForm.ApplyParams(_w, d));
+        Assert.Contains("5, 7, 10", string.Join(" ", s.Problems));
+        Assert.Null(ParamsOf(d));
+        Field(s, "Zoom").Binding!.SetBoxed(7f);
+        Assert.True(DeviceForm.ApplyParams(_w, d));
+        Assert.Empty(s.Problems);
+        using var json = System.Text.Json.JsonDocument.Parse(ParamsOf(d)!.Json);
+        Assert.Equal(7f, json.RootElement.GetProperty("Zoom").GetSingle());
+        // Revert re-reads what is saved, dropping what was typed
+        Field(DeviceForm.ParamsStateOf(_w, d), "Zoom").Binding!.SetBoxed(10f);
+        DeviceForm.RevertParams(_w, d);
+        Assert.Equal(7f, Field(DeviceForm.ParamsStateOf(_w, d), "Zoom").Binding!.GetBoxed());
+    }
+
+    /// <summary>P-1 / P-5 in a real frame (panels 32 / 33): the rows Zoom and Sensors, Apply / Revert in Edit — a click on Apply writes; while running no buttons, the reason
+    /// line, and the fields take no typing; a device whose behaviour has no params says so. Renders <c>device-params-edit.png</c> / <c>device-params-live.png</c> under
+    /// <c>HROT_RAIL_SHOTS</c>. 🔴 Red-proof: the <c>BeginDisabled</c> over the running rows dropped ⇒ typing changes the value ⇒ red.</summary>
+    [SkippableFact]
+    public void CE6672_TheDeviceFormsParametersSection_EditsInEdit_IsReadOnlyWhileRunning()
+    {
+        Skip.IfNot(Hrot.Editor.UiFrameRail.UiFrameHarness.IsAvailable(), Hrot.Editor.UiFrameRail.UiFrameHarness.UnavailableReason);
+        using var registry = new Registry();
+        var man = Of(TkbEntityTypes.Infantry_Rifleman, "Rifleman 2");
+        var bino = Of(TkbEntityTypes.Device_Binoculars, "Binoculars");
+        InKit(man, bino, KitSeats(man)[1]);
+        var view = new FormView();
+        string? dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } x ? x : null;
+        using var frame = Hrot.Editor.UiFrameRail.UiFrameHarness.Begin(700, 620);
+        Entity target = bino;
+        void Step(Action<ImGuiNET.ImGuiIOPtr>? input)
+            => frame.StepN(1, () =>
+            {
+                input?.Invoke(ImGuiNET.ImGui.GetIO());
+                ImGuiNET.ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGuiNET.ImGui.SetNextWindowSize(new Vector2(650, 600));
+                ImGuiNET.ImGui.Begin("Details##params");
+                view.Draw(DeviceForm.Decl, _w, new[] { target }, editable: true);
+                ImGuiNET.ImGui.End();
+            });
+        void Click(Vector2 at)
+        {
+            void Pos(ImGuiNET.ImGuiIOPtr io) { Raylib_cs.Raylib.SetMousePosition((int)at.X, (int)at.Y); io.AddMousePosEvent(at.X, at.Y); }
+            Step(Pos); Step(Pos);
+            Step(io => { Pos(io); io.AddMouseButtonEvent(0, true); });
+            Step(io => { Pos(io); io.AddMouseButtonEvent(0, false); });
+            Step(Pos);
+        }
+        Hrot.Presentation.Behavior.BehaviorParamsForm.CaptureLayout = true;
+        try
+        {
+            Step(null); Step(null); Step(null);
+            var s = DeviceForm.ParamsStateOf(_w, bino);
+            Assert.True(s.DrewRows);
+            Assert.False(s.DrewReason);
+            var rects = Hrot.Presentation.Behavior.BehaviorParamsForm.LastFieldRects;
+            Assert.Equal(new[] { "Zoom", "Sensors" }, rects.Select(r => r.Label));
+            var zoom = rects[0];
+            view.CaptureLayout = true;
+            Step(null);
+            var formControl = view.ItemRects[0].Min.X;                                      // a form row's control (Type)
+            rects = Hrot.Presentation.Behavior.BehaviorParamsForm.LastFieldRects;
+            Assert.Equal(rects[0].Min.X, rects[1].Min.X);                                   // the params' controls at one x …
+            Assert.InRange(rects[0].Min.X - formControl, -2f, 8f);                          // … which is the form's control column (the mockup, R-4138)
+            s = DeviceForm.ParamsStateOf(_w, bino);
+            Assert.InRange(s.ApplyMin.X - rects[0].Min.X, -6f, 6f);                         // Apply starts where the values do
+            Assert.True(s.ApplyMax.X > s.ApplyMin.X && s.RevertMin.X > s.ApplyMax.X, "Apply then Revert, side by side");
+            if (dir != null) frame.Screenshot(System.IO.Path.Combine(dir, "device-params-edit.png"));
+            Field(s, "Zoom").Binding!.SetBoxed(7f);
+            Click((s.ApplyMin + s.ApplyMax) * 0.5f);
+            Assert.NotNull(ParamsOf(bino));
+            Assert.Contains("\"Zoom\":7", ParamsOf(bino)!.Json);   // the one params form writes the DTO's names; every reader is case-insensitive
+            Step(null);
+            if (dir != null) frame.Screenshot(System.IO.Path.Combine(dir, "device-params-applied.png"));
+
+            view.Running = true;
+            Step(null); Step(null);
+            s = DeviceForm.ParamsStateOf(_w, bino);
+            Assert.True(s.DrewRows && s.DrewReason);
+            if (dir != null) frame.Screenshot(System.IO.Path.Combine(dir, "device-params-live.png"));
+            var before = Field(s, "Zoom").Binding!.GetBoxed();
+            Click((zoom.Min + zoom.Max) * 0.5f); Click((zoom.Min + zoom.Max) * 0.5f);           // a double click opens a number field for typing
+            Step(io => io.AddInputCharactersUTF8("10")); Step(null);
+            Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Enter, true)); Step(io => io.AddKeyEvent(ImGuiNET.ImGuiKey.Enter, false)); Step(null);
+            Assert.Equal(before, Field(DeviceForm.ParamsStateOf(_w, bino), "Zoom").Binding!.GetBoxed());
+
+            // a device whose behaviour has no params type
+            var other = Of(TkbEntityTypes.Device_LaserRangefinder, "Laser rangefinder");
+            var info = _w.GetComponentRO<DeviceInfo>(other); info.Behavior = new FixedString64("NoSuchBehaviour"); _w.SetComponent(other, info);
+            view.Running = false; target = other;
+            Step(null); Step(null);
+            var none = DeviceForm.ParamsStateOf(_w, other);
+            Assert.True(none.DrewNoParams && !none.DrewRows);
+        }
+        finally { Hrot.Presentation.Behavior.BehaviorParamsForm.CaptureLayout = false; }
+    }
 }

@@ -138,7 +138,7 @@ namespace Hrot.UI.Common.Audio
         [JsonPropertyName("xfade_s")] public double XfadeS { get; set; }
         [JsonPropertyName("cutoff_db_per_s")] public double CutoffDbPerS { get; set; }
 
-        private static readonly JsonSerializerOptions Options = new() { NumberHandling = JsonNumberHandling.AllowReadingFromString };
+        private static readonly JsonSerializerOptions Options = Fdp.Core.Serialization.FdpJsonOptionsRegistry.Derive(static o => o.NumberHandling = JsonNumberHandling.AllowReadingFromString);
 
         public static SoundModelDto Parse(string json)
         {

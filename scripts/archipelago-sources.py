@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CE-5502 - the archipelago's real source data, fetched once and committed (docs/designs/terrain/DESIGN_Archipelago_Showcase.md §0).
 For each island: the OSM API /map answer (ODbL) as <island>.osm, a window of the Copernicus GLO-30 DEM (DSM) and of ESA WorldCover 10 m 2021 v200
-(CC-BY 4.0), each written as a small uncompressed tiled GeoTIFF the OSM pipeline's CogReader reads. Run from the repo root: scripts/archipelago-sources.py"""
+(CC-BY 4.0), each written as a small uncompressed tiled GeoTIFF the OSM pipeline's CogReader reads. Run from the repo root: scripts/archipelago-sources.py [island ...]"""
 import os, struct, urllib.request, zlib
 import xml.etree.ElementTree as ET
 
@@ -9,7 +9,7 @@ OUT = os.path.join("assets", "terrain-input", "archipelago-sources")
 AGENT = "hrot-terrain-tool"
 # island: (its whole EXTENT: south, west, north, east; extra OSM relations to fetch whole). The inset boxes are the composer's (ArchipelagoSynth).
 # Peleliu's outline is a place=island MULTIPOLYGON (13843144), not coastline ways: fetched with all its members.
-ISLANDS = {"peleliu": ((6.970, 134.212, 7.056, 134.284), (13843144,)), "phangnga": ((8.240, 98.470, 8.340, 98.530), ()),
+ISLANDS = {"peleliu": ((6.970, 134.212, 7.056, 134.284), (13843144,)), "phawt": ((10.800, 98.160, 10.875, 98.230), ()),
            "kolipe": ((6.475, 99.280, 6.505, 99.320), ())}
 MARGIN = 0.002
 
@@ -175,8 +175,12 @@ def merge(parts, path):
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 def main():
+    import sys
+    only = set(sys.argv[1:])   # CE-5510: fetch only the named islands (none = all); the others' committed bytes are left alone
     os.makedirs(OUT, exist_ok=True)
     for name, (box, relations) in ISLANDS.items():
+        if only and name not in only:
+            continue
         box = (box[0] - MARGIN, box[1] - MARGIN, box[2] + MARGIN, box[3] + MARGIN)
         osm = os.path.join(OUT, name + ".osm")
         if not os.path.exists(osm):

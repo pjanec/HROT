@@ -946,7 +946,7 @@ namespace Hrot.AI.Behaviors.Brains
             var world = ctx.World;
             if (p.Posts.HoldLifted != 0 || !world.IsComponentTypeRegistered<Roe>() || !world.HasComponent<Roe>(ctx.Commander)) return;
             ref readonly var roe = ref world.GetComponentRO<Roe>(ctx.Commander);
-            if (roe.Fire != RoeFire.HoldFire || roe.SetBy == BehaviorOrigin.Superior || roe.SetBy == BehaviorOrigin.Unmarked) return;
+            if (!RoeOf.IsOwnLiftableHold(in roe)) return;   // ⭐ the one test, shared with the stochastic unit (backend's split note, option A)
             // ⭐ CE-2306 (DA-96) — an ambush waits for its initiation (the charge gone), not for the first enemy in the kill zone
             bool trigger = p.InitiatedBy != 0 ? Initiated(world, p.InitiatedBy) : ContactInSector(in ctx);
             if (!trigger && !RoundAtAMan(in ctx, ws.StartedAt)) return;

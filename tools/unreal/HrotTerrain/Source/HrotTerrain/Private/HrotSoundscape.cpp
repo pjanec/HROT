@@ -25,7 +25,8 @@
 
 namespace
 {
-	float CRain = -1.f, CWind = -1.f, CNight = -2.f, CAmb = -1.f, CEng = -1.f;
+	float CRain = -1.f, CWind = -1.f, CNight = -2.f, CAmb = -1.f, CEng = -1.f, CIsl = -1.f;
+	FAutoConsoleVariableRef VIsl(TEXT("hrot.snd.Island"), CIsl, TEXT("the island beds' volume (-1 = leave)"));
 	FAutoConsoleVariableRef VRain(TEXT("hrot.snd.Rain"), CRain, TEXT("rain 0..1 (-1 = leave the soundscape's own)"));
 	FAutoConsoleVariableRef VWind(TEXT("hrot.snd.Wind"), CWind, TEXT("wind 0..1 (-1 = leave)"));
 	FAutoConsoleVariableRef VNight(TEXT("hrot.snd.Night"), CNight, TEXT("-1 by the sun, 0 day, 1 night (-2 = leave)"));
@@ -38,6 +39,15 @@ namespace
 		TEXT("amb/rain_heavy"), TEXT("amb/town_rain_night"),
 	};
 	enum EBed { CountryDay, MeadowWind, ForestDay, TreesGusts, TreesCalm, NightWoods, TownDay, TrafficCity, TownNight, RainLight, RainHeavy, TownRainNight, BedCount };
+	// ⭐ U-63 the ISLAND beds (after the library's: they carry their own asset path) - the "Tropical Island Environment" pack's loops
+	struct FIslandBed { const TCHAR* Name; const TCHAR* Path; };
+	const FIslandBed IslandBeds[] = {
+		{ TEXT("amb/jungle"), TEXT("/Game/E11_TropicalIsland/E11_Audio/SW_Amazon_Forest.SW_Amazon_Forest") },
+		{ TEXT("amb/birds_insects"), TEXT("/Game/E11_TropicalIsland/E11_Audio/SW_Birds_Insects.SW_Birds_Insects") },
+		{ TEXT("amb/surf_breaking"), TEXT("/Game/E11_TropicalIsland/E11_Audio/SW_Breaking_Waves.SW_Breaking_Waves") },
+		{ TEXT("amb/surf_lapping"), TEXT("/Game/E11_TropicalIsland/E11_Audio/SW_Beach_Waves.SW_Beach_Waves") },
+	};
+	enum EIsland { Jungle = BedCount, BirdsInsects, SurfBreaking, SurfLapping };
 
 	float Sat(float X) { return FMath::Clamp(X, 0.f, 1.f); }
 	bool HasAny(const FString& S, std::initializer_list<const TCHAR*> Words)
@@ -230,6 +240,7 @@ void UHrotSoundscape::Tick(float DeltaTime)
 	if (CWind >= 0) WindAmount = CWind;
 	if (CNight > -2) NightOverride = CNight;
 	if (CAmb >= 0) AmbienceVolume = CAmb;
+	if (CIsl >= 0) IslandVolume = CIsl;
 	if (CEng >= 0) EngineVolume = CEng;
 	UHrotShotRenderer* R = UHrotShotRenderer::Get(W);
 	if (!bEnabled || !R) return;
@@ -287,8 +298,15 @@ void UHrotSoundscape::ProbeSurroundings(const FVector& At)
 		}
 	Night = N;
 	// the beds' wanted gains
-	if (Beds.Num() == 0) for (const TCHAR* B : BedNames) Beds.Add(FBed{ B });
-	const float Day = 1.f - Night, Open = Sat(1.f - Town - Forest), Rain = Sat(RainAmount), Dry = 1.f - 0.7f * Rain, Wind = Sat(WindAmount);
+	if (Beds.Num() == 0)
+	{
+		for (const TCHAR* B : BedNames) Beds.Add(FBed{ B });
+		for (const FIslandBed& B : IslandBeds) { FBed Bd{ B.Name }; Bd.Path = B.Path; Beds.Add(Bd); }
+	}
+	// U-63: the tropical woods (the pack's trees stand in this level) and the sea round the ground point
+	bTropical = TropicalStands > 0;
+	SeaNear = (bTropical && bHasSea) ? SeaShare(Ground, 6000.f) : 0.f;
+	SeaFar = (bTropical && bHasSea) ? SeaShare(Ground, 15000.f) : 0.f;	const float Day = 1.f - Night, Open = Sat(1.f - Town - Forest), Rain = Sat(RainAmount), Dry = 1.f - 0.7f * Rain, Wind = Sat(WindAmount);
 	const float High = Sat(1.f - (HeightAboveGround - 60.f) / 240.f);   // fades the ground's life above 60 m
 	Beds[CountryDay].Want = Open * Day * Dry * High;
 	Beds[MeadowWind].Want = (0.25f + 0.75f * Wind) * (Open + 0.4f * (1.f - High));
@@ -302,6 +320,31 @@ void UHrotSoundscape::ProbeSurroundings(const FVector& At)
 	Beds[RainLight].Want = Rain * (1.f - Rain) * 2.f;
 	Beds[RainHeavy].Want = Rain * Rain;
 	Beds[TownRainNight].Want = Town * Night * Rain;
+	// U-63 the island: the jungle in its woods (day and night - the insects), birds and insects on its land by day, the surf at its shore - the breakers
+	// where about half the ground within 60 m is sea (a beach), the lapping wider (150 m: in the trees behind it, or out on the water near land)
+	const float T = bTropical ? 1.f : 0.f;
+	if (bTropical) for (const int32 B : { (int32)ForestDay, (int32)TreesGusts, (int32)TreesCalm, (int32)NightWoods }) Beds[B].Want *= 0.f;   // the island's own beds instead
+	Beds[Jungle].Want = T * Forest * High * Dry;
+	Beds[BirdsInsects].Want = T * (1.f - SeaNear) * Day * Dry * High * (0.5f + 0.5f * Forest);
+	Beds[SurfBreaking].Want = T * Sat(4.f * SeaNear * (1.f - SeaNear)) * High;
+	Beds[SurfLapping].Want = T * 0.7f * Sat(4.f * SeaFar * (1.f - SeaFar)) * High;
+}
+
+float UHrotSoundscape::SeaShare(const FVector& Ground, float RadiusCm) const
+{
+	// 12 points on a ring round the ground point: the ground under each (the landscape: the sea tiles are look-only meshes with no collision) below the
+	// sea tiles' level + 15 cm = sea; a point with no ground under it (past the terrain) is sea too
+	UWorld* W = GetWorld();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(HrotSoundSea), false);
+	int32 Sea = 0;
+	for (int32 I = 0; I < 12; ++I)
+	{
+		const double A = I * (2.0 * PI / 12.0);
+		const FVector P(Ground.X + RadiusCm * FMath::Cos(A), Ground.Y + RadiusCm * FMath::Sin(A), Ground.Z + 50000.0);
+		FHitResult H;
+		if (!W->LineTraceSingleByChannel(H, P, P - FVector(0, 0, 300000.0), ECC_Visibility, Q) || H.ImpactPoint.Z < SeaZ + 15.0) ++Sea;
+	}
+	return Sea / 12.f;
 }
 
 void UHrotSoundscape::ScanStands()
@@ -311,6 +354,7 @@ void UHrotSoundscape::ScanStands()
 	UWorld* W = GetWorld();
 	Stands.Reset();
 	TMap<FString, int32> Classes;
+	TArray<double> SeaLevels; TropicalStands = 0;
 	for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
 	{
 		UPrimitiveComponent* C = *It;
@@ -323,14 +367,17 @@ void UHrotSoundscape::ScanStands()
 		const UStaticMesh* M = Sm ? Sm->GetStaticMesh() : nullptr;
 		const FString Name = M ? M->GetName() : (O ? O->GetName() : FString());
 		const bool bInst = C->IsA<UInstancedStaticMeshComponent>();
+		if (M && Name.Contains(TEXT("_Water_"))) SeaLevels.Add(C->Bounds.Origin.Z);   // U-63: a sea / lake tile (hrot_water_mesh.py: SM_<terrain>_Water_<x>_<y>)
 		const bool bFoliage = C->IsA<UFoliageInstancedStaticMeshComponent>() ||
 			HasAny(Name, { TEXT("Tree"), TEXT("Beech"), TEXT("Pine"), TEXT("Oak"), TEXT("Birch"), TEXT("Spruce"), TEXT("Fir"), TEXT("Megaplant") });
 		const FVector E = (bInst && M) ? M->GetBounds().BoxExtent * 2.0 * C->GetComponentScale() : C->Bounds.BoxExtent * 2.0;
 		bool bTook = false;
-		if (bFoliage) { if (E.Z > 400.0) { Stands.Add({ C, true, bInst }); bTook = true; } }
+		if (bFoliage) { if (E.Z > 400.0) { Stands.Add({ C, true, bInst }); bTook = true; if (HasAny(Name, { TEXT("E11_"), TEXT("palm") })) ++TropicalStands; } }
 		else if (E.Z > 300.0 && E.Z < 20000.0 && FMath::Max(E.X, E.Y) > 400.0 && FMath::Max(E.X, E.Y) < 30000.0) { Stands.Add({ C, false, bInst }); bTook = true; }
 		if (bTook) Classes.FindOrAdd(Cls)++;
 	}
+	bHasSea = SeaLevels.Num() > 0;
+	if (bHasSea) { SeaLevels.Sort(); SeaZ = SeaLevels[SeaLevels.Num() / 2]; }
 	StandClasses.Reset();
 	for (const TPair<FString, int32>& KV : Classes) StandClasses += FString::Printf(TEXT("%s%s %d"), StandClasses.IsEmpty() ? TEXT("") : TEXT(", "), *KV.Key, KV.Value);
 }
@@ -341,18 +388,22 @@ void UHrotSoundscape::MixBeds(float Dt)
 	for (FBed& B : Beds)
 	{
 		B.Have = FMath::FInterpConstantTo(B.Have, Sat(B.Want), Dt, 0.25f);   // a 4 s crossfade
-		const float Vol = B.Have * AmbienceVolume;
+		const float Vol = B.Have * (B.Path ? IslandVolume : AmbienceVolume);
 		UAudioComponent* C = B.C.Get();
 		if (Vol > 0.002f && !C)
 		{
-			if (USoundBase* S = One(B.Name))
+			if (USoundBase* S = B.Path ? LoadObject<USoundBase>(nullptr, B.Path, nullptr, LOAD_NoWarn | LOAD_Quiet) : One(B.Name))
 			{
 				C = Hold(UGameplayStatics::CreateSound2D(W, S, Vol, 1.f, Rng.FRandRange(0.f, 50.f), nullptr, false, false));
 				if (C) { C->bIsUISound = false; C->Play(Rng.FRandRange(0.f, 50.f)); B.C = C; }
 			}
 		}
 		else if (C && Vol <= 0.002f && B.Want <= 0.f) Drop(B.C);
-		else if (C) C->SetVolumeMultiplier(FMath::Max(Vol, 0.001f));
+		else if (C)
+		{
+			C->SetVolumeMultiplier(FMath::Max(Vol, 0.001f));
+			if (B.Path && !C->IsPlaying()) C->Play();   // U-63: the pack's waves may not be flagged as loops - a finished island bed starts again
+		}
 	}
 }
 
@@ -600,8 +651,9 @@ void UHrotSoundscape::UpdateFires(const FVector& At)
 
 FString UHrotSoundscape::Describe() const
 {
-	FString S = FString::Printf(TEXT("town %.2f forest %.2f night %.2f height %.0f m (buildings %d trees %d vehicles %d) engines %d calls %d steps %d missing %d |"),
-	                            Town, Forest, Night, HeightAboveGround, BuildingsNear, TreesNear, VehiclesNear, EnginesPlaying, AnimalCalls, Steps, LibraryMissing);
+	FString S = FString::Printf(TEXT("town %.2f forest %.2f night %.2f height %.0f m (buildings %d trees %d vehicles %d) engines %d calls %d steps %d missing %d | island %d sea %.2f / %.2f |"),
+	                            Town, Forest, Night, HeightAboveGround, BuildingsNear, TreesNear, VehiclesNear, EnginesPlaying, AnimalCalls, Steps, LibraryMissing,
+	                            bTropical ? 1 : 0, SeaNear, SeaFar);
 	for (const FBed& B : Beds) if (B.Have > 0.01f) S += FString::Printf(TEXT(" %s %.2f"), B.Name + 4, B.Have);
 	S += TEXT(" | stands: ") + StandClasses;
 	if (Reported.Num()) S += TEXT(" | missing: ") + FString::Join(Reported.Array(), TEXT(", "));

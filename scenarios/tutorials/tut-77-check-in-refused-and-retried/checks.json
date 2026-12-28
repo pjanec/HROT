@@ -1,0 +1,239 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T77_Check_In_Refused_And_Retried.md - the models tr-checkin-retry, tr-game-leave-unchanged and tr-checkin-after-end in one run. Live; no golden.",
+  "runFor": 22,
+  "live": true,
+  "later": [
+    "Trainee 1",
+    "Trainee 2"
+  ],
+  "do": [
+    {
+      "name": "open",
+      "at": 0,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "stationId": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "open game",
+      "at": 0,
+      "training": {
+        "deploy": {
+          "station": 3
+        }
+      }
+    },
+    {
+      "name": "bound 2",
+      "at": 0.5,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "desk-02"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "B-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "twice",
+      "at": 3,
+      "training": {
+        "deploy": {
+          "station": 1,
+          "role": "Trainee",
+          "point": "@Start",
+          "trainee": "dev-trainee-1",
+          "checkIn": "ci",
+          "twice": true
+        }
+      }
+    },
+    {
+      "name": "join",
+      "at": 5,
+      "training": {
+        "deploy": {
+          "station": 3,
+          "role": "Trainee",
+          "point": "@Start"
+        }
+      }
+    },
+    {
+      "name": "leave",
+      "at": 9,
+      "training": {
+        "deploy": {
+          "station": 3,
+          "leave": true
+        }
+      }
+    },
+    {
+      "name": "ci2",
+      "at": 16,
+      "training": {
+        "checkIn": {
+          "station": "desk-02",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "replicas": []
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "his man exists, his",
+      "on": "field",
+      "who": "trainee:ci",
+      "path": "TraineeOf.TraineeKey",
+      "op": "==",
+      "value": "dev-trainee-1",
+      "after": "twice"
+    },
+    {
+      "name": "never two men for the one request",
+      "never": {
+        "on": "field",
+        "who": "*",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-1",
+        "quantifier": "atLeast:2"
+      },
+      "after": "twice"
+    },
+    {
+      "name": "the seat plays him",
+      "on": "training",
+      "path": "deploy(1).state",
+      "op": "==",
+      "value": "playing",
+      "after": "twice",
+      "atEnd": true
+    },
+    {
+      "name": "the retry was not refused",
+      "on": "training",
+      "path": "deploy(1).refusal",
+      "op": "==",
+      "value": null,
+      "after": "twice",
+      "atEnd": true
+    },
+    {
+      "name": "the seat plays the man",
+      "on": "training",
+      "path": "deploy(3).state",
+      "op": "==",
+      "value": "playing",
+      "after": "join",
+      "before": "leave"
+    },
+    {
+      "name": "the man is possessed by the player's station",
+      "on": "field",
+      "who": "Trainee 2",
+      "path": "PossessedBy.StationNodeId",
+      "op": "!=",
+      "value": 0,
+      "after": "join",
+      "before": "leave"
+    },
+    {
+      "name": "after the leave the seat is back to choosing",
+      "on": "training",
+      "path": "deploy(3).state",
+      "op": "==",
+      "value": "choosing",
+      "after": "leave",
+      "atEnd": true
+    },
+    {
+      "name": "his man still stands (alive)",
+      "on": "field",
+      "who": "Trainee 2",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "after": "leave",
+      "atEnd": true
+    },
+    {
+      "name": "no station holds him after the leave",
+      "never": {
+        "on": "field",
+        "who": "Trainee 2",
+        "path": "PossessedBy.StationNodeId",
+        "op": "!=",
+        "value": 0
+      },
+      "after": "leave+1"
+    },
+    {
+      "name": "the flow refuses him: the exercise has ended",
+      "on": "training",
+      "path": "flow(2).refusal.code",
+      "op": "==",
+      "value": "exerciseEnded",
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "the refusal says why",
+      "on": "training",
+      "path": "flow(2).refusal.reason",
+      "op": "==",
+      "value": "the exercise has ended",
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "the flow did not run him",
+      "on": "training",
+      "path": "flow(2).state",
+      "op": "==",
+      "value": "idle",
+      "after": "ci2",
+      "atEnd": true
+    },
+    {
+      "name": "no man ever stands for the check-in",
+      "never": {
+        "on": "field",
+        "who": "trainee:ci2",
+        "path": "TraineeOf.TraineeKey",
+        "op": "==",
+        "value": "dev-trainee-2"
+      }
+    }
+  ]
+}

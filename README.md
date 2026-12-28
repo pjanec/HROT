@@ -38,8 +38,8 @@ HROT publishes everything a renderer needs to show the battle convincingly, and 
 **Bring your own world.** HROT does not set out to be a whole-earth terrain server. Its value is the forces, the exercise and the training that
 run on top of an environment, and the environment is replaceable. The AI reaches the world only through interfaces — perception (line of sight,
 raycasts, environment queries), motion and navigation — answered by a simulation host that runs as its own node. You can answer them from **your own
-virtual environment**: your terrain service, physics, pathfinding and sensor models, at your scale. HROT's own environment — town-sized terrain built
-from real places, navigation meshes, physics, line of sight — is a sophisticated **reference implementation**, not a requirement
+virtual environment**: your terrain service, physics, pathfinding and sensor models, at your scale. HROT's own environment — large terrains built
+from real places (a coarse outer land and sea carrying high-resolution insets such as cities, towns, harbours or islands), navigation meshes, physics, line of sight — is a sophisticated **reference implementation**, not a requirement
 ([Technical overview §5](docs/TECHNICAL_OVERVIEW.md)).
 
 ---
@@ -49,8 +49,8 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | | |
 |---|---|
 | **AI that fights like soldiers** | Behaviour is driven by what each soldier perceives and how much stress he is under, not by scripts. A suppressed man goes to cover; a squad bounds from cover to cover; a defence that breaks rallies, reports and does not walk back into the ground it lost. |
-| **A world that changes** | Breaches, craters, collapsing buildings, burning houses, felled trees, laid and blown bridges and cleared minefield lanes change sight, fire and movement for every unit in the same tick, and survive save, replay and seek. |
-| **Real places, on demand** | An area built from OpenStreetMap or imported from another simulator's terrain — heights, roads, woods, walls and every building enterable — ready for the AI to fight in. |
+| **A world that changes** | Breaches, craters, collapsing buildings, fires that spread from room to room and house to house until firefighters put them out, felled trees, laid and blown bridges and cleared minefield lanes change sight, fire and movement for every unit in the same tick, and survive save, replay and seek. |
+| **Real places, on demand** | An area built from OpenStreetMap or imported from another simulator's terrain — heights, roads, woods, walls and every building enterable — ready for the AI to fight in. Large worlds are a coarse outer terrain, land and sea, carrying high-resolution insets such as cities or islands, and units cross between them on one route. |
 | **Trainees in the loop** | Any unit can be played: a trainee joins, picks a side and a unit, and takes it over in first person or over the shoulder — driving, gunning, leading — while the AI runs everyone else and takes the unit back when the trainee leaves. Human and AI units obey the same physics, the same damage and the same rules, and are reviewed the same way. |
 | **Training managed, not just run** | A trainee logs in at a station, holding his real rifle or binoculars replica, and the training service gives him the next step of his plan, briefs him, runs it, judges it against its standards and keeps his progress — every attempt a recorded run he can watch again. Instructors steer it from a web app. |
 | **Review without stopping** | Pause a live exercise, rewind to show the trainee what happened, then carry on live — or branch a new exercise from any recorded moment. |
@@ -122,7 +122,7 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | | |
 |---|---|
 | ✅ **Helicopters** | air assault (troops dismount only on landing), air rescue, gun and rocket runs, door-gun orbits |
-| ✅ **Jets** | terrain-safe flight with automatic ground-collision recovery; dogfights with missiles and guns where pilot skill decides; combat air patrol |
+| ✅ **Jets** | terrain-safe flight with automatic ground-collision recovery; dogfights with missiles and guns where pilot skill decides; combat air patrol; an air show — loops, rolls and formation figures named on the route, with coloured smoke |
 | ✅ **Missiles that can be beaten** | energy-limited missiles, flares and chaff, beaming, a late break; missile and radar warning |
 | ✅ **Air defence** | AA guns and a radar SAM site (search and tracking radar); the HQ suppresses air defence before sending aircraft |
 | ✅ **Drones** | FPV drones with the operator's delay, which a hard-turning vehicle can defeat; recon and bomber drones; drone teams; jammers and fibre-optic drones; counter-drone fire with real fire discipline; vehicles that hear a drone and hide |
@@ -141,7 +141,10 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | ✅ **Fords, swimmers and amphibians** | infantry swim only when ordered to ford, otherwise they take the bridge; a swimmer hauls himself onto a quay wall; vehicles ford within their depth and go round deeper water; an amphibious vehicle swims deep water and climbs out |
 | ✅ **Carriers** | an aircraft parked on deck is carried as the carrier sails; helicopters take off from it under way, claim a deck spot and land on it moored or moving; jets launch from the deck and recover onto it |
 | ✅ **Submarines** | a Type 209 submarine dives when it sees an enemy, keeps its course under water, comes up to look round and surfaces when nobody is there — aircraft and ships do not see it through deep water; on the surface it puts a squad ashore in rubber boats, which land and carry on with their platoon's next task, an attack on a guard post for one. ⏳ No submarine weapons yet ([Undersea Warfare §10](docs/designs/undersea/DESIGN_Undersea_Warfare.md)) |
-| ✅ **Harbour and open sea in one world** | a detailed harbour inset joined to a coarse open sea and outer land; a boat's single route runs from the harbour out to sea; men walk and vehicles drive between the fine and the coarse ground on one route |
+| ✅ **Large worlds of land and sea** | a coarse open sea and outer land carrying high-resolution insets — a harbour, a town, a tropical island; a boat's single route runs from the harbour out to sea and round the islands; men walk and vehicles drive between the fine and the coarse ground on one route; past the map's sea edge the sea carries on to the horizon |
+| ✅ **Tropical islands** | an archipelago of karst islands with sand beaches, villages and reefs: a beach landing, a village to fight in, a submarine that keeps off the reef, a speedboat weaving between the towers · 🚧 speedboat chases and duels between the islands, a helicopter hunting a boat, an air show over the bay |
+| ✅ **Jet skis** | a soldier swims to a jet ski, takes the driver's seat and rides it fast, carving hard turns |
+| 🚧 **Sea drones** | crewless boats sail where ordered, wait for one another, launch the FPVs from their bay, fire missiles and set off their charge on command; a harbour attack shown end to end |
 | 🚧 **Ship to shore** | a platoon asks its ship for lift, the ship launches RHIBs with the stowed squads, and they land dry and hold offshore until called in; a small ship sends boats with one squad each, waves by time or on call, a gunboat covering the landing from the water and shifting its fire off the beach as the boats close; the same plan scales to a large landing |
 | 🚧 **Gunboats** | a patrol boat's gunners each pick a target within their mount's arc and never fire on their own boat; riflemen fire from a fast deck; a duel between gunboats — hold the range, keep the guns bearing, never stop under fire, turn away when badly hurt; firing passes past a target hidden from stand-off range; a boat ambushed in a river returns fire and drives through |
 
@@ -151,6 +154,7 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 | ✅ **Indirect fire** | fire solutions with low and high arcs, observer adjustment, time on target, sheaf control, danger-close rules |
 | ✅ **Minefields** | anti-personnel and anti-tank fields as one object; each side knows only what it has learned; strike, halt and back out; engineers trace and mark; a clearer cuts a lane · 🚧 the full strike-to-crossing chain |
 | ✅ **Incendiary weapons** | man-portable and vehicle flamethrowers, napalm, burning buildings — all within the rules of engagement and switched off in a police scenario |
+| ✅ **Fire and firefighting** | fire runs through a wood, faster downwind, and lights the timber houses in its path; any house burns room by room through its doors and up its stair; a hose or a fire engine's roof monitor throws water on a real arc and range, into a room through its window, and puts out only the room it reaches; a firefighter finds a stand his water can reach and puts a house out room by room; a fire engine drives up, puts its crew out and plays its monitor; a unit's call for the fire service sends the free engine |
 | ✅ **Obscurants** | smoke and tear gas as clouds that block sight (and infrared where the munition does) |
 | ✅ **Gap crossing** | an engineer ordered to a river lays an assault bridge (a short span in minutes) or a floating bridge (a long span over a wide river); men and vehicles cross it, it can be blown, and it can be recovered — the river is a barrier again; real-map bridges are crossed at deck height · 🚧 vehicles cross a narrow deck only from its axis |
 | ✅ **Terrain shaping** | ditches, anti-tank ditches and foxholes that the AI uses as cover; craters whose rim becomes cover |
@@ -158,7 +162,7 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 ### The modern front and the underground
 | | |
 |---|---|
-| ✅ **Trenches and foxholes** | V trenches and foxholes with board floors; soldiers move crouched along them, fight from their bays and survive where a man in the open does not; a real 4 × 4 km front-line terrain |
+| ✅ **Trenches and foxholes** | V trenches and foxholes with board floors; soldiers move crouched along them, fight from their bays and survive where a man in the open does not; a real front-line terrain built from open data |
 | ✅ **Dugouts, bunkers and cover** | branch-roofed dugouts that hide a man from a drone but stop nothing; side dugouts off the trench; log-and-earth bunkers; felled trunks as cover |
 | ✅ **Underground** | buried rooms, two-storey underground posts and infantry tunnels under rivers — the earth hides and protects everyone inside, and the doorway is the way in for a rifle or a drone |
 | ✅ **Life under drones** | soldiers hide, freeze and report; only the machine gunner and the shotgun man engage — and only a drone that attacks, within 100 m; anti-drone nets over roads; fibre-optic drones that a jammer cannot stop |
@@ -178,7 +182,7 @@ from real places, navigation meshes, physics, line of sight — is a sophisticat
 ### Sensors and the environment
 | | |
 |---|---|
-| ✅ **Real terrain** | from OpenStreetMap (search a place, draw the area, preview, import with elevation and a road network) or from another simulator's terrain; on the UTM grid |
+| ✅ **Real terrain** | from OpenStreetMap (search a place, draw the area, preview, import with elevation and a road network) or from another simulator's terrain; on the UTM grid; a large coarse terrain, land and sea, with high-resolution insets such as cities or islands |
 | ✅ **Built-up areas** | buildings with storeys, doors that open, lock and are breached, glass windows that crack and break; terrain editing (remove an imported building, make one enterable) |
 | ✅ **Weather and light** | weather regions, wind, clouds, fog and rain, a real sun and moon from date and position; they change what units sense |
 | ✅ **Thermal data** | engines, barrels, bodies, fires and the warm patch a vehicle leaves — all simulation state a physics-based thermal renderer can use |
@@ -334,7 +338,7 @@ scenarios.
 
 | | |
 |---|---|
-| ✅ **Large areas, large forces** | town-sized built-up areas and battalion-size forces, with aggregated units for the higher echelons; the limits depend on the hardware and on the perception and navigation implementation in use |
+| ✅ **Large areas, large forces** | large coarse terrains, land and sea, with high-resolution insets such as cities or islands, and battalion-size forces, with aggregated units for the higher echelons; the limits depend on the hardware and on the perception and navigation implementation in use |
 | ✅ **Multithreaded** | the simulation runs in parallel per entity, with machine checks that keep it safe |
 | ✅ **Deterministic** | the same scenario, the same result, at any thread count — the basis for repeatable training and analysis |
 

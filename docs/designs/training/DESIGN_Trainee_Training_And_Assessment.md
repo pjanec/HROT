@@ -738,6 +738,12 @@ HUD bars (they read the world), but it has no screens until its gateway seat exi
 | the pages | `TrainingStationScreens` (+ `TrainingStationPages`): T1 · T2 · T3 (a scrolling list) · T4 · T6 (wraps `TraineeDebriefWindow.DrawContent`) · T7 (draw-list chart); glyphs added to `IconsFontAwesome6`, area icons to `IndicatorIcons` | T2: no LOCKED area card — `AreaOverview` carries no lock / unlock rule · the next level's NAME is not in the data ("the next level") · T4: the scenario picture is a framed placeholder (no reusable `preview.jpg` drawer in `Hrot.Presentation`) · T6: Watch replay DISABLED (DAR from the station comes later); a Done button added (a plain close) |
 | the proof | frame rails `TrainingStationScreensFrameRail` (T1, T2+T3, T4, T6, T7 — layout from the probe, icons and colours asserted, 0 B steady, cs-CZ, each red-proved) · `TheTrainingFlowTests.Station_*` · scenarios `tr-station-screens` (windowed: TYPED log-in → Train → N-1 → Open briefing → Start), `tr-station-screens-bad-pin` (stays idle, `WrongPin`) | ⭐ the `ui` do-row learned to TYPE (`{imgui, type, enter}`, the same `TypeImGui` as the HTTP route) — it could only click |
 
+⭐ **CE-6683 (`2026-12-28`, ui):** real plan titles and lock reasons are long, so on T3 the title column (mockup x 170–340) and the result / reason column (358 … the row's star) are each CUT with "…" (once per data change and UI scale) and the whole text is a tooltip; T2's *Next:* is cut at the card the same way. Rail `CE6683_T3_LongTitleAndReason_DoNotOverlap`.
+
+⭐ **CE-6684 (`2026-12-28`, ui):** the station page is the whole screen — it takes the focus back when another window (the editor's Start surface after a refused load) appears over it, unless a popup is open. Rail `CE6684_AWindowAppearingLater_DoesNotCoverTheStationPage`.
+
+⭐ **CE-6685 (`2026-12-28`, ui):** *Give up* had no screen, and *Esc* — the only way to get the mouse back from his man — was judged as a DEATH (NO-GO). A release (`DeployFlowState.Choosing`) is now *Give up* (`Aborted`, "released his man"); a death stays `Dead`. While his self-training run is Running the station draws only *Esc — give up the run* at the top right (mockup T5). ⛔ A clickable button was built first and dropped: while embodied the mouse belongs to the man. Rails `Flow_Scenario_ReleaseIsGiveUp`, `CE6685_Running_ShowsHowToGiveUp`.
+
 ### 19a.2 CE-4755 — the ENDED phase under the station flow, READY-TO-BUILD *(T-47, T-52, Q-35 ✅)*
 
 **INVENTORY (§19a.2):**

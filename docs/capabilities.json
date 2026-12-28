@@ -31,7 +31,8 @@
      "mechanism": "aggregates",
      "scenarios": [
       "scenarios/demos/aggregates/agg-defend-fires",
-      "scenarios/tutorials/tut-43-battalion-fight"
+      "scenarios/tutorials/tut-43-battalion-fight",
+      "scenarios/demos/aggregates/agg-hold-fire-lifts-on-contact"
      ]
     },
     {
@@ -170,7 +171,8 @@
      "scenarios": [
       "scenarios/demos/aggregates/agg-platoon-splits-into-squads",
       "scenarios/demos/aggregates/agg-split-keeps-order",
-      "scenarios/demos/aggregates/agg-split-on-contact"
+      "scenarios/demos/aggregates/agg-split-on-contact",
+      "scenarios/demos/aggregates/agg-hold-fire-split"
      ]
     },
     {
@@ -1131,7 +1133,8 @@
      "capability": "Civilian and fighter types (Afghan village) spawn as their types, idle, unharmed and holding their posts",
      "mechanism": "civilians-crowds",
      "scenarios": [
-      "scenarios/demos/civilians-and-crowd/civ-afghan-village"
+      "scenarios/demos/civilians-and-crowd/civ-afghan-village",
+      "scenarios/tutorials/tut-99-friend-foe-and-civilian"
      ]
     },
     {
@@ -1316,7 +1319,8 @@
       "scenarios/demos/platoons-and-vehicles/pc-defend-house",
       "scenarios/tests/pc-corridor-fight",
       "scenarios/tests/pd-area-wide-sector",
-      "scenarios/tests/village-street-fight"
+      "scenarios/tests/village-street-fight",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {
@@ -1324,7 +1328,8 @@
      "capability": "A platoon given an area and wide sector places its line squads separately and engages an approach before the enemy gets through",
      "mechanism": "command-orders",
      "scenarios": [
-      "scenarios/tests/pd-area-wide-sector"
+      "scenarios/tests/pd-area-wide-sector",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {
@@ -1332,7 +1337,8 @@
      "capability": "A guard chooses coverage posts around an area and engages approaching attackers before they close",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/infantry-and-squads/ia-area-defend"
+      "scenarios/demos/infantry-and-squads/ia-area-defend",
+      "scenarios/tutorials/tut-100b-the-guard"
      ]
     },
     {
@@ -1690,7 +1696,8 @@
       "scenarios/demos/devices/dv-replay-hud",
       "scenarios/demos/devices/dv-rws-paused",
       "scenarios/demos/devices/dv-steer-paused",
-      "scenarios/demos/devices/dv-steer-view-toggle"
+      "scenarios/demos/devices/dv-steer-view-toggle",
+      "scenarios/tutorials/tut-78c-replay-hud"
      ]
     },
     {
@@ -1707,9 +1714,11 @@
      "capability": "Device parameters layer type defaults, replica preset and check-in value, and invalid or misspelt ones refuse the deploy.",
      "mechanism": "devices",
      "scenarios": [
+      "scenarios/tests/tr-device-params-edit",
       "scenarios/tests/tr-device-params-layers",
       "scenarios/tests/tr-device-params-range",
-      "scenarios/tests/tr-device-params-typo"
+      "scenarios/tests/tr-device-params-typo",
+      "scenarios/tutorials/tut-78-sights-and-huds"
      ]
     },
     {
@@ -1718,7 +1727,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/demos/devices/dv-rifle-sight-view",
-      "scenarios/demos/devices/dv-sight-device-view"
+      "scenarios/demos/devices/dv-sight-device-view",
+      "scenarios/tutorials/tut-78b-sights"
      ]
     },
     {
@@ -1806,7 +1816,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/tests/tr-device-replica-input",
-      "scenarios/tests/wm-replica-no-banner"
+      "scenarios/tests/wm-replica-no-banner",
+      "scenarios/tutorials/tut-111-replicas-and-malfunctions"
      ]
     },
     {
@@ -1814,7 +1825,8 @@
      "capability": "A silent replica is detected as no signal (also in pause), reported lost and reported back.",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/tests/tr-device-replica-drop"
+      "scenarios/tests/tr-device-replica-drop",
+      "scenarios/tutorials/tut-111-replicas-and-malfunctions"
      ]
     },
     {
@@ -1834,7 +1846,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/tests/mf-refused-kind",
-      "scenarios/tests/wm-not-listed"
+      "scenarios/tests/wm-not-listed",
+      "scenarios/tutorials/tut-111-replicas-and-malfunctions"
      ]
     },
     {
@@ -2592,6 +2605,52 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/fl-timber-house"
      ]
+    },
+    {
+     "id": "FIRES-HOSE-DOUSES",
+     "capability": "A fire hose or a fire engine's roof monitor puts out a burning house; the unhosed house beside it burns on",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/weapons-and-fires/fw-hose-douses-house",
+      "scenarios/demos/weapons-and-fires/fw-fire-engine-monitor"
+     ]
+    },
+    {
+     "id": "FIRES-FIREFIGHTER",
+     "capability": "A firefighter told to put a house out finds a stand from which his hose's water gets into the burning room (never inside the house), sprays it room by room and puts the house out; a fire engine drives up, puts its crew out to do so and plays its roof monitor on the fire; a unit's FireService request makes the HQ send its free engine",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/weapons-and-fires/ff-one-fireman",
+      "scenarios/demos/weapons-and-fires/ff-crew-puts-out-house",
+      "scenarios/demos/weapons-and-fires/ff-callout"
+     ]
+    },
+    {
+     "id": "FIRES-SPREAD",
+     "capability": "A fire runs through a wood (faster downwind), never over bare ground, lights the timber houses in its path, and a hose keeps one of them",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/weapons-and-fires/fw-fire-spreads-wood"
+     ]
+    },
+    {
+     "id": "FIRES-ROOM-BY-ROOM",
+     "capability": "Any house burns its rooms' contents, room by room through its doors and up its stair; a hose at a door holds the fire on its side",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/weapons-and-fires/fw-house-burns-room-by-room",
+      "scenarios/demos/weapons-and-fires/fw-hose-holds-at-door"
+     ]
+    },
+    {
+     "id": "FIRES-STREAM-END",
+     "capability": "A water or flame stream ends where its arc comes down: inside a room through a window, against a solid wall outside; the water puts out only the room it reaches",
+     "mechanism": "fire",
+     "scenarios": [
+      "scenarios/demos/weapons-and-fires/fw-hose-through-window",
+      "scenarios/demos/weapons-and-fires/fw-hose-at-solid-wall",
+      "scenarios/demos/weapons-and-fires/fw-monitor-upstairs-window"
+     ]
     }
    ]
   },
@@ -2606,7 +2665,8 @@
      "capability": "A soldier shoots the most threatening visible hostile and never the neutral civilian or unseen enemy",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/infantry-and-squads/ua-threat-ranking"
+      "scenarios/demos/infantry-and-squads/ua-threat-ranking",
+      "scenarios/tutorials/tut-99-friend-foe-and-civilian"
      ]
     },
     {
@@ -2646,7 +2706,8 @@
      "mechanism": "perception",
      "scenarios": [
       "scenarios/demos/civilians-and-crowd/ua-armed-blend-back",
-      "scenarios/demos/civilians-and-crowd/ua-armed-draw-aim"
+      "scenarios/demos/civilians-and-crowd/ua-armed-draw-aim",
+      "scenarios/tutorials/tut-99b-the-covert-man"
      ]
     },
     {
@@ -2666,7 +2727,8 @@
       "scenarios/demos/platoons-and-vehicles/pc-defend-house",
       "scenarios/demos/urban-fight/uf-car-shootout",
       "scenarios/demos/urban-fight/uf-corner-assault",
-      "scenarios/demos/urban-fight/uf-corner-fight"
+      "scenarios/demos/urban-fight/uf-corner-fight",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {
@@ -2711,7 +2773,9 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/bt-grenade-posture",
       "scenarios/demos/weapons-and-fires/rf-grenade-reaction",
-      "scenarios/demos/weapons-and-fires/ua-grenade-or-rifle"
+      "scenarios/demos/weapons-and-fires/ua-grenade-or-rifle",
+      "scenarios/tutorials/tut-101-grenades-and-suppressing-fire",
+      "scenarios/tutorials/tut-101b-run-or-throw-back"
      ]
     },
     {
@@ -2719,7 +2783,8 @@
      "capability": "Fragment injury depends on posture and cover: a standing man behind a low wall is hurt, a prone one is not.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/bt-grenade-posture"
+      "scenarios/demos/weapons-and-fires/bt-grenade-posture",
+      "scenarios/tutorials/tut-101-grenades-and-suppressing-fire"
      ]
     },
     {
@@ -2735,7 +2800,8 @@
      "capability": "Men near a landing grenade run clear or go prone, and one may pick it up and throw it back.",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/rf-grenade-reaction"
+      "scenarios/demos/weapons-and-fires/rf-grenade-reaction",
+      "scenarios/tutorials/tut-101b-run-or-throw-back"
      ]
     }
    ]
@@ -3041,7 +3107,8 @@
      "capability": "Riflemen size their bursts by range and fire longer suppressing bursts at unseen positions.",
      "mechanism": "fire",
      "scenarios": [
-      "scenarios/demos/weapons-and-fires/rifle-bursts"
+      "scenarios/demos/weapons-and-fires/rifle-bursts",
+      "scenarios/tutorials/tut-101c-short-and-suppressing-bursts"
      ]
     },
     {
@@ -3050,7 +3117,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/demos/weapons-and-fires/rifle-bursts",
-      "scenarios/demos/weapons-and-fires/ua-grenade-or-rifle"
+      "scenarios/demos/weapons-and-fires/ua-grenade-or-rifle",
+      "scenarios/tutorials/tut-101c-short-and-suppressing-bursts"
      ]
     },
     {
@@ -3288,7 +3356,8 @@
       "scenarios/demos/aggregates/agg-squad-holds-house",
       "scenarios/demos/infantry-and-squads/ia-house-hunt",
       "scenarios/demos/infantry-and-squads/sq-defend-house",
-      "scenarios/demos/platoons-and-vehicles/pc-defend-house"
+      "scenarios/demos/platoons-and-vehicles/pc-defend-house",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {
@@ -3433,7 +3502,8 @@
       "scenarios/demos/platoons-and-vehicles/llm-platoon-attack",
       "scenarios/demos/platoons-and-vehicles/pc-attack-dry",
       "scenarios/demos/platoons-and-vehicles/pc-defend-house",
-      "scenarios/tests/village-street-mg-flank"
+      "scenarios/tests/village-street-mg-flank",
+      "scenarios/tutorials/tut-100-the-platoon-defends"
      ]
     },
     {
@@ -3666,7 +3736,8 @@
      "capability": "A killed soldier can be revived to full health with movement and fire restored",
      "mechanism": "editor-tools",
      "scenarios": [
-      "scenarios/demos/infantry-and-squads/ua-revive"
+      "scenarios/demos/infantry-and-squads/ua-revive",
+      "scenarios/tutorials/tut-112-nerve-bravery-and-the-wounded"
      ]
     },
     {
@@ -3675,7 +3746,8 @@
      "mechanism": "infantry-tactics",
      "scenarios": [
       "scenarios/demos/infantry-and-squads/ua-posture",
-      "scenarios/demos/infantry-and-squads/ua-three-hosts"
+      "scenarios/demos/infantry-and-squads/ua-three-hosts",
+      "scenarios/tutorials/tut-112-nerve-bravery-and-the-wounded"
      ]
     },
     {
@@ -3694,7 +3766,8 @@
       "scenarios/demos/infantry-and-squads/ts-fire-discipline",
       "scenarios/demos/infantry-and-squads/ts-house-defenders",
       "scenarios/demos/infantry-and-squads/ts-three-defenders",
-      "scenarios/demos/infantry-and-squads/uf-squad-under-fire"
+      "scenarios/demos/infantry-and-squads/uf-squad-under-fire",
+      "scenarios/tutorials/tut-112-nerve-bravery-and-the-wounded"
      ]
     }
    ]
@@ -4390,7 +4463,8 @@
      "capability": "A hidden enemy is remembered for a while and then forgotten",
      "mechanism": "perception",
      "scenarios": [
-      "scenarios/demos/sensing-and-weather/pe-seen-then-hidden"
+      "scenarios/demos/sensing-and-weather/pe-seen-then-hidden",
+      "scenarios/tutorials/tut-102b-seen-then-hidden"
      ]
     },
     {
@@ -4399,7 +4473,8 @@
      "mechanism": "perception",
      "scenarios": [
       "scenarios/demos/sensing-and-weather/ld-sentry-surprise",
-      "scenarios/demos/sensing-and-weather/ld-sentry-surprise-360"
+      "scenarios/demos/sensing-and-weather/ld-sentry-surprise-360",
+      "scenarios/tutorials/tut-102-sentries-and-the-senses"
      ]
     }
    ]
@@ -4459,7 +4534,8 @@
      "mechanism": "perception",
      "scenarios": [
       "scenarios/demos/modern-front/front-line-terrain",
-      "scenarios/demos/modern-front/front-line-terrain-short"
+      "scenarios/demos/modern-front/front-line-terrain-short",
+      "scenarios/tutorials/tut-102c-the-hedge-hides"
      ]
     },
     {
@@ -4819,7 +4895,8 @@
      "capability": "A killed vehicle's wreck becomes an obstacle closing a gate, which a charge can reopen",
      "mechanism": "terrain-change",
      "scenarios": [
-      "scenarios/showcases/city-battle/features/wreck-blocks-street"
+      "scenarios/showcases/city-battle/features/wreck-blocks-street",
+      "scenarios/tutorials/tut-98b-the-wreck-in-the-gate"
      ]
     },
     {
@@ -4869,7 +4946,8 @@
      "capability": "A scenario edit turns a solid block into an enterable building.",
      "mechanism": "editor-tools",
      "scenarios": [
-      "scenarios/tests/te-make-enterable"
+      "scenarios/tests/te-make-enterable",
+      "scenarios/tutorials/tut-98-editing-the-built-world"
      ]
     },
     {
@@ -4877,7 +4955,8 @@
      "capability": "A scenario edit removes a baked building so men walk straight across its footprint.",
      "mechanism": "editor-tools",
      "scenarios": [
-      "scenarios/tests/te-remove-building"
+      "scenarios/tests/te-remove-building",
+      "scenarios/tutorials/tut-98-editing-the-built-world"
      ]
     }
    ]
@@ -5202,7 +5281,8 @@
      "scenarios": [
       "scenarios/tests/tr-episode-course",
       "scenarios/tests/tr-episode-keep",
-      "scenarios/tests/tr-episode-lane-reset"
+      "scenarios/tests/tr-episode-lane-reset",
+      "scenarios/tutorials/tut-75-episodes-and-attempts"
      ]
     },
     {
@@ -5211,7 +5291,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-episode-site-two-courses",
-      "scenarios/tests/tr-run-ids"
+      "scenarios/tests/tr-run-ids",
+      "scenarios/tutorials/tut-75-episodes-and-attempts"
      ]
     },
     {
@@ -5241,7 +5322,8 @@
      "capability": "A trainee joining a scenario exercise late still gets their own evaluation.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/tr-scenario-two-trainees-late"
+      "scenarios/tests/tr-scenario-two-trainees-late",
+      "scenarios/tutorials/tut-75b-the-late-trainee"
      ]
     },
     {
@@ -5259,7 +5341,8 @@
      "capability": "Reviewing during a course neither aborts nor duplicates the attempt.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/tr-episode-seek"
+      "scenarios/tests/tr-episode-seek",
+      "scenarios/tutorials/tut-75-episodes-and-attempts"
      ]
     },
     {
@@ -5294,7 +5377,8 @@
      "scenarios": [
       "scenarios/tests/fc-debrief-c6",
       "scenarios/tests/fc-static",
-      "scenarios/tests/fc-windows"
+      "scenarios/tests/fc-windows",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5303,7 +5387,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/tests/fc-movers",
-      "scenarios/tests/fc-tracking-record"
+      "scenarios/tests/fc-tracking-record",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5333,7 +5418,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/fc-nofire",
-      "scenarios/tests/fc-nofire-record"
+      "scenarios/tests/fc-nofire-record",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5371,7 +5457,8 @@
       "scenarios/rehearsal/marksmanship/mk-qualification",
       "scenarios/rehearsal/marksmanship/mk-qualification-nogo",
       "scenarios/training/marksmanship/mk-field-fire",
-      "scenarios/tutorials/tut-58-running-a-course"
+      "scenarios/tutorials/tut-58-running-a-course",
+      "scenarios/tutorials/tut-76b-pop-up-targets"
      ]
     },
     {
@@ -5477,7 +5564,8 @@
      "capability": "Rounds at a human figure are scored by body zone, and near misses are attributed to the man.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/mk-engage-record"
+      "scenarios/tests/mk-engage-record",
+      "scenarios/tutorials/tut-76-scoring-the-shot"
      ]
     },
     {
@@ -5485,7 +5573,8 @@
      "capability": "Printed scoring faces are scored by ring or zone to the bullet edge.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/mk-face-zones"
+      "scenarios/tests/mk-face-zones",
+      "scenarios/tutorials/tut-76-scoring-the-shot"
      ]
     },
     {
@@ -5494,7 +5583,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/mk-popup",
-      "scenarios/tests/mk-popup-review"
+      "scenarios/tests/mk-popup-review",
+      "scenarios/tutorials/tut-76b-pop-up-targets"
      ]
     },
     {
@@ -5540,7 +5630,8 @@
      "scenarios": [
       "scenarios/tests/tr-start-self-training",
       "scenarios/tests/tr-station-screens",
-      "scenarios/tests/tr-station-screens-bad-pin"
+      "scenarios/tests/tr-station-screens-bad-pin",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     },
     {
@@ -5550,7 +5641,8 @@
      "scenarios": [
       "scenarios/tests/tr-mk-engage-watch",
       "scenarios/tests/tr-mk-watch-replay",
-      "scenarios/tests/tr-watch-replay"
+      "scenarios/tests/tr-watch-replay",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     },
     {
@@ -5561,7 +5653,8 @@
       "scenarios/tests/tr-mk-debrief",
       "scenarios/tests/tr-mk-debrief-holes",
       "scenarios/tests/tr-mk-engage-debrief",
-      "scenarios/tests/tr-station-episode-step"
+      "scenarios/tests/tr-station-episode-step",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     },
     {
@@ -5569,7 +5662,8 @@
      "capability": "The fire-control debrief opens with the run's rounds and hits.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/fc-debrief-c6"
+      "scenarios/tests/fc-debrief-c6",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5578,7 +5672,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-mk-watch-replay",
-      "scenarios/tests/tr-station-episode-step"
+      "scenarios/tests/tr-station-episode-step",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     }
    ]
@@ -5606,7 +5701,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-checkin-after-end",
-      "scenarios/tests/tr-checkin-unauthenticated"
+      "scenarios/tests/tr-checkin-unauthenticated",
+      "scenarios/tutorials/tut-77-check-in-refused-and-retried"
      ]
     },
     {
@@ -5645,7 +5741,8 @@
      "capability": "A repeated deploy request with the same id never makes a second man.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/tr-checkin-retry"
+      "scenarios/tests/tr-checkin-retry",
+      "scenarios/tutorials/tut-77-check-in-refused-and-retried"
      ]
     },
     {
@@ -5680,7 +5777,8 @@
      "capability": "Two trainee stations possess different units at once without taking each other's",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/sr-two-stations"
+      "scenarios/tests/sr-two-stations",
+      "scenarios/tutorials/tut-77b-two-stations"
      ]
     },
     {
@@ -5745,7 +5843,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-nav-guided",
-      "scenarios/tests/tr-nav-proficiency-fade"
+      "scenarios/tests/tr-nav-proficiency-fade",
+      "scenarios/tutorials/tut-110-land-navigation-training"
      ]
     },
     {
@@ -5756,7 +5855,8 @@
       "scenarios/tests/tr-nav-early-checkpoint",
       "scenarios/tests/tr-nav-go",
       "scenarios/tests/tr-nav-level2-go",
-      "scenarios/tests/tr-nav-order"
+      "scenarios/tests/tr-nav-order",
+      "scenarios/tutorials/tut-110-land-navigation-training"
      ]
     },
     {
@@ -5765,7 +5865,9 @@
      "mechanism": "rules-objectives",
      "scenarios": [
       "scenarios/tests/tr-nav-forbidden-area",
-      "scenarios/tests/tr-nav-level2-go"
+      "scenarios/tests/tr-nav-level2-go",
+      "scenarios/tutorials/tut-110-land-navigation-training",
+      "scenarios/tutorials/tut-110b-the-forbidden-area"
      ]
     },
     {
@@ -5773,7 +5875,8 @@
      "capability": "Giving up records an aborted attempt that unlocks nothing.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/tr-nav-give-up"
+      "scenarios/tests/tr-nav-give-up",
+      "scenarios/tutorials/tut-110-land-navigation-training"
      ]
     }
    ]
@@ -5800,6 +5903,32 @@
      "scenarios": [
       "scenarios/demos/naval/nv-board-speedboat",
       "scenarios/tutorials/tut-50-boarding-by-sea"
+     ]
+    },
+    {
+     "id": "SEA-JET-SKI-RIDE",
+     "capability": "A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899)",
+     "mechanism": "vehicles-riding",
+     "scenarios": [
+      "scenarios/demos/naval/nv-jet-ski-ride",
+      "scenarios/demos/naval/nv-jet-ski-carves",
+      "scenarios/demos/naval/nv-jet-ski-carve-g"
+     ]
+    },
+    {
+     "id": "SEA-TANKER-HOLDS-COURSE",
+     "capability": "A 322 m crude tanker works up to its service speed and holds a straight course on the open sea (CE-3908)",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/naval/nv-tanker-holds-course"
+     ]
+    },
+    {
+     "id": "SEA-PATROL-BOAT-ENGAGES",
+     "capability": "An 18 m patrol boat runs a leg at 30 kn, then its 12.7 mm bow turret engages a hostile boat (CE-3908)",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/naval/nv-patrol-boat-engages"
      ]
     },
     {
@@ -5851,7 +5980,8 @@
       "scenarios/demos/naval/nv-man-overboard",
       "scenarios/demos/naval/nv-swim-round-the-hull",
       "scenarios/tutorials/tut-81-swimmers",
-      "scenarios/tutorials/tut-81b-the-ford"
+      "scenarios/tutorials/tut-81b-the-ford",
+      "scenarios/demos/naval/pc-side-climb"
      ]
     },
     {
@@ -6203,9 +6333,7 @@
      "capability": "A tank platoon attacks in alternating pairs from hull-down or baseline positions, firing and reversing back to new slots",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/platoons-and-vehicles/ua-hill-attack",
-      "scenarios/tests/hill-attack",
-      "scenarios/tests/hill-attack-close"
+      "scenarios/demos/platoons-and-vehicles/ua-hill-attack"
      ]
     },
     {

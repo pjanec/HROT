@@ -60,4 +60,4 @@ Red: `of-squad-meets-fire-team` · `of-squad-outmatched` · `of-squad-bounds-to-
 | `ABehaviourAdvertises…CE2134` | red: *Ambush, ConvoyEscort, InfantryCombat* not declared; not checked against the base |
 | registry rails and wire ids after the merges | all green |
 | smoke, on tree `bed5f750ca` | **76 / 77**, 0 void, 61 min. Red: `agg-refused-order`, caused by the first version of CE-18099 (an order nobody can fulfil was no longer sent, so its refusal was not reported); corrected, rail added |
-| that canary's group (`AGG-COMMAND-MARCH`) and the keys of §1, on the final code | ⏳ running |
+| that canary's group (`AGG-COMMAND-MARCH`) and the keys of §1, on the final code | **25 / 26**: `agg-refused-order` green again, group 10 / 11, keys 14 / 14, `test-macro-insert-order` green. Red: `agg-mixed-company-attack`, a timing row (*held at 226 s*, wanted before 225 s), older than this batch: the same 226 s is in `NOTE_Zones_To_All_Scenario_Reds_Not_Sparse.md` as pre-existing; not re-run at the base here |

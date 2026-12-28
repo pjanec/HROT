@@ -1366,8 +1366,11 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
         _rulesWindow = rules.Rules; _rulesBundle = rules;
         Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { rules }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
         // ⭐ CE-4815 C-2b — the trainee station's SCREENS beside the rules bundle (RV-1: the core is non-UI and ticks in Update; a headless CGF registers no windows, so it has the core and no screens)
-        _trainingStationBundle = new Hrot.Training.Station.TrainingStationBundle(TrainingCore!, () => _rulesBundle?.TraineeDebrief);
-        Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { _trainingStationBundle }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
+        if (TrainingCore is { } stationCore)   // ⭐ CE-6690 — a host that registers its windows before it is initialised has no core yet (it threw)
+        {
+            _trainingStationBundle = new Hrot.Training.Station.TrainingStationBundle(stationCore, () => _rulesBundle?.TraineeDebrief);
+            Fdp.Toolkit.Runner.UiBundleHost.Compose(new Fdp.Toolkit.Runner.IUiBundle[] { _trainingStationBundle }, new Fdp.Toolkit.Runner.UiBundleContext(windowManager));
+        }
 
         // ⭐⭐⭐ PHASE 2 SLICE ② — the FIVE diagnostics sites (inspector, the "Inspect…" wiring, event
         //    browser, architecture diagnostics, system profiler) are now ONE shared bundle,

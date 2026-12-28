@@ -17,6 +17,7 @@ public sealed class UiFrameSession : IDisposable
 {
     private readonly SemaphoreSlim _gate;
     private bool _disposed;
+    private readonly IDisposable _canvases;   // ⭐ CE-6664 — every map canvas a rail builds in this session is disposed with it
 
     /// <summary>⭐ How many frames <see cref="Step"/> has rendered. ⭐ A rail surface — a session that
     /// rendered zero frames asserted nothing, and that is worth being able to check.</summary>
@@ -25,6 +26,7 @@ public sealed class UiFrameSession : IDisposable
     internal UiFrameSession(int width, int height, SemaphoreSlim gate)
     {
         _gate = gate;
+        _canvases = Fdp.Toolkit.Vis2D.MapCanvas.OwnCreated();
 
         Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
         // ⛔ No VSync flag: a rail renders a handful of frames and must not wait on a refresh interval.
@@ -68,6 +70,16 @@ public sealed class UiFrameSession : IDisposable
     /// column inside an auto-resized window settles later still. ⭐ <b>3–6 is enough</b>; ⛔ this is not
     /// a game loop, and software GL is slow.
     /// </summary>
+    /// <summary>⭐ <c>CE-3208</c> / <c>CE-6678</c> — the bytes this thread allocates per steady frame of <paramref name="draw"/>: the least of three windows of
+    /// <paramref name="frames"/> frames (<see cref="UiFrameHarness.LeastOfThreeWindows"/>), so a one-off runtime event in one window is not read as the frame's.</summary>
+    public long SteadyBytesPerFrame(Action draw, int frames = 20)
+        => UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < frames; i++) Step(draw);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }) / frames;
+
     public void StepN(int frames, Action draw)
     {
         for (int i = 0; i < frames; i++) Step(draw);
@@ -105,6 +117,7 @@ public sealed class UiFrameSession : IDisposable
 
         try
         {
+            _canvases.Dispose();   // ⭐ CE-6664 — while the context is bound: their meshes and textures leave the ONE kept window
             rlImGui.Shutdown();
             UiFrameHarness.Leave();   // CE-1039: release the kept window's context (or close the window off GLX)
         }

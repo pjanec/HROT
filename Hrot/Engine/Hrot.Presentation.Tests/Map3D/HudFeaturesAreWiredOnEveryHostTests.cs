@@ -54,7 +54,7 @@ public sealed class HudFeaturesAreWiredOnEveryHostTests
     {
         var root = TestRepo.Root;
         string Src(string rel) => File.ReadAllText(Path.Combine(root, "Hrot", "Engine", "Hrot.Presentation", rel));
-        Assert.Contains("HudFeatures.Messages", Src("Effects/EffectSystems.cs"));
+        Assert.Contains("HudFeatures.Messages", Src("Effects/HudFeedSystem.cs"));
         Assert.Contains("HudFeatures.Messages", Src("Map3D/PossessionStation.cs"));
         Assert.Contains(Hrot.Common.Infrastructure.HudFeatures.Messages, Hrot.Common.Infrastructure.HudFeatures.All);
     }
@@ -64,7 +64,7 @@ public sealed class HudFeaturesAreWiredOnEveryHostTests
     {
         var root = TestRepo.Root;
         string Src(string rel) => File.ReadAllText(Path.Combine(root, "Hrot", "Engine", "Hrot.Presentation", rel));
-        Assert.Contains("HudFeatures.KillFeed", Src("Effects/EffectSystems.cs"));
+        Assert.Contains("HudFeatures.KillFeed", Src("Effects/HudFeedSystem.cs"));
         Assert.Contains("PlayerHudLayer.Draw(w, _driver.Unit, camera, size, font, HudOn, ScoreboardHeld)", Src("Map3D/PossessionStation.cs"));
         var layer = Src("Map3D/PlayerHudLayer.cs");
         foreach (var id in new[] { "Objectives", "OwnEvaluation", "Tickets", "CapturePoints", "RoundTimer", "KillFeed", "ScorePopups", "BountyMarker", "Scoreboard" })

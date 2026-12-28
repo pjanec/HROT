@@ -277,6 +277,10 @@ public static class AttributeIds
     /// its name; the owner adds the component when the vehicle has none yet. 518 (was 515: tutorial's AirCombatSkill holds it) measured free on every lane <c>2026-12-26</c>. <c>Int32</c>.</summary>
     public const ushort LightsDiscipline = 518;
 
+    /// <summary>⭐ CE-6677 (ui) — <c>GameplaySettings.RespawnDelaySeconds</c> on the World Environment: how long a dead Player waits before he may deploy again (s; absent = 10, 0 = he observes for good).
+    /// 519 measured free on every origin branch <c>2026-12-28</c>. <c>Float64</c>.</summary>
+    public const ushort WorldRespawnDelaySeconds = 519;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 
@@ -377,4 +381,8 @@ public static class AttributeIds
     /// <summary><c>ControlledEntities.Entity0…3</c> — what the device commands (a drone, a weapon); the slot (0–3) is <c>SubIndex1</c>. A network id that
     /// names nothing alive is refused. <c>Int64</c>.</summary>
     public const ushort DeviceControls = 327;
+
+    /// <summary>⭐ CE-6672 (docs/designs/devices/DESIGN_Simulated_Devices.md §3.10c P-3) — <c>DeviceParams.Json</c> (the whole params object of the device's
+    /// behaviour, as text); the applying node REPLACES the record (a device without one gets one). Mirrors <c>GlobalComponentIds.DeviceParams</c>. <c>String</c>.</summary>
+    public const ushort DeviceParams = 296;
 }

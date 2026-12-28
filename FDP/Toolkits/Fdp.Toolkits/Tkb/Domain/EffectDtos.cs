@@ -31,6 +31,10 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ <c>CE-4635</c> (R-3111; docs/designs/weapons/DESIGN_Flame_Weapons.md F-10) — a FLAME JET: a stream of fire from a flamethrower's
         /// muzzle along its aim, as long as the jet's reach, lit while <c>FlameJets.TryGet</c> says so. Appended.</summary>
         FlameJet = 8,
+
+        /// <summary>⭐ <c>CE-3901</c> look (flame weapons §9.7 V-3) — a WATER STREAM: a white translucent arc from the nozzle to where it comes down, with its splash,
+        /// drawn while <c>FlameJets.TryGetStream</c> says so. Appended.</summary>
+        WaterStream = 9,
     }
 
     /// <summary>

@@ -197,12 +197,6 @@ data-centric publish/subscribe communication. Key concepts:
 
 All types live under the root namespace `Fdp.Network.Cyclone`.
 
-### Namespace `Fdp.Network.Cyclone.Components`
-
-| File | Type | Description |
-|------|------|-------------|
-| `Components/NetworkOrientation.cs` | `struct NetworkOrientation` | ECS component holding a `Quaternion` orientation. Tagged with `[ComponentId(GlobalComponentIds.NetworkOrientation)]`. |
-
 ### Namespace `Fdp.Network.Cyclone.Modules`
 
 | File | Type | Description |

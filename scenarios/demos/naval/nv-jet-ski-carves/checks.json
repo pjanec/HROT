@@ -1,0 +1,152 @@
+{
+ "$doc": "aero: the jet ski's carve. \u2b50 The W rows were ONCE rows and measured NOTHING - true at t 0 while she stood still (backend's CE-3905 caught it). They are now NEVER cues taken after 28 s, so they see the reversal and not the run-in; the same fix is proved in nv-jet-ski-carve-g. Backend's F2/R1/R2 speed rows are untouched. Read which W holds: half of it bounds the turn radius.",
+ "runFor": 90,
+ "golden": false,
+ "do": [
+  {
+   "name": "run south, up to top speed",
+   "at": 2,
+   "order": {
+    "who": "Blue Jet Ski",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      10000,
+      17520,
+      0
+     ],
+     "speed": 30
+    }
+   }
+  },
+  {
+   "name": "reverse: back north",
+   "at": 30,
+   "order": {
+    "who": "Blue Jet Ski",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "arrivalRadius": 15,
+     "target": [
+      10000,
+      18120,
+      0
+     ],
+     "speed": 30
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it gets back north to its start",
+   "on": "near",
+   "who": "Blue Jet Ski",
+   "point": [
+    10000,
+    18120,
+    0
+   ],
+   "within": 30,
+   "atEnd": true
+  },
+  {
+   "name": "W20 NEVER swings more than 20 m off the line while reversing (radius under 10 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10020
+   },
+   "after": 28
+  },
+  {
+   "name": "W40 NEVER swings more than 40 m off the line while reversing (radius under 20 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10040
+   },
+   "after": 28
+  },
+  {
+   "name": "W60 NEVER swings more than 60 m off the line while reversing (radius under 30 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10060
+   },
+   "after": 28
+  },
+  {
+   "name": "W80 NEVER swings more than 80 m off the line while reversing (radius under 40 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10080
+   },
+   "after": 28
+  },
+  {
+   "name": "W140 NEVER swings more than 140 m off the line while reversing (radius under 70 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10140
+   },
+   "after": 28
+  },
+  {
+   "name": "W200 NEVER swings more than 200 m off the line while reversing (radius under 100 m)",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 10200
+   },
+   "after": 28
+  },
+  {
+   "name": "(F2) on the run south it exceeds 25 m/s (its top is 30, CE-3905)",
+   "on": "field",
+   "who": "Blue Jet Ski",
+   "path": "SimVelocity.Linear.1",
+   "op": "<",
+   "value": -25.0,
+   "before": 30
+  },
+  {
+   "name": "(R1) it never runs faster than its top (30 m/s) southward",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimVelocity.Linear.1",
+    "op": "<",
+    "value": -30.5
+   }
+  },
+  {
+   "name": "(R2) it never runs faster than its top (30 m/s) northward",
+   "never": {
+    "on": "field",
+    "who": "Blue Jet Ski",
+    "path": "SimVelocity.Linear.1",
+    "op": ">",
+    "value": 30.5
+   }
+  }
+ ]
+}

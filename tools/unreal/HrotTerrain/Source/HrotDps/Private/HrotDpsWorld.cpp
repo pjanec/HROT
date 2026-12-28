@@ -18,6 +18,7 @@
 #include "HrotDpsCameraPawn.h"
 #include "HrotExplosionFx.h"
 #include "HrotMissile.h"
+#include "HrotLiquidStream.h"
 #include "HrotBuildingDamage.h"
 #include "HrotGroundChange.h"
 #include "CompGeom/PolygonTriangulation.h"
@@ -140,6 +141,7 @@ namespace
 	using FTkbType = SimNetGateway_Protocol_DdsPlayer_TkbType;
 	using FAnimalS = SimNetGateway_Protocol_DdsPlayer_Animal;
 	using FFlameJet = SimNetGateway_Protocol_DdsPlayer_FlameJet;
+	using FLiquidS = SimNetGateway_Protocol_DdsPlayer_LiquidStream;
 	using FFireSpots = SimNetGateway_Protocol_DdsPlayer_FireSpots;
 	using FGroundMarks = SimNetGateway_Protocol_DdsPlayer_GroundMarks;
 	using FDeckS = SimNetGateway_Protocol_DdsPlayer_Deck;
@@ -219,6 +221,7 @@ void UHrotDpsWorld::PreloadPeopleAndSounds()
 	Kit(PersonKit);
 	for (const TSoftObjectPtr<UHrotPersonKit>& K : CivilianKits) Kit(K);
 	for (const TSoftObjectPtr<UHrotPersonKit>& K : IrregularKits) Kit(K);   // U-32
+	for (const auto& K : PersonKitsByType) Kit(K.Value);   // U-62
 	// ⭐ the crowd Blueprints pick their OUTFIT parts at construction (random per construction: GEN_VARIABLE components), parts the class's templates do not name: build each
 	// body a few times, hidden and far below the map, collect every skinned mesh the construction made, then destroy it (measured live: 14.7 s still waited for the parts)
 	const int32 BeforeBuilt = Skinned.Num();
@@ -360,6 +363,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_TkbType"), &UHrotDpsWorld::OnTkbType);
 	Sub(TEXT("DPS_Animal"), &UHrotDpsWorld::OnAnimal);
 	Sub(TEXT("DPS_FlameJet"), &UHrotDpsWorld::OnFlameJet);
+	Sub(TEXT("DPS_LiquidStream"), &UHrotDpsWorld::OnLiquidStream);   // U-66
 	Sub(TEXT("DPS_FireSpots"), &UHrotDpsWorld::OnFireSpots);
 	Sub(TEXT("DPS_GroundMarks"), &UHrotDpsWorld::OnGroundMarks);
 	Sub(TEXT("DPS_Deck"), &UHrotDpsWorld::OnDeck);   // T-083
@@ -3785,7 +3789,7 @@ void UHrotDpsWorld::Tick(float)
 		ApplyFlight(E, float(Dt));
 		if (E.bJet || E.JetComp.IsValid() || E.bPersonBurning != E.bShownBurning || (!E.bFlamerLook && E.bHasPerson && !E.bFlamerChecked)) { ApplyFlame(E); E.bFlamerChecked = true; }
 	}
-	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); TickWaves(Placed); TickWakes(Placed, float(Dt)); TickOpenings(Placed); }
+	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickLiquids(); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); TickWaves(Placed); TickWakes(Placed, float(Dt)); TickOpenings(Placed); }
 	TickFlyOuts(R);
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Movers); TickMovers(R); }
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Gizmos); SendGizmoView(R);   // U-18z
@@ -3981,6 +3985,13 @@ void UHrotDpsWorld::DefaultLife()
 	// backhoe loader (scripts/unreal/hrot_jcb_materials.py), scaled to 8 m (8.0 x 3.9 x 3.45 m), weathered yellow; the Fab "Clarkair" was measured
 	// unusable (a photoscanned WWII wreck lying on its side)
 	if (!KitsByType.Contains(112)) KitsByType.Add(112, Kit(TEXT("DA_Dozer_JCB")));
+	// U-50 (2026-12-27, user: "fire truck model, pls tell hrot"): HROT's FIRE ENGINE (TKB 170, CE-3902: a 9.5 m pumper, four passengers then the driver, a roof
+	// monitor on turret 0) - the Ural AC-40 fire tanker ("Ural AC40 PM102b (43202) / interior", Basic Hsu, CC-BY), 7.3 m, its double cab's seats in HROT's
+	// order (NOTE_UnrealIg_To_Backend_Fire_Truck). ⚠ the model draws no monitor: HROT's water stream leaves its turret pivot over the cab
+	if (!KitsByType.Contains(170)) KitsByType.Add(170, Kit(TEXT("DA_Truck_FireUral")));
+	// U-62 (2026-12-27, user: "we need firefighter character"): HROT's FIREFIGHTER (TKB 1117, CE-3902) - "Character (Type Fire Fighter)" (LokitoBlu, CC-BY), rigged
+	// on Mixamo, our clips retargeted onto it (Anims_Firefighter); a civilian by DIS, so routed by TYPE before the crowd bodies
+	if (!PersonKitsByType.Contains(1117)) PersonKitsByType.Add(1117, TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/DA_Person_Firefighter.DA_Person_Firefighter"))));
 	// U-39 — HROT's BOATS (CE-13094, NOTE_Backend_To_UnrealIg_Boat_Types): 124 Swift (PCF), 125 CB90, 126 landing craft (LCM, its ramp = opening 0),
 	// 127 speedboat - the kits' frame is HROT's (mid-length, mid-beam, the water line); seats in HROT's order
 	auto Boat = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/Boats/%s.%s"), Name, Name))); };
@@ -4031,6 +4042,8 @@ void UHrotDpsWorld::ClearLife()
 	NewestBatchSim = -1e300;
 	for (TPair<int32, TArray<FSpot>>& H : Spots) for (FSpot& S : H.Value) if (AActor* A = S.Fire.Get()) A->Destroy();
 	Spots.Reset();
+	for (TPair<int32, FLiquid>& L : Liquids) if (AActor* A = L.Value.Arc.Get()) A->Destroy();
+	Liquids.Reset();
 	for (TPair<int32, TArray<TWeakObjectPtr<ADecalActor>>>& H : Scorches) for (TWeakObjectPtr<ADecalActor>& D : H.Value) if (ADecalActor* A = D.Get()) A->Destroy();
 	Scorches.Reset();
 	for (TPair<int32, TWeakObjectPtr<AActor>>& H : Decks) if (AActor* A = H.Value.Get()) A->Destroy();
@@ -4149,6 +4162,55 @@ void UHrotDpsWorld::OnFlameJet(const FHrotDpsSample& S)
 	E->JetAim = V3(D.AimPoint); E->JetTarget = D.TargetId; E->JetRange = D.RangeM; E->JetIntensity = D.Intensity;
 }
 
+void UHrotDpsWorld::OnLiquidStream(const FHrotDpsSample& S)
+{
+	const FLiquidS& D = *static_cast<const FLiquidS*>(S.Data);
+	if (!S.bValid || !S.bAlive)   // the thrower went
+	{
+		if (FLiquid* L = Liquids.Find(D.EntityId)) if (AActor* A = L->Arc.Get()) A->Destroy();
+		Liquids.Remove(D.EntityId);
+		if (FEnt* E = Ents.Find(D.EntityId)) E->bFlameStream = false;
+		return;
+	}
+	FLiquid& L = Liquids.FindOrAdd(D.EntityId);
+	const bool bWas = L.bActive;
+	L.bActive = D.Active; L.bWater = D.Kind == SimNetGateway_Protocol_DdsPlayer_StreamKindWater;
+	L.Origin = V3(D.Origin); L.Velocity = V3(D.Velocity); L.Landing = V3(D.Landing);
+	L.Flight = D.FlightSeconds; L.Half = D.HalfAngleRad; L.Splash = D.SplashRadiusM; L.LandedOn = uint8(D.LandedOn);
+	// water reaching a building (a wall it hit, or a room through an opening) - where the fires are: steam rather than mist
+	L.bSteam = L.bWater && D.Building[0] != 0;
+	L.bDirty = true;
+	FEnt* E = Ents.Find(D.EntityId);
+	if (!E && L.bActive && !L.bWater) E = &Ents.Add(D.EntityId);
+	if (E) { E->bFlameStream = L.bActive && !L.bWater && L.Flight > 0.f; E->FlameStreamLanding = L.Landing; }
+	if (L.bActive != bWas || !L.bActive)
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("liquid stream %s: entity %d, %s, %.1f s, lands on %d %s room %d, %.0f l/s"), L.bActive ? TEXT("on") : TEXT("off"),
+			D.EntityId, L.bWater ? TEXT("water") : TEXT("flame"), D.FlightSeconds, int32(D.LandedOn), UTF8_TO_TCHAR(D.Building), D.Room, D.FlowLps);
+	Count(L.bWater ? TEXT("liquid stream water") : TEXT("liquid stream flame"));
+}
+
+void UHrotDpsWorld::TickLiquids()
+{
+	for (TPair<int32, FLiquid>& P : Liquids)
+	{
+		FLiquid& L = P.Value;
+		if (!L.bDirty) continue;
+		L.bDirty = false;
+		AHrotLiquidStream* A = L.Arc.Get();
+		if (!L.bActive || !L.bWater || L.Flight <= 0.f) { if (A) A->Destroy(); L.Arc = nullptr; continue; }
+		if (!A)
+		{
+			FActorSpawnParameters Sp; Sp.ObjectFlags |= RF_Transient;
+			A = GetWorld()->SpawnActor<AHrotLiquidStream>(AHrotLiquidStream::StaticClass(), FTransform::Identity, Sp);
+			L.Arc = A;
+			Count(TEXT("liquid stream drawn"));
+		}
+		// contract ENU m, m/s -> Unreal cm (x, -y, z)
+		if (A) A->SetArc(ToUe(L.Origin, OriginCm), FVector(L.Velocity.X, -L.Velocity.Y, L.Velocity.Z) * 100.0, L.Flight, L.Half,
+			L.LandedOn == SimNetGateway_Protocol_DdsPlayer_StreamLandingAim ? 0.f : L.Splash * 100.f, L.bSteam);
+	}
+}
+
 void UHrotDpsWorld::ApplyFlame(FEnt& E)
 {
 	AActor* A = E.Actor.Get();
@@ -4199,7 +4261,9 @@ void UHrotDpsWorld::ApplyFlame(FEnt& E)
 	}
 	if (!F) return;
 	FVector3d Aim = E.JetAim;
-	if (E.JetTarget != 0) if (const FEnt* T = Ents.Find(E.JetTarget); T && T->bHasState) Aim = T->Shown.P + FVector3d(0, 0, 1);
+	// U-66: a flame STREAM (LiquidStream Kind Flame) ends where HROT stopped it - the jet aimed at its landing, no longer than that
+	if (E.bFlameStream) Aim = E.FlameStreamLanding;
+	else if (E.JetTarget != 0) if (const FEnt* T = Ents.Find(E.JetTarget); T && T->bHasState) Aim = T->Shown.P + FVector3d(0, 0, 1);
 	const FVector From = F->GetComponentLocation(), To = ToUe(Aim, OriginCm);
 	const float Dist = float((To - From).Size() / 100.0);
 	if (Dist > 0.5f) F->SetWorldRotation((To - From).Rotation());
@@ -4916,6 +4980,7 @@ UHrotPersonKit* UHrotDpsWorld::KitOfPerson(int32 Id, const FEnt& E) const
 {
 	// a CIVILIAN gets a crowd body by its id: the same one on every channel. ⭐ HROT CE-6557: a life form of the SISO civilian categories
 	// (HrotDisCodes::LifeFormCategory CivilianFirst..Last, 120-139: humanitarian, civilian); ⛔ the pre-CE-6557 category 2 kept for older recordings
+	if (const TSoftObjectPtr<UHrotPersonKit>* T = PersonKitsByType.Find(E.TypeId)) if (UHrotPersonKit* K = T->LoadSynchronous()) return K;   // U-62: a type's own body
 	TArray<FString> Parts; E.Dis.ParseIntoArray(Parts, TEXT("."));
 	const int32 PersonCat = Parts.Num() > 3 ? FCString::Atoi(*Parts[3]) : -1;
 	const bool bCivilian = Parts.Num() > 3 && FCString::Atoi(*Parts[0]) == HrotDisCodes::Kind::LifeForm

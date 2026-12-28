@@ -41,14 +41,65 @@ namespace Fdp.Toolkit.Combat
             /// <summary>How long what it lights burns (s; the munition's <see cref="WarheadDto.BurnSeconds"/>, 0 = not stated) — the simulation's.</summary>
             public readonly float BurnSeconds;
 
-            public Jet(int mount, Entity target, WorldPoint aim, float range, float halfAngleRad, float intensity, double burstStartedAt, float burnSeconds = 0f)
+            /// <summary>⭐ <c>CE-3901</c> (§9 W-2) — what it throws: a flame or water.</summary>
+            public readonly StreamKind Kind;
+            /// <summary>⭐ <c>CE-3901</c> (W-3 / W-4) — the stream's speed at the nozzle (m/s): it falls on <see cref="StreamArc"/>; 0 = a flame's straight cone.</summary>
+            public readonly float StreamSpeedMps;
+            /// <summary>⭐ <c>CE-3901</c> (W-5) — water: litres per second, and the radius it wets where it lands (m).</summary>
+            public readonly float FlowLps, SplashRadiusM;
+
+            public Jet(int mount, Entity target, WorldPoint aim, float range, float halfAngleRad, float intensity, double burstStartedAt, float burnSeconds = 0f,
+                       StreamKind kind = StreamKind.Flame, float streamSpeedMps = 0f, float flowLps = 0f, float splashRadiusM = 0f)
             {
                 Mount = mount; Target = target; AimPoint = aim; RangeM = range; HalfAngleRad = halfAngleRad; Intensity = intensity; BurstStartedAt = burstStartedAt;
-                BurnSeconds = burnSeconds;
+                BurnSeconds = burnSeconds; Kind = kind; StreamSpeedMps = streamSpeedMps; FlowLps = flowLps; SplashRadiusM = splashRadiusM;
             }
+
+            /// <summary>Does the jet fall on an arc (a stream speed), rather than reach straight (the v1 cone)?</summary>
+            public bool Arcs => StreamSpeedMps > 0f;
         }
 
-        /// <summary>Is <paramref name="unit"/>'s flame jet lit at <paramref name="now"/> (sim s)? False for every other unit, mount or munition.</summary>
+        /// <summary>⭐ <c>CE-3901</c> (§9 W-2) — what a stream throws.</summary>
+        public enum StreamKind : byte { Flame = 0, Water = 1 }
+
+        /// <summary>Is <paramref name="unit"/>'s FLAME jet lit at <paramref name="now"/>? (<see cref="TryGetStream"/> narrowed to a flame — every flame reader asks this.)</summary>
+        public static bool TryGet(EntityRepository world, Entity unit, double now, out Jet jet)
+            => TryGetStream(world, unit, now, out jet) && jet.Kind == StreamKind.Flame;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3901</c> (§9 W-2) — THE jet reader, flame OR water: the active mount is a stream mount (<see cref="WeaponCategories.IsStream"/>) whose last shot is
+        /// younger than <see cref="LitSeconds"/>, its munition an incendiary with a reach (a flame) or water with a stream speed. ⛔ No second reader (ruling 9).
+        /// </summary>
+        public static bool TryGetStream(EntityRepository world, Entity unit, double now, out Jet jet)
+        {
+            jet = default;
+            if (!world.IsComponentTypeRegistered<WeaponPosture>() || !world.IsComponentTypeRegistered<WeaponAmmo>()
+                || !world.HasComponent<WeaponPosture>(unit) || !world.HasComponent<WeaponAmmo>(unit)) return false;
+            ref readonly var posture = ref world.GetComponentRO<WeaponPosture>(unit);
+            int mount = posture.ActiveMount;
+            if (mount >= WeaponAmmo.MaxMounts) return false;   // 32 + k: a weapon system it controls — not a v1 jet
+            ref readonly var ammo = ref world.GetComponentRO<WeaponAmmo>(unit);
+            double last = ammo.LastShotAtOf(mount);
+            if (!(now - last >= 0.0 && now - last < LitSeconds)) return false;   // never fired (−∞), or out
+            if (CombatTkb.MountOf(world, unit, mount) is not { } dto || !dto.Category.IsStream()) return false;
+            // the LOADED munition; 0 = the mount's own round (a mount with no loadout — 📌 measured: the flamethrower soldier's Load0 stays 0)
+            long loaded = ammo.LoadedOf(mount);
+            var warhead = loaded != 0 ? CombatTkb.WarheadOf(world, loaded) : CombatTkb.WarheadOf(world, dto);
+            StreamKind kind;
+            if (dto.Category == WeaponCategory.Flamethrower && warhead is { Kind: WarheadKind.Incendiary, FlameRangeM: > 0f }) kind = StreamKind.Flame;
+            else if (dto.Category == WeaponCategory.WaterCannon && warhead is { Kind: WarheadKind.Water, StreamSpeedMps: > 0f }) kind = StreamKind.Water;
+            else return false;
+            var w = warhead!;
+            var aim = posture.Point;
+            if (!posture.Target.IsNull && world.IsAlive(posture.Target) && world.HasComponent<SimTransform>(posture.Target))
+                aim = (WorldPoint)(world.GetComponentRO<SimTransform>(posture.Target).Position + new System.Numerics.Vector3(0f, 0f, TargetMiddleM));
+            float range = kind == StreamKind.Flame ? w.FlameRangeM : StreamArc.Reach(w.StreamSpeedMps);
+            jet = new Jet(mount, posture.Target, aim, range, w.FlameHalfAngleDeg * (MathF.PI / 180f),
+                w.FlameIntensity > 0f ? MathF.Min(w.FlameIntensity, 1f) : 1f, ammo.BurstStartedAtOf(mount), w.BurnSeconds,
+                kind, w.StreamSpeedMps, w.StreamFlowLps, w.SplashRadiusM);
+            return true;
+        }
+
         /// <summary>
         /// ⭐ <c>CE-4634</c> D-1 (DESIGN_Dragon DR-5) — where the jet LEAVES: the mount's MUZZLE when the type places one (a dragon's mouth at the end of its
         /// neck turret, a flame tank's nozzle) — <see cref="ShotOrigin.From"/>, the one rule a round starts by — else the shooter's eye (a man's flamethrower).
@@ -65,28 +116,5 @@ namespace Fdp.Toolkit.Combat
         public static bool RidesOn(EntityRepository world, Entity man, Entity carrier)
             => Fdp.Toolkit.Behavior.Riding.CarriedBy(world, man, carrier);   // ⭐ CE-3748 (C-1) — the one rule: seated or standing, at any depth
 
-        public static bool TryGet(EntityRepository world, Entity unit, double now, out Jet jet)
-        {
-            jet = default;
-            if (!world.IsComponentTypeRegistered<WeaponPosture>() || !world.IsComponentTypeRegistered<WeaponAmmo>()
-                || !world.HasComponent<WeaponPosture>(unit) || !world.HasComponent<WeaponAmmo>(unit)) return false;
-            ref readonly var posture = ref world.GetComponentRO<WeaponPosture>(unit);
-            int mount = posture.ActiveMount;
-            if (mount >= WeaponAmmo.MaxMounts) return false;   // 32 + k: a weapon system it controls — not a v1 jet
-            ref readonly var ammo = ref world.GetComponentRO<WeaponAmmo>(unit);
-            double last = ammo.LastShotAtOf(mount);
-            if (!(now - last >= 0.0 && now - last < LitSeconds)) return false;   // never fired (−∞), or out
-            if (CombatTkb.MountOf(world, unit, mount) is not { Category: WeaponCategory.Flamethrower } dto) return false;
-            // the LOADED munition; 0 = the mount's own round (a mount with no loadout — 📌 measured: the flamethrower soldier's Load0 stays 0)
-            long loaded = ammo.LoadedOf(mount);
-            var warhead = loaded != 0 ? CombatTkb.WarheadOf(world, loaded) : CombatTkb.WarheadOf(world, dto);
-            if (warhead is not { Kind: WarheadKind.Incendiary, FlameRangeM: > 0f } w) return false;
-            var aim = posture.Point;
-            if (!posture.Target.IsNull && world.IsAlive(posture.Target) && world.HasComponent<SimTransform>(posture.Target))
-                aim = (WorldPoint)(world.GetComponentRO<SimTransform>(posture.Target).Position + new System.Numerics.Vector3(0f, 0f, TargetMiddleM));
-            jet = new Jet(mount, posture.Target, aim, w.FlameRangeM, w.FlameHalfAngleDeg * (MathF.PI / 180f),
-                w.FlameIntensity > 0f ? MathF.Min(w.FlameIntensity, 1f) : 1f, ammo.BurstStartedAtOf(mount), w.BurnSeconds);
-            return true;
-        }
     }
 }

@@ -625,7 +625,7 @@ There are **four** tier components; the ladder lives in `Blueprints/Shared/Bluep
 
 **File**: `Navigation/Fake/`
 - `FakeNavmeshProvider` -- polygon A* over in-memory `FakeNavLayer[]`; test API for `BlockPolygon`/`PatchNavmesh`
-- `FakeDtCrowdProvider` -- velocity-obstacle crowd tick; per-agent `FakeCrowdAgentState`
+- `FakeDtCrowdProvider` -- velocity-obstacle crowd tick
 - `FakeVolumetricPathProvider` -- 3D direct-line + obstacle avoidance
 - `MusclePathRegistry`, `BrainPathRegistry`, `SharedPathRegistry` -- `IPathRegistry` implementations
 - `NavTestMap`, `NavTestMapBuilder`, `NavTestMapLoader`, `NavTestMaps` -- test-world data format and helpers
@@ -818,7 +818,6 @@ There are **four** tier components; the ladder lives in `Blueprints/Shared/Bluep
 - `NetworkAuthority` -- authority tier: `Owner`, `Ghost`, `Shared`
 - `NetworkTransform` / `NetworkVelocity` -- last-received network state cache
 - `GhostStateTracker` -- ghost age (first-seen frame) for timeout detection
-- `BinaryGhostStore` -- raw binary state from last received network packet
 - `DescriptorOwnership` / `PendingAuthorityGrants` -- ownership negotiation components
 - `EgressPublicationState` -- tracks egress dirty-bits per component
 - `TkbIdentity` -- TKB type ID carried by the entity for ghost promotion

@@ -113,9 +113,7 @@ public sealed class MalfunctionsDetailsViewTests
         Assert.False(r.ContainsKey("end.1"), "only the active row has End");
 
         frame.StepN(3, Draw);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 20; i++) frame.Step(Draw);
-        long perFrame = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
+        long perFrame = frame.SteadyBytesPerFrame(Draw);
         Assert.True(perFrame < 256, $"a steady frame of the tab allocates {perFrame} B (the ImGui driver's own floor, not the tab's)");
 
         Click(frame, Draw, (r["end.0"].Min + r["end.0"].Max) * 0.5f);

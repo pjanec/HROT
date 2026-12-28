@@ -4,7 +4,7 @@ namespace Fdp.Toolkit.Replication.Components
 {
     /// <summary>
     /// Permanent identity component holding the blueprint type key for a networked entity.
-    /// Replaces the obsolete <c>NetworkSpawnRequest</c> as the persistent state store.
+    /// Replaced the removed <c>NetworkSpawnRequest</c> as the persistent state store.
     ///
     /// This component is attached when an entity is first created (either via local spawn
     /// or ghost creation from a remote EntityMaster packet) and lives on the entity forever.

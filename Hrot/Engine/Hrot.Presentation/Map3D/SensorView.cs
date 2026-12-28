@@ -402,9 +402,11 @@ public sealed class SensorView : IMapLayer
         bool inRange = observed && world.HasComponent<SimTransform>(e)
                        && Vector3.DistanceSquared(world.GetComponentRO<SimTransform>(e).Position, _eyeAt) <= _eyeRange * _eyeRange;
         int minutes = d.HasSource ? (int)((now - d.Source.Since.Seconds) / 60.0) : -1;
-        int key = HashCode.Combine(e.Index, (int)MathF.Round(bodyC * 10f), (int)MathF.Round(hotC), hotSign,
-                                   HashCode.Combine(d.HasSource ? (int)d.Source.State : -1, minutes, (int)MathF.Round(d.Barrel01 * 120f), d.Fire01 > 0f),
-                                   (int)MathF.Round(sig * 10f), observed ? _eyeObserver.Index : -1, HashCode.Combine(inRange, (int)MathF.Round(_eyeMin * 10f), (int)MathF.Round(bgC * 10f)));
+        int key = Fdp.Core.StableHash.Combine(
+            Fdp.Core.StableHash.Combine(Fdp.Core.StableHash.Combine(e.Index, (int)MathF.Round(bodyC * 10f), (int)MathF.Round(hotC)), hotSign,
+                Fdp.Core.StableHash.Combine(d.HasSource ? (int)d.Source.State : -1, minutes, Fdp.Core.StableHash.Combine((int)MathF.Round(d.Barrel01 * 120f), d.Fire01 > 0f ? 1 : 0, 0))),
+            Fdp.Core.StableHash.Combine((int)MathF.Round(sig * 10f), observed ? _eyeObserver.Index : -1, inRange ? 1 : 0),
+            Fdp.Core.StableHash.Combine((int)MathF.Round(_eyeMin * 10f), (int)MathF.Round(bgC * 10f), 0));
         if (key != _kReadout)
         {
             _kReadout = key;

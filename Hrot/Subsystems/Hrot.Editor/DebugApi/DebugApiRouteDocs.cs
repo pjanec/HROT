@@ -3114,6 +3114,17 @@ namespace Hrot.Editor.DebugApi
             ExampleArgsJson: "{}",
             ExampleGist: "check that an injected key landed"),
 
+        [("GET", "/ui/probe")] = new RouteDoc(
+            Tool:    "get_ui_probe",
+            Group:   "U — Simulated user input (the real UI path, CE-1994)",
+            Summary: "The kit's published clickables by name (CE-18012) with their rectangles and the frame each was drawn, and ImGui's own view of the pointer (CE-18016).",
+            Returns: "{ slots:[{slot, name, frame, ageFrames, x, y, x2, y2, centreX, centreY}], imgui:{mouseX, mouseY, mouseDown0, wantSetMousePos, wantCaptureMouse, …} }; 501 headless. An ageFrames above a few means the widget is not on screen now.",
+            Hint:    "Example: get_ui_probe({})",
+            Params: Array.Empty<RouteParam>(),
+            Notes: new[] { "Click a slot with POST /ui/input at its centre; do not click a stale slot." },
+            ExampleArgsJson: "{}",
+            ExampleGist: "find a widget's centre before clicking it"),
+
         [("POST", "/ui/input")] = new RouteDoc(
             Tool:    "send_ui_input",
             Group:   "U — Simulated user input (the real UI path, CE-1994)",

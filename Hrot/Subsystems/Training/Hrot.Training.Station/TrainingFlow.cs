@@ -746,7 +746,9 @@ namespace Hrot.Training.Station
             if (_giveUp) { _draft = BuildDraft(world, aborted: true, "gave up"); State = TrainingFlowState.Debriefing; return; }
             if (ExerciseResult.PhaseOf(world) == ExercisePhase.Ended) { _draft = BuildDraft(world, aborted: false, "the exercise ended"); State = TrainingFlowState.Debriefing; return; }
             var sf = _seat.Flow;
-            if (_wasPlaying && sf.State is DeployFlowState.Dead or DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: false, TraineeEvaluation.Died); State = TrainingFlowState.Debriefing; return; }
+            if (_wasPlaying && sf.State == DeployFlowState.Dead) { _draft = BuildDraft(world, aborted: false, TraineeEvaluation.Died); State = TrainingFlowState.Debriefing; return; }
+            // ⭐ CE-6685: a RELEASE (Esc — the only way back to the mouse) is not a death: the server frees the slot (Choosing) and it is the trainee giving up
+            if (_wasPlaying && sf.State == DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: true, "released his man"); State = TrainingFlowState.Debriefing; return; }
             WatchReplicas(world);
         }
 

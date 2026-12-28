@@ -12,6 +12,9 @@ namespace Hrot.Presentation.Behavior;
 /// ⭐ <c>CE-18077</c> (found walking tutorial T60; docs/DESIGN_Orders_Params_Entity_Classes.md §"Pick point on map") — the pick row of a params form whose DTO carries
 /// <see cref="PointFieldsAttribute"/>: drawn right after the point's last number, as <see cref="SectorPickRow"/> is after its last field. The picked x and y go into the form's
 /// fields (one edit of its buffer, committed on Apply); the height only when the pick has one (a 2-D click's 0 is "not picked", CE-3713). Steady frame: no allocation.
+/// ⭐ <c>CE-13273</c> — the ONE pick row for a place kept as numbers: drone's <c>PlacePickRow</c> (CE-15024, bare X / Y found by the fields) folded in. Every params DTO that keeps
+/// a place as bare X / Y carries <see cref="PointFieldsAttribute"/> — <c>CE18090_EveryPlaceKeptAsNumbers_OffersTheMapPick</c> keeps a new one from forgetting it. The picked
+/// numbers are rounded to 0.1 m (a click is not finer — drone's rule).
 /// </summary>
 public sealed class PointPickRow
 {
@@ -53,9 +56,9 @@ public sealed class PointPickRow
         if (picks.TryConsumeLocationPick(PickPath, out var picked))
         {
             var at = picked.Local;
-            _x.Binding?.SetBoxed(at.X);
-            _y.Binding?.SetBoxed(at.Y);
-            if (at.HasHeight && at.Z != 0f) _z?.Binding?.SetBoxed(at.Z);
+            _x.Binding?.SetBoxed(MathF.Round(at.X, 1));   // a click is not finer
+            _y.Binding?.SetBoxed(MathF.Round(at.Y, 1));
+            if (at.HasHeight && at.Z != 0f) _z?.Binding?.SetBoxed(MathF.Round(at.Z, 1));
             Drawer?.ValuesWrittenOutside();   // the cells re-read the values (CE-4986)
         }
 
