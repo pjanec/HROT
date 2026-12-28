@@ -1,0 +1,130 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T112_Nerve_Bravery_And_The_Wounded.md - the scene authored in the editor; health by the instructor's hand (ua-posture, ua-revive). No golden.",
+  "runFor": 70,
+  "golden": false,
+  "do": [
+    {
+      "name": "hurt",
+      "at": 20,
+      "set": {
+        "who": "Rifleman",
+        "component": "Health",
+        "patch": {
+          "Current": 10
+        }
+      }
+    },
+    {
+      "name": "near death",
+      "at": 25,
+      "set": {
+        "who": "Rifleman",
+        "component": "Health",
+        "patch": {
+          "Current": 4
+        }
+      }
+    },
+    {
+      "name": "healed",
+      "at": 30,
+      "set": {
+        "who": "Rifleman",
+        "component": "Health",
+        "patch": {
+          "Current": 25
+        }
+      }
+    },
+    {
+      "name": "killed",
+      "at": 40,
+      "set": {
+        "who": "Rifleman",
+        "component": "Health",
+        "patch": {
+          "Current": 0
+        }
+      }
+    },
+    {
+      "name": "revived",
+      "at": 50,
+      "revive": "Rifleman"
+    }
+  ],
+  "expect": [
+    {
+      "name": "the militiaman breaks under the machine gun",
+      "on": "field",
+      "who": "Militia",
+      "path": "Stress.Broken",
+      "op": "==",
+      "value": 1,
+      "before": 60
+    },
+    {
+      "name": "the regular never breaks",
+      "never": {
+        "on": "field",
+        "who": "Regular",
+        "path": "Stress.Broken",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "name": "the healthy rifleman fires at the armed enemy",
+      "on": "shot",
+      "by": "Rifleman",
+      "at": "Armed Hostile",
+      "before": "hurt"
+    },
+    {
+      "name": "wounded, he is still alive",
+      "on": "field",
+      "who": "Rifleman",
+      "path": "Health.Current",
+      "op": ">",
+      "value": 0,
+      "after": "near death+1",
+      "before": "healed"
+    },
+    {
+      "name": "killed, he fires nothing",
+      "never": {
+        "on": "shot",
+        "by": "Rifleman"
+      },
+      "after": "killed",
+      "before": "revived"
+    },
+    {
+      "name": "revived, he is at full health",
+      "on": "field",
+      "who": "Rifleman",
+      "path": "Health.Current",
+      "op": ">=",
+      "value": 25,
+      "after": "revived"
+    },
+    {
+      "name": "revived, he can move again",
+      "on": "field",
+      "who": "Rifleman",
+      "path": "ActorCapabilityState.Capabilities",
+      "op": "contains",
+      "value": "CanMove",
+      "after": "revived"
+    },
+    {
+      "name": "revived, he can fire again",
+      "on": "field",
+      "who": "Rifleman",
+      "path": "ActorCapabilityState.Capabilities",
+      "op": "contains",
+      "value": "CanShoot",
+      "after": "revived"
+    }
+  ]
+}

@@ -3714,7 +3714,8 @@
      "capability": "A killed soldier can be revived to full health with movement and fire restored",
      "mechanism": "editor-tools",
      "scenarios": [
-      "scenarios/demos/infantry-and-squads/ua-revive"
+      "scenarios/demos/infantry-and-squads/ua-revive",
+      "scenarios/tutorials/tut-112-nerve-bravery-and-the-wounded"
      ]
     },
     {
@@ -3723,7 +3724,8 @@
      "mechanism": "infantry-tactics",
      "scenarios": [
       "scenarios/demos/infantry-and-squads/ua-posture",
-      "scenarios/demos/infantry-and-squads/ua-three-hosts"
+      "scenarios/demos/infantry-and-squads/ua-three-hosts",
+      "scenarios/tutorials/tut-112-nerve-bravery-and-the-wounded"
      ]
     },
     {
@@ -3742,7 +3744,8 @@
       "scenarios/demos/infantry-and-squads/ts-fire-discipline",
       "scenarios/demos/infantry-and-squads/ts-house-defenders",
       "scenarios/demos/infantry-and-squads/ts-three-defenders",
-      "scenarios/demos/infantry-and-squads/uf-squad-under-fire"
+      "scenarios/demos/infantry-and-squads/uf-squad-under-fire",
+      "scenarios/tutorials/tut-112-nerve-bravery-and-the-wounded"
      ]
     }
    ]
