@@ -103,11 +103,11 @@ public sealed class TheOsmWizardMatchesItsMockupTests : IDisposable
     }
 
     /// <summary>C-3 (the map left ≈ 70 %, the right panel ≈ 28 %) and C-5 (the zoom / fit buttons top-left, the attribution bottom-right).</summary>
-    private static void Canvas(OsmTerrainWizardWindow w, float s)
+    private static void Canvas(OsmTerrainWizardWindow w, float s, float width = 830)
     {
         var c = R(w, "canvas", s);
         Near(10, c.Min.X, 1, "C-3 canvas x"); Near(64, c.Min.Y, 1, "C-3 canvas y");
-        Near(830, c.Max.X - c.Min.X, 1, "C-3 canvas ≈ 70 % of 1200"); Near(476, c.Max.Y - c.Min.Y, 1, "C-3 canvas height");
+        Near(width, c.Max.X - c.Min.X, 1, "C-3 canvas width (the Area step's is the coarse mockup's 800)"); Near(476, c.Max.Y - c.Min.Y, 1, "C-3 canvas height");
         for (int i = 0; i < 3; i++)
         {
             var b = (U(w, w.Map.ZoomButtons[i].Min, s), U(w, w.Map.ZoomButtons[i].Max, s));
@@ -130,10 +130,10 @@ public sealed class TheOsmWizardMatchesItsMockupTests : IDisposable
         var (w, s) = Draw(frame, m, "osm-wizard-1-area.png");
 
         Frame(w, s, 0, back: false, primary: "Next");
-        Canvas(w, s);
+        Canvas(w, s, 800);
         // C-6 the search field right of the zoom buttons, its glyph; the results' red pin, name TXT, kind NOTE
         var search = R(w, "search", s);
-        Near(56, search.Min.X, 2, "C-6 search x (canvas + 46)"); Near(74, search.Min.Y, 2, "C-6 search y (canvas + 10)"); Near(330, search.Max.X - search.Min.X, 1, "C-6 search width"); Near(24, search.Max.Y - search.Min.Y, 1, "C-6 search height");
+        Near(226, search.Min.X, 2, "C-6 search x (canvas + 216, right of the two tools)"); Near(74, search.Min.Y, 2, "C-6 search y (canvas + 10)"); Near(330, search.Max.X - search.Min.X, 1, "C-6 search width"); Near(24, search.Max.Y - search.Min.Y, 1, "C-6 search height");
         Assert.True(search.Min.X > U(w, w.Map.ZoomButtons[0].Max, s).X, "C-6 right of the zoom buttons");
         Glyph(w, "search", SEARCH, SUB);
         for (int i = 0; i < 3; i++) { Assert.Equal((LOCATION, RED), w.Glyphs["result:" + i]); Near(23, R(w, "result:" + i, s).Max.Y - R(w, "result:" + i, s).Min.Y, 0.5f, "C-6 result row"); }
@@ -142,12 +142,230 @@ public sealed class TheOsmWizardMatchesItsMockupTests : IDisposable
         var box = w.Map.BoxRect!.Value; var chip = w.Map.SizeChip!.Value;
         Assert.True(chip.Max.Y <= box.Min.Y, "C-7 the size chip sits above the box's top edge");
         Assert.NotEqual(RED, chip.Border);
-        // C-8 the right panel: four read-only rows in ONE field column, the info row, its glyph
-        float fx = R(w, "field:width", s).Min.X;
-        foreach (var k in new[] { "width", "height", "centre", "utm" }) Near(fx, R(w, "field:" + k, s).Min.X, 0.5f, $"C-8 '{k}' field column");
-        Near(852 + 80, fx, 1, "C-8 field column = label column + 80");
-        Near(852, R(w, "info.largest", s).Min.X, 1, "C-8 info row x");
-        Glyph(w, "largest", INFO_G, INFO);
+        // one box alone: the cell row says 1 m, no inset row
+        Assert.Contains("Area · ", w.Texts["chip.text:0"]);
+        Assert.False(w.Rects.ContainsKey("row:0"));
+        Assert.True(w.Rects.ContainsKey("field:cell"));
+    }
+
+    // ── the coarse-insets mockup (§15.1; docs/UX/terrain-osm-coarse-insets-visual.svg) ──────
+
+    /// <summary>A box inside <paramref name="area"/> at the mockup's fractions (x from the west edge, y from the NORTH edge).</summary>
+    private static GeoBox Part(GeoBox area, double x0, double x1, double y0, double y1)
+        => new(area.North - y1 * (area.North - area.South), area.West + x0 * (area.East - area.West),
+               area.North - y0 * (area.North - area.South), area.West + x1 * (area.East - area.West));
+
+    private static GeoBox CoarseBox => WebMercator.BoxAround(OsmFakeWorld.Lat, OsmFakeWorld.Lon, 30000, 22400);
+
+    /// <summary>The mockup's state A: the coarse area with three insets.</summary>
+    private OsmWizardModel StateA()
+    {
+        var m = Model();
+        var a = CoarseBox;
+        m.SetBox(a);
+        m.Tool = AreaTool.Inset;
+        m.AddInset(Part(a, 0.16, 0.30, 0.45, 0.67), "kolin");
+        m.AddInset(Part(a, 0.46, 0.58, 0.32, 0.49), "pristoupim");
+        m.AddInset(Part(a, 0.81, 0.91, 0.82, 0.94), "nymburk-bridge");
+        return m;
+    }
+
+    /// <summary>The mockup's state B: an inset over 6 km (amber), one 160 m from it and one sticking out (red).</summary>
+    private OsmWizardModel StateB()
+    {
+        var m = Model();
+        var a = CoarseBox;
+        m.SetBox(a);
+        m.Tool = AreaTool.Inset;
+        var kolin = WebMercator.BoxAround(OsmFakeWorld.Lat, OsmFakeWorld.Lon - 0.12, 6700, 7200);
+        m.AddInset(kolin, "kolin");
+        double east = kolin.East + 160.0 / (111320.0 * Math.Cos(OsmFakeWorld.Lat * Math.PI / 180));
+        m.AddInset(new GeoBox(kolin.North - 0.022, east, kolin.North, east + 0.049), "velim");
+        m.AddInset(Part(a, 0.92, 1.05, 0.80, 0.93), "port");
+        return m;
+    }
+
+    private static float Cx(OsmTerrainWizardWindow w, string key, float s) => R(w, key, s).Min.X;
+
+    /// <summary>The two tools top-left after the zoom buttons, the 800 px map, a chip above each box's top-left corner, the three panel sections in order with their columns.
+    /// 🔴 Red-proofs: the tool drawn at the search's old place; a chip centred over its box.</summary>
+    [SkippableFact]
+    public void Area_WithInsets_MatchesTheCoarseMockup()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new EditorFontService().Initialize(1f, 1f);
+        var m = StateA();
+        var (w, s) = Draw(frame, m, "osm-wizard-area-insets-A.png");
+
+        Frame(w, s, 0, back: false, primary: "Next");
+        Canvas(w, s, 800);
+        var area = R(w, "tool:area", s); var inset = R(w, "tool:inset", s);
+        Near(10 + 46, area.Min.X, 1, "tool Area x"); Near(64 + 10, area.Min.Y, 1, "tool Area y"); Near(63, area.Max.X - area.Min.X, 1, "tool Area width"); Near(24, area.Max.Y - area.Min.Y, 1, "tool height");
+        Near(10 + 46 + 63 + 6, inset.Min.X, 1, "tool Add inset x"); Near(89, inset.Max.X - inset.Min.X, 1, "tool Add inset width");
+        Glyph(w, "tool:area", AREA_TOOL, ACC);
+        Glyph(w, "tool:inset", PLUS, INSET);
+        Assert.True(R(w, "search", s).Min.X > inset.Max.X, "the search field sits right of the tools");
+
+        // the boxes and their chips: area blue, insets green, each chip above its own box's top-left corner
+        Assert.Equal(4, w.Map.Boxes.Count);
+        Assert.Equal(ACC, w.Map.Boxes[0].Colour);
+        for (int k = 1; k < 4; k++) Assert.Equal(INSET, w.Map.Boxes[k].Colour);
+        for (int k = 0; k < 4; k++)
+        {
+            var (bmin, _, colour) = w.Map.Boxes[k]; var chip = w.Map.Chips[k];
+            Near(bmin.X, chip.Min.X, 1, $"chip {k} left"); Near(bmin.Y - 2 * s, chip.Max.Y, 1, $"chip {k} above the box"); Near(18, (chip.Max.Y - chip.Min.Y) / s, 1, $"chip {k} height");
+            Assert.Equal(colour, chip.Border);
+        }
+        Assert.StartsWith("Coarse area · 30.0 × 22.4 km · 20 m", w.Texts["chip.text:0"]);
+        Assert.StartsWith("kolin · ", w.Texts["chip.text:1"]);
+        Assert.Equal(8, w.Map.HandleCount);   // the selected box (the newest inset) has all eight
+
+        // the panel: three sections in order; the form column; the inset rows; the estimate's values right-aligned
+        float aY = R(w, "sep:area", s).Min.Y, iY = R(w, "sep:insets", s).Min.Y, eY = R(w, "sep:estimate", s).Min.Y;
+        Assert.True(aY < iY && iY < eY, "Area, 1 m insets, Estimate from the top");
+        Near(822, Cx(w, "sep:area", s), 1, "panel x"); Near(822 + 368, R(w, "sep:area", s).Max.X, 1, "panel right");
+        Near(64 + 116, iY, 2, "insets section y");
+        foreach (var k in new[] { "size", "cell", "centre" }) { Near(822 + 74, Cx(w, "field:" + k, s), 1, $"field column {k}"); Near(284, R(w, "field:" + k, s).Max.X - Cx(w, "field:" + k, s), 1, $"field width {k}"); }
+        for (int i = 0; i < 3; i++)
+        {
+            Near(64 + 116 + 18 + i * 26 - 2, R(w, "row:" + i, s).Min.Y, 1, $"row {i} y");
+            Near(822 + 2, Cx(w, "row.swatch:" + i, s), 1, $"row {i} swatch x");
+            Near(822 + 22, Cx(w, "row.name:" + i, s) + 4, 1, $"row {i} name x");
+            Near(822 + 150, Cx(w, "row.size:" + i, s), 1, $"row {i} size x");
+            Near(822 + 236, Cx(w, "row.status:" + i, s), 1, $"row {i} status x");
+            Assert.True(R(w, "row.trash:" + i, s).Max.X <= 822 + 368 + 1, $"row {i} trash inside the panel");
+            Glyph(w, "row.status:" + i, CHECK, OK);
+            Glyph(w, "row.trash:" + i, TRASH, SUB);
+        }
+        float first = R(w, "est:0", s).Min.Y;
+        for (int i = 0; i < 6; i++)
+        {
+            Near(first + i * 22, R(w, "est:" + i, s).Min.Y, 1, $"estimate row {i} y");
+            Near(822 + 368, R(w, "est.value:" + i, s).Max.X, 1, $"estimate value {i} right-aligned");
+        }
+        for (int i = 0; i < 5; i++) Glyph(w, "est.glyph:" + i, CHECK, OK);
+        Assert.StartsWith("≈ ", w.Texts["est:0"]);
+        Assert.EndsWith(" MB", w.Texts["est:0"]);
+        Assert.Contains("/ 4 GB", w.Texts["est:3"]);
+        Assert.Contains("/ 30 s", w.Texts["est:4"]);
+        Assert.Equal("after Preview", w.Texts["est:5"]);
+        Assert.True(R(w, "estimate.note", s).Max.Y < 558, "the panel ends above the footer");
+    }
+
+    /// <summary>State B: amber and red boxes, chips and rows, the too-close popup by the offending inset with Merge, Next greyed. 🔴 Red-proof: the row status ignoring the severity.</summary>
+    [SkippableFact]
+    public void Area_WithProblems_ShowsAmberAndRed_ThePopup_AndGreysNext()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new EditorFontService().Initialize(1f, 1f);
+        var m = StateB();
+        var (w, s) = Draw(frame, m, "osm-wizard-area-insets-B.png");
+
+        Assert.Equal(new[] { ACC, PEND, RED, RED }, w.Map.Boxes.Select(b => b.Colour));
+        Assert.Equal(new[] { ACC, PEND, RED, RED }, w.Map.Chips.Select(c => c.Border));
+        Glyph(w, "row.status:0", WARNING, PEND);
+        Glyph(w, "row.status:1", XMARK, RED);
+        Glyph(w, "row.status:2", XMARK, RED);
+        Assert.Equal(DIS, w.Glyphs["btn:primary"].Colour);
+        var popup = R(w, "popup", s); var merge = R(w, "merge", s);
+        var velim = w.Map.Boxes[2];
+        Assert.True(U(w, velim.Max, s).Y <= popup.Min.Y, "the popup hangs below the offending inset");
+        Near(U(w, velim.Min, s).X + 5, popup.Min.X, 1, "popup x");
+        Near(90, merge.Max.X - merge.Min.X, 1, "Merge width"); Near(20, merge.Max.Y - merge.Min.Y, 1, "Merge height");
+        Assert.True(popup.Min.X <= merge.Min.X && merge.Max.X <= popup.Max.X && popup.Min.Y <= merge.Min.Y && merge.Max.Y <= popup.Max.Y, "Merge inside the popup");
+    }
+
+    /// <summary>The person's clicks: the tool buttons, a drag draws an inset, the zoom button, Merge and the trash — all over the map and the panel.
+    /// 🔴 Red-proofs: no <c>SetNextItemAllowOverlap</c> on the map ⇒ the overlaid buttons never get their click; a drag with Add inset moving the area.</summary>
+    [SkippableFact]
+    public void TheClicks_DrawAnInset_Zoom_Merge_AndDelete()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new EditorFontService().Initialize(1f, 1f);
+        var m = Model();
+        m.SetBox(CoarseBox);
+        var w = new OsmTerrainWizardWindow(() => m.Services);
+        w.OpenWith(m);
+        void Step(Action<ImGuiIOPtr>? input = null, int n = 1)
+        {
+            for (int i = 0; i < n; i++) frame.Step(() => { input?.Invoke(ImGui.GetIO()); w.Draw(); });
+        }
+        static void Pos(ImGuiIOPtr io, Vector2 p) { io.AddMousePosEvent(p.X, p.Y); Raylib_cs.Raylib.SetMousePosition((int)Math.Round(p.X), (int)Math.Round(p.Y)); }
+        void Click(Vector2 p) { Step(io => Pos(io, p), 2); Step(io => { Pos(io, p); io.AddMouseButtonEvent(0, true); }); Step(io => { Pos(io, p); io.AddMouseButtonEvent(0, false); }, 2); }
+        void Drag(Vector2 from, Vector2 to)
+        {
+            Step(io => Pos(io, from), 2); Step(io => { Pos(io, from); io.AddMouseButtonEvent(0, true); }, 2);
+            Step(io => Pos(io, to), 3); Step(io => { Pos(io, to); io.AddMouseButtonEvent(0, false); }, 3);
+        }
+        Vector2 Mid(string key) => (w.Rects[key].Min + w.Rects[key].Max) * 0.5f;
+        Step(null, 8);
+
+        Click(Mid("tool:inset"));
+        Assert.Equal(AreaTool.Inset, m.Tool);
+        Assert.Empty(m.Insets);   // the click did not fall through to the map
+        var canvas = w.Map.LastCanvas;
+        var origin = new Vector2(canvas.X, canvas.Y);
+        var area = m.Box;
+        Drag(origin + new Vector2(300, 200), origin + new Vector2(360, 260));
+        var drawn = Assert.Single(m.Insets);
+        Assert.Equal(area, m.Box);
+        var (lat, lon) = w.Map.GeoOf(origin + new Vector2(300, 200));
+        Assert.Equal(lon, drawn.Box.West, 4); Assert.Equal(lat, drawn.Box.North, 4);
+
+        // a second one right beside it: too close ⇒ Merge in the popup makes one
+        var right = w.Map.ScreenOf(drawn.Box.North, drawn.Box.East);
+        Drag(new Vector2(right.X + 60, right.Y + 10), new Vector2(right.X + 2, right.Y + 60));   // drawn towards the first, ending ~100 m from it
+        Assert.Equal(2, m.Insets.Count);
+        Step(null, 3);
+        Assert.True(w.Rects.ContainsKey("merge"), "the pair is too close: " + string.Join("; ", m.Findings.Select(f => f.Text)));
+        Click(Mid("merge"));
+        Assert.Single(m.Insets);
+
+        double zoom = w.Map.Zoom;
+        Click((w.Map.ZoomButtons[0].Min + w.Map.ZoomButtons[0].Max) * 0.5f);
+        Assert.Equal(zoom + 1, w.Map.Zoom, 6);
+
+        Step(null, 3);
+        Click(Mid("row.trash:0"));
+        Assert.Empty(m.Insets);
+        Click(Mid("tool:area"));
+        Assert.Equal(AreaTool.Area, m.Tool);
+    }
+
+    /// <summary>The last drawn frame's projection is what drew it, and it round-trips. 🔴 Red-proof: <c>ScreenOf</c> at another zoom.</summary>
+    [SkippableFact]
+    public void TheMapProjection_RoundTripsAPoint()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new EditorFontService().Initialize(1f, 1f);
+        var m = StateA();
+        var (w, _) = Draw(frame, m, "osm-wizard-area-projection.png");
+        var c = w.Map.LastCanvas;
+        Assert.Equal((w.Map.CanvasMin.X, w.Map.CanvasMin.Y), (c.X, c.Y));
+        Assert.Equal(800, c.W, 0);
+        var nw = w.Map.ScreenOf(m.Box!.Value.North, m.Box.Value.West);
+        Assert.Equal(w.Map.BoxRect!.Value.Min.X, nw.X, 1); Assert.Equal(w.Map.BoxRect!.Value.Min.Y, nw.Y, 1);
+        var (lat, lon) = w.Map.GeoOf(w.Map.ScreenOf(OsmFakeWorld.Lat, OsmFakeWorld.Lon));
+        Assert.Equal(OsmFakeWorld.Lat, lat, 6); Assert.Equal(OsmFakeWorld.Lon, lon, 6);
+    }
+
+    /// <summary>R-2084 — a steady frame of the Area step (insets, findings, the popup) allocates nothing. 🔴 Red-proof: the chip text built each frame.</summary>
+    [SkippableFact]
+    public void ASteadyAreaStepFrame_AllocatesNothing()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var frame = UiFrameHarness.Begin(1240, 640);
+        new EditorFontService().Initialize(1f, 1f);
+        foreach (var m in new[] { StateB(), StateA() })
+        {
+            var (w, _) = Draw(frame, m, "osm-wizard-area-steady.png");
+            for (int i = 0; i < 5; i++) frame.Step(w.Draw);
+            Assert.Equal(0, w.AreaStepBytes);
+        }
     }
 
     [SkippableFact]

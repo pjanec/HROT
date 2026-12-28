@@ -27,8 +27,9 @@ public sealed record OsmInsetBox(string Name, GeoBox Box);
 /// <see cref="AreaSeverity.Recommendation"/> = over a recommended size (shown amber, the import still runs — R-5082).</summary>
 public enum AreaSeverity { Hard, Recommendation }
 
-/// <summary>One finding: how bad, which box (<c>null</c> = the area itself, else the inset's name), and the sentence shown.</summary>
-public sealed record AreaFinding(AreaSeverity Severity, string? Who, string Text);
+/// <summary>One finding: how bad, which box (<c>null</c> = the area itself, else the inset's name), and the sentence shown. <paramref name="Short"/> = the few words a list row
+/// has room for (null = <paramref name="Text"/> is short enough); <paramref name="Other"/> = the second inset of a pair finding (too close / overlapping), for Merge.</summary>
+public sealed record AreaFinding(AreaSeverity Severity, string? Who, string Text, string? Short = null, string? Other = null);
 
 /// <summary>
 /// ⭐ <c>CE-5515</c> (DESIGN_Terrain_From_OSM §15.4, R-5082) — the rules an <see cref="OsmArea"/> is checked by, live in the wizard and again by the pipeline. The HARD rules
@@ -72,24 +73,25 @@ public static class OsmAreaRules
         foreach (var inset in area.Insets)
         {
             string who = inset.Name;
-            if (string.IsNullOrWhiteSpace(inset.Name)) { found.Add(new(AreaSeverity.Hard, who, "an inset has no name")); who = "?"; }
-            else if (!names.Add(inset.Name)) found.Add(new(AreaSeverity.Hard, who, "two insets have this name"));
+            if (string.IsNullOrWhiteSpace(inset.Name)) { found.Add(new(AreaSeverity.Hard, who, "an inset has no name", "no name")); who = "?"; }
+            else if (!names.Add(inset.Name)) found.Add(new(AreaSeverity.Hard, who, "two insets have this name", "duplicate name"));
             if (AreaFrame.Validate(inset.Box) is string ib) { found.Add(new(AreaSeverity.Hard, who, ib)); continue; }
             var b = InFrame(outer.Frame, inset.Box);
             double w = b.MaxX - b.MinX, h = b.MaxY - b.MinY;
-            if (w < MinSideM || h < MinSideM) found.Add(new(AreaSeverity.Hard, who, "too small to be an inset"));
+            if (w < MinSideM || h < MinSideM) found.Add(new(AreaSeverity.Hard, who, "too small to be an inset", "too small"));
             if (b.MinX < outer.MinX || b.MinY < outer.MinY || b.MaxX > outer.MaxX || b.MaxY > outer.MaxY)
                 found.Add(new(AreaSeverity.Hard, who, "outside the area"));
             else if (b.MinX - RingM < outer.MinX || b.MinY - RingM < outer.MinY || b.MaxX + RingM > outer.MaxX || b.MaxY + RingM > outer.MaxY)
-                found.Add(new(AreaSeverity.Hard, who, $"its {RingM:0} m ring leaves the area — move it {RingM:0} m in from the edge"));
+                found.Add(new(AreaSeverity.Hard, who, $"its {RingM:0} m ring leaves the area — move it {RingM:0} m in from the edge", "ring leaves the area"));
             if (Posts(w + 2 * RingM, h + 2 * RingM, 1) > InputSetChecks.MaxPosts)
-                found.Add(new(AreaSeverity.Hard, who, $"{Km(w)} × {Km(h)} km at 1 m is more than {InputSetChecks.MaxPosts / (1024 * 1024)} M posts"));
+                found.Add(new(AreaSeverity.Hard, who, $"{Km(w)} × {Km(h)} km at 1 m is more than {InputSetChecks.MaxPosts / (1024 * 1024)} M posts", "too large for 1 m"));
             else if (w > RecommendedInsetSideM + 0.5 || h > RecommendedInsetSideM + 0.5)
                 found.Add(new(AreaSeverity.Recommendation, who, $"over {Km(RecommendedInsetSideM)} × {Km(RecommendedInsetSideM)} km"));
             foreach (var o in boxes)
             {
                 double gap = Gap(b.MinX, b.MinY, b.MaxX, b.MaxY, o.MinX, o.MinY, o.MaxX, o.MaxY);
-                if (gap < 2 * RingM) found.Add(new(AreaSeverity.Hard, who, gap <= 0 ? $"overlaps {o.Name}" : $"{gap:0} m from {o.Name} — needs {2 * RingM:0} m"));
+                if (gap < 2 * RingM) found.Add(new(AreaSeverity.Hard, who, gap <= 0 ? $"overlaps {o.Name}" : $"{gap:0} m from {o.Name} — needs {2 * RingM:0} m",
+                    gap <= 0 ? null : $"too close to {o.Name}", o.Name));
             }
             boxes.Add((who, b.MinX, b.MinY, b.MaxX, b.MaxY));
         }

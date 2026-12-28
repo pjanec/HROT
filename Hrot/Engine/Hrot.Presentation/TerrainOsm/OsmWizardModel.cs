@@ -99,6 +99,8 @@ public sealed class OsmWizardModel
     /// <summary>The cost estimate (§15.5) — recomputed on change and when a preview brings its building count.</summary>
     public ImportEstimate.Figures Estimate { get; private set; }
     private int? _buildings;
+    /// <summary>The building count of the last preview of the CURRENT area (null = not previewed since it changed).</summary>
+    public int? PreviewedBuildings => _buildings;
 
     /// <summary>Sets and measures the area's box (before any download).</summary>
     public void SetBox(GeoBox box)

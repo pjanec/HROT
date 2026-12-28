@@ -15,7 +15,7 @@ namespace Hrot.UI.Common.TerrainOsm;
 /// <see cref="OsmMapView"/> (the one map canvas). ⭐ Every element it draws is recorded in <see cref="Rects"/> / <see cref="Glyphs"/> — the conformance rails measure them (W-4).
 /// Hosted by <c>WindowManager.RegisterFrameOverlay(Draw)</c>, as the existing modals.
 /// </summary>
-public sealed class OsmTerrainWizardWindow : IDisposable
+public sealed partial class OsmTerrainWizardWindow : IDisposable
 {
     public const string Title = "New terrain from OpenStreetMap";
     public const string PopupId = Title + "##osm_wizard";
@@ -88,7 +88,7 @@ public sealed class OsmTerrainWizardWindow : IDisposable
         bool open = true;
         IsOpen = ImGui.BeginPopupModal(PopupId, ref open, ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoSavedSettings);
         if (!IsOpen) return;
-        Rects.Clear(); Glyphs.Clear();
+        Rects.Clear(); Glyphs.Clear(); Texts.Clear();
         var m = Model;
         Rects["window"] = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
         StepBar(m, s);
@@ -130,6 +130,8 @@ public sealed class OsmTerrainWizardWindow : IDisposable
         if (bold) dl.AddText(at + new Vector2(0.6f, 0), ImGui.GetColorU32(colour), text);
     }
 
+    private readonly Dictionary<string, string> _sepKeys = new();
+
     /// <summary>The mockup's <c>separator_text(x, y)</c>: the label (baseline y + 12, <see cref="OsmWizardStyle.SEPTEXT"/>), then a line at y + 8 to <paramref name="x1"/>.</summary>
     private void Separator(string key, float x, float y, float x1, string label, float s)
     {
@@ -138,7 +140,8 @@ public sealed class OsmTerrainWizardWindow : IDisposable
         var ts = ImGui.CalcTextSize(label);
         float ly = W(0, y + 8, s).Y;
         ImGui.GetWindowDrawList().AddLine(new Vector2(p.X + ts.X + 8 * s, ly), new Vector2(W(x1, 0, s).X, ly), ImGui.GetColorU32(SEP));
-        Rects["sep:" + key] = (p, new Vector2(W(x1, 0, s).X, p.Y + ts.Y));
+        if (!_sepKeys.TryGetValue(key, out var rectKey)) _sepKeys[key] = rectKey = "sep:" + key;   // R-2084: no string per frame
+        Rects[rectKey] = (p, new Vector2(W(x1, 0, s).X, p.Y + ts.Y));
     }
 
     /// <summary>The mockup's <c>form_row</c>: a label column, then a field (read-only shows the value disabled).</summary>
@@ -248,43 +251,13 @@ public sealed class OsmTerrainWizardWindow : IDisposable
 
     // ── ① Area ─────────────────────────────────────────────────────────────────────────────
 
+    private const float SearchX = 216;
     private const float CanvasX = 10, CanvasY = 64, CanvasW = 830, CanvasH = 476, RightX = 852, RightW = 338;
-
-    private void AreaStep(OsmWizardModel m, float s)
-    {
-        At(CanvasX, CanvasY, s);
-        Map.Draw(m, _tiles, new Vector2(CanvasW, CanvasH) * s, editBox: true, preview: null, s, () => SearchOverlay(m, s));
-        Rects["canvas"] = (Map.CanvasMin, Map.CanvasMax);
-        float y = CanvasY;
-        Separator("area", RightX, y + 10, RightX + RightW, "The area", s);
-        TextAt(RightX, y + 40, s, SUB, "Drag a box on the map, or search a place.");
-        var (lat, lon) = m.BoxCentre;
-        bool has = m.Box != null;
-        FormRowReadOnly("width", RightX, y + 58, 80, RightW - 90, "Width", has ? (m.BoxWidthM / 1000).ToString("0.0", CultureInfo.InvariantCulture) + " km" : "—", s);
-        FormRowReadOnly("height", RightX, y + 86, 80, RightW - 90, "Height", has ? (m.BoxHeightM / 1000).ToString("0.0", CultureInfo.InvariantCulture) + " km" : "—", s);
-        FormRowReadOnly("centre", RightX, y + 114, 80, RightW - 90, "Centre", has ? CentreText(lat, lon) : "—", s);
-        FormRowReadOnly("utm", RightX, y + 142, 80, RightW - 90, "UTM zone", has ? WebMercator.UtmZone(lon) + (lat < 0 ? " S" : " N") : "—", s);
-        var dl = ImGui.GetWindowDrawList();
-        var iMin = W(RightX, y + 178, s); var iMax = W(RightX + RightW, y + 204, s);
-        dl.AddRectFilled(iMin, iMax, ImGui.GetColorU32(NEUTRAL), 3 * s);
-        dl.AddRect(iMin, iMax, ImGui.GetColorU32(BORDER), 3 * s);
-        Rects["info.largest"] = (iMin, iMax);
-        Glyph("largest", INFO_G, INFO, W(RightX + 8, y + 196, s) - new Vector2(0, Ascent()));
-        TextAt(RightX + 28, y + 196, s, SUB, $"Largest box: {m.RecommendedSideMetres / 1000:0} × {m.RecommendedSideMetres / 1000:0} km");
-        Separator("estimate", RightX, y + 232, RightX + RightW, "Estimate (from the map, before download)", s);
-        TextAt(RightX, y + 262, s, NOTE, "The content check runs in Preview —");
-        TextAt(RightX, y + 276, s, NOTE, "a town packs ≈ 1 000 buildings per km²;");
-        TextAt(RightX, y + 290, s, NOTE, "HROT is tuned for ≈ 1 800 in all.");
-        if (m.BoxRefusal is { } refusal && m.Box != null) TextAt(RightX, y + 318, s, RED, refusal);
-    }
-
-    private static string CentreText(double lat, double lon)
-        => Math.Abs(lat).ToString("0.0000", CultureInfo.InvariantCulture) + (lat >= 0 ? " N · " : " S · ") + Math.Abs(lon).ToString("0.0000", CultureInfo.InvariantCulture) + (lon >= 0 ? " E" : " W");
 
     /// <summary>The search field over the map (C-6) and its results.</summary>
     private void SearchOverlay(OsmWizardModel m, float s)
     {
-        var min = Map.CanvasMin + new Vector2(46, 10) * s;
+        var min = Map.CanvasMin + new Vector2(SearchX, 10) * s;   // right of the Area / Add inset tools
         ImGui.SetCursorScreenPos(min);
         ImGui.SetNextItemWidth(330 * s);
         ImGui.PushStyleColor(ImGuiCol.FrameBg, POPUP);
@@ -296,7 +269,9 @@ public sealed class OsmTerrainWizardWindow : IDisposable
         ImGui.PopStyleVar(3); ImGui.PopStyleColor(2);
         var fMin = ImGui.GetItemRectMin(); var fMax = ImGui.GetItemRectMax();
         Rects["search"] = (fMin, fMax);
-        Glyph("search", SEARCH, SUB, new Vector2(fMin.X + 8 * s, fMin.Y + (fMax.Y - fMin.Y - ImGui.GetFontSize()) * 0.5f));
+        var sAt = new Vector2(fMin.X + 8 * s, fMin.Y + (fMax.Y - fMin.Y - ImGui.GetFontSize()) * 0.5f);
+        ImGui.GetWindowDrawList().AddText(sAt, ImGui.GetColorU32(SUB), SEARCH);
+        Glyphs["search"] = (SEARCH, SUB);
         var results = m.SearchResults;
         if (results.Count == 0) return;
         var dl = ImGui.GetForegroundDrawList();
