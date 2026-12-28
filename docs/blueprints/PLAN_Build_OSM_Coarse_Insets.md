@@ -22,7 +22,7 @@ long. And please have a plan written, so it's not just in your context memory an
 | | |
 |---|---|
 | one step at a time, each committed and pushed with its gate rows in the commit message | ⛔ no step starts on a red gate of the one before |
-| a dense area (no inset) stays EXACTLY today's path | every existing OSM / wizard / importer test unchanged is a gate row of every step |
+| a dense area (no inset) stays EXACTLY today's path — ⭐ one 1 m box alone is a full terrain (user `2026-12-28`: *"we should still support the case where there is no big terrain surrounding some inset, that the high resolution inset is the only terrain"*) | every existing OSM / wizard / importer test unchanged is a gate row of every step; step 6 and the walk (step 9) also do a ONE-box import |
 | the hard rules have ONE home (`InputSetChecks`' constants) | the wizard's live check and the import read the same numbers |
 | deviations from §15 go into §15 (marked) in the same commit | ⛔ never only here |
 | small data only | §4's area; no step imports anything bigger than it |
@@ -37,7 +37,7 @@ long. And please have a plan written, so it's not just in your context memory an
 | 3 | `ImportEstimate` (§15.5 formulas) | CE-5518 (part 1) | `ImportEstimateTests`: the two mockup states give the mockup's numbers (±1 in the shown digit) | ☐ |
 | 4 | `OsmLayoutWriter`: the coarse fetch (R-5083 filter) + DEM at the coarse cell; one pipeline run per inset (its box ⊕ ring); features merged once, roads merged → one netconvert; ONE layout set | CE-5516 | a rail on §4's area: two insets → `InputSetChecks` green → imports (sparse path) → buildings only in the insets, roads across; timed | ☐ |
 | 5 | `ArchipelagoSynth` onto `OsmLayoutWriter`'s shared pieces (the per-inset run + feature move + roads merge) | CE-5516 (part 2) | the three island sets + `archipelago` regenerate with the same sha256 per file | ☐ |
-| 6 | the wizard model: `OsmArea`, the two tools, findings, Merge, the estimate; Preview / Import over an area | CE-5517 (part 1) | `OsmWizardModelTests` rows (draw coarse, add inset, too close → red + Next greyed, Merge, outside → red, oversize → amber + Next allowed) | ☐ |
+| 6 | the wizard model: `OsmArea`, the two tools, findings, Merge, the estimate; Preview / Import over an area | CE-5517 (part 1) | `OsmWizardModelTests` rows (⭐ one box alone ⇒ dense 1 m, today's result; draw coarse, add inset, too close → red + Next greyed, Merge, outside → red, oversize → amber + Next allowed) | ☐ |
 | 7 | the wizard view: the Area step as the mockup (map tools, multiple boxes with chips, the insets list, the estimate panel) | CE-5517 (part 2) | the mockup-fidelity frame rail (`TheOsmWizardMatchesItsMockupTests` style) under `xvfb-run -a`; side-by-side frame vs mockup in the report | ☐ |
 | 8 | the CLI: `hrot-terrain-osm --inset NAME:S,W,N,E` (repeatable), `--coarse-cell` | CE-5517 (part 3) | `CliTests` rows | ☐ |
 | 9 | ⭐ THE WALK — the editor in a hidden window, driven like a tutorial (§3 ③) on §4's area: open the wizard from its menu, drag the coarse area, Add inset ×2, provoke and fix a too-close red, Next → Options → Preview → Import; the new terrain opens in a New Scenario | all | the walk script exits 0; frames captured at each step (scratchpad, ⛔ not git); the imported set passes `InputSetChecks` | ☐ |

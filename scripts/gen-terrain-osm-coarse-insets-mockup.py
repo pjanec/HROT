@@ -90,7 +90,7 @@ def gap(s, xa, xb, y, ok):
 
 def toolbar(s, cx, cy, tool):
     x = cx + 46
-    for i, (g, lab, gc) in enumerate([(0xf31e, "Coarse area", OUTER), (FA.PLUS, "Add inset", INSET)]):
+    for i, (g, lab, gc) in enumerate([(0xf31e, "Area", OUTER), (FA.PLUS, "Add inset", INSET)]):
         w = 22 + text_width(lab, 12) + 14
         sel = i == tool
         s.rect(x, cy + 10, w, 24, C.BTNSEL if sel else C.POPUP, stroke=C.ACC if sel else C.BORDER, rx=3)
@@ -150,7 +150,7 @@ estimate(s, rx, cy + 244, [("Disk (terrain folder)", "≈ 360 MB", "ok"), ("Impo
                             ("Load time, warm", "≈ 15 s  / 30 s", "ok"), ("Content (buildings)", "3 310 / 1 800 tuned", "amber")],
          ["Content: Heavy (1.8×) — kolin is a dense town; the frame rate", "may drop. Recommended: ≤ 6 × 6 km per inset, ≤ 40 × 40 km area."])
 footer(s, py, False)
-s.note(PX, py + 640, ["A — the layout is valid: the coarse area (blue) is drawn first with Coarse area, then each 1 m inset (green) with Add inset; both move and",
+s.note(PX, py + 640, ["A — the layout is valid: the area (blue) is drawn first with Area — alone it is a 1 m terrain, as today; the first inset (green, Add inset) makes it the coarse area; both move and",
                       "    resize by their handles. Each chip names the box, its size; the coarse chip its cell. The insets list and the map select together.",
                       "    The estimate updates as the boxes change (§15.5 formulas); a value over a recommendation is AMBER, never a refusal (R-5082).",
                       "    The content line is the existing budget (OsmBudget), summed over the insets — buildings exist only inside insets."], C.NOTE, 11.5)

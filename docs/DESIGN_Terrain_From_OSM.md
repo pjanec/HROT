@@ -919,7 +919,7 @@ sequenceDiagram
 | the coarse area | ⚠ amber | ≤ 40 × 40 km recommended | R-5082 |
 | the content (buildings, openings, trees) | ⚠ amber (Heavy) / ⛔ Refused as today | `OsmBudget`, summed over the insets | `PreviewBuilder.cs:9-41` |
 | load memory / load time | ⚠ amber | ≤ 4 GB per node, ≤ 30 s | R-5079 |
-| no inset at all | — | a DENSE set, exactly today's path (`OsmArea.IsDense`) | ⭐ every existing terrain and test unchanged |
+| no inset at all | — | ⭐ a DENSE set: the one box IS the terrain, all of it at 1 m — exactly today's path (`OsmArea.IsDense`); its size follows the inset rows above (≤ 6 × 6 km amber, ≤ 64 M posts hard) | ⭐ user `2026-12-28`: *"we should still support the case where there is no big terrain surrounding some inset, that the high resolution inset is the only terrain"* — every existing terrain and test unchanged |
 
 ### 15.5 The estimate — formulas, calibrated on terrains measured here *(first constants; CE-5518 fits them on three imported sizes)*
 
@@ -940,7 +940,7 @@ Preview, the Area step uses `OsmBudget`'s 1 000 per km² of town as "up to").
 
 | step | change |
 |---|---|
-| ① Area | the mockup: two map tools (*Coarse area*, *Add inset*), the coarse area's cell combo (20 m recommended), the insets list (select, rename, delete; selecting syncs with the map), findings inline (red row / amber row), *Merge* on a too-close pair, the Estimate panel. A search result proposes the place's box as an INSET when a coarse area exists, else as today |
+| ① Area | ⭐ ONE box alone = a 1 m terrain, as today (the panel's cell reads *"1 m — the whole area (no insets)"* and the coarse-cell combo stays hidden until an inset exists); the FIRST inset turns that box into the coarse area. Then the mockup: two map tools (*Area*, *Add inset*), the coarse area's cell combo (20 m recommended), the insets list (select, rename, delete; selecting syncs with the map), findings inline (red row / amber row), *Merge* on a too-close pair, the Estimate panel. A search result proposes the place's box as an INSET when a coarse area exists, else as today |
 | ② Options | unchanged (the name, the toggles, storey defaults) — they apply to every inset |
 | ③ Preview | the coarse area's roads / water / woods dimmed, each inset's full preview inside it; counts and the content bars per inset and summed |
 | ④ Import | the stages once for the coarse area, then per inset, then *Merge* and *Import* |
