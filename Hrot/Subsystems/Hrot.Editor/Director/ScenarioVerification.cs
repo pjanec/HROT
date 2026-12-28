@@ -376,6 +376,7 @@ namespace Hrot.Editor.Director
         public IReadOnlyList<Verdict> Verdicts() => _checks.Expect.Select(e =>
             // ⭐ CE-5103 — a route cue reads the mover's path in the world (editor tier); a host with none says so rather than failing it
             e.Cue.On == "route" && _w.World is null && _w.SimWorld is null ? new Verdict(e.Name, true, null, "skipped", Note: "the route cue is judged in the editor tier only")
+            : e.Cue.On == "fire" && _w.World is null ? new Verdict(e.Name, true, null, "skipped", Note: "the fire cue is judged in the editor tier only")   // ⭐ CE-3904
             : (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
             : e.AtPausedFrame is { } apf ? new Verdict(e.Name, _times.ContainsKey(e.Name), _times.TryGetValue(e.Name, out var pt) ? pt : null, $"pausedFrame:{apf}")
             : e.Never ? new Verdict(e.Name, !_broken.ContainsKey(e.Name), _broken.TryGetValue(e.Name, out var b) ? b : null, "never",
@@ -499,6 +500,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, BetweenHolds(c)) ? _rel : null;
                 case "cover":
                     return CoverHolds(c) ? _rel : null;      // per unit (CE-2455 for)
+                case "fire":
+                    return Lasted(c, -1, FireHolds(c)) ? _rel : null;   // ⭐ CE-3904 (flame §9) — a fire burns near a point
                 case "exists":
                     return ExistsHolds(c) ? _rel : null;     // ⭐ CE-13113 — how many live entities the name matches
                 case "land":
@@ -777,6 +780,28 @@ namespace Hrot.Editor.Director
         /// (a unit with no health — a boat, a squad — counts while it exists); <see cref="CheckCue.Quantifier"/> counts them (<c>any</c> · <c>atLeast:n</c>); under
         /// <c>never</c> it says "gone" (📌 "both landing craft are gone": <c>"never": {"on": "exists", "who": "*W1 LCM"}, "after": …</c>). Both tiers.
         /// </summary>
+        [ThreadStatic] private static System.Collections.Generic.List<System.Numerics.Vector4>? t_fires;
+
+        /// <summary>
+        /// ⭐ <c>CE-3904</c> (docs/designs/weapons/DESIGN_Flame_Weapons.md §9; DESIGN_Scenario_Regression §3) — <c>fire</c>: some fire spot burns within
+        /// <see cref="AnchorSpec.Within"/> of <see cref="AnchorSpec.Point"/> (its disc reaches that far) — every <c>FireState</c> holder (a ground record, a building
+        /// record, a wreck), by <c>FireZones.Collect</c> (the one formula). Under <c>never</c> it reads "no fire there". ⚠ The editor tier only (the world).
+        /// </summary>
+        private bool FireHolds(CheckCue c)
+        {
+            if (c.Spec.Point is not { } p || _w.World is not { } world) return false;
+            var fires = t_fires ??= new System.Collections.Generic.List<System.Numerics.Vector4>();
+            fires.Clear();
+            Fdp.Toolkit.Combat.FireZones.CollectSpots(world, Fdp.Toolkit.Combat.FireZones.NowOf(world), fires);
+            for (int i = 0; i < fires.Count; i++)
+            {
+                if (c.Spec.PointZ is { } pz && MathF.Abs(fires[i].Z - pz) > c.Spec.Dz) continue;   // ⭐ CE-3906 — [x, y, z]: that floor's fire, not the room above or below
+                float dx = fires[i].X - p.X, dy = fires[i].Y - p.Y, r = c.Spec.Within + fires[i].W;
+                if (dx * dx + dy * dy <= r * r) return true;
+            }
+            return false;
+        }
+
         private bool ExistsHolds(CheckCue c)
         {
             if (c.Spec.Who is not { } who) return false;

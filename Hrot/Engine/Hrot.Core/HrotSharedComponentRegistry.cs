@@ -110,6 +110,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>();   // ⭐ CE-3174 — the HUD's ammunition (dtWeaponAmmo)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Possession.OperatorUseStatus>();   // ⭐ CE-1153 — the use verdict (dtOperatorUseStatus)
         world.RegisterComponent<Fdp.Toolkit.Perception.Radar.RadarEmission>();          // ⭐ CE-4617 (RS-10) — is a radar radiating (dtRadarEmission)
+        world.RegisterComponent<Fdp.Toolkit.Combat.LiquidStream>();   // ⭐ CE-3909 (flame §9.8, R-3136) — a unit's flame / water stream: its arc and where it ends (dtLiquidStream)
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatSource>();       // ⭐ CE-4657 (TD-3) — an engine's / a body's heat state (dtHeatSource)
         world.RegisterComponent<Fdp.Toolkit.Perception.Signatures.HeatTrack>();        // ⭐ CE-3565 (R-3039 S1) — HeatSourceSystem's per-entity timers (recorded, never on the wire)
         world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
@@ -199,6 +200,7 @@ public static class HrotSharedComponentRegistry
         world.RegisterEvent<Fdp.Toolkit.Terrain.CraterEvent>();
         // ⭐ CE-3487 (flame FL-3) — a ground fire spot a napalm burst lays: the local event the cell's fire-record writer turns into FireState (dtFireState)
         world.RegisterEvent<Fdp.Toolkit.Terrain.GroundFireEvent>();
+        world.RegisterEvent<Fdp.Toolkit.Terrain.FireDouseEvent>();   // ⭐ CE-3900 (flame §9 W2) — water landed: the local event every fire holder's writer (FireDouseSystem) cools its spots by
         // ⭐ CE-4624 (minefields §3a, MS-T1) — the minefield (authored: parameters + lanes), its ground-truth strikes record and the per-side knowledge record (every node: KG-9),
         //   and the local events the trigger and the recon brain raise for the writers (§6.1)
         world.RegisterComponent<Fdp.Toolkit.Terrain.Minefield>();

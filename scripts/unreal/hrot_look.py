@@ -402,6 +402,7 @@ def landscape_grass(m, E, link, op, c1, ts, steep, roads):
             above = E(unreal.MaterialExpressionSaturate, -700, 2400)
             link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, gz, c1(float(JOB["seaBedLevelCm"]) + 10.0, -900, 2450), -800, 2400), c1(0.05, -800, 2450), -750, 2400), above, "")
             w = op(unreal.MaterialExpressionMultiply, w, above, -650, 2350)
+        w = op(unreal.MaterialExpressionMultiply, w, op(unreal.MaterialExpressionSubtract, one, sand_mask(E, link, op, c1, ts, -1000, 2600), -800, 2600), -600, 2550)   # no grass on sand
         if state.get("ground_soil") is not None:   # U-21: no grass on HROT's dug soil
             w = op(unreal.MaterialExpressionMultiply, w, op(unreal.MaterialExpressionSubtract, one, state["ground_soil"], -450, 2200), -350, 2150)
         sat = E(unreal.MaterialExpressionSaturate, -300, 2100); link(w, sat, "")
@@ -415,6 +416,16 @@ def landscape_grass(m, E, link, op, c1, ts, steep, roads):
         log(f"landscape grass: {len(varieties)} varieties ({lgt.get_path_name()}) on the open ground")
     except Exception:
         log("landscape grass FAILED: " + traceback.format_exc().replace(chr(10), " | ")[-600:])
+
+
+def sand_mask(E, link, op, c1, ts, x, y):
+    """SAND (cover B = 0.2: terrain-to-unreal's HROT surface "sand", CE-5503; the archipelago 2026-12-27): 1 at B 0.2, 0 by 0.12 / 0.28 -
+    never the uncut meadow (B >= 0.5) nor plain ground (0)."""
+    d = op(unreal.MaterialExpressionSubtract, ts, c1(0.2, x - 200, y + 60), x - 150, y, out_a="B")
+    ab = E(unreal.MaterialExpressionAbs, x - 100, y); link(d, ab, "")
+    sat = E(unreal.MaterialExpressionSaturate, x, y)
+    link(op(unreal.MaterialExpressionSubtract, c1(1.0, x - 100, y + 60), op(unreal.MaterialExpressionMultiply, ab, c1(12.5, x - 100, y + 120), x - 50, y + 60), x - 25, y), sat, "")
+    return sat
 
 
 def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, roads=None, dug=None):
@@ -455,6 +466,10 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
     # pass 7: soil only on the highest noise (fewer, smaller patches) and at most 70 % (the meadow shows through)
     link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, n2, c1(0.76, -1300, 700), -1250, 600), c1(3.0, -1250, 720), -1150, 600), soil_a, "")
     soil_a = op(unreal.MaterialExpressionMultiply, soil_a, c1(0.7, -1100, 700), -1050, 600)
+    sand_a = sand_mask(E, link, op, c1, ts, -1300, 1300)
+    # the sand's look: the soil surface paled to a beach (no sand surface among the installed Megascans), its grain and normal kept
+    sand = ({"B": op(unreal.MaterialExpressionMultiply, soil["B"], c3((2.5, 2.3, 1.8), -1350, 1450), -1250, 1450), "N": soil["N"], "ORM": soil["ORM"]}
+            if soil is not None else {"B": c3((0.62, 0.55, 0.42), -1250, 1450), "N": None, "ORM": None})
     meadow_tint = c3((0.82, 1.0, 0.72), -1300, -1250)   # the Megascans grass reads dry from the air: pulled toward green
     # the uncut meadow: on where cover B > 0.25; its patch value (B - 0.5) * 2 picks a tint between lush (darker, greener) and straw
     meadow_on = E(unreal.MaterialExpressionSaturate, -1300, -1500)
@@ -474,6 +489,7 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
         if ch == "B":   # the uncut meadow (cover B, 128..255 = its patch field): straw-dry vs dark lush blotches, seen from the air
             v = lerp(v, op(unreal.MaterialExpressionMultiply, v, meadow_patch, -1130, y + 120), meadow_on, -1120, y)
         if soil is not None: v = mix(v, soil, soil_a, ch, -1100, y)
+        if sand[ch] is not None: v = mix(v, sand, sand_a, ch, -1080, y)
         v = mix(v, ff, ts, ch, -1000, y, out_alpha="R")
         if bf is not None: v = mix(v, bf, burnt_a, ch, -900, y)   # U-31: a burnt wood's floor (cover A = 255 - burnt)
         v = mix(v, rk, steep, ch, -800, y)

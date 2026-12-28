@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-3486 FL-2 (flame weapons \u00a75): a flame reaches into a building through its opening, a wall stops it.",
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-3486 FL-2 (flame weapons §5): a flame reaches into a building through its opening, a wall stops it.",
   "runFor": 40,
   "golden": {
     "every": 10
@@ -33,14 +33,15 @@
       "before": 40
     },
     {
-      "name": "Defender At Wall never burns (the wall stops the flame)",
+      "name": "Defender At Wall is not reached by the stream (the wall, not the window, is on his line); once room C is alight he burns in it (R-3130 / R-3135 / R-3136; was: never burns)",
       "never": {
         "on": "field",
         "who": "Defender At Wall",
         "path": "Health.Current",
         "op": "<",
         "value": 100
-      }
+      },
+      "before": 2.5
     }
   ]
 }

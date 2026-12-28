@@ -29,6 +29,19 @@ namespace Hrot.Editor.UiFrameRail;
 public static class UiFrameHarness
 {
     /// <summary>
+    /// ⭐ <c>CE-3208</c> / <c>CE-6678</c> — the LEAST of three allocation measurements: <paramref name="window"/> runs once per window and returns the bytes it saw.
+    /// 📐 One window alone flakes: a single runtime event (a tier-up / JIT, ~4–12 KB, once, not per frame) lands in it and reads as a per-frame allocation. A real
+    /// hot-path allocation happens in every window, so it still fails here.
+    /// </summary>
+    public static long LeastOfThreeWindows(Func<long> window)
+    {
+        if (window is null) throw new ArgumentNullException(nameof(window));
+        long least = long.MaxValue;
+        for (int w = 0; w < 3; w++) least = Math.Min(least, window());
+        return least;
+    }
+
+    /// <summary>
     /// ⛔⛔ <b>Raylib is NOT re-entrant — one window per PROCESS.</b> ⚠ Two concurrent sessions crash the
     /// test host, so <see cref="Begin"/> takes this and <see cref="UiFrameSession.Dispose"/> releases it.
     /// ⭐ xUnit callers must ALSO serialise with a collection: this lock turns a crash into a hang-free

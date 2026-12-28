@@ -1,0 +1,77 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T98_Editing_The_Built_World.md - the models te-make-enterable and te-remove-building in one scene. Golden off as the models.",
+  "runFor": 60,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the Walker gets inside the block's footprint",
+      "on": "field",
+      "who": "Walker",
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 152
+    },
+    {
+      "name": "he reaches the centre (110,160), inside, within 1.5 m",
+      "on": "near",
+      "who": "Walker",
+      "point": [
+        110,
+        160
+      ],
+      "within": 1.5
+    },
+    {
+      "name": "he is still inside the block at the end (within 8 m of its centre; the block is x 100..120, y 150..170)",
+      "on": "near",
+      "who": "Walker",
+      "point": [
+        110,
+        160
+      ],
+      "within": 8,
+      "atEnd": true
+    },
+    {
+      "name": "Walker2: the Walker crosses the old footprint",
+      "on": "field",
+      "who": "Walker2",
+      "path": "SimTransform.Position.0",
+      "op": ">",
+      "value": 105
+    },
+    {
+      "name": "Walker2: he never turns north off the line (the house's walls are gone)",
+      "never": {
+        "on": "field",
+        "who": "Walker2",
+        "path": "SimTransform.Position.1",
+        "op": ">",
+        "value": 105
+      },
+      "before": 22
+    },
+    {
+      "name": "Walker2: he never turns south off the line",
+      "never": {
+        "on": "field",
+        "who": "Walker2",
+        "path": "SimTransform.Position.1",
+        "op": "<",
+        "value": 102
+      },
+      "before": 22
+    },
+    {
+      "name": "Walker2: he reaches (117,103.5), within 1.5 m",
+      "on": "near",
+      "who": "Walker2",
+      "point": [
+        117,
+        103.5
+      ],
+      "within": 1.5,
+      "before": 22
+    }
+  ]
+}

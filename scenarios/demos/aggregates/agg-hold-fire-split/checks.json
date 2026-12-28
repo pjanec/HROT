@@ -1,0 +1,84 @@
+{
+  "$doc": "CE-3910: a unit on Hold fire splits; every man it releases keeps the unit's rule (UnitResolution BusResolutionSwitch.ChildRoe). R-3130: realism rows strict.",
+  "runFor": 60,
+  "golden": false,
+  "later": [
+    "Blue Stochastic Squad/1",
+    "Blue Stochastic Squad/2",
+    "Blue Stochastic Squad/3",
+    "Blue Stochastic Squad/4",
+    "Blue Stochastic Squad/5",
+    "Blue Stochastic Squad/6",
+    "Blue Stochastic Squad/7",
+    "Blue Stochastic Squad/8",
+    "Blue Stochastic Squad/9",
+    "Blue Stochastic Squad/10"
+  ],
+  "expect": [
+    {
+      "name": "(F1) the enemy inside the band: the squad splits into its men",
+      "on": "field",
+      "who": "Blue Stochastic Squad",
+      "path": "AggregateUnit.Resolution",
+      "op": "==",
+      "value": "Physical",
+      "before": 30
+    },
+    {
+      "name": "(F2) a Blue man (the squad's first) perceives a Red rifleman after the split",
+      "on": "perceives",
+      "who": "Blue Stochastic Squad/1",
+      "truth": "Red Rifleman 2",
+      "metric": "matched",
+      "op": ">=",
+      "value": 1,
+      "after": "split"
+    },
+    {
+      "name": "(R1) nobody ever fires: no Blue man (Hold fire, inherited from the squad), and the Red riflemen hold theirs",
+      "never": {
+        "on": "shot",
+        "by": "*"
+      }
+    },
+    {
+      "name": "(R2) Red Rifleman 1 is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Red Rifleman 1",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "(R2) Red Rifleman 2 is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Red Rifleman 2",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    },
+    {
+      "name": "(R2) Red Rifleman 3 is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Red Rifleman 3",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ],
+  "anchors": {
+    "split": {
+      "on": "field",
+      "who": "Blue Stochastic Squad",
+      "path": "AggregateUnit.Resolution",
+      "op": "==",
+      "value": "Physical"
+    }
+  }
+}

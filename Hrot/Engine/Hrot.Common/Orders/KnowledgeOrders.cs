@@ -10,8 +10,12 @@ namespace Hrot.Common.Orders
     /// </summary>
     public static class KnowledgeOrders
     {
+        /// <summary>⭐ CE-6675 (tutorial T101) — the score a person's seed gets. A memory below <c>ForgetThreatScore</c> (0.5) is forgotten and a score decays
+        /// 0.1 per second, so the old default 1 lasted 5 s: an authored "knows about" was gone before the man used it. 500 lasts 83 min.</summary>
+        public const float LastingSeedScore = 500f;
+
         /// <summary><paramref name="perceiver"/> comes to know <paramref name="target"/>. False when either is gone or they are one.</summary>
-        public static bool SeedTarget(EntityRepository world, Entity perceiver, Entity target, float scoreBoost = 1.0f)
+        public static bool SeedTarget(EntityRepository world, Entity perceiver, Entity target, float scoreBoost = LastingSeedScore)
         {
             if (perceiver == target || !world.IsAlive(perceiver) || !world.IsAlive(target)) return false;
             var ticket = Fdp.Toolkit.Replication.Edits.Edits.Submit(world, Fdp.Toolkit.Replication.Edits.EditOp.Interact(perceiver,

@@ -26,6 +26,9 @@ namespace Hrot.Map.Definitions.Tkb
         /// </summary>
         public string ColorHex { get; set; } = "#FFFFFF";
         
+        /// <summary>⭐ CE-3902 look (flame §9.7 V-7) — a wheeled road vehicle's body style (a <c>CarBodyStyle</c> name), carried to the <c>VisualDefinitionDto</c>.</summary>
+        public string? BodyStyle { get; set; }
+
         /// <summary>
         /// Model scale factor (1.0 = original size).
         /// </summary>

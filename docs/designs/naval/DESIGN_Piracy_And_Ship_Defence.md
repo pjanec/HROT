@@ -1,0 +1,117 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-27
+build-state: DESIGN — nothing built, nothing dispatched; §4's three questions are UNMEASURED and gate everything
+current-answer: §1 what really happens · §2 what decides it · §3 what the engine already has (measured) · §4 the three things to measure first
+stale-below: none
+known-rot: none
+known-conflict: none
+related-designs:
+  - DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS the SEA-DRONE and anti-ship-MISSILE raid and a ship's automatic defence; ⛔ a different threat entirely: this one is men with rifles and a ladder
+  - DESIGN_Fighting_Aboard.md — OWNS the gunboat duel, gunners on deck, man overboard
+  - DESIGN_Small_Boat_Raids.md — OWNS the raid by MEN in boats, waves and beach lanes
+  - ../motion-models/DESIGN_Link_Traversal.md — OWNS ladders as crossings (§5d, the placed ladder CE-3723)
+  - ../undersea/DESIGN_Undersea_Warfare.md — OWNS the ladder crossing kept in a MOVING hull's own coordinates; its §48/§105 are the measurement this design waits on
+  - DESIGN_Vehicles_With_Decks.md — OWNS riding aboard; its C-1 / CE-3766 made a BOARDING ENEMY hittable by the defenders
+-->
+# DESIGN — PIRACY: poor men with rifles against a badly-armed merchant
+
+🔒 **User, `2026-12-27`:** *"pirates around a bigger ship, trying to get close and climb up and secure the ship, while the ship crew is defending themselves"* ·
+*"Lets first think what that might look like in reality, poor pirates with ak47 and some badly armed commercial ship"*.
+
+## 1. ⭐⭐ What really happens — **and it is not a firefight**
+
+| | |
+|---|---|
+| **the pirates** | a **mothership** (a dhow, or a hijacked fishing boat) loitering on the lane, launching **one or two open skiffs** — 5–8 men each, outboards, **20–25 kn**. **AK-47s, usually one RPG.** ⭐ The decisive kit is not a weapon: it is **a hooked aluminium ladder or a grapnel on a line** |
+| **the ship** | a merchant — bulker, tanker, container feeder — **12–18 kn flat out**, crew **20–25**, **almost always unarmed** |
+| ⭐⭐⭐ **the one number that decides it** | **FREEBOARD**, the drop from rail to water. A laden bulker sits **4–6 m**; an empty container ship **15 m+**. 🔒 **Under about 8 m you can be boarded; above it you effectively cannot** |
+| **the approach** | up the **stern quarter** — the blind spot, the lowest point, out of the bridge wing's view. They match speed, run alongside for minutes, and fire AKs **at the bridge to SUPPRESS, not to kill**: ⛔ a dead master is worthless, they want the ship and the crew intact |
+| **the ship's defence** | ⭐ **speed and helm first** — 18 kn with hard-over rudder throws a wake a skiff cannot hold station in; then fire hoses over the side, razor wire on the rail; and the **CITADEL** — the crew locks itself in a strongpoint, kills the engines and waits for a warship |
+| **the boarding** | one or two men up the ladder while the rest cover from the skiff |
+| ⭐ **"securing" the ship** | ⛔ **not** clearing compartment by compartment — **they go straight for the BRIDGE**, take the master, stop the engines |
+
+## 2. ⭐⭐⭐ So the drama is a RACE, not a battle — three clocks
+
+| clock | |
+|---|---|
+| **①** | can the skiff **hold alongside** long enough to hook on? ⭐ **Most real attacks fail here** |
+| **②** | can one man **get up the ladder** before the hoses or the helm shake him off? |
+| **③** | can the crew **reach the citadel** before the bridge falls? |
+
+⛔⛔ **An even gunfight would be the UNREALISTIC version.** Eight men with AKs against an unarmed crew is not a battle — it is a boarding attempt against **speed,
+freeboard and a locked door.** ⇒ ⭐ a scenario that turns into a shoot-out has modelled it wrongly.
+
+## 3. ⭐ What the engine already has — **measured `2026-12-27`**
+
+| need | state |
+|---|---|
+| small boats closing fast, fighting | ✅ `BoatDuel` closes from outside its 600–900 m band; `gb-duel` ✅ |
+| men carried in boats, a covering boat | ✅ the small-boat raid set |
+| ⭐ **the climb over a boat's side, retargeted each tick** | ✅ **`CE-3737`** — named in `DESIGN_Undersea_Warfare` §48 |
+| ladders bake into a **frame's own mesh** | ✅ same §48: *"`LadderLinks` go into every bake, so into a frame's own mesh as well"* |
+| ⭐ **a boarding enemy on deck is hittable by the crew** | ✅ **`CE-3766`** — the decks design built it for exactly this: *"else an enemy boarding party … is untouchable and invisible to the defenders"* |
+| crew firing over the side, ducking | ✅ `gb-deck-rifles` |
+| a placed ladder (an entity, laid in the scenario) | ✅ **`Obstacle_Ladder` TKB 8827**, `CE-3723` — it snaps to the wall line nearest the click, facing the wall |
+| a bigger ship to take | ✅ the Cinderella, the Damen LSV, the small ship |
+
+## 4. ⛔⛔⛔ The three things to MEASURE before anything is designed further
+
+| # | question | why it decides the design |
+|---|---|---|
+| **M1** | ⭐⭐⭐ **can a placed ladder be laid against a MOVING hull and climbed?** | 🔒 `DESIGN_Undersea_Warfare` §48 says the crossing otherwise **holds fixed WORLD points** and *"**No moving template has a ladder, so this is unproven**"*; §105 names the cure (*Decks §7.2: a crossing toward a moving target, retargeted each tick*). ⇒ ⛔ **unproven, not missing** — one measurement settles it |
+| **M2** | ⭐⭐ **is FREEBOARD expressible?** — can a boarding be refused because the rail is too high? | 🔒 §1 says this is the realism dial the whole scene turns on. ⛔ If every ship is boardable the scenario is a lie |
+| **M3** | ⭐ **can men fire to SUPPRESS rather than to kill?** | ⭐ the police force ladder (Warn / NonLethal / Lethal) exists; ⚠ whether it applies to a pirate pinning a bridge is unverified |
+
+⚠ **Not measured, not designed further, nothing dispatched.** ⭐ **M1 first** — it is the one that decides whether this scenario is an afternoon or a programme.
+
+## 5. ⛔ M1 MEASURED — **a placed ladder against a hull gave no way aboard** *(aero, `2026-12-27`)*
+
+⭐ Probe `zz-ladder-on-a-hull` + its CONTROL `zz-ladder-control` (both committed; diagnostics, not feature tests). The Damen LSV lies at (250, 991.94) on
+`harbour-yard` as in `gw-gangway-boards`; a placed ladder (TKB 8827) stands at **(250, 984)** against her SEAWARD side; one boarder is ordered to `Embark`.
+
+| run | boarder starts | **L1 a `LinkTraversal.Kind == "Ladder"` crossing** | **L2 aboard at the end** |
+|---|---|---|---|
+| the probe | **seaward side** (250, 980), beside the ladder | ⛔ **never** | ⛔ **no** |
+| ⭐ **the control** | the quay side (246, 1016), as the green scenario has him | ⛔ never | ✅ **yes — by her gangway** |
+
+🔒 **The control is what makes this mean anything**: the same file, the same ship, the same order — he boards from the quay and does not board from the water side.
+⇒ ⭐⭐ **the ladder gave him nothing.**
+
+| ⭐ what this does and does not establish | |
+|---|---|
+| ✅ **the setup is sound** | the control boards, so the probe is not simply broken — the failure is about the ladder, not the scenario |
+| ⛔ **M1's answer is NEGATIVE for the moored case** | ⇒ the moving case is **moot for now**: ⛔ a ladder that gives no way aboard a ship lying still will not give one aboard a ship under way |
+| ⚠⚠ **ONE PLACEMENT, and that is the real limit of this measurement** | 🔒 I put the ladder at **(250, 984)** — a GUESS at her half-beam, since I never measured her hull line. ⛔ A ladder a few metres off her side would bake against nothing, and that is indistinguishable from "ladders do not serve hulls" in these rows |
+| ⭐ **the obvious next step, NOT taken** | sweep the ladder's offset (her centre ± 4, 6, 8, 10 m) and see whether any lands on the hull. ⚠ Until that is done, the honest claim is **"no crossing formed at the offset I chose"**, not *"a ladder cannot serve a hull"* |
+
+⇒ 🔒 **M1 stands open with a strong negative lean.** ⭐ The design's expectation (§4) that this is *"unproven, not missing"* is unchanged — ⛔ but the first
+measurement went against it, and a placement sweep is what would settle it.
+
+### 5.1 ✅ THE SWEEP — **not a placement miss: five offsets, all the same**
+
+📐 The caveat in §5 run down. The ladder placed at **3 · 5 · 7.94 · 10 · 13 m** seaward of her centre line, the boarder 4 m beyond it each time:
+
+```
+zz-ladder-off3   L1 ⛔  L2 ⛔
+zz-ladder-off5   L1 ⛔  L2 ⛔
+(the original)   L1 ⛔  L2 ⛔     7.94 m
+zz-ladder-off10  L1 ⛔  L2 ⛔
+zz-ladder-off13  L1 ⛔  L2 ⛔
+zz-ladder-control  — L2 ✅        the quay side, by her gangway
+```
+
+🔒 **No crossing at any offset, and never aboard.** ⇒ ⭐⭐ **M1 is CLOSED: a world-placed ladder beside a hull gives no way aboard a ship, and my "maybe I just missed
+her side" caveat is dead.**
+
+### 5.2 ⭐ What is still open, stated exactly
+
+⚠ **What was tested is a ladder at a WORLD POSITION beside her.** ⛔ What was NOT tested is a ladder **parented to the vessel** — placed in her own coordinates and
+carried with her. 🔒 **That is precisely what `DESIGN_Undersea_Warfare` §48 means by *"a ladder crossing kept in a moving hull's own coordinates"***, and it is a
+different mechanism from anything these five runs touched.
+
+| ⇒ so, for the piracy design | |
+|---|---|
+| ⛔ **a scenario cannot today lay a ladder against a ship and have men climb it** | the obvious authoring route is closed, at any offset |
+| ⭐ **the remaining candidate is a FRAME-PARENTED ladder** | ⚠ whether a scenario can even express one is unmeasured; ⭐ the undersea design names the shape and the Decks design names the retarget rule it would need |
+| ⭐ **M2 (freeboard) and M3 (suppressing fire) are untouched** | ⛔ and are now the cheaper questions |

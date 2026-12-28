@@ -1,0 +1,494 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "arch-phawt",
+  "description": "What: the SHOWCASE gunboat duel on arch-phawt (Ko Phawt, Mergui Archipelago). Two Swift patrol boats, Blue at (1500, 900) and Red at (2300, 1300), 894 m apart in open water with the islands ~500 m off, each ordered at 2 s to fight the other (BoatDuel). Each boat only steers; its two gunners pick and fire their own gun. Judge: gb-duel's own rows, re-staged here - (F0) each boat's forward guns in the fight, its fifth round inside 60 s; (R1) never stopped 10 s while fit to move; (R3) never within 150 m of a boat still fighting; (F1) the enemy kept 30-150 degrees off the bow where both guns bear; (F2) below 40 % health and still running, it turns away; (O) one of the two badly hurt inside 240 s. Fail: a boat that stops, closes inside 150 m, or keeps the enemy where its guns cannot bear."
+ },
+ "entities": {
+  "fb131491-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     1500,
+     900,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 124
+   },
+   "EntityInfo": {
+    "Name": "Blue Swift",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 700,
+    "Max": 700
+   },
+   "SeatPresetsFilled": {
+    "Filled": 1
+   },
+   "PassengerBuffer": {
+    "Count": 5,
+    "Passengers": [
+     "fb131491-0000-4000-8000-000000000002",
+     "fb131491-0000-4000-8000-000000000003",
+     "fb131491-0000-4000-8000-000000000004",
+     "fb131491-0000-4000-8000-000000000005",
+     "fb131491-0000-4000-8000-000000000006"
+    ],
+    "Seats": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  "fb131491-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     1504.6,
+     900.0,
+     1.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Coxswain",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 0
+   }
+  },
+  "fb131491-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     1502.7,
+     900.0,
+     3.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Tub Gunner",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 1
+   }
+  },
+  "fb131491-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     1495.6,
+     900.0,
+     1.9
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Aft Gunner",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 2
+   }
+  },
+  "fb131491-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     1503.3,
+     900.0,
+     3.6
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 600
+   },
+   "EntityInfo": {
+    "Name": "Blue Tub Gun",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 3
+   }
+  },
+  "fb131491-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     1495.1,
+     900.0,
+     1.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 600
+   },
+   "EntityInfo": {
+    "Name": "Blue Aft Gun",
+    "ForceId": "Friend"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000001",
+    "Seat": 4
+   }
+  },
+  "fb131491-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     1496.4,
+     901.2,
+     1.05
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rider 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fb131491-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     1495.0,
+     899.0,
+     1.05
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Blue Rider 2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fb131491-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     2300,
+     1300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 124
+   },
+   "EntityInfo": {
+    "Name": "Red Swift",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 340,
+    "Max": 700
+   },
+   "SeatPresetsFilled": {
+    "Filled": 1
+   },
+   "PassengerBuffer": {
+    "Count": 5,
+    "Passengers": [
+     "fb131491-0000-4000-8000-000000000010",
+     "fb131491-0000-4000-8000-000000000011",
+     "fb131491-0000-4000-8000-000000000012",
+     "fb131491-0000-4000-8000-000000000013",
+     "fb131491-0000-4000-8000-000000000014"
+    ],
+    "Seats": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  "fb131491-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     2295.4,
+     1300.0,
+     1.5
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red Coxswain",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000009",
+    "Seat": 0
+   }
+  },
+  "fb131491-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     2297.3,
+     1300.0,
+     3.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red Tub Gunner",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000009",
+    "Seat": 1
+   }
+  },
+  "fb131491-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     2304.4,
+     1300.0,
+     1.9
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.0,
+     -1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Red Aft Gunner",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000009",
+    "Seat": 2
+   }
+  },
+  "fb131491-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     2296.7,
+     1300.0,
+     3.6
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 600
+   },
+   "EntityInfo": {
+    "Name": "Red Tub Gun",
+    "ForceId": "Hostile"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000009",
+    "Seat": 3
+   }
+  },
+  "fb131491-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     2304.9,
+     1300.0,
+     1.8
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.0,
+     -1.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 600
+   },
+   "EntityInfo": {
+    "Name": "Red Aft Gun",
+    "ForceId": "Hostile"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fb131491-0000-4000-8000-000000000009",
+    "Seat": 4
+   }
+  },
+  "fb131491-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     2303.6,
+     1298.8,
+     1.05
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2003
+   },
+   "EntityInfo": {
+    "Name": "Red Rider 1",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "fb131491-0000-4000-8000-000000000016": {
+   "SimTransform": {
+    "Position": [
+     2305.0,
+     1301.0,
+     1.05
+    ],
+    "Rotation": [
+     0,
+     0,
+     -1.0,
+     0.0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2003
+   },
+   "EntityInfo": {
+    "Name": "Red Rider 2",
+    "ForceId": "Hostile"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ }
+}

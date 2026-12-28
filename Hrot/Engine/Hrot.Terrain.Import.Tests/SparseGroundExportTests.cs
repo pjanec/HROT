@@ -27,7 +27,7 @@ public sealed class SparseGroundExportTests : IDisposable
         var world = TerrainFolderWorld.ReadWorld(def, definition, set)!;
         var outDir = Path.Combine(_env.Terrains, "export-" + set);
         Directory.CreateDirectory(outDir);
-        var parts = GroundExport.Parts(world, world.Outer!.Grid.CellSize, 4000f);
+        var parts = GroundExport.Parts(world);
         foreach (var p in parts)
         {
             using var fs = File.Create(Path.Combine(outDir, p.File));
@@ -35,6 +35,7 @@ public sealed class SparseGroundExportTests : IDisposable
         }
         var manifest = JsonNode.Parse(GroundExport.PartsManifest(world, parts, "test"))!;
         Assert.Equal(2, (int)manifest["schemaVersion"]!);
+        Assert.Equal("edge-held", (string)manifest["beyond"]!);   // ⭐ CE-5507 (R-5081) — nothing past the outer: a reader holds its edge
         var read = new List<Read>();
         foreach (var p in manifest["parts"]!.AsArray())
         {
@@ -56,11 +57,12 @@ public sealed class SparseGroundExportTests : IDisposable
     /// <summary>
     /// The parts and their frame; every collar on both lattices; no crack along any collar line (the part grown to its collar with the over part's surface, as the reader grows
     /// it, meets that surface everywhere along the line); and no step where an inset's edge lies on an outer post — the two written files agree there.
-    /// 🔴 Red-proof: an inset's origin written one cell off ⇒ the edge posts disagree; the band at 40 m over a 50 m outer is refused.
+    /// ⭐ CE-5507 (R-5081): the outer is the LAST part — no band, nothing drawn over by nothing (no <c>over</c>, no collar).
+    /// 🔴 Red-proof: an inset's origin written one cell off ⇒ the edge posts disagree; a band part written again ⇒ the names differ.
     /// </summary>
     [Theory]
-    [InlineData("sparse-land-mini", new[] { "village", "farm", "outer", "band" })]
-    [InlineData("sparse-sea-mini", new[] { "harbour", "outer", "band" })]
+    [InlineData("sparse-land-mini", new[] { "village", "farm", "outer" })]
+    [InlineData("sparse-sea-mini", new[] { "harbour", "outer" })]
     public async Task CE5094_TheParts_LieOnTheirLattices_AndMeetWithNoStep(string set, string[] names)
     {
         var (world, parts, _) = await Export(set);
@@ -117,13 +119,10 @@ public sealed class SparseGroundExportTests : IDisposable
             Assert.True(worst < 0.01, $"{p.Name}: a step of {worst:0.000} m at its edge");
         }
 
-        // the band's posts on the outer's collar line are HROT's own ground there
-        var band = parts.Single(p => p.Kind == "band");
-        var collar = outer.Collar!;
-        for (double x = collar[0]; x <= collar[2]; x += band.Cell)
-            Assert.Equal(world.GroundHeightAt((float)x, (float)collar[1]), band.Grid.Sample((float)x, (float)collar[1]), 0.001f);
-
-        Assert.Throws<InvalidOperationException>(() => GroundExport.Parts(world, outer.Cell * 0.8f, 4000f));
+        // ⭐ CE-5507 — the outer is the last part and is drawn over nothing
+        Assert.Equal("outer", parts[^1].Kind);
+        Assert.Null(outer.Over);
+        Assert.Null(outer.Collar);
     }
 
     /// <summary>

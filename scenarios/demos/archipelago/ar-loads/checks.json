@@ -25,7 +25,7 @@
    }
   },
   {
-   "name": "into the karst inset",
+   "name": "into the Ko Phawt inset",
    "at": 10,
    "order": {
     "who": "Blue Speedboat",
@@ -34,8 +34,8 @@
     "params": {
      "arrivalRadius": 20,
      "target": [
-      3397,
-      10209,
+      4704,
+      7911,
       0
      ]
     }
@@ -64,8 +64,8 @@
    "before": 16,
    "planned": true,
    "ends": [
-    3397,
-    10209
+    4704,
+    7911
    ],
    "within": 60
   },
@@ -74,8 +74,8 @@
    "on": "near",
    "who": "Blue Speedboat",
    "point": [
-    3397,
-    10209
+    4704,
+    7911
    ],
    "within": 60,
    "before": 145

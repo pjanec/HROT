@@ -13,8 +13,8 @@
     "params": {
      "arrivalRadius": 20,
      "target": [
-      1560,
-      2600,
+      4500,
+      4300,
       0
      ]
     }
@@ -23,19 +23,19 @@
  ],
  "expect": [
   {
-   "name": "(F1) the plan is whole and goes through the channel",
+   "name": "(F1) the plan is whole and takes the channel between the south and east islands",
    "on": "route",
    "who": "Speedboat",
    "after": 2,
    "before": 10,
    "planned": true,
    "ends": [
-    1560,
-    2600
+    4500,
+    4300
    ],
    "passes": [
-    1580,
-    1100
+    3700,
+    2300
    ],
    "within": 200
   },
@@ -44,8 +44,8 @@
    "on": "near",
    "who": "Speedboat",
    "point": [
-    1560,
-    2600
+    4500,
+    4300
    ],
    "within": 60,
    "before": 290
@@ -74,27 +74,39 @@
    }
   },
   {
-   "name": "(R3) it never crosses the west island",
+   "name": "(R3) it never crosses the long south island",
    "never": {
     "on": "near",
     "who": "Speedboat",
     "point": [
-     1200,
-     1600
+     3150,
+     1500
     ],
-    "within": 150
+    "within": 80
    }
   },
   {
-   "name": "(R3) it never crosses the south island",
+   "name": "(R3) it never crosses the east island",
    "never": {
     "on": "near",
     "who": "Speedboat",
     "point": [
-     2050,
-     950
+     4300,
+     2600
     ],
     "within": 100
+   }
+  },
+  {
+   "name": "(R3) it never crosses the middle island",
+   "never": {
+    "on": "near",
+    "who": "Speedboat",
+    "point": [
+     3300,
+     3400
+    ],
+    "within": 150
    }
   }
  ],

@@ -1,0 +1,89 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T101_Grenades_And_Suppressing_Fire.md - rifle-bursts without its Mid pair. No golden.",
+  "runFor": 60,
+  "golden": false,
+  "expect": [
+    {
+      "name": "(4) the Near men fire",
+      "on": "shot",
+      "by": "Near Blue"
+    },
+    {
+      "name": "(4) the Supp men fire",
+      "on": "shot",
+      "by": "Supp Blue"
+    },
+    {
+      "name": "(1) a Near man fires a planned burst of 2-3 rounds",
+      "on": "shot",
+      "by": "Near Blue",
+      "where": {
+        "burstRounds": [
+          ">=",
+          2
+        ]
+      }
+    },
+    {
+      "name": "(1) a Near burst reaches its second round (index 2)",
+      "on": "shot",
+      "by": "Near Blue",
+      "where": {
+        "burstIndex": [
+          "==",
+          2
+        ]
+      }
+    },
+    {
+      "name": "(1) a Near burst is never longer than 3 rounds",
+      "never": {
+        "on": "shot",
+        "by": "*Near",
+        "where": {
+          "burstRounds": [
+            ">",
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "(3) a Supp man fires a suppressing burst of 3+ rounds",
+      "on": "shot",
+      "by": "Supp Blue",
+      "where": {
+        "burstRounds": [
+          ">=",
+          3
+        ]
+      }
+    },
+    {
+      "name": "(3) a Supp burst is never longer than 5 rounds",
+      "never": {
+        "on": "shot",
+        "by": "*Supp",
+        "where": {
+          "burstRounds": [
+            ">",
+            5
+          ]
+        }
+      }
+    },
+    {
+      "name": "(3) every Supp round belongs to a planned burst",
+      "never": {
+        "on": "shot",
+        "by": "*Supp",
+        "where": {
+          "burstId": [
+            "==",
+            0
+          ]
+        }
+      }
+    }
+  ]
+}

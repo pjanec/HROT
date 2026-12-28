@@ -1,0 +1,70 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-3902 (flame §9 W-7): a fire engine's roof monitor puts out a burning house from 40 m.",
+  "runFor": 60,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the hosed house catches fire",
+      "on": "fire",
+      "point": [
+        304,
+        303
+      ],
+      "within": 1,
+      "before": 15
+    },
+    {
+      "name": "the unhosed house catches fire",
+      "on": "fire",
+      "point": [
+        304,
+        343
+      ],
+      "within": 1,
+      "before": 15
+    },
+    {
+      "name": "the engine spends water",
+      "on": "field",
+      "who": "Fire Engine",
+      "path": "WeaponAmmo.Ammo0",
+      "op": "<",
+      "value": 6000,
+      "before": 10
+    },
+    {
+      "name": "the monitor puts the hosed house out within seconds of catching",
+      "never": {
+        "on": "fire",
+        "point": [
+          304,
+          303
+        ],
+        "within": 1
+      },
+      "after": 20
+    },
+    {
+      "name": "the unhosed house still burns at the end",
+      "on": "fire",
+      "point": [
+        304,
+        343
+      ],
+      "within": 1,
+      "atEnd": true
+    },
+    {
+      "name": "the engine is never damaged",
+      "never": {
+        "on": "field",
+        "who": "Fire Engine",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 400
+      }
+    }
+  ]
+}

@@ -89,6 +89,9 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// a dragon's breath, CE-4634): a burst throws no round — the jet is the mount's burst record (<c>WeaponAmmo</c> last shot) aimed by
         /// <c>WeaponPosture</c>, its reach from the munition's <see cref="WarheadDto.FlameRangeM"/> (<c>FlameJets.TryGet</c>). Fuel counts as rounds. Appended.</summary>
         Flamethrower = 16,
+        /// <summary>⭐ <c>CE-3901</c> (docs/designs/weapons/DESIGN_Flame_Weapons.md §9 W-1) — a WATER CANNON: a fire hose or a vehicle's roof monitor. Like the flamethrower
+        /// a burst throws no round — the stream is the mount's burst record (<c>FlameJets.TryGetStream</c>), its munition a <see cref="WarheadKind.Water"/>. Appended.</summary>
+        WaterCannon = 17,
     }
 
     /// <summary>⭐ <c>CE-4670</c> (VA-S5) — the ONE answer to "is this mount a weapon at all?" (ruling 9: the readers each tested
@@ -97,5 +100,9 @@ namespace Fdp.Toolkit.Tkb.Domain
     {
         /// <summary>A self-protection mount — a flare / chaff dispenser or smoke dischargers: never chosen to fire at anything, never "armed".</summary>
         public static bool IsSelfProtection(this WeaponCategory c) => c is WeaponCategory.Countermeasure or WeaponCategory.SmokeDischarger;
+
+        /// <summary>⭐ <c>CE-3901</c> (flame §9 W-1) — THE "throws a stream, no round" test: a flamethrower or a water cannon. Every reader that skips the round, the barrel
+        /// heat, the gunshot sound or the muzzle flash for a stream asks this (ruling 9) — ⛔ never <c>== Flamethrower</c> for that reason.</summary>
+        public static bool IsStream(this WeaponCategory c) => c is WeaponCategory.Flamethrower or WeaponCategory.WaterCannon;
     }
 }

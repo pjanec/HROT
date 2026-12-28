@@ -294,7 +294,38 @@ namespace CarKinem.Systems
         /// <summary>⭐⭐ CE-3753 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-5, S4) — A CARRIER NEVER STANDS ON, RIDES OR IS TRACED BY ITS OWN LAYOUT: while
         /// a vehicle with a <see cref="Fdp.Toolkit.Terrain.FramedBuilding"/> takes its step, every frame reader skips the frame it carries
         /// (<see cref="Fdp.Toolkit.Terrain.TerrainWorld.Asker"/>). 📐 Measured before: a truck carrying the LCM's well climbed onto its own deck on its first frame.</summary>
+        /// <summary>⭐⭐ CE-18079 (DESIGN_Motion_Domains §5m) — the longest step (s) one body's motion is integrated over. A longer tick (a speed-up, a slow frame: the
+        /// dynamic sim step is the wall frame × the time scale, uncapped — <c>MasterSyncController.cs:223</c>) is cut into equal substeps of at most this. 📐 Measured: the
+        /// path followers hold their line and speed up to 0.2 s and fall into a weave from 0.4 s (a tank 3 m off its path: 10 → 5.5 m/s); this is half the stable step.</summary>
+        public const float MaxMotionStepSeconds = 0.1f;
+        /// <summary>⭐ CE-18079 — at most this many substeps per tick (the cost bound: a longer tick takes longer substeps, never more of them — no spiral under overload).</summary>
+        public const int MaxMotionSubsteps = 8;
+        /// <summary>⭐ CE-18079 — set by a substep that changed the body's structure or started a follow-up (a crossing begun, aboard marked, momentum dropped, a contact
+        /// breach): the change lands after the phase, so the tick's remaining substeps are not run on a body that does not show it yet.</summary>
+        [ThreadStatic] private static bool t_lastSubstep;
+
+        /// <summary>⭐ CE-18079 — the substeps a tick of <paramref name="dt"/> is cut into (1 for a step of at most <see cref="MaxMotionStepSeconds"/>).</summary>
+        public static int MotionSubsteps(float dt) => dt > MaxMotionStepSeconds ? Math.Min((int)MathF.Ceiling(dt / MaxMotionStepSeconds - 1e-4f), MaxMotionSubsteps) : 1;
+
         private void UpdateVehicle(EntityRepository repo, Entity entity, float dt, SpatialHashGrid spatialGrid,
+            RoadNetworkBlob roadNetwork)
+        {
+            // ⭐⭐ CE-18079 (§5m) — a long tick is integrated in substeps, so every follower (pursuit, a walker's aim, the door funnel, avoidance) sees the
+            //   step it was tuned for, at any speed-up. A crossing (a climb, a lift) keeps its one step: its own model owns its pace and its structure.
+            int n = MotionSubsteps(dt);
+            if (n > 1 && _climbs && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity)) n = 1;
+            if (n == 1) { UpdateVehicleOnce(repo, entity, dt, spatialGrid, roadNetwork); return; }
+            float h = dt / n;
+            t_lastSubstep = false;
+            for (int i = 0; i < n; i++)
+            {
+                UpdateVehicleOnce(repo, entity, h, spatialGrid, roadNetwork);
+                if (t_lastSubstep) break;   // a structural change is pending: the rest of the tick waits for it (the next tick)
+            }
+            t_lastSubstep = false;
+        }
+
+        private void UpdateVehicleOnce(EntityRepository repo, Entity entity, float dt, SpatialHashGrid spatialGrid,
             RoadNetworkBlob roadNetwork)
         {
             bool carrier = _frames != null && _frames.Count > 0 && repo.HasComponent<Fdp.Toolkit.Terrain.FramedBuilding>(entity);
@@ -1191,6 +1222,7 @@ namespace CarKinem.Systems
                 var onto = f.RampHinge + new Vector3(f.RampDirX, f.RampDirY, 0f) * s + f.RampAcross * across;
                 onto.Z = f.RampHinge.Z + s / f.RampSin * f.RampCos;
                 if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.OverSide, at, f.ToWorld(onto), 0, 0f) is not { } crossing) return false;
+                t_lastSubstep = true;   // ⭐ CE-18079
                 if (t_ctx is { } c) c.Commands.AddComponent(entity, in crossing);
                 else repo.AddComponent(entity, crossing);
                 return true;
@@ -1400,7 +1432,8 @@ namespace CarKinem.Systems
                 var start = toLink <= Fdp.Toolkit.Navigation.LinkTraversals.StartReachM || reachStuck ? at : new Vector3(wps[i].Position.X, wps[i].Position.Y, at.Z);
                 if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(kind, start, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance) is not { } crossing) continue;
                 var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = wps[i].Position, TraversalKind = kind };
-                if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
+                t_lastSubstep = true;   // ⭐ CE-18079
+            if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
                 else { repo.AddComponent(entity, crossing); repo.Bus.Publish(started); }
                 return true;
             }
@@ -1419,6 +1452,7 @@ namespace CarKinem.Systems
             var to = new Vector3(link.X1, link.Z1, link.Y1);   // Recast (Y up) → Hrot (z up)
             if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.Climb, at, to, 0, 0f) is not { } crossing) return false;
             var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = new Vector3(link.X0, link.Z0, link.Y0), TraversalKind = Fdp.Toolkit.Navigation.TraversalKind.Climb };
+            t_lastSubstep = true;   // ⭐ CE-18079
             if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
             else { repo.AddComponent(entity, crossing); repo.Bus.Publish(started); }
             return true;
@@ -1433,6 +1467,7 @@ namespace CarKinem.Systems
             var to = new Vector3(link.X1, link.Z1, link.Y1);
             if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.Climb, at, to, 0, 0f) is not { } crossing) return false;
             var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = new Vector3(link.X0, link.Z0, link.Y0), TraversalKind = Fdp.Toolkit.Navigation.TraversalKind.Climb };
+            t_lastSubstep = true;   // ⭐ CE-18079
             if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
             else { repo.AddComponent(entity, crossing); repo.Bus.Publish(started); }
             return true;
@@ -1617,6 +1652,7 @@ namespace CarKinem.Systems
         private static void EndClimb(EntityRepository repo, Entity entity, Fdp.Toolkit.Navigation.TraversalKind kind, bool success)
         {
             var ended = new Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent { Target = entity, Kind = kind, Success = success ? (byte)1 : (byte)0 };
+            t_lastSubstep = true;   // ⭐ CE-18079
             if (t_ctx is { } ctx) { ctx.Commands.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity); ctx.Commands.PublishEvent(in ended); }
             else { repo.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(entity); repo.Bus.Publish(ended); }
         }
@@ -1656,6 +1692,9 @@ namespace CarKinem.Systems
         {
             // ⭐ CE-14006 — the ONE marker, shared with the air step (Fdp.Toolkit.Terrain.AboardMarking): a walker's feet ARE his position,
             //   so he is probed where he stands. ⛔ Not a second copy: an aircraft on a carrier's deck must be marked by this same rule.
+            // ⭐ CE-18079 — boarding or leaving a frame adds / removes Aboard (and may add FrameMomentum) through the batch's buffer: the tick's last substep
+            if (_aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity) != (_frames != null && Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(_frames, at, AboardFloorTolerance) >= 0))
+                t_lastSubstep = true;
             Fdp.Toolkit.Terrain.AboardMarking.Mark(repo, entity, _frames, at, yaw, AboardFloorTolerance, t_ctx);
         }
 
@@ -1694,6 +1733,7 @@ namespace CarKinem.Systems
             double left = (double)m.Until - now;
             if (left <= 0d || (_aboard && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)))
             {
+                t_lastSubstep = true;   // ⭐ CE-18079
                 if (t_ctx is { } c) c.Commands.RemoveComponent<Fdp.Toolkit.Terrain.FrameMomentum>(entity); else repo.RemoveComponent<Fdp.Toolkit.Terrain.FrameMomentum>(entity);
                 return pos2D;
             }
@@ -2020,6 +2060,7 @@ namespace CarKinem.Systems
                     var stepVelocity = dt > 0f ? (pos2D - here) / dt : planar;
                     if (ContactBreach.OnContact(repo, entity, _terrainWorld, in hull, in barrier, here, FacingOf(tf.Rotation), tf.Position.Z, stepVelocity, throttle, dt, out float kept))
                     {
+                        t_lastSubstep = true;   // ⭐ CE-18079 — the breach lands after the phase (a follow-up): the tick's last substep
                         wall = false;
                         state.Speed *= kept;
                         planar *= kept;

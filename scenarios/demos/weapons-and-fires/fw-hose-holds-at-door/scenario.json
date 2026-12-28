@@ -1,0 +1,108 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: a HOSE at a door holds a house fire on its side (CE-3906 / CE-3900, docs/designs/weapons/DESIGN_Flame_Weapons.md §10, §9 W2). On bt-range, House A (house-2f, brick). A FlamethrowerSoldier north of the open back door flames into the east room; a 'Firefighter' stands in the WEST room at the open hall door and plays his hose through it into the burning east room. Judge: the east room catches fire; the water cools it out before it crosses the door — the west room never burns; the firefighter is never hurt."
+ },
+ "entities": {
+  "c3906000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     110.6,
+     118,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2022
+   },
+   "EntityInfo": {
+    "Name": "Flamer",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 105.8,
+     "y": 103,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "c3906000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     102.5,
+     106.15,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Firefighter",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 106.5,
+     "y": 106.15,
+     "z": 1.0,
+     "mount": 0,
+     "rounds": 1500,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

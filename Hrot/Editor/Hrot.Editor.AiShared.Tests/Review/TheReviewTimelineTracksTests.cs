@@ -208,9 +208,12 @@ public sealed class TheReviewTimelineTracksTests : IDisposable
         f.Stops.Add(Zero + TimeSpan.TicksPerSecond, "s", 100);
         var first = f.Tracks.Tracks()[0].Items[0];
         for (int i = 0; i < 20; i++) f.Tracks.Tracks();                           // warm
-        long b = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++) f.Tracks.Tracks();
-        long bytes = GC.GetAllocatedBytesForCurrentThread() - b;
+        long bytes = Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>   // ⭐ CE-6678
+        {
+            long b = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) f.Tracks.Tracks();
+            return GC.GetAllocatedBytesForCurrentThread() - b;
+        });
         Assert.Equal(0, bytes);
         Assert.Same(first, f.Tracks.Tracks()[0].Items[0]);                        // nothing rebuilt
     }

@@ -1,7 +1,7 @@
 <!--STATUS
-state: LIVE
+state: HISTORICAL — ✅ BUILT 2026-12-27 (CE-5507: `ebced61800`, rail fix `3f3bb57d58`; smoke 77/77)
 updated: 2026-12-27
-current-answer: §1 the ruling, §2 measure first, §3 the change, §4 rails and gates, §5 hand-back
+current-answer: the as-built is in DESIGN_Map_3D_Mode §6ad-2 (the R-5081 bullet) and DESIGN_IG_Export_Tool D-7 / §7.2 — read those, not this plan
 stale-below: nothing
 related-designs:
   - ../DESIGN_Map_3D_Mode.md — §6ad-2 OWNS the band beyond a terrain (BeyondGround, the apron mesh); R-5081 is its last bullet
@@ -10,6 +10,8 @@ related-designs:
   - ../designs/terrain/DESIGN_Archipelago_Showcase.md — the island terrains (sea edges) and the composed sparse archipelago
 -->
 # RESUME — the invented band beyond a terrain, only where it belongs (`CE-5507`, ruling `R-5081`)
+
+✅ **DONE `2026-12-27`.** §2's answer: a sea edge KEEPS its apron — without it HROT's 3-D view past the edge is empty sky. Found on the way: the sea apron is drawn as grass with no water over it — CE-5508 (ui).
 
 ⭐ For a session that builds this. **Lane: `terrain`** (branch `terrain`). Written at `terrain` after `134253bd53`. Ids: tracker block CE-5500…5999 (next
 free after CE-5507: **CE-5508**), rulings R-5000…5999 (next free: **R-5082**). Read `docs/blueprints/RULINGS.md` first (RULE ZERO), then this.

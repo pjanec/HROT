@@ -136,6 +136,8 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityLinkTraversalIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             yield return new EntityAboardEgressTranslator(participant);   // ⭐ CE-3611 (C7) — who stands in which moving building
             yield return new EntityAboardIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
+            yield return new EntityLiquidStreamEgressTranslator(participant);   // ⭐ CE-3909
+            yield return new EntityLiquidStreamIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             yield return new EntityHeatSourceEgressTranslator(participant);
             yield return new EntityHeatSourceIngressTranslator(participant, entityMap, ghostCreationSystem, localNodeId);
             yield return new EntityFireStateEgressTranslator(participant);

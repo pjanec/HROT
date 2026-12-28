@@ -1,0 +1,36 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "sparse-sea-mini",
+  "description": "What: CE-3908 (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) - a Suezmax crude TANKER (TKB 171, 322 m, draught 14 m, top 7.7 m/s ~15 kn) holds its course at speed. On sparse-sea-mini's open sea (the smallest terrain with deep open water) it lies stopped at (8500, 12000), bow east; at 2 s it is ordered 3 km east to (11500, 12000). Judge: (F1) it works up to its service speed (over 7 m/s eastward) before 300 s; (F2) it reaches the point within 150 m before 640 s; (R1) it never runs faster than its top (7.9 m/s); (R2) it never strays more than 40 m off its line (a straight leg on open water needs no turn); (R3) it never goes astern; (R4) its move never fails. Fail: it does not move, swerves, or overshoots its top speed. Check: scripts/scenario-regression.sh nv-tanker-holds-course"
+ },
+ "entities": {
+  "c3908000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     8500,
+     12000,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 171
+   },
+   "EntityInfo": {
+    "Name": "Blue Tanker",
+    "ForceId": "Friend"
+   }
+  }
+ }
+}

@@ -119,7 +119,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (WeaponLaying.IsLaidDown(repo, shooter, evt.WeaponIndex)) { Refuse(repo, in evt, FireRefusal.CannotFire, now); continue; }
                 // ⭐⭐ CE-4635 FL-1 (R-3111; DESIGN_Flame_Weapons F-1) — a FLAMETHROWER's burst throws NO round: the jet is the burst record the brain's fuel shot
                 //   leaves (FlameJets), and FlameSystem applies it. The request is still ANSWERED as fired (Q94 A-1), so the brain's ledger clears.
-                if (CombatTkb.MountOf(repo, shooter, evt.WeaponIndex) is { Category: Fdp.Toolkit.Tkb.Domain.WeaponCategory.Flamethrower })
+                if (CombatTkb.MountOf(repo, shooter, evt.WeaponIndex) is { } streamMount && Fdp.Toolkit.Tkb.Domain.WeaponCategories.IsStream(streamMount.Category))   // ⭐ CE-3901 — a water cannon too (§9 W-1)
                 {
                     var eye = ShotOrigin.Eye(repo, shooter, out _);
                     var aimAt = evt.AtPoint ? evt.TargetPoint : repo.IsAlive(target) && repo.HasComponent<SimTransform>(target) ? repo.GetComponentRO<SimTransform>(target).Position : eye;

@@ -125,6 +125,18 @@ public sealed class ReportsWindowTests : IDisposable
     }
 
     [Fact]
+    public void AReportOfAnAbandonedTimelineIsNotShown()
+    {
+        // CE-6674 — time turned back (preview exit): every report seen after now is hidden
+        Assert.Equal(new long[] { 1, 2, 3 }.Reverse(), ReportsWindowModel.Rows(_world, _log, 102.0, null, null).Select(r => r.Serial));
+        // a new scenario: the sender no longer exists
+        _world.DestroyEntity(_units[0]);
+        Assert.All(Rows(), r => Assert.NotEqual("#" + _units[0].Index, r.From));
+        Assert.Equal(15, Rows().Count);
+        Assert.DoesNotContain(ReportsWindowModel.Units(_world, _log), u => u.Unit.Equals(_units[0]) && u.Name == "Alpha");
+    }
+
+    [Fact]
     public void ANullOrEmptyLog_YieldsNoRows()
     {
         Assert.Empty(ReportsWindowModel.Rows(_world, null, Now, null, null));

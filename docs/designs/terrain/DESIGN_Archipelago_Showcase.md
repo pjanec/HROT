@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-26
+updated: 2026-12-27
 build-state: READY-TO-BUILD
 current-answer: ⭐ §0 REAL ISLANDS COMPOSED (v2, OVERRIDES §1–§3 and the synthetic generator of §4) · §2 rows E, F, H still hold · §5 scenarios · §6 build order as amended in §0
 stale-below: §1's map and §3's synthetic parts and the ArchipelagoSynth shapes in §4 — SUPERSEDED by §0 (user, 2026-12-26: real shapes, not synthetic)
@@ -13,6 +13,7 @@ related-designs:
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS the submarine; this terrain gives the deep channel and the reef it must avoid
   - ../naval/DESIGN_Vehicles_With_Decks.md — OWNS the ferries' ramps and decks; this terrain gives the ferry route and quays
   - ../../blueprints/batches/HANDOFF_Coordinator_To_Terrain_Archipelago_Showcase.md — the frame this designs (user, 2026-12-26)
+  - PROPOSAL_Archipelago_Scenario_Showcase.md — the 26-scenario SHOWCASE set that rides on this terrain, and the five builds it needs; this design owns the terrain, that one owns what runs on it
 -->
 # DESIGN — the ARCHIPELAGO showcase terrain (20 × 20 km sparse sea, Phang Nga-style karst)
 
@@ -30,14 +31,14 @@ translated only (no rotation, no scaling), into one 20 × 20 km sea.** What no d
 | island (real place) | why | source box (S, W, N, E) | measured `2026-12-26` (OSM API) |
 |---|---|---|---|
 | **Peleliu**, Palau — the airport + landing island | ⭐ a real **1 829 m runway (04/22)**, the WWII **landing beaches** (Orange One/Two, White One/Two), roads, the limestone ridge for a defence | 6.98, 134.21, 7.07, 134.27 (inset: the airfield + the beaches, ~5 × 4 km) | aerodrome + runway `length 1829`, 62 roads, 22 buildings |
-| **Phang Nga Bay**, Thailand — the karst cluster | sheer limestone towers: James Bond Island (Ko Tapu), Ko Khao Phing Kan, a dozen named islets, Ko Panyi stilt village | 8.24, 98.47, 8.34, 98.53 (inset ~4 × 3 km) | 1 island + 12 islets with coastlines in a 4 × 4 km test box |
+| **Ko Phawt**, Mergui Archipelago, Myanmar — the speedboat islands *(⭐ CE-5510, user `2026-12-27`: "Replace Phang Nga with Ko Phawt")* | forested hills, beaches and sand flats: Ko Phawt Kyun (3.8 km²), a two-lobed island (1.1 km²), a long south island (0.76 km²), an east island (0.36 km²) and four small islets, channels 100–400 m | 10.80, 98.16, 10.875, 98.23 (inset 4.8 × 6.0 km, every island whole) | ⛔ ~~**Phang Nga Bay**, Thailand — the karst cluster — the karst cluster: its whole cluster does not fit the 6 km box limit (Q-O3)~~ |
 | **Ko Lipe**, Thailand — the resort / beach island | white beaches (Pattaya, Sunrise), a village, resorts, ferry piers | 6.475, 99.28, 6.505, 99.32 (inset ~2.5 × 2 km) | **992 buildings**, 163 roads |
 | skerries | small rocks from the same three sources' outlying islets | — | — |
 
 | what is designed (no free data) | how |
 |---|---|
 | the sea bed | distance-to-shore shelving + the depth bands of §2 D: the deep channel ≥ 30 m for the submarine, the reef < 5 m, the ferry route ≥ 8 m (⚠ not the real bathymetry; Phang Nga Bay is shallow) |
-| karst cliffs | inside each Phang Nga islet's OSM outline the DEM's soft 30 m hill is steepened to near-vertical sides (a height field) |
+| karst cliffs | ⚠ no island uses it now (Ko Phawt is not karst; `SheerKarst` false) — kept as a capability: inside each karst islet's OSM outline the DEM's soft 30 m hill is steepened to near-vertical sides (a height field) |
 | the placement | the three placed so the channels between them are 0.5–3 km (§1's spirit: close together), the runway's approaches over open sea |
 
 ⭐ **Reuse, not a second pipeline:** each island is fetched and built by the EXISTING `hrot-terrain-osm` (DESIGN_Terrain_From_OSM; `--osm-file` from the OSM API
@@ -53,7 +54,7 @@ bare on a shore → sand; OSM wins where both exist). The sand surface (§2 E, C
 | terrain | what | used by |
 |---|---|---|
 | `arch-peleliu` | Peleliu's airfield + landing beaches core (~4 × 3 km, the whole 1 829 m runway and its approaches), a sea margin, the designed bed | the beach landing, the runway take-off |
-| `arch-karst` | the James Bond / Ko Panyi tower cluster (~4 × 3 km), a deep pool and a reef | the speedboat run, the submarine refused the reef |
+| `arch-phawt` | ⭐ Ko Phawt and its islands (4.8 × 6.0 km, CE-5510; ⛔ ~~`arch-karst`, Phang Nga's Ko Thalu / James Bond towers~~), a deep pool and a reef west of it | the speedboat run, the submarine refused the reef |
 | `arch-lipe` | Ko Lipe (~2.5 × 2 km) | resort / ferry / civil scenarios |
 | `archipelago` | the three composed into the 20 × 20 km sea | ⭐ the PERFORMANCE check only (`ar-loads`) — never a feature scenario |
 
@@ -115,13 +116,16 @@ sequenceDiagram
 | as built | |
 |---|---|
 | sources | `assets/terrain-input/archipelago-sources/` (7.8 MB, committed), written by `scripts/archipelago-sources.py`; the sets are generated offline (`arch-*.synth.json`, `archipelago.synth.json`) |
-| standalone terrains | `arch-peleliu` (S 6.984–7.011, E 134.214–134.250), `arch-karst` (S 8.262–8.289, E 98.474–98.511; James Bond cluster — Ko Panyi lies 6 km north, outside), `arch-lipe` (S 6.476–6.497, E 99.290–99.318), each + 300 m sea, at its true UTM place; local coordinates = the composed set's minus its south-west corner |
+| standalone terrains | `arch-peleliu` (S 6.984–7.011, E 134.214–134.250), `arch-phawt` (S 10.810–10.8642, E 98.170–98.214 — ⭐ **Ko Phawt**, CE-5510; ⛔ ~~`arch-karst`, Phang Nga~~), `arch-lipe` (S 6.476–6.497, E 99.290–99.318), each + 300 m sea, at its true UTM place; local coordinates = the composed set's minus its south-west corner |
 | Peleliu's outline | a `place=island` multipolygon, not coastline: `CoastlineRules.Islands` (the pipeline's sea cuts it too) |
 | ground | land: DEM (GLO-30, a surface model: tree canopy included), ≥ 0.3 m · karst islets < 1 km²: sheer within 4 m of the outline to 30–220 m · bed: from −0.1 m at the coast, 1 : 20, to 35–55 m |
 | vegetation | OSM woods, then WorldCover tree cover → forest, shrubland → scrub (none occurred) where OSM has none; bare shore → sand where OSM has no beach |
 | scrub | the importer carries scrub areas now (it skipped them); ⚠ other input sets with scrub gain scrub surfaces on their next import |
 | sand (CE-5503) | `TerrainSurfaceType.Sand`, `ground/sand.geojson`, thermal class `sand`, a 2-D map fill · ⚠ **not in `hrot-ig-export`**: the export carries no surface kinds at all (heights, roads, parts), so the IG reads sand, water and forest from the terrain's `*.world.geojson`; §2 E's "IG export of the kind" had no seam to extend |
 | runway | Peleliu's OSM `aeroway=runway` (1 819 m) as the terrain's own feature — scenarios need no runway entity |
+| runway width + clearing (CE-5509) | ⛔ ~~12 m as OSM maps it (`width=12`, `surface=gravel`)~~ — it read as a road down a ~65 m clearing (user `2026-12-27`). ⭐ `RunwayClearing.FitToBand`: the runway fills the treeless band (median free distance each side over the middle 80 %, re-centred on it; never narrowed) **up to 45 m** (`MaxWidth` = `TerrainRunway.DefaultWidth`; ⛔ ~~66 m, the whole band~~ — user `2026-12-27`: *"66m is too much please make it 45m"*) ⇒ **45 m**, paved (the world paves every runway: `paved`, asphalt grey) · `RunwayClearing.Corridor`: the strip and both pads (`TerrainRunway.Areas`, the shapes the world paves) grown by **20 m** — woods, scrub and OSM trees cut out of it. 📐 Measured after: nearest wood 42–43 m from the axis (22.5 + 20), ~108 m beside the pads |
+| karst box moved (CE-5510) | 🔒 user `2026-12-27`: *"are the towers realistic? There are few big ones, not really a scene for speed boat duel around them"* → *"Move the box to the Thalu cluster"*. 📐 Measured: the James Bond box held ~9 of the extract's 38 mapped islets — one 0.41 km² island, two of 0.14 / 0.04 km² and rocks, 0.5–1 km apart; the Ko Thalu box holds Thalu Nai, Ok, Ai, Yai, Noi, Nok, Khao Nap Noi and Ko Raya Ring's north, channels ~150–400 m. ⭐ OSM is complete there at the DEM's resolution: every Copernicus blob > 5 m in the box is a mapped islet (7 of 7) — this IS the real density. The source point moved with the box (8.322 N, 98.501 E → composed −5000, 3000), so the inset keeps its place in the composed sea; the pool and its reef bar moved to the open water NE of the cluster (≥ 150 m from every islet). Scenarios re-authored: `ar-speedboat-between-towers` (Thalu Nai → past Raya Ring's tip, between Nok and the Ok group), `ar-sub-refuses-the-reef`, `ar-loads`' inset target |
+| Phang Nga → Ko Phawt (CE-5510) | 🔒 user `2026-12-27`: the Ko Thalu box cut Ko Raya Ring and Ko Song Phi Nong Noi in half; holding every island whole needs 2.9 × 7.6 km — over the OSM import's 6 km side limit (Q-O3, a user ruling) — so the user chose another place: *"What about ko phawt area"* → *"Replace Phang Nga with Ko Phawt"*. 📐 Its whole group fits 4.8 × 6.0 km (OSM: 1 island + 7 islets, all closed outlines; Lampi Island's shore only grazes the east sea margin). Placed at composed (−6300, 0) (box −8696…−3903, −2989…2991); the pool and its reef bar in the open water W of Ko Phawt (≥ 150 m from land, 150 m inside the inset); the sources' `phangnga` set is removed. ⚠ the sea bed is designed (shelving), so the real sand flats between the islands are ordinary water |
 | performance | `TerrainWater` tests long rings by Y bands (same answers): arch-karst import 11 min → 5 min; arch-peleliu stopped finishing without it |
 | ⛔ not built | palms (no species in OSM) |
 
@@ -133,7 +137,7 @@ sequenceDiagram
 | stamped load (`ar-loads`, R-5079 ≤ 30 s / ≤ 4 GB) | **8.5 s / 1.7 GB** — the 20 × 20 km stays; ⛔ no shrink to 10 × 10 km |
 | the defect the first import found | out of memory at 10 GB: the sea is 141 polygons meeting along seams, each ear-clipped into thin triangles; in the ground clip a fragment on a shared edge is kept by both half-planes, so zero-area fragments doubled with every triangle. Fixed in `TerrainWorldMesh.GroundBins` (area-less fragments dropped in the loop, rail `CE5502_TwoSeas…` on the two real outlines) |
 | the first load after a first-use import | the importer now copies the committed `preview.jpg` into the temporary folder BEFORE the navmesh bake: the content hash reads it, so carried only after the swap (CE-14019) the bake stamp never matched and that load gathered every tile (31–87 s; now 2–8 s). ⚠ A preview shot AFTER an import still costs one such load |
-| outside the 1 m insets | coarse 50 m ground only: the islands' parts beyond their inset boxes (Phang Nga's other islets, Peleliu's north) have no woods, buildings or sand (Peleliu's roads do reach there) |
+| outside the 1 m insets | coarse 50 m ground only: the islands' parts beyond their inset boxes (Peleliu's north) have no woods, buildings or sand (Peleliu's roads do reach there) |
 
 ## 1. The map
 
@@ -237,6 +241,11 @@ graph TD
 *Who calls it: nothing at runtime — the generator runs when a scenario names a missing terrain (CE-3881) or by hand.*
 
 ## 5. Scenarios — on the CUTS (minimal data), never on the 20 km terrain
+
+⭐ **The wider SHOWCASE set that rides on this terrain — 26 scenarios, of which most are authoring-only — is proposed in
+[PROPOSAL_Archipelago_Scenario_Showcase.md](PROPOSAL_Archipelago_Scenario_Showcase.md)** *(aero, `2026-12-27`, at the user's ask)*. ⭐ The four rows below stay this
+design's own; the proposal adds the air show, the drops, the ferry, the chase and the rest, and names the five that need building.
+
 
 | scenario | cut | expect rows |
 |---|---|---|

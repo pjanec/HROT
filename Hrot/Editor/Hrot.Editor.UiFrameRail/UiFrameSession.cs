@@ -68,6 +68,16 @@ public sealed class UiFrameSession : IDisposable
     /// column inside an auto-resized window settles later still. ⭐ <b>3–6 is enough</b>; ⛔ this is not
     /// a game loop, and software GL is slow.
     /// </summary>
+    /// <summary>⭐ <c>CE-3208</c> / <c>CE-6678</c> — the bytes this thread allocates per steady frame of <paramref name="draw"/>: the least of three windows of
+    /// <paramref name="frames"/> frames (<see cref="UiFrameHarness.LeastOfThreeWindows"/>), so a one-off runtime event in one window is not read as the frame's.</summary>
+    public long SteadyBytesPerFrame(Action draw, int frames = 20)
+        => UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < frames; i++) Step(draw);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }) / frames;
+
     public void StepN(int frames, Action draw)
     {
         for (int i = 0; i < frames; i++) Step(draw);

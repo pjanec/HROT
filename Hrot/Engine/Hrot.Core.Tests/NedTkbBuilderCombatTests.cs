@@ -619,6 +619,58 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3908</c> (unreal-ig's NOTE_UnrealIg_To_Backend_Fire_Truck and _Tankers_Feeder_Patrol_Boats; ui's NOTE_Ui_To_Backend_Water_Stream_Drawn) — the types match the
+        /// IG's models: the fire engine is the Ural's size, seats its driver where the IG draws him (seat 4, left-hand drive) and turns its monitor on the cab-roof post;
+        /// the firefighter's hand line leaves his hands; the five ships exist with their hulls, each its own DIS; each patrol boat's bow gun is a turret at the IG's ring,
+        /// and the M21's second gun faces aft. 🔴 Red-proofs: the engine's old box (9.5 m) ⇒ red; the driver's y negated ⇒ red; the M21's aft turret dropped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3908_TheFireEngineTheFirefighterAndTheFiveShips_MatchTheIgModels()
+        {
+            var db = BuildDatabase();
+            Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(db);
+            var engine = db.GetByType(TkbEntityTypes.Truck_FireEngine)!;
+            var body = engine.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal(7.27f, body.Length, 2); Assert.Equal(2.64f, body.Width, 2); Assert.Equal(2.89f, body.Height, 2);
+            var seats = engine.GetDescriptor<CarrierDefDto>()!.Seats;
+            Assert.Equal(5, seats.Count);
+            Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, seats[4].Role);
+            Assert.Equal(new System.Numerics.Vector3(1.22f, 0.49f, 1.78f), new System.Numerics.Vector3(seats[4].X, seats[4].Y, seats[4].Z));
+            Assert.Equal(-0.40f, seats[0].Y, 3);   // the front passenger, on the right
+            var monitor = engine.GetDescriptor<TurretSuiteDto>()!.Turrets[0];
+            Assert.Equal(0.98f, monitor.PivotX, 3); Assert.Equal(0f, monitor.PivotY, 3); Assert.Equal(2.6f, monitor.PivotZ, 3);
+
+            var line = db.GetByType(TkbEntityTypes.Civilian_Firefighter)!.GetDescriptor<WeaponSuiteDto>()!.Mounts[0];
+            Assert.Equal(0.6f, line.MuzzleOffsetX, 3); Assert.Equal(1.05f, line.MuzzleOffsetZ, 3);
+
+            var dis = new System.Collections.Generic.HashSet<string>();
+            foreach (var (type, length, draught) in new[] { (TkbEntityTypes.Ship_SuezTanker, 322f, 14f), (TkbEntityTypes.Ship_Tanker, 303.3f, 19f),
+                                                             (TkbEntityTypes.Ship_Coaster, 64f, 5f), (TkbEntityTypes.Boat_Patrol18, 18f, 1.72f),
+                                                             (TkbEntityTypes.Boat_PatrolM21, 22f, 2.22f) })
+            {
+                var t = db.GetByType(type);
+                Assert.NotNull(t);
+                Assert.Equal(length, t!.GetDescriptor<BodyGeometryDto>()!.Length, 2);
+                Assert.Equal(draught, t.GetDescriptor<HullParamsDto>()!.DraughtM, 2);
+                Assert.True(dis.Add(t.DisType.ToString()), $"type {type} shares its DIS {t.DisType}");
+            }
+            foreach (var (type, ringX, ringZ, guns) in new[] { (TkbEntityTypes.Boat_Patrol18, 6.09f, 2.90f, 1), (TkbEntityTypes.Boat_PatrolM21, 8.88f, 2.61f, 2) })
+            {
+                var t = db.GetByType(type)!;
+                var turrets = t.GetDescriptor<TurretSuiteDto>()!.Turrets;
+                Assert.Equal(guns, turrets.Count);
+                Assert.Equal(ringX, turrets[0].PivotX, 3); Assert.Equal(ringZ, turrets[0].PivotZ, 3);
+                var mounts = t.GetDescriptor<WeaponSuiteDto>()!.Mounts;
+                Assert.Equal(guns, mounts.Count);
+                for (int i = 0; i < guns; i++) { Assert.Equal(i, mounts[i].TurretIndex); Assert.Equal(WeaponCategory.MachineGun, mounts[i].Category); }
+            }
+            var m21 = db.GetByType(TkbEntityTypes.Boat_PatrolM21)!;
+            var aft = m21.GetDescriptor<TurretSuiteDto>()!.Turrets[1];
+            Assert.True(aft.PivotX < 0f && aft.TraverseMinDeg > 0f && aft.TraverseMaxDeg > 180f, "the M21's aft gun turns about astern");
+            Assert.Equal(180f, m21.GetDescriptor<CarrierDefDto>()!.Seats[2].FacingDegrees, 3);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3856</c> (DESIGN_Vehicles_In_Water A-1) — THE AAV7A1: an AMPHIBIOUS type on TRACKS (the fact apart from the class), afloat at 3.6 m/s, its float depth the class's
         /// 1.1 m, a tracked hull's kinematics preset, 12 seats, its DIS type. 🔴 Red-proofs: <c>WithPhysics</c> drops <c>Tracks</c> ⇒ 0; <c>Amphibious</c> mapped to Wheeled ⇒ the class.
         /// </summary>
@@ -1054,6 +1106,8 @@ namespace Hrot.Map.Common.Tests
         [InlineData(TkbEntityTypes.Boat_RescueInflatable, "1.3.0.101.3.0.0", 4.90f, 2.42f, 0.18f, 0.98f, 8)]
         [InlineData(TkbEntityTypes.Boat_Crrc, "1.3.225.65.2.0.0", 4.02f, 1.80f, 0.27f, 0.58f, 8)]
         [InlineData(TkbEntityTypes.Boat_FastRib, "1.3.225.65.200.0.0", 4.66f, 1.68f, 0.20f, 1.18f, 7)]
+        [InlineData(TkbEntityTypes.Boat_JetSki, "1.3.0.84.200.0.0", 3.40f, 1.31f, 0.27f, 0.98f, 3)]    // ⭐ CE-3899 — the two jet skis (NOTE_UnrealIg_To_Backend_Jet_Ski)
+        [InlineData(TkbEntityTypes.Boat_JetSki2, "1.3.0.84.201.0.0", 3.30f, 1.24f, 0.26f, 0.86f, 3)]
         public void CE13178_TheSmallBoats_AsTheIgKitsDescribeThem(long type, string dis, float length, float beam, float draft, float top, int seats)
         {
             var t = BuildDatabase().GetByType(type)!;
@@ -1068,6 +1122,15 @@ namespace Hrot.Map.Common.Tests
             Assert.Equal(seats, c.Count);
             Assert.Single(c, x => x.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
             Assert.Empty(t.GetDescriptor<WeaponSuiteDto>()?.Mounts ?? new());
+            if (type is TkbEntityTypes.Boat_JetSki or TkbEntityTypes.Boat_JetSki2)   // ⭐ CE-3899 — seat 0 the driver, then two passengers astride behind him, on the centre line, at the kit's hips
+            {
+                Assert.Equal(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, c[0].Role);
+                Assert.All(c, x => Assert.Equal(Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, x.Pose));
+                Assert.All(c, x => Assert.Equal(0f, x.Y));
+                Assert.True(c[0].X > c[1].X && c[1].X > c[2].X);   // driver forward, passengers aft
+                Assert.Equal(type == TkbEntityTypes.Boat_JetSki ? (-0.35f, 0.78f, 0.90f) : (-0.35f, 0.75f, 0.81f), (c[0].X, c[0].Z, c[2].Z));
+                Assert.Equal(30f, t.GetDescriptor<HullParamsDto>()!.MaxSpeedMps);
+            }
 
             var rhib = BuildDatabase().GetByType(TkbEntityTypes.Boat_AssaultRhib)!.GetDescriptor<CarrierDefDto>()!.Seats;
             Assert.Equal(12, rhib.Count);

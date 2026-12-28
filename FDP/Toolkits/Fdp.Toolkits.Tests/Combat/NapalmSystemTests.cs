@@ -86,8 +86,8 @@ namespace Fdp.Toolkit.Tests.Combat
         }
 
         /// <summary>
-        /// ⭐ <c>CE-3487</c> + <c>CE-3488</c> (FL-4 B-3) — a napalm burst sets alight every BURNABLE building it reaches (a timber house 20 m along its axis), never a
-        /// brick one in the same ellipse, nor a timber one far outside it. 🔴 Red-proof: both guards dropped (the burnable filter and `TryOf`'s 0 s refusal; each alone holds) ⇒ the brick house is lit.
+        /// ⭐ <c>CE-3487</c> + <c>CE-3488</c> (FL-4 B-3) — a napalm burst sets alight every building it reaches (a timber house 20 m along its axis), never one far outside
+        /// it. ⭐ <c>CE-3906</c> (R-3135): ANY house burns its rooms' contents, so the BRICK house in the same ellipse burns too (SUPERSEDED: "never a brick one").
         /// </summary>
         [Fact]
         public void CE3488_ANapalmBurst_SetsAlightTheBurnableBuildingsItReaches()
@@ -115,7 +115,7 @@ namespace Fdp.Toolkit.Tests.Combat
             _napalm.Execute(_w, 0.1f);
             _w.Bus.SwapBuffers();
             var lit = _w.ReadEvents<BuildingFireEvent>().ToArray().Select(f => terrain.Buildings[f.Building].Label).ToArray();
-            Assert.Equal(new[] { "Near timber" }, lit);
+            Assert.Equal(new[] { "Near brick", "Near timber" }, lit.OrderBy(n => n).ToArray());   // ⭐ CE-3906 — the brick house's contents burn too
         }
 
         private sealed class FloatEq : System.Collections.Generic.IEqualityComparer<float>

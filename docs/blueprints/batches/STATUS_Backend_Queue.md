@@ -357,3 +357,39 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-27 08:4x` ⏸ PAUSED (user: "Pause hourly wakeup. Write resumption doc")
 - ⏸ the hourly self-wake-up `trig_01Tiv57vi46ehyxagfrY9one` is DISABLED (not deleted). ⭐ Resume from [RESUME_Backend_Lane.md](../RESUME_Backend_Lane.md) §0 — the open items in order: CE-18079 (8× weave), the review's two sim clocks, CE-3897 (waiting on tutorial), CE-3893, CE-18064.
+
+### `2026-12-27` merged coordinator (`7451ceaf9c`) — new notes to backend triaged
+- ✅ already done by the second backend session (RESUME_Backend_Lane §0.1): mk courses (CE-3895) · Hold fire (CE-3896 / CE-18088) · `agg-prepared-defence` row reworded (K-9) · CE-3897 asked tutorial, waiting.
+- ✅ resolved elsewhere: attribute id 505 — ui renumbered to 516–518 (`c708a3e21d`); `Cargo.DeRigSeconds` already in `TheFourRoutingTablesAgreeTests` · course time (CE-6655, fixed by ui) · ui's recovery load CE-6636 and coordinator's duplicate-fixes note: FYI.
+- ⭐ **M-1 = CE-3552** (drone's `NOTE_Drone_To_Backend_And_Ui_CE3552_Fix_Is_Backends.md`): `TraineeEvaluation.CloseFor` closes every instance on a dead subject, even one whose course says `onDeath: continue` — taken; proof `tr-episode-death-continue` 6/6; ui's T49 death case waits on it.
+- ⏳ still open from §0.2: CE-18079 (8× weave) · the two review clocks FYI (CE-11138) · CE-3893 · CE-18064.
+- ✅ **M-1 / CE-3898** (fixes CE-3552, `10a1b4e960`, reviewed): `TraineeEvaluation.CloseFor` takes the closing course's id (`parent` arg) and closes only that course's instances; a check-out / lost station (no course) still closes all. `tr-episode-death-continue` 6/6, the other 12 tr-episode-* green, rail red-proved; TDR-11 / §45 as-built; ui told T49's death case can return. §33's scenario-path note is a different seam (lean L-6 kept).
+- ▶ **CE-18079** (8× weave) — taken by the main backend session (judgment: the motion step design).
+- ✅ **CE-18079** (8× weave): the sim step at 8× is the wall frame × 8, uncapped (`MasterSyncController.cs:223`); the ground path followers weave from a 0.4 s step (tank 3 m off its path 10 → 5.49 m/s, man 6 → 5.43) and are stable to 0.2 s. A long tick is now integrated in substeps of at most 0.1 s, at most 8, inside `CarKinematicsSystem` (a crossing keeps one step; a structural change ends the tick's substeps). DESIGN_Motion_Domains §5m; rails `CE18079_*` red-proved; CarKinem 507/507 serial and with PARALLEL_SIM + READ_CHECK + WORLD_GUARD. Regression runs step 1/60 ⇒ unchanged. Tutorial asked to re-check T62.
+
+### `2026-12-27` jet ski
+- ▶ **J-1** two jet skis (unreal-ig `NOTE_UnrealIg_To_Backend_Jet_Ski.md`, merged `2f01784a05`): TKB type(s) + DIS + water line + 3 seats (seat 0 the driver), mirroring the small boats CE-13178 — worker.
+
+### `2026-12-27` aero merged (`07f42280c3`)
+- ⭐ **F-1** aero `HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md` — TAKEN (user: "take it"): W1 ballistic stream (flame design v2) · W2 douse (mirror event to the cell-record writer) · W3 fire engine + fireman types · W5 fire spread; W4 push is NOT ours. Design first (Flame Weapons / fire spread), then stages.
+- ⭐ **F-2** aero `NOTE_Aero_To_Backend_The_Jet_Ski_Will_Not_Run_At_Its_Top_Speed.md` — our CE-3899: never above 10 m/s even with speed 30 — investigating.
+- 📥 aero `NOTE_Aero_To_Terrain_Backend_The_Maze_Is_Not_In_The_Routing.md` — the 50 m open-water grid (CE-5092) drops channels under ~100 m; owner check below.
+- ▶ F-1 → a background design+build session (Opus). F-2 → the worker.
+- 📥 aero maze note: `CE-5092` / `CE-14038` belong to the 5000 block (zones/terrain) — not ours, nothing taken.
+- ⭐ **F-3 = CE-3906** filed (user ruling R-3135): any house burns (its rooms' contents), fire spreads room to room through `BuildingPortal`s — next after CE-3903 spread lands.
+- ✅ **F-1 done** (reviewed report): `4d9b9dc803` W1–W3 (CE-3900–3902, CE-3904: hose 1117, fire engine 170, `WaterCannon` category, one stream reader, `StreamArc`) · `ae8ad3a64a` W5 spread (CE-3903, deterministic: age × intensity × wind, no dice). Douse cuts INTENSITY by L/m² (out < 5 %), fuel untouched; building + ground + wreck fire are ONE `FireState`. Scenarios fw-hose-douses-house 6/6, fw-fire-engine-monitor 6/6, fw-fire-spreads-wood 8/8; smoke 75/75; stepped-hash 1/4/8 equal. ⚠ `fl-timber-house` "never caught by the jet" red at base `e56dfbddbf` too (pre-existing).
+- ▶ **F-3 / CE-3906** dispatched to the same session.
+
+## 2026-12-27 — F-3 / CE-3906 done (room-by-room house fire, R-3135)
+
+- `d090267213`: any house burns its rooms' assumed contents (900 s, timber shell +600); one fire spot per room on the building's damage record; spread through portals by age × intensity ≥ delay (open door 60 s · shut 600 · stair up 30 · down 180, door state live); rooms vent onto the ground through windows / gaps / open doors after 90 s; a timber shell also burns through its walls. Design: `DESIGN_Flame_Weapons.md` §10 (supersedes §7c B-1 / B-4).
+- Scenarios: `fw-house-burns-room-by-room` ✅, `fw-hose-holds-at-door` ✅, `fw-fire-spreads-wood` ✅ (house rows re-read at floor height). `fl-timber-house` red is older (fails at `e56dfbddbf`).
+- Gates (worker's report): `RoomFireTests` 6/6, 6 mutations red · fire rails 39/39, 25 with the parallel checks · stepped-hash 1/4/8 identical · smoke 75/75 · rulings 894/894.
+- Review note: `BuildingFires.Burnable(world)` now builds every building's layout on its first call (cached per thread) — watch the first-call cost on big terrains.
+- Notes sent to ui and unreal-ig: one fire spot per burning room, each at its own height.
+
+## 2026-12-27 — CE-3907 filed, CE-3908 done, CE-3909 dispatched
+
+- CE-3907 (OPEN): `DeviceInputMerge` times "heard" on the wall clock (ui T76) — lean: sim time.
+- CE-3908 `3f36eac0f5`: fire engine 170 at the IG's Ural size (seats, monitor pivot), the hand line's muzzle on 1117, five IG ships 171–175 (Suezmax, VLCC, coaster, Patrol18, PatrolM21). Scenarios `nv-tanker-holds-course`, `nv-patrol-boat-engages` + the four fw-* pass. Notes to unreal-ig (DIS types) and ui.
+- CE-3909 → the fire fork: HROT computes and PUBLISHES each water stream's arc + end point (one unmanaged recorded component on the thrower: origin, velocity, flight time, landing, landed-on, building, room) — user ruling to be recorded as R-3136; the gateway forwards it, computes nothing.

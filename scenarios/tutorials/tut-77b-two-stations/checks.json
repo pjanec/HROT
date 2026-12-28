@@ -1,0 +1,107 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T77_Check_In_Refused_And_Retried.md - the model sr-two-stations on the placed riflemen",
+  "runFor": 12,
+  "do": [
+    {
+      "name": "rifleman 1 possessed",
+      "at": 0.5,
+      "possess": {
+        "who": "Rifleman 1",
+        "station": 1
+      }
+    },
+    {
+      "name": "rifleman 2 possessed",
+      "at": 1.0,
+      "possess": {
+        "who": "Rifleman 2",
+        "station": 2
+      }
+    },
+    {
+      "name": "rifleman 1 walks",
+      "at": 1.5,
+      "body": {
+        "station": 1,
+        "walk": [
+          68,
+          100
+        ]
+      }
+    },
+    {
+      "name": "rifleman 2 walks",
+      "at": 1.5,
+      "body": {
+        "station": 2,
+        "walk": [
+          68,
+          120
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "rifleman 1 reaches his point",
+      "on": "near",
+      "who": "Rifleman 1",
+      "point": [
+        68,
+        100
+      ],
+      "within": 1.5,
+      "atEnd": true
+    },
+    {
+      "name": "rifleman 2 reaches his point",
+      "on": "near",
+      "who": "Rifleman 2",
+      "point": [
+        68,
+        120
+      ],
+      "within": 1.5,
+      "atEnd": true
+    },
+    {
+      "name": "rifleman 1 is held by the node's own station",
+      "on": "field",
+      "who": "Rifleman 1",
+      "path": "PossessedBy.StationNodeId",
+      "op": "==",
+      "value": 1,
+      "after": "rifleman 1 possessed"
+    },
+    {
+      "name": "rifleman 2 is held by the node's second seat",
+      "on": "field",
+      "who": "Rifleman 2",
+      "path": "PossessedBy.StationNodeId",
+      "op": "==",
+      "value": 65537,
+      "after": "rifleman 2 possessed"
+    },
+    {
+      "name": "rifleman 1 is still station 1's after station 2 possesses",
+      "on": "field",
+      "who": "Rifleman 1",
+      "path": "PossessedBy.StationNodeId",
+      "op": "==",
+      "value": 1,
+      "after": "rifleman 2 possessed",
+      "atEnd": true
+    },
+    {
+      "name": "rifleman 2 is never station 1's",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 2",
+        "path": "PossessedBy.StationNodeId",
+        "op": "==",
+        "value": 1
+      },
+      "after": "rifleman 2 possessed"
+    }
+  ]
+}

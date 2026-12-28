@@ -152,6 +152,12 @@ namespace Fdp.Toolkit.Terrain.Tests
             }
             var span = outer.Max - outer.Origin;
             Assert.Equal((double)span.X * span.Y, area, 0);
+
+            // ⭐ CE-5507 (R-5081) — and the OUTER draws nothing outside its grid: it is the end of the world (⛔ was a 4 km apron round it).
+            //   🔴 Red-proof: the apron back round the outer ⇒ triangles here
+            q.ChunkSet(2).BuildOutside(out var ov, out var oidx, out _, out _);
+            Assert.Empty(oidx);
+            Assert.Empty(ov);
         }
 
         /// <summary>⭐ CE-5103 — every object is drawn by exactly ONE set's chunk: the set that owns its box centre (the inset under it, else the outer).</summary>

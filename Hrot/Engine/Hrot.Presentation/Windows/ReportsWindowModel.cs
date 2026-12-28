@@ -72,6 +72,7 @@ public static class ReportsWindowModel
         if (log == null) return rows;
         foreach (var e in log.Recent(SquadReportLog.Capacity))
         {
+            if (!IsOfThisWorld(world, e, now)) continue;
             if (kindFilter is { } k && e.Report.Kind != k) continue;
             if (unitFilter is { } u && !e.FromUnit.Equals(u) && !e.ToUnit.Equals(u)) continue;
             rows.Add(Row(world, e, now));
@@ -86,11 +87,24 @@ public static class ReportsWindowModel
         var units = new List<ReportUnit>();
         if (log != null)
             foreach (var e in log.Recent(SquadReportLog.Capacity))
+            {
+                if (world != null && !e.FromUnit.IsNull && !world.IsAlive(e.FromUnit)) continue;
                 foreach (var unit in new[] { e.FromUnit, e.ToUnit })
                     if (!unit.IsNull && seen.Add(unit))
                         units.Add(new ReportUnit(unit, NameOf(world, unit)));
+            }
         units.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
         return units;
+    }
+
+    /// <summary>
+    /// ⭐ CE-6674 (tutorial T100) — the log outlives the world it was written for: a preview rewind turns time back and a scenario load
+    /// replaces the units. A report "seen" after now, or from a unit that no longer exists, is from that abandoned timeline and is not shown.
+    /// </summary>
+    private static bool IsOfThisWorld(EntityRepository? world, SquadReportLogEntry e, double now)
+    {
+        if ((double)e.SeenAt > now + 0.001) return false;
+        return world == null || e.FromUnit.IsNull || world.IsAlive(e.FromUnit);
     }
 
     /// <summary>A unit as the UI names it: its <see cref="EntityInfo.Name"/>, else <c>#index</c>; a null entity is "—".</summary>

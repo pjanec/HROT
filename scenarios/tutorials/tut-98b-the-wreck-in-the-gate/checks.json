@@ -1,0 +1,22 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T98_Editing_The_Built_World.md - the first half of the model wreck-blocks-street (kill, wreck); the charge is left out (red at base). No golden.",
+  "runFor": 100,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the M1 fires",
+      "on": "shot",
+      "by": "M1 Abrams 1"
+    },
+    {
+      "name": "the T-72 is killed",
+      "on": "field",
+      "who": "T-72 1",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0,
+      "after": "the M1 fires",
+      "atEnd": true
+    }
+  ]
+}

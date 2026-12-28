@@ -1,0 +1,99 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3908 the Suezmax tanker (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats). R-3130: the realism rows are strict.",
+ "runFor": 660,
+ "golden": false,
+ "do": [
+  {
+   "name": "sail east",
+   "at": 2,
+   "order": {
+    "who": "Blue Tanker",
+    "kind": "behavior",
+    "behavior": "MoveToLocation",
+    "params": {
+     "target": [
+      11500,
+      12000,
+      0
+     ],
+     "arrivalRadius": 100
+    }
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F1) it works up to its service speed: over 7 m/s eastward",
+   "on": "field",
+   "who": "Blue Tanker",
+   "path": "SimVelocity.Linear.0",
+   "op": ">",
+   "value": 7.0,
+   "before": 300
+  },
+  {
+   "name": "(F2) it reaches (11500, 12000) within 150 m",
+   "on": "near",
+   "who": "Blue Tanker",
+   "point": [
+    11500,
+    12000
+   ],
+   "within": 150,
+   "before": 640
+  },
+  {
+   "name": "(R1) it never runs faster than its top (7.7 m/s)",
+   "never": {
+    "on": "field",
+    "who": "Blue Tanker",
+    "path": "SimVelocity.Linear.0",
+    "op": ">",
+    "value": 7.9
+   }
+  },
+  {
+   "name": "(R2) it never strays 40 m north of its line",
+   "never": {
+    "on": "field",
+    "who": "Blue Tanker",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 12040
+   }
+  },
+  {
+   "name": "(R2b) it never strays 40 m south of its line",
+   "never": {
+    "on": "field",
+    "who": "Blue Tanker",
+    "path": "SimTransform.Position.1",
+    "op": "<",
+    "value": 11960
+   }
+  },
+  {
+   "name": "(R3) it never goes astern",
+   "never": {
+    "on": "field",
+    "who": "Blue Tanker",
+    "path": "SimVelocity.Linear.0",
+    "op": "<",
+    "value": -0.5
+   }
+  },
+  {
+   "name": "(R4) its move never fails",
+   "never": {
+    "on": "field",
+    "who": "Blue Tanker",
+    "path": "NavigationStatus.Result",
+    "op": "in",
+    "value": [
+     "FailedBlocked",
+     "FailedUnreachable"
+    ]
+   }
+  }
+ ]
+}

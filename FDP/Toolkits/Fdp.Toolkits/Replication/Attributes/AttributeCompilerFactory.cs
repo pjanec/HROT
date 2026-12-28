@@ -290,6 +290,14 @@ public static class AttributeCompilerFactory
                 "Device.Controls.*",
                 (ref Fdp.Toolkit.Behavior.Devices.ControlledEntities c, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => { r.Skip(); },
                 kind: KindOf("Device.Controls.*"))
+            // ⭐ CE-6672 — a device's own params: a managed record, REPLACED whole (the JSON's string, or an inline object's raw text)
+            .RegisterReplacePath<Fdp.Toolkit.Behavior.Devices.DeviceParams>(
+                "Device.Params",
+                (Fdp.Toolkit.Behavior.Devices.DeviceParams old, scoped ReadOnlySpan<int> _, ref Utf8JsonReader r) => new Fdp.Toolkit.Behavior.Devices.DeviceParams
+                {
+                    Json = r.TokenType == JsonTokenType.String ? r.GetString() ?? "{}" : JsonDocument.ParseValue(ref r).RootElement.GetRawText(),
+                },
+                kind: KindOf("Device.Params"))
             // ⭐ CE-6624 — a coupling names a LIVE car: as Weapon.AimTarget, the creation request consumes and ignores it; the binary handler applies it
             .RegisterValuePath<Fdp.Toolkit.Terrain.TrackCoupling>(
                 "Track.CoupleTo",
@@ -438,6 +446,7 @@ public static class AttributeCompilerFactory
             .AddInstaller(new CivilianFrightAttributeInstaller())   // ⭐ CE-4024 — a civilian's fright (AQ93 §15 K5)
             .AddInstaller(new RuleControlAttributeInstaller())      // ⭐ rules V-4 — a rule entity's runtime control
             .AddInstaller(new MalfunctionControlAttributeInstaller())   // ⭐ CE-2503 — a malfunction request (the RuleControl twin)
+            .AddInstaller(new DeviceParamsAttributeInstaller())      // ⭐ CE-6672 — a device's own params (managed, replaced whole)
             .AddInstaller(new RuleEditAttributeInstaller())         // ⭐ rules ② — a live edit of a rule's params (managed, replaced whole)
             .AddInstaller(new FormAttributeInstaller());            // ⭐ B-4 / Details forms D2 — strength, playable, spawn area, ammunition, stance, weather
 

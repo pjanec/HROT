@@ -20,7 +20,7 @@ internal static class GroundVerb
 
     public static int Write(string folder, string name, TerrainWorld world, string outDir, float coreCell, float bandCell, float extent)
     {
-        if (IsSparse(world)) return WriteParts(folder, name, world, outDir, bandCell, extent);
+        if (IsSparse(world)) return WriteParts(folder, name, world, outDir);   // ⭐ CE-5507 — no band past the outer: --band-cell / --band-extent do not apply
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Directory.CreateDirectory(outDir);
         var core = GroundExport.Core(world, coreCell);
@@ -38,15 +38,15 @@ internal static class GroundVerb
 
     private static bool IsSparse(TerrainWorld world) => world.Insets.Count > 0 && !world.Insets[0].Whole;
 
-    /// <summary>The apron's cell; a terrain with insets: its outer's (⭐ CE-5094 — the band's cell must divide the outer's, so the outer's collar is on both lattices).</summary>
-    public static float DefaultBandCell(TerrainWorld world) => IsSparse(world) && world.Outer is { } o ? o.Grid.CellSize : TerrainWorldMesh.ApronCoarseCell;
+    /// <summary>The apron's cell (a dense terrain's band). ⭐ CE-5507 — a terrain with insets exports no band, so it has no band cell.</summary>
+    public static float DefaultBandCell(TerrainWorld world) => TerrainWorldMesh.ApronCoarseCell;
 
-    /// <summary>⭐ CE-5094 — a terrain with insets: one store per inset, outer, band, and ground.json schemaVersion 2 (GroundExport.Parts).</summary>
-    private static int WriteParts(string folder, string name, TerrainWorld world, string outDir, float bandCell, float extent)
+    /// <summary>⭐ CE-5094 — a terrain with insets: one store per inset and the outer (⭐ CE-5507: no band — the outer is the end of the world), and ground.json schemaVersion 2 (GroundExport.Parts).</summary>
+    private static int WriteParts(string folder, string name, TerrainWorld world, string outDir)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         System.Collections.Generic.IReadOnlyList<GroundExport.SparsePart> parts;
-        try { parts = GroundExport.Parts(world, bandCell, extent); }
+        try { parts = GroundExport.Parts(world); }
         catch (InvalidOperationException e) { throw new ExportException(e.Message); }
         Directory.CreateDirectory(outDir);
         foreach (var p in parts)
