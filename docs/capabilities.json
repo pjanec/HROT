@@ -1814,7 +1814,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/tests/tr-device-replica-input",
-      "scenarios/tests/wm-replica-no-banner"
+      "scenarios/tests/wm-replica-no-banner",
+      "scenarios/tutorials/tut-111-replicas-and-malfunctions"
      ]
     },
     {
@@ -1822,7 +1823,8 @@
      "capability": "A silent replica is detected as no signal (also in pause), reported lost and reported back.",
      "mechanism": "devices",
      "scenarios": [
-      "scenarios/tests/tr-device-replica-drop"
+      "scenarios/tests/tr-device-replica-drop",
+      "scenarios/tutorials/tut-111-replicas-and-malfunctions"
      ]
     },
     {
@@ -1842,7 +1844,8 @@
      "mechanism": "devices",
      "scenarios": [
       "scenarios/tests/mf-refused-kind",
-      "scenarios/tests/wm-not-listed"
+      "scenarios/tests/wm-not-listed",
+      "scenarios/tutorials/tut-111-replicas-and-malfunctions"
      ]
     },
     {
