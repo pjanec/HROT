@@ -232,13 +232,13 @@ s.line(cxh - 14, cyh, cxh - 4, cyh, "#FFFFFF", 1.5); s.line(cxh + 4, cyh, cxh + 
 s.line(cxh, cyh - 14, cxh, cyh - 4, "#FFFFFF", 1.5); s.line(cxh, cyh + 4, cxh, cyh + 14, "#FFFFFF", 1.5)
 s.rect(x + SW - 150, y + SH - 58, 136, 44, "#0B0B0E", rx=3, op=0.7); s.text(x + SW - 82, y + SH - 30, "13 / 20 rounds", C.TXT, 13, "middle")
 ctx(x + SW - 154, y + SH - 62, 144, 52, "unchanged — ammo")
-btn(x + SW - 126, y + 14, 112, "Give up", FA.XMARK, C.RED)                                 # ⭐ CE-6685 — self-training only: a click asks "Yes, give up / Keep going"
+s.rect(x + SW - 190, y + 14, 176, 26, "#1F3A5F", rx=3); s.glyph(FA.XMARK, x + SW - 182, y + 19, C.TXT, 12); s.text(x + SW - 162, y + 31, "Esc — give up the run", C.TXT, 12)   # ⭐ CE-6685 — self-training only
 bx, by = x + 14, y + 14
 bar(bx, by, 270, "steady", "0.6 mil", 0.15, 0.85)
 bar(bx, by + 24, 270, "hits", "9 / 12", 0.45, 0.75)
 bar(bx, by + 48, 270, "react", "3.6 s", 0.8, 0.30)
 s.callout(bx + 272, by + 10, x + 330, y + 120, ["each bar: its ICON (what it measures),", "the name, the fill toward GOOD,", "the colour by how good, the value"])
-y = legend(x, y + SH + 14, "self-training: Give up at the top right (asks once) · a column of bars top-left, over the view · per bar: the indicator's own icon in its colour, name, a bar that fills toward the good side and takes the ramp colour (T8), the value with its unit",
+y = legend(x, y + SH + 14, "self-training: Esc gives up (said at the top right) · a column of bars top-left, over the view · per bar: the indicator's own icon in its colour, name, a bar that fills toward the good side and takes the ramp colour (T8), the value with its unit",
            ["⭐ Only the scenario's hudIndicators show, and only while the instructor has them on; a rehearsal shows none by default.",
             "PROPOSAL: top-left, 270 px wide, 3–5 bars; the crosshair adapter's crosshair is the existing Player crosshair."])
 

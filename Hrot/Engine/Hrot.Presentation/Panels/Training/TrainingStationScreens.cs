@@ -31,7 +31,7 @@ public sealed class TrainingStationProbe
     public readonly List<StepRowProbe> Rows = new(48); public int RowCount;
     // T7
     public readonly List<TrendRowProbe> Trends = new(8); public int TrendCount, ChartPoints, MedalCount; public readonly List<int> MedalWeeks = new(4); public bool ReadyLine, EmptyShown; public float ReadyY;
-    public (Vector2 Min, Vector2 Max) OpenBriefingButton, BackButton, ProgressLink, ListRect, GiveUpButton;
+    public (Vector2 Min, Vector2 Max) OpenBriefingButton, BackButton, ProgressLink, ListRect, RunHint;
     // T4
     public readonly List<JudgedRowProbe> Judged = new(8); public int JudgedCount; public bool StartDisabled, GateShown; public (Vector2 Min, Vector2 Max) StartButton;
     // T6
@@ -178,8 +178,7 @@ public sealed partial class TrainingStationScreens : IDisposable
         else if (view.State == StationScreenState.Choosing) { if (_progress) DrawProgress(st!, view); else DrawChoosing(st!, view); }
         else if (view.State == StationScreenState.Briefing) DrawBriefing(st!, view);
         else if (view.State is StationScreenState.Debriefing or StationScreenState.Saving) { if (st!.InReview) DrawReviewBar(st); else DrawDebrief(st, view); }
-        else if (view.Mode == TrainingStationMode.Self && st!.CanGiveUp) DrawRunBar(st);
-        if (view.State is not (StationScreenState.Running or StationScreenState.OnSite)) _confirmGiveUp = false;
+        else if (view.State == StationScreenState.Running && view.Mode == TrainingStationMode.Self) DrawRunHint();
     }
 
     private void DrawLogIn(TrainingFlowView view)

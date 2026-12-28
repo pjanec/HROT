@@ -742,7 +742,7 @@ HUD bars (they read the world), but it has no screens until its gateway seat exi
 
 ⭐ **CE-6684 (`2026-12-28`, ui):** the station page is the whole screen — it takes the focus back when another window (the editor's Start surface after a refused load) appears over it, unless a popup is open. Rail `CE6684_AWindowAppearingLater_DoesNotCoverTheStationPage`.
 
-⭐ **CE-6685 (`2026-12-28`, ui):** *Give up* had no screen. While his self-training run can be ended by hand (`ITrainingStation.CanGiveUp` = `TrainingFlow.CanGiveUp`: a running step, or a self course, CE-6510) the station draws a small **Give up** at the top right (mockup T5); a second click confirms; nothing else of the station draws. Rail `CE6685_Running_GiveUpAsksThenReachesThePortOnce`.
+⭐ **CE-6685 (`2026-12-28`, ui):** *Give up* had no screen, and *Esc* — the only way to get the mouse back from his man — was judged as a DEATH (NO-GO). A release (`DeployFlowState.Choosing`) is now *Give up* (`Aborted`, "released his man"); a death stays `Dead`. While his self-training run is Running the station draws only *Esc — give up the run* at the top right (mockup T5). ⛔ A clickable button was built first and dropped: while embodied the mouse belongs to the man. Rails `Flow_Scenario_ReleaseIsGiveUp`, `CE6685_Running_ShowsHowToGiveUp`.
 
 ### 19a.2 CE-4755 — the ENDED phase under the station flow, READY-TO-BUILD *(T-47, T-52, Q-35 ✅)*
 

@@ -133,8 +133,6 @@ namespace Hrot.Training.Station
 
         public bool CanWatchReplay => WatchReplayReason is null;
 
-        public bool CanGiveUp => Flow is { CanGiveUp: true };   // ⭐ CE-6685
-
         public double? RunStartSim => Flow is { } f ? f.RunStartSim : null;
 
         /// <summary>⭐ <c>EnterReviewAtSim</c>, not <c>EnterReview</c>: from LIVE the host has no session yet, and the master takes a SIM target on either axis (the facade's own words) — so no axis switch is needed.</summary>

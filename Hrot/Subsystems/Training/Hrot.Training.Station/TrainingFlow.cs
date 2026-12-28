@@ -725,10 +725,6 @@ namespace Hrot.Training.Station
 
         // ═══════════════════════════════════════════ running → the verdict (FL-4) → saving ═══════════════════════════════════════════
 
-        /// <summary>⭐ CE-6685 — whether <see cref="GiveUp"/> would act now (the station screens draw their Give up button on this).</summary>
-        public bool CanGiveUp => State == TrainingFlowState.Running
-            || (State == TrainingFlowState.OnSite && Mode == TrainingFlowMode.Self && _course.Length > 0 && _episodeId != Guid.Empty && _env.ManageEpisode is not null);
-
         /// <summary>The trainee gives up: the attempt is recorded Aborted "gave up".</summary>
         public string? GiveUp()
         {
@@ -750,7 +746,9 @@ namespace Hrot.Training.Station
             if (_giveUp) { _draft = BuildDraft(world, aborted: true, "gave up"); State = TrainingFlowState.Debriefing; return; }
             if (ExerciseResult.PhaseOf(world) == ExercisePhase.Ended) { _draft = BuildDraft(world, aborted: false, "the exercise ended"); State = TrainingFlowState.Debriefing; return; }
             var sf = _seat.Flow;
-            if (_wasPlaying && sf.State is DeployFlowState.Dead or DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: false, TraineeEvaluation.Died); State = TrainingFlowState.Debriefing; return; }
+            if (_wasPlaying && sf.State == DeployFlowState.Dead) { _draft = BuildDraft(world, aborted: false, TraineeEvaluation.Died); State = TrainingFlowState.Debriefing; return; }
+            // ⭐ CE-6685: a RELEASE (Esc — the only way back to the mouse) is not a death: the server frees the slot (Choosing) and it is the trainee giving up
+            if (_wasPlaying && sf.State == DeployFlowState.Choosing) { _draft = BuildDraft(world, aborted: true, "released his man"); State = TrainingFlowState.Debriefing; return; }
             WatchReplicas(world);
         }
 

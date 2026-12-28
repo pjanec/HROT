@@ -63,8 +63,6 @@ public interface ITrainingStation
     string? Back();
     string? Start();
     string? GiveUp();
-    /// <summary>⭐ CE-6685 — a run the trainee may end by hand is going (<see cref="GiveUp"/> would act): the screens draw the Give up button.</summary>
-    bool CanGiveUp => false;
     string? CloseDebrief();
     /// <summary>What the attempt changes in his progress (T6); null until the service answers, or when none was asked.</summary>
     AttemptPreview? Preview { get; }

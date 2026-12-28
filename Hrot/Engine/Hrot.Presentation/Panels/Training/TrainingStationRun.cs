@@ -58,32 +58,20 @@ public sealed partial class TrainingStationScreens
         ImGui.End();
     }
 
-    // ── the run bar (CE-6685): while his run is going the screens yield to the 3-D view — only this small Give up at the top right ──
-    private const string GiveUpId = Fa.Xmark + "  Give up##ts_giveup", ConfirmId = Fa.Check + "  Yes, give up##ts_giveup_yes", KeepId = "Keep going##ts_giveup_no";
-    private bool _confirmGiveUp;
+    // ── the run hint (CE-6685, mockup T5): while he trains the mouse is his man's, so the screens draw only HOW to give up (a release = giving up) ──
+    private const string GiveUpHint = Fa.Xmark + "  Esc — give up the run";
 
-    private void DrawRunBar(ITrainingStation st)
+    private void DrawRunHint()
     {
         var vp = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(new Vector2(vp.Pos.X + vp.Size.X - P(8f), vp.Pos.Y + P(8f)), ImGuiCond.Always, new Vector2(1f, 0f));
+        ImGui.SetNextWindowPos(new Vector2(vp.WorkPos.X + vp.WorkSize.X - P(8f), vp.WorkPos.Y + P(8f)), ImGuiCond.Always, new Vector2(1f, 0f));
         ImGui.PushStyleColor(ImGuiCol.WindowBg, TitleBg);
-        bool open = ImGui.Begin("##mt_training_station_run", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoNavFocus | ImGuiWindowFlags.NoFocusOnAppearing);
+        bool open = ImGui.Begin("##mt_training_station_run", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoNavFocus | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoInputs);
         ImGui.PopStyleColor();
         if (!open) { ImGui.End(); return; }
         Probe.Screen = "T5";
-        if (!_confirmGiveUp)
-        {
-            if (ImGui.Button(GiveUpId)) _confirmGiveUp = true;
-            Probe.GiveUpButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Give up");
-        }
-        else
-        {
-            if (ImGui.Button(ConfirmId)) { st.GiveUp(); _confirmGiveUp = false; }
-            Probe.GiveUpButton = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax()); Say("Yes, give up");
-            ImGui.SameLine();
-            if (ImGui.Button(KeepId)) _confirmGiveUp = false;
-            Say("Keep going");
-        }
+        ImGui.TextUnformatted(GiveUpHint); Say("Esc — give up the run");
+        Probe.RunHint = (ImGui.GetWindowPos(), ImGui.GetWindowPos() + ImGui.GetWindowSize());
         ImGui.End();
     }
 
