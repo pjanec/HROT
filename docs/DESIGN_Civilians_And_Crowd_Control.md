@@ -14,6 +14,7 @@ known-conflict: ⭐ RESOLVED 2026-10-17 (CE-2235) — docs/TUTORIAL_Behaviour_Co
   Tier 0 is for entities that only move (traffic) and civilians run one CivilianHsm (R-263). ⚠ AQ93 §8 P5 named a single "PanickedCivilian" type — SUPERSEDED here by CV-1
   (one civilian family whose panic is a MODE, not a type).
 related-designs:
+  - DESIGN_Scenario_Macros.md — §19.5: a protest or market crowd as a population area of CivilianHsm civilians inside a macro (ML-G4)
   - designs/city-life/DESIGN_City_Pattern_Of_Life.md — what a CALM civilian does: schedules, activity spots found from the map, groups, jobs, the hand-back to SUMO
   - designs/urban-incident/DESIGN_Urban_Incident_Response.md — civilians after a blast (drop flat, freeze, flee away) and the police cordon this design deferred
   - DESIGN_Injury_States.md — §10 the HIT SHOCK: a bullet's knockdown is stored in this design's EffectState through HitEffect.Impact; Effects.IsDown (stunned OR knocked down) becomes the one fire / move gate (CE-2571)

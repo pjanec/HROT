@@ -7,6 +7,7 @@ stale-below: §6 (stages — replaced by §15); §17's "the station's TYPE wears
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../../DESIGN_Scenario_Macros.md — §19.3: the emergency-services macro (LC-1), the incident injects (LC-2) and the incident-response evaluation (LC-5)
   - ../city-life/PLAN_Living_City.md — OWNS the staged build plan (S0…S6) of the Living City programme this design is part of
   - ../city-life/DESIGN_City_Pattern_Of_Life.md — the living city around an incident: witnesses who call it in (PL-8), patrols, onlookers
   - ../../DESIGN_Operations_Behaviour_Catalogue.md — OWNS the decomposition of the user's 2026-10-11 "bomb in a city" request (§0, §2) and the MED / CIV / ASY taxonomy; this design builds its bomb-in-a-city scenario end to end

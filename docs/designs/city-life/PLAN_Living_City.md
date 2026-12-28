@@ -1,12 +1,13 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (renamed Live City → Living City — "Live" is the engine's run mode; user: "or 'living city', whether name fits better") · 2026-12-28 (first version — coordinator; user: "make a plan for implementing this 'live city' programme, multiple stages, starting with the infrastructure")
-build-state: PLAN — stages S0…S6; no tracker rows and no handoffs until the user approves the plan and the decisions each stage needs (§3)
-current-answer: §1 the stages at a glance · §2 each stage · §3 the decisions each stage needs · §4 how a stage is done
+updated: 2026-12-28 (Repeat dropped — Scenario_Macros §19.6) · 2026-12-28 (§5 revised after the macro review: crowds = population area ML-G4, ML-G5, LC preconditions) · 2026-12-28 (§5 the programme's macros; S1 gains ML-G1 the Repeat block) · 2026-12-28 (renamed Live City → Living City — "Live" is the engine's run mode; user: "or 'living city', whether name fits better") · 2026-12-28 (first version — coordinator; user: "make a plan for implementing this 'live city' programme, multiple stages, starting with the infrastructure")
+build-state: PLAN — S0 + S1 APPROVED and READY-TO-BUILD (R-4453), dispatched with §6's defaults; S2…S6 wait on their decisions (§3)
+current-answer: §1 the stages at a glance · §2 each stage · §3 the decisions each stage needs · §4 how a stage is done · §5 the programme's macros · ⭐ §6 the S0 + S1 build defaults (D-1…D-25), the lane order and file ownership
 stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../../DESIGN_Scenario_Macros.md — OWNS macros and the macro library (§19); the Living City macros LC-1…LC-5 are listed there, built here (§5)
   - DESIGN_City_Pattern_Of_Life.md — OWNS the living city (PL-1…PL-20): activity spots, schedules, groups, jobs, car parks, garages, households, the hand-back
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — OWNS the incident and the response (IR-1…IR-38): civilians after a blast, dispatch, stations, the scene plan, roles, helicopters, door kinds
   - ../../DESIGN_Building_Interiors.md — OWNS building templates, doors and the vehicle layer's door rule the infrastructure stage changes
@@ -144,3 +145,103 @@ urban scene), and decide the rest when its stage comes.
 | behaviour code runs in parallel: its own rails with `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1`; no cross-entity writes (stock, Stabilise, admission, warnings are messages or follow-ups) | CLAUDE.md "behaviour code runs in parallel" |
 | new recorded components are unmanaged (`Stabilised`, the live stock, `IncidentPicture`) | CLAUDE.md "new components" |
 | the builder folds the as-built back into the owning design before the stage closes | CLAUDE.md obligation ⑤ |
+
+## 5. The macros of the programme *(2026-12-28; 🔒 user: "yes, write the macro library and living city macros"; the library: [DESIGN_Scenario_Macros §19](../../DESIGN_Scenario_Macros.md))*
+
+⭐ A city scenario should need almost no hand-authored services or crowds: its terrain carries the stations, the map gives the activity spots, and a few
+macros placed once give the rest. Each macro is built at the stage whose behaviours it needs — never before (a macro of behaviours that do not exist is
+a dead file).
+
+| macro | what it brings | stage | proves it |
+|---|---|---|---|
+| **LC-1** `services/emergency-services` | the dispatch HQ (its SOP on the HQ's TKB type); stations attach whenever the HQ appears; patrol cars from police stock | **S3** | `ir-dispatch` uses the macro, no hand-made HQ |
+| **LC-2** `inject/incident-bomb`, `-car-bomb`, `-ram-then-blast`, `-shooting` | the attack + its emergency call (`RaiseRequest`, S3), the HQ as an `EntityLink` parameter, places as local `@Key` markers — anywhere, insertable live | **S3** | `ir-blast-civilians`, `ir-ram-then-blast` use them |
+| **LC-3** `civilians/protest` | a population area of `CivilianHsm` civilians with `Protest` + one instigator (ML-G4) | **S2** | a `pl-protest` scenario |
+| **LC-4** `civilians/market-day` | stalls (authored children), vendors, shoppers as a population area (ML-G4), for opening hours | **S5** | a `pl-market` scenario |
+| **LC-5** `evaluation/incident-response` | the objectives that score a response | **S4 / S6** | `ir-cafe-bomb` scored by it |
+| **ML-G4** the population area (`AnimalArea` generalised to civilians) | crowds: protest, shoppers | **S1** (backend) | `mc-population` |
+| **ML-G3** a unit with its men inside a macro | squads in macros without hand-authored men | backlog (not needed by the programme) | — |
+| **ML-G5** `--macro <name>` regression tier | every user of a macro run on its edit | **S1** (backend) | the tier lists the users |
+
+⭐ The general library (training station, squads, fire-support cell, checkpoint team, IED cell, police line, drone post, convoy …, ML-1…ML-10) is NOT part
+of this programme — it is its own backlog for new scenarios (DESIGN_Scenario_Macros §19.2, ML-D).
+
+## 6. S0 + S1 — the build defaults, so an overnight lane never has to ask *(2026-12-28; R-4453; from the S0/S1 overnight-readiness review, every load-bearing number measured)*
+
+⭐ Each line is a DECISION already made. A lane follows it; a premise that measures FALSE is written to `DECISIONS_<Lane>.md` and that item skipped
+(PROTOCOL_Autonomous_Lanes §3, R-106) — never guessed, never waited on.
+
+### 6.1 The station (Urban Incident §19, IR-31 as revised)
+
+| | default |
+|---|---|
+| D-1 | a station's BUILDING is an ordinary terrain placement (`house:<station-template>`, e.g. `house:hospital`) — ⛔ never a framed building (`DeckLayoutDto`): vehicles get no paths on frames (Buried_Buildings §7.4b E5) |
+| D-2 | its ROLE is a small station ENTITY (a TKB type per service) at the bay, carrying `StationDto` (service, bay point, optional roof pad point with HEIGHT), the stock (the existing `DroneStockDto` / `DroneStock`, unchanged names) and, for a hospital, `HospitalDto` (beds by priority) |
+| D-3 | the link: the station entity's `@Key` equals the building placement's `label` — ⛔ no new component |
+| D-4 | the picker places building + station in ONE action, ONE undo step (ui) |
+
+### 6.2 Doors and vehicles (Building_Interiors; Urban Incident §17, §18.4; City PL-17)
+
+| | default |
+|---|---|
+| D-5 | the template door key is **`doorKind`**: `Single` (default) · `Double` · `Garage` — ⛔ never `kind` (a template opening already has `"kind": door / window / gap`, `TerrainBuildingExpander.cs:294`) |
+| D-6 | measured: the vehicle navmesh layer is baked at radius **1.8 m**, height **2.0 m** (`NavmeshBakeSettings.cs`, CE-3027) ⇒ a **Garage door ≥ 4.8 m wide, head ≥ 2.4 m**; a garage BAY ≥ 5.5 m wide × 7 m deep inside, with a straight drive ≥ 8 m; the expander WARNS below these (as it warns for low doors, CE-3700) |
+| D-7 | the vehicle passage: the door filter keeps a door → kind map; a vehicle passes ONLY Garage-kind doors — **Open** passes, **Closed** passes with a cost and the door is opened by `DoorPassageSystem` (which already opens doors for any mover with `NavState`), its reach for a vehicle = half the vehicle's length + 1 m; **Locked** = a wall; the gate is `NavDoorways.cs:937` (`if (!_canOpenDoors) return false;`) |
+| D-8 | no re-bake on a door's state: verify the mesh is baked with every door open (the people's rule); if it is NOT, that premise goes to DECISIONS and item 1.2 stops (R-106) |
+| D-9 | ⚠ 1.2 is the RISK item: measure it FIRST; red after a real attempt ⇒ stop 1.2 only — car parks and underground garages have NO doors and go ahead |
+| D-10 | Double and Garage drawn in the EDITOR too (`DoorLeaf3D.cs`, `DoorLeafGizmo.cs`) — backend, its rails under `xvfb-run -a` |
+| D-11 | the IG export: `doorKind` added to `BuildingPanelDump` (it exports width and `doorKey` today, `:77-91`) — backend, in its FIRST push, so unreal-ig can start |
+
+### 6.3 Vehicle ramps (City PL-15)
+
+| | default |
+|---|---|
+| D-12 | stairs are already ramps of any width — `{"from":[x,y], "to":[x,y], "width", "toStorey"?, "fromRise"?, "toRise"?}` (`TerrainBuildingExpander.cs:154-175`). FIRST measure whether a wide stairs entry already bakes on the vehicle layer |
+| D-13 | the schema (frozen now, so terrain writes templates in parallel): a storey-level **`"vehicleRamps"`** array with the stairs' EXACT shape; validation: width ≥ 4.5 m, slope ≤ 12° (Recast keeps only slopes strictly below the layer's limit), headroom ≥ 2.4 m; the hole in the upper floor is authored as floor rings (as `underground-post` does) |
+
+### 6.4 Data, ids and what is reused
+
+| | default |
+|---|---|
+| D-14 | ⭐ ONE new small terrain **`living-town`** (~300 m, flat) for EVERY S1 scenario, made by terrain: streets with ≥ 3 road crossings of a 60 m ring round its square, a house with a garage, a car park (2 decks + an inner ramp), an underground garage, the four stations (the hospital and police station with flat roofs ≥ 15 × 15 m for a pad), a café on the square. ⛔ **never edit `test-town`** (116 scenarios bake from it) |
+| D-15 | reuse, never rebuild: the police car **166** and fire engine **170** (only new: ambulance, air ambulance, police helicopter, news helicopter, news van); markers = **`TkbEntityTypes.Point` 8816** (drawn by `NamedPointGizmo`); the stock = `DroneStock` (behaviour generalised in place); stairs-as-ramps; `tunnel-vehicle` |
+| D-16 | ⛔ **no rename of any persisted name** — `DroneStock`, `DroneStockDto`, `Gen.DroneStock`, `dtDroneStock` (274) are saved in scenarios and checks (`"DroneStock": {`, `"DroneStock.Count0"`); generalise in place; a non-persisted class may be renamed only through Roslyn over stdio (CLAUDE.md ②a) |
+| D-17 | **zero new components in S1** (24 of 512 left, no lane blocks — R-4448); appending a FIELD to an existing component is allowed (`VehicleLights`, `AnimalArea`); if a component is truly unavoidable, measure with `ComponentIdCatalogueTests` + `wire-id-check.py` before pushing |
+| D-18 | new TKB type ids are permanent wire values: measure them free on EVERY lane (`git fetch` all, grep `TkbEntityTypes.cs`) before taking one |
+| D-19 | tracker ids for NEW rows a lane files: its OWN block, the next id by the MEASURED maximum (grep the tracker), never from the header table (it has duplicate rows with conflicting next-free values) |
+
+### 6.5 Beacons, closures, landing, population (Urban Incident §3.5, §18; Scenario_Macros §19.5)
+
+| | default |
+|---|---|
+| D-20 | the beacon: append a byte **`Emergency`** (bit 0 beacon, bit 1 siren) at the END of `VehicleLights` (extend, never reorder); `LightKind.EmergencyBeacon = 9`, socket `light_emergency` (⛔ `light_beacon` stays the aircraft anti-collision light); the switch is a request event to the vehicle's brain-group owner (as `LightsRequestEvent`); `LightRuleSystem` stays the ONE writer; regenerate the IDL; `wire-id-check.py --ref origin/<every lane>` |
+| D-21 | ⚠ the DIS mapping lives in the gateway repo (pjanec/SimNetGateway), not here: S1 adds the two rows to `docs/reference/NED_DDS_Protocol.md`'s lights table and leaves a NOTE for the gateway; the S1 proof reads the HROT field, not a DIS bit |
+| D-22 | closures: an `IRoadClosureSource` seam in `Hrot.Traffic`; `BridgeClosureSystem` composes its blockages ∪ every source into the ONE set it gives `TrafficRuntime.SetClosedEdges` (which REPLACES the set — never a second writer); the SUMO destination snap (`TrafficRoadPoint.Near`) skips closed edges; one test source |
+| D-23 | the roof landing: first measure that a helicopter's `Ground` route stop lands on the roof's surface height (the roof is a walkable slab, `TerrainBuildingExpander.cs:194-205`); the pad = a Point marker on a flat roof ≥ 15 × 15 m |
+| D-24 | the population area (ML-G4): extend `AnimalArea` IN PLACE with appended fields (a kind: animal / civilian; up to 4 civilian types; a behaviour + its params; the existing count and seed) and ONE populating system (`AnimalAreaSystem` generalised); civilians placed inside the outline, which is a hard constraint; one total cap against the node ceiling (R-3029) |
+| D-25 | in S1 nothing orders a station (the dispatch HQ is S3): the station's launch is ordered by an operator `do` row with `"$doOrdersAreOperatorInputs": "the dispatch HQ is S3 (PLAN_Living_City)"` (CE-2618); the return leg is a mission plan authored in the scenario; the launched group is subordinated to the STATION in S1 (S3 re-points it to the HQ) |
+
+### 6.6 Order between lanes overnight
+
+```mermaid
+graph TD
+  B1[backend FIRST push within the first hour: doorKind 1.1 + the export D-11 + the vehicleRamps schema D-13]
+  B1 --> T2[terrain: templates 1.4 + living-town D-14]
+  B1 --> U2[unreal-ig: Double / Garage doors]
+  T1[terrain FIRST: OSM keys 1.11 — needs nothing] --> T2
+  UI1[unreal-ig FIRST: the new vehicle and helicopter models] --> U2
+  B2[backend: 1.2 vehicles through doors RISK · S0 grammar · 1.5 station types · 1.6 stock · 1.7 types · 1.8 beacon · 1.10 closures · 1.12 roof landing · ML-G4 · ML-G5] --> UI2[ui: the picker places building + station D-4]
+  T2 --> SC[the S1 scenarios on living-town]
+  B2 --> SC
+```
+*What the picture shows: one early backend push (the format and the export) unblocks both terrain and unreal-ig; until it lands each of them has a
+first item that needs nothing from anyone; the scenarios come last, once the terrain and the behaviours exist.*
+
+### 6.7 File ownership
+
+| files | lane |
+|---|---|
+| `TerrainBuildingExpander`, `NavDoorways`, `DoorPassageSystem`, `DoorLeaf3D` / `DoorLeafGizmo`, `BuildingPanelDump`, `NedTkbCatalog`, `TkbEntityTypes`, `VehicleLights`, `LightRuleSystem`, `AnimalArea` / `AnimalAreaSystem`, `Hrot.Traffic`, `DroneStock*`, the station behaviours, `ScenarioChecks` grammar, `scenario-regression.sh` | **backend** |
+| `assets/buildings/*.building.json` (new templates), `UndergroundFeatures.cs`, the OSM importer (`Hrot.Terrain.Osm`), `assets/terrain/living-town` | **terrain** |
+| the Add Entity picker, Details | **ui** |
+| `tools/unreal` and the IG client | **unreal-ig** |

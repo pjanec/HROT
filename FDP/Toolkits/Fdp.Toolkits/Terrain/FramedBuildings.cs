@@ -419,6 +419,7 @@ namespace Fdp.Toolkit.Terrain
             public TerrainAssets? Assets;
             public EntityQuery? Query;
             public double Time;   // ⭐ CE-3749 — the sim time of the last fill
+            public long FramedAdded = -1;   // ⭐ CE-3425 — ComponentsAddedOf(FramedBuilding) at the last fill (−1: never filled)
         }
 
         /// <summary>⭐ How many views one thread keeps a table for at once (a module's snapshot, the live world, an editor's second world …).</summary>
@@ -453,6 +454,12 @@ namespace Fdp.Toolkit.Terrain
                 Array.Clear(slot.Table._poses); slot.Table.Count = 0;   // another view's entities: an entity id here may name another template
             }
             var table = slot.Table;
+            // ⭐⭐ CE-3425 — a world with NO framed building stays empty until one is ADDED (the AreaEffectClouds precedent): ⛔ the stamp below is broken by ANY transform written this frame,
+            //   so on a node where men move every frame every DoorStates.Of re-filled, walking every entity for none. 📐 1 000 men, CGF trace: Fill 7.1 s of 15 s (as much as the whole utility scorer)
+            int framedId = ComponentType<FramedBuilding>.ID;
+            if (table.Count == 0 && slot.Repo == repo && ReferenceEquals(assets, slot.Assets) && slot.Stamp.HoldsSinceTaken(repo, typeof(FramedBuilding))
+                && repo.ComponentsAddedOf(framedId) == slot.FramedAdded)
+                return table;
             double now = repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0d;
             bool openings = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
             if (ReferenceEquals(assets, slot.Assets) && repo.StructuralChanges == slot.Structural
@@ -466,7 +473,7 @@ namespace Fdp.Toolkit.Terrain
                 return table;
             slot.Query ??= repo.Query().With<FramedBuilding>().With<SimTransform>().Build();
             Fill(table, slot.Query, repo, assets);
-            slot.Stamp.Take(repo); slot.Structural = repo.StructuralChanges; slot.Assets = assets; slot.Time = now;
+            slot.Stamp.Take(repo); slot.Structural = repo.StructuralChanges; slot.Assets = assets; slot.Time = now; slot.FramedAdded = repo.ComponentsAddedOf(framedId);
             t_fills++;
             return table;
         }

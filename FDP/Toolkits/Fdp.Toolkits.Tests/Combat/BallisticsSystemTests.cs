@@ -692,6 +692,54 @@ namespace Fdp.Toolkit.Combat.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3425</c> — <see cref="Fdp.Toolkit.World.IWorldQuery.GroundEntry"/>'s skip (a 16-sample piece above <c>GroundCeiling</c> is not sampled) gives the PLAIN 1 m march's answer,
+        /// bit for bit: 4 000 random segments over hilly ground (grazing, descending into it, starting under it, far above it) — the same hit and the same <c>t</c> as the march written out here;
+        /// and the bound is real (a segment 1.5 m over flat ground has a ceiling under it). 🔴 Red-proof (compiles): <c>HighestIn</c> returning its lowest block ⇒ a hill is skipped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3425_GroundEntrysSkip_GivesThePlainMarchsAnswer()
+        {
+            const int n = 201;
+            var h = new float[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) h[y * n + x] = y < 40 ? 0f : 3f * MathF.Sin(x * 0.11f) * MathF.Cos(y * 0.07f) + 2f * MathF.Sin(y * 0.031f + 1f);
+            var world = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "hills", BoundsMin = Vector2.Zero, BoundsMax = new Vector2(200f), Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(Vector2.Zero, 1f, n, n, h) };
+            Fdp.Toolkit.World.IWorldQuery q = new Fdp.Toolkit.Terrain.TerrainWorldQuery(world);
+            Assert.True(q.GroundCeiling(new Vector3(5, 5, 1.5f), new Vector3(35, 30, 1.5f)) < 1.5f);   // flat ground: the bound lets the march skip
+            var rng = new Random(3425);
+            int hits = 0;
+            for (int k = 0; k < 4000; k++)
+            {
+                var a = new Vector3(rng.NextSingle() * 200f, rng.NextSingle() * 200f, -4f + rng.NextSingle() * 14f);
+                var b = a + new Vector3(rng.NextSingle() * 120f - 60f, rng.NextSingle() * 120f - 60f, rng.NextSingle() * 10f - 7f);
+                bool got = q.GroundEntry(a, b, out float t);
+                bool want = PlainMarch(q, a, b, out float tw);
+                Assert.Equal(want, got);
+                Assert.Equal(tw, t);
+                if (got) hits++;
+            }
+            Assert.InRange(hits, 200, 3800);   // the sample holds both answers
+        }
+
+        /// <summary>CE-3744's march as it was before CE-3425's skip: every 1 m, then 12 bisections.</summary>
+        private static bool PlainMarch(Fdp.Toolkit.World.IWorldQuery w, Vector3 from, Vector3 to, out float t)
+        {
+            t = 1f;
+            if (w.InEarth(from)) return false;
+            int n = Math.Max(1, (int)MathF.Ceiling(Vector3.Distance(from, to) / 1f));
+            float prev = 0f;
+            for (int i = 1; i <= n; i++)
+            {
+                float s = (float)i / n;
+                if (!w.InEarth(Vector3.Lerp(from, to, s))) { prev = s; continue; }
+                float lo = prev, hi = s;
+                for (int k = 0; k < 12; k++) { float mid = (lo + hi) * 0.5f; var m = Vector3.Lerp(from, to, mid); if (m.Z < w.GroundHeightAt(m.X, m.Y) && !w.InVolume(m)) hi = mid; else lo = mid; }
+                t = lo;
+                return true;
+            }
+            return false;
+        }
+
         // a lake 2 m deep over flat ground (the ground under the water is its bed): level 2, ground 0
         private void Lake()
             => _world.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""

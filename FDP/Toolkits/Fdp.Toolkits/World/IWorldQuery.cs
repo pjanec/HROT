@@ -111,9 +111,19 @@ namespace Fdp.Toolkit.World
             if (InEarth(from)) return false;
             int n = Math.Max(1, (int)MathF.Ceiling(System.Numerics.Vector3.Distance(from, to) / GroundEntryStepM));
             float prev = 0f;
+            int pieceEnd = 0; bool above = false;   // ⭐ CE-3425 — the current piece's last sample, and whether it is known above the ground
             for (int i = 1; i <= n; i++)
             {
                 float s = (float)i / n;
+                // ⭐ CE-3425 — a PIECE of GroundEntryPiece samples whose lowest point is above GroundCeiling of its shadow holds no sample in earth: skipped whole (the answer is the plain march's).
+                //   📐 1 000 men fighting: the 1 m march was 86 % of BallisticsSystem (131 ms a SimHost frame), a round's segment being ~50 m a tick
+                if (i > pieceEnd)
+                {
+                    pieceEnd = Math.Min(n, i + GroundEntryPiece - 1);
+                    var pa = System.Numerics.Vector3.Lerp(from, to, (float)(i - 1) / n); var pb = System.Numerics.Vector3.Lerp(from, to, (float)pieceEnd / n);
+                    above = MathF.Min(pa.Z, pb.Z) > GroundCeiling(pa, pb);
+                }
+                if (above) { prev = s; continue; }
                 if (!InEarth(System.Numerics.Vector3.Lerp(from, to, s))) { prev = s; continue; }
                 float lo = prev, hi = s;
                 // the boundary is the SURFACE (under the ground, outside a volume — no tolerance): the round stops ON the ground, not 5 cm into it (CE-1128's mark faces up there)
@@ -131,6 +141,15 @@ namespace Fdp.Toolkit.World
 
         /// <summary>⭐ CE-3744 — how finely (m) <see cref="GroundEntry"/> samples a segment.</summary>
         const float GroundEntryStepM = 1f;
+
+        /// <summary>⭐ CE-3425 — how many samples of <see cref="GroundEntry"/> share one <see cref="GroundCeiling"/> test (16 m: one height block at 1 m posts).</summary>
+        const int GroundEntryPiece = 16;
+
+        /// <summary>
+        /// ⭐ CE-3425 — an UPPER BOUND of the ground height over the ground shadow of <paramref name="from"/>→<paramref name="to"/>: a point above it is never <see cref="InEarth"/>. The default is +∞
+        /// (no bound: <see cref="GroundEntry"/> samples every step); a world that knows its relief answers lower (<c>TerrainWorld.GroundCeiling</c>: the height grid's block maxima).
+        /// </summary>
+        float GroundCeiling(System.Numerics.Vector3 from, System.Numerics.Vector3 to) => float.PositiveInfinity;
 
         /// <summary>The surface something at (x, y) stands on when it is near <paramref name="zHint"/>: the ground, a roof, a floor.</summary>
         float SurfaceZ(float x, float y, float zHint);
