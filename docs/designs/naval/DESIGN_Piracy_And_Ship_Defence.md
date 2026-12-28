@@ -487,3 +487,13 @@ interior may find a **low surface** honestly within reach. ⇒ ⭐ the gate may 
 🔒 **And this is the shape `R-4277` exists for:** `FrameReaderTests.CE16032` is **green and red-proved** on a simple craft. ⇒ ⭐⭐ **the rails prove the guard WORKS;
 the scenario proves it does not SUFFICE** — a real ship's interior is the case no rail staged. ⛔ `pc-side-climb` therefore keeps its four proven rows and does
 **not** carry the freeboard claim.
+
+#### ⭐ `CE-16037`'s GATE — the cross-lane edit's own rails *(ship, `2026-12-28`)*
+
+| | |
+|---|---|
+| `Hrot.SimHost.Tests` `--filter EmbarkNodesTests` — **the feature's own suite** (`T-1`) | ✅ **37 / 37** |
+| the whole `Hrot.SimHost.Tests` project | ⏳ running at the time of writing; its result goes in the next commit, **not claimed here** |
+
+⚠ **Why the narrow one is the meaningful row:** the guard changes exactly one branch of `EmbarkNodes`, and `EmbarkNodesTests` is that file's own suite — ⛔ a
+green there is the evidence `T-1` asks for, and the project-wide run is corroboration, not the proof.
