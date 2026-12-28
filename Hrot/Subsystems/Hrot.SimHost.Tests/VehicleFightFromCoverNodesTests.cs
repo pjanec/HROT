@@ -805,6 +805,34 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-2619</c> — A HIDE A FRIEND STANDS ON IS NOT TAKEN. 📐 <c>ua-hill-attack</c>: each T-72's best hide was the other T-72's own spot,
+        /// they swapped places through each other and the collision cost both 82 % of their health. A friendly tank parked on the best hide ⇒ the
+        /// next; a friend RIDING aboard (his carrier is the body) and an enemy standing there block nothing. 🔴 Red-proof: without the
+        /// <c>FriendStandsOn</c> skip the first move is <c>(HideA, forward)</c>.
+        /// </summary>
+        [Fact]
+        public void CE2619_AHideAFriendStandsOn_IsNotTaken_ARiderOrAnEnemyThereBlocksNothing()
+        {
+            var d = new Duel(Tank());
+            d.Repo.AddComponent(d.Self, new Fdp.Core.EntityInfo { ForceId = Fdp.Core.ForceId.Friend });
+            Entity Put(Vector3 at, Fdp.Core.ForceId force)
+            {
+                var e = d.Repo.CreateEntity();
+                d.Repo.AddComponent(e, new SimTransform { Position = at + new Vector3(3f, 0f, 0f), Rotation = Quaternion.Identity });   // within a hull's length
+                d.Repo.AddComponent(e, new Fdp.Core.EntityInfo { ForceId = force });
+                d.Repo.AddComponent(e, new Health { Current = 2500, Max = 2500 });
+                return e;
+            }
+            Put(HideA, Fdp.Core.ForceId.Friend);                                  // a friendly tank on the best hide
+            var rider = Put(HideB, Fdp.Core.ForceId.Friend);                      // a friend riding aboard something parked at B …
+            d.Repo.AddComponent(rider, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag());
+            Put(HideB, Fdp.Core.ForceId.Hostile);                                   // … and an enemy there: neither is a parked friend
+            d.See(false);
+            d.ToHide(HideA, HideB);
+            Assert.Equal((HideB, false), d.Moves[0]);
+        }
+
+        /// <summary>
         /// ⭐⭐⭐ <c>V4_R3</c> — A LIGHT VEHICLE SCOOTS (D-J): after its one exposure it drives FORWARD on to a NEW hide — never the old one,
         /// never in reverse — with the fire LEFT RUNNING for the drive (the weapon brain fires a <c>FireOnMove</c> mount and holds the others,
         /// D-L); the fire stops once hidden. 🔴 Red-proof: route Scoot through the reverse branch and the move is <c>(HideA, reverse)</c>.
