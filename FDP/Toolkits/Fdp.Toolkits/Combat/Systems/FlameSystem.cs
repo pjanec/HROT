@@ -57,6 +57,7 @@ namespace Fdp.Toolkit.Combat.Systems
             Fdp.Toolkit.Spatial.Eqs.ILosService? sight = null;
             bool sightAsked = false;
 
+            bool streams = repo.IsComponentTypeRegistered<LiquidStream>();
             foreach (var thrower in _throwers)
             {
                 if (!FlameJets.TryGet(repo, thrower, now, out var jet)) continue;
@@ -67,6 +68,15 @@ namespace Fdp.Toolkit.Combat.Systems
                 // ⭐ CE-3901 (§9 W-4) — a flame munition with a stream speed falls on the arc (StreamArc), the cone otherwise (every flame built before §9)
                 Vector3 arcVelocity = default; float arcTime = 0f;
                 if (jet.Arcs) StreamArc.Launch(origin, (Vector3)jet.AimPoint, jet.StreamSpeedMps, out arcVelocity, out arcTime);
+                // ⭐⭐ CE-3909 (§9.8, R-3136) — the stream as its owner traced it (LiquidStream: the arc to where it ENDS — a wall stops it, an opening lets it in): who the
+                //   arc passes within its width of, or who stands in its splash where it lands, burns; ⛔ no straight sight line (a stream drops over a low wall)
+                bool traced = streams && repo.HasComponent<LiquidStream>(thrower) && repo.GetComponentRO<LiquidStream>(thrower) is { IsActive: true, IsFlame: true };
+                Vector3 landing = default; float splash = 0f;
+                if (traced)
+                {
+                    ref readonly var ls = ref repo.GetComponentRO<LiquidStream>(thrower);
+                    origin = (Vector3)ls.Origin; arcVelocity = ls.Velocity; arcTime = ls.FlightSeconds; landing = (Vector3)ls.Landing; splash = ls.SplashRadiusM;
+                }
                 foreach (var target in _targets!)
                 {
                     if (target == thrower || repo.GetComponentRO<Health>(target).Current <= 0f) continue;
@@ -75,9 +85,23 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (kind == Ignition.Kind.None) continue;
                     var at = repo.GetComponentRO<SimTransform>(target).Position;
                     var point = at + new Vector3(0f, 0f, 1f);   // the body's middle; a hull's flank
-                    if (jet.Arcs ? !StreamArc.InTube(origin, arcVelocity, arcTime, jet.HalfAngleRad, point) : !FlameCone.Contains(origin, dir, jet.RangeM, jet.HalfAngleRad, point)) continue;
-                    if (!sightAsked) { sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
-                    if (sight != null && !sight.HasLineOfSight(origin, SightEnd(repo, origin, point, kind, target))) continue;
+                    if (traced)
+                    {
+                        // the splash where it lands, or the arc passing within its width — with nothing solid between that stream point and him (a wall the stream
+                        //   struck shields the man behind it; the stream entering a window reaches the man inside)
+                        float dx = at.X - landing.X, dy = at.Y - landing.Y;
+                        Vector3 from;
+                        if (dx * dx + dy * dy <= splash * splash && MathF.Abs(at.Z - landing.Z) < 2f) from = landing + new Vector3(0f, 0f, 0.3f);
+                        else if (!StreamArc.InTube(origin, arcVelocity, arcTime, jet.HalfAngleRad, point, LiquidStreams.StreamRadiusMaxM, out from)) continue;
+                        if (!sightAsked) { sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
+                        if (sight != null && Vector3.DistanceSquared(from, point) > 0.04f && !sight.HasLineOfSight(from, SightEnd(repo, from, point, kind, target))) continue;
+                    }
+                    else
+                    {
+                        if (jet.Arcs ? !StreamArc.InTube(origin, arcVelocity, arcTime, jet.HalfAngleRad, point) : !FlameCone.Contains(origin, dir, jet.RangeM, jet.HalfAngleRad, point)) continue;
+                        if (!sightAsked) { sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
+                        if (sight != null && !sight.HasLineOfSight(origin, SightEnd(repo, origin, point, kind, target))) continue;
+                    }
                     if (!HealthOwnership.AppliesHere(repo, target)) continue;
                     if (Expose(target, deltaTime * jet.Intensity, now) >= Ignition.Threshold(kind)) Ignite(repo, target, kind, in jet, now);
                 }

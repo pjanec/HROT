@@ -162,6 +162,7 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtRadarEmission, GlobalComponentIds.RadarEmission);           // ⭐ CE-4617 — a radar's emission
         map.RegisterMapping((long)EDescriptorType.dtAboard, GlobalComponentIds.Aboard);                         // ⭐ CE-3611 (C7) — a body in a moving building (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtLinkTraversal, GlobalComponentIds.LinkTraversal);           // ⭐ CE-3725 (LT-8) — a body's crossing (Muscle)
+        map.RegisterMapping((long)EDescriptorType.dtLiquidStream, GlobalComponentIds.LiquidStream);   // ⭐ CE-3909
         map.RegisterMapping((long)EDescriptorType.dtHeatSource, GlobalComponentIds.HeatSource);                 // ⭐ CE-4657 (TD-3) — the heat source (Muscle)
         map.RegisterMapping((long)EDescriptorType.dtFireState, GlobalComponentIds.FireState);                   // ⭐ CE-4657 (TD-6) — the fire spots (Brain: the Health owner)
         map.RegisterMapping((long)EDescriptorType.dtVehicleOpenings, GlobalComponentIds.VehicleOpenings);       // ⭐ CE-4670 (VA-S2) — hatches / doors / ramps (Brain: the passenger list's owner)

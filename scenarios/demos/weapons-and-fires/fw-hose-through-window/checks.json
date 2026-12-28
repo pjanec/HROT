@@ -1,0 +1,76 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — CE-3909 (flame §9.8, R-3136): the stream's end, precalculated by HROT.",
+  "runFor": 90,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the east room catches fire",
+      "on": "fire",
+      "point": [
+        107.5,
+        104,
+        1
+      ],
+      "within": 1,
+      "dz": 0.5,
+      "before": 15
+    },
+    {
+      "name": "the stream comes down INSIDE the house (through the window)",
+      "on": "field",
+      "who": "Firefighter",
+      "path": "LiquidStream.LandedOn",
+      "op": "==",
+      "value": 3,
+      "before": 10
+    },
+    {
+      "name": "in the east room",
+      "on": "field",
+      "who": "Firefighter",
+      "path": "LiquidStream.Room",
+      "op": "==",
+      "value": 1,
+      "before": 10
+    },
+    {
+      "name": "the hose puts the east room out",
+      "never": {
+        "on": "fire",
+        "point": [
+          107.5,
+          104,
+          1
+        ],
+        "within": 1,
+        "dz": 0.5
+      },
+      "after": 40
+    },
+    {
+      "name": "the fire never reaches the room above (put out before it climbs the stair)",
+      "never": {
+        "on": "fire",
+        "point": [
+          105,
+          104,
+          4
+        ],
+        "within": 1,
+        "dz": 0.5
+      }
+    },
+    {
+      "name": "the firefighter is never hurt",
+      "never": {
+        "on": "field",
+        "who": "Firefighter",
+        "path": "Health.Current",
+        "op": "<",
+        "value": 100
+      }
+    }
+  ]
+}

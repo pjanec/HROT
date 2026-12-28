@@ -1642,6 +1642,10 @@ namespace Fdp.Core
         /// 504 measured free on every origin branch 2026-12-26. ⛔ After it only 509 and 510 are left.</summary>
         public const int DiveOrder = 504;
 
+        /// <summary><c>LiquidStream</c> — ⭐ CE-3909 (docs/designs/weapons/DESIGN_Flame_Weapons.md §9.8; R-3136): a unit's flame or water stream — its arc and where it ends. Unmanaged, recorded, not saved;
+        /// Muscle group, replicated (<c>dtLiquidStream</c> 284). 510 measured free in every origin branch's GlobalComponentIds 2026-12-27 (⚠ two TEST-only types take [ComponentId(509)] / [ComponentId(510)] in their own worlds). ⛔ Only 509 is left below 512.</summary>
+        public const int LiquidStream = 510;
+
         /// <summary><c>DisplaySmoke</c> — ⭐ CE-19001 (docs/designs/air-show/DESIGN_Air_Show.md): an entity's coloured display smoke, recorded, saved, replicated (<c>dtDisplaySmoke</c> 280). ⚠ 253 measured free (no constant, no [ComponentId], no test) on acro with coordinator merged, 2026-12-24.</summary>
         public const int DisplaySmoke = 253;
 

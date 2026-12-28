@@ -30,50 +30,45 @@ namespace Fdp.Toolkit.Combat.Systems
         private EntityRepository? _repo;
 
         /// <summary>The line test the arc asks of each piece: the terrain's sight line (a wall, the ground); none ⇒ every piece is clear.</summary>
-        private struct SightLine : StreamArc.ILine
-        {
-            public Fdp.Toolkit.Spatial.Eqs.ILosService? Sight;
-            public bool Clear(Vector3 a, Vector3 b) => Sight == null || Sight.HasLineOfSight(a, b);
-        }
-
-        /// <summary>⭐ §9.7 V-1 — one stream's flight: from <see cref="Origin"/> at <see cref="Velocity"/>, down at <see cref="Landing"/> after <see cref="FlightSeconds"/>.</summary>
         public readonly record struct StreamTrace(Vector3 Origin, Vector3 Velocity, float FlightSeconds, Vector3 Landing);
 
-        /// <summary>
-        /// ⭐ W-3 / §9.7 V-1 — where a stream from <paramref name="origin"/> at <paramref name="aim"/> comes down: the low arc, stopped by the first wall or the ground
-        /// (<paramref name="sight"/>, null ⇒ nothing stops it). THE one trace — the sim's landing and the renderers' arc both call it.
-        /// </summary>
+        /// <summary>⭐ The trace a renderer with no <see cref="LiquidStream"/> may ask for (an old recording) — <see cref="LiquidStreams.Trace"/>, the one law.</summary>
         public static StreamTrace Trace(Vector3 origin, Vector3 aim, float speed, Fdp.Toolkit.Spatial.Eqs.ILosService? sight)
         {
-            StreamArc.Launch(origin, aim, speed, out var velocity, out float time);
-            var line = new SightLine { Sight = sight };
-            var at = StreamArc.Landing(origin, velocity, time, ref line, out _, out int pieces);
-            return new StreamTrace(origin, velocity, time * pieces / StreamArc.Segments, at);
+            var t = LiquidStreams.Trace(origin, aim, speed, sight);
+            return new StreamTrace(origin, t.Velocity, t.FlightSeconds, t.Landing);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3909</c> (R-3136) — the water that lands: every unit's ACTIVE water <see cref="LiquidStream"/> (the owner traced it once; replicated) douses at its
+        /// <see cref="LiquidStream.Landing"/> — flow × tick over its splash — and puts out a burning man there. ⛔ No trace of its own (SUPERSEDED: it re-traced each stream
+        /// on every node, each tick).
+        /// </summary>
         public void Execute(ISimulationView view, float deltaTime)
         {
             if (view is not EntityRepository repo || Fdp.Toolkit.Replay.ReplayState.IsActive(view) || deltaTime <= 0f) return;
-            if (!repo.IsComponentTypeRegistered<WeaponPosture>() || !repo.IsComponentTypeRegistered<WeaponAmmo>()) return;
+            if (!repo.IsComponentTypeRegistered<LiquidStream>()) return;
             if (!ReferenceEquals(repo, _repo))
             {
-                _throwers = repo.Query().With<WeaponPosture>().With<WeaponAmmo>().With<SimTransform>().Build();
+                _throwers = repo.Query().With<LiquidStream>().Build();
                 _bodies = repo.IsComponentTypeRegistered<EffectState>() ? repo.Query().With<EffectState>().With<SimTransform>().Build() : null;
                 _repo = repo;
             }
             bool douses = repo.Bus.IsRegistered<Fdp.Toolkit.Terrain.FireDouseEvent>();
             double now = HitModel.Now(repo);
-            Fdp.Toolkit.Spatial.Eqs.ILosService? sight = null;
-            bool sightAsked = false;
             foreach (var thrower in _throwers!)
             {
-                if (!FlameJets.TryGetStream(repo, thrower, now, out var jet) || jet.Kind != FlameJets.StreamKind.Water) continue;
-                if (!sightAsked) { sight = Fdp.Toolkit.Spatial.Eqs.EqsTerrainSight.Sight(repo, null); sightAsked = true; }
-                var at = Trace(FlameJets.Origin(repo, thrower, in jet), (Vector3)jet.AimPoint, jet.StreamSpeedMps, sight).Landing;
+                ref readonly var s = ref repo.GetComponentRO<LiquidStream>(thrower);
+                if (!s.IsActive || !s.IsWater) continue;
+                var at = (Vector3)s.Landing;
                 if (douses)
-                    repo.Bus.Publish(new Fdp.Toolkit.Terrain.FireDouseEvent { X = at.X, Y = at.Y, Z = at.Z, Radius = jet.SplashRadiusM, Litres = jet.FlowLps * deltaTime });
+                    repo.Bus.Publish(new Fdp.Toolkit.Terrain.FireDouseEvent
+                    {
+                        X = at.X, Y = at.Y, Z = at.Z, Radius = s.SplashRadiusM, Litres = s.FlowLps * deltaTime,
+                        Footprint = s.LandedOn is (byte)StreamLanding.Inside or (byte)StreamLanding.Wall && s.Building >= 0 ? s.Building + 1 : 0, Inside = (byte)(s.LandedOn == (byte)StreamLanding.Inside ? 1 : 0),
+                    });
                 Landings++;
-                if (_bodies != null) PutOutMen(repo, at, MathF.Max(jet.SplashRadiusM, 0.5f), now);
+                if (_bodies != null) PutOutMen(repo, at, MathF.Max(s.SplashRadiusM, 0.5f), now);
             }
         }
 

@@ -210,6 +210,7 @@ public static class HrotOwnershipGroups
         //   moves the drone writes them (RadioLinkSystem, DroneBatterySystem; dtRadioLink / dtDroneBattery); the brain, the station and its OSD read them.
         muscle.SetBit(GlobalComponentIds.RadioLink);
         muscle.SetBit(GlobalComponentIds.DroneBattery);
+        muscle.SetBit(GlobalComponentIds.LiquidStream);   // ⭐ CE-3909 (flame §9.8, R-3136; user: "hose weapon = intent on brain, arc & landing point calculation is on muscle") — the stream LiquidStreamSystem (DamageAssessmentModule) derives from the brain's WeaponPosture / WeaponAmmo (dtLiquidStream)
         muscle.SetBit(GlobalComponentIds.Aboard);   // ⭐ CE-3611 (C7) — a body in a moving building, written by the node that moves it (dtAboard)
         muscle.SetBit(GlobalComponentIds.LinkTraversal);   // ⭐ CE-3725 (LT-8) — a body's crossing, written by the node that moves it (dtLinkTraversal)
         muscle.SetBit(GlobalComponentIds.HeatSource);   // ⭐ CE-4657 (TD-3) — the engine / body state, written by the node that moves the entity (dtHeatSource)

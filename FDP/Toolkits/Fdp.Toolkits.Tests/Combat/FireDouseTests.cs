@@ -53,6 +53,20 @@ namespace Fdp.Toolkit.Tests.Combat
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3909</c> (§9.8) — water reaches only the storey it landed on: a spot 3 m above the landing (the room upstairs) is not cooled, the one beside it is.
+        /// 🔴 Red-proof: <see cref="FireDousing.Reaches(Vector3, float, in FireDouseEvent, bool)"/> without the vertical test ⇒ the upstairs spot cools too.
+        /// </summary>
+        [Fact]
+        public void CE3909_Water_ReachesOnlyTheStoreyItLandedOn()
+        {
+            var below = Holder(new Vector3(0f, 0f, 0f), Spot(0f, 0f, 3f));
+            var above = Holder(new Vector3(0f, 0f, 3f), Spot(0f, 0f, 3f));
+            Water(0f, 0f, 1.5f, 20f);
+            Assert.True(_w.GetComponentRO<FireState>(below).Get(0).Intensity < 1f);
+            Assert.Equal(1f, _w.GetComponentRO<FireState>(above).Get(0).Intensity);
+        }
+
+        /// <summary>
         /// ⭐⭐ The law: a spot of radius 5 (78.5 m²) needs 2 L/m² ⇒ ~157 L to go out from intensity 1. 50 L cools it to ~0.68 and leaves its fuel (Seconds) alone; enough
         /// more puts it OUT now (its life ends this tick). 🔴 Red-proof: <c>Douse</c> also scaling Seconds by the intensity lost ⇒ the half-doused spot's seconds change.
         /// </summary>

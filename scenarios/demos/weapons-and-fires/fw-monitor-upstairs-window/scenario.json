@@ -1,0 +1,108 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: a fire engine's roof monitor through an UPSTAIRS window puts out that room (CE-3909, R-3136; docs/designs/weapons/DESIGN_Flame_Weapons.md §9.8). On bt-range, House A (brick): the east room is lit through the open back door and the fire climbs the stair to the room above (~30 s). A 'Fire Engine' 22 m south plays its monitor through the upper storey's south-west window. Judge: the stream comes down INSIDE (3) the house; the room above catches when the fire climbs and is put out; the east room below, which no water reaches, still burns at the end."
+ },
+ "entities": {
+  "c3909000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     110.6,
+     118,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2022
+   },
+   "EntityInfo": {
+    "Name": "Flamer",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 105.8,
+     "y": 103,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "c3909000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     102.1,
+     78,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "Health": {
+    "Current": 400,
+    "Max": 400
+   },
+   "TkbIdentity": {
+    "TkbType": 170
+   },
+   "EntityInfo": {
+    "Name": "Fire Engine",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 102.1,
+     "y": 104,
+     "z": 4.4,
+     "mount": 0,
+     "rounds": 3000,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

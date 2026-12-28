@@ -155,7 +155,7 @@ namespace Fdp.Toolkit.Tests.Combat
             t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.Flamethrower, AmmoGuid = Fuel, InitialAmmunition = 100 } } });
             db.Register(t);
             var f = new Fdp.Interfaces.TkbTemplate("f", Fuel);
-            f.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WarheadDto { Kind = Fdp.Toolkit.Tkb.Domain.WarheadKind.Incendiary, FlameRangeM = 40f, FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f });
+            f.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WarheadDto { Kind = Fdp.Toolkit.Tkb.Domain.WarheadKind.Incendiary, FlameRangeM = 40f, FlameHalfAngleDeg = 6f, FlameIntensity = 1f, BurnSeconds = 60f, StreamSpeedMps = 19.8f });
             db.Register(f);
             _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
             var o = _t.Buildings[_house].Position;
@@ -164,7 +164,9 @@ namespace Fdp.Toolkit.Tests.Combat
             _w.AddComponent(th, new TkbIdentity { TkbType = (TkbTypeId)Man });
             _w.AddComponent(th, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed, Point = new Vector3(o.X + 5.8f, o.Y + 3f, _t.Buildings[_house].BaseZ + 1.2f), ActiveMount = 0 });
             _w.AddComponent(th, new Fdp.Toolkit.Combat.Components.WeaponAmmo { Count = 1, Load0 = Fuel, LastShotAt0 = double.NegativeInfinity, BurstStartedAt0 = double.NegativeInfinity });
+            _w.RegisterComponent<LiquidStream>();
             var flames = new StructureFlameSystem();
+            var streams = new LiquidStreamSystem();
             int lit = -1;
 
 
@@ -174,11 +176,60 @@ namespace Fdp.Toolkit.Tests.Combat
                 ref var a = ref _w.GetComponentRW<Fdp.Toolkit.Combat.Components.WeaponAmmo>(th);
                 if (double.IsNegativeInfinity(a.BurstStartedAt0)) a.BurstStartedAt0 = now;
                 a.LastShotAt0 = now;
+                streams.Execute(_w, 0.1f);
                 flames.Execute(_w, 0.1f);
                 _w.Bus.SwapBuffers();
                 foreach (var ev in _w.ReadEvents<BuildingFireEvent>().ToArray()) lit = RoomOfEvent(in ev);
             }
             Assert.Equal(_east, lit);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3909</c> (R-3136: <i>"it must be able to end up inside a room through a building window, door or a hole"</i>) — a hose stream aimed through the east room's
+        /// WINDOW comes down INSIDE, the component naming the house and that room; the same hose aimed a metre and a half along at the SOLID wall is stopped OUTSIDE (Wall,
+        /// the house, no room), its landing short of the wall. 🔴 Red-proof: the classification ignoring the footprint ⇒ the window stream reads Aim.
+        /// </summary>
+        [Fact]
+        public void CE3909_AStreamThroughAWindow_LandsInsideTheRoom_TheSameAimAtASolidWall_IsStoppedOutside()
+        {
+            const long Hose = 0x6E41, Water = 0x6E42;
+            _w.RegisterComponent<TkbIdentity>();
+            _w.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponPosture>();
+            _w.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponAmmo>();
+            _w.RegisterComponent<LiquidStream>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var t = new Fdp.Interfaces.TkbTemplate("h", Hose);
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.WaterCannon, AmmoGuid = Water, InitialAmmunition = 1000 } } });
+            db.Register(t);
+            var m = new Fdp.Interfaces.TkbTemplate("w", Water);
+            m.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WarheadDto { Kind = Fdp.Toolkit.Tkb.Domain.WarheadKind.Water, StreamSpeedMps = 20f, StreamFlowLps = 8f, SplashRadiusM = 1.5f });
+            db.Register(m);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var o = _t.Buildings[_house].Position;
+            float g = _t.Buildings[_house].BaseZ;
+            Entity Hoseman(float aimY)
+            {
+                var e = _w.CreateEntity();
+                _w.AddComponent(e, new SimTransform { Position = new Vector3(o.X + 18f, o.Y + 3.6f, g), Rotation = Quaternion.Identity });
+                _w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)Hose });
+                _w.AddComponent(e, new Fdp.Toolkit.Combat.Components.WeaponPosture { Kind = Fdp.Toolkit.Combat.Components.WeaponPostureKind.Aimed, Point = new Vector3(o.X + 7.5f, o.Y + aimY, g + 1.2f), ActiveMount = 0 });
+                _w.AddComponent(e, new Fdp.Toolkit.Combat.Components.WeaponAmmo { Count = 1, Load0 = Water, LastShotAt0 = 100.0, BurstStartedAt0 = 99.0 });
+                return e;
+            }
+            var window = Hoseman(3.6f);   // the east window: y 3.0 … 4.2 along the east wall
+            var wall = Hoseman(6.6f);
+            _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = 100.1, DeltaTime = 0.1f, TimeScale = 1f });
+            new LiquidStreamSystem().Execute(_w, 0.1f);
+            var s = _w.GetComponentRO<LiquidStream>(window);
+            Assert.True(s.IsActive && s.IsWater);
+            Assert.Equal((byte)StreamLanding.Inside, s.LandedOn);
+            Assert.Equal((_house, _east), (s.Building, s.Room));
+            Assert.True(s.Landing.X < o.X + 10f, $"inside the east wall ({s.Landing.X - o.X:0.0} m along)");
+            var w = _w.GetComponentRO<LiquidStream>(wall);
+            Assert.True(w.LandedOn == (byte)StreamLanding.Wall, $"wall case: on {w.LandedOn} landing {w.Landing.X - o.X:0.00},{w.Landing.Y - o.Y:0.00},{w.Landing.Z - g:0.00} origin {w.Origin.X - o.X:0.00},{w.Origin.Z - g:0.00} flight {w.FlightSeconds:0.00} v {w.Velocity}");
+            Assert.Equal((_house, -1), (w.Building, w.Room));
+            Assert.InRange(w.Landing.X - o.X, 10f, 10.6f);   // at the wall's outer face, outside (the stopped piece bisected)
+            Assert.True(MathF.Abs(s.At(s.FlightSeconds).X - s.Landing.X) < 0.01f, "the arc formula ends at the landing");
         }
 
         /// <summary>⭐ R-2084 — a steady step with a burning room and nothing left to light allocates nothing.</summary>

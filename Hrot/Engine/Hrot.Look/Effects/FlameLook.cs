@@ -128,6 +128,20 @@ public sealed class FlameLook
     /// the douse's own test).</summary>
     private void Water(EntityRepository world, Entity shooter, in FlameJets.Jet jet, double now, List<FlameSpec> into, bool stream, bool steam)
     {
+        // ⭐ CE-3909 (backend, cross-lane: ui's Hrot.Look; R-3136) — the stream as its owner traced it (LiquidStream, replicated): the SAME arc and end every node and the IG
+        //   read; the look's own trace below is kept only for a world with no component (an old recording)
+        if (world.IsComponentTypeRegistered<LiquidStream>() && world.HasComponent<LiquidStream>(shooter) && world.GetComponentRO<LiquidStream>(shooter) is { IsActive: true, IsWater: true } ls)
+        {
+            var landing = (Vector3)ls.Landing;
+            if (stream)
+                into.Add(new FlameSpec
+                {
+                    Kind = FlameKind.Water, Holder = shooter, At = (Vector3)ls.Origin, To = landing, Velocity = ls.Velocity, FlightSeconds = ls.FlightSeconds,
+                    Size = ls.SplashRadiusM, Intensity = 1f, Seed = shooter.Index * 8, Age = (float)MathF.Max(0f, (float)(now - jet.BurstStartedAt)),
+                });
+            if (steam) Steam(world, landing, ls.SplashRadiusM, shooter, now, into);
+            return;
+        }
         var origin = FlameJets.Origin(world, shooter, in jet);
         var aim = (Vector3)jet.AimPoint;
         if (!_streams.TryGetValue(shooter, out var cached) || cached.Speed != jet.StreamSpeedMps || Math.Abs(now - cached.At) >= StreamStaleSeconds
@@ -145,7 +159,13 @@ public sealed class FlameLook
                 Kind = FlameKind.Water, Holder = shooter, At = trace.Origin, To = trace.Landing, Velocity = trace.Velocity, FlightSeconds = trace.FlightSeconds,
                 Size = splash, Intensity = 1f, Seed = shooter.Index * 8, Age = (float)MathF.Max(0f, (float)(now - jet.BurstStartedAt)),
             });
-        if (!steam || _fireQuery == null) return;
+        if (steam) Steam(world, trace.Landing, splash, shooter, now, into);
+    }
+
+    /// <summary>Steam off every burning spot a landing reaches (<see cref="FireDousing.Reaches"/>, the douse's own test).</summary>
+    private void Steam(EntityRepository world, Vector3 landing, float splash, Entity shooter, double now, List<FlameSpec> into)
+    {
+        if (_fireQuery == null) return;
         foreach (var e in _fireQuery)
         {
             ref readonly var fire = ref world.GetComponentRO<FireState>(e);
@@ -155,7 +175,7 @@ public sealed class FlameLook
                 var spot = fire.Get(i);
                 if (!spot.IsBurning(now)) continue;
                 var centre = HolderPoint(world, e, spot.X, spot.Y, spot.Z);
-                if (!FireDousing.Reaches(centre, spot.Radius, trace.Landing.X, trace.Landing.Y, splash)) continue;
+                if (!FireDousing.Reaches(centre, spot.Radius, landing.X, landing.Y, splash)) continue;
                 into.Add(new FlameSpec
                 {
                     Kind = FlameKind.Steam, Holder = e, At = centre, Size = SpotSize(spot.Radius) * SteamShare,
