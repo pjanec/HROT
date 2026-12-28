@@ -53,6 +53,86 @@
     "Name": "Carrier B",
     "ForceId": "Friend"
    }
+  },
+  "c9e2eae1-2dae-5574-910f-8f5ee99d21f2": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "A east",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "A east",
+      "subject": "c5084006-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5084006-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          12000,
+          12000,
+          0
+         ],
+         "arrivalRadius": 100
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "3fab1abe-b5e0-5225-b2f5-e7b7f12890ab": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "B west",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "B west",
+      "subject": "c5084006-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5084006-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          8000,
+          12000,
+          0
+         ],
+         "arrivalRadius": 100
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

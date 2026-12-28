@@ -526,6 +526,47 @@
         "Current": 100,
         "Max": 100
       }
+    },
+    "d52538e7-b6b5-5289-8679-b41a8d4e4add": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the bus east",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the bus east",
+            "subject": "fb375601-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb375601-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    850,
+                    110,
+                    0
+                  ],
+                  "speed": 12,
+                  "arrivalRadius": 8
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -8,25 +8,6 @@
    "by": "Red Gunner"
   }
  },
- "do": [
-  {
-   "name": "the gunner rakes the windows",
-   "at": 4,
-   "order": {
-    "who": "Red Gunner",
-    "kind": "behavior",
-    "behavior": "FireAtPoint",
-    "params": {
-     "x": 600,
-     "y": 111.2,
-     "z": 1.4,
-     "mount": 0,
-     "rounds": 120,
-     "cooldownSeconds": 0.1
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) nobody still able sits in his seat 6 s after the first round",

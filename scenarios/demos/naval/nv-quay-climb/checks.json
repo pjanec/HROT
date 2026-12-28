@@ -2,26 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3826 (DESIGN_Swimmers_On_The_Navmesh S-2). R-3130: realism rows strict.",
  "runFor": 120,
  "golden": false,
- "do": [
-  {
-   "name": "Swimmer: onto the quay",
-   "at": 2,
-   "order": {
-    "who": "Blue Swimmer",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "speed": 2,
-     "arrivalRadius": 2,
-     "target": [
-      1525,
-      840,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the swimmer reaches the quay top (1525, 840) within 3 m",

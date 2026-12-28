@@ -35,6 +35,86 @@
         "Name": "Walker",
         "ForceId": "Friend"
       }
+    },
+    "65319dcc-9527-5a67-83db-af155190136b": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "out of the village",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "out of the village",
+            "subject": "5bb30000-0000-4000-8000-000000000201"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "5bb30000-0000-4000-8000-000000000201",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "arrivalRadius": 5,
+                  "target": [
+                    6000,
+                    3600,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "bca40679-10d9-512f-8c03-2c86a8c39f9e": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "back to the village",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "back to the village",
+            "subject": "5bb30000-0000-4000-8000-000000000201"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 900
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "5bb30000-0000-4000-8000-000000000201",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "arrivalRadius": 5,
+                  "target": [
+                    7000,
+                    4000,
+                    0
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

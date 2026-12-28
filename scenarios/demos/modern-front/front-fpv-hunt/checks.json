@@ -2,44 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3; docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md 5.2 / 10 (CE-13032, CE-13034). R-3130: realism and feature rows.",
  "runFor": 50,
  "golden": false,
- "do": [
-  {
-   "name": "drops",
-   "at": 4,
-   "order": {
-    "who": "Hole Man",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "speed": 3.5,
-     "arrivalRadius": 0.5,
-     "target": [
-      634.2,
-      100,
-      -1.1
-     ]
-    }
-   }
-  },
-  {
-   "name": "emerges",
-   "at": 28,
-   "order": {
-    "who": "Hole Man",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "speed": 3,
-     "arrivalRadius": 0.5,
-     "target": [
-      629.7,
-      93,
-      0.5
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(1) priority: Hunt Priority never hits the closer riflemen",

@@ -31,6 +31,86 @@
     "Name": "Blue Speedboat",
     "ForceId": "Friend"
    }
+  },
+  "89780073-1819-5627-8f28-771b898b4794": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "far across the sea",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "far across the sea",
+      "subject": "a5504000-0000-4000-8000-000000000400"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000400",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 20,
+         "target": [
+          15000,
+          11000,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "942f72a7-f9ed-55e9-b9fb-a1f5aa717c80": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "into the Ko Phawt inset",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "into the Ko Phawt inset",
+      "subject": "a5504000-0000-4000-8000-000000000400"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 10
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000400",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 20,
+         "target": [
+          4704,
+          7911,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

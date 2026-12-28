@@ -31,6 +31,88 @@
     "Name": "Blue Jet Ski",
     "ForceId": "Friend"
    }
+  },
+  "6964b181-6ac7-57c3-82c0-60ed576f2003": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "run south, up to top speed",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "run south, up to top speed",
+      "subject": "c3899000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3899000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 15,
+         "target": [
+          10000,
+          17520,
+          0
+         ],
+         "speed": 30
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "12f15438-e5ab-5e04-ade0-b89ae6b14148": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "reverse: back north",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "reverse: back north",
+      "subject": "c3899000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 30
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3899000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 15,
+         "target": [
+          10000,
+          18120,
+          0
+         ],
+         "speed": 30
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

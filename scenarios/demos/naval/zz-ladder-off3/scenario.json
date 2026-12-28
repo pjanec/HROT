@@ -79,6 +79,42 @@
     "Name": "Ladder",
     "ForceId": "Neutral"
    }
+  },
+  "19bad9d1-16ba-5743-9bae-ece63496366c": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "he boards her",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "he boards her",
+      "subject": "ce190381-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "ce190381-0000-4000-8000-000000000002",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "ce190381-0000-4000-8000-000000000001",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

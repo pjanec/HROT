@@ -166,6 +166,326 @@
     "Current": 100,
     "Max": 100
    }
+  },
+  "013b51cf-bbab-58fe-a9a7-3076cca51c87": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Diver 1 over the side",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Diver 1 over the side",
+      "subject": "fe373901-0000-4000-8000-000000000101"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373901-0000-4000-8000-000000000101",
+        "behavior": "Disembark",
+        "params": {
+         "landing": [
+          300,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "6a6f183c-0d7f-5533-9228-6eaf540e722b": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Diver 1 to the beach",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Diver 1 to the beach",
+      "subject": "fe373901-0000-4000-8000-000000000101"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 7
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373901-0000-4000-8000-000000000101",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 2,
+         "arrivalRadius": 3,
+         "target": [
+          300,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "5ad5d4fa-9c07-50c4-9c41-06228153e2ad": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Diver 2 over the side",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Diver 2 over the side",
+      "subject": "fe373901-0000-4000-8000-000000000102"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373901-0000-4000-8000-000000000102",
+        "behavior": "Disembark",
+        "params": {
+         "landing": [
+          300,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "5c89c7c4-2469-592e-9de4-d0963719b4b9": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Diver 2 to the beach",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Diver 2 to the beach",
+      "subject": "fe373901-0000-4000-8000-000000000102"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 7
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373901-0000-4000-8000-000000000102",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 2,
+         "arrivalRadius": 3,
+         "target": [
+          300,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "93c44d86-b0f3-56a1-becf-93c4c5c15d77": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Diver 3 over the side",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Diver 3 over the side",
+      "subject": "fe373901-0000-4000-8000-000000000103"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373901-0000-4000-8000-000000000103",
+        "behavior": "Disembark",
+        "params": {
+         "landing": [
+          300,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "60e5d0fe-3e66-5fb0-b237-c10d9b2bef9c": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Diver 3 to the beach",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Diver 3 to the beach",
+      "subject": "fe373901-0000-4000-8000-000000000103"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 7
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373901-0000-4000-8000-000000000103",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 2,
+         "arrivalRadius": 3,
+         "target": [
+          300,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "b0c16af0-53a4-562a-8817-b6e09c11ee49": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Diver 4 over the side",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Diver 4 over the side",
+      "subject": "fe373901-0000-4000-8000-000000000104"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373901-0000-4000-8000-000000000104",
+        "behavior": "Disembark",
+        "params": {
+         "landing": [
+          300,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "b22769d7-c077-5402-829a-cfd535d173b6": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Diver 4 to the beach",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Diver 4 to the beach",
+      "subject": "fe373901-0000-4000-8000-000000000104"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 7
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373901-0000-4000-8000-000000000104",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 2,
+         "arrivalRadius": 3,
+         "target": [
+          300,
+          735,
+          1.4
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

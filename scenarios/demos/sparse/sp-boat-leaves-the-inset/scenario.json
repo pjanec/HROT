@@ -31,6 +31,86 @@
     "Name": "Blue Speedboat",
     "ForceId": "Friend"
    }
+  },
+  "a9b635e0-d748-58a4-8ddc-00379770b0ae": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "out to sea",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "out to sea",
+      "subject": "c5102000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5102000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 20,
+         "target": [
+          10000,
+          12000,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "cdb04aba-ee24-53c5-92d1-c7aa5a3b4e59": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "back to the basin",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "back to the basin",
+      "subject": "c5102000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 900
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5102000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 20,
+         "target": [
+          10000,
+          18100,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

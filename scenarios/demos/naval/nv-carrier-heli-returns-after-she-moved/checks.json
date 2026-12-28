@@ -1,46 +1,6 @@
 {
  "$doc": "ui's walk of tutorial T19, as a machine-checked scenario (NOTE_Ui_To_Aero_Helo_Recovery_Underway_Never_Lands). A helicopter PARKED ON HER DECK takes off, flies away, and returns to base - while the carrier has MOVED 350 m and STOPPED, so its saved HomeRunway names where she WAS, not where she is. ui's -underway model never tested this: there the helo starts AIRBORNE and she steams continuously. R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 300,
- "do": [
-  {
-   "name": "she gets under way, by ORDER (ui's walk used Order.Move, not a named behaviour)",
-   "at": 1,
-   "order": {
-    "who": "Carrier",
-    "kind": "move",
-    "x": 1600.0,
-    "y": 220.0,
-    "speed": 4
-   }
-  },
-  {
-   "name": "the helo launches off her deck and flies east",
-   "at": 20,
-   "order": {
-    "who": "Helo",
-    "kind": "behavior",
-    "behavior": "AirPlatformMove",
-    "params": {
-     "Location": [
-      1900.0,
-      220.0,
-      150.0
-     ],
-     "Speed": 30,
-     "ArrivalRadius": 40
-    }
-   }
-  },
-  {
-   "name": "and is told to go home, while she is still under way",
-   "at": 60,
-   "order": {
-    "who": "Helo",
-    "kind": "behavior",
-    "behavior": "ReturnToBase"
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) she really moved - at least 250 m from where she started",

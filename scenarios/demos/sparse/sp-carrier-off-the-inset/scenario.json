@@ -75,6 +75,86 @@
     "Name": "Blue Landing craft 2",
     "ForceId": "Friend"
    }
+  },
+  "dc25be38-88e8-5298-8cc5-69868d78283c": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft 1 to the beach",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Landing craft 1 to the beach",
+      "subject": "c5084900-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5084900-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          9550,
+          18030,
+          0
+         ],
+         "arrivalRadius": 3
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "11abd95a-1541-53c2-931d-5c36bd574626": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue Landing craft 2 to the beach",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue Landing craft 2 to the beach",
+      "subject": "c5084900-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5084900-0000-4000-8000-000000000003",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          10450,
+          18030,
+          0
+         ],
+         "arrivalRadius": 3
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

@@ -2,25 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a deep hull on the open-water route (docs/designs/terrain/DESIGN_Sparse_Terrain_Build.md §11.1, CE-5092). Realism rows strict: a ship never runs aground on its own route and never steers through the island.",
  "runFor": 1200,
  "golden": false,
- "do": [
-  {
-   "name": "north round the island",
-   "at": 2,
-   "order": {
-    "who": "Blue Carrier",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 50,
-     "target": [
-      2000,
-      3400,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the carrier reaches (2000, 3400) within 60 m",

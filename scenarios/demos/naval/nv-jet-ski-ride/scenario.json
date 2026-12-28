@@ -57,6 +57,82 @@
     "Current": 100,
     "Max": 100
    }
+  },
+  "30d44a30-7260-52ba-ad44-d98199dafc90": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "board as driver",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "board as driver",
+      "subject": "c3899000-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3899000-0000-4000-8000-000000000002",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "c3899000-0000-4000-8000-000000000001",
+         "role": "Driver"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "9775dd5f-c025-5b36-953b-770bcc6aff00": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "ride south",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "ride south",
+      "subject": "c3899000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 40
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3899000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 15,
+         "target": [
+          10000,
+          17700,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

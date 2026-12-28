@@ -322,6 +322,88 @@
     },
     "Origin": "Superior"
    }
+  },
+  "4faae2b8-2ceb-5e11-84bf-c23d87e67767": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "drops",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "drops",
+      "subject": "f1700100-0000-4000-8000-000000000012"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 4
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "f1700100-0000-4000-8000-000000000012",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3.5,
+         "arrivalRadius": 0.5,
+         "target": [
+          634.2,
+          100,
+          -1.1
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "ee2f0e15-0b7a-5f95-b182-60a99c2744e3": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "emerges",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "emerges",
+      "subject": "f1700100-0000-4000-8000-000000000012"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 28
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "f1700100-0000-4000-8000-000000000012",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 3,
+         "arrivalRadius": 0.5,
+         "target": [
+          629.7,
+          93,
+          0.5
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

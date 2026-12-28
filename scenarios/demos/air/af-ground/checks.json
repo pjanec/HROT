@@ -15,17 +15,6 @@
   },
   "do": [
     {
-      "name": "go",
-      "at": 2,
-      "order": {
-        "who": "A-10",
-        "kind": "move",
-        "x": 8400,
-        "y": 1100,
-        "speed": 150
-      }
-    },
-    {
       "name": "truck crosses",
       "at": "taxi+1",
       "order": {

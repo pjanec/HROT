@@ -57,6 +57,89 @@
         "Current": 300,
         "Max": 300
       }
+    },
+    "9d2711ba-d331-5700-bca1-8c9e80feb21e": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the jeep onto the car deck",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the jeep onto the car deck",
+            "subject": "c5123002-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5123002-0000-4000-8000-000000000002",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c5123002-0000-4000-8000-000000000001",
+                  "target": [
+                    4,
+                    0,
+                    0.85
+                  ],
+                  "speed": 4,
+                  "arrivalRadius": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "27b37fd3-4132-5eb9-bb61-a1899ed9b7cc": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the ferry backs off the beach and sails",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the ferry backs off the beach and sails",
+            "subject": "c5123002-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 125
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5123002-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    200,
+                    83,
+                    0
+                  ],
+                  "speed": 6,
+                  "arrivalRadius": 15
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

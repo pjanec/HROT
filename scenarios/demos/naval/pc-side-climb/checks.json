@@ -2,21 +2,6 @@
  "$doc": "CE-16032 \u2014 the side climb onto a deck (DESIGN_Piracy_And_Ship_Defence \u00a76b). The freeboard refusal is rail-proved, not staged here: see the scenario's description for the two measured reasons.",
  "runFor": 90,
  "golden": false,
- "do": [
-  {
-   "name": "the low man is ordered aboard",
-   "at": 1,
-   "order": {
-    "who": "Swimmer Low",
-    "kind": "behavior",
-    "behavior": "Embark",
-    "params": {
-     "vehicle": "unit:Low Craft",
-     "speed": 2
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(C) he starts in the water \u2014 swimming, not standing on her",

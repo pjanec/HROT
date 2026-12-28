@@ -2,21 +2,6 @@
  "$doc": "aero M1 probe for DESIGN_Piracy_And_Ship_Defence section 4: does a placed ladder bake against a vessel's hull and get climbed? Rows report; they do not grade.",
  "runFor": 90,
  "golden": false,
- "do": [
-  {
-   "name": "he boards her",
-   "at": 3,
-   "order": {
-    "who": "Boarder 1",
-    "kind": "behavior",
-    "behavior": "Embark",
-    "params": {
-     "vehicle": "unit:Blue LSV",
-     "speed": 2
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "L1 a LADDER crossing happened",

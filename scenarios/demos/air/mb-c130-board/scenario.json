@@ -178,6 +178,207 @@
         "Vehicle": "c1303622-0000-4000-8000-000000000001",
         "Seat": 0
       }
+    },
+    "2c8aef1c-155c-5037-a895-939cda49fd09": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the loadmaster gets out (lowers the ramp)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the loadmaster gets out (lowers the ramp)",
+            "subject": "c1303622-0000-4000-8000-000000000006"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303622-0000-4000-8000-000000000006",
+                "behavior": "Disembark",
+                "params": {}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "678c08a8-454a-5abf-be07-90193aebd08f": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "rifleman 1 boards",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rifleman 1 boards",
+            "subject": "c1303622-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303622-0000-4000-8000-000000000002",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303622-0000-4000-8000-000000000001",
+                  "target": [
+                    -1.0,
+                    0.7,
+                    -1.65
+                  ],
+                  "speed": 2.5,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "9bb228d4-2f32-5228-bf3f-05efc6878430": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "rifleman 2 boards",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rifleman 2 boards",
+            "subject": "c1303622-0000-4000-8000-000000000003"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303622-0000-4000-8000-000000000003",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303622-0000-4000-8000-000000000001",
+                  "target": [
+                    -1.0,
+                    -0.7,
+                    -1.65
+                  ],
+                  "speed": 2.5,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "22c86b29-ef7b-5018-a04d-2e47f8e7941d": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "rifleman 3 boards",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rifleman 3 boards",
+            "subject": "c1303622-0000-4000-8000-000000000004"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303622-0000-4000-8000-000000000004",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303622-0000-4000-8000-000000000001",
+                  "target": [
+                    1.5,
+                    0.7,
+                    -1.65
+                  ],
+                  "speed": 2.5,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "6ab42881-dace-57f1-b31c-5947d8421803": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "rifleman 4 boards",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "rifleman 4 boards",
+            "subject": "c1303622-0000-4000-8000-000000000005"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303622-0000-4000-8000-000000000005",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303622-0000-4000-8000-000000000001",
+                  "target": [
+                    1.5,
+                    -0.7,
+                    -1.65
+                  ],
+                  "speed": 2.5,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

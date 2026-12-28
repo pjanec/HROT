@@ -2,38 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3899 the jet ski (NOTE_UnrealIg_To_Backend_Jet_Ski). R-3130: the realism rows are strict.",
  "runFor": 220,
  "golden": false,
- "do": [
-  {
-   "name": "board as driver",
-   "at": 2,
-   "order": {
-    "who": "Blue Rider",
-    "kind": "behavior",
-    "behavior": "Embark",
-    "params": {
-     "vehicle": "unit:Blue Jet Ski",
-     "role": "Driver"
-    }
-   }
-  },
-  {
-   "name": "ride south",
-   "at": 40,
-   "order": {
-    "who": "Blue Jet Ski",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 15,
-     "target": [
-      10000,
-      17700,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the rider is aboard the jet ski",

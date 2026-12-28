@@ -2,26 +2,6 @@
  "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md sections 46-51 - the FULL ROUND TRIP: born on her deck, launched off her bow, flown, recovered onto her, and PARKED on one of her declared spots. \u2b50 There is no 'send it home' order: once its move Completes the aircraft enters Landing BY ITSELF, because its HomeRunway is her deck. R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 600,
  "golden": false,
- "do": [
-  {
-   "name": "it is launched",
-   "at": 5,
-   "order": {
-    "who": "Jet",
-    "kind": "behavior",
-    "behavior": "AirPlatformMove",
-    "params": {
-     "target": [
-      5200.0,
-      220.0,
-      600.0
-     ],
-     "speed": 180,
-     "arrivalRadius": 50
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) it is back aboard the carrier at the end",

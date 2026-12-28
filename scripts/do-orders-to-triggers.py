@@ -8,13 +8,15 @@ plays it — the verifier included, so the scenario's checks still judge the sam
 
 Usage:  python3 scripts/do-orders-to-triggers.py <scenario-name> [...]   (names as `find scenarios -name <name>` finds them)
 
-What it converts: `do` rows of the form {"name"?, "at": t, "order": {"who": <unit name>, "kind": "behavior", "behavior", "params"}}.
+What it converts: `do` rows of the form {"name"?, "at": t, "order": {"who": <unit name>, "kind": "behavior", "behavior", "params"}}
+and the operator's {"order": {"who", "kind": "move", "x", "y", "speed"?, "arrivalRadius"?, "roadUse"?}} (-> Order.Move).
 `"unit:<name>"` inside params becomes that entity's scenario GUID (resolved at load, like any authored link). Every other `do` row
 (set / report / possess / ui / an `after` anchor …) is left in checks.json untouched — it is a test input, not the scenario's story.
 """
 import json, os, sys, uuid, subprocess
 
 TRIGGER_TKB = 8861
+OPT_OUT = "$doOrdersAreOperatorInputs"   # checks.json: "<why>" — the timed orders ARE the test (an operator's order), not the story
 NS = uuid.UUID("c2618000-0000-4000-8000-000000000000")
 
 
@@ -25,10 +27,37 @@ def scenario_dir(name):
     return out[0]
 
 
+def write_like(path, data):
+    """Rewrite a JSON file in ITS OWN style — indent, escaping, final newline — so the diff is the change, not a reformat."""
+    old = open(path, encoding="utf-8").read()
+    indent = 2
+    for line in old.splitlines()[1:]:
+        stripped = line.lstrip(" \t")
+        if stripped and len(stripped) < len(line):
+            ws = line[: len(line) - len(stripped)]
+            indent = ws if "\t" in ws else len(ws)
+            break
+    ascii_only = "\\u" in old or all(ord(c) < 128 for c in old)
+    text = json.dumps(data, indent=indent, ensure_ascii=ascii_only)
+    if old.endswith("\n"):
+        text += "\n"
+    open(path, "w", encoding="utf-8").write(text)
+
+
+def is_story_order(r):
+    """A timed order to a unit: {"at": <seconds>, "order": {"kind": "behavior"|"move"}} with no `after` anchor. ⭐ The same test as
+    ScenarioDoOrdersTests (CE-2618) — the rail that keeps a scenario's story out of `do` rows."""
+    o = r.get("order")
+    return bool(o) and o.get("kind") in ("behavior", "move") and isinstance(r.get("at"), (int, float)) and "after" not in r
+
+
 def convert(name):
     d = scenario_dir(name)
     sp, cp = os.path.join(d, "scenario.json"), os.path.join(d, "checks.json")
     scn, checks = json.load(open(sp)), json.load(open(cp))
+    if OPT_OUT in checks:
+        print(f"{name}: opted out ({checks[OPT_OUT]})")
+        return
     key = "entities" if "entities" in scn else "Entities"
     ents = scn[key]
     by_name = {}
@@ -55,11 +84,18 @@ def convert(name):
     kept, moved = [], 0
     for i, r in enumerate(checks.get("do", [])):
         o = r.get("order")
-        if not o or o.get("kind") != "behavior" or "at" not in r or "after" in r:
+        if not is_story_order(r):
             kept.append(r)
             continue
         who = guid_of(o["who"])
-        title = r.get("name") or f"{o['who']}: {o['behavior']}"
+        if o["kind"] == "move":   # the operator's Move (EntityOrders.Move): the MoveOrder DTO, local metres [x, y] — the unit picks how
+            behavior, params = "Order.Move", {"Location": [o["x"], o["y"]]}
+            for k, n in (("speed", "Speed"), ("arrivalRadius", "ArrivalRadius"), ("roadUse", "RoadUse")):
+                if k in o:
+                    params[n] = o[k]
+        else:
+            behavior, params = o["behavior"], resolve(o.get("params") or {})
+        title = r.get("name") or f"{o['who']}: {behavior}"
         g = str(uuid.uuid5(NS, f"{name}/{i}/{title}"))
         ents[g] = {
             "TkbIdentity": {"TkbType": TRIGGER_TKB},
@@ -67,7 +103,7 @@ def convert(name):
             "Behavior": {"Name": "Trigger", "Origin": "Superior", "Params": {
                 "common": {"title": title, "subject": who},
                 "when": {"$type": "ScenarioTime", "fromSeconds": r["at"]},
-                "do": [{"act": "Order", "args": {"target": who, "behavior": o["behavior"], "params": resolve(o.get("params") or {})}}],
+                "do": [{"act": "Order", "args": {"target": who, "behavior": behavior, "params": params}}],
             }},
         }
         moved += 1
@@ -77,10 +113,8 @@ def convert(name):
     checks["do"] = kept
     if not kept:
         del checks["do"]
-    json.dump(scn, open(sp, "w"), indent=1)
-    open(sp, "a").write("\n")
-    json.dump(checks, open(cp, "w"), indent=1)
-    open(cp, "a").write("\n")
+    write_like(sp, scn)
+    write_like(cp, checks)
     print(f"{name}: {moved} orders moved into Trigger entities, {len(kept)} do rows kept")
 
 

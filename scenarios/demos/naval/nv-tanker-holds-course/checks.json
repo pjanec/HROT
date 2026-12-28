@@ -2,25 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-3908 the Suezmax tanker (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats). R-3130: the realism rows are strict.",
  "runFor": 660,
  "golden": false,
- "do": [
-  {
-   "name": "sail east",
-   "at": 2,
-   "order": {
-    "who": "Blue Tanker",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      11500,
-      12000,
-      0
-     ],
-     "arrivalRadius": 100
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) it works up to its service speed: over 7 m/s eastward",

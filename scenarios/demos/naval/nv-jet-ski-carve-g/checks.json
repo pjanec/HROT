@@ -2,44 +2,6 @@
  "$doc": "aero: the 3.2 g question, measured properly. EVERY width row is a NEVER cue taken after 38 s - my earlier once rows were true at t 0 and passed for ever, which is exactly what backend's CE-3905 caught. SPEED is a once row ON PURPOSE: it asks whether the ski EVER got fast, which is what a once row is for.",
  "runFor": 110,
  "golden": false,
- "do": [
-  {
-   "name": "south at full throttle",
-   "at": 2,
-   "order": {
-    "who": "Blue Jet Ski",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 15,
-     "speed": 30,
-     "target": [
-      10000,
-      17220,
-      0
-     ]
-    }
-   }
-  },
-  {
-   "name": "reverse: back north",
-   "at": 40,
-   "order": {
-    "who": "Blue Jet Ski",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 15,
-     "speed": 30,
-     "target": [
-      10000,
-      18120,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "SPEED it really did get fast (past 25 m/s) before the turn",

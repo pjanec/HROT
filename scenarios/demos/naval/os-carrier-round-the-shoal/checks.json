@@ -2,26 +2,6 @@
  "$doc": "docs/designs/naval/DESIGN_Open_Sea_Navigation.md section 5 (CE-5084); the open-water route (CE-5092). Realism rows strict.",
  "runFor": 1200,
  "golden": false,
- "do": [
-  {
-   "name": "sail north",
-   "at": 2,
-   "order": {
-    "who": "Carrier",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      10000,
-      16000,
-      0
-     ],
-     "arrivalRadius": 100,
-     "speed": 15
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) it reaches (10000, 16000) within 150 m",

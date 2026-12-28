@@ -361,6 +361,160 @@
         "CommanderGuid": "fb180621-0000-4000-8000-000000000009",
         "Designation": "Wingman"
       }
+    },
+    "3b8b5fdf-94eb-52ee-80f8-9fd240dd132e": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "empty: board",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "empty: board",
+            "subject": "fb180621-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb180621-0000-4000-8000-000000000002",
+                "behavior": "SquadEmbark",
+                "params": {
+                  "vehicle": "fb180621-0000-4000-8000-000000000001",
+                  "timeoutSeconds": 60
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "cedb8a11-a0b6-5da2-8b54-efd98947b106": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "empty: drive off",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "empty: drive off",
+            "subject": "fb180621-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 50
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb180621-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    750,
+                    150,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 8
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "c7ca6e93-af7d-5bc9-b33c-d8b9b50332dc": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "crewed: board",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "crewed: board",
+            "subject": "fb180621-0000-4000-8000-000000000009"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb180621-0000-4000-8000-000000000009",
+                "behavior": "SquadEmbark",
+                "params": {
+                  "vehicle": "fb180621-0000-4000-8000-000000000008",
+                  "timeoutSeconds": 60
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "7ca68753-733d-5103-91d7-249bff9c49d9": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "crewed: drive off",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "crewed: drive off",
+            "subject": "fb180621-0000-4000-8000-000000000008"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 50
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "fb180621-0000-4000-8000-000000000008",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    750,
+                    210,
+                    0
+                  ],
+                  "speed": 8,
+                  "arrivalRadius": 8
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

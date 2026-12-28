@@ -31,6 +31,48 @@
     "Name": "Blue Jeep",
     "ForceId": "Friend"
    }
+  },
+  "4b722314-b91a-5a59-8324-edd632fc427e": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "to midtown",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "to midtown",
+      "subject": "c5130000-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5130000-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 8,
+         "speed": 10,
+         "roadUse": "Never",
+         "target": [
+          20000,
+          20000,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

@@ -72,23 +72,6 @@
         ],
         "gait": "walk"
       }
-    },
-    {
-      "name": "fire",
-      "at": 80.0,
-      "order": {
-        "who": "Gunner",
-        "kind": "behavior",
-        "behavior": "FireAtPoint",
-        "params": {
-          "x": 78.0,
-          "y": 105.0,
-          "z": 4,
-          "mount": 0,
-          "rounds": 22,
-          "cooldownSeconds": 1.3
-        }
-      }
     }
   ],
   "expect": [

@@ -11,40 +11,6 @@
    "value": 100
   }
  },
- "do": [
-  {
-   "name": "the Swift east along the shore",
-   "at": 1,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      800,
-      600,
-      0
-     ],
-     "speed": 4,
-     "arrivalRadius": 15
-    }
-   }
-  },
-  {
-   "name": "the gunner fires at the man on the side deck",
-   "at": 3,
-   "order": {
-    "who": "Red Gunner",
-    "kind": "behavior",
-    "behavior": "FireAtTarget",
-    "params": {
-     "targetNetworkId": "unit:Rider 1",
-     "maxRounds": 0,
-     "cooldownSeconds": 0.2
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the man on the side deck is hit",
