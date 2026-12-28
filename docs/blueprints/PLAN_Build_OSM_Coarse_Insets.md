@@ -31,7 +31,7 @@ long. And please have a plan written, so it's not just in your context memory an
 
 | # | step | tracker | gate | state |
 |---|---|---|---|---|
-| 0 | this plan; the small test area's OSM saved (§4) | — | the file is committed, `InputSetChecks` reads a dense set from it | ☐ |
+| 0 | this plan; the small test area picked (§4) | — | the area's OSM downloads under the API cap; the insets hold buildings | ☑ `2026-12-28` |
 | 1 | `CheckLayout` tests an inset's RING inside the outer | CE-5519 | red-proved rail in `InputSetTests`; `Hrot.Terrain.InputSet.Tests` + `SparseTerrainFixtureTests` green | ☐ |
 | 2 | the contract: `OsmArea` / `OsmInsetBox` (`IsDense`), `OsmAreaRules` (hard vs recommendation, reading `InputSetChecks`' constants), `AreaFrame`'s 6 km → a recommendation; `IOsmTerrainPipeline` takes an `OsmArea` (a dense area = today's call) | CE-5515 | new `OsmAreaRulesTests` (each §15.4 row, red-proved); `Hrot.Terrain.Osm.Tests` + `CliTests` unchanged except the 6 km rows, which become "amber, allowed" | ☐ |
 | 3 | `ImportEstimate` (§15.5 formulas) | CE-5518 (part 1) | `ImportEstimateTests`: the two mockup states give the mockup's numbers (±1 in the shown digit) | ☐ |
@@ -57,10 +57,19 @@ editor reads §4's OSM from a FILE (`FileOsmSource`, which already exists) throu
 
 ## 4. The small test area
 
-A real place, a few km, two villages ~2 km apart with a road between them — downloaded ONCE from the OSM main API (`/api/0.6/map`, which IS reachable) and
-committed beside the plan's fixtures (≤ 2 MB). The coarse area ~4 × 4 km at 20 m; each inset ~0.6 × 0.6 km at 1 m ⇒ the import in about a minute
-(§15.5: 2 × 0.64 km² ⇒ ~20 s fine bake). The exact box goes here when step 0 picks it.
+⭐ **Štěchovice + Hradištko** (Czechia), two villages ~2 km apart along the road north from Štěchovice — picked `2026-12-28`:
+
+| | box (S, W, N, E) | size | content (OSM, measured) |
+|---|---|---|---|
+| the area (coarse, 20 m) | 49.843, 14.395, 49.876, 14.425 | ≈ 2.2 × 3.7 km | 36 014 nodes, 3 695 ways, 2 964 buildings (9.1 MB) |
+| inset `stechovice` (1 m) | 49.8483, 14.4013, 49.8537, 14.4097 | 600 × 600 m | 222 buildings |
+| inset `hradistko` (1 m) | 49.8662, 14.4049, 49.8716, 14.4133 | 600 × 600 m | 328 buildings |
+
+The insets are ~1.4 km apart (far over the 200 m gap). ⚠ The raw OSM is NOT committed (9 MB): the walk downloads it from the OSM main API
+(`/api/0.6/map`, under its 50 000-node cap) into the scratchpad; the rails use the existing synthetic fixtures; step 10 commits the WALKED input set (as
+`Stechovice` is committed), so the scenario runs offline.
 
 ## 5. Log *(newest first — one line per landed step)*
 
+- `2026-12-28` step 0: the area is Štěchovice + Hradištko (§4); the raw OSM downloaded by the walk, not committed.
 - `2026-12-28` plan written.
