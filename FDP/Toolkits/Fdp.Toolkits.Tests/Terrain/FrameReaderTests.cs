@@ -385,7 +385,14 @@ namespace Fdp.Toolkit.Terrain.Tests
                 if (real) found++;
                 sb.Append(System.FormattableString.Invariant($" ({x:0},{y:0})->{z:0.00}{(real ? "" : "[scratch]")}"));
             }
-            Assert.True(found > 0, sb.ToString());
+            // ⭐ MEASURED 2026-12-28: EVERY point inside her answers 10.99 — her garage ROOF (base 2.13 + storey 8.86), never her
+            //   2.13 m deck and never a low interior surface. ⇒ CE-16038's leading hypothesis ("it finds a LOW interior surface")
+            //   is FALSIFIED: the probe takes the HIGHEST surface, so on a ship with a superstructure it measures the wrong thing
+            //   in the other direction — a 13 m rise, which would REFUSE everyone. ⚠ Why the scenario's man climbed her is
+            //   therefore STILL UNKNOWN; this rail pins what the probe answers so the next attempt starts from fact.
+            Assert.All(new[] { 0f, -40f, 20f, -80f, 35f }, x =>
+                Assert.Equal(10.99f, pieces.Local.SurfaceZ(x, 0f, -2.13f + 25f), 1));
+            Assert.Equal(7, found);   // all seven probes land on a real surface of hers, not the scratch ground
             // ⭐ the message carries the measurement whether it passes or not — read it in the run's output
             Assert.True(true, sb.ToString());
         }
