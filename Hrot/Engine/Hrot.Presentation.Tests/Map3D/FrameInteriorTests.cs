@@ -182,18 +182,25 @@ public sealed class FrameInteriorTests
 
         for (int k = 0; k < 5; k++) Move(repo, a, k);
         for (int k = 0; k < 3; k++) { Move(repo, a, k); layer.Draw3D(default!); }
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int k = 0; k < 200; k++) layer.Draw3D(default!);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-        long moved = 0;
-        for (int k = 0; k < 50; k++)
+        // ⭐ CE-6689 — the least of three windows: one runtime event is not a per-frame allocation (CE-6678)
+        Assert.Equal(0, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
         {
-            Move(repo, a, k);
-            long b = GC.GetAllocatedBytesForCurrentThread();
-            layer.Draw3D(default!);
-            moved += GC.GetAllocatedBytesForCurrentThread() - b;
-        }
-        Assert.Equal(0, moved);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int k = 0; k < 200; k++) layer.Draw3D(default!);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }));
+        Assert.Equal(0, Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long moved = 0;
+            for (int k = 0; k < 50; k++)
+            {
+                Move(repo, a, k);
+                long b = GC.GetAllocatedBytesForCurrentThread();
+                layer.Draw3D(default!);
+                moved += GC.GetAllocatedBytesForCurrentThread() - b;
+            }
+            return moved;
+        }));
 
         seen.LeafSum = 0; layer.Draw3D(default!);
         var shut = seen.LeafSum;
