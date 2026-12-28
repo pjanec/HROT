@@ -1042,7 +1042,7 @@ clock's next `Update`, before any pause/resume intent. ⚠ **Editor only.** The 
 
 | ⚠ | |
 |---|---|
-| **①** | ⛔ **During playback the `GlobalTime` in the repo is the LIVE clock's, not the replayed frame's.** ⭐ `TotalTime` is coherent *(it IS the playhead)*, ⚠ **but `FrameNumber` and `TotalWallTicks` are live** — ⛔ **anything correlating `TotalWallTicks` with replayed data would be wrong.** 📐 Not currently done; ⭐ **stated so it stays not done** |
+| **①** | ⭐ **CORRECTED `2026-12-28` (backend, CE-11138):** during a replay / review the kernel does NOT push the clock (`ReferenceReplayLoadHandler.EnterReplayGates` → `SuspendGlobalTimePush`, CE-3329 P3), so the repo's `GlobalTime` is the RESTORED frame's (recorded SIM time); the controller's `TotalTime` is the playhead on the WALL axis (DESIGN_Replay_Time_Axis_And_Review §0). They differ by the paused stretches before the playhead — on purpose. Read world time from `GlobalTime`, the playhead from the controller; never pair the two. ⛔ SUPERSEDED text: ~~During playback the `GlobalTime` in the repo is the LIVE clock's, not the replayed frame's.** ⭐ `TotalTime` is coherent *(it IS the playhead)*, ⚠ **but `FrameNumber` and `TotalWallTicks` are live** — ⛔ **anything correlating `TotalWallTicks` with replayed data would be wrong.** 📐 Not currently done; ⭐ **stated so it stays not done** |
 | **②** | ⭐⭐ **`AS-10`'s window is narrower than it looked.** The push suspension and `SetSystemsEnabled(false)` both span **`PrepareReplay` → `FinalizeReplay`** only — ⭐ a bounded **setup** window, ⛔ not the whole replay. `PlaybackTickSystem` is `PostSimulation`, so it is off during that window too and on afterwards |
 
 ---
