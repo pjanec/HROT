@@ -599,6 +599,28 @@ namespace Fdp.Toolkit.Aggregate
         /// </summary>
         public Func<EntityRepository, Entity, IReadOnlyList<SplitChild>?>? Composition { get; init; }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3910</c> (the follow-up to CE-3896) — the ROE a released child is CREATED with: the unit's effective rule (its own, else its
+        /// commanders', <see cref="Fdp.Toolkit.Behavior.Components.RoeOf"/>), marked <see cref="Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Unmarked"/>.
+        /// 📐 Measured: without it a man held only his type's default (fire at will) until the roster linked him to the unit a frame after the
+        /// handover — and for ever when the unit is too big to roster its children (<see cref="UnitSplits.RostersItsChildren"/>). Unmarked, so it
+        /// is only the fallback: an order on the man, or the unit's chain once he is rostered, still decides (a later order to the unit reaches him).
+        /// Null when the world has no ROE.
+        /// </summary>
+        private static Fdp.Toolkit.Behavior.Components.Roe? ChildRoe(EntityRepository repo, Entity unit)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.Roe>()) return null;
+            return new Fdp.Toolkit.Behavior.Components.Roe
+            {
+                Fire = Fdp.Toolkit.Behavior.Components.RoeOf.Fire(repo, unit),
+                Reactions = Fdp.Toolkit.Behavior.Components.RoeOf.Reactions(repo, unit),
+                ForceLevel = Fdp.Toolkit.Behavior.Components.RoeOf.ForceLevel(repo, unit),
+                Incendiary = Fdp.Toolkit.Behavior.Components.RoeOf.Incendiary(repo, unit),
+                ReturnFireWindowSeconds = (SimDuration)Fdp.Toolkit.Behavior.Components.RoeOf.ReturnFireWindowSeconds(repo, unit),
+                SetBy = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Unmarked,
+            };
+        }
+
         /// <summary>The direct child holding composite leaf <paramref name="compositeSlot"/>: from <paramref name="comp"/>, else the leaf itself as a man.</summary>
         private SplitChild ChildFor(EntityRepository repo, Entity unit, IReadOnlyList<SplitChild>? comp, int compositeSlot)
         {
@@ -649,6 +671,7 @@ namespace Fdp.Toolkit.Aggregate
             var guid = UnitSplits.UnitGuid(repo, unit);
             var force = repo.HasComponent<EntityInfo>(unit) ? repo.GetComponentRO<EntityInfo>(unit).ForceId : ForceId.Neutral;
             string unitName = repo.HasComponent<EntityInfo>(unit) ? (string)repo.GetComponentRO<EntityInfo>(unit).Name : "";
+            var roe = ChildRoe(repo, unit);
             // ⭐⭐ CE-8307 (R-8382) — a UNIT child (a platoon's squad) is ONE request for all its live slots: placed at the centroid of their posts
             int n = comp?.Count ?? 0;
             Span<Vector3> at = n > 0 ? stackalloc Vector3[n] : Span<Vector3>.Empty;
@@ -666,7 +689,7 @@ namespace Fdp.Toolkit.Aggregate
                     k++;
                     continue;
                 }
-                repo.Bus.PublishManaged(new EntityCreationRequest
+                var request = new EntityCreationRequest
                 {
                     RequestId = EntityGuidDerivation.Derive(guid, "split:" + child.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                     TkbType = child.Type,
@@ -678,7 +701,9 @@ namespace Fdp.Toolkit.Aggregate
                         new AggregateChild { Unit = unit, Slot = (byte)i, Held = 1 },
                         new EntityInfo { ForceId = force, Name = ChildName(unitName, child.Key) },   // ⭐ F-22 (R-4286) — checks, goldens, the UI name him
                     },
-                });
+                };
+                if (roe is { } r) request.InitialComponents!.Add(r);   // ⭐ CE-3910 — created WITH the unit's rule (the final value)
+                repo.Bus.PublishManaged(request);
                 k++; requests++;
             }
             if (n > 0)
@@ -690,7 +715,7 @@ namespace Fdp.Toolkit.Aggregate
                 {
                     if (men[g] == 0) continue;   // a child with no man up is not created (the dead are never re-created)
                     var child = comp![g];
-                    repo.Bus.PublishManaged(new EntityCreationRequest
+                    var request = new EntityCreationRequest
                     {
                         RequestId = EntityGuidDerivation.Derive(guid, "split:" + child.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                         TkbType = child.Type,
@@ -704,7 +729,9 @@ namespace Fdp.Toolkit.Aggregate
                             ChildUnit(in parent, in child, units),
                             ShareOf(in slots, in child),   // rewritten with the LATEST share at the handover (D-P4)
                         },
-                    });
+                    };
+                    if (roe is { } r) request.InitialComponents!.Add(r);   // ⭐ CE-3910 — created WITH the unit's rule (the final value)
+                    repo.Bus.PublishManaged(request);
                     requests++;
                 }
             }
