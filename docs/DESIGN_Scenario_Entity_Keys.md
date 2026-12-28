@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 build-state: S1–S7 BUILT (merged 2026-11-01, §00b); S9′ + S8 (B) BUILT 2026-11-02 (rows below); S10 NOT BUILT — S9's remap premise was false (§00b "STOPPED"); ⭐ S9′ ✅ accepted 2026-11-01 — build right after S0: after S0 no save-direction remap is needed — a rule + one field + a migration step; tracker CE-4153
-updated: 2026-11-01 (superseded revisions removed; the diagrams redrawn to the as-built)
+updated: 2026-12-28 (§00d a [JsonIgnore(WhenWritingDefault)] link is walked — CE-2618) · 2026-11-01 (superseded revisions removed; the diagrams redrawn to the as-built)
 current-answer: §00b as-built + findings (read first) · §00 / §00c / §00a the decisions S1–S11 (+ S2′ S2″ S4′) · §0 the stable-GUID model G1–G6 and §0b why GUIDs · §0a, §1 measurements · §2 retired decision ids · §3 diagrams (as built) · §4 acceptance
 stale-below: nothing — superseded revisions removed 2026-11-01; full history at commit de422e11b (`git show de422e11b:docs/DESIGN_Scenario_Entity_Keys.md`)
 known-rot: none
@@ -69,6 +69,8 @@ Rejected: minting at save for an entity without a GUID and stamping it back on t
 | an unresolved link REFUSES the order with its reason (`InteractionOutcomes.Refused`) | ⛔ never a silent zero — the defect this fixes |
 
 Rails: `OrderLinksAtTheIngressTests` (`BehaviorRemappingTests.cs`). Scenario: `sr-river-transit` (followers `"Lead":"@swift"`).
+
+⭐ **Fix, `2026-12-28` (CE-2618):** the one walker (`EntityRefRemap`) dropped ANY member carrying `[JsonIgnore]` — including `Condition = WhenWritingDefault`, which only omits an empty value on WRITE and is read as usual. ⇒ `MoveToLocation`'s `"on"` (the vehicle a deck-relative target is given on) was never resolved, at the ingress or at load; the jeep of `ar-ferry-jeep-and-passengers` drove to the world point (4, 0). ⭐ Now a member is skipped only when its `[JsonIgnore]` condition is `Always`. Rail `OrderLinksAtTheIngressTests.CE2618_ALinkOmittedOnlyWhenWritingDefault_IsStillResolved` (the real `MoveToLocation` contract; red with the old line).
 
 ## 00a. Then why keep the network id in the file? *(user, `2026-10-31`: "Do we still need to use the network ID as saved in the scenario for referencing within the scenario once we have a stable GUID?")*
 
