@@ -1441,6 +1441,19 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-67 A scenario's own bridge draws its deck *(unreal-ig, `2026-12-28`; build-state: BUILT — live ✅ br-boat-under-bridge)*
+
+🔒 User: *"br-boat-under-bridge … boat stands idle, only the pylon is rendered from the bridge"*
+([NOTE](../../blueprints/batches/NOTE_Behaviors_To_UnrealIg_Bridge_Deck_Not_Drawn.md)) · *"whatever makes the bridge visible in unreal"*
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ the cause (`UHrotDpsWorld::OnTerrainPart`) | every `GroundRelative` part was dropped, and every part with no material | 📐 the gateway already sends a scenario bridge (DD-036, DPS-Client-Guide "A scenario's own terrain") as `Slab` + `Ramp` parts with `Structure` = the bridge, `GroundRelative`, material `''`; the pier is an absolute prism (`<bridge>/pier/<k>`) and was drawn ⇒ the pier stood alone. ⛔ No gateway change |
+| ⭐ kept: a `Slab` / `Ramp` with a `Structure` | `FPartIn::bGroundRel`, `Structure` | ⭐ log `bridge part <label> (<structure>): slab/ramp, N points, ground-relative` |
+| ⭐ drawn (`TickParts`) | each corner's Z = the DRAWN ground under it (`GroundCmAt`: the landscape + the scenario's reshaping) + the point's Z (DD-036: height above the ground); a 0.6 m slab: top `M_HrotBridgeDeck`, sides and underside `M_HrotBridgeConcrete` (sections 11, 12 — the offline bridges' materials, `hrot_add_bridges.py`); no ground under a corner ⇒ not drawn, a warning | ⭐ the client's own ground, so the deck meets the bank it draws. Log `drawn: top z … m, centre HROT (x, y) = Unreal …`; summary `N bridge parts` |
+| ✅ live `2026-12-28` (HROT-live `2cf0a37a5a`) | the deck 3.0–3.5 m over the river, ramps 1.5 → 3.2 m to both banks, on the pier; the boat under way to it (CE-2618 trigger) | still sent in chat |
+| ⏳ | the deck's thickness / railings are the client's (HROT states no thickness for a scenario bridge); a material HROT names would win once it sends one | |
+
 ## ⭐ U-64 / U-65 / U-66 Night sky, jungle green, the hose's water arc — and the wake's lost material *(unreal-ig, `2026-12-28`; build-state: BUILT — U-66 live ✅ bt-range, U-64 stills, U-65 levels rebuilding)*
 
 🔒 User: *"could we have some moon and celestial bodies at night? can we add some ambient light at night so it is never pitch black"* · *"the island

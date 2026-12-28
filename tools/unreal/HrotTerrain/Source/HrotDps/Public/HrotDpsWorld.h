@@ -567,7 +567,8 @@ private:
 	TSet<int64> IrregularTypes;
 	/** U-30 live (CE-13041) — DPS_TerrainPart by label (HROT's PartsOf, the list the offline look level draws: hrot_parts_mesh.py); drawn as ONE
 	 *  procedural mesh, rebuilt a moment after the last change. A part with no material (a house: the level has it) or ground-relative is not drawn */
-	struct FPartIn { uint8 Kind = 0; TArray<FVector3d> Points; float Height = 0.f, BaseZ = 0.f; FString Material, Template; };
+	/** U-67: bGroundRel = a bridge's slab / ramp (DD-036 "as Deck"): each point's Z is its height ABOVE THE GROUND under it; Structure = the bridge it belongs to */
+	struct FPartIn { uint8 Kind = 0; TArray<FVector3d> Points; float Height = 0.f, BaseZ = 0.f; FString Material, Template, Structure; bool bGroundRel = false; };
 	/** U-34 — a BUNKER (backend CE-13045): its room part (template "bunker"), with its roof "dugout-roof/<key>" and approach "<key>/boards/approach",
 	 *  dressed with the Megascans trench kit on the parts actor (a log-earth roof's logs, the corrugated tunnel at the door, sandbags) */
 	void DressBunker(AActor* A, const FString& Key, const FPartIn& Room);
