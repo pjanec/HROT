@@ -497,3 +497,27 @@ the scenario proves it does not SUFFICE** — a real ship's interior is the case
 
 ⚠ **Why the narrow one is the meaningful row:** the guard changes exactly one branch of `EmbarkNodes`, and `EmbarkNodesTests` is that file's own suite — ⛔ a
 green there is the evidence `T-1` asks for, and the project-wide run is corroboration, not the proof.
+
+### ⛔⛔⛔ `pc-side-climb` WAS PROVING THE WRONG MECHANISM — **and instrumenting it found a user-visible defect** *(ship, `2026-12-28`)*
+
+📌 The user watched the Unreal render and said the men *"started their climb visually at least 1 meter far from the side … floating in the air."* Chasing it
+instrumented **every** creator of an `OverSide` crossing in a live run. The result overturns this design's own scenario claim:
+
+| creator | fired in `pc-side-climb` |
+|---|---|
+| `CE-16032` `TryBeginSideClimb` — **what §6b claims the scenario proves** | ⛔ **ZERO** |
+| `CE-3801` `TryBeginRampClimb` | ⛔ **ZERO** |
+| `CE-3737` `Embarkation.StartOverSide` (the SEAT climb) | ✅ **both men** |
+
+⇒ 🔒 **`pc-side-climb`'s `(F)` rows never exercised the side climb.** ⭐ The cause is a weakness in the ROW, not in the run: `LinkTraversal.Kind == "OverSide"`
+is shared by **at least four** mechanisms — the seat climb, the ramp climb, the side climb, and a **shore link** (`DotRecastNavmeshProvider:629`). ⛔ A cue on the
+KIND cannot tell them apart. ⚠ **This is the same shape as the `t 0 s` companion row**: a green row that measured something other than what it claimed.
+
+⭐ **What the instrumentation found on the way** — `CE-16039`: `BoardFromWaterM` is a **minimum** with no maximum, so a man **16 m** and another **80 m** from his
+seat were each handed a crossing they fly. ⇒ **the user's "way too far" is real and bigger than the camera showed.**
+
+| ⇒ what this design must now say | |
+|---|---|
+| ⛔ **§6b's scenario line is WITHDRAWN**: `CE-16032` is **rail-proved only** (`FrameReaderTests`, red-proved) | ⭐ the rails were always the real evidence; the scenario added confidence it had not earned |
+| ⭐ **a scenario that means to prove the SIDE climb must distinguish the mechanism** — the kind alone cannot | ⚠ unsolved: the grammar has no cue for *which* code began a crossing. ⭐ The cheapest honest route is a vessel with **no ramp and no seat**, so only the side climb can serve |
+| ⭐ `CE-16032`'s proximity fix (`CE-16039`'s shape, applied to the side climb) is kept | it prevents the same defect in the new path, whatever is decided for `CE-3737` |

@@ -1232,6 +1232,16 @@ namespace CarKinem.Systems
                 if (!f.BoxHolds(at, BoardingReachM + 1f)) continue;
                 if (f.RampDown != 0 && f.RampSin >= 0.2f) continue;   // ⭐ a lowered ramp is the RAMP climb's case (CE-3801) — one mechanism per situation
                 var me = f.ToLocal(at);
+                // ⛔⛔ CE-16039 (user, 2026-12-28, watching the Unreal render: "they started their climb visually at least 1 meter
+                //   far from the side of the ship ... walking, floating in the air") — HE MUST BE AT HER SIDE TO BEGIN. The box test
+                //   above is WIDE on purpose (it must exceed the reach, or the reach could never decide — §6b AS BUILT ①), but it is
+                //   about WHICH FRAME to consider, never about where a climb may START. Those are two different questions and the
+                //   first build conflated them, so a crossing could begin 2.8 m out and he crossed that gap through the air.
+                //   ⭐ The distance to her side in PLAN, against LinkTraversals.StartReachM (0.6 m) — the SAME constant CE-3801's
+                //   ramp climb uses for exactly this ("from in FRONT of the lip", :1274). The walker brings him the rest of the way.
+                float dx = MathF.Max(MathF.Max(f.Pieces.Min.X - me.X, me.X - f.Pieces.Max.X), 0f);
+                float dy = MathF.Max(MathF.Max(f.Pieces.Min.Y - me.Y, me.Y - f.Pieces.Max.Y), 0f);
+                if (dx * dx + dy * dy > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM * Fdp.Toolkit.Navigation.LinkTraversals.StartReachM) continue;
                 var goal = f.ToLocal(new Vector3(target, at.Z));
                 // ⛔⛔ THE HINT MUST NOT BE THE REACH. 📌 Measured 2026-12-27 by the red-proof: with the hint at me.Z + BoardingReachM, a deck
                 //   ABOVE his reach is simply NOT FOUND (SurfaceZ answers the scratch ground), so the "no deck here" branch refused him and the
