@@ -7,7 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: DESIGN_Civilians_And_Crowd_Control.md §5d rejected "authored routine points" as "a later round-out" — PL-2 here supersedes that with spots FOUND from the map, never authored (asks the user)
 related-designs:
-  - PLAN_Live_City.md — OWNS the staged build plan (S0…S6) of the Live City programme this design is part of
+  - PLAN_Living_City.md — OWNS the staged build plan (S0…S6) of the Living City programme this design is part of
   - ../../DESIGN_Civilians_And_Crowd_Control.md — OWNS the civilian state machine (Routine, fear, panic, shelter, onlookers, watch, protest, riot) and the 300-civilian ceiling (R-3029); this design adds what a CALM civilian does
   - ../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md — OWNS the SUMO node, its walkers and cars, the conversion of frightened walkers into civilians (§15) and panicking cars (P8, not built); this design adds time-of-day demand and the calm hand-back
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — OWNS the incident and the response; a witness's call (PL-8) starts it from the city, and patrolling police (§16 IR-26) are one of this design's jobs

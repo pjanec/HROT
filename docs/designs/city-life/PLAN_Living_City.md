@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (first version — coordinator; user: "make a plan for implementing this 'live city' programme, multiple stages, starting with the infrastructure")
+updated: 2026-12-28 (renamed Live City → Living City — "Live" is the engine's run mode; user: "or 'living city', whether name fits better") · 2026-12-28 (first version — coordinator; user: "make a plan for implementing this 'live city' programme, multiple stages, starting with the infrastructure")
 build-state: PLAN — stages S0…S6; no tracker rows and no handoffs until the user approves the plan and the decisions each stage needs (§3)
 current-answer: §1 the stages at a glance · §2 each stage · §3 the decisions each stage needs · §4 how a stage is done
 stale-below: nothing
@@ -14,7 +14,7 @@ related-designs:
   - ../modern-front/DESIGN_Drone_War_Behaviours.md — OWNS the stock (DW-27…DW-29) the stations generalise
   - ../../DESIGN_Scenario_Regression.md — OWNS the checks.json grammar stage S0 extends
 -->
-# PLAN — the Live City programme
+# PLAN — the Living City programme
 
 > 🔒 **User, `2026-12-28`, verbatim:** *"Lets make a plan for implementating this "live city" programme. multiple stages, starting with the infrastructure (like
 > the garages, vehicle door, vehicle ramps, template buildings with roles etc) we can build on later the next parts like the incidents and patter of life."*
