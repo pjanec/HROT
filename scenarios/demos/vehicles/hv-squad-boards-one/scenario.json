@@ -367,7 +367,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "empty: board",
+        "Name": "Rule 1 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -403,7 +403,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "empty: drive off",
+        "Name": "Rule 2 (t = 50 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -444,7 +444,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "crewed: board",
+        "Name": "Rule 3 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -480,7 +480,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "crewed: drive off",
+        "Name": "Rule 4 (t = 50 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

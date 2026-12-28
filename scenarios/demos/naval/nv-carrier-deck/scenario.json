@@ -145,7 +145,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the carrier sails",
+        "Name": "Rule 1 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -186,7 +186,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "deck hand 1 forward",
+        "Name": "Rule 2 (t = 8 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -228,7 +228,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "deck hand 2 forward",
+        "Name": "Rule 3 (t = 8 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -270,7 +270,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "deck hand 3 forward",
+        "Name": "Rule 4 (t = 8 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -312,7 +312,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "deck hand 4 forward",
+        "Name": "Rule 5 (t = 8 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

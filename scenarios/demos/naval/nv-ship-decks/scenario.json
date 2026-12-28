@@ -119,7 +119,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the ship sails",
+        "Name": "Rule 1 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -159,7 +159,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "sailor 1 below",
+        "Name": "Rule 2 (t = 10 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -201,7 +201,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "sailor 2 below",
+        "Name": "Rule 3 (t = 10 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -243,7 +243,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "sailor 3 below",
+        "Name": "Rule 4 (t = 10 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

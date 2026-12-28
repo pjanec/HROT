@@ -208,7 +208,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the departer is ordered off",
+    "Name": "Rule 1 (t = 30 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

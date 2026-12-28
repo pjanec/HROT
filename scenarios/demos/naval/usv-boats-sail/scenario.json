@@ -81,7 +81,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Magura V5 north",
+    "Name": "Rule 1 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -121,7 +121,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Magura V5 Carrier north",
+    "Name": "Rule 2 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -161,7 +161,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Magura V7 north",
+    "Name": "Rule 3 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

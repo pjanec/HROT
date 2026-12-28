@@ -462,7 +462,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 1 embarks",
+    "Name": "Rule 1 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -498,7 +498,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 2 embarks",
+    "Name": "Rule 2 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -534,7 +534,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 3 embarks",
+    "Name": "Rule 3 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -570,7 +570,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 4 embarks",
+    "Name": "Rule 4 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -606,7 +606,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "boarder 5 embarks",
+    "Name": "Rule 5 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -642,7 +642,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the craft backs off",
+    "Name": "Rule 6 (t = 70 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

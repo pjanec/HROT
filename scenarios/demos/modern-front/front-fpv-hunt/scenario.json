@@ -328,7 +328,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "drops",
+    "Name": "Rule 1 (t = 4 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -369,7 +369,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "emerges",
+    "Name": "Rule 2 (t = 28 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

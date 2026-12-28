@@ -277,7 +277,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "it is ordered up",
+    "Name": "Rule 1 (t = 10 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -312,7 +312,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "and down again",
+    "Name": "Rule 2 (t = 150 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

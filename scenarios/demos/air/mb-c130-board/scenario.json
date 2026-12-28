@@ -184,7 +184,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the loadmaster gets out (lowers the ramp)",
+        "Name": "Rule 1 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -217,7 +217,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "rifleman 1 boards",
+        "Name": "Rule 2 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -259,7 +259,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "rifleman 2 boards",
+        "Name": "Rule 3 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -301,7 +301,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "rifleman 3 boards",
+        "Name": "Rule 4 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -343,7 +343,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "rifleman 4 boards",
+        "Name": "Rule 5 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

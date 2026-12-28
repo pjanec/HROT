@@ -63,7 +63,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "a smoke grenade below deck",
+    "Name": "Rule 1 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -104,7 +104,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the ship sails",
+    "Name": "Rule 2 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

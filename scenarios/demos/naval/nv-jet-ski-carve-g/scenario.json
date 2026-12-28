@@ -37,7 +37,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "south at full throttle",
+    "Name": "Rule 1 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -78,7 +78,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "reverse: back north",
+    "Name": "Rule 2 (t = 40 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

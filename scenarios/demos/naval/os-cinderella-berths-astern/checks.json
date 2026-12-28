@@ -9,6 +9,13 @@
    "path": "Moored.State",
    "op": "==",
    "value": "Moored"
+  },
+  "start": {
+   "on": "field",
+   "who": "*Rule 1 (t = 1 s)",
+   "path": "ObjectiveStatus.FireCount",
+   "op": ">",
+   "value": 0
   }
  },
  "expect": [
@@ -36,7 +43,7 @@
    "name": "(F3) stern to the quay: turned right about, within 2 degrees",
    "on": "heading",
    "who": "Cinderella",
-   "since": 1,
+   "since": "start",
    "op": ">=",
    "value": 178,
    "before": 480
