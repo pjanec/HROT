@@ -13,5 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Hrot.Terrain.InputSet\Hrot.Terrain.InputSet.csproj" />
     <ProjectReference Include="..\Hrot.Terrain.Osm\Hrot.Terrain.Osm.csproj" />
+    <ProjectReference Include="..\Hrot.Terrain.Import\Hrot.Terrain.Import.csproj" />   <!-- CE-5512: HoleFree, the one hole splitter -->
   </ItemGroup>
 </Project>
