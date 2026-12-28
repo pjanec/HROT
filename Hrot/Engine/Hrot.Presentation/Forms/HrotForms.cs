@@ -1284,6 +1284,48 @@ public static class HrotForms
             WeatherNumber("Lapse rate", "Weather.LapseRateKPerKm", expert: true),
     };
 
+    // ⭐ CE-18107 (DESIGN_Weather_Presets_And_Sea) — the preset combo (a wand in the preview and each entry) and the sea rows
+    private static readonly string[] PresetWords = BuildPresetWords();
+    private static readonly ChoiceMenuItem[] PresetMenu = BuildPresetMenu();
+
+    private static string[] BuildPresetWords()
+    {
+        var r = new string[Hrot.UI.Common.Weather.WeatherPresets.Names.Length + 1];
+        Hrot.UI.Common.Weather.WeatherPresets.Names.CopyTo(r, 0);
+        r[^1] = "Custom";   // read when the values match no preset; not offered
+        return r;
+    }
+
+    private static ChoiceMenuItem[] BuildPresetMenu()
+    {
+        var icon = NodeEditor.Core.Widgets.Icons.Get("weather/preset");
+        var r = new ChoiceMenuItem[Hrot.UI.Common.Weather.WeatherPresets.Names.Length];
+        for (int i = 0; i < r.Length; i++) r[i] = new ChoiceMenuItem(i, icon);
+        return r;
+    }
+
+    private static readonly FormField PresetRow = new()
+    {
+        Label = "Preset", Section = "Global weather", Kind = FieldKind.Choice, Choices = PresetWords, ChoiceMenu = PresetMenu, Has = static (w, e) => HasWeather(w, e),
+        ReadNumber = static (w, e) => Hrot.UI.Common.Weather.WeatherPresets.Match(w.GetComponentRO<Fdp.Toolkit.Weather.WeatherConditions>(e)) is var i and >= 0 ? i : PresetWords.Length - 1,
+        // ⭐ WX-1 / WX-2 — ONE edit of the whole weather, on the world that owns it; never re-applied
+        Apply = static (w, e, v, _) => { Fdp.Toolkit.Replication.Edits.EditSteps.Run(w, e, "Weather preset", (sim, at) => Hrot.UI.Common.Weather.WeatherPresets.Apply(sim, at, (int)v)); return null; },
+    };
+
+    /// <summary>⭐ WX-3 — the terrain holds water (no sea rows on a landlocked one).</summary>
+    private static bool HasWater(EntityRepository w, Entity e)
+        => w.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() && w.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } t && Fdp.Toolkit.Terrain.TerrainWater.Of(t).Any;
+
+    private static FormField SeaNumber(string label, string attribute, string? section = null, double max = double.MaxValue)
+        => new() { Label = label, Attribute = attribute, Min = 0, Max = max, Section = section, Has = HasWater };
+
+    private static FormField[] SeaRows() => new[]
+    {
+        SeaNumber("Wave height", "Weather.WaveHeightM", "Sea"),
+        SeaNumber("Wave period", "Weather.WavePeriodS"),
+        SeaNumber("Waves from", "Weather.WaveFromDeg", max: 360),
+    };
+
     private static FormField[] Join(FormField[] a, FormField[] b)
     {
         var r = new FormField[a.Length + b.Length];
@@ -1397,7 +1439,7 @@ public static class HrotForms
             Traffic("Blast panic radius", AttributeIds.TrafficBlastPanicRadius, 5000, static d => d.BlastRadius, expert: true, unit: "m"),
             Traffic("Most pedestrians converted", AttributeIds.TrafficMaxConverted, 1000, static d => d.ConversionCap, expert: true, tip: "At most this many panicking pedestrians become civilians of the scenario."),
             Traffic("Traffic step", AttributeIds.TrafficStepSeconds, 1, static d => d.StepSeconds, expert: true, unit: "s", min: 0.1),
-        }, WeatherRows("Global weather")),
+        }, Join(new[] { PresetRow }, Join(WeatherRows(), SeaRows()))),
         // ⭐ CE-4346 — the global weather's wind levels and cloud layers, each with its own editor (lists travel whole: Hrot.UI.Common.Weather.WeatherEdit)
         After = Hrot.UI.Common.Weather.WeatherLayersEditor.Draw,
     };

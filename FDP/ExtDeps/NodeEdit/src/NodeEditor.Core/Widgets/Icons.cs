@@ -228,6 +228,7 @@ public static class Icons
             case "terrain/bridge": icon = new("\ue4c8", IconPalette.Blue); return true;   // Bridge
             case "terrain/runway": icon = new("\uf5b0", IconPalette.Blue); return true;   // PlaneDeparture
             case "terrain/remove-building": icon = new("\uf1f8", IconPalette.Red); return true;   // Trash
+            case "weather/preset": icon = new("\uf0d0", IconPalette.Blue); return true;   // WandMagicSparkles — CE-18107
             case "terrain/make-enterable": icon = new("\uf0d0", IconPalette.Green); return true;   // WandMagicSparkles
             case "terrain/add-door": icon = new("\uf52b", IconPalette.Teal); return true;   // DoorOpen
             // ⭐ CE-6641 (DESIGN_Building_Interiors §3j 5f, docs/UX/door-state-visual.svg) — a door's state rows (the map menu and the Details Door tab), in the doors layer's colours
@@ -414,7 +415,7 @@ public static class Icons
         "terrain/bridge",
         "terrain/runway",
         "terrain/remove-building",
-        "terrain/make-enterable",
+        "terrain/make-enterable", "weather/preset",
         "terrain/add-door",
         "clutter/car",
         "clutter/barrel",
