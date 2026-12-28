@@ -928,13 +928,21 @@ Preview, the Area step uses `OsmBudget`'s 1 000 per km² of town as "up to").
 
 | row | formula | calibrated on |
 |---|---|---|
-| disk | `4·A + 2·A + 8·O/c² + 0.025·B` MB (heights + fine navmesh + the outer's heights and steep store, 4 B a post each + buildings) — ⛔ ~~`8·O/(c/20)²/100`~~ (ten times too large; corrected as built, CE-5518) | `arch-phawt` 236 MB for 35.5 km² and no buildings; `arch-lipe` 89 MB with 979 buildings |
-| import time (4 cores) | `16 s · A + 20 s · layers + 0.05 s · B` | `arch-phawt` 571 s; bigland's outer 20 s per layer |
-| import peak memory | `0.4 GB + 40 MB · A` | archipelago 1.8 GB; dense 8 km 4.0 GB |
+| disk | `6·A + 8·O/c² + 0.025·B` MB (heights + fine navmesh + the outer's heights and steep store + buildings) **+ the road net `1·A + 0.35·O` MB** (CE-5518 part 2: the measured `.net.xml` is 3.5 MB for a 3.49 km² town; ⚠ the `O` coefficient is unmeasured for a large rural area) — ⛔ ~~`8·O/(c/20)²/100`~~ (ten times too large) | `arch-phawt` 236 MB for 35.5 km²; the three small imports below |
+| import time (4 cores) | `16 s · A + 20 s · (outer posts, millions) + 0.05 s · B` — ⛔ ~~`+ 80 s` for any coarse area~~ (measured: a 3.49 km² outer costs ≈ 0.2 s, not 80 s; the flat constant estimated 95 s for a 20 s import) | `arch-phawt` 571 s; bigland's 4 M-post outer 80 s |
+| import peak memory | `0.45 GB + 40 MB · A + 0.15 GB per 1 000 B` — ⛔ ~~`0.4 GB + 40 MB · A`~~ (30 % low on the small imports); ⛔ a `0.04 · O` term was tried and dropped (a 40 × 40 km outer would have read 65 GB) | archipelago 1.8 GB; dense 8 km 4.0 GB; the three small imports |
 | load memory per node | `0.8 GB + 15 MB · A + 0.3 MB · B` | archipelago 1.7 GB |
 | load time, warm | `3 s + 0.1 s · A + 3 s per 1 000 B` | archipelago 8.5 s; bigland 20 s |
 
-⭐ As built (`ImportEstimate`, CE-5518): the mockup's numbers ARE these formulas' (state A ≈ 370 MB · 16 min · 2.2 GB · 2.5 GB · 17 s; B ≈ 580 MB · 25 min · 3.5 GB · 3.2 GB · 23 s — `ImportEstimateTests`). ⚠ Stated as **≈** in the UI. The rows are an author's guide, not a gate (R-5079: an import is not gated; the load limits are the amber line).
+⭐ As built (`ImportEstimate`, CE-5518): the mockup's numbers ARE these formulas' (state A ≈ 650 MB · 15 min · 2.8 GB · 2.5 GB · 17 s; B ≈ 890 MB · 25 min · 4.2 GB · 3.2 GB · 23 s — `ImportEstimateTests`). ⭐ **Calibrated `2026-12-28` (CE-5518 part 2)** on three imports of the PLAN §4 area measured by `scripts/osm-estimate-calibrate.py` (`Hrot.Terrain.Osm.Tests/Calibration/osm-import-measured.json`; rail `ImportEstimateCalibrationTests` — every case within ±30 %):
+
+| case | measured disk · import · peak | estimate error |
+|---|---|---|
+| one box, 0.12 km², 94 buildings | 3.9 MB · 9.3 s · 0.43 GB | −18 % · −29 % · +9 % |
+| two insets 0.5 km² + a 3.49 km² outer at 20 m, 139 buildings | 11.2 MB · 19.7 s · 0.60 GB | −26 % · −23 % · −18 % |
+| dense 3.49 km², 1 726 buildings | 58.3 MB · 116 s · 0.80 GB | +16 % · +22 % · +6 % |
+
+⚠ The load rows are NOT calibrated here (not measured on small terrains). ⚠ Stated as **≈** in the UI. The rows are an author's guide, not a gate (R-5079: an import is not gated; the load limits are the amber line).
 
 ### 15.6 The wizard, step by step
 

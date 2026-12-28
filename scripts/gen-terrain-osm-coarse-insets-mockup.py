@@ -145,8 +145,8 @@ inset_rows(s, rx, cy + 116, [("kolin", "4.3 × 4.8 km", "ok", "town · 2 900"),
                              ("pristoupim", "3.5 × 3.6 km", "ok", "village · 410"),
                              ("nymburk-bridge", "2.9 × 2.7 km", "ok", "")])
 s.text(rx, cy + 222, "Drag on the map with Add inset; ≥ 200 m between insets.", C.NOTE, 11)
-estimate(s, rx, cy + 244, [("Disk (terrain folder)", "≈ 370 MB", "ok"), ("Import time (4 cores)", "≈ 16 min", "ok"),
-                            ("Import peak memory", "≈ 2.2 GB", "ok"), ("Load memory, per node", "≈ 2.5 GB  / 4 GB", "ok"),
+estimate(s, rx, cy + 244, [("Disk (terrain folder)", "≈ 650 MB", "ok"), ("Import time (4 cores)", "≈ 15 min", "ok"),
+                            ("Import peak memory", "≈ 2.8 GB", "ok"), ("Load memory, per node", "≈ 2.5 GB  / 4 GB", "ok"),
                             ("Load time, warm", "≈ 17 s  / 30 s", "ok"), ("Content (buildings)", "3 310 / 1 800 tuned", "amber")],
          ["Content: Heavy (1.8×) — kolin is a dense town; the frame rate", "may drop. Recommended: ≤ 6 × 6 km per inset, ≤ 40 × 40 km area."])
 footer(s, py, False)
@@ -177,8 +177,8 @@ inset_rows(s, rx, cy2 + 116, [("kolin", "6.7 × 7.2 km", "amber", "over 6 × 6 k
                               ("velim", "3.6 × 3.1 km", "red", "too close to kolin"),
                               ("port", "4.1 × 3.0 km", "red", "outside the area")])
 s.text(rx, cy2 + 222, "Next is greyed until every red is fixed.", C.NOTE, 11)
-estimate(s, rx, cy2 + 244, [("Disk (terrain folder)", "≈ 580 MB", "ok"), ("Import time (4 cores)", "≈ 25 min", "ok"),
-                             ("Import peak memory", "≈ 3.5 GB", "ok"), ("Load memory, per node", "≈ 3.2 GB  / 4 GB", "ok"),
+estimate(s, rx, cy2 + 244, [("Disk (terrain folder)", "≈ 890 MB", "ok"), ("Import time (4 cores)", "≈ 25 min", "ok"),
+                             ("Import peak memory", "≈ 4.2 GB", "ok"), ("Load memory, per node", "≈ 3.2 GB  / 4 GB", "ok"),
                              ("Load time, warm", "≈ 23 s  / 30 s", "ok"), ("Content (buildings)", "4 100 / 1 800 tuned", "amber")],
          ["Content: Heavy (2.3×) — over a recommendation, still allowed.", "Load over 4 GB / 30 s (R-5079) would show amber the same way."])
 footer(s, py2, True)
