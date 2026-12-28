@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-27
-current-answer: §3 — the recommendation; §2 the measured basis. Nothing is built on it yet.
+current-answer: §3a — the CORRECTED recommendation (§3's was changed by measuring C). Nothing is built on it yet.
 stale-below: nothing
 related-designs:
   - ../designs/naval/DESIGN_Piracy_And_Ship_Defence.md — OWNS the piracy scene and §6b route ②, the side climb this would feed
@@ -46,3 +46,27 @@ related-designs:
 ⛔ **C is unmeasured** — I did not establish what per-type cache `CarKinematicsSystem` already keeps. ⭐ One read of its step would settle it, and it may change A's
 shape (if there is no such cache, a tiny per-entity component may be cheaper than inventing one — which would put A back against the id budget).
 ⇒ 🔒 **Nothing is built on this document.** `CE-16032` ships with the constant and says so.
+
+## 3a. ⛔⛔ **§3 IS SUPERSEDED — measuring C changed the answer** *(same day, before anything was built)*
+
+📐 **The measurement §4 said was missing** — what per-type cache `CarKinematicsSystem` keeps:
+
+| 📐 | |
+|---|---|
+| the muscle reads **`VehicleParams` as a per-entity COMPONENT** (`repo.GetComponentRO<VehicleParams>(e)`, `:251`, `:345`, and ~15 more) | ⛔ **there is NO TKB lookup and NO per-type cache anywhere in it** |
+| ⇒ a **TKB descriptor** would force the muscle to acquire a TKB dependency it does not have, **on a hot path** | ⛔ exactly what `R-2084` warns against — so §3's recommendation **A** was wrong |
+| ✅ `VehicleParams` is `[ComponentId(GlobalComponentIds.VehicleParams)]` — **an id that already exists** — with **18 numeric fields** of movement params | ⭐ one more float costs **no component id** |
+| ✅ it is `[DataPolicy(NoScenario)]` — **DERIVED at spawn from the type's preset**, never authored per man | ⭐⭐ that is sub-question **B**'s "per TYPE" answer **by construction**, with the authoring staying in the type where it belongs |
+
+| ⭐⭐⭐ CORRECTED RECOMMENDATION | |
+|---|---|
+| **A** | ⭐ **a float on `VehicleParams`** — the muscle's own per-entity movement params, filled from the type's preset at spawn. ⛔ Not a TKB descriptor (a new hot-path dependency), ⛔ not a new component (1 of 5 ids), ⛔ not an `ActorCapabilities` bit |
+| **B** | ⭐ **per TYPE**, and now for free: `NoScenario` means it is derived from the preset, so there is no per-man authoring to design |
+| **C** | ✅ **answered**: no lookup at all — the step already holds the struct it would read |
+| **D** | unchanged — see `CE-16037` |
+
+⚠ **A climb reach is a MOVEMENT property**, which is why it sits sanely beside `MaxSpeedFwd` and `Length`; ⛔ the struct's *name* says "vehicle" but it is what a
+MAN's preset fills too (`VehiclePresets.GetPreset(VehicleClass.Pedestrian)`). ⭐ Say that in the field's comment so the next reader is not surprised.
+
+🔒 **The lesson, recorded because it is the house rule working:** §3 was written with C marked ⛔ UNMEASURED, and **C was the row that decided A.** ⇒ ⭐ the
+claim-table rule's *"no ⛔-assumed row may be load-bearing"* caught this **before** anything was built on it — one read of the reader's own file.
