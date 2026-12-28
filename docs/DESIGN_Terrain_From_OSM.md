@@ -928,13 +928,13 @@ Preview, the Area step uses `OsmBudget`'s 1 000 per km² of town as "up to").
 
 | row | formula | calibrated on |
 |---|---|---|
-| disk | `4·A + 2·A + 8·O/(c/20)² /100 + 0.025·B` MB (heights + fine navmesh + outer heights and steep store + buildings) | `arch-phawt` 236 MB for 35.5 km² and no buildings; `arch-lipe` 89 MB with 979 buildings |
+| disk | `4·A + 2·A + 8·O/c² + 0.025·B` MB (heights + fine navmesh + the outer's heights and steep store, 4 B a post each + buildings) — ⛔ ~~`8·O/(c/20)²/100`~~ (ten times too large; corrected as built, CE-5518) | `arch-phawt` 236 MB for 35.5 km² and no buildings; `arch-lipe` 89 MB with 979 buildings |
 | import time (4 cores) | `16 s · A + 20 s · layers + 0.05 s · B` | `arch-phawt` 571 s; bigland's outer 20 s per layer |
 | import peak memory | `0.4 GB + 40 MB · A` | archipelago 1.8 GB; dense 8 km 4.0 GB |
 | load memory per node | `0.8 GB + 15 MB · A + 0.3 MB · B` | archipelago 1.7 GB |
 | load time, warm | `3 s + 0.1 s · A + 3 s per 1 000 B` | archipelago 8.5 s; bigland 20 s |
 
-⚠ Stated as **≈** in the UI. The rows are an author's guide, not a gate (R-5079: an import is not gated; the load limits are the amber line).
+⭐ As built (`ImportEstimate`, CE-5518): the mockup's numbers ARE these formulas' (state A ≈ 370 MB · 16 min · 2.2 GB · 2.5 GB · 17 s; B ≈ 580 MB · 25 min · 3.5 GB · 3.2 GB · 23 s — `ImportEstimateTests`). ⚠ Stated as **≈** in the UI. The rows are an author's guide, not a gate (R-5079: an import is not gated; the load limits are the amber line).
 
 ### 15.6 The wizard, step by step
 
