@@ -33,8 +33,9 @@ internal static class TreeLayout
                 // Rebuild visual rows from scratch each frame.
                 state.VisualRows.Clear();
 
-                // ⭐ CE-4098 (AQ108 D19) — the Recent section FIRST: what was picked last, before any folder.
-                DrawRecentSection(state, ctx);
+                // ⭐ CE-4098 (AQ108 D19) — Recent FIRST: what was picked last, before any folder — ⭐ CE-6694: a folder row like the others. ⛔ Not while searching:
+                //   the flat list already leads with the recent hits.
+                if (string.IsNullOrEmpty(state.SearchText)) DrawRecentFolder(state, ctx);
 
                 if (explicitRoot is not null)
                 {
@@ -69,25 +70,78 @@ internal static class TreeLayout
             DrawPreview(state, ctx);
     }
 
-    // ── Recent section (CE-4098) ──────────────────────────────────────────────
+    // ── Recent folder (CE-4098, CE-6694) ──────────────────────────────────────
+
+    /// <summary>The path (folder key) of the Recent folder row.</summary>
+    internal const string RecentFolderPath = "Recent";
+
+    /// <summary>⭐ CE-6694 — how many of the last picks the folder holds.</summary>
+    internal const int RecentShown = 10;
 
     /// <summary>
-    /// ⭐ The rows of the Recent section — <see cref="PickerState.RecentFilteredIndices"/>, the model a rail asserts. An entry
-    /// also sits in its folder below; the section is a shortcut, so both rows are visual rows (keyboard navigation walks them).
+    /// ⭐ The rows of the Recent folder — the newest <see cref="RecentShown"/> of <see cref="PickerState.RecentFilteredIndices"/>, the model a rail asserts. An entry
+    /// also sits in its own folder; Recent is a shortcut, so both rows are visual rows (keyboard navigation walks them).
     /// </summary>
     internal static IReadOnlyList<int> RecentSectionRows(PickerState state) => state.RecentFilteredIndices();
 
-    private static void DrawRecentSection(PickerState state, IPickerRenderContext ctx)
+    private static void DrawRecentFolder(PickerState state, IPickerRenderContext ctx)
     {
         var rows = RecentSectionRows(state);
         if (rows.Count == 0) return;
 
-        ImGui.TextColored(ctx.Theme.TextMuted, "↻ Recent");
+        var glyph = NodeEditor.Core.Widgets.Icons.Get("picker/recent");
+        bool open = DrawFolderRow(state, RecentFolderPath, "Recent", RowIcon.OfGlyph(glyph.Glyph, glyph.Color), 0, hasChildren: true, open: state.FolderOpen.TryGetValue(RecentFolderPath, out var o) && o, reveal: false);
+        if (!open) return;
         ImGui.PushID("##recent");   // the same entry is drawn again in its folder: separate ID scope
-        foreach (int idx in rows)
-            DrawLeafItem(state, ctx, idx, state.Filtered[idx], 0);
+        for (int i = 0; i < rows.Count && i < RecentShown; i++)
+            DrawLeafItem(state, ctx, rows[i], state.Filtered[rows[i]], 1, inRecent: true);
         ImGui.PopID();
-        ImGui.Separator();
+    }
+
+    /// <summary>One folder row, recorded as a visual row: the shared <c>TreeRow</c>, its one-shot toggle, the click / double-click / keyboard scroll every folder of this layout has.</summary>
+    private static bool DrawFolderRow(PickerState state, string fullPath, string name, RowIcon icon, int depth, bool hasChildren, bool open, bool reveal)
+    {
+        int visualRowIndex = state.VisualRows.Count;
+        bool isFocused = state.TreeFocusRow == visualRowIndex;
+
+        // Drive open state via one-shot request; otherwise remembered.
+        if (state.PendingToggleFolderPath == fullPath)
+        {
+            open = state.PendingToggleOpen;
+            state.PendingToggleFolderPath = null;
+        }
+        else if (reveal) open = true;
+
+        NodeEditor.Core.Widgets.TreeRow.Draw(fullPath, name, icon, depth, hasChildren, ref open, isFocused);
+        if (hasChildren) state.FolderOpen[fullPath] = open;
+
+        // ⭐⭐ CE-18004 — WHERE the row was drawn, so an agent clicks it as a person does (a nav activation cannot open a tree).
+        //   GetTreeNodeToLabelSpacing is the distance from the row's start to its LABEL, so half of it is the chevron's centre.
+        var rMin = ImGui.GetItemRectMin();
+        var rMax = ImGui.GetItemRectMax();
+        float arrowX = rMin.X + ImGui.GetTreeNodeToLabelSpacing() * 0.5f;
+        state.VisualRows.Add(new PickerState.TreeRow(
+            IsFolder: true, FolderPath: fullPath, FilteredIndex: -1, Depth: depth,
+            Rect: new System.Numerics.Vector4(rMin.X, rMin.Y, rMax.X, rMax.Y), ToggleX: arrowX));
+
+        // Mouse single-click moves TreeFocusRow so selection follows the mouse (A17/A18).
+        if (ImGui.IsItemClicked())
+            state.TreeFocusRow = visualRowIndex;
+
+        // Double-click toggles expand/collapse (A19).
+        if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
+        {
+            state.PendingToggleFolderPath = fullPath;
+            state.PendingToggleOpen = !open;
+        }
+
+        // Scroll focused folder into view (one-shot, gated on keyboard-nav flag — BATCH-52).
+        if (isFocused && state.ScrollToFocus)
+        {
+            ImGui.SetScrollHereY(0.5f);
+            state.ScrollToFocus = false;
+        }
+        return open;
     }
 
     // ── preview pane (CE-1017) ────────────────────────────────────────────────
@@ -155,7 +209,7 @@ internal static class TreeLayout
                 var re = state.Filtered[i];
                 items.Add((i, re.Entry.Category, re.Entry.Name));
             }
-            root = PickerTreeBuilder.Build(items, foldSingleChildFolders, state.FolderOrder);
+            root = PickerTreeBuilder.Build(items, foldSingleChildFolders, state.FolderOrder, sortLeaves: !state.KeepEntryOrder);
             state.TreeCache = root; state.TreeCacheVersion = state.FilteredVersion;
         }
 
@@ -191,60 +245,15 @@ internal static class TreeLayout
         // ("A › B") keeps as its deepest real folder ("A/B") — so reveal and toggles still match.
         string fullPath = folder.FullPath;
 
-        int visualRowIndex = state.VisualRows.Count;
-        bool isFocused = state.TreeFocusRow == visualRowIndex;
-
         // ⭐ U-4 (DESIGN_UI_Conventions §2) — ONE row for every tree: chevron · icon · label (the shared TreeRow; the icon follows the folder's open state).
         //   The open state is the picker's own (PickerState.FolderOpen); default open only while searching so matches are visible.
         bool open = state.FolderOpen.TryGetValue(fullPath, out var remembered) ? remembered : isSearching;
+        bool reveal = state.RevealCategory is { } r && (r == fullPath || r.StartsWith(fullPath + "/", StringComparison.Ordinal));   // initial selection: open its path
 
-        // Drive open state via one-shot request; otherwise remembered. (During search the default opens everything.)
-        if (!isSearching && state.PendingToggleFolderPath == fullPath)
-        {
-            open = state.PendingToggleOpen;
-            state.PendingToggleFolderPath = null;
-        }
-        else if (state.RevealCategory is { } reveal
-                 && (reveal == fullPath || reveal.StartsWith(fullPath + "/", StringComparison.Ordinal)))
-        {
-            // Initial selection: open every folder on the pre-selected entry's path.
-            open = true;
-        }
-
-        string folderKey = open ? "folder_open" : "folder";
+        string folderKey = open || reveal ? "folder_open" : "folder";
         var icon = ctx.Icons.TryGet(folderKey, out var folderIcon) || ctx.Icons.TryGet("folder", out folderIcon)
             ? RowIcon.Image(folderIcon) : RowIcon.None;
-        NodeEditor.Core.Widgets.TreeRow.Draw(fullPath, folder.Name, icon, depth, hasChildren: true, ref open, isFocused);
-        state.FolderOpen[fullPath] = open;
-
-        // ⭐⭐ CE-18004 — WHERE the row was drawn, so an agent clicks it as a person does (a nav activation cannot open a tree).
-        //   GetTreeNodeToLabelSpacing is the distance from the row's start to its LABEL, so half of it is the chevron's centre.
-        var rMin = ImGui.GetItemRectMin();
-        var rMax = ImGui.GetItemRectMax();
-        float arrowX = rMin.X + ImGui.GetTreeNodeToLabelSpacing() * 0.5f;
-
-        // Record this folder as a visual row.
-        state.VisualRows.Add(new PickerState.TreeRow(
-            IsFolder: true, FolderPath: fullPath, FilteredIndex: -1, Depth: depth,
-            Rect: new System.Numerics.Vector4(rMin.X, rMin.Y, rMax.X, rMax.Y), ToggleX: arrowX));
-
-        // Mouse single-click moves TreeFocusRow so selection follows the mouse (A17/A18).
-        if (ImGui.IsItemClicked())
-            state.TreeFocusRow = visualRowIndex;
-
-        // Double-click toggles expand/collapse (A19).
-        if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
-        {
-            state.PendingToggleFolderPath = fullPath;
-            state.PendingToggleOpen = !open;
-        }
-
-        // Scroll focused folder into view (one-shot, gated on keyboard-nav flag — BATCH-52).
-        if (isFocused && state.ScrollToFocus)
-        {
-            ImGui.SetScrollHereY(0.5f);
-            state.ScrollToFocus = false;
-        }
+        open = DrawFolderRow(state, fullPath, folder.Name, icon, depth, hasChildren: true, open, reveal);
 
         if (open)
         {
@@ -266,53 +275,13 @@ internal static class TreeLayout
             ? node.Name
             : parentPath + "/" + node.Name;
 
-        int visualRowIndex = state.VisualRows.Count;
-        bool isFocused = state.TreeFocusRow == visualRowIndex;
-
         bool hasChildren = node.Children.Count > 0;
         bool open = state.FolderOpen.TryGetValue(fullPath, out var remembered) && remembered;
-
-        // Drive open state via one-shot request; otherwise remembered.
-        if (state.PendingToggleFolderPath == fullPath)
-        {
-            open = state.PendingToggleOpen;
-            state.PendingToggleFolderPath = null;
-        }
 
         string folderKey = open ? "folder_open" : "folder";
         var icon = ctx.Icons.TryGet(folderKey, out var folderIcon) || ctx.Icons.TryGet("folder", out folderIcon)
             ? RowIcon.Image(folderIcon) : RowIcon.None;
-        NodeEditor.Core.Widgets.TreeRow.Draw(fullPath, node.Name, icon, depth, hasChildren, ref open, isFocused);
-        if (hasChildren) state.FolderOpen[fullPath] = open;
-
-        // ⭐⭐ CE-18004 — WHERE the row was drawn, so an agent clicks it as a person does (a nav activation cannot open a tree).
-        //   GetTreeNodeToLabelSpacing is the distance from the row's start to its LABEL, so half of it is the chevron's centre.
-        var rMin = ImGui.GetItemRectMin();
-        var rMax = ImGui.GetItemRectMax();
-        float arrowX = rMin.X + ImGui.GetTreeNodeToLabelSpacing() * 0.5f;
-
-        // Record this folder as a visual row.
-        state.VisualRows.Add(new PickerState.TreeRow(
-            IsFolder: true, FolderPath: fullPath, FilteredIndex: -1, Depth: depth,
-            Rect: new System.Numerics.Vector4(rMin.X, rMin.Y, rMax.X, rMax.Y), ToggleX: arrowX));
-
-        // Mouse single-click moves TreeFocusRow so selection follows the mouse (A17/A18).
-        if (ImGui.IsItemClicked())
-            state.TreeFocusRow = visualRowIndex;
-
-        // Double-click toggles expand/collapse (A19).
-        if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
-        {
-            state.PendingToggleFolderPath = fullPath;
-            state.PendingToggleOpen = !open;
-        }
-
-        // Scroll focused folder into view (one-shot, gated on keyboard-nav flag — BATCH-52).
-        if (isFocused && state.ScrollToFocus)
-        {
-            ImGui.SetScrollHereY(0.5f);
-            state.ScrollToFocus = false;
-        }
+        open = DrawFolderRow(state, fullPath, node.Name, icon, depth, hasChildren, open, reveal: false);
 
         if (open)
         {
@@ -324,7 +293,7 @@ internal static class TreeLayout
     // ── leaf item ─────────────────────────────────────────────────────────────
 
     private static void DrawLeafItem(PickerState state, IPickerRenderContext ctx,
-                                     int filteredIdx, RankedEntry re, int depth = 0, bool showFolder = false)
+                                     int filteredIdx, RankedEntry re, int depth = 0, bool showFolder = false, bool inRecent = false)
     {
         bool sel    = state.SelectedFilteredIndices.Contains(filteredIdx);
         bool focus  = state.KeyboardFocusIndex == filteredIdx;
@@ -338,7 +307,7 @@ internal static class TreeLayout
 
         // Initial selection: the pre-selected leaf becomes the focused ROW, so Enter confirms it rather
         // than expanding whatever folder happens to be row 0.
-        if (state.FocusLeafOnDraw == filteredIdx)
+        if (state.FocusLeafOnDraw == filteredIdx && !inRecent)   // ⭐ CE-6694 — the pre-selected row is the one in ITS folder
         {
             state.TreeFocusRow = visualRowIndex;
             state.FocusLeafOnDraw = -1;
@@ -499,7 +468,7 @@ internal static class TreeLayout
         }
 
         // Scroll focused leaf into view (one-shot, gated on keyboard-nav flag — BATCH-52).
-        if (focus && state.ScrollToFocus)
+        if (focus && state.ScrollToFocus && !inRecent)
         {
             ImGui.SetScrollHereY(0.5f);
             state.ScrollToFocus = false;

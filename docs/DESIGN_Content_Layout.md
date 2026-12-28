@@ -285,6 +285,57 @@ natural way how to organize scenarios. So the folder might be the primary groupi
 | **Q-S3** | the folders, in this order | **Recent** (the picker's) · **My scenarios** (`scenarios/` top level — where *Save as* puts a new one) · **showcases/** · **demos/** with **air/ · infantry-and-squads/ · platoons-and-vehicles/ · weapons-and-fires/ · buildings-and-doors/ · civilians-and-crowd/ · sensing-and-weather/ · rules-objectives-directors/ · navigation-and-terrain/ · players-and-possession/** · **tests/** (fixtures, perf, regression — hidden behind an off *Show tests (N)* tick) | by prefix: `ua-` holds every area |
 | **Q-S4** | who does it | **backend first** (the content-path owner): the resolver finds a leaf name under sub-folders + the leaf-uniqueness rail + the 41 hand-built paths go through the resolver; **then behaviors** moves and files the 127 (they wrote most demos; the list in their report) | moving first: 41 hand-built paths break at once |
 
+### 6b. ⭐ Picker navigation — CE-6694 *(ui, `2026-12-28`; 🔒 user-approved task)*
+
+![the picker opened on the current scenario](UX/picker-current-visual.svg)
+
+**INVENTORY** *(graph + grep: `PickerTreeBuilder`, `TreeLayout`, `InitialSelectionId`, `AssetPickerLauncher(`)*: one tree builder, one Tree layout, one `InitialSelectionId` seam (used only by the terrain picker), three hosts build the launcher (Editor, CGF, Orchestrator), `PickerViewStore` already holds per-context view choices.
+
+```mermaid
+classDiagram
+    class PickerTreeBuilder { <<existing>> +Build(items, fold, order, sortLeaves) }
+    class TreeLayout { <<existing>> -DrawRecentFolder(state) NEW, was a label + rows }
+    class PickerViewStore { <<existing>> +GetOpenFolders(context) NEW +SetOpenFolders(context, paths) NEW }
+    class PickerRequest { <<existing>> +InitialSelectionId +RecentFallback NEW }
+    class AssetPickerLauncher { <<existing>> +currentAsset NEW host delegate }
+    class CurrentPickerAsset { <<NEW, AiShared.Browser>> +For(perspective, documents, loadedScenario, catalog) }
+    class AiDocumentManager { <<existing>> Active · OpenDocuments }
+    AssetPickerLauncher ..> CurrentPickerAsset : host's delegate
+    CurrentPickerAsset ..> AiDocumentManager
+    AssetPickerLauncher --> PickerRequest
+    TreeLayout ..> PickerTreeBuilder
+    PickerViewStore <.. TreeLayout : FolderOpen at open / close
+```
+*What it shows: the launcher only asks its host one question; the rest is the existing picker.*
+
+```mermaid
+sequenceDiagram
+    Host->>Launcher: Open(kinds)
+    Launcher->>Host: currentAsset()
+    Host->>CurrentPickerAsset: For(perspective, documents, scenario)
+    Launcher->>Window: Open(request: InitialSelectionId, RecentFallback)
+    Window->>ViewStore: GetOpenFolders(context)
+    Window->>Window: ApplyInitialSelection (else newest recent that matches)
+    Window->>TreeLayout: draw: folders open, row focused and scrolled to
+    Window->>ViewStore: SetOpenFolders on close
+```
+
+```mermaid
+graph TD
+    E[EditorSubsystem: menu + toolbar] --> L[AssetPickerLauncher]
+    C[CgfSubsystem: menu + toolbar] --> L
+    O[OrchestratorSubsystem: scenario only] --> L
+    L --> W[PickerWindow, per frame: TreeLayout.Draw]
+```
+*What it shows: every host that builds the launcher passes the provider (a forwarding rail).*
+
+| decision | why |
+|---|---|
+| leaves inside a folder sort by name (empty query); a request that keeps its order (`KeepEntryOrder`) is left alone | favourites / recents first made each folder read as several lists |
+| Recent is a top **folder** (closed by default, newest 10); not drawn while searching | the flat search list already leads with recent hits; its ranking is unchanged |
+| open folders are remembered per `ContextKey` in `PickerViewStore` | the user's path stays between openings |
+| nothing current ⇒ the newest recent entry of the perspective's kind | per the task |
+
 ### ⭐ AS-BUILT — CE-4360 (done by the behaviors lane; R-4185 named backend, which was busy on nav tiles) — `2026-11-10`
 
 > ⛔ **No real scenario was moved by CE-4360** (that is CE-4361, below). Everything in this block was proven on temp-dir fixtures and over the real flat tree.
