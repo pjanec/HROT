@@ -1441,6 +1441,25 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-64 / U-65 / U-66 Night sky, jungle green, the hose's water arc — and the wake's lost material *(unreal-ig, `2026-12-28`; build-state: BUILT — U-66 live ✅ bt-range, U-64 stills, U-65 levels rebuilding)*
+
+🔒 User: *"could we have some moon and celestial bodies at night? can we add some ambient light at night so it is never pitch black"* · *"the island
+vegetation (the trees, not the palms) is very light green almost light gray"* · *"hrot added water spray arc, gateway implemented it, unreal needs to
+render it"* ([NOTE CE-11139](../../blueprints/batches/NOTE_UiIntegration_To_UnrealIg_Render_Liquid_Stream.md), gateway DD-050 `0e8d7db`) · *"the moving speed boat
+was missing wake - how to make sure the wake is present for any moving ship?"*
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ U-64 night FLOOR (`UHrotSky::Apply`) | a transient overhead directional light (no shadow, `SpecularScale` 0, no fog shaft, blue-white), `hrot.sky.NightFill` lux (0.6) × (1 − smooth(−4°, +2°, sun)); night exposure bias `hrot.sky.NightBias` (−1.5, was −3) | 📐 a moonless night was BLACK: the sky light re-lights from the captured sky, black once the sun is down. ⚠ a floor that came in only by −10° left a −6° twilight darker than the night (stills `2026-12-28`) |
+| ⭐ U-64 STARS | a transient 100 km dome (`/Engine/EngineSky/SM_SkySphere`) with `M_HrotStars` (`hrot_sky_assets.py`: additive, unlit, no fog; the engine's `T_Sky_Stars` ×10, cubed; masked below the horizon by the view ray), `HrotStars` = `hrot.sky.Stars` (10) × (1 − smooth(−12°, −6°, sun)) × (1 − 0.9 cover) | the moon was already HROT's (a light + the atmosphere's disc) — it shows when HROT puts it up |
+| U-64 `hrot.sky.Test sunEl moonEl lit [octas sunAz moonAz]` | poses the sky with no HROT — stills by `-ExecCmds` on a look level (`?game=/Script/HrotDps.HrotDpsGameMode`, or the game mode's timers never start) | tuning by measurement |
+| ⭐ U-65 jungle leaves (`hrot_look.py jungle_leaves / leaf_override`) | `/Game/Hrot/Flora/M_HrotJungleLeaves` on the pack's own jacaranda textures: luminance × `HrotLeafTint` (0.40, 0.85, 0.20) mixed 0.85, two-sided foliage, rougher, specular 0.3 — set on the jacaranda's LEAF slot of its scattered instances | the pack's leaf material is a plain DefaultLit texture (no parameters) of a pale grey-green leaf; ⚠ `ScatterInstances` sets slot 0 only (the branches) |
+| ⭐ U-66 the WATER arc (`AHrotLiquidStream`, `UHrotDpsWorld::OnLiquidStream / TickLiquids`) | HROT's arc as sent, never further: 20 bent `/Engine/BasicShapes/Cylinder` pieces (spline meshes) through `P(t)`, radius 3 cm + tan(half) per cm (≤ 150 cm), `M_HrotLiquidStream` (`hrot_stream_assets.py`: translucent, the foam texture running along it); a mist puff where it lands (steam when it lands on / in a building), none on `Aim` | 📐 live `fw-hose-through-window`: water 0.6 s, Inside House A room 1, 8 l/s — the arc ends in the window, the room goes out |
+| U-66 the FLAME stream | drawn ONCE by the existing flamethrower look, aimed at the stream's `Landing` (`FEnt::bFlameStream`) | the gateway: a flamethrower arrives on both `FlameJet` and `LiquidStream` |
+| ⭐ the WAKE's material | `M_HrotWake` rebuilt; `hrot_water_waves.py mpc()` KEEPS the collection's parameters and only adds missing ones | 📌 the U-61 surf rebuild re-made `MPC_HrotWaves`'s parameters (new ids) ⇒ `M_HrotWake` failed to compile (`CollectionParameter has invalid parameter None`) and every wake drew as the default material — the speedboat's wake WAS made (logged) and invisible. Only the water and the wake use the collection (measured) |
+
+⏳ the firefighter holds no hose model · a submerged sub (its kit is under `Boats/`) would draw a surface wake.
+
 ## ⭐ U-60 / U-61 / U-63 The islands look and sound tropical — plants, surf, island beds *(unreal-ig, `2026-12-27`…`28`; build-state: BUILT, levels rebuilt — no live run yet)*
 
 🔒 User: *"tried to add to the project some tropical and other vegetation for the islands … Tropical Island Environment project … seems interesting"* →
