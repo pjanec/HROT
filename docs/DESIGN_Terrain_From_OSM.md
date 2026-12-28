@@ -1,10 +1,12 @@
 <!--STATUS
 state: LIVE
 build-state: DESIGN — §14 library side BUILT 2026-11-10 (CE-4373, as-built table §14.8; the live Overpass run is not tested); §6 wizard MOCKUP for the user; §4a the wizard ⇄ pipeline contract BUILT as types (coordinator 2026-11-09); reviewed (builder check + coordinator review F-1…F-11, folded in 2026-11-09), Q-O1…Q-O9 answered; map background / imagery LEFT OPEN for the user (§8)
-updated: 2026-11-10 (§14.8 as built — CE-4373; §14 detailed design of the library side — coordinator) · 2026-11-09 (source-data session)
-current-answer: ⭐ §14 the detailed design (inventory, measured sample, classes, sequence, modules, E-1…E-12, Q-O10…Q-O12) · §4a the wizard contract · §5 the rules · §13 the review
-known-rot: §5.5's "split along the shortest cut" for holes is replaced by §14.5 E-4 (a cut through each hole's centre)
+updated: 2026-12-28 (§15 a coarse area with 1 m insets — DESIGN, R-5082…R-5084, terrain) · 2026-11-10 (§14.8 as built — CE-4373; §14 detailed design of the library side — coordinator) · 2026-11-09 (source-data session)
+current-answer: ⭐ §15 a coarse area with 1 m insets (DESIGN, R-5082…R-5084; the Area step mockup) · ⭐ §14 the detailed design (inventory, measured sample, classes, sequence, modules, E-1…E-12, Q-O10…Q-O12) · §4a the wizard contract · §5 the rules · §13 the review
+known-rot: §5.1 / §7 / Q-O3 "max 6 × 6 km" as a REFUSAL — R-5082 makes it a recommendation (§15.4) · §5.5's "split along the shortest cut" for holes is replaced by §14.5 E-4 (a cut through each hole's centre)
 related-designs:
+  - designs/terrain/DESIGN_Sparse_Terrain_Build.md — OWNS the coarse + insets format, its checks (§12), the sparse import and the measured costs; §15 here PRODUCES that format from OSM
+  - designs/terrain/DESIGN_Archipelago_Showcase.md — the prior art for §15: the OSM pipeline run per inset and merged into one layout set (its composition moves into §15's OsmLayoutWriter)
   - designs/structure-damage/DESIGN_Solid_Building_Collapse.md — OWNS collapsing SOLID buildings (garages, sheds: R-4193's solid prisms) by an HE burst or a heavy vehicle's ram, into the house's rubble mound, recorded in its own per-cell `SolidDamage` (a `CellRecordSystem` sibling of `TreeDamage`, CE-11116)
   - docs/DESIGN_Map2D_Relief_Background.md — HOW §8's approved M2 is drawn: live from the loaded terrain (shading + contours on the GPU, real-width roads), not a JPEG stored at import
   - DESIGN_Terrain_OSM_Bridges.md — OWNS what the importer makes of an OSM bridge edge (a deck bank to bank, the net on the deck; CE-11063 / CE-5057); ⚠ it records that G-25 drapes a bridge's road onto the valley today, against §5.3
@@ -753,3 +755,231 @@ do not need satellite imagery at all. otherwise accepted."*
 | ⭐ **verified on the REAL public bucket** (opt-in `HROT_LIVE_DEM=1`, run here `2026-11-10`): Sněžka reads inside 1 570…1 620 m (GLO-30 is a surface model) | `Live_TheRealBucket_ReadsAKnownSummit` |
 | `Roads/NetconvertRoadBuilder : IRoadBuilder` — the shared locator (1.20.0), F-7's explicit `--proj` (+south), offset (−e0, −n0) with normalisation off, `--keep-edges.in-boundary` the local bounds, SUMO's recommended OSM cleanup options, the run-date comment stripped | ⭐ a known OSM node lands at its local metres (± 5 cm) — red-proved: a 1 m offset error moves it 1 m |
 | `scripts/install-sumo.sh` (pip `eclipse-sumo==<version>` into `.local/sumo/<v>/venv`) · `scripts/install-sumo.ps1` (the official win64 zip into `.local/sumo/<v>/`) · `tools/sumo/version.txt` = 1.20.0 · `.local/` gitignored | the Linux script run here (idempotent) |
+
+## 15. ⭐ A COARSE AREA WITH 1 m INSETS *(terrain, `2026-12-28`; build-state: DESIGN — rulings R-5082…R-5084 approved, nothing built; CE-5515…CE-5519)*
+
+🔒 User, `2026-12-28`: *"let's start talking about how to change the OSM importer, including its UI, to support selecting large coarse area first and then define
+one or multiple high resolution insets, like for cities or villages or another interesting places within the big terrain, and make sure these insets do not
+overlap and there is some gap between them … And maybe we should make the 6x6 just a recommendation. Same for the big area. We might set some recommended
+limit to 40 by 40 kilometers. And it would be nice if we could estimate the requirements for memory and disk"* → on the three leans: *"Agreed on all three,
+write the design section and mockup"*.
+
+| ruling | decided |
+|---|---|
+| **R-5082** | the per-inset 6 × 6 km and the 40 × 40 km coarse area are RECOMMENDATIONS (amber), never a refusal; refused only what would break: an inset over 64 M posts, two insets closer than twice the ring, an inset or its ring outside the coarse area. ⛔ supersedes Q-O3's hard 6 km limit |
+| **R-5083** | the coarse area fetches only roads, railways, water, coastline and woods; buildings and everything else only inside the insets |
+| **R-5084** | the coarse area's height cell defaults to 20 m (10 m and 50 m offered) |
+
+### 15.0 INVENTORY *(queries run `2026-12-28`; ⚠ `check_index_coverage` is not available through the CLI, so absence claims are best-effort)*
+
+`search_graph name_pattern ".*(Osm|AreaFrame|Inset|Sparse).*" label Class` → 40 classes · `search_graph ".*(Layout|Inset|OuterGround|InputSetChecks).*" Class`
+→ 86 (nearly all unrelated) · a third run here returned a stale index (`.*Inset.*` → `BrainSetting`), so the inventory leans on grep + reads:
+
+| exists | where | role in §15 |
+|---|---|---|
+| the coarse + insets FORMAT: `SetLayout(Outer, RingM, Insets)`, `LayoutPart`, `LayoutInset`, manifest `schemaVersion` 2 | `Hrot.Terrain.InputSet/Model.cs:53-67`, `Manifest.cs:25,55-78` | ⭐ reused as is — §15 only PRODUCES it |
+| `InputSetChecks.CheckLayout`: inside the outer, a gap ≥ 2 × ringM, unique names, 64 M posts per grid, cell lattice | `InputSetChecks.cs:91,109-150` | ⭐ the hard rules — the wizard runs the SAME checks live; ⚠ "inside" tests the bounds without the ring (fixed by CE-5519) |
+| the importer's sparse path: buildings only in insets (the rest → built-up areas), roads / woods / water world-wide, fine navmesh in insets + ring, coarse outer bake | DESIGN_Sparse_Terrain_Build §12, §16, §20; `TerrainImporter.cs:127-131` | ⭐ reused as is |
+| OSM pipeline: ONE `GeoBox` per call, one dense 1 m grid, 6 km refused | `OsmContract.cs:100-116`, `AreaFrame.cs:20,59-66`, `OsmTerrainPipeline.cs:36-37` | ✏ extended (§15.2) |
+| `OsmPipelines.ForAreas` — one pipeline per area (netconvert is bound to its bounds) | `OsmPipelines.cs:28-33` | ⭐ one pipeline per inset |
+| ⭐ PRIOR ART: `ArchipelagoSynth` runs the OSM pipeline per inset box, merges the features, writes ONE layout set from a composed ground | `Hrot.Terrain.Synth/ArchipelagoSynth.cs` `Compose` / `AddIsland` / `Layout` / `WriteFeatures` / `WriteRoads` | ✏ its composition moves into the OSM library (`OsmLayoutWriter`); the archipelago keeps only what it designs (placement, sea bed, WorldCover, sand) |
+| the wizard: 4 steps, its own map, one box with 8 handles, a size chip, `OsmBudget` content bars | `Hrot.Presentation/TerrainOsm/OsmWizardModel.cs`, `OsmMapView.cs:154`, `OsmTerrainWizardWindow.cs`; `PreviewBuilder.cs:9-41` | ✏ the Area step grows (mockup) |
+| ⛔ searched, none found: a memory / disk estimate anywhere in the wizard or pipeline; a limit on inset count or outer size; `MaxInsets` (designed in Sparse_Terrain_Build §15.1, not in code) | grep `estimate`, `MB`, `GB`, `MaxInsets` | NEW: `ImportEstimate` |
+
+### 15.1 The picture — the Area step *(mockup, generated by `scripts/gen-terrain-osm-coarse-insets-mockup.py`)*
+
+![Area step — a coarse area with insets](UX/terrain-osm-coarse-insets-visual.svg)
+
+*Scope: the Area step only; Options / Preview / Import change only as §15.6 says and are not drawn. Context (frame, steps, search, zoom, footer) is the
+approved §6 mockup's. What the picture shows that prose could not: amber and red are DIFFERENT kinds — amber is a recommendation the import still
+allows, red is a layout the terrain could not hold.*
+
+### 15.2 The classes
+
+```mermaid
+classDiagram
+  class OsmArea {
+    <<NEW record>>
+    +GeoBox Outer
+    +double OuterCellM
+    +IReadOnlyList~OsmInsetBox~ Insets
+    +bool IsDense
+  }
+  class OsmInsetBox {
+    <<NEW record>>
+    +string Name
+    +GeoBox Box
+  }
+  class OsmAreaRules {
+    <<NEW>>
+    +Check(OsmArea, frame) List~AreaFinding~
+  }
+  class AreaFinding {
+    <<NEW record>>
+    +Severity Hard or Recommendation
+    +string Who
+    +string Text
+  }
+  class ImportEstimate {
+    <<NEW>>
+    +Of(OsmArea, counts?) EstimateRows
+  }
+  class IOsmTerrainPipeline {
+    <<existing, extended>>
+    +Measure(OsmArea)
+    +PreviewAsync(OsmArea, opts)
+    +WriteInputSetAsync(OsmArea, opts, folder)
+  }
+  class OsmLayoutWriter {
+    <<NEW — from ArchipelagoSynth.Compose>>
+    +Write(OsmArea, inset sets, outer data, folder)
+  }
+  class OsmTerrainPipeline {
+    <<existing>>
+    one GeoBox, one dense set
+  }
+  class InputSetChecks {
+    <<existing>>
+    +CheckLayout()
+    +MaxPosts
+  }
+  class SetLayout {
+    <<existing>>
+  }
+  class OsmBudget {
+    <<existing>>
+  }
+  class OsmWizardModel {
+    <<existing, extended>>
+    +OsmArea Area
+    +AreaTool Tool
+    +Findings
+    +Estimate
+  }
+  class ArchipelagoSynth {
+    <<existing>>
+  }
+  OsmArea "1" *-- "0..*" OsmInsetBox
+  OsmWizardModel --> OsmArea
+  OsmWizardModel ..> OsmAreaRules : on every box change
+  OsmWizardModel ..> ImportEstimate : on every box change
+  OsmAreaRules ..> InputSetChecks : the same constants
+  IOsmTerrainPipeline <|.. OsmTerrainPipeline
+  OsmTerrainPipeline ..> OsmLayoutWriter : an area with insets
+  OsmLayoutWriter ..> OsmTerrainPipeline : one run per inset
+  OsmLayoutWriter --> SetLayout : writes
+  ImportEstimate ..> OsmBudget : content counts
+  ArchipelagoSynth ..> OsmLayoutWriter : the composition, once
+```
+
+*What it shows that prose could not: the hard rules have ONE home (`InputSetChecks`' constants) read by both the import and the wizard's live check, so the
+wizard cannot allow a layout the import refuses; and the composition `ArchipelagoSynth` invented becomes the library's, used by both producers.*
+
+### 15.3 The sequence — from boxes to a terrain
+
+```mermaid
+sequenceDiagram
+  participant U as author
+  participant W as OsmWizardModel
+  participant R as OsmAreaRules
+  participant E as ImportEstimate
+  participant P as IOsmTerrainPipeline
+  participant L as OsmLayoutWriter
+  participant I as TerrainImporter
+  U->>W: draw the coarse area, then insets
+  W->>R: Check(area)
+  R-->>W: findings (hard = red, recommendation = amber)
+  W->>E: Of(area)
+  E-->>W: disk, import time and memory, load memory and time
+  U->>W: Next (no hard finding)
+  W->>P: PreviewAsync(area)
+  P->>P: outer: Overpass filtered (R-5083) + DEM at OuterCellM
+  P->>P: each inset: the existing preview
+  P-->>W: one preview, counts per inset, budget summed
+  U->>W: Import
+  W->>P: WriteInputSetAsync(area)
+  P->>L: inset sets + outer data
+  L->>L: heights: outer at OuterCellM, insets at 1 m + ring
+  L->>L: features merged once, netconvert over the merged roads
+  L-->>P: one layout set, InputSetChecks green
+  W->>I: import (existing sparse path)
+```
+
+*What it shows: the coarse area is fetched ONCE, filtered; each inset reuses today's whole pipeline untouched; the merge is the one new step.*
+
+### 15.4 The rules — hard (red, Next greys) vs recommendation (amber)
+
+| rule | kind | value | where it already lives |
+|---|---|---|---|
+| an inset (with its ring) inside the coarse area | ⛔ hard | ring 100 m | `CheckLayout` (bounds only today ⇒ CE-5519 adds the ring) |
+| two insets apart | ⛔ hard | ≥ 2 × ring = **200 m** | `CheckLayout:137-139` — *Merge* replaces both by their union box |
+| an inset's grid | ⛔ hard | ≤ 64 M posts (≈ 8 × 8 km at 1 m with its ring) | `MaxPosts`, `InputSetChecks.cs:91` |
+| the coarse grid | ⛔ hard | ≤ 64 M posts (≈ 160 km at 20 m) | the same |
+| an inset's size | ⚠ amber | ≤ 6 × 6 km recommended | R-5082 (was Q-O3's refusal) |
+| the coarse area | ⚠ amber | ≤ 40 × 40 km recommended | R-5082 |
+| the content (buildings, openings, trees) | ⚠ amber (Heavy) / ⛔ Refused as today | `OsmBudget`, summed over the insets | `PreviewBuilder.cs:9-41` |
+| load memory / load time | ⚠ amber | ≤ 4 GB per node, ≤ 30 s | R-5079 |
+| no inset at all | — | a DENSE set, exactly today's path (`OsmArea.IsDense`) | ⭐ every existing terrain and test unchanged |
+
+### 15.5 The estimate — formulas, calibrated on terrains measured here *(first constants; CE-5518 fits them on three imported sizes)*
+
+`A` = the insets' area with their rings (km²), `O` = the coarse area (km²), `c` = its cell (m), `B` = buildings in the insets (Preview's count; before
+Preview, the Area step uses `OsmBudget`'s 1 000 per km² of town as "up to").
+
+| row | formula | calibrated on |
+|---|---|---|
+| disk | `4·A + 2·A + 8·O/(c/20)² /100 + 0.025·B` MB (heights + fine navmesh + outer heights and steep store + buildings) | `arch-phawt` 236 MB for 35.5 km² and no buildings; `arch-lipe` 89 MB with 979 buildings |
+| import time (4 cores) | `16 s · A + 20 s · layers + 0.05 s · B` | `arch-phawt` 571 s; bigland's outer 20 s per layer |
+| import peak memory | `0.4 GB + 40 MB · A` | archipelago 1.8 GB; dense 8 km 4.0 GB |
+| load memory per node | `0.8 GB + 15 MB · A + 0.3 MB · B` | archipelago 1.7 GB |
+| load time, warm | `3 s + 0.1 s · A + 3 s per 1 000 B` | archipelago 8.5 s; bigland 20 s |
+
+⚠ Stated as **≈** in the UI. The rows are an author's guide, not a gate (R-5079: an import is not gated; the load limits are the amber line).
+
+### 15.6 The wizard, step by step
+
+| step | change |
+|---|---|
+| ① Area | the mockup: two map tools (*Coarse area*, *Add inset*), the coarse area's cell combo (20 m recommended), the insets list (select, rename, delete; selecting syncs with the map), findings inline (red row / amber row), *Merge* on a too-close pair, the Estimate panel. A search result proposes the place's box as an INSET when a coarse area exists, else as today |
+| ② Options | unchanged (the name, the toggles, storey defaults) — they apply to every inset |
+| ③ Preview | the coarse area's roads / water / woods dimmed, each inset's full preview inside it; counts and the content bars per inset and summed |
+| ④ Import | the stages once for the coarse area, then per inset, then *Merge* and *Import* |
+
+### 15.7 The modules — who calls it
+
+```mermaid
+graph TD
+  WIN["OsmTerrainWizardWindow (each frame)"] --> MODEL["OsmWizardModel"]
+  MODEL -->|"box changed only, not per frame"| RULES["OsmAreaRules"]
+  MODEL -->|"box changed only"| EST["ImportEstimate"]
+  MODEL --> PIPE["IOsmTerrainPipeline (Online / ForAreas)"]
+  CLI["hrot-terrain-osm --inset NAME:S,W,N,E (CE-5517)"] --> PIPE
+  PIPE --> WRITER["OsmLayoutWriter"]
+  SYN["ArchipelagoSynth"] --> WRITER
+  WRITER --> CHECKS["InputSetChecks"]
+  RULES --> CHECKS
+  IMP["TerrainImporter (existing sparse path)"] --> CHECKS
+```
+
+*What it shows: the rules and the estimate run on a box CHANGE, never per frame (the hot-path rule); the CLI and the archipelago reach the same writer.*
+
+### 15.8 The tracked items *(terrain's block)*
+
+| id | what | gate |
+|---|---|---|
+| CE-5515 | `OsmArea` / `OsmInsetBox` / `OsmAreaRules` in the contract; `AreaFrame`'s 6 km becomes a recommendation; the pipeline takes an `OsmArea` (dense when no inset) | contract rails; every existing OSM test unchanged |
+| CE-5516 | `OsmLayoutWriter`: the outer fetch (R-5083) + DEM at `OuterCellM`, per-inset runs, the merge, one layout set; `ArchipelagoSynth` moved onto it (its output byte-identical) | a fixture set with two insets passes `InputSetChecks` and imports; archipelago unchanged |
+| CE-5517 | the wizard's Area step as the mockup (tools, list, findings, Merge, estimate) + Preview / Import per inset; the CLI's `--inset` | mockup fidelity rail (frame vs SVG); `OsmWizardModelTests` rows |
+| CE-5518 | `ImportEstimate` + its calibration rail (three sizes imported, constants within ±30 %) | the rail |
+| CE-5519 | `CheckLayout` tests an inset's ring, not only its bounds, inside the outer | a red-proved rail |
+
+⭐ Scenarios (R-4277): `osm-two-insets-drive` — a vehicle drives from one inset to the other along an outer road (the plan whole, it arrives, never off a
+road in a wood) on an offline OSM fixture (two villages 3 km apart); `osm-inset-gap-refused` is a rail, not a scenario (the wizard refuses).
+
+**Rejected:** one dense 1 m grid for a large area — 6.4 GB of heights at 40 km · separate terrains per place — no shared world to drive between · free-form
+inset shapes — the format, the checks and the sight trace assume rectangles · automatic insets from OSM town boundaries — a later convenience, not v1 ·
+fetching everything on the coarse area — a 40 km city download is hundreds of MB and its buildings could only become built-up areas.
+
+**Design docs checked:** DESIGN_Sparse_Terrain_Build (owns the format, checks, import and the measured costs — applies, reused as is) · DESIGN_Terrain_World
+§9d (G11, the 6 × 6 km inset budget — the estimate's basis) · DESIGN_Archipelago_Showcase (the prior art — its composition moves here) · PLAN_Large_Terrain
+§9 (said the OSM path needs no insets — superseded by this request) · DESIGN_Terrain_Zones_And_Assets §11 (an inset = full detail, outside coarse — consistent).
