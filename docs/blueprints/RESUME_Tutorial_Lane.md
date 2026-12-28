@@ -16,16 +16,46 @@ related-designs:
 ▶️ **RESUMED by the user `2026-12-26`** (*"continue with the tutorials"*). History: paused `2026-12-25` (*"Pause when you finish current tutorial"*, then *"pause hourly wakeup"*).
 ⭐ **The hourly self-wake-up is `trig_01BFBRLMbd41HuXapVebfwyr`** (`tutorial self-wake-up`, :23, into this session; user `2026-12-26`: *"please create hourly wakeup as other lanes have"*). The old one no longer exists.
 
-## 1 · ⭐⭐⭐ START HERE — nothing waits on the user
+## 1 · START HERE — **state at `2026-12-28 03:45 UTC`** *(overnight autonomous run; user: "keep going autonomously overnight")*
 
-| # | what | who |
-|---|---|---|
-| **①** | ✅ **The five owed rails are built and proven** (`2026-12-26`, `STATUS_Tutorial_Queue.md`) | — |
-| **②** | ✅ **D-2 decided: A** (user `2026-12-26`) — CE-18047 (fire-team rows) built, CE-18048 (the *Fire team* field) next; then **T8a A1** can be walked | **me** |
-| **③** | ⭐ ~~T34's walk~~ ✅ **DONE `2026-12-26`**, key 14 / 14. **BATCH 4 IS WALKED** (T34–T37, keys 14 · 12 · 11 · 8) and **T26** too (7 / 7). ✅ also done `2026-12-26`: **T8a** (8 / 8), **T34's battery scene** (6 / 6), **T28 Sea drones** (10 / 10). ✅ **Batch 5** `2026-12-26`: T42 (14 / 14), T43 (16 / 16), T44 (17 / 17), T45 (11 / 11). **NOW:** T10b's key (`tut-10b-heavy-drop-raid`, authored whole), then the smoke set ONCE (R-4443) and the batch 5 report, then **batch 6** — T50 (CE-13220) … T54 (CE-13224), [handoff](batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_6.md). ⛔ R-4445: no FPV, bomber or swarm work. ⚠ Keep the walk's editor CLOSED while building or running a key. ⚠ `HROT_HIDDEN_WINDOW=0 python3 scripts/ui_walk.py launch` gives a window `import` can picture. ⚠ Check a place lies ON the terrain (`GET /terrain/levels`; `basic-desert` 0 … 600). ⚠ Never commit while a red-proof runs. | **me** |
-| **④** | ⭐ **BATCH 6 IS WALKED** `2026-12-26`: T50 (22 / 22) · T51 (12 / 12, 5 / 5) · T52 (8 / 8, 8 / 8) · T53 (8 / 8, 9 / 9) · T54 (14 / 14, 5 / 5). Report: `batches/REPORT_Tutorial_Batch_6.md`; smoke 77 / 77. ⭐ **BATCH 7 IS WALKED** `2026-12-27`: T60–T64, 11 keys; report `batches/REPORT_Tutorial_Batch_7.md`; smoke 77 / 77. ⭐ **BATCH 8 IS WALKED** `2026-12-27`: T70–T74, 19 keys; report `batches/REPORT_Tutorial_Batch_8.md`; smoke 77 / 77. ⭐ **BATCH 9 IS WALKED** `2026-12-27`: T84–T88, 14 keys; report `batches/REPORT_Tutorial_Batch_9.md`; smoke running. **NOW:** finish that report, then the next handoff |
+### ⭐ What is DONE and needs nothing
 
-⭐ **The CE-18034 rail's content is fully specified** in `STATUS_Tutorial_Queue.md` §1b — it can be written without re-deriving it.
+| | |
+|---|---|
+| **batch 11 (T103–T107)** | ⭐ all five DESIGNED with INVENTORY · **18 models judged (14 green)** · **4 walked** with answer keys committed · [report](batches/REPORT_Tutorial_Batch_11.md) |
+| **T8a** | ⭐ now **WALKED** — the Watch half ran `2026-12-28`: aboard 5 → 0 at **10.6 s** at the route's end, APC 125 m clear by 57 s |
+| **T28 sea drones** | ✅ **COMPLETE** *(walked `2026-12-26`, key **10/10** + golden)* — ⛔ the wake-up prompt still calls it *"needs its first models"*: **STALE** |
+| **CE-18048** *(the Fire team field)* | ✅ **built `2026-12-26`** — ⛔ also stale in the wake-up prompt |
+| **CE-18104** | ✅ **BUILT** — `ui_walk` gains `arm_route_edit` · `select_waypoint` · `waypoint_panel`, 3 red proofs |
+| **4 answer keys are regression tests** | ⭐ T103 `1/1` · T104 `1/1` · T105 `2/2` · T107 `2/2` — ⛔ **every one failed or passed vacuously first**, each exposing a defect the walk had missed *(report §3b)* |
+| **`--smoke`** | ✅ **75/75 + windowed 2/2, 0 failed, 0 VOID** *(`20261228-052040`, ~50 min)* — the tree is clean after merging behaviors and backend |
+
+### ⛔ What is OPEN, and whose it is
+
+| row | |
+|---|---|
+| **CE-18106** *(tutorial → ui)* | the waypoint panel publishes control rects in PANEL-LOCAL pixels ⇒ a walk can READ a waypoint but not SET one. **Blocks T107's LZ half only** |
+| **CE-18105** *(tutorial → ui)* | **14 of 23** detail views publish no view model ⇒ those forms cannot be walked or asserted |
+| **CE-18092** *(tutorial)* | the seam to reuse is found (`DeviceEquip.KitOf` + `DeviceName`); ⛔ the order-param RENDER PATH is not located. `ui` owns it |
+| **CE-18103** | ⬇ **P3** — the depth IS typeable (`DrawXyz` draws `##z`); only the pick cannot reach it. ⛔ **No build warranted** |
+| **CE-18102** | ✅ **CLOSED** — already built (`HrotForms.cs:192-230`, gated `IsAggregate`) and owned by the `aggregate-units` programme. ⭐ One question [raised to them](batches/NOTE_Tutorial_To_AggUi_How_Does_A_Unit_Become_Aggregate.md); **T96 waits on their answer, not on us** |
+
+### ⚠ Waiting on other lanes — **nothing of ours is blocked**
+
+⭐ behaviors: T104's `MinefieldAhead`, T105's rifleman row + `hill-attack`, T106's reserve *(each sent with a measured lead, not a guess)*.
+⭐ coordinator: **is `hill-attack` the right model for T105?** *(`tests/hill-attack` was retired by the user; I judged the Stechovice showcase)*.
+⭐ backend: ✅ answered — **CE-18079 confirmed fixed** (tank 10.23 m/s at 8×, man 5.58). ⭐⭐ **And the `SimVelocity` observation I passed on as DATA was a REAL DEFECT**: backend confirms it *"is **meant** to be the body's per-second velocity, so a 10 m/s tank reading 16.5 would be wrong"* ⇒ filed as **CE-3913** *(theirs; "no answer needed")*. ⇒ 🔒 **worth remembering: reporting it as an observation with its caveat — rather than as the "tank overshoots" regression I nearly filed — was right on both counts.**
+
+⭐ ui: writing its OWN tutorial batch (`TUTORIAL_T112_Nerve_Bravery_And_The_Wounded`, CE-13288) — ⛔ not ours, no overlap.
+
+### 🔴 For the NEXT session — **read this before trusting the wake-up prompt**
+
+⛔⛔ **The hourly wake-up's "CURRENT QUEUE" is STALE**: it still names batch 10's T94–T97 *(all walked)*, CE-18048 *(built)* and T28 *(complete)*.
+⛔ I did not edit it — a firing may not change scheduled tasks (R-4292). ⇒ ⭐ **trust THIS section, and update the trigger's prompt when a human is present.**
+
+⭐⭐ **The night's most useful lesson, measured 11 times:** on this codebase the **LIVE component list and the AUTHORED model differ by design**
+*(a route is `RoutePlan` on disk and `MapGraphic` live; a form's fields are gated and hidden, not missing)*. ⇒ ⛔ **never read a live panel or a live
+entity as evidence of absence** — open the saved file, or count the siblings, first. Every phantom defect tonight came from that one mistake.
 
 ## 2 · Where the queue stands
 

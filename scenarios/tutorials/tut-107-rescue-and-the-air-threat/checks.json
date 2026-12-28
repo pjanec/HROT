@@ -1,0 +1,31 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T107_Rescue_And_The_Air_Threat.md - the answer key of tutorial T107 (CE-13283), rescue half, built in the editor UI only on sparse-land-mini. What: a UH-60A Black Hawk (TKB 404, placed with Shift so it starts ON THE GROUND) is given FollowRoute along a drawn three-waypoint Route (TKB 8802); an Infantry Squad and a downed InfantrySoldier stand by. How to judge: the helicopter actually flies the route it was given - it leaves its start and reaches the route's FAR end. WHAT THIS KEY DOES NOT CLAIM: the LZ Unload. Setting a waypoint's Hold/HeightAgl needs the waypoint editor, whose control rects are published in panel-local pixels (CE-18106), so no walk can author it yet; T10's ua-air-assault owns the drop itself. MEASURED 2026-12-28: the helicopter is placed at (2950,3000), which IS the route's last waypoint, so a 'reaches the last waypoint' row passes at t=0 and proves nothing. The row below therefore names the FAR waypoint (2860,3080), ~120 m away, and a second row requires it to have actually left the start.",
+  "runFor": 150,
+  "golden": {
+    "every": 30
+  },
+  "expect": [
+    {
+      "name": "D1 the Black Hawk flies to the route's far waypoint",
+      "on": "near",
+      "who": "UH-60A Black Hawk (doors off) 1",
+      "point": [
+        2860,
+        3080
+      ],
+      "within": 40,
+      "before": 150
+    },
+    {
+      "name": "D2 and it really left its start",
+      "on": "far",
+      "who": "UH-60A Black Hawk (doors off) 1",
+      "point": [
+        2950,
+        3000
+      ],
+      "m": 60,
+      "before": 150
+    }
+  ]
+}

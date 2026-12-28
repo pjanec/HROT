@@ -1,0 +1,20 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T104_Mines_That_Tell_Man_From_Vehicle.md - the answer key of tutorial T104 (CE-13280), built in the editor UI only on test-town. What: a Minefield (TKB 8830) is DRAWN as a four-corner area, and an InfantrySoldier and an M1 Abrams are given the SAME MoveToLocation to [140,105] beyond it - one order, two fates. How to judge: the man crosses and is never hurt. WHETHER THE TANK IS STRUCK is the model mf-at-vs-vehicle's claim, not this key's: that model authors the field's Type/LaneCount/Seed deliberately, while this key's field is drawn with the picker's defaults. MEASURED 2026-12-28, AND IT CHANGES THE KEY: the man IS hurt at 18.75 s. That is CORRECT - the field drawn from the picker defaults to Type 'Mixed', which carries anti-personnel mines too. To show the tutorial's discrimination the field must be ANTI-TANK, and the Minefield form publishes no view model (CE-18105), so a walk can neither read nor set its Type. This key therefore asserts only that the man CROSSES; mf-at-vs-vehicle, whose field is authored in the file, owns the 'never hurt' half.",
+  "runFor": 150,
+  "golden": {
+    "every": 30
+  },
+  "expect": [
+    {
+      "name": "C1 the man crosses the Mixed field",
+      "on": "near",
+      "who": "InfantrySoldier 1",
+      "point": [
+        140,
+        105
+      ],
+      "within": 25,
+      "before": 150
+    }
+  ]
+}
