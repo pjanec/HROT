@@ -157,7 +157,7 @@ public sealed class TheOsmWizardMatchesItsMockupTests : IDisposable
         using var frame = UiFrameHarness.Begin(1240, 640);
         new EditorFontService().Initialize(1f, 1f);
         var m = Model();
-        m.SetBox(WebMercator.BoxAround(OsmFakeWorld.Lat, OsmFakeWorld.Lon, 7000, 3000));
+        m.SetBox(WebMercator.BoxAround(OsmFakeWorld.Lat, OsmFakeWorld.Lon, 9000, 9000));   // over 64 M posts at 1 m (R-5082: 6 km is only a recommendation)
         var (w, _) = Draw(frame, m, "osm-wizard-1b-area-too-large.png");
         Assert.Equal(RED, w.Map.SizeChip!.Value.Border);
         Assert.Equal(DIS, w.Glyphs["btn:primary"].Colour);   // greyed: its glyph drawn disabled

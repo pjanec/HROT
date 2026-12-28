@@ -186,17 +186,18 @@ public sealed class OsmMapView
                     dl.AddRectFilled(h - new Vector2(4 * s), h + new Vector2(4 * s), ImGui.GetColorU32(WHITE));
                     dl.AddRect(h - new Vector2(4 * s), h + new Vector2(4 * s), ImGui.GetColorU32(ACC), 0, ImDrawFlags.None, 1.5f * s);
                 }
-                // the size chip above the top edge: RED above the limit (C-7)
+                // the size chip above the top edge: RED when the area is refused (C-7, R-5082)
                 string text = WebMercator.SizeText(model.BoxWidthM, model.BoxHeightM);
-                var border = model.BoxTooLarge ? RED : ACC;
+                bool refused = model.BoxRefusal != null;
+                var border = refused ? RED : ACC;
                 var ts = ImGui.CalcTextSize(text);
                 var chipMin = new Vector2((a.X + b.X) * 0.5f - Math.Max(62 * s, ts.X * 0.5f + 12 * s), a.Y - 26 * s);
                 var chipMax = new Vector2((a.X + b.X) * 0.5f + Math.Max(62 * s, ts.X * 0.5f + 12 * s), a.Y - 6 * s);
                 dl.AddRectFilled(chipMin, chipMax, ImGui.GetColorU32(POPUP), 10 * s);
-                dl.AddRect(chipMin, chipMax, ImGui.GetColorU32(border), 10 * s, ImDrawFlags.None, model.BoxTooLarge ? 2f : 1f);
+                dl.AddRect(chipMin, chipMax, ImGui.GetColorU32(border), 10 * s, ImDrawFlags.None, refused ? 2f : 1f);
                 var tp = new Vector2((chipMin.X + chipMax.X - ts.X) * 0.5f, (chipMin.Y + chipMax.Y - ts.Y) * 0.5f);
-                dl.AddText(tp, ImGui.GetColorU32(model.BoxTooLarge ? RED : TXT), text);
-                dl.AddText(tp + new Vector2(0.6f, 0), ImGui.GetColorU32(model.BoxTooLarge ? RED : TXT), text);   // bold, as the mockup
+                dl.AddText(tp, ImGui.GetColorU32(refused ? RED : TXT), text);
+                dl.AddText(tp + new Vector2(0.6f, 0), ImGui.GetColorU32(refused ? RED : TXT), text);   // bold, as the mockup
                 SizeChip = (chipMin, chipMax, border);
             }
         }
