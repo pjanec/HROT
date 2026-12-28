@@ -117,6 +117,13 @@ namespace Fdp.Toolkit.Behavior.Components
         public static float ReturnFireWindowSeconds(ISimulationView view, Entity unit)
             => Decide(view, unit, static r => r.ReturnFireWindowSeconds > 0f, out var roe) ? roe.ReturnFireWindowSeconds : DefaultReturnFireWindowSeconds;
 
+        /// <summary>⭐ <c>DA-35</c> / backend's split note (CE-3910 follow-up, behaviors `2026-12-28`: option A) — THE ONE TEST of "a hold the unit may lift itself on
+        /// contact": <see cref="RoeFire.HoldFire"/> set on the unit ITSELF by an order that is neither a superior's (that hold is the superior's to lift) nor a TKB default
+        /// (<see cref="BehaviorOrigin.Unmarked"/> is no order). ⭐ Shared by the physical squad (<c>SquadDefend.LiftOwnHold</c>) and the stochastic unit, so one order means
+        /// the same at either resolution.</summary>
+        public static bool IsOwnLiftableHold(in Roe roe)
+            => roe.Fire == RoeFire.HoldFire && roe.SetBy != BehaviorOrigin.Superior && roe.SetBy != BehaviorOrigin.Unmarked;
+
         /// <summary>The unit's fire rule; <see cref="RoeFire.FireAtWill"/> when nothing in its chain set one.</summary>
         public static RoeFire Fire(ISimulationView view, Entity unit)
             => Decide(view, unit, static r => r.Fire != RoeFire.FireUnset, out var roe) ? roe.Fire : RoeFire.FireAtWill;

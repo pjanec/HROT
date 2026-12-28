@@ -117,6 +117,14 @@ namespace Fdp.Toolkit.Navigation.Executors
             // Formation join is considered complete once InFormationTag is present.
             if (world.HasComponent<InFormationTag>(entity))
                 channel.Status = NodeStatus.Success;
+            // ⭐ CE-13277 (coordinator's id audit, 2026-12-27) — nothing in production ever adds InFormationTag, so the step could never succeed; the formation's
+            //   own state says it: FormationTargetSystem sets the follower InSlot within its arrival threshold (FormationTargetSystem.cs:188). One owner of
+            //   "in his slot", read here — ⛔ no second writer of a tag
+            else if (world.IsComponentTypeRegistered<global::CarKinem.Formation.FormationFollower>() && world.HasComponent<global::CarKinem.Formation.FormationFollower>(entity))
+            {
+                var f = world.GetComponentRO<global::CarKinem.Formation.FormationFollower>(entity);
+                if (f.IsInFormation != 0 && f.State == global::CarKinem.Formation.FormationMemberState.InSlot) channel.Status = NodeStatus.Success;
+            }
         }
 
         /// <inheritdoc/>

@@ -3,10 +3,10 @@
 CE-202's real end-to-end control: run a scenario twice from a cold process and
 compare the world state, entity by entity.
 
-    python3 scripts/determinism-probe.py --port 8131 --scenario hill-attack-close \
+    python3 scripts/determinism-probe.py --port 8131 --scenario ua-hill-attack \
         --steps 600 --out /tmp/run-a.json
     # ... restart the host ...
-    python3 scripts/determinism-probe.py --port 8131 --scenario hill-attack-close \
+    python3 scripts/determinism-probe.py --port 8131 --scenario ua-hill-attack \
         --steps 600 --out /tmp/run-b.json
     python3 scripts/determinism-probe.py --compare /tmp/run-a.json /tmp/run-b.json
 
@@ -122,7 +122,7 @@ def compare(a, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8131)
-    ap.add_argument("--scenario", default="hill-attack-close")
+    ap.add_argument("--scenario", default="ua-hill-attack")
     ap.add_argument("--steps", type=int, default=600)
     ap.add_argument("--out")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"))

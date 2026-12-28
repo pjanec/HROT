@@ -1,15 +1,17 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-build-state: DESIGN — nothing built, nothing dispatched. §3 is the whole proposal; §4 names what is NOT yet measured
-current-answer: §1 the insight · §2 what already exists (measured) · §3 the four pieces · §4 what is unmeasured
-stale-below: none
-known-rot: none
+updated: 2026-12-28
+build-state: §6 (the CREW and the CALLOUT) DESIGN — READY-TO-BUILD (behaviors) · W1/W2/W3/W5 BUILT under DESIGN_Flame_Weapons §9 (CE-3901…3903)
+current-answer: §6 the crew and the callout (behaviors, `2026-12-28`, aero's handoff) — §1 the insight still holds
+stale-below: §2–§5 are the `2026-12-27` proposal: W1 the stream, W2 the douse, W3 the engine and the fireman, W5 the spread are BUILT (DESIGN_Flame_Weapons §9, W-1…W-15) — ⛔ do not quote §2's "nothing puts a fire out" / "no such types" / §5's "fire does NOT spread"
+known-rot: §2 rows "anything that puts a fire OUT: nothing", "a fire engine, a fireman: no such types" and §5 "fire does NOT spread" — all overtaken by CE-3901/3902/3903 (`2026-12-27`)
 known-conflict: none
 related-designs:
   - DESIGN_Flame_Weapons.md — OWNS the projected stream: FlameJets, FlameSystem, the cone per tick, and the "short ballistic stream — v2" this proposes to build (its F-1 row)
   - ../naval/DESIGN_Piracy_And_Ship_Defence.md — the OTHER use of a hose: pushing a boarder off a rail; it needs the PUSH that firefighting does not
   - ../../CAPABILITIES.md — §1c flame weapons; this would extend that section
+  - ../../blueprints/batches/HANDOFF_Aero_To_Behaviors_Firefighting_Callout_And_Crew.md — the handoff §6 answers (aero → behaviors, `2026-12-27`)
+  - ../minefields/DESIGN_Minefields.md — §13 the ENGINEERS request: the request → free asset → order shape §6's callout copies (CE-2442 / CE-4624)
 -->
 # DESIGN — WATER JETS: a hose that puts fires OUT
 
@@ -79,3 +81,75 @@ finding** — ⭐ it is what stands between "a hose shortens a fire" and the sce
 
 ⚠ **W5 is the largest piece and it was not in §3.** ⭐ It is also optional for a FIRST cut — ⛔ but a first cut without it should be sold honestly as *"a hose that
 shortens a fire"*, never as a firefighting simulation.
+
+## 6. ⭐⭐ THE CREW AND THE CALLOUT *(behaviors, `2026-12-28`; aero's handoff — 🔒 user: "house burns, firetruck comes, firefighters jump out and start spraying water … like a squad asks for air support")*
+
+### 6.0 INVENTORY — what the crew and the callout are built from (graph + grep, `2026-12-28`)
+
+| query | found | ⭐ use |
+|---|---|---|
+| grep `IsWater` / `FireDouseEvent` | `WaterJetSystem` → `FireDouseEvent` → `FireDouseSystem` (W-5, CE-3901): a water stream that LANDS in a room douses it | ✅ the extinguishing exists — a hose only has to be FIRED at the room |
+| `fw-fire-spreads-wood` scenario | its `Firefighter` (1117) runs the existing **`FireAtPoint`** behaviour at a point on the house, `Roe` FireAtWill | ✅ **a brain CAN aim a hose at a fire** (aero's first unmeasured question) — at a POINT: the room, through its opening or wall |
+| `BuildingDamageSystem` W-11/W-12 (Flame §9) | one fire spot per ROOM on the building's damage record, room by room through its doors | ✅ what a firefighter aims AT: the burning room's point (aero's second question) |
+| `FireZones` | `Collect` / `Inside` / `KeepOutM` (2 m) — the shared "never into a fire" rule the cover search already uses | ✅ the realism row "never inside a burning room" by construction |
+| `SupportCommandBehavior` | an HQ answers `RequestKind` FireSupport / Reinforce / Engineers / Lift with a FREE asset (`Free(world, self, SupportAsset.X, …)`), one job at a time | ✅ **the callout is this chain** (aero's third question): a new `RequestKind` + `SupportAsset`, ⛔ no second request mechanism |
+| `MemberOrderKind.Disembark` / `SquadDismount` | the passengers of a stopped vehicle get out (the landing craft's path) | ✅ the crew's dismount |
+| grep `Firefight\|Extinguish` in `Hrot.AI.Behaviors` | **0** | ⛔ the ONE new behaviour |
+
+### 6.1 The shape
+
+```mermaid
+classDiagram
+  class SupportCommandBehavior { <<exists>> FirstRequest(kind) · Free(asset) · Answered() }
+  class RequestKind { <<exists, enum>> +FireService (APPENDED 8) }
+  class SupportAsset { <<exists, enum>> +FireService (APPENDED 8): a unit whose roster holds a 170 engine or 1117 firemen }
+  class Firefight { <<NEW behaviour, the engine's unit>> drive to a stand-off · dismount · post each man · monitor on the house }
+  class Extinguish { <<NEW behaviour, one fireman>> nearest burning room · stand-off point · FireAtPoint until out · next room }
+  class FireAtPoint { <<exists>> fire a mount at a point }
+  class FireZones { <<exists>> Collect · Inside · KeepOutM }
+  class BuildingDamageRecord { <<exists>> one fire spot per room (W-11/W-12) }
+  class FireDouseSystem { <<exists>> a landed water stream cools the room }
+  SupportCommandBehavior --> SupportAsset : Free(FireService)
+  SupportCommandBehavior --> Firefight : orders the free engine unit to request.At
+  Firefight --> Extinguish : one per dismounted fireman (a room each)
+  Firefight --> FireAtPoint : the engine's roof monitor
+  Extinguish --> BuildingDamageRecord : reads the burning rooms
+  Extinguish --> FireZones : the stand-off stays out of every fire
+  Extinguish --> FireAtPoint : sprays the room
+  FireAtPoint ..> FireDouseSystem : the stream lands, the room cools (exists)
+```
+*Caption:* what the picture shows that prose hid — only TWO boxes are new (`Firefight`, `Extinguish`) and two enums gain one appended value each; the water, the douse, the fire record, the "never into a fire" rule and the request chain all exist.
+
+```mermaid
+sequenceDiagram
+  participant R as a unit that sees the fire
+  participant HQ as SupportCommand (the HQ)
+  participant E as the engine's unit (Firefight)
+  participant F as a fireman (Extinguish)
+  R->>HQ: REQUEST FireService at the burning house
+  HQ->>HQ: Free(FireService) - waits in the picture until one is free
+  HQ->>E: order Firefight at the house
+  E->>E: drive to a stand-off point clear of the fire (FireZones), stop
+  E->>F: dismount, each man a burning room
+  F->>F: walk to a point with a line into his room, outside every fire
+  F->>F: FireAtPoint at the room until its fire is out (the douse, exists)
+  F->>F: the next burning room of the house, until none
+  E->>HQ: done (the house is out) - the job ends, the unit is free again
+```
+
+### 6.2 Decisions (behaviors' leans; frame from aero)
+
+| # | decision | ⭐ lean | rejected |
+|---|---|---|---|
+| **F-1** | how a fireman sprays | the EXISTING `FireAtPoint` node at the room's point (its fire spot's centre, or the nearest opening into it) | ⛔ a hose-specific fire node (ruling 9) |
+| **F-2** | where he stands | a point within the hose's reach (munition 6081: ~20 m) with an UNBROKEN line into the room — through a door / window (the stream's own trace, `LiquidStreams.Trace`) or onto its burnable wall — and **outside every fire** (`FireZones.Inside` + `KeepOutM`) | ⛔ inside the house (the realism row) |
+| **F-3** | the crew | `Firefight` on the engine's UNIT: drive (`MoveToLocation`) to a stand-off clear of the fire, stop, dismount (the existing dismount), then each fireman `Extinguish` with his own room; the engine's roof monitor `FireAtPoint` on the house meanwhile | ⛔ the engine as a man's mount |
+| **F-4** | the callout | `RequestKind.FireService` (appended) answered by `SupportCommand` like `Engineers`: the oldest request, a FREE `SupportAsset.FireService` unit, order `Firefight` at the request's point, one job per unit | ⛔ a second request mechanism (aero's handoff, ruling 9) |
+| **F-5** | who REQUESTS | ⏳ **open, the one unmeasured piece**: a unit that SEES a burning building — ⚠ whether perception reports a building fire at all is unmeasured. First cut: the scenario / operator raises the request (a `do` row posts it), so the crew and the HQ are proved first; a sighting SOP row follows once perception's fire report is measured | ⛔ an HQ that knows every fire (omniscience) |
+
+### 6.3 Acceptance (R-4277) — written after reading DESIGN_Scenario_Regression §3a
+
+| scenario | rows |
+|---|---|
+| `ff-crew-puts-out-house` | F: the engine stops within 40 m of the house · F: ≥ 2 firemen dismount · F: water lands in the house (a douse) · O: the house is out by 300 s · ⛔ R: **never** a fireman inside a burning room · ⛔ R: **never** a fireman hurt by fire |
+| `ff-callout` | F: before the request the engine has no task (a `never` row, `before` the request) · F: after it the HQ orders `Firefight` · F: the engine arrives · O: the house is out by 400 s |

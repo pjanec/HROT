@@ -1555,7 +1555,12 @@ to an entity whose class chain is `AirPlatform`, **resolve it to `AirPlatformMov
 | ⭐⭐ **it is the SHARED rule, not a second one** — the same "the receiver picks" that orders already obey (CLAUDE.md: one implementation per concept) | |
 | ⚠ **what would change the lean** | if resolution-at-attach turns out to belong to the registry rather than this behaviour, it moves there — the RULE is unchanged |
 
-⛔ **Not built.** ⚠ **Blast radius is 124 rows across 60 scenarios**, so it needs the naval + air scenario suites as its gate, and `TheOfferedBehavioursFitTheEntityTests`'s
+⭐ **As-built, part of it — CE-18071 (behaviors, `2026-12-27`, tutorial's proposal approved by the user):** `MoveToLocation`'s own channel write (`CgfNodes.Action_WriteMoveToChannel`)
+now flies a FIXED-WING at the order's height when that is ≥ 30 m over the ground there (`FixedWingMinAglMetres`), else at cruise (ground + `AirOrderNodes.DefaultCruiseHeightAgl`),
+never to the surface; a helicopter still lands at the point (what `nv-carrier-heli-land` relies on). 📐 T52b's MiGs, ordered to 2 100 m, had come down to 643 m in 30 s. ⚠ This is the
+minimal fix inside the ground tree, NOT lean (c): resolving `MoveToLocation` → `AirPlatformMove` at the attach stays open below.
+
+⛔ **(c) not built.** ⚠ **Blast radius is 124 rows across 60 scenarios**, so it needs the naval + air scenario suites as its gate, and `TheOfferedBehavioursFitTheEntityTests`'s
 golden re-read (⛔ never regenerated blind).
 
 ## ⭐⭐ CE-14020 RE-MEASURED — **the blast radius is ONE row, and the premise needs checking** *(aero, `2026-12-25`)*
