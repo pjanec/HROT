@@ -10,6 +10,17 @@ related-designs:
 ▶️ **ACTIVE `2026-12-27`** — this session took the lane over (user: *"the other session is on hold, you now take the job"*); the hourly wake-up is ON again (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23).
 ⭐ **Resume from [`RESUME_Tutorial_Lane.md`](../RESUME_Tutorial_Lane.md) §1.**
 
+## 0 · ⭐ **IDLE — waiting for a handoff** *(`2026-12-28 06:12 UTC`)*
+
+⭐ The overnight autonomous run is complete and **nothing in this lane's queue can be advanced alone**.
+
+| | |
+|---|---|
+| ✅ **done tonight** | batch 11 designed + 18 models judged + 4 walks · T8a walked · **CE-18104 built** · **4 answer keys are regression tests** · **`--smoke` 75/75 + 2/2 clean** |
+| ⏳ **waits on other lanes** | CE-18105 / CE-18106 *(ui)* · 3 behaviour reds *(behaviors)* · the `hill-attack` model question *(coordinator)* · how a unit becomes an aggregate *(agg-ui)* |
+| 🔴 **needs a human** | the hourly wake-up's CURRENT QUEUE is **STALE** *(names T94–T97, CE-18048, T28 — all finished)*; ⛔ a firing may not edit a scheduled task (R-4292), so it must be corrected when someone is present |
+| ⭐ **first thing next session** | `RESUME_Tutorial_Lane.md` §1, **not** the wake-up's queue line |
+
 ## 1c. ⭐ BATCH 10 — in progress `2026-12-27`
 
 | row | state |

@@ -44,7 +44,9 @@ related-designs:
 
 ⭐ behaviors: T104's `MinefieldAhead`, T105's rifleman row + `hill-attack`, T106's reserve *(each sent with a measured lead, not a guess)*.
 ⭐ coordinator: **is `hill-attack` the right model for T105?** *(`tests/hill-attack` was retired by the user; I judged the Stechovice showcase)*.
-⭐ backend: ✅ answered — **CE-18079 confirmed fixed** (tank 10.23 m/s at 8×, man 5.58).
+⭐ backend: ✅ answered — **CE-18079 confirmed fixed** (tank 10.23 m/s at 8×, man 5.58). ⭐⭐ **And the `SimVelocity` observation I passed on as DATA was a REAL DEFECT**: backend confirms it *"is **meant** to be the body's per-second velocity, so a 10 m/s tank reading 16.5 would be wrong"* ⇒ filed as **CE-3913** *(theirs; "no answer needed")*. ⇒ 🔒 **worth remembering: reporting it as an observation with its caveat — rather than as the "tank overshoots" regression I nearly filed — was right on both counts.**
+
+⭐ ui: writing its OWN tutorial batch (`TUTORIAL_T112_Nerve_Bravery_And_The_Wounded`, CE-13288) — ⛔ not ours, no overlap.
 
 ### 🔴 For the NEXT session — **read this before trusting the wake-up prompt**
 
