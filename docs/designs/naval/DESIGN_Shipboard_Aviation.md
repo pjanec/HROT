@@ -7,6 +7,7 @@ stale-below: §57 to §76 are the SEARCH for CE-14032 and are HISTORY: their cau
 known-rot: none
 known-conflict: none — this design ADDS the air half to DESIGN_Vehicles_With_Decks §8 (which records the gap as measured) and does not change it
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — a hospital or police station rooftop helipad, landed on as a framed deck (§10, §18)
   - DESIGN_Vehicles_With_Decks.md — OWNS the deck itself (the frame machinery, FramedBuilding / FramePieces / FramePoses / Aboard / CarrySystem, the ramp, the hull); §8 is the carrier's flight deck AS BUILT and §8's table records the gap this design closes
   - DESIGN_Open_Sea_Navigation.md — OWNS how the carrier gets anywhere (OS-R1…OS-R9: the deep-water grid, the sea route, MOORED as a standing frame); a moored ship is the easy case for everything here
   - ../air-attack/DESIGN_Airfields_And_Runways.md — OWNS the runway (TerrainRunway, FeatureExpander, FindRunways / FindParkingSpots, the claim, ReturnToBase, §20 helicopters at a field); this design makes a runway able to belong to a FRAME instead of the terrain

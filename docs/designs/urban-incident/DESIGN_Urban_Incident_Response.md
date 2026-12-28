@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
+updated: 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
 build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
-current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36); Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
-stale-below: §6 (stages — replaced by §15); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
+current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
+stale-below: §6 (stages — replaced by §15); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
@@ -25,6 +25,8 @@ related-designs:
   - ../../DESIGN_Building_Interiors.md — OWNS building templates, doors and the vehicle layer's door rule (§3a, §3g, §3j N2, §5c); §17 adds door kinds and station templates
   - ../naval/DESIGN_Vehicles_With_Decks.md — OWNS vehicles on a framed building's floor, drive-on / drive-off and doors bound to openings (§3b, §5g, §5n) the station bay reuses
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS framed buildings; TR-1 is the static entity wearing a template that a station follows
+  - ../naval/DESIGN_Shipboard_Aviation.md — OWNS a helicopter landing on a framed deck (nv-carrier-heli-land); the rooftop helipad follows it
+  - ../air-attack/DESIGN_Airfields_And_Runways.md — OWNS ReturnToBase and its framed homes; the helicopters' return follows it
   - ../../DESIGN_Scenario_Regression.md — OWNS the checks.json grammar; §5 here lists the rows that need new grammar (stage G)
 -->
 # DESIGN — urban incident response: a bomb or a car ram, and the emergency services answering
@@ -640,3 +642,109 @@ the replication are the one door model for all three. They are available to EVER
 and police station with a roof helipad); the four station TKB types; a rail: a vehicle created in the bay drives out through the opened garage door and back in.
 **I** (unreal-ig) — draw Double and Garage doors (the Garage panel rolling up), and the station buildings. ⚠ **Risk to measure first (backend):** the framed-floor
 drive-off is built for MOVING carriers (the ferry); a STATIC framed station's bay → street exit must be proved by that rail before the stations are built on it.
+
+## 18. The second independent review — and how the design changes *(2026-12-28; a fresh agent, adversarial, verified against code)*
+
+⭐ Spot-verified by the coordinator before folding: `NetworkRouter.Route` returns null when its start or end edge is closed (`:151`); `ReportInjection.Inject`
+sends only to `UnitSubordinate.Commander` (`ReportInjection.cs:122-126`); `DeckNodes.DriveOn` works only through a serving RAMP (`DeckNodes.cs:33-43`,
+`VehicleOpeningsCatalog.RampServing`); `TrafficRuntime.SetClosedEdges` REPLACES the whole set (`TrafficRuntime.cs:91`). All four hold.
+
+INVENTORY for Part 2 / §16 / §17 (queries run by the review and the coordinator): `search_graph label: Class` `.*(Orbit|Loiter|Holding|Racetrack).*` ·
+`.*(Patrol|Wander|Cruise|Roam).*` · `.*(Nearest|Closest).*` · `.*(Helipad|Heliport|LandingSpot|LandingSite|Hospital|Incident|Scene).*` ·
+`.*(Stock|Station|Depot|Spawn|Garrison|Pool|DroneHq|ItemSource).*` · `.*(BuildingTemplate|Template|Door|Garage|Gate|Hangar|Bay|Prefab).*` ·
+`.*(Handover|Traffic|Sumo|Patrol|Wander).*` · `.*(CommandPicture|Staff|Report|Commander|Phase).*` · `.*Road(Network|Graph|Segment).*` · `.*Eqs.*`;
+`search_code "Orbit"`; grep. ⚠ coverage not checkable through the CLI.
+
+### 18.1 The ONE structural change — the incident lives on the DISPATCH HQ, not on a police car
+
+⛔ **SUPERSEDES** §9 "who computes it: the police on-scene commander", §11 "ONE machine on the police commander" and "one `IncidentPicture` on the police
+commander", IR-17, IR-20 and IR-24 as written.
+
+```mermaid
+graph TD
+  subgraph CGF[CGF node — brains, parallel phase]
+    HQ[dispatch HQ: IncidentPicture · incident machine · scene plan · station orders]
+    ST[stations: launch from own stock · recover]
+    PC[police scene commander]
+    FC[fire scene commander]
+    AC[ambulance scene commander]
+  end
+  subgraph SH[SimHost — navmesh]
+    EQS[EQS solver: scene-plan queries · stands · CCS · HLS · cordon posts]
+  end
+  subgraph TN[traffic node — SUMO]
+    BC[BridgeClosureSystem: ONE closed set = blockages + cordons]
+    HO[TrafficHandover · TrafficPanic]
+  end
+  PC -->|reports| HQ
+  FC -->|reports| HQ
+  AC -->|reports| HQ
+  HQ -->|orders| PC
+  HQ -->|orders| FC
+  HQ -->|orders| AC
+  HQ -->|order: launch| ST
+  ST -->|creates group, subordinated to HQ| HQ
+  HQ -->|EqsChildSensor| EQS
+  HQ -->|cordon area| BC
+```
+*What the picture shows (the module diagram the review found missing): the three services report to their COMMON superior, the dispatch HQ — the only path
+`ReportInjection` has — and the HQ holds the incident picture, the incident machine and the scene plan. A scene commander being killed loses nothing: the HQ
+names the next one. The HQ asks EQS (solved on SimHost) through its own sensors (`EqsChildSensor.Ensure` works for a unit with no body), and the cordon reaches
+SUMO through the ONE closure composition.*
+
+| finding | resolution |
+|---|---|
+| ⛔ **B3** reports reach only the direct superior; three services that do not command each other cannot feed one picture | ✅ every service's scene commander is subordinated to the dispatch HQ; reports go up, orders come down; the `IncidentPicture` is on the HQ (§18.1) |
+| **M2** one police entity holds the state — killed or absent, the scene stalls | ✅ the state is on the HQ; the HQ names the next scene commander of a service when one is lost; the FIRST service on scene sends METHANE and leads until police arrive; C1 times out: with no police after an SOP time, the scene is declared Working once the standoff time has passed; "no fire" counts as fire under control; `Evacuating` is merged into Working (transport starts there); "cordon up" = every road-crossing post manned (gap posts as strength allows — C6); the stray "§11 rule P2" read as C6 |
+| ⛔ **B1** the launched group has no superior and is never in the HQ's roster; `Request` writes the holder's stock; recovery destroys the vehicle and orphans the crew; recovery needs drone components and a 25 m radius | ✅ a station is a ROSTER MEMBER of the dispatch HQ; the HQ ORDERS it (as it orders the drone post today, `SupportCommandBehavior.cs:222-233`) and the station launches from ITS OWN stock; on settle the new group is subordinated to the HQ; recovery removes the vehicle AND its crew, and counts "home" by kind — a vehicle only behind its SHUT bay door, a helicopter only landed on its pad (the drone rule stays for drones) |
+| ⛔ **B2** a SUMO route cannot start or end on a closed edge; the destination snap ignores closures; the return leg starts inside the closed set | ✅ the SUMO legs end at the RVP / the access crossing and start at the exit crossing — always on the OPEN side; `TrafficRoadPoint.Near` skips closed edges; inside the cordon every leg is our own path |
+| **M1** brain-side geometry (`RoadCrossings`, road times) breaks R-2037; an `EqsSensor` holds 3 entities, 1 point, 1 radius — no room for radii or a lane | ✅ road crossings become an EQS generator on SimHost; ⭐ the scene plan's PLACES become lightweight MARKER ENTITIES (incident point, RVP, access, exit, CCS, loading point, HLS) — a later query names them in its entity slots (the lane = access + CCS markers), they replicate and draw on every map, and a radius rides the sensor's one radius; the queries run in a fixed order (hazard → posts → RVP → CCS → stands → HLS), each awaited, on the HQ; the `ScenePlan` read is a DECLARED phase read |
+| **M3** the bay risk is larger: drive-on / off need a serving RAMP; the only drive-off is bow-and-water; the planner never sees a frame's walls; TR-1's lift moves on a track; the CCS / HLS search ignores framed footprints | ✅ **a measured spike FIRST, two candidates, the cheaper that works wins**: (A) a static framed station whose bay door is a LEVEL ramp opening (length > 0, no slope) that `RampServing` accepts; (B) a terrain building whose garage is a wide GAP the vehicle layer bakes through, the Garage door drawn over it. ⛔ No station is built before the spike's rail passes. `OpenGroundTest` / `SpotClearTest` exclude framed footprints |
+| **M4** a second closure writer would overwrite `BridgeClosureSystem`'s set; pedestrian navigation has no closures | ✅ the cordon is one more SOURCE folded into `BridgeClosureSystem`'s single composition (blockages ∪ cordons); SUMO walkers reaching the outer cordon are converted into our civilians (the `TrafficPanic` conversion), who then obey the keep-out — no SumoSharp change |
+| **M5** orbits already exist (`FixedWingModel` orbit via `AirFollower.OrbitCenter`, the door-gun orbit, `DroneRecon`) | ✅ IR-21 revised: the watch orbit is a thin behaviour over the EXISTING `AirFollower` orbit — no new orbit code |
+| **M6** missing prior art and links: Shipboard_Aviation (a helicopter lands on a framed deck), Airfields_And_Runways (`ReturnToBase` handles framed homes), the EQS, Defend (`CoveragePosts`) and City Battle §11 (`FindLandingZone`) designs | ✅ added to `related-designs`, reciprocal; the rooftop helipad follows Shipboard_Aviation's deck landing, the helicopter's return follows `ReturnToBase` |
+| **M7** no module diagram, no INVENTORY for the new parts | ✅ §18.1's diagram; the INVENTORY above |
+| **M8** unmarked (G) rows; §16 scenarios without rows; no door-kind scenario | ✅ §18.3 |
+| **M9** §16 skipped the RVP; the empty trip home ran beacon + siren; Part 1's Ring still drawn as NEW; `stale-below` missed §16; §15 dropped stage H; missing dependencies | ✅ the run goes to the RVP first and is called in; ⭐ priority (beacon + siren) only while carrying a P1 / P2 — the empty return is ordinary traffic; Part 1's static Ring is superseded by §9's computed posts; `stale-below` and §15 corrected in §18.2 |
+| minor: the template opening already has a `"kind"` key | ✅ the new key is `doorKind` |
+| minor: `StationDto`'s bay offset duplicates `DroneHqDto.LaunchForwardM / LaunchSideM`; no height for a roof pad | ✅ reuse `DroneHqDto`'s launch offsets, add a height |
+| minor: no `FixedArray<T,N>`; 16 posts too few | ✅ the posts are marker entities too (no fixed array) |
+| minor: nothing owns the live bed count; admission writes another entity | ✅ the hospital owns its beds; admission is a MESSAGE to the hospital (a follow-up), never a write |
+| minor: `NearestWithDescriptor` overlaps `EntitiesInRadiusGenerator` | ✅ dropped — an EQS descriptor filter on the existing generator |
+| realism: several incidents at once, mutual aid, busy stations, night, a crew refusing, the secondary device itself, do the dead count | ✅ the HQ's picture carries an incident id (several incidents, one HQ; stations answer whichever is ordered); mutual aid = the HQ ordering a farther station; a station with no free stock is skipped; the dead do not count toward "no casualty left"; ⏳ later: a crew refusing, a modelled secondary device, night beyond searchlights |
+
+### 18.2 Decisions — revised
+
+| # | revised lean | was |
+|---|---|---|
+| **IR-17** | the dispatch HQ plans the scene (its EQS sensors), from the first METHANE; the first service on scene leads until police arrive | the first police unit plans it |
+| **IR-20** | the `IncidentPicture` is on the dispatch HQ, fed by the ordinary report path; it carries an incident id | on the police commander |
+| **IR-21** | the watch orbit reuses `AirFollower`'s orbit | generalise `DroneRecon` |
+| **IR-24** | the incident machine is on the dispatch HQ, advanced by reports, with timeouts; no `Evacuating` state | on the police commander |
+| **IR-25** | stations are roster members of the HQ, ordered by it, launching from their own stock; groups subordinated to the HQ | the HQ launching the station |
+| **IR-28** | SUMO legs to the RVP / from the exit crossing, on the open side; priority only while carrying a P1 / P2 | priority both ways |
+| **IR-29** | home = behind a shut bay door / landed on the pad; recovery removes the vehicle and its crew | the drone recovery generalised |
+| **IR-32** | the bay waits on the measured spike (A level ramp in a framed station / B a garage gap in a terrain building) | a framed bay assumed |
+| **IR-33** | the door key is `doorKind` | `kind` |
+| **IR-37** *(new)* | the scene plan's places are marker entities | a fixed array on one component |
+| **IR-38** *(new)* | the cordon is one more source in `BridgeClosureSystem`'s single closed set; SUMO walkers at the cordon become civilians | a second closure source |
+
+⛔ `stale-below` adds: §16's "the HQ calls `StationLaunch`", §16's sequence (no RVP), IR-28's priority home; Part 1's static Ring (§2 class diagram,
+§3.3); §9 and §11's "on the police commander". ✅ §15 regains §6's stage **H** (capabilities rows, a smoke canary, the Catalogue §3a correction, Water_Jets
+F-5). Dependencies: the §17 SPIKE before C (dispatch to stations) and E (ambulances); stations before H (helicopters).
+
+### 18.3 Scenario rows — corrected
+
+⚠ Rows needing the grammar stage G (beyond those already marked): `ir-scene-plan` "posts on every road crossing" and "within 30 m of a road" (distances to
+places known only at run time — markers make them `near @Marker` rows) · `ir-no-run-over` "on a stand" · `ir-staging` "at the RVP until Working" ·
+`ir-triage-transport` "P1s first" (ordering) · `ir-priority-run` "runs a red light". Rows the grammar already has: `exists`, `aboard … of`, `report`, `field …
+also`, `type:`.
+
+| scenario | expect rows |
+|---|---|
+| `ir-station-launch` | an ambulance `exists` near the hospital's bay marker after the order · its crew is `aboard` it · the hospital's stock `field` falls by 1 · after its return the ambulance no longer exists and the stock is back |
+| `ir-patrol-answers` | the nearest patrol car is ordered (`report`) · **never** a new police car created while a free patrol car is within the SOP time |
+| `ir-priority-run` | the ambulance `field` priority is set while carrying a P1 · it passes a red light **(G)** · its SUMO leg ends at the RVP |
+| `ir-heli-from-roof` | the medical helicopter `exists` on the hospital's pad marker · it lands at the HLS marker · it lands on the pad again · it is removed and the stock is back |
+| `ir-door-kinds` *(new, R-4277)* | a Double and a Garage door open and close like a Single one (`field` door state) · a Garage door bound to an opening opens in its `OpenSeconds` |
+| `ir-command-handover` *(new)* | the police scene commander is killed · the HQ names another police unit · the incident machine does not go back |
