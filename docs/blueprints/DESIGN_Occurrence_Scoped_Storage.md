@@ -93,7 +93,7 @@ current-answer: ⭐⭐ §34.7 (2026-11-17, approved; as-built §34.7.7) — a bl
   O-item — it is simply already satisfied. An earlier STATUS line here said it was RED and blocked
   the programme; that was a measurement error (spawn read as baseline), filed as CE-296 and refuted.
 stale-below: nothing. Superseded wording lives under §15's "⛔ HISTORY" heading.
-known-rot: ⛔ 2026-10-13 (CE-3193 sweep) — superseded vocabulary in this file: variable Role (Input/State) and Scope are DELETED (CE-3193): params = ONE named DTO in the reserved `Params` variable; a variable is working state exactly when a binding names it as its WorkingStateTargetField (derived); WorkingStateScope survives only as the slot-key formula; StatefulSlotRole, StateVariableStorage, BTREE0003/HSM0002 are gone; Get/Set Shared and Entity-scoped variables are removed (CE-440/CE-441); cross-behaviour memory is unit memory ([UnitMemory]). Current model: ../docs/DESIGN_Orders_Params_Entity_Classes.md §13.10. Read older statements here as history.
+known-rot: ⛔ 2026-12-27 (R-4451, CE-13274) — the BURNED / never-reuse component-id rule (§30–§31: ids 23, 29, 35, 36, 74) is SUPERSEDED: those ids are FREE; see the HISTORY section at the end. ⛔ 2026-10-13 (CE-3193 sweep) — superseded vocabulary in this file: variable Role (Input/State) and Scope are DELETED (CE-3193): params = ONE named DTO in the reserved `Params` variable; a variable is working state exactly when a binding names it as its WorkingStateTargetField (derived); WorkingStateScope survives only as the slot-key formula; StatefulSlotRole, StateVariableStorage, BTREE0003/HSM0002 are gone; Get/Set Shared and Entity-scoped variables are removed (CE-440/CE-441); cross-behaviour memory is unit memory ([UnitMemory]). Current model: ../docs/DESIGN_Orders_Params_Entity_Classes.md §13.10. Read older statements here as history.
   ⚠ 2026-09-30 (R-155) — §28.7's hosted resolve (a blueprint primitive running its
   own resolver at activation) is superseded — actions have no resolver (DESIGN_Parameter_Model.md
   §P.4, CE-445) and a blueprint HSM activity/guard reads its host live (§P.3, CE-444). §12's O9
@@ -4480,8 +4480,7 @@ which is why it is a separate id.
 > retirement comments, NEGATIVE rails that keep it retired (`Assert.DoesNotContain`), the
 > `"BrainBlackboard"` **identity token** `CE-337` ruled must not be renamed, and the unrelated enum
 > members `BlackboardTier.Blackboard1024` / `BlackboardTarget.Blackboard1024` (`CE-309`'s "third name
-> collision"). ⭐ Component **id 74 is RESERVED, not reused**, so a pre-retirement recording cannot
-> bind it to a different component.
+> collision"). ⭐ **Id 74 is free** (R-4451, 2026-12-27; the recording's per-id schema check guards old files).
 > 📄 Supersedes the `P4` framing in
 > [`PLAN_Occurrence_Storage_Build.md`](PLAN_Occurrence_Storage_Build.md) § "THE PATH" — see §30.9.
 
@@ -5812,7 +5811,7 @@ deleted here is a component **nothing had filled for a month**.
 | 🔴 `BTreeTickSystem`'s `.With<BrainBlackboard>()` | **`CE-315`** — see ③ |
 | `BehaviorTkbTranslator`'s declare + attach | the ONE site that attached it, and it attached an **empty** one |
 | 4 registration sites · the `HrotRoleComponentSets` read-bit | ⭐ replicating a permanently-zero region to every brain node |
-| `GlobalComponentIds.BrainBlackboard` → **`BrainBlackboard_RESERVED`** | ⛔ id **23** is never reused — same rule `P4`-① applied to 74 |
+| `GlobalComponentIds.BrainBlackboard` | the constant is gone and id **23** is free (R-4451; prior rule in HISTORY) |
 
 ⭐ **KEPT, deliberately: `BrainBlackboardTranslator`.** 🔴 It has not touched the component since
 `P3-C` — `P4`-③ re-keyed it to `BehaviorState` + `BrainInterrupts` + the root slot — so what it
@@ -6079,7 +6078,7 @@ is `O7c-1`, and it is free. ⭐ The picture also shows why hot reload is the awk
 
 | order | slice | why HERE |
 |---|---|---|
-| **①** | ⭐⭐ **`O7c-1` — delete `BrainHsm64` alone**: the struct, its `GlobalComponentIds` entry *(burned `_RESERVED`, never reused)*, its registration, its role-set bit, its tick registration, its ingress reset branch, its two debug-session branches, its hot-reload sweep | 📐 **zero production attach sites** ⇒ no behaviour can change. Independent of everything below, and it shrinks the surface ③/④ must sweep. ⚠ Cost is 9 test files re-homing onto 128 |
+| **①** | ⭐⭐ **`O7c-1` — delete `BrainHsm64` alone**: the struct, its `GlobalComponentIds` entry *(removed; the id is free, R-4451)*, its registration, its role-set bit, its tick registration, its ingress reset branch, its two debug-session branches, its hot-reload sweep | 📐 **zero production attach sites** ⇒ no behaviour can change. Independent of everything below, and it shrinks the surface ③/④ must sweep. ⚠ Cost is 9 test files re-homing onto 128 |
 | **②** | ⭐⭐⭐ **`O7c-2` — THE BTREE ROOT INTO A SLOT** *(`CE-319`)*, **and `BrainTickWalk` extracted from `BlueprintTickSystem` in the same change** | ⭐ **This is the slice that PROVES THE MODEL, and it is the cheap one** — §31.5a |
 | **③** | ⚠⚠ **`CE-318`** — stop double-charging the slot entry on the payload axis — ⛔ **DEFERRED `2026-09-22`, see §31.13** | ⛔ The original reason: *"must precede ④, or the HSM tier measurement records an artifact as a fact (§31.6)"*. 🔴 **Superseded in ORDER, not in substance** — it moves tiers for EVERY entity, so it must not ride along with the HSM move and blur a golden regression. ⭐ §31.6 already documents the promotion as `CE-318`-driven |
 | **④** | **`O7c-3` — the HSM instance into a slot**, `BrainHsm128` deleted, `AiHotReloadCoordinator` onto a slot walk | ⭐ adopts a walk that is **already proven against the golden**. ⛔ needs the ONE `ExtDeps` addition *(§31.8)* |
@@ -6304,7 +6303,7 @@ rather than left in a commit message.
 | kept | why |
 |---|---|
 | ⭐⭐⭐ **`HsmDebugSession.Decode{Leaves,EventQueue,TimerSlots,HistorySlots}64`** | ⛔ they take Fhsm's **`HsmInstance64`** — a LIVE kernel tier that `HsmInstanceManager.SelectTier` still returns — **not** the deleted wrapper. 📄 §11.3 / §31.5 step ⑤ turns these decoders **size-driven**, and the size-64 arm is exactly this code. ⇒ deleting them removes a capability the next slice needs — *"unreferenced is not unintentional"* |
-| ⭐⭐ **`GlobalComponentIds` 35, as `BrainHsm64_RESERVED`** | burned, never reused — same reason as 23 and 74: a stale recording must not bind id 35 to a different component |
+| ⭐⭐ **`GlobalComponentIds` 35** | free (R-4451; prior burn rule in HISTORY) |
 | ⭐ **`ResetHsmComponents` stays TYPE-driven** | making it size-driven is the HSM slice's job; it needs a public size-driven `Reset` that FastHSM does not expose yet *(§31.8)* |
 
 #### 31.11.4a ⭐ THE PINNED SYSTEM COUNTS FIRED, AND THAT IS THEM WORKING
@@ -10636,3 +10635,9 @@ refuse in phase, retry next tick — `UnitMemory.Ref<T>` must return a `ref` now
 | feature scenarios (deterministic editor run) | ✅ `ua-rpg-window` (CE-3467's crash, now with no pre-sizing) · ✅ `uc-urban-battle` 20 / 20 |
 | ⚠ `stepped-hash.py --threads 1,4,8` / `1,4` on `ua-rpg-window` | ⛔ **not compared, twice**: the runs stopped at different steps (ticks 635 / 637 / 697, then 716 / 709 — "A RUN TOOK A DIFFERENT NUMBER OF STEPS"), so the script compared no hash. A harness fault on this machine, not a verdict either way; not measured at the base. The thread-count sameness of the merge itself is proved by `PerEntityRuleTests.CE9013_*` at 1 / 2 / 4 / 8 threads |
 
+## ⛔ HISTORY — **the burned-id rule** *(superseded `2026-12-27` by R-4451, CE-13274)*
+
+> ⛔ **It read:** *"id 23 is never reused — same rule `P4`-① applied to 74"* · *"Component id 74 is RESERVED, not reused, so a pre-retirement recording
+> cannot bind it to a different component"* · *"`GlobalComponentIds` 35, as `BrainHsm64_RESERVED` — burned, never reused: a stale recording must not bind
+> id 35 to a different component"* (the same for 29 and 36). The constants `*_RESERVED` and `Reserved_WasBlackboard1024` are deleted. 🔒 User:
+> *"No need to reserve ids because of old recordings."*

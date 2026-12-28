@@ -15,8 +15,8 @@ namespace Fdp.Toolkit.Replication.Components
     // NetworkOwnership RETIRED (CE-281) — it was a byte-for-byte duplicate of NetworkAuthority
     // (same PrimaryOwnerId/LocalNodeId/HasAuthority) written on the same line at
     // NetworkSpawningSystem, and every reader repoints to NetworkAuthority with identical
-    // behaviour. Component id 140 stays RESERVED (see GlobalComponentIds.NetworkOwnership) and
-    // is not reused. Ownership is now the single NetworkAuthority component
+    // behaviour. Component id 140 is free again
+    // (CE-13274, R-4451). Ownership is now the single NetworkAuthority component
     // (docs/DESIGN_Distributed_Scenario_Persistence.md §7; UX_Authority_Aware_Writes §342).
 
     /// <summary>

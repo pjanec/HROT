@@ -116,9 +116,7 @@ FDP.Toolkit.Replication/
 │   ├── NetworkIdentity.cs             # Global unique ID
 │   ├── NetworkAuthority.cs            # Primary ownership
 │   ├── DescriptorOwnership.cs         # Granular descriptor ownership
-│   ├── BinaryGhostStore.cs            # Accumulates incoming descriptors
 │   ├── EgressPublicationState.cs      # Tracks last send times
-│   ├── NetworkSpawnRequest.cs         # Type identification message
 │   ├── ChildMap.cs                    # Sub-entity routing map
 │   ├── PartMetadata.cs                # Child→Parent linkage
 │   ├── NetworkPosition.cs             # Example network component
@@ -381,25 +379,7 @@ Tank Entity (Primary Owner: Node 100)
 
 ### BinaryGhostStore
 
-**Purpose**: Accumulates incoming descriptors for ghosts before promotion.
-
-```csharp
-public class BinaryGhostStore
-{
-    public Dictionary<long, byte[]> StashedData = new();
-    public uint FirstSeenFrame;
-    public uint IdentifiedAtFrame;
-}
-```
-
-**Lifecycle**:
-1. Created when GhostCreationSystem makes placeholder entity
-2. Filled by network ingress as descriptors arrive
-3. Queried by GhostPromotionSystem to check requirements
-4. Removed after successful promotion
-5. Entity destroyed if not promoted within 60 seconds (GhostTimeoutSystem)
-
-**Key Design**: Stores raw binary data (byte[]) to avoid premature deserialization.
+⛔ DELETED 2026-12-27 (CE-13274, R-4451). Ghosts accumulate real ECS components; the type identity is `TkbIdentity`. The flow text that still names it is history.
 
 ---
 
@@ -436,23 +416,7 @@ bool ShouldPublish(Entity e, long key, uint tick, bool unreliable)
 
 ### NetworkSpawnRequest
 
-**Purpose**: Signals that the entity type is known (Master descriptor received).
-
-```csharp
-public struct NetworkSpawnRequest
-{
-    public ulong DisType;   // DIS Entity Type (if using HLA/DIS)
-    public ulong OwnerId;   // Creator node
-    public long TkbType;    // Template Knowledge Base type ID
-}
-```
-
-**Lifecycle**:
-1. Created when Master descriptor ingested
-2. Used by GhostPromotionSystem to look up TKB template
-3. Removed after promotion
-
-**Critical**: Without this, GhostPromotionSystem cannot know which blueprint to apply.
+⛔ DELETED 2026-12-27 (CE-13274, R-4451). Ghosts accumulate real ECS components; the type identity is `TkbIdentity`. The flow text that still names it is history.
 
 ---
 

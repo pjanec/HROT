@@ -79,6 +79,6 @@ namespace Fdp.Toolkit.Motion
 namespace Fdp.Toolkit.Motion
 {
     // ⛔ CE-3216 W-5 (R-3012) — the `Wind` world singleton (D-6: one constant velocity per scenario) is RETIRED: the parachute and the
-    //   release point read Fdp.Toolkit.Weather.WeatherField.WindAt (the regional blend and the profile at a height). Component id 393 is
-    //   RESERVED (GlobalComponentIds.Wind) — never reuse. 📄 docs/designs/weather/DESIGN_Weather_And_Time.md W-5.
+    //   release point read Fdp.Toolkit.Weather.WeatherField.WindAt (the regional blend and the profile at a height). Component id 393 was
+    //   freed (CE-13274, R-4451). 📄 docs/designs/weather/DESIGN_Weather_And_Time.md W-5.
 }
