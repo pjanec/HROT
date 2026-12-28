@@ -439,3 +439,23 @@ companion that proves the subject actually tried** — and the companion must be
 
 ⇒ ⭐ **What would prove it:** a vessel whose freeboard is high **by her own hull** (not by staging) and whose embark is not refused at the order — i.e. the
 ladder-reach slice, where the reach comes from the boarder's kit and a real merchant is the subject.
+
+### ⚠ §6b's GATE, done the way the house rule says *(ship, `2026-12-28`)*
+
+⛔ **I spent several runs counting the WHOLE `Fdp.Toolkits.Tests` suite, and the count was never evidence**: **23 → 44 → 28 → 50** across four runs of the
+same tree (the 44 was measured while scenario runs were booting editors on the same machine — ~16 of it was contention).
+🔒 **`CLAUDE.md` already rules on exactly this**: *"`Fdp.Toolkits.Tests` needs no coordinator run at all — `DEBT-AIB-030`: seven distinct tests, the identity
+ROTATES between runs. **Neither a red nor a green is evidence**; the implementation session confirms by `--filter`/namespace and says so."*
+
+⇒ ⭐ **The confirmation that counts**, every class `TryBeginSideClimb` can reach (a man in water meeting a frame):
+
+| filter | |
+|---|---|
+| `FrameReaderTests` | ✅ **51 / 51** (it holds CE-3801's ramp climb and CE-16032's own rows) |
+| `CarrySystemTests` | ✅ **30 / 30** (CE-3737, aboard from the water) |
+| `EmbarkationTests` | ✅ **25 / 25** |
+| `VehicleOpeningsTests` | ✅ **16 / 16** (CE-3801's ramp-closing guard) |
+| `LadderTests` | ✅ **13 / 13** (incl. CE-16031, the frame-ladder bake) |
+
+⭐ **135 / 135.** ⚠ And the reason the narrow set is sufficient is itself measured: the method only runs for a **pedestrian in water within a frame's reach
+box**, and it is called **after** the ramp climb declines — so no test outside those classes can reach it.
