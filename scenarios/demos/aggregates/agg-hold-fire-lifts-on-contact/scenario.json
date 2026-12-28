@@ -1,0 +1,100 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: CE-3912 (behaviors' decision on CE-3910, option A; DA-35) - a stochastic unit lifts the OPERATOR's hold on first contact, as the physical squad does. On basic-desert a BLUE stochastic platoon (30 men) defends at (300, 300) under Hold fire (+ Stay on task) set by the OPERATOR; a RED stochastic squad 300 m north holds its fire too, but by its SUPERIOR's order (that hold is never lifted), so no round comes in: only the contact can lift Blue's hold. Judge: (F1) Blue's own rule becomes Fire at will before 20 s (its first reported contact in reach); (F2) Blue then hits Red; (R1) the lift keeps the order's rank (still the operator's); (R2) Red never fires: no Blue man is ever hit; (R3) Red's superior's hold is never lifted. Fail: Blue never lifts (an operator's hold means 'hold until contact'), or Red lifts a superior's hold. Check: scripts/scenario-regression.sh agg-hold-fire-lifts-on-contact"
+  },
+  "entities": {
+    "a9003912-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 305
+      },
+      "EntityInfo": {
+        "Name": "Blue Stochastic Platoon",
+        "ForceId": "Friend"
+      },
+      "AggregateUnit": {
+        "Resolution": "Stochastic"
+      },
+      "Behavior": {
+        "Name": "StochasticUnitDefend",
+        "Params": {
+          "Position": [
+            300,
+            300,
+            0
+          ],
+          "SearchRadius": 30
+        },
+        "Origin": "Superior"
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Operator",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "a9003912-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          300,
+          600,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Red Stochastic Squad",
+        "ForceId": "Hostile"
+      },
+      "AggregateUnit": {
+        "Resolution": "Stochastic"
+      },
+      "Behavior": {
+        "Name": "StochasticUnitDefend",
+        "Params": {
+          "Position": [
+            300,
+            600,
+            0
+          ],
+          "SearchRadius": 30
+        },
+        "Origin": "Superior"
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      }
+    }
+  }
+}

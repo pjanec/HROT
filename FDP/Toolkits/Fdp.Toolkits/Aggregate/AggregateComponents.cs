@@ -53,6 +53,9 @@ namespace Fdp.Toolkit.Aggregate
         Quiet = 0,
         Moving = 1 << 0,
         Firing = 1 << 1,
+        /// <summary>⭐ CE-3912 (DA-35 at the stochastic resolution) — the unit asked to lift its own hold (one <c>SetRoeEvent</c>); cleared when the hold is gone,
+        /// so a later hold of the same kind is lifted again. Appended.</summary>
+        HoldLiftAsked = 1 << 2,
     }
 
     /// <summary>The de-aggregation process stage (D-P2, §16a) — recorded, so a seek mid-split restores it.</summary>
