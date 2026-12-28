@@ -4681,6 +4681,14 @@
      ]
     },
     {
+     "id": "SEA-OSM-TWO-INSETS-DRIVE",
+     "capability": "An OSM terrain made by the wizard as a 20 m coarse area with two 1 m insets: a vehicle drives from one inset to the other across the outer (CE-5517, DESIGN_Terrain_From_OSM §15)",
+     "mechanism": "movement",
+     "scenarios": [
+      "scenarios/demos/sparse/osm-two-insets-drive"
+     ]
+    },
+    {
      "id": "SEA-CROSS-BY-BRIDGE-OUTER",
      "capability": "A vehicle plans across the coarse outer terrain and crosses a river by its bridge",
      "mechanism": "movement",
