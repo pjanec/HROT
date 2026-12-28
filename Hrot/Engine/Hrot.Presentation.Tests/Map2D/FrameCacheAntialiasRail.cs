@@ -103,6 +103,22 @@ public sealed class FrameCacheAntialiasRail
         Assert.True(cachedGrades > directGrades && cachedFill > directFill, "smoother than the direct frame");
     }
 
+    /// <summary>⭐ CE-6693 — after the cache rendered into its (supersampled) texture, the screen pass sees the WINDOW's framebuffer size again: the 3-D map's screen-size bands read it
+    /// (<c>ViewFrustum.CurrentScale</c>; 📐 measured in the editor: 3600 on a 1200-high window). 🔴 Red-proof: <c>FrameCache</c> back to <c>Raylib.EndTextureMode()</c> ⇒ red.</summary>
+    [SkippableFact]
+    public void CE6693_AfterTheCacheRendered_TheFramebufferSizeIsTheWindowsAgain()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var world = RoadsWorld(27f);
+        using var frame = UiFrameHarness.Begin(W, H);
+        var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
+        cam.ApplyCameraView(new MapCameraView { Target = new Vector2(-W / 6f, H / 6f), Zoom = 3f, SmoothTarget = new Vector2(-W / 6f, H / 6f), SmoothZoom = 3f });
+        var layer = new RoadFill2D(() => world, () => true, () => canvas.Camera) { UseCache = true };
+        canvas.AddLayer(layer);
+        for (int i = 0; i < 300 && (i < 3 || layer.Uploads == 0); i++) { frame.StepN(1, () => canvas.Draw()); System.Threading.Thread.Sleep(5); }
+        Assert.Equal((Raylib.GetRenderWidth(), Raylib.GetRenderHeight()), (Raylib_cs.Rlgl.GetFramebufferWidth(), Raylib_cs.Rlgl.GetFramebufferHeight()));
+    }
+
     [SkippableFact]
     public void TheCasingsOutlineStrength_IsTheDirectFrames_WithinATenth()
     {

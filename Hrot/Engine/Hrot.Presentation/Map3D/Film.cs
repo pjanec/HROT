@@ -501,7 +501,7 @@ public sealed class FilmCaptureLayer : IMapLayer, IDisposable
                     if (request.Subtitle is { } sub && !string.IsNullOrWhiteSpace(sub.Text)) FilmText.Caption(sub, w, h);
                     if (FilmStudio.Fade is > 0f and var fade) Raylib.DrawRectangle(0, 0, w, h, new Color((byte)0, (byte)0, (byte)0, (byte)Math.Round(fade * 255f)));
                 }
-                Raylib.EndTextureMode();
+                Fdp.Presentation.Raylib.TextureModes.End();   // ⭐ CE-6693
                 Fdp.Presentation.Raylib.HiddenWindow.Resume();   // ⭐ CE-4386 — inside a hidden frame, back onto its target (no-op otherwise)
             }
             finally
