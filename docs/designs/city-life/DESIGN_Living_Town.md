@@ -97,7 +97,7 @@ graph TD
   TJ --> RJ[roads.json: Fdp.RoadNetwork]
   WG --> SQ[the square 40 × 40 at 150,150 · a cafe POI]
   WG --> B[Point buildings: hospital, fire-station, police-station, news-station, car-park, house-garage ×2, plain houses]
-  WG --> UG[a Ground feature underground-garage]
+  WG --> UG[a FREE LOT x 215-290, y 70-135: a scenario places the underground-garage feature there]
   WG --> MK[no markers: @hospital-bay etc. are SCENARIO Point entities 8816]
 ```
 *What the picture shows: the terrain is one small flat file set with no import step; the named points the handoff lists live in the scenarios that use them
@@ -108,7 +108,8 @@ graph TD
 | streets | a cross (x 150 and y 150, edge to edge) + a loop at ~95 m from the centre ⇒ the 60 m ring round the square crosses the cross 4 times (≥ 3, D-14); 7 m wide |
 | placements | each station on a street, bay toward it, ≥ 8 m of straight drive; labels `hospital`, `fire-station`, `police-station`, `news-station`, `car-park`, `house-garage-1`, `house-garage-2` (D-3: a station entity's `@Key` = the label) |
 | the café | a `poi` feature (§16 of the OSM design: `poiKind Venue`, `tag amenity=cafe`) on the square |
-| filler | ~8 plain houses (`house-2f`, `shop-2f`) so the streets read as a town |
+| ⚠ the underground garage | a ground feature is a SCENARIO entity (`TerrainFeature`, type 8818 — as `ug-underground-post` places its post); a terrain world has no ground features ⇒ D-14's "an underground garage" is met by a reserved lot, not by the terrain file (measured 2026-12-28: `grep underground-post assets/terrain` = 0, three scenarios place it) |
+| filler | 7 plain houses (`house-2f`, `shop-2f`) so the streets read as a town |
 | preview | `preview.jpg` by `scripts/thumbnails.py --terrains` (the one allowed image) |
 
 ## 4. Proof
@@ -117,5 +118,6 @@ graph TD
 |---|---|
 | ⭐ each template EXPANDS and bakes (an expander rail per template: panel count > 0, every Garage door carries `doorKind`, width 4.8) | CE-13303 |
 | ⭐ the vehicle layer covers each bay floor, both car-park decks (a route ground → deck 1 up the ramp) and the underground deck (a route from the street down the ramp) | CE-13303 — the route THROUGH a closed Garage door is backend's 1.2 rail |
+| the generator | `scripts/gen-living-town.py` — asserts no building on a street, the square or the lot, no two overlapping, each 8 m off its kerb |
 | ⭐ `living-town` loads in seconds and a vehicle routes from the square to every station's bay apron | CE-13302 |
 | backend's `lc-*` scenarios load on it | CE-13302, when they exist |
