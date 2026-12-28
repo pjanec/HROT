@@ -1836,9 +1836,7 @@ public sealed class TheOneTimeFacadeTests
     [Fact]
     public void CE1449_NoEcsHostBuildsItsRunControlsByHand_StrideIncluded()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "HROT.sln"))) dir = dir.Parent;
-        Assert.NotNull(dir);
+        var dir = new DirectoryInfo(Fdp.Testing.TestRepo.Root);   // CE-3343: the ONE test-side walk-up
         var allowed = new[] { "NodeRunControls.cs", "OrchestratorSubsystem.cs", "ClusterPanelRunControls.cs" };
         var offenders = new List<string>();
         foreach (var top in new[] { "Hrot", "FDP" })

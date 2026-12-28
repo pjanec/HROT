@@ -232,7 +232,7 @@ public sealed partial class TrainingService
     private Result<string?> StillShutAfter(TraineeRecord t, string plan, string step, object payload)
     {
         var (attempts, events) = History(t.Key);
-        var probe = new ProgressEventRecord { Id = "probe", Trainee = t.Key, Utc = _clock.UtcNow, Kind = "release", Payload = System.Text.Json.JsonSerializer.SerializeToElement(payload) };
+        var probe = new ProgressEventRecord { Id = "probe", Trainee = t.Key, Utc = _clock.UtcNow, Kind = "release", Payload = System.Text.Json.JsonSerializer.SerializeToElement(payload, System.Text.Json.JsonSerializerOptions.Default) };   // the same bytes the real event is written with
         var offers = OffersOf(t, attempts, events.Append(probe).ToArray(), _clock.UtcNow);
         if (!offers.Ok) return No<string?>(offers.Refusal!);
         foreach (var po in offers.Value!)

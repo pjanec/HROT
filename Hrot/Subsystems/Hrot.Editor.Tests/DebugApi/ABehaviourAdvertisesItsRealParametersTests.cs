@@ -548,19 +548,17 @@ public sealed class ABehaviourAdvertisesItsRealParametersTests
     [Fact]
     public void CE2134_TheFormerContractsAreDeclaredOnTheirBehaviours()
     {
-        _ = typeof(Hrot.Editor.EditorSubsystem);   // load the editor assembly: it declares the three example behaviours
+        _ = typeof(Hrot.Editor.EditorSubsystem);   // load the editor assembly
         var declared = Hrot.Map.Definitions.Behavior.ParamsDtoRegistry.Default;
         string[] expected =
         {
-            "AdvanceTo", "Ambush", "BoundingOverwatch", "BreakContact", "CombatPosture", "ConvoyEscort", "DefendArea",
+            "AdvanceTo", "BoundingOverwatch", "BreakContact", "CombatPosture", "DefendArea",   // ⭐ CE-6560: the FDP urban-combat demo behaviours (Ambush, InfantryCombat, ConvoyEscort) are retired
             "DoorLocksmith", "FireAtPoint", "FireAtTarget", "FollowRoute", "HoldStance", "HullDownAttack", "Idle",
-            "InfantryCombat", "JoinFormation", "MoveToLocation", "PlatoonHillAttack", "ReactToContact", "SquadHold",
+            "JoinFormation", "MoveToLocation", "PlatoonHillAttack", "ReactToContact", "SquadHold",
             "SquadMarch", "SuppressAndManeuver", "TrackTarget", "WanderMilitary", "WindowDuel",
         };
         var missing = expected.Where(n => !declared.TryGetBehavior(n, out _)).ToArray();
         Assert.True(missing.Length == 0, "not declared: " + string.Join(", ", missing));
-        Assert.True(declared.TryGetBehavior("Ambush", out var ambush) && ambush.DeclaredOn.Contains("Hrot.Editor"),
-            "the example behaviours are declared beside the host that registers them");
         Assert.DoesNotContain(System.AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic),
             a => a.GetType("Hrot.Map.Definitions.Behavior.BehaviorContractAttribute") != null);
     }
