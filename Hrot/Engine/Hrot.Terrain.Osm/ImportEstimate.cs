@@ -2,7 +2,8 @@ namespace Hrot.Terrain.Osm;
 
 /// <summary>
 /// ⭐ <c>CE-5518</c> (DESIGN_Terrain_From_OSM §15.5) — what an <see cref="OsmArea"/> will cost, before anything is downloaded: disk, import time and peak memory, load memory
-/// and time. The constants are FIRST estimates calibrated on terrains measured here (arch-phawt, arch-lipe, the archipelago, bigland); the calibration rail refines them.
+/// and time. Disk, import time and import peak are calibrated on terrains measured here (arch-phawt, arch-lipe, the archipelago, bigland, and the OSM imports of
+/// <c>Hrot.Terrain.Osm.Tests/Calibration/osm-import-measured.json</c>, held within ±30 % by the calibration rail); the load rows are NOT measured there.
 /// Shown as "≈"; an author's guide, never a gate (R-5079: an import is not gated) — the load rows turn amber over <see cref="LoadLimitGb"/> / <see cref="LoadLimitSeconds"/>.
 /// </summary>
 public static class ImportEstimate
@@ -12,8 +13,10 @@ public static class ImportEstimate
 
     // the calibrated constants (§15.5): per km² of 1 m ground (rings included), per km² of coarse area, per building
     private const double HeightsMbPerKm2 = 4, NavmeshMbPerKm2 = 2, BuildingMb = 0.025;
-    private const double BakeSecondsPerKm2 = 16, OuterLayerSeconds = 20, OuterLayers = 4, BuildingSeconds = 0.05;
-    private const double ImportBaseGb = 0.4, ImportGbPerKm2 = 0.04;
+    private const double RoadNetMbPerKm2 = 1;                                  // the .net.xml: 3.5 MB for 3.49 km²
+    private const double BakeSecondsPerKm2 = 16, OuterSecondsPerMillionPosts = 20, BuildingSeconds = 0.05;   // a 40 km outer at 20 m = 4 M posts = 80 s (bigland)
+    private const double ImportBaseGb = 0.45, ImportGbPerKm2 = 0.04, ImportGbPerThousandBuildings = 0.15;
+    // load memory and time: not measured by the OSM calibration (the calibration imports, it does not load)
     private const double LoadBaseGb = 0.8, LoadGbPerKm2 = 0.015, LoadGbPerBuilding = 0.0003;
     private const double LoadBaseSeconds = 3, LoadSecondsPerKm2 = 0.1, LoadSecondsPerBuilding = 0.003;
 
@@ -52,9 +55,10 @@ public static class ImportEstimate
         double fine = fineKm2, coarse = coarseKm2;
         double n = buildings ?? 0;
         double c = coarseCellM > 0 ? coarseCellM : 1;
-        double disk = (HeightsMbPerKm2 + NavmeshMbPerKm2) * fine + (coarse > 0 ? 8 * coarse / (c * c) : 0) + BuildingMb * n;   // coarse: 4 B × (heights + steep store) per post
-        double import = BakeSecondsPerKm2 * fine + (coarse > 0 ? OuterLayerSeconds * OuterLayers : 0) + BuildingSeconds * n;
-        double peak = ImportBaseGb + ImportGbPerKm2 * fine;
+        double coarseMillionPosts = coarse > 0 ? coarse / (c * c) : 0;                                                          // km² × 10⁶ / c² posts, in millions
+        double disk = (HeightsMbPerKm2 + NavmeshMbPerKm2) * fine + 8 * coarseMillionPosts + BuildingMb * n + RoadNetMbPerKm2 * (fine + coarse);   // coarse: 4 B × (heights + steep store) per post
+        double import = BakeSecondsPerKm2 * fine + OuterSecondsPerMillionPosts * coarseMillionPosts + BuildingSeconds * n;
+        double peak = ImportBaseGb + ImportGbPerKm2 * (fine + coarse) + ImportGbPerThousandBuildings * n / 1000;
         double load = LoadBaseGb + LoadGbPerKm2 * fine + LoadGbPerBuilding * n;
         double loadS = LoadBaseSeconds + LoadSecondsPerKm2 * fine + LoadSecondsPerBuilding * n;
         return new Figures(fine, coarse, disk, import, peak, load, loadS);
