@@ -5349,7 +5349,8 @@
      "scenarios": [
       "scenarios/tests/fc-debrief-c6",
       "scenarios/tests/fc-static",
-      "scenarios/tests/fc-windows"
+      "scenarios/tests/fc-windows",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5358,7 +5359,8 @@
      "mechanism": "fire",
      "scenarios": [
       "scenarios/tests/fc-movers",
-      "scenarios/tests/fc-tracking-record"
+      "scenarios/tests/fc-tracking-record",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5388,7 +5390,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/fc-nofire",
-      "scenarios/tests/fc-nofire-record"
+      "scenarios/tests/fc-nofire-record",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {
@@ -5628,7 +5631,8 @@
      "capability": "The fire-control debrief opens with the run's rounds and hits.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/fc-debrief-c6"
+      "scenarios/tests/fc-debrief-c6",
+      "scenarios/tutorials/tut-108-the-fire-control-course"
      ]
     },
     {

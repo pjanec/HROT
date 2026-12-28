@@ -1,0 +1,364 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T108_The_Fire_Control_Course.md - the cabin host authored in the editor; the crew's hands as fc-debrief-c6 / fc-movers / fc-nofire. Live; no golden.",
+  "runFor": 100,
+  "live": true,
+  "do": [
+    {
+      "name": "bound2",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 2,
+          "id": "cabin-fc"
+        }
+      }
+    },
+    {
+      "name": "bound3",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 3,
+          "id": "cabin-fc"
+        }
+      }
+    },
+    {
+      "name": "drv",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "cabin-fc",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "position": "Driver"
+        }
+      }
+    },
+    {
+      "name": "gun",
+      "at": 2,
+      "training": {
+        "checkIn": {
+          "station": "cabin-fc",
+          "trainee": {
+            "militaryId": "DEV-002"
+          },
+          "position": "Gunner"
+        }
+      }
+    },
+    {
+      "name": "gview",
+      "at": "onsite+1",
+      "view": {
+        "station": 3,
+        "source": "trainee:gun/seat"
+      }
+    },
+    {
+      "name": "power",
+      "at": "onsite+2",
+      "control": {
+        "station": 3,
+        "press": "POWER"
+      }
+    },
+    {
+      "name": "mode burst",
+      "at": "onsite+4.5",
+      "control": {
+        "station": 3,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "mode auto",
+      "at": "onsite+4.8",
+      "control": {
+        "station": 3,
+        "press": "MODE"
+      }
+    },
+    {
+      "name": "armed",
+      "at": "onsite+6",
+      "control": {
+        "station": 3,
+        "press": "ARM"
+      }
+    },
+    {
+      "name": "c1 begin",
+      "at": "onsite+7",
+      "episode": {
+        "start": {
+          "name": "c1",
+          "course": "courses/fc-c6-movers-check",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "laid 1",
+      "at": "attempt+3",
+      "control": {
+        "station": 3,
+        "aim": {
+          "at": "Window 1"
+        }
+      }
+    },
+    {
+      "name": "burst 1",
+      "at": "attempt+5.5",
+      "control": {
+        "station": 3,
+        "hold": "FIRE",
+        "for": 1.0
+      }
+    },
+    {
+      "name": "laid 2",
+      "at": "attempt+7.5",
+      "control": {
+        "station": 3,
+        "aim": {
+          "at": "Truck 1",
+          "offsetMm": [
+            -4000,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "burst 2",
+      "at": "attempt+10",
+      "control": {
+        "station": 3,
+        "hold": "FIRE",
+        "for": 1.5
+      }
+    },
+    {
+      "name": "laid 3",
+      "at": "attempt+12",
+      "control": {
+        "station": 3,
+        "aim": {
+          "at": "Truck 1",
+          "offsetMm": [
+            1750,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "burst 3",
+      "at": "attempt+14.5",
+      "control": {
+        "station": 3,
+        "hold": "FIRE",
+        "for": 1.5
+      }
+    },
+    {
+      "name": "c1 halt",
+      "at": "attempt+18",
+      "episode": {
+        "stop": {
+          "name": "c1"
+        }
+      }
+    },
+    {
+      "name": "c1 close",
+      "at": "c1 halt+5",
+      "training": {
+        "closeDebrief": true,
+        "station": 3
+      }
+    },
+    {
+      "name": "c2 begin",
+      "at": "c1 halt+8",
+      "episode": {
+        "start": {
+          "name": "c2",
+          "course": "courses/fc-c8-mixed",
+          "at": "@Lane1"
+        }
+      }
+    },
+    {
+      "name": "laid 4",
+      "at": "attempt2+4",
+      "control": {
+        "station": 3,
+        "aim": {
+          "at": "Truck 3"
+        }
+      }
+    },
+    {
+      "name": "burst 4",
+      "at": "attempt2+6.5",
+      "control": {
+        "station": 3,
+        "hold": "FIRE",
+        "for": 1.5
+      }
+    },
+    {
+      "name": "c2 halt",
+      "at": "attempt2+14",
+      "episode": {
+        "stop": {
+          "name": "c2"
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "Window 1 is hit",
+      "on": "shot",
+      "n": "1",
+      "hit": "Window 1",
+      "after": "burst 1",
+      "before": "burst 1+2"
+    },
+    {
+      "name": "the lagging burst misses BEHIND the crossing truck (3 misses at figureX < 0)",
+      "on": "shot",
+      "n": "3",
+      "where": {
+        "outcome": [
+          "!=",
+          "Hit"
+        ],
+        "figureX": [
+          "<",
+          0
+        ]
+      },
+      "after": "burst 2",
+      "before": "burst 2+2.5"
+    },
+    {
+      "name": "the burst with its lead hits the crossing truck",
+      "on": "shot",
+      "n": "1",
+      "hit": "Truck 1",
+      "after": "burst 3",
+      "before": "burst 3+2.5"
+    },
+    {
+      "name": "Tracking error is SET above 0",
+      "on": "field",
+      "who": "Tracking error",
+      "path": "ObjectiveStatus.Value",
+      "op": ">",
+      "value": 0,
+      "after": "burst 3+2",
+      "before": "c1 halt"
+    },
+    {
+      "name": "the first course over, his fire-control debrief opens",
+      "on": "training",
+      "path": "flow(3).debrief.kind",
+      "op": "==",
+      "value": "firecontrol",
+      "after": "c1 halt+3",
+      "before": "c1 close"
+    },
+    {
+      "name": "it shows the run's rounds",
+      "on": "training",
+      "path": "flow(3).debrief.rounds",
+      "op": ">",
+      "value": 0,
+      "after": "c1 halt+3",
+      "before": "c1 close"
+    },
+    {
+      "name": "and its hits",
+      "on": "training",
+      "path": "flow(3).debrief.hits",
+      "op": ">",
+      "value": 0,
+      "after": "c1 halt+3",
+      "before": "c1 close"
+    },
+    {
+      "name": "the NEUTRAL truck is hit",
+      "on": "shot",
+      "n": "1",
+      "hit": "Truck 3",
+      "after": "burst 4",
+      "before": "burst 4+3"
+    },
+    {
+      "name": "No-fire hits counts it",
+      "on": "field",
+      "who": "No-fire hits",
+      "path": "ObjectiveStatus.Value",
+      "op": ">=",
+      "value": 1,
+      "after": "burst 4",
+      "before": "c2 halt"
+    },
+    {
+      "name": "and its reason names the truck",
+      "on": "field",
+      "who": "No-fire hits",
+      "path": "ObjectiveStatus.Reason",
+      "op": "contains",
+      "value": "Truck 3",
+      "after": "burst 4",
+      "before": "c2 halt"
+    },
+    {
+      "name": "the gunner's last verdict: NO-GO",
+      "on": "training",
+      "path": "trainee(dev-trainee-2).lastAttempt.outcome",
+      "op": "==",
+      "value": "noGo",
+      "atEnd": true
+    }
+  ],
+  "later": [
+    "Window 1",
+    "Truck 1",
+    "Truck 3",
+    "Tracking error",
+    "No-fire hits",
+    "RWS console"
+  ],
+  "anchors": {
+    "onsite": {
+      "on": "training",
+      "path": "flow(3).state",
+      "op": "in",
+      "value": [
+        "running",
+        "onSite"
+      ]
+    },
+    "attempt": {
+      "on": "training",
+      "path": "episode(c1).entities",
+      "op": ">",
+      "value": 0
+    },
+    "attempt2": {
+      "on": "training",
+      "path": "episode(c2).entities",
+      "op": ">",
+      "value": 0
+    }
+  }
+}
