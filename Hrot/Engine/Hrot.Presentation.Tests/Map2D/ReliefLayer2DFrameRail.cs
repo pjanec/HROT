@@ -370,6 +370,7 @@ public sealed class ReliefLayer2DFrameRail
         var g = Hill(); var world = WorldOf(g);
         static bool Ink(Color c) => Math.Abs(c.R - 95) <= 14 && Math.Abs(c.G - 65) <= 14 && Math.Abs(c.B - 35) <= 14;   // the digits' CORE pixels (antialiased, so fewer than before: 40 is the bar at 4×)
         static int InkIn(Image im) { int n = 0; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (Ink(Raylib.GetImageColor(im, x, y))) n++; return n; }
+        using var font = DefaultFontScope.Take();   // ⭐ CE-6680 — the bar below is measured with the default font; a rail before may have left the app's
         int drawnMid = 0, drawnFar = 0, drawnOff = -1;
         using var on = new ImageHolder(Render(world, 1f, labels: true, png: Path.Combine(Shots(), "relief-labels-mid.png"), seen: l => drawnMid = l.LabelsDrawn));
         using var off = new ImageHolder(Render(world, 1f, contours: false, labels: true, seen: l => drawnOff = l.LabelsDrawn));
