@@ -95,6 +95,8 @@ shortens a fire"*, never as a firefighting simulation.
 | `SupportCommandBehavior` | an HQ answers `RequestKind` FireSupport / Reinforce / Engineers / Lift with a FREE asset (`Free(world, self, SupportAsset.X, …)`), one job at a time | ✅ **the callout is this chain** (aero's third question): a new `RequestKind` + `SupportAsset`, ⛔ no second request mechanism |
 | `MemberOrderKind.Disembark` / `SquadDismount` | the passengers of a stopped vehicle get out (the landing craft's path) | ✅ the crew's dismount |
 | grep `Firefight\|Extinguish` in `Hrot.AI.Behaviors` | **0** | ⛔ the ONE new behaviour |
+| `FireDousing.SameSide` | a douse reaches only the spots on the water's side of the building's walls (inside ⇔ the water landed inside) | ⭐ the stream must go THROUGH an opening — the stand point is the real problem |
+| R-2037 / R-4405 | the brain never reads world geometry: a place to stand is an EQS query on the muscle | ⭐ F-2 is an EQS template (`FindGunRunWater`'s shape), not brain code |
 
 ### 6.1 The shape
 
@@ -104,7 +106,8 @@ classDiagram
   class RequestKind { <<exists, enum>> +FireService (APPENDED 8) }
   class SupportAsset { <<exists, enum>> +FireService (APPENDED 8): a unit whose roster holds a 170 engine or 1117 firemen }
   class Firefight { <<NEW behaviour, the engine's unit>> drive to a stand-off · dismount · post each man · monitor on the house }
-  class Extinguish { <<NEW behaviour, one fireman>> nearest burning room · stand-off point · FireAtPoint until out · next room }
+  class Extinguish { <<NEW behaviour, one fireman>> nearest burning room · asks FindHoseStand · FireAtPoint until out · next room }
+  class FindHoseStand { <<NEW EQS template, solved on the muscle>> reach ring · not in fire · the stream lands inside the room }
   class FireAtPoint { <<exists>> fire a mount at a point }
   class FireZones { <<exists>> Collect · Inside · KeepOutM }
   class BuildingDamageRecord { <<exists>> one fire spot per room (W-11/W-12) }
@@ -114,7 +117,8 @@ classDiagram
   Firefight --> Extinguish : one per dismounted fireman (a room each)
   Firefight --> FireAtPoint : the engine's roof monitor
   Extinguish --> BuildingDamageRecord : reads the burning rooms
-  Extinguish --> FireZones : the stand-off stays out of every fire
+  Extinguish --> FindHoseStand : asks where to stand (R-2037)
+  FindHoseStand --> FireZones : RejectPositionsInFire
   Extinguish --> FireAtPoint : sprays the room
   FireAtPoint ..> FireDouseSystem : the stream lands, the room cools (exists)
 ```
@@ -142,7 +146,7 @@ sequenceDiagram
 | # | decision | ⭐ lean | rejected |
 |---|---|---|---|
 | **F-1** | how a fireman sprays | the EXISTING `FireAtPoint` node at the room's point (its fire spot's centre, or the nearest opening into it) | ⛔ a hose-specific fire node (ruling 9) |
-| **F-2** | where he stands | a point within the hose's reach (munition 6081: ~20 m) with an UNBROKEN line into the room — through a door / window (the stream's own trace, `LiquidStreams.Trace`) or onto its burnable wall — and **outside every fire** (`FireZones.Inside` + `KeepOutM`) | ⛔ inside the house (the realism row) |
+| **F-2** | where he stands | ⭐⭐ **an EQS ask solved on the MUSCLE** (`FindHoseStand`, a sibling of `FindGunRunWater`): candidates on the navmesh round the burning room within the hose's reach (munition 6081: ~20 m) · ⛔ none inside a fire (`FireZones.RejectPositionsInFire`, the cover search's own filter) · ⭐ a NEW test: the stream from that point (`LiquidStreams.Trace`) lands INSIDE the room — through a door or window (📐 `FireDousing.SameSide`: water douses only spots on its own side of the walls, so water on the outside wall does NOT reach the room) · nearest the man first. The brain reads the answer, never the layout | ⛔ the brain reading `BuildingLayout`'s outside portals (📐 my first lean — it breaks **R-2037**, *"the brain never reads world geometry"*, and R-4405) · ⛔ aiming at the wall (it douses nothing inside) |
 | **F-3** | the crew | `Firefight` on the engine's UNIT: drive (`MoveToLocation`) to a stand-off clear of the fire, stop, dismount (the existing dismount), then each fireman `Extinguish` with his own room; the engine's roof monitor `FireAtPoint` on the house meanwhile | ⛔ the engine as a man's mount |
 | **F-4** | the callout | `RequestKind.FireService` (appended) answered by `SupportCommand` like `Engineers`: the oldest request, a FREE `SupportAsset.FireService` unit, order `Firefight` at the request's point, one job per unit | ⛔ a second request mechanism (aero's handoff, ruling 9) |
 | **F-5** | who REQUESTS | ⏳ **open, the one unmeasured piece**: a unit that SEES a burning building — ⚠ whether perception reports a building fire at all is unmeasured. First cut: the scenario / operator raises the request (a `do` row posts it), so the crew and the HQ are proved first; a sighting SOP row follows once perception's fire report is measured | ⛔ an HQ that knows every fire (omniscience) |
