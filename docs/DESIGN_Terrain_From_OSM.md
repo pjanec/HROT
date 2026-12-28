@@ -992,7 +992,7 @@ fetching everything on the coarse area — a 40 km city download is hundreds of 
 §9d (G11, the 6 × 6 km inset budget — the estimate's basis) · DESIGN_Archipelago_Showcase (the prior art — its composition moves here) · PLAN_Large_Terrain
 §9 (said the OSM path needs no insets — superseded by this request) · DESIGN_Terrain_Zones_And_Assets §11 (an inset = full detail, outside coarse — consistent).
 
-### 15.9 ✅ AS BUILT *(terrain, `2026-12-28`, PLAN_Build_OSM_Coarse_Insets steps 1–4)*
+### 15.9 ✅ AS BUILT *(terrain, `2026-12-28`, PLAN_Build_OSM_Coarse_Insets steps 1–10)*
 
 | §15 said | as built | why |
 |---|---|---|
@@ -1004,6 +1004,12 @@ fetching everything on the coarse area — a 40 km city download is hundreds of 
 
 | a search result becomes an INSET "when a coarse area exists" (§15.6) | ⭐ when the *Add inset* TOOL is active and an area exists; otherwise it sets the area's box (CE-5517 part 1, `OsmWizardModel.PickResult`) | the tool the author chose decides — predictable; an area with insets can still be re-pointed by searching with the Area tool |
 | the wizard reads the map data from Overpass | + `HROT_OSM_FILE`: the editor's wizard reads it from an `.osm` file (`OsmPipelines.FromFile`); the DEM and netconvert stay live | offline authoring, and the cloud VM where Overpass is unreachable (the step-9 walk) |
+
+| the CLI (§15.8) | `hrot-terrain-osm --inset NAME:S,W,N,E … [--coarse-cell 10\|20\|50]`; the rules print `ERROR` (exit 2) / `NOTE` before any download; one culture-invariant `estimate:` line after the preview (CE-5517 part 3, `cf3bbee3b2`) | the wizard's and the CLI's refusals are the same rules |
+| inset names (not in §15) | ⭐ a hard rule: an inset's name must be a folder name — `TerrainName.IsValid`, in `OsmAreaRules` AND `InputSetChecks.CheckLayout` (`baaacc76a5`) | the name becomes a folder of the set; `a/b` or `..` would escape it |
+| the estimate's constants (§15.5) | recalibrated on three measured small imports (CE-5518 part 2, `75cddc22ca`) — see §15.5 | the flat 80 s for a coarse area was 5× off on a small one |
+| the walk (§15 acceptance) | ⭐ `scripts/walk-osm-coarse-insets.py WORKDIR` drives the REAL editor like a person (Xvfb, `/ui/input` clicks / drags / keys / text) and reads it back through the new read-only `GET /ui/osm-wizard` and `/ui/osm-wizard/screen` (`40012d6637`): two insets, a too-close red with Merge, preview, import (20 s → 8 MB, a 20 m outer + two 1 m insets + its road net), then ONE box → a dense 1 m set as today. **WALK PASSED** `2026-12-28` | the user's acceptance: *"test it using … the user clicking and operating the UI, the same that we are using for tutorials"* |
+| the feature scenario | `osm-two-insets-drive` (on the walked set, committed as `assets/terrain-input/osm-two-insets`): a tank drives from the Štěchovice inset across the outer into the Hradištko inset — **PASS** | ⚠ its first start (the southern old town) was cut off on EVERY import of the place, dense too — CE-5521, not this feature |
 
 **The Area step as built (CE-5517 part 2, `cd0d56df51`) vs the §15.1 mockup** — the frame follows the mockup (frame rails `Area_WithInsets_MatchesTheCoarseMockup`, `Area_WithProblems_ShowsAmberAndRed_ThePopup_AndGreysNext`, `TheClicks_DrawAnInset_Zoom_Merge_AndDelete`, `TheMapProjection_RoundTripsAPoint`, `ASteadyAreaStepFrame_AllocatesNothing` — 0 B a steady frame). Deviations: the window stays 600 high (the map 800 × 476, not × 500 — Options / Preview / Import unchanged) · the search field kept, right of the two tools (the mockup omits it) · the SELECTED box has 8 handles, the others 4 corners · the selected inset row is highlighted grey · a clean row shows no building count (none per inset before Preview) · no green gap line between clean insets (only the red too-close one) · before Preview the Content row reads "after Preview" · a line above the insets for the AREA's own problem · the list scrolls past 5 insets · the text is the wizard's existing font size (smaller than the mockup's 12 px; the other steps share it). ⭐ Found building it: the map's invisible button did not allow overlap, so the widgets drawn over the map could miss clicks — fixed (`SetNextItemAllowOverlap`, the click rail reds without it). For the walk: `OsmMapView.LastCanvas` / `ScreenOf` / `GeoOf` (the last drawn frame's projection).
 
