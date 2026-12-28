@@ -1,5 +1,6 @@
+using System;
+using Fdp.Core;
 using Fdp.Toolkit.Weather;
-using Fdp.Toolkits.Ecs;
 
 namespace Hrot.UI.Common.Weather;
 
@@ -27,7 +28,7 @@ public static class WeatherPresets
     public readonly record struct WindLevel(float AltitudeM, float FromDeg, float SpeedMps, float GustMps);
 
     /// <summary>One cloud layer of a preset: base and thickness (m), cover in octas, and the kind.</summary>
-    public readonly record struct CloudLayer(float BaseM, float ThicknessM, byte Octas, WeatherConditions.CloudKind Kind);
+    public readonly record struct CloudLayer(float BaseM, float ThicknessM, byte Octas, CloudKind Kind);
 
     /// <summary>
     /// A named weather. ⭐ Everything a scenario's weather holds, so <see cref="Build"/> can fill the component whole —
@@ -39,7 +40,7 @@ public static class WeatherPresets
         float PressureHpa,
         float Humidity,
         float VisibilityM,
-        WeatherConditions.PrecipitationKind Precipitation,
+        PrecipitationKind Precipitation,
         float PrecipitationMmPerHour,
         float FogTopM,
         float FogVisibilityM,
@@ -58,45 +59,45 @@ public static class WeatherPresets
     /// </summary>
     public static readonly Preset[] All =
     {
-        new("Calm", 18f, 1020f, 0.55f, Clear, WeatherConditions.PrecipitationKind.None, 0f, 0f, 200f,
+        new("Calm", 18f, 1020f, 0.55f, Clear, PrecipitationKind.None, 0f, 0f, 200f,
             0.1f, 2.0f, 0f,
             new[] { new WindLevel(0f, 0f, 0.5f, 1.0f) },
-            System.Array.Empty<CloudLayer>()),
+            Array.Empty<CloudLayer>()),
 
-        new("Light airs", 17f, 1018f, 0.60f, Clear, WeatherConditions.PrecipitationKind.None, 0f, 0f, 200f,
+        new("Light airs", 17f, 1018f, 0.60f, Clear, PrecipitationKind.None, 0f, 0f, 200f,
             0.3f, 3.0f, 200f,
             new[] { new WindLevel(0f, 200f, 2.5f, 3.5f), new WindLevel(1000f, 210f, 5.0f, 6.0f) },
-            new[] { new CloudLayer(1800f, 300f, 2, WeatherConditions.CloudKind.Cumulus) }),
+            new[] { new CloudLayer(1800f, 300f, 2, CloudKind.Cumulus) }),
 
-        new("Fresh breeze", 14.5f, 1013.25f, 0.60f, 15000f, WeatherConditions.PrecipitationKind.None, 0f, 0f, 200f,
+        new("Fresh breeze", 14.5f, 1013.25f, 0.60f, 15000f, PrecipitationKind.None, 0f, 0f, 200f,
             1.25f, 6.0f, 215f,
             new[] { new WindLevel(0f, 215f, 8.0f, 11.0f), new WindLevel(500f, 220f, 12.0f, 16.0f) },
-            new[] { new CloudLayer(1200f, 500f, 4, WeatherConditions.CloudKind.Cumulus) }),
+            new[] { new CloudLayer(1200f, 500f, 4, CloudKind.Cumulus) }),
 
-        new("Gale", 11f, 1000f, 0.80f, 8000f, WeatherConditions.PrecipitationKind.Rain, 3.0f, 0f, 200f,
+        new("Gale", 11f, 1000f, 0.80f, 8000f, PrecipitationKind.Rain, 3.0f, 0f, 200f,
             5.5f, 9.0f, 240f,
             new[] { new WindLevel(0f, 240f, 19.0f, 26.0f), new WindLevel(600f, 245f, 24.0f, 32.0f) },
-            new[] { new CloudLayer(600f, 1500f, 6, WeatherConditions.CloudKind.Stratocumulus) }),
+            new[] { new CloudLayer(600f, 1500f, 6, CloudKind.Stratocumulus) }),
 
-        new("Storm", 9f, 985f, 0.90f, 3000f, WeatherConditions.PrecipitationKind.Rain, 12.0f, 0f, 200f,
+        new("Storm", 9f, 985f, 0.90f, 3000f, PrecipitationKind.Rain, 12.0f, 0f, 200f,
             9.0f, 12.0f, 250f,
             new[] { new WindLevel(0f, 250f, 26.0f, 36.0f), new WindLevel(600f, 255f, 32.0f, 44.0f) },
-            new[] { new CloudLayer(300f, 3000f, 8, WeatherConditions.CloudKind.Cumulonimbus) }),
+            new[] { new CloudLayer(300f, 3000f, 8, CloudKind.Cumulonimbus) }),
 
         // ⚠ Fog and Overcast rain vary VISIBILITY rather than the sea (D-4): their seas are deliberately modest.
-        new("Fog", 8f, 1016f, 0.98f, 200f, WeatherConditions.PrecipitationKind.None, 0f, 120f, 150f,
+        new("Fog", 8f, 1016f, 0.98f, 200f, PrecipitationKind.None, 0f, 120f, 150f,
             0.2f, 3.0f, 0f,
             new[] { new WindLevel(0f, 0f, 1.0f, 1.5f) },
-            new[] { new CloudLayer(150f, 400f, 8, WeatherConditions.CloudKind.Stratus) }),
+            new[] { new CloudLayer(150f, 400f, 8, CloudKind.Stratus) }),
 
-        new("Overcast rain", 12f, 1006f, 0.88f, 6000f, WeatherConditions.PrecipitationKind.Rain, 4.0f, 0f, 200f,
+        new("Overcast rain", 12f, 1006f, 0.88f, 6000f, PrecipitationKind.Rain, 4.0f, 0f, 200f,
             1.0f, 5.0f, 190f,
             new[] { new WindLevel(0f, 190f, 7.0f, 10.0f) },
-            new[] { new CloudLayer(700f, 1800f, 8, WeatherConditions.CloudKind.Stratus) }),
+            new[] { new CloudLayer(700f, 1800f, 8, CloudKind.Stratus) }),
     };
 
     /// <summary>The preset names, for the combo (built once).</summary>
-    public static readonly string[] Names = System.Array.ConvertAll(All, p => p.Name);
+    public static readonly string[] Names = Array.ConvertAll(All, p => p.Name);
 
     /// <summary>
     /// ⭐ The whole <see cref="WeatherConditions"/> <paramref name="preset"/> states. ⚠ <c>Since</c> is left at default:
@@ -119,7 +120,7 @@ public static class WeatherPresets
         w.WavePeriodS = preset.WavePeriodS;
         w.WaveFromDeg = preset.WaveFromDeg;
 
-        int winds = System.Math.Min(preset.Winds.Length, WeatherConditions.MaxWindLevels);
+        int winds = Math.Min(preset.Winds.Length, WeatherConditions.MaxWindLevels);
         w.WindCount = (byte)winds;
         for (int i = 0; i < winds; i++)
         {
@@ -129,7 +130,7 @@ public static class WeatherPresets
             w.WindGustMps[i] = preset.Winds[i].GustMps;
         }
 
-        int clouds = System.Math.Min(preset.Clouds.Length, WeatherConditions.MaxCloudLayers);
+        int clouds = Math.Min(preset.Clouds.Length, WeatherConditions.MaxCloudLayers);
         w.CloudCount = (byte)clouds;
         for (int i = 0; i < clouds; i++)
         {
