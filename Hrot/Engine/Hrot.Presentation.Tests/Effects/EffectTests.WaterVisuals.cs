@@ -46,6 +46,7 @@ public sealed partial class EffectTests
         var (world, _, layer, man) = WaterWorld(Vector3.Zero, new Vector3(away, 3f, 0.5f));
         world.RegisterEvent<FireDouseEvent>();
         At(world, 100.1);
+        new LiquidStreamSystem().Execute(world, 0.1f);   // ⭐ CE-3909 — the muscle traces the stream once; the water system and the look read it
         new WaterJetSystem().Execute(world, 0.1f);
         world.Bus.SwapBuffers();
         var events = world.ReadEvents<FireDouseEvent>();
