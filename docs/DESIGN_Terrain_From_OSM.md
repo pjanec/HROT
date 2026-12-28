@@ -983,3 +983,15 @@ fetching everything on the coarse area — a 40 km city download is hundreds of 
 **Design docs checked:** DESIGN_Sparse_Terrain_Build (owns the format, checks, import and the measured costs — applies, reused as is) · DESIGN_Terrain_World
 §9d (G11, the 6 × 6 km inset budget — the estimate's basis) · DESIGN_Archipelago_Showcase (the prior art — its composition moves here) · PLAN_Large_Terrain
 §9 (said the OSM path needs no insets — superseded by this request) · DESIGN_Terrain_Zones_And_Assets §11 (an inset = full detail, outside coarse — consistent).
+
+### 15.9 ✅ AS BUILT *(terrain, `2026-12-28`, PLAN_Build_OSM_Coarse_Insets steps 1–4)*
+
+| §15 said | as built | why |
+|---|---|---|
+| a NEW `OsmLayoutWriter` (§15.2, §15.7) | ⛔ ~~a separate writer class~~ — `OsmTerrainPipeline.WriteInputSetAsync(OsmArea)` / `PreviewAsync(OsmArea)`: ONE analysis of the coarse box, the dense write path with a heights branch (`HeightBuilder.Write(rect, cell)`: the outer at its cell, each inset at 1 m over its box ⊕ ring, one frame) and `ManifestHead.Layout`; `IOsmTerrainPipeline` carries the `OsmArea` members (a dense area = today's call, byte for byte) | the dense path already did every other step (one fetch, one netconvert over the whole area, buildings, woods, water, the manifest, the checks) — a second class would have duplicated it (*shared and unified*) |
+| R-5083: the coarse area FETCHES only roads, rails, water, coast, woods | ⚠ v1 fetches the whole coarse box once and KEEPS only the insets' buildings (`InsetsOnly`); everything else whole. The budget counts buildings, openings, lone trees and the woods' trees INSIDE the insets (`LayoutCounts`) | identical result for the terrain; the filtered Overpass query matters only for a large area's download size and Overpass is unreachable from the cloud VM ⇒ **CE-5520** |
+| the inset's rectangle | `OsmAreaRules.InFrame` — the outer rectangle of the inset's corners in the COARSE area's frame, whole metres (the 1 m posts on the outer's lattice) | one frame for every grid |
+| `CheckLayout` "inside the outer" | + the ring (CE-5519) | §15.4 row 1 |
+
+Rails: `InputSetTests.ABrokenLayout_IsNamed(ring)` · `OsmAreaRulesTests` (4) · `ImportEstimateTests` (3) · `LayoutWriteTests` (3: one box alone = today's bytes; an inset ⇒ one layout set, buildings only inside; a hard problem refused before any download) · `OsmLayoutImportTests` (the set imports: one 1 m inset, a 20 m outer) — each red-proved.
+

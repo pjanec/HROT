@@ -60,6 +60,13 @@ public static class OsmPipelines
         public Task<string> WriteInputSetAsync(GeoBox area, OsmImportOptions options, string outputFolder, IProgress<OsmProgress>? progress, CancellationToken cancellation)
             => For(area).WriteInputSetAsync(area, options, outputFolder, progress, cancellation);
 
+        // ⭐ CE-5516 — an area's pipeline is its COARSE box's: one road net over the whole area
+        public Task<OsmPreview> PreviewAsync(OsmArea area, OsmImportOptions options, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+            => For(area.Outer).PreviewAsync(area, options, progress, cancellation);
+
+        public Task<string> WriteInputSetAsync(OsmArea area, OsmImportOptions options, string outputFolder, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+            => For(area.Outer).WriteInputSetAsync(area, options, outputFolder, progress, cancellation);
+
         /// <summary>The area's pipeline (the last one kept: Preview then Write of one box share it).</summary>
         internal OsmTerrainPipeline For(GeoBox area)
         {
