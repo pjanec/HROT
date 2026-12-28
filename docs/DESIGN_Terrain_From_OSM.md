@@ -992,6 +992,7 @@ fetching everything on the coarse area — a 40 km city download is hundreds of 
 | R-5083: the coarse area FETCHES only roads, rails, water, coast, woods | ⚠ v1 fetches the whole coarse box once and KEEPS only the insets' buildings (`InsetsOnly`); everything else whole. The budget counts buildings, openings, lone trees and the woods' trees INSIDE the insets (`LayoutCounts`) | identical result for the terrain; the filtered Overpass query matters only for a large area's download size and Overpass is unreachable from the cloud VM ⇒ **CE-5520** |
 | the inset's rectangle | `OsmAreaRules.InFrame` — the outer rectangle of the inset's corners in the COARSE area's frame, whole metres (the 1 m posts on the outer's lattice) | one frame for every grid |
 | `CheckLayout` "inside the outer" | + the ring (CE-5519) | §15.4 row 1 |
+| `ArchipelagoSynth ..> OsmLayoutWriter : the composition, once` (§15.2, CE-5516 part 2) | ⛔ ~~moved onto the writer~~ — unchanged | measured: nothing is duplicated — the archipelago writes a DESIGNED ground across islands placed by translation (its own `Ground`), the pipeline one real place's DEM (`HeightBuilder`); the archipelago merges several islands' roads, the pipeline has one place |
 
 Rails: `InputSetTests.ABrokenLayout_IsNamed(ring)` · `OsmAreaRulesTests` (4) · `ImportEstimateTests` (3) · `LayoutWriteTests` (3: one box alone = today's bytes; an inset ⇒ one layout set, buildings only inside; a hard problem refused before any download) · `OsmLayoutImportTests` (the set imports: one 1 m inset, a 20 m outer) — each red-proved.
 
