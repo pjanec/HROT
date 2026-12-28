@@ -40,7 +40,9 @@ which is why their ORDER can be asserted against the launch.
 
 ## 3 · Takes — ⭐ **walked `2026-12-27`** *(the rescue half; the SAM half ⏳)*
 
-⭐ Answer key: **`scenarios/tutorials/tut-107-rescue-and-the-air-threat`** on **`sparse-land-mini`** *(minimal data, R-4440)*.
+⭐ Answer key: **`scenarios/tutorials/tut-107-rescue-and-the-air-threat`** on **`sparse-land-mini`** *(minimal data, R-4440)*, ⭐ a **regression test** *(`checks.json`, **2/2** — the far waypoint at 11.25 s, and it really left its start at 10 s)*.
+
+⚠⚠ **Two defects in my own key, both found by writing that check** *(`2026-12-28`)*: ① the `Follow route` task of take 107.5 had been added but **never applied**, so the helicopter had NO plan at all — re-walked, and `FollowRoute.routeEntityId` now matches the route's own guid; ② my first row *"reaches the route's last waypoint"* **passed at `t = 0 s`** — ⛔ because the helicopter is placed AT `(2950,3000)`, which IS that waypoint. ⇒ ⭐ the row now names the **far** waypoint `(2860,3080)`, ~120 m off, with a second row requiring it to have left the start. 🔒 **A green row that is true at t=0 proves nothing** — the `t 0 s` stamp is the tell.
 
 | # | | the take | what the editor answered |
 |---|---|---|---|
