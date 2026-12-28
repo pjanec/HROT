@@ -57,19 +57,22 @@ editor reads §4's OSM from a FILE (`FileOsmSource`, which already exists) throu
 
 ## 4. The small test area
 
-⭐ **Štěchovice + Hradištko** (Czechia), two villages ~2 km apart along the road north from Štěchovice — picked `2026-12-28`:
+⭐ **Štěchovice + Hradištko** (Czechia), two villages ~2 km apart along the road north from Štěchovice — picked `2026-12-28`, shrunk the same day (user:
+*"Keep the test area really small. For development you do not need anything large. Whatever is large takes time, takes space."*):
 
 | | box (S, W, N, E) | size | content (OSM, measured) |
 |---|---|---|---|
-| the area (coarse, 20 m) | 49.843, 14.395, 49.876, 14.425 | ≈ 2.2 × 3.7 km | 36 014 nodes, 3 695 ways, 2 964 buildings (9.1 MB) |
-| inset `stechovice` (1 m) | 49.8483, 14.4013, 49.8537, 14.4097 | 600 × 600 m | 222 buildings |
-| inset `hradistko` (1 m) | 49.8662, 14.4049, 49.8716, 14.4133 | 600 × 600 m | 328 buildings |
+| the area (coarse, 20 m) | 49.846, 14.400, 49.874, 14.416 | ≈ 1.2 × 3.1 km | 25 409 nodes, 2 653 ways, 2 172 buildings (6.7 MB — whole ways crossing the box) |
+| inset `stechovice` (1 m) | 49.8497, 14.4034, 49.8523, 14.4076 | 300 × 300 m | 95 buildings |
+| inset `hradistko` (1 m) | 49.8676, 14.4070, 49.8702, 14.4112 | 300 × 300 m | 75 buildings |
 
-The insets are ~1.4 km apart (far over the 200 m gap). ⚠ The raw OSM is NOT committed (9 MB): the walk downloads it from the OSM main API
+⇒ 1 m area with rings ≈ 2 × 0.25 km² = 0.5 km² ⇒ the fine bake in seconds (§15.5). ⛔ Nothing bigger in development.
+The insets are ~1.7 km apart (far over the 200 m gap). ⚠ The raw OSM is NOT committed (9 MB): the walk downloads it from the OSM main API
 (`/api/0.6/map`, under its 50 000-node cap) into the scratchpad; the rails use the existing synthetic fixtures; step 10 commits the WALKED input set (as
 `Stechovice` is committed), so the scenario runs offline.
 
 ## 5. Log *(newest first — one line per landed step)*
 
+- `2026-12-28` §4 shrunk (user): a 1.2 × 3.1 km strip, two 300 m insets.
 - `2026-12-28` step 0: the area is Štěchovice + Hradištko (§4); the raw OSM downloaded by the walk, not committed.
 - `2026-12-28` plan written.
