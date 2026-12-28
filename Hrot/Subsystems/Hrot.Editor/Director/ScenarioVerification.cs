@@ -1047,13 +1047,7 @@ namespace Hrot.Editor.Director
         private bool SlowHolds(CheckCue c)
         {
             if (c.Spec.Who is not { } who || c.Spec.By is not { } by || _w.World is not { } world) return false;
-            var eyes = new List<Entity>();
-            foreach (var oid in UnitsNamed(by))
-            {
-                if (!InTheFight(oid)) continue;
-                var o = new Fdp.Toolkit.Replication.EntityRef(oid).Resolve(world);
-                if (!o.IsNull && world.IsAlive(o)) eyes.Add(o);
-            }
+            var eyes = Eyes(world, by);
             int units = 0, held = 0;
             foreach (var id in UnitsNamed(who))
             {
@@ -1090,16 +1084,31 @@ namespace Hrot.Editor.Director
         /// a man inside a building or behind one is safe with no cover point near him (uf-car-shootout) — exposure is the doctrine's sin, not distance
         /// from a marker. ⚠ The editor tier only (it reads the observers' live sensor tracks).
         /// </summary>
-        private bool ExposedHolds(CheckCue c)
+        /// <summary>
+        /// ⭐ <c>CE-2617</c> — the EYES of an <c>exposed</c> / <c>slow</c> cue: the live units <paramref name="by"/> names, in the fight, that HAVE a sight model
+        /// (<see cref="Fdp.Toolkit.Perception.Components.ActiveSensorTracks"/>). ⛔ A unit with none — a squad's command entity, a bodiless HQ — is no eye:
+        /// <c>SightNow.Sees</c> answers <c>true</c> for it by design (nothing can say it is hidden), so it "saw" every man. 📌 Measured on <c>uf-car-shootout</c>:
+        /// P1's break by Blue Grenadier 5 (46.5 s) was 195 / 195 samples "seen" by <c>Red Squad</c> (the command entity) and by no Red man.
+        /// </summary>
+        private List<Entity> Eyes(EntityRepository world, string by)
         {
-            if (c.Spec.Who is not { } who || c.Spec.By is not { } by || _w.World is not { } world) return false;
             var eyes = new List<Entity>();
+            bool tracked = world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();
             foreach (var oid in UnitsNamed(by))
             {
                 if (!InTheFight(oid)) continue;
                 var o = new Fdp.Toolkit.Replication.EntityRef(oid).Resolve(world);
-                if (!o.IsNull && world.IsAlive(o)) eyes.Add(o);
+                if (o.IsNull || !world.IsAlive(o)) continue;
+                if (tracked && !world.HasComponent<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>(o)) continue;   // no sight model: no eye
+                eyes.Add(o);
             }
+            return eyes;
+        }
+
+        private bool ExposedHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Spec.By is not { } by || _w.World is not { } world) return false;
+            var eyes = Eyes(world, by);
             // ⭐ CE-2459 — with m: only a man with NO cover within m counts (seen while firing over a car is a firing position, not the sin)
             var cover = c.M > 0f && world.HasSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>() ? world.GetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>() : null;
             Span<Fdp.Toolkit.Spatial.Eqs.CoverPoint> found = stackalloc Fdp.Toolkit.Spatial.Eqs.CoverPoint[32];
