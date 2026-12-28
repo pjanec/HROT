@@ -164,8 +164,14 @@ speed behaviour nobody had looked at — ⛔ but it must not be read as clearing
 ⇒ 🔒 **`BoatDuel` fights a boat that FIGHTS BACK.** Its *"outside the band it closes with him 50° off"* is about an **engagement**, not about running something down. ⇒
 ⭐⭐ **the pursuit gap named in `DESIGN_Fast_Craft_Racing_And_Pursuit` R2 is REAL**, and `ar-speedboat-chase` is committed **red as its proof**.
 
-⚠ **Not diagnosed further**: whether the pursuer ever acquires the quarry as a contact at all is unmeasured — ⭐ **that is the first thing to check**, and it may be
-the whole explanation.
+### 6.1 ✅ AND IT IS NOT PERCEPTION — **the pursuer SEES her and still does not come**
+
+📐 `DX1` (`on: perceives`, Red → Blue): ✅ **PASSES at 4.75 s.** ⇒ ⛔ **contact acquisition is NOT the explanation** — the pursuer has her, from the first seconds,
+for the whole run, and never pursues.
+
+⇒ 🔒 **The gap is the BEHAVIOUR, confirmed.** ⭐ `BoatDuel` watches a boat run away and does nothing about it, because running something down is not what it
+does. ⇒ **`DESIGN_Fast_Craft_Racing_And_Pursuit` R2 is not a nice-to-have: there is no pursuit in the engine at all**, and `ar-speedboat-chase` now proves it with
+the obvious alternative explanation ruled out.
 
 ## 7. ✅ The helicopter hunt WORKS — **5 → 6 of 6**, and it needed a route, not orders
 
