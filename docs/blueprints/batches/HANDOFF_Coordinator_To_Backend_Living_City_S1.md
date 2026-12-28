@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF coordinator → backend: Living City S0 + S1 — the infrastructure, overnight
 
-Dispatched at `<DISPATCH>` on `coordinator`. 🔒 User, `2026-12-28`: *"approved. please give it one more independent review. i would like then to implement s0
+Dispatched at `b5ef2a9fdd` on `coordinator`. 🔒 User, `2026-12-28`: *"approved. please give it one more independent review. i would like then to implement s0
 and s1 autonomously overnight so we need to cover the various edge cases to avoid question blockage in the overnight run"* (R-4453) · *"yes, drop repeat and
 write the S0 and S1 handoffs"*. Three independent reviews shaped this; their resolutions are the designs' §18 / §19 / §19.5 and the plan's §6.
 ⭐ You are the FIRST-HOUR lane: rows 1–2 (doorKind + the export, the vehicleRamps schema) unblock terrain and unreal-ig — push them before anything else.
