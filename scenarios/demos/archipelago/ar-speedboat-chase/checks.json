@@ -1,6 +1,6 @@
 {
- "$doc": "ar-speedboat-chase (aero): the chase the archipelago proposal section 2a asks for, built from parts that pass - BoatDuel on the pursuer (it CLOSES: 'outside the band it closes with him 50 degrees off'), a plain run on the quarry. NEVER cues where never is meant (DESIGN_Scenario_Regression section 3a).",
- "runFor": 180,
+ "$doc": "ar-speedboat-chase (aero) \u2014 COMMITTED RED, and the red IS the finding. \u26d4 BoatDuel does NOT pursue a FLEEING boat. Measured four times: Red ordered to BoatDuel a quarry that runs away never closes into its band, from 500 m, 1.0 km or 1.4 km astern, with the quarry at 13 m/s or 9 m/s. The quarry runs (F2 passes), neither grounds (R1, R2 pass), and the pursuer simply does not come. \u21d2 \u26d4 THIS CORRECTS MY OWN EARLIER CLAIM (DESIGN_Fast_Craft_And_Low_Flying_Motion section 8.1) that 'a chase is authorable TODAY: BoatDuel on the pursuer, FollowRoute on the quarry'. It is not. BoatDuel fights a boat that fights back - 'it closes with him 50 degrees off' is about an ENGAGEMENT, not a pursuit of something running. \u2b50 So the missing piece named in DESIGN_Fast_Craft_Racing_And_Pursuit R2 (overtaking / pursuit) is REAL and this scenario is its red proof. \u26a0 Not diagnosed further: whether Red ever acquires Blue as a contact at all is unmeasured, and that is the first thing to check.",
+ "runFor": 260,
  "golden": false,
  "do": [
   {
@@ -12,7 +12,7 @@
     "behavior": "MoveToLocation",
     "params": {
      "arrivalRadius": 25,
-     "speed": 13,
+     "speed": 9,
      "target": [
       3000,
       500,
@@ -36,11 +36,11 @@
  ],
  "expect": [
   {
-   "name": "(F1) Red CLOSES on her - within 400 m at some point",
+   "name": "(F1) [KNOWN RED] Red closes into BoatDuel's band - it does NOT: see the doc",
    "on": "close",
    "who": "Red Swift",
    "from": "Blue Swift",
-   "m": 400
+   "m": 900
   },
   {
    "name": "(F2) Blue really runs - 1.5 km east of her start",

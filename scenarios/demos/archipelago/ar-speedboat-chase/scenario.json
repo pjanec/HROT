@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "arch-phawt",
-  "description": "What: a BOAT CHASE on arch-phawt. A Blue Swift runs EAST down a 2.6 km open-water corridor at (900, 500); a Red Swift astern of her at (400, 500) - 500 m back - is ordered to fight her (BoatDuel), which closes from outside its 600-900 m band at 50 degrees off the bow. Blue is ordered 2.1 km east and keeps running. Judge: (F1) Red CLOSES - it gets within 400 m of Blue; (F2) Blue really runs - it covers 1.5 km east; (R1) neither ever runs aground; (R2) Red is never stopped 10 s while fit to move. Fail: a pursuer that never closes, or a quarry that stops."
+  "description": "What: a BOAT CHASE on arch-phawt. A Blue Swift runs EAST at 9 m/s (the slower of the two) down a 2.6 km open-water corridor from (900, 500); a Red Swift 1.4 km astern is ordered to fight her (BoatDuel) and closes at her full 13 m/s. \u26a0 BoatDuel keeps a BAND: outside 900 m it closes with her 50 degrees off the bow, inside 600 m it OPENS the range again - so the right row is that it reaches the band, not that it rams her. Judge: (F1) Red CLOSES to within 900 m; (F2) Blue really runs 1.5 km east; (R1, R2) neither ever runs aground. Fail: a pursuer that never reaches the band, or a quarry that stops."
  },
  "entities": {
   "fb131491-0000-4000-8000-000000000001": {
@@ -253,7 +253,7 @@
   "fb131491-0000-4000-8000-000000000009": {
    "SimTransform": {
     "Position": [
-     400,
+     -100,
      500,
      0
     ],
@@ -299,7 +299,7 @@
   "fb131491-0000-4000-8000-000000000010": {
    "SimTransform": {
     "Position": [
-     395.4000000000001,
+     -104.59999999999991,
      500.0,
      1.5
     ],
@@ -329,7 +329,7 @@
   "fb131491-0000-4000-8000-000000000011": {
    "SimTransform": {
     "Position": [
-     397.3000000000002,
+     -102.69999999999982,
      500.0,
      3.8
     ],
@@ -359,7 +359,7 @@
   "fb131491-0000-4000-8000-000000000012": {
    "SimTransform": {
     "Position": [
-     404.4000000000001,
+     -95.59999999999991,
      500.0,
      1.9
     ],
@@ -389,7 +389,7 @@
   "fb131491-0000-4000-8000-000000000013": {
    "SimTransform": {
     "Position": [
-     396.6999999999998,
+     -103.30000000000018,
      500.0,
      3.6
     ],
@@ -415,7 +415,7 @@
   "fb131491-0000-4000-8000-000000000014": {
    "SimTransform": {
     "Position": [
-     404.9000000000001,
+     -95.09999999999991,
      500.0,
      1.8
     ],
@@ -441,7 +441,7 @@
   "fb131491-0000-4000-8000-000000000015": {
    "SimTransform": {
     "Position": [
-     403.5999999999999,
+     -96.40000000000009,
      498.79999999999995,
      1.05
     ],
@@ -467,7 +467,7 @@
   "fb131491-0000-4000-8000-000000000016": {
    "SimTransform": {
     "Position": [
-     405.0,
+     -95.0,
      501.0,
      1.05
     ],
