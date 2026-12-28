@@ -468,10 +468,11 @@ internal static class TreeLayout
         }
 
         // Scroll focused leaf into view (one-shot, gated on keyboard-nav flag — BATCH-52).
-        if (focus && state.ScrollToFocus && !inRecent)
+        if (focus && (state.ScrollToFocus || state.RevealScrollFrames > 0) && !inRecent)
         {
             ImGui.SetScrollHereY(0.5f);
             state.ScrollToFocus = false;
+            if (state.RevealScrollFrames > 0) state.RevealScrollFrames--;
         }
 
         ImGui.PopID();

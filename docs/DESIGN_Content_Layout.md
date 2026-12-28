@@ -335,6 +335,8 @@ graph TD
 | Recent is a top **folder** (closed by default, newest 10); not drawn while searching | the flat search list already leads with recent hits; its ranking is unchanged |
 | open folders are remembered per `ContextKey` in `PickerViewStore` | the user's path stays between openings |
 | nothing current ⇒ the newest recent entry of the perspective's kind | per the task |
+| ⭐ *as built:* the pre-selected row is scrolled to for 3 frames (`PickerState.RevealScrollFrames`) | on the first frame ImGui clamps a scroll to the previous (empty) content height; found in the real editor |
+| ⭐ *as built:* the editor's `ResolveDocumentForCurrentPerspective` is `CurrentPickerAsset.DocumentOf` | one rule: the active document of the kind, else the last open one (it took the last open one) |
 
 ### ⭐ AS-BUILT — CE-4360 (done by the behaviors lane; R-4185 named backend, which was busy on nav tiles) — `2026-11-10`
 

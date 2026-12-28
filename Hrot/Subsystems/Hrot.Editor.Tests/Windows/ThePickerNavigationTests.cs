@@ -28,7 +28,7 @@ public sealed class ThePickerNavigationTests
     {
         var list = new List<PickerEntry>();
         foreach (var n in Squads) list.Add(E(n, "demos/infantry-and-squads"));
-        for (int i = 0; i < 40; i++) list.Add(E($"zz-filler-{i:00}", "demos/air"));   // enough rows that the current one must be scrolled to
+        for (int i = 0; i < 60; i++) list.Add(E($"aa-filler-{i:00}", "demos/infantry-and-squads"));   // siblings above the current one: it is only in view if scrolled to
         list.Add(E("showcase-crossfire", "showcases"));
         list.Add(E("my-first", AssetPickerSource.MyScenarios));
         return list;
@@ -60,8 +60,7 @@ public sealed class ThePickerNavigationTests
         var squads = rows.Where(r => !r.IsFolder && r.Depth == 2 && Squads.Contains(r.Label)).Select(r => r.Label).ToArray();
         Assert.Equal(Squads.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(), squads);              // one alphabetical list: no recent block
         var current = rows.Single(r => !r.IsFolder && r.Label == "ua-posture");                                // the path is unfolded
-        Assert.InRange(current.Rect.Y, 1f, 600f);                                                              // and the row is in view
-        Assert.True(current.Rect.W <= 600f);
+        Assert.InRange(current.Rect.Y, 100f, 540f);                                                            // and the row is in view (the tree child of a 520 px window at 60)
         if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) { System.IO.Directory.CreateDirectory(dir); frame.Screenshot(System.IO.Path.Combine(dir, "ce6694-picker.png")); }
 
         // the Recent folder opened by the user: the newest first
