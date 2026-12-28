@@ -227,6 +227,48 @@ def walk_two_insets(workdir):
     return m
 
 
+def check_layout_set(workdir, name):
+    """What the two-inset import wrote: a schemaVersion-2 set with a 20 m outer and the two named 1 m insets, and a terrain with their grids and a road net."""
+    shared = os.path.join(workdir, "staging", "shared")
+    m = json.load(open(os.path.join(shared, "terrain-input", name, "manifest.json")))
+    lay = m.get("layout") or {}
+    if m.get("schemaVersion") != 2 or lay.get("outer", {}).get("cellM") != 20 or [i["name"] for i in lay.get("insets", [])] != list(INSETS) \
+       or any(i["cellM"] != 1 for i in lay["insets"]):
+        raise WalkFailed(f"{name}: not a 20 m outer + two 1 m insets set: {json.dumps(lay)[:400]}")
+    t = os.path.join(shared, "assets", "terrain", name)
+    need = [f"{name}.outer.heights", f"{name}.net.xml"] + [f"{name}.{i}.heights" for i in INSETS]
+    if missing := [f for f in need if not os.path.exists(os.path.join(t, f))]: raise WalkFailed(f"{name}: the terrain lacks {missing}")
+    print(f"  {name}: layout set + terrain OK ({sum(os.path.getsize(os.path.join(t, f)) for f in os.listdir(t) if os.path.isfile(os.path.join(t, f))) // 1024} KB of files)")
+
+
+def walk_dense(workdir):
+    """One box, no inset: the wizard must make today's dense 1 m terrain (user, 2026-12-28: "the high resolution inset is the only terrain")."""
+    click_rect("btn:cancel")                              # Close the finished wizard
+    click(42, 16); click(30, 65); click(738, 83)          # File ▸ New ▸ Terrain from OpenStreetMap…
+    wait(lambda m: m.get("open") and m.get("step") == "Area", "the wizard reopened", 20)
+    m = wiz()
+    if m["insets"] or m.get("box") is not None: raise WalkFailed(f"a reopened wizard starts empty: {m.get('box')} {m['insets']}")
+    fit(DENSE, workdir)
+    a, c = screen(DENSE[2], DENSE[1]), screen(DENSE[0], DENSE[3]); drag((a["x"], a["y"]), (c["x"], c["y"]))
+    m = wiz()
+    if not near(current_box(), DENSE) or m["insets"] or m["findings"] or m["estimate"]["coarseKm2"] != 0: raise WalkFailed(f"one dense box: {m}")
+    shot(workdir, "dense-box")
+    click_rect("btn:primary"); wait(lambda m: m["step"] == "Options", "Options", 10)
+    click_rect("field:name"); text("osm-one-box"); key("Enter")
+    wait(lambda m: m["name"] == "osm-one-box" and not m["primaryRefusal"], "the name", 10)
+    click_rect("btn:primary"); wait(lambda m: m["step"] == "Preview" and m["previewState"] == "Done" and m["verdict"] == "Ok", "the preview", 300)
+    shot(workdir, "dense-preview")
+    click_rect("btn:primary")
+    m = wait(lambda m: m["importState"] in ("Done", "Failed"), "the import", 1800)
+    shot(workdir, "dense-imported")
+    if m["importState"] != "Done": raise WalkFailed(f"the dense import failed: {m['failure']}")
+    shared = os.path.join(workdir, "staging", "shared")
+    man = json.load(open(os.path.join(shared, "terrain-input", "osm-one-box", "manifest.json")))
+    if man.get("layout"): raise WalkFailed(f"a one-box import must stay dense (no layout): {json.dumps(man['layout'])[:300]}")
+    t = os.path.join(shared, "assets", "terrain", "osm-one-box")
+    print("  osm-one-box: dense set (no layout); terrain files:", sorted(os.listdir(t)))
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2: print(__doc__); sys.exit(2)
     W = os.path.abspath(sys.argv[1])
@@ -238,6 +280,8 @@ if __name__ == "__main__":
         open_wizard_from_a_blank_scenario(W, "sparse-land-mini")
         m = walk_two_insets(W)
         print("imported:", m["terrainFolder"], m["inputSetFolder"])
+        check_layout_set(W, "osm-two-insets")
+        walk_dense(W)
         print("WALK PASSED")
     except WalkFailed as e:
         print("WALK FAILED:", e); sys.exit(1)
