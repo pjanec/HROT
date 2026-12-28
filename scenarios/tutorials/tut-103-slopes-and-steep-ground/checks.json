@@ -1,0 +1,20 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T103_Slopes_And_Steep_Ground.md - the answer key of tutorial T103 (CE-13279), built in the editor UI only on city-battle. What: an M1 Abrams (TKB 100) and a Technical (HMG) (104) stand south of a drawn Anti-tank ditch (a Terrain Feature, TKB 8818, running along y=200); the M1 is ordered MoveToLocation to [730, 245], on the FAR side. How to judge: the authored scenario FIGHTS - it loads, the order applies, and the tank gets to the far side. WHAT THIS KEY DOES NOT PROVE: that the ditch blocks and is gone round. Measured 2026-12-28: the tank crosses in 11.5 s (~6.5 m/s over 75 m), i.e. this 80 m hand-drawn ditch does not demonstrably stop it - an invented 'never stands in the ditch' row FAILED. The go-round behaviour is the model front-slope-vehicles' job (13/13, and it carries a flat-drive control so 'got round' cannot be satisfied by being slow).",
+  "runFor": 180,
+  "golden": {
+    "every": 30
+  },
+  "expect": [
+    {
+      "name": "B1 the M1 Abrams reaches the far side of the ditch",
+      "on": "near",
+      "who": "M1 Abrams 1",
+      "point": [
+        730,
+        245
+      ],
+      "within": 25,
+      "before": 180
+    }
+  ]
+}

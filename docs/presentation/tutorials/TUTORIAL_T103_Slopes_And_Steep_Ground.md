@@ -38,7 +38,11 @@ corrected me there with `Gen.Locomotion.FordingDepthM` and friends)*, so ⛔ **t
 
 ## 3 · Takes — ⭐ **walked `2026-12-27`**
 
-⭐ Answer key: **`scenarios/tutorials/tut-103-slopes-and-steep-ground`** on **`city-battle`** *(9.6 MB — the model's own terrain, and small)*.
+⭐ Answer key: **`scenarios/tutorials/tut-103-slopes-and-steep-ground`** on **`city-battle`** *(9.6 MB — the model's own terrain, and small)*, ⭐ now a **regression test** *(`checks.json`, **1/1**)* like T28's and T8a's.
+
+⚠⚠ **Writing that check found a defect in MY OWN KEY, `2026-12-28`.** 📐 As first walked, the tank sat at `(730,170)` and was ordered to `(760,120)` — ⛔ **SOUTH, away from the ditch at y = 200**: the move never crossed it, so the key did not exercise its own lesson. ⭐ Re-walked: the order now goes to **`(730,245)`**, the far side. ⇒ 🔒 **that is exactly what R-4277 says a machine-checked row is for** — the walk looked right and was not.
+
+⛔ **And the key does NOT claim the go-round:** measured, the tank crosses in **11.5 s (~6.5 m/s over 75 m)**, so this 80 m hand-drawn ditch does not demonstrably stop it — an invented *"never stands in the ditch"* row **FAILED** and was removed rather than weakened. ⭐ The blocking behaviour is `front-slope-vehicles`' job *(13/13, with its flat-drive control)*; the key proves only that the authored scenario loads, orders and drives.
 
 | # | | the take | what the editor answered |
 |---|---|---|---|
