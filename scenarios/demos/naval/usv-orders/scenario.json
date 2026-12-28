@@ -81,7 +81,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "fire two",
+    "Name": "Rule 1 (t = 5 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -118,7 +118,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "run north",
+    "Name": "Rule 2 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -158,7 +158,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "set off",
+    "Name": "Rule 3 (t = 30 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

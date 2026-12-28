@@ -333,7 +333,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Blue Swift east at 8 m/s",
+        "Name": "Rule 1 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -374,7 +374,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Red Boat east at 8 m/s",
+        "Name": "Rule 2 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

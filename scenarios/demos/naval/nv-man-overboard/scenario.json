@@ -89,7 +89,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the craft under way east, slowly",
+    "Name": "Rule 1 (t = 1 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -130,7 +130,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the man overboard swims back to it",
+    "Name": "Rule 2 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -166,7 +166,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the far swimmer makes for the shore",
+    "Name": "Rule 3 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

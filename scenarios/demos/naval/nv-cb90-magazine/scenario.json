@@ -75,7 +75,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "fifteen rounds into the pilot house",
+    "Name": "Rule 1 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -115,7 +115,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the gunner fires at the magazine",
+    "Name": "Rule 2 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

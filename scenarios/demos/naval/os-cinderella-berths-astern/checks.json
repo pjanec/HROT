@@ -12,7 +12,7 @@
   },
   "start": {
    "on": "field",
-   "who": "*start",
+   "who": "*Rule 1 (t = 1 s)",
    "path": "ObjectiveStatus.FireCount",
    "op": ">",
    "value": 0

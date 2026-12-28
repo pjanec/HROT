@@ -457,7 +457,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the bus pulls in",
+        "Name": "Rule 1 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -498,7 +498,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 1 boards",
+        "Name": "Rule 2 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -534,7 +534,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 2 boards",
+        "Name": "Rule 3 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -570,7 +570,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 3 boards",
+        "Name": "Rule 4 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -606,7 +606,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 4 boards",
+        "Name": "Rule 5 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -642,7 +642,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 5 boards",
+        "Name": "Rule 6 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -678,7 +678,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 6 boards",
+        "Name": "Rule 7 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -714,7 +714,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 7 boards",
+        "Name": "Rule 8 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -750,7 +750,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Trooper 8 boards",
+        "Name": "Rule 9 (t = 14 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -786,7 +786,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the bus drives off",
+        "Name": "Rule 10 (t = 50 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

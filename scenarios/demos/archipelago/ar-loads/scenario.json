@@ -37,7 +37,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "far across the sea",
+    "Name": "Rule 1 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -77,7 +77,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "into the Ko Phawt inset",
+    "Name": "Rule 2 (t = 10 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

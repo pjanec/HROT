@@ -103,7 +103,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "start",
+        "Name": "Rule 1 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -139,7 +139,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "marine 1 embarks",
+        "Name": "Rule 2 (t = 65 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

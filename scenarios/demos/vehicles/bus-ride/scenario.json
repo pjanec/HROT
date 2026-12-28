@@ -532,7 +532,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the bus east",
+        "Name": "Rule 1 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

@@ -109,7 +109,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the ship sails",
+        "Name": "Rule 1 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -150,7 +150,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the gunner fires",
+        "Name": "Rule 2 (t = 3 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -187,7 +187,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "take cover",
+        "Name": "Rule 3 (t = 5 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

@@ -179,7 +179,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the Swift east along the shore",
+        "Name": "Rule 1 (t = 1 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -220,7 +220,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "the gunner fires at the man on the side deck",
+        "Name": "Rule 2 (t = 3 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

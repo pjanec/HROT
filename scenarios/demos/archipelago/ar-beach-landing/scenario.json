@@ -300,7 +300,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 1 out",
+    "Name": "Rule 1 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -333,7 +333,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 2 out",
+    "Name": "Rule 2 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -366,7 +366,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 3 out",
+    "Name": "Rule 3 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -399,7 +399,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 4 out",
+    "Name": "Rule 4 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -432,7 +432,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 5 out",
+    "Name": "Rule 5 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -465,7 +465,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 6 out",
+    "Name": "Rule 6 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -498,7 +498,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 7 out",
+    "Name": "Rule 7 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -531,7 +531,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 8 out",
+    "Name": "Rule 8 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -564,7 +564,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 1 to the village",
+    "Name": "Rule 9 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -605,7 +605,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 2 to the village",
+    "Name": "Rule 10 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -646,7 +646,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 3 to the village",
+    "Name": "Rule 11 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -687,7 +687,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 4 to the village",
+    "Name": "Rule 12 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -728,7 +728,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 5 to the village",
+    "Name": "Rule 13 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -769,7 +769,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 6 to the village",
+    "Name": "Rule 14 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -810,7 +810,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 7 to the village",
+    "Name": "Rule 15 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -851,7 +851,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue Trooper 8 to the village",
+    "Name": "Rule 16 (t = 15 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

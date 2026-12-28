@@ -257,7 +257,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "she gets under way",
+    "Name": "Rule 1 (t = 1 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -293,7 +293,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "it takes off",
+    "Name": "Rule 2 (t = 25 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -334,7 +334,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "and is told to come home",
+    "Name": "Rule 3 (t = 95 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

@@ -495,7 +495,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Blue runs east",
+    "Name": "Rule 1 (t = 2 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -536,7 +536,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Red gives chase",
+    "Name": "Rule 2 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

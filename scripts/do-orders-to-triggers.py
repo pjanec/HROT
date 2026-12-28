@@ -72,6 +72,29 @@ def retime(node, times, need=None, key=None):
     return node
 
 
+def star_patterns(node, out=None):
+    """Every `who: "*X"` in checks.json — a CONTAINS match over entity names."""
+    out = set() if out is None else out
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "who" and isinstance(v, str) and v.startswith("*"):
+                out.add(v[1:])
+            star_patterns(v, out)
+    elif isinstance(node, list):
+        for v in node:
+            star_patterns(v, out)
+    return out
+
+
+def rule_name(n, at, stars):
+    """⭐ A converted trigger's ENTITY name holds no unit name: a check's `*Magura` (contains) must not reach the rule that orders the Magura
+    (📌 usv-boats-sail F4, quantifier all). The story stays readable in the rule's common.title."""
+    name = f"Rule {n} (t = {at:g} s)"
+    if any(x and x in name for x in stars):
+        name = f"#{n}"
+    return name
+
+
 def add_anchors(checks, need):
     if need:
         anchors = checks.setdefault("anchors", {})
@@ -117,7 +140,8 @@ def convert(name):
             return [resolve(x) for x in v]
         return v
 
-    kept, moved, times = [], 0, {}
+    kept, moved, times, names = [], 0, {}, {}
+    stars = star_patterns(checks)
     for i, r in enumerate(checks.get("do", [])):
         o = r.get("order")
         if not is_story_order(r):
@@ -135,7 +159,7 @@ def convert(name):
         g = str(uuid.uuid5(NS, f"{name}/{i}/{title}"))
         ents[g] = {
             "TkbIdentity": {"TkbType": TRIGGER_TKB},
-            "EntityInfo": {"Name": title, "ForceId": "Neutral"},
+            "EntityInfo": {"Name": rule_name(moved + 1, r["at"], stars), "ForceId": "Neutral"},
             "Behavior": {"Name": "Trigger", "Origin": "Superior", "Params": {
                 "common": {"title": title, "subject": who},
                 "when": {"$type": "ScenarioTime", "fromSeconds": r["at"]},
@@ -145,12 +169,15 @@ def convert(name):
         moved += 1
         if r.get("name"):
             times[r["name"]] = r["at"]
+            names[r["name"]] = rule_name(moved, r["at"], stars)
     if moved == 0:
         print(f"{name}: no timed orders to move")
         return
     checks["do"] = kept
     need = set()
-    checks = add_anchors(retime(checks, times, need), need)
+    checks = add_anchors(retime(checks, times, need), {names[n] for n in need})
+    for n in need:   # a since/if keeps the ROW's name; the anchor of that name watches the rule entity
+        checks["anchors"][n] = checks["anchors"].pop(names[n])
     if not kept:
         del checks["do"]
     write_like(sp, scn)

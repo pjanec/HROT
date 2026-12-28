@@ -140,7 +140,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the Stander into the landing doorway",
+    "Name": "Rule 1 (t = 7 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -181,7 +181,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "the Stander steps away",
+    "Name": "Rule 2 (t = 26 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {

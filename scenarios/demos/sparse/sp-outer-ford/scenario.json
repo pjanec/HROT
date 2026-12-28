@@ -93,7 +93,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "HMMWV sent across",
+        "Name": "Rule 1 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -133,7 +133,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Ford Man sent across",
+        "Name": "Rule 2 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {
@@ -174,7 +174,7 @@
         "TkbType": 8861
       },
       "EntityInfo": {
-        "Name": "Dry Man sent across",
+        "Name": "Rule 3 (t = 2 s)",
         "ForceId": "Neutral"
       },
       "Behavior": {

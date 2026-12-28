@@ -172,7 +172,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Diver 1 over the side",
+    "Name": "Rule 1 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -211,7 +211,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Diver 1 to the beach",
+    "Name": "Rule 2 (t = 7 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -252,7 +252,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Diver 2 over the side",
+    "Name": "Rule 3 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -291,7 +291,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Diver 2 to the beach",
+    "Name": "Rule 4 (t = 7 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -332,7 +332,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Diver 3 over the side",
+    "Name": "Rule 5 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -371,7 +371,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Diver 3 to the beach",
+    "Name": "Rule 6 (t = 7 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -412,7 +412,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Diver 4 over the side",
+    "Name": "Rule 7 (t = 3 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
@@ -451,7 +451,7 @@
     "TkbType": 8861
    },
    "EntityInfo": {
-    "Name": "Diver 4 to the beach",
+    "Name": "Rule 8 (t = 7 s)",
     "ForceId": "Neutral"
    },
    "Behavior": {
