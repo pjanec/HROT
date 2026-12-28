@@ -621,8 +621,11 @@ namespace Hrot.Editor.DebugApi
             // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host (/training/*). ⛔ The editor HOLDS it; ⛔ a player node has none (it answers "not hosted here").
             Func<Hrot.Training.Hosting.TrainingHost?>? training = null,
             // ⭐ CE-4726c (§34 FC-1) — the editor's training seats (the station flows /training/login … drive). ⛔ The editor HOLDS them.
-            Func<Hrot.Training.Station.TrainingSeats?>? trainingSeats = null)
+            Func<Hrot.Training.Station.TrainingSeats?>? trainingSeats = null,
+            // ⭐ CE-5517 (PLAN_Build_OSM_Coarse_Insets 9a) — the editor's OSM import wizard, for GET /ui/osm-wizard. ⛔ The editor HOLDS it (the silent-default rule).
+            Func<Hrot.UI.Common.TerrainOsm.OsmTerrainWizardWindow?>? osmWizard = null)
         {
+            _osmWizard = osmWizard;
             _training = training;
             _trainingSeats = trainingSeats;
             _editorClusterView = clusterView;

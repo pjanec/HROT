@@ -2036,7 +2036,9 @@ namespace Hrot.Editor
                             _wm?.MessageLogRegistry),
                         // ⭐ CE-4722 (§24 ED-2) — the editor's ONE training host, for /training/*. ⛔ The editor HOLDS it (the silent-default rule): a rail asserts it is passed.
                         training: () => TrainingCore.Host,
-                        trainingSeats: () => TrainingCore.Seats);
+                        trainingSeats: () => TrainingCore.Seats,
+                        // ⭐ CE-5517 — the OSM wizard, for GET /ui/osm-wizard (the walk, PLAN_Build_OSM_Coarse_Insets 9a)
+                        osmWizard: () => _osmWizard);
 
                     // ⭐⭐ MD-002 — the editor path has no PerspectiveScopedDispatcher, so it hands its own
                     //    kernel snapshot over directly. ⛔ On the cluster path this is NOT repeated: there
@@ -4396,7 +4398,9 @@ namespace Hrot.Editor
             string osmCache = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-terrain-osm-cache");
             var osmHttp = Hrot.Terrain.Osm.HttpRetry.CreateClient();
             var osmServices = new Hrot.UI.Common.TerrainOsm.OsmWizardServices(
-                Pipeline: Hrot.Terrain.Osm.OsmPipelines.Online(osmCache, osmHttp),
+                // ⭐ CE-5517 — HROT_OSM_FILE: the map data from a file (offline, and the cloud VM where Overpass is unreachable); the DEM and netconvert stay live
+                Pipeline: EnvVars.Read(EnvVars.HrotOsmFile) is { Length: > 0 } osmFile ? Hrot.Terrain.Osm.OsmPipelines.FromFile(osmFile, osmCache, osmHttp)
+                                                                                        : Hrot.Terrain.Osm.OsmPipelines.Online(osmCache, osmHttp),
                 Tiles: new Hrot.Terrain.Osm.OsmTileSource(osmHttp, System.IO.Path.Combine(osmCache, "map-tiles"),
                                                           EnvVars.Read(EnvVars.HrotOsmTileUrl) ?? Hrot.Terrain.Osm.OsmTileSource.DefaultUrl),
                 Search: new Hrot.Terrain.Osm.NominatimPlaceSearch(osmHttp),

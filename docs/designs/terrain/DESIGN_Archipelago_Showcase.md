@@ -7,6 +7,7 @@ stale-below: §1's map and §3's synthetic parts and the ArchipelagoSynth shapes
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../../DESIGN_Terrain_From_OSM.md — §15 OWNS the OSM coarse area + insets producer; this synth's per-inset composition moves into its OsmLayoutWriter (CE-5516)
   - DESIGN_Sparse_Terrain_Build.md — OWNS the coarse outer + fine insets model, the import, the outer navmesh, the boats' layers in insets, the IG export v2; this terrain only USES it
   - ../naval/DESIGN_Water_And_Boats.md — OWNS boat motion, beaching, the boats' draught classes; this terrain gives them channels and beaches
   - ../naval/DESIGN_Open_Sea_Navigation.md — OWNS the open-water route and the berths (Moor, astern); this terrain gives the harbour and the ferry berths

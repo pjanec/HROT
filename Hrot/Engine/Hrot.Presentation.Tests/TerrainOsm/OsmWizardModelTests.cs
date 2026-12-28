@@ -36,10 +36,10 @@ public sealed class OsmWizardModelTests : IDisposable
         }
     }
 
-    /// <summary>The Area step: no box ⇒ Next refused with words; a box over 6 km ⇒ refused (the RED chip, C-7); the fake place's box ⇒ Next goes to Options.
-    /// 🔴 Red-proof: drop the <c>BoxTooLarge</c> clause in <c>SetBox</c> ⇒ the 7 km box is accepted.</summary>
+    /// <summary>The Area step: no box ⇒ Next refused with words; a box over 6 km ⇒ ALLOWED with one amber recommendation (R-5082); a box no 1 m grid holds ⇒ refused;
+    /// the fake place's box ⇒ Next goes to Options. 🔴 Red-proof: <c>BoxRefusal</c> takes any finding, not only a hard one ⇒ the 7 km box is refused.</summary>
     [Fact]
-    public void Area_NeedsABox_WithinTheLimit_ThenNextGoesToOptions()
+    public void Area_NeedsABox_Over6KmIsOnlyARecommendation_ThenNextGoesToOptions()
     {
         var m = Model();
         Assert.Equal(OsmWizardStep.Area, m.Step);
@@ -47,16 +47,181 @@ public sealed class OsmWizardModelTests : IDisposable
         Assert.False(m.Primary());
 
         m.SetBox(WebMercator.BoxAround(OsmFakeWorld.Lat, OsmFakeWorld.Lon, 7000, 3000));
-        Assert.True(m.BoxTooLarge);
-        Assert.Contains("6 × 6 km", m.PrimaryRefusal);
+        var f = Assert.Single(m.Findings);
+        Assert.Equal(AreaSeverity.Recommendation, f.Severity);
+        Assert.Contains("over 6 × 6 km at 1 m", f.Text);
+        Assert.Null(m.PrimaryRefusal);
+
+        m.SetBox(WebMercator.BoxAround(OsmFakeWorld.Lat, OsmFakeWorld.Lon, 9000, 9000));
+        Assert.NotNull(m.PrimaryRefusal);
         Assert.False(m.Primary());
 
         m.SetBox(OsmFakeWorld.Box);
         Assert.Equal(4800, m.BoxWidthM, 0);
         Assert.Equal(3500, m.BoxHeightM, 0);
+        Assert.Empty(m.Findings);
         Assert.Null(m.PrimaryRefusal);
         Assert.True(m.Primary());
         Assert.Equal(OsmWizardStep.Options, m.Step);
+    }
+
+    /// <summary>One box alone is a dense 1 m terrain: Preview and Import get a dense <see cref="OsmArea"/> of that box — today's result.
+    /// 🔴 Red-proof: the preview calls the <c>GeoBox</c> overload ⇒ the pipeline never sees an area.</summary>
+    [Fact]
+    public void OneBoxAlone_IsDense_AndPreviewAndImportGetTheArea()
+    {
+        var m = Model();
+        m.SetBox(OsmFakeWorld.Box);
+        Assert.True(m.Area!.IsDense);
+        Assert.Empty(m.Findings);
+        m.Primary(); m.Name = "kolin"; m.Primary();
+        PumpUntil(m, () => m.PreviewState == OsmRunState.Done);
+        Assert.True(_pipeline.LastArea!.IsDense);
+        Assert.Equal(OsmFakeWorld.Box, _pipeline.LastArea.Outer);
+
+        _pipeline.LastArea = null;
+        m.Primary();
+        PumpUntil(m, () => m.ImportState == OsmRunState.Done);
+        Assert.True(_pipeline.LastArea!.IsDense);
+        Assert.Equal(OsmFakeWorld.Box, _pipeline.LastArea.Outer);
+    }
+
+    // PLAN_Build_OSM_Coarse_Insets §4 — Štěchovice + Hradištko
+    private static readonly GeoBox CoarseArea = new(49.846, 14.400, 49.874, 14.416);
+    private static readonly GeoBox Stechovice = new(49.8497, 14.4034, 49.8523, 14.4076);
+    private static readonly GeoBox Hradistko = new(49.8676, 14.4070, 49.8702, 14.4112);
+
+    /// <summary>A coarse area with two insets: no findings, ≈ 0.5 km² of 1 m ground, and Preview and Import get both insets; the preview's building count enters the estimate.
+    /// 🔴 Red-proofs: <c>Recompute</c> building the area without its insets; no <c>Recompute</c> when the preview lands.</summary>
+    [Fact]
+    public void AnAreaWithInsets_IsEstimated_AndPreviewAndImportGetThem()
+    {
+        var m = Model();
+        m.SetBox(CoarseArea);
+        m.AddInset(Stechovice, "stechovice");
+        m.AddInset(Hradistko, "hradistko");
+        Assert.Empty(m.Findings);
+        Assert.False(m.Area!.IsDense);
+        Assert.InRange(m.Estimate.FineKm2, 0.45, 0.55);
+        double before = m.Estimate.LoadGb;
+
+        Assert.True(m.Primary()); m.Name = "stechovice"; Assert.True(m.Primary());
+        PumpUntil(m, () => m.PreviewState == OsmRunState.Done);
+        Assert.Equal(new[] { "stechovice", "hradistko" }, _pipeline.LastArea!.Insets.Select(i => i.Name));
+        Assert.Equal(CoarseArea, _pipeline.LastArea.Outer);
+        Assert.True(m.Preview!.Counts.Buildings > 0);
+        Assert.True(m.Estimate.LoadGb > before, "the previewed buildings are in the estimate");
+
+        _pipeline.LastArea = null;
+        m.Primary();
+        PumpUntil(m, () => m.ImportState == OsmRunState.Done);
+        Assert.Equal(2, _pipeline.LastArea!.Insets.Count);
+    }
+
+    /// <summary>Two insets 150 m apart ⇒ a hard finding naming the second, Next greyed with it; Merge ⇒ one inset (the first's name), the finding gone.
+    /// 🔴 Red-proofs: <c>MergeInsets</c> keeping the first box instead of the union; <c>FirstHard</c> dropping the name.</summary>
+    [Fact]
+    public void InsetsTooClose_GreyNext_AndMergeFixesIt()
+    {
+        var m = Model();
+        m.SetBox(CoarseArea);
+        m.AddInset(Stechovice, "stechovice");
+        var near = new GeoBox(Stechovice.North + 150 / 111320.0, Stechovice.West, Stechovice.North + 450 / 111320.0, Stechovice.East);
+        m.AddInset(near, "near");
+
+        var f = Assert.Single(m.Findings);
+        Assert.Equal((AreaSeverity.Hard, "near"), (f.Severity, f.Who));
+        Assert.Equal("near: " + f.Text, m.PrimaryRefusal);
+        Assert.Contains("needs 200 m", m.PrimaryRefusal);
+        Assert.False(m.Primary());
+
+        m.MergeInsets(0, 1);
+        var merged = Assert.Single(m.Insets);
+        Assert.Equal("stechovice", merged.Name);
+        Assert.Equal(new GeoBox(Stechovice.South, Stechovice.West, near.North, Stechovice.East), merged.Box);
+        Assert.Equal(0, m.SelectedInset);
+        Assert.Empty(m.Findings);
+        Assert.Null(m.PrimaryRefusal);
+        Assert.True(m.Primary());
+    }
+
+    /// <summary>An inset outside the area is hard; an inset over 6 km in a large coarse area (too large to be a dense terrain) is only amber, and Next stays.
+    /// 🔴 Red-proof: the pipeline's one-box refusal applied to a coarse area too ⇒ the 20 km area is refused.</summary>
+    [Fact]
+    public void AnInsetOutsideIsHard_AnInsetOver6KmIsOnlyARecommendation()
+    {
+        var m = Model();
+        m.SetBox(CoarseArea);
+        m.AddInset(new GeoBox(49.850, 14.420, 49.853, 14.424), "far");
+        Assert.Contains(m.Findings, f => f.Who == "far" && f.Severity == AreaSeverity.Hard && f.Text == "outside the area");
+        Assert.Equal("far: outside the area", m.PrimaryRefusal);
+
+        m.RemoveInset(0);
+        m.SetBox(WebMercator.BoxAround(50.0, 15.15, 20000, 20000));
+        m.AddInset(WebMercator.BoxAround(50.0, 15.15, 7000, 7000), "town");
+        var only = Assert.Single(m.Findings);
+        Assert.Equal((AreaSeverity.Recommendation, "town"), (only.Severity, only.Who));
+        Assert.Null(m.PrimaryRefusal);
+        Assert.True(m.Primary());
+    }
+
+    /// <summary>The inset edits: automatic names stay unique, a duplicate name is a finding, a moved box and the coarse cell are re-estimated, and the selection follows.
+    /// 🔴 Red-proofs: the automatic name from the inset count ⇒ a repeated name; <c>RemoveInset</c> leaving the selection index.</summary>
+    [Fact]
+    public void InsetEdits_KeepNamesUnique_AndRecompute()
+    {
+        var m = Model();
+        m.SetBox(CoarseArea);
+        m.AddInset(Stechovice);
+        m.AddInset(Hradistko);
+        m.RemoveInset(0);
+        Assert.Equal(0, m.SelectedInset);
+        m.AddInset(Stechovice);
+        Assert.Equal(new[] { "inset-2", "inset-1" }, m.Insets.Select(i => i.Name));
+        Assert.Equal(1, m.SelectedInset);
+
+        m.RenameInset(1, "inset-2");
+        Assert.Equal("inset-2: two insets have this name", m.PrimaryRefusal);
+        m.RenameInset(1, "stechovice");
+        Assert.Null(m.PrimaryRefusal);
+
+        double fine = m.Estimate.FineKm2;
+        m.SetInsetBox(1, new GeoBox(Stechovice.South, Stechovice.West, Stechovice.North + 0.002, Stechovice.East));
+        Assert.True(m.Estimate.FineKm2 > fine);
+
+        double disk = m.Estimate.DiskMb;
+        m.SetOuterCell(50);
+        Assert.Equal(50, m.Area!.OuterCellM);
+        Assert.True(m.Estimate.DiskMb < disk);
+        Assert.Throws<ArgumentOutOfRangeException>(() => m.SetOuterCell(15));
+    }
+
+    /// <summary>A picked search result is a new inset with the Inset tool, the area's box otherwise. 🔴 Red-proof: <c>PickResult</c> ignoring the tool.</summary>
+    [Fact]
+    public void PickResult_WithTheInsetTool_AddsAnInset()
+    {
+        var m = Model();
+        m.SetBox(WebMercator.BoxAround(OsmFakeWorld.Lat, OsmFakeWorld.Lon, 12000, 12000));
+        m.Tool = AreaTool.Inset;
+        var area = m.Box;
+        m.SearchText = "Kolín"; m.RunSearch(); PumpUntil(m, () => m.SearchResults.Count > 0);
+        var box = m.PickResult(0);
+        Assert.Equal(area, m.Box);
+        Assert.Equal(box, Assert.Single(m.Insets).Box);
+        Assert.Null(m.PrimaryRefusal);
+    }
+
+    /// <summary>Findings and the estimate are recomputed on a change, never by the frame's pump. 🔴 Red-proof: <c>Pump</c> calling <c>Recompute</c>.</summary>
+    [Fact]
+    public void Findings_AreNotRecomputedPerPump()
+    {
+        var m = Model();
+        m.SetBox(CoarseArea);
+        m.AddInset(Stechovice);
+        var findings = m.Findings; var area = m.Area;
+        for (int i = 0; i < 3; i++) m.Pump();
+        Assert.Same(findings, m.Findings);
+        Assert.Same(area, m.Area);
     }
 
     /// <summary>The search (C-6): results land on a Pump (never the frame waiting); picking one sets the place's box, and a place with no box gets a 2 km box round it.</summary>
@@ -75,10 +240,12 @@ public sealed class OsmWizardModelTests : IDisposable
         Assert.Empty(m.SearchResults);
 
         m.SearchText = "Kolín"; m.RunSearch(); PumpUntil(m, () => m.SearchResults.Count > 0);
-        m.PickResult(1);   // a 30 × 25 km district ⇒ clamped to the limit
-        Assert.InRange(m.BoxWidthM, 5990, 6010);
-        Assert.InRange(m.BoxHeightM, 5990, 6010);
+        m.PickResult(1);   // a 30 × 25 km district ⇒ taken whole (R-5082): too large for 1 m alone, fine as a coarse area with an inset
+        Assert.InRange(m.BoxWidthM, 29900, 30100);
+        Assert.NotNull(m.BoxRefusal);
+        m.AddInset(WebMercator.BoxAround(50.0, 15.15, 1000, 1000));
         Assert.Null(m.BoxRefusal);
+        m.RemoveInset(0);
 
         m.SearchText = "Kolín"; m.RunSearch(); PumpUntil(m, () => m.SearchResults.Count > 0);
         m.PickResult(2);   // no box ⇒ 2 km round it

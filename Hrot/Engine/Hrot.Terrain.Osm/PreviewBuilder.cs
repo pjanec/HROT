@@ -66,9 +66,9 @@ public static class PreviewBuilder
         a.Vegetation.LoneTrees + a.Vegetation.RowTrees + a.Vegetation.EstimatedWoodsTrees,
         RoadRules.LengthMetres(a.Roads) / 1000.0, a.Walls.Count, a.Water.Count);
 
-    internal static OsmPreview Build(AreaAnalysis a, OsmBudget budget, string demName)
+    internal static OsmPreview Build(AreaAnalysis a, OsmBudget budget, string demName, OsmCounts? counts = null)
     {
-        var counts = CountsOf(a);
+        counts ??= CountsOf(a);
         var (verdict, reason) = budget.Evaluate(counts);
         var notes = Notes(a);
         static Vector2[] V(IEnumerable<PointD> p) => p.Select(q => new Vector2((float)q.x, (float)q.y)).ToArray();

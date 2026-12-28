@@ -5,6 +5,7 @@ build-state: READY-TO-BUILD (all decisions made 2026-12-24: R-5076, R-5077; D3 o
 current-answer: ⭐ §19 the SPIKES on branch `zones` — all eight done, §19.9 the summary · §17 build plan · §18 the decisions still the user's · §1 stages · §2 model (UML) · §2.1 composed ground + reader inventory · §3 sequences · §4 module map · §5 tracked items · §6 test terrains · §7 scenarios · §8 rails · §9 decisions · §10 review log · §11 navigation core · §12 import schema · §13 drawing + export · §14 load · §15 trace, bulge, grids · §16 outer bake
 stale-below: nothing — pass 0 is superseded IN PLACE (git history holds it)
 related-designs:
+  - ../../DESIGN_Terrain_From_OSM.md — §15 OWNS producing this format from OSM: the wizard's coarse area + 1 m insets, the live checks (the same InputSetChecks constants) and the estimate (R-5082…R-5084)
   - DESIGN_Archipelago_Showcase.md — OWNS the 20 km archipelago showcase built on this model (its parts, depth bands, the sand surface kind)
   - ../../DESIGN_Terrain_World.md — §9 / §9a–§9d OWN the decisions (R-4051, R-5073…R-5075) and the measurements; THIS file is their build plan
   - ../naval/DESIGN_Open_Sea_Navigation.md — open-sea ships; its CE-5085 / CE-5086 / CE-5089 are FOLDED into this file's CE-5092 / CE-5098 (one concept, one item)

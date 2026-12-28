@@ -51,22 +51,4 @@ public static class ShoreSand
         var band = Clipper.Union(quads, new PathsD(), FillRule.NonZero, 2);
         return Clipper.Intersect(band, new PathsD { coast }, FillRule.NonZero, 2);
     }
-
-    /// <summary><paramref name="paths"/> with every hole cut open: a polygon that holds a hole is split by a north–south line through that hole, until none is left.
-    /// ⭐ An area feature holds one ring, and dropping a hole fills it — a beach all round an islet would turn the whole islet to sand.</summary>
-    public static PathsD WithoutHoles(PathsD paths)
-    {
-        var all = Clipper.Union(paths, new PathsD(), FillRule.NonZero, 2);
-        var hole = all.FirstOrDefault(p => Clipper.Area(p) < 0);
-        if (hole == null) return all;
-        var b = Clipper.GetBounds(all); var h = Clipper.GetBounds(new PathsD { hole });
-        double cut = (h.left + h.right) / 2;
-        var west = Clipper.Intersect(all, new PathsD { Rect(b.left - 1, b.top - 1, cut, b.bottom + 1) }, FillRule.NonZero, 2);
-        var east = Clipper.Intersect(all, new PathsD { Rect(cut, b.top - 1, b.right + 1, b.bottom + 1) }, FillRule.NonZero, 2);
-        var result = WithoutHoles(west);
-        result.AddRange(WithoutHoles(east));
-        return result;
-    }
-
-    private static PathD Rect(double x0, double y0, double x1, double y1) => new(new[] { new PointD(x0, y0), new PointD(x1, y0), new PointD(x1, y1), new PointD(x0, y1) });
 }

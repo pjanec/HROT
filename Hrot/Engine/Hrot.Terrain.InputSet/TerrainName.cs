@@ -11,5 +11,8 @@ public static partial class TerrainName
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_\-]*$")]
     private static partial Regex Rule();
 
+    /// <summary>The sentence a refused layout inset name gets (the format's checks and the OSM area rules say the same).</summary>
+    public const string InsetRefusal = "the name must be a folder name (letters, digits, '-', '_')";
+
     public static bool IsValid(string? name) => name != null && Rule().IsMatch(name);
 }
