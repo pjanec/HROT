@@ -55,6 +55,9 @@ public sealed class LabelFirstFormsFrameRail
         ("DataBreakpointManagerPanel.cs", "Expert view", "view option"), ("RuleDetails.cs", "Expert view", "view option"), ("ReplaySearchPanel.cs", "Expert view", "view option"),
         ("RuleDetails.cs", "times at most", "inline in the timing sentence"),
         ("ConditionEditor.cs", "N##n", "inline in a sentence row"), ("ConditionEditor.cs", "times", "inline in a sentence row"), ("ConditionEditor.cs", "task", "inline in a sentence row"), ("ConditionEditor.cs", "no end", "inline in a sentence row"),
+        ("MarksmanshipDebriefController.cs", "Show aim", "toolbar option (the debrief's view toggles)"), ("MarksmanshipDebriefController.cs", "Group circle", "toolbar option (the debrief's view toggles)"),
+        ("MarksmanshipDebriefController.cs", "Whole face", "toolbar option (the debrief's view toggles)"), ("EntityBrainView.cs", "Observe all brain units", "a global view option"),
+        ("MalfunctionsDetailsView.cs", "until ended", "a flag inside the duration field's value cell"),
         // search / filter boxes — the hint is the label (Q-C3)
         ("AssetBrowserPanel.cs", "Filter", "search box"), ("SpawnerPanel.cs", "Search", "search box"),
         // a field made of several flags — label in column 1, each flag keeps its text inside column 2 (§3.1)
