@@ -428,6 +428,10 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
             Operator = Fdp.Toolkit.ReplayBrowser.Search.LogicalOperator.None,
             Conditions = { new InputAbovePredicateDto { Input = "AmmoFraction", Threshold = 0.3f } },
         }));
+        Assert.Equal("Phase 1", OrdersTab.PhaseName(1, "Phase 1"));
+        Assert.Equal("Phase 2: hold", OrdersTab.PhaseName(2, "Phase 2: hold"));
+        Assert.Equal("Phase 1 Assault", OrdersTab.PhaseName(1, "Assault"));
+
         // a then that names nothing never fires: said on the row, so Apply refuses it
         var none = new MissionTask { TaskId = Guid.NewGuid(), BehaviorId = "Order.Hold" };
         OrdersPlanEdits.WithThen(none, OrdersPlanEdits.ThenRuleFires(Fdp.Toolkit.Replication.EntityLink.None));

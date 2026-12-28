@@ -498,9 +498,16 @@ public sealed class OrdersTab : IDetailsViewInstance
         return null;
     }
 
+    /// <summary>⭐ CE-13289 — a phase as the picker names it: <i>Phase 1 Assault</i>; once when its title is just <i>Phase 1</i> (the gallery's default).</summary>
+    internal static string PhaseName(int phase, string title)
+    {
+        string number = "Phase " + phase.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return title.Length == 0 || title == number ? number : title.StartsWith(number, StringComparison.Ordinal) ? title : number + " " + title;
+    }
+
     private string RuleLabel(int net)
     {
-        foreach (var r in _rules) if (r.Net == net) return r.Phase > 0 ? $"Phase {r.Phase} {r.Title}" : r.Title;
+        foreach (var r in _rules) if (r.Net == net) return r.Phase > 0 ? PhaseName(r.Phase, r.Title) : r.Title;
         return net > 0 ? $"rule #{net}" : "(pick one)";
     }
 
@@ -587,7 +594,7 @@ public sealed class OrdersTab : IDetailsViewInstance
             if (ImGui.BeginCombo("##then-rule", RuleLabel(targetNet)))
             {
                 foreach (var r in _rules)
-                    if ((r.Phase > 0) == phases && ImGui.Selectable(r.Phase > 0 ? $"Phase {r.Phase} {r.Title}##{r.Net}" : $"{r.Title}##{r.Net}", r.Net == targetNet))
+                    if ((r.Phase > 0) == phases && ImGui.Selectable($"{(r.Phase > 0 ? PhaseName(r.Phase, r.Title) : r.Title)}##{r.Net}", r.Net == targetNet))
                     { OrdersPlanEdits.WithThen(task, OrdersPlanEdits.ThenRuleFires(LinkTo(w, r.Net))); changed = true; }
                 ImGui.EndCombo();
             }
