@@ -27,14 +27,14 @@ public static class OrdersPlanModel
 
     /// <summary>The rows of <paramref name="plan"/>; <paramref name="queue"/> = the unit's running queue (null in Edit / before it runs); <paramref name="refs"/> names the units a
     /// condition speaks of (⭐ CE-15010: <i>then Drone Boat has finished task 3</i>), null ⇒ by number.</summary>
-    public static IReadOnlyList<OrdersTaskRow> RowsOf(MissionPlan? plan, MissionPlanQueue? queue, Fdp.Toolkit.Scenario.LiveRefScope? refs = null)
+    public static IReadOnlyList<OrdersTaskRow> RowsOf(MissionPlan? plan, MissionPlanQueue? queue, Fdp.Toolkit.Scenario.LiveRefScope? refs = null, Func<int, string?>? ruleWords = null)
     {
         if (plan is null || plan.Tasks.Count == 0) return Array.Empty<OrdersTaskRow>();
         var rows = new List<OrdersTaskRow>(plan.Tasks.Count);
         for (int i = 0; i < plan.Tasks.Count; i++)
         {
             var t = plan.Tasks[i];
-            rows.Add(new OrdersTaskRow(t.TaskId, SentenceOf(t, refs), StateOf(i, queue), ProblemOf(t)));
+            rows.Add(new OrdersTaskRow(t.TaskId, SentenceOf(t, refs, ruleWords), StateOf(i, queue), ProblemOf(t)));
         }
         return rows;
     }
@@ -47,15 +47,52 @@ public static class OrdersPlanModel
          : Hrot.Presentation.Orders.TaskNames.Words(t.BehaviorId);
 
     /// <summary>The task as one sentence.</summary>
-    public static string SentenceOf(MissionTask t, Fdp.Toolkit.Scenario.LiveRefScope? refs = null)
+    public static string SentenceOf(MissionTask t, Fdp.Toolkit.Scenario.LiveRefScope? refs = null, Func<int, string?>? ruleWords = null)
     {
-        string? then = ConditionText(t, MissionTriggerHelper.ThenType, refs);
-        string? giveUp = ConditionText(t, MissionTriggerHelper.GiveUpType, refs);
         string s = string.IsNullOrEmpty(t.BehaviorId)
-            ? $"Wait — until {then ?? "…"}"
-            : $"{VerbOf(t)}, then {then ?? WhenDone}";
-        return giveUp is null ? s : $"{s} · give up {giveUp}";
+            ? $"Wait — until {ConditionText(t, MissionTriggerHelper.ThenType, refs) ?? "…"}"
+            : $"{VerbOf(t)}, then {ThenWords(t, refs, ruleWords)}";
+        if (GiveUpOf(t) is { } seconds) return $"{s} · give up after {DurationWords(seconds)}";
+        string? giveUp = ConditionText(t, MissionTriggerHelper.GiveUpType, refs);
+        return giveUp is null ? s : $"{s} · give up when {giveUp}";
     }
+
+    /// <summary>⭐ CE-13289 (found walking tutorial T113) — a <i>then</i> said in the picker's own words (§5.6): <i>after 1 min</i>, <i>when under fire</i>,
+    /// <i>when strength below 50 %</i>, <i>when Phase 1 begins</i>. ⛔ Before it the row read <i>The task has run for 1 min</i>, <i>Input above</i>, <i>Compound[None](1): Input above</i>.</summary>
+    private static string ThenWords(MissionTask t, Fdp.Toolkit.Scenario.LiveRefScope? refs, Func<int, string?>? ruleWords)
+    {
+        var (preset, number) = OrdersPlanEdits.ThenOf(t);
+        switch (preset)
+        {
+            case ThenPreset.After when ConditionOrNull(t) is not null: return $"after {DurationWords(number)}";
+            case ThenPreset.UnderFire: return "when under fire";
+            case ThenPreset.StrengthBelow: return $"when strength below {(number * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} %";
+            case ThenPreset.RuleFires:
+            {
+                var link = OrdersPlanEdits.TargetOf(t);
+                return "when " + (ruleWords?.Invoke(link.Ref.NetworkId) ?? $"{Fdp.Toolkit.ReplayBrowser.Search.Conditions.ConditionSentence.NameOf(link, refs)} fires");
+            }
+        }
+        string text = ConditionText(t, MissionTriggerHelper.ThenType, refs) ?? WhenDone;
+        return text.StartsWith("The ", StringComparison.Ordinal) || text.StartsWith("It ", StringComparison.Ordinal) ? "when " + char.ToLowerInvariant(text[0]) + text.Substring(1) : text;
+    }
+
+    private static Fdp.Toolkit.ReplayBrowser.Search.SearchPredicateDto? ConditionOrNull(MissionTask t)
+    {
+        foreach (var trig in t.Triggers)
+            if (trig.Type == MissionTriggerHelper.ThenType) return OrdersPlanEdits.ConditionOf(t);
+        return null;
+    }
+
+    private static double? GiveUpOf(MissionTask t)
+    {
+        try { return OrdersPlanEdits.GiveUpOf(t); }
+        catch (Exception) { return null; }
+    }
+
+    private static string DurationWords(double seconds)
+        => seconds >= 60 && seconds % 60 == 0 ? (seconds / 60).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " min"
+                                               : seconds.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s";
 
     /// <summary>Why the task cannot run as written, or null — a Wait needs a <i>then</i> (E9: it has no behaviour to finish).</summary>
     public static string? ProblemOf(MissionTask t)

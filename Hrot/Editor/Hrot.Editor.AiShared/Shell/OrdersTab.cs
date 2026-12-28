@@ -89,7 +89,8 @@ public sealed class OrdersTab : IDetailsViewInstance
         int net = w.GetComponentRO<NetworkIdentity>(entity).Value;
         var (plan, _) = svc.GetMissionSnapshot(net);
         MissionPlanQueue? queue = w.IsComponentTypeRegistered<MissionPlanQueue>() && w.HasComponent<MissionPlanQueue>(entity) ? w.GetComponentRO<MissionPlanQueue>(entity) : null;
-        return OrdersPlanModel.RowsOf(plan, queue, Fdp.Toolkit.Scenario.LiveRefScope.Of(w));
+        RefreshChoices(w);
+        return OrdersPlanModel.RowsOf(plan, queue, Fdp.Toolkit.Scenario.LiveRefScope.Of(w), RuleWords);
     }
 
     // ── 7b: the draft the user edits (one per selected unit), applied as ONE plan with its base version ─────────────────────
@@ -213,7 +214,8 @@ public sealed class OrdersTab : IDetailsViewInstance
         if (!ReferenceEquals(draft, _rowsFor) || sig != _rowsSig)
         {
             _rowsFor = draft; _rowsSig = sig;
-            var built = LastRows = OrdersPlanModel.RowsOf(draft, queueNow, Fdp.Toolkit.Scenario.LiveRefScope.Of(w));   // ⭐ CE-15010 — the unit a task waits for by its name
+            RefreshChoices(w);
+            var built = LastRows = OrdersPlanModel.RowsOf(draft, queueNow, Fdp.Toolkit.Scenario.LiveRefScope.Of(w), RuleWords);   // ⭐ CE-15010 — the unit a task waits for by its name
             _summaries.Clear();
             int h = built.Count;
             for (int i = 0; i < built.Count; i++) { string line = built[i].Sentence + (built[i].Problem is { } pr ? "  ! " + pr : ""); _summaries.Add(line); h = Fdp.Core.StableHash.Combine(h, unchecked((int)Fdp.Core.StableHash.Fnv1a32(line)), 0); }
@@ -489,6 +491,13 @@ public sealed class OrdersTab : IDetailsViewInstance
         _planUnits.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>⭐ CE-13289 — a task row's words for a rule's firing: <i>Phase 1 begins</i> / <i>Contact fires</i>; null = not a known rule.</summary>
+    private string? RuleWords(int net)
+    {
+        foreach (var r in _rules) if (r.Net == net) return r.Phase > 0 ? $"Phase {r.Phase} begins" : $"{r.Title} fires";
+        return null;
+    }
+
     private string RuleLabel(int net)
     {
         foreach (var r in _rules) if (r.Net == net) return r.Phase > 0 ? $"Phase {r.Phase} {r.Title}" : r.Title;
@@ -531,6 +540,9 @@ public sealed class OrdersTab : IDetailsViewInstance
             {
                 case ThenItem.Advanced:
                     _advanced.Add(task.TaskId);   // the condition editor opens on what the task says now (its preset's condition)
+                    // ⭐ CE-13289 — a rule / unit not yet picked is no condition: the editor opens blank, not on "Custom: on one thing"
+                    if (preset is ThenPreset.RuleFires or ThenPreset.UnitFinishesTask && OrdersPlanEdits.TargetOf(task).Ref.IsNone)
+                    { OrdersPlanEdits.WithThen(task, (Fdp.Toolkit.ReplayBrowser.Search.SearchPredicateDto?)null); return true; }
                     return false;
                 case ThenItem.NewRule:
                     _host?.Invoke()?.Request(Hrot.Common.Constants.GlobalActionIds.AddRuleAboutUnit, unit);   // the gallery about this unit; the then is unchanged

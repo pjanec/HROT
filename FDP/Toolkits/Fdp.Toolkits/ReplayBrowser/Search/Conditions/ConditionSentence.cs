@@ -19,7 +19,8 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
         public static string Of(SearchPredicateDto? dto, LiveRefScope? refs = null)
         {
             if (dto is null) return "(none)";
-            var (rows, op) = RowProjection.FromDto(dto);
+            if (FiredTrigger(dto) is { } trigger) return $"{NameOf(trigger, refs)} has fired";   // ⭐ CE-13289 — a phase / rule a plan waits for (PlanConditionCache.PhaseBegins)
+            var (rows, op) = RowProjection.FromDto(dto, bareIsThisUnit: true);   // ⭐ CE-13289 — a bare unit fact reads "this unit …", never "Input above"
             bool anyFriendly = false;
             for (int i = 0; i < rows.Count; i++) anyFriendly |= !rows[i].IsCustom || NamedTask(rows[i].Custom) != null;
             if (!anyFriendly) return Technical(dto);
@@ -45,6 +46,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
             string words = fact.Words(row.Values, row.Negated);
             var who = row.Who;
             if (who.Kind == SubjectKind.World) return Capital(words);
+            if (who.Kind == SubjectKind.This) return $"this unit {words}";
             if (who.Kind == SubjectKind.One) return $"{NameOf(who.One, refs)} {words}";
             string set = who.Set == SetKind.Side ? FactCatalogue.SideName(who.Side) + " side" : NameOf(who.Unit, refs) + "'s men";
             string quantity = who.Kind switch
@@ -56,6 +58,10 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
             };
             return Capital(quantity) + set + " " + (who.Kind is SubjectKind.All or SubjectKind.AtLeast ? Plural(words) : words);
         }
+
+        private static EntityLink? FiredTrigger(SearchPredicateDto d)
+            => d is OnEntityPredicateDto { Predicate: PropertyMatchDto { Operator: SearchOperator.GreaterThan, ComponentType: { } t, PropertyPath: nameof(Fdp.Toolkit.ScenarioRules.ObjectiveStatus.FireCount) } } o
+               && t == typeof(Fdp.Toolkit.ScenarioRules.ObjectiveStatus) ? o.Ref : null;
 
         private static TaskFinishedPredicateDto? NamedTask(SearchPredicateDto? d)
             => d is TaskFinishedPredicateDto { Task: > 0 } t && !t.Unit.Equals(EntityLink.None) ? t : null;
