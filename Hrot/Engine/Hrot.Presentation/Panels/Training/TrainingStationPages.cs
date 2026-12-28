@@ -24,11 +24,12 @@ public sealed partial class TrainingStationScreens
     private string? _sel, _openRefusal;
 
     // ── the texts, built when the data changes ──────────────────────────────────────────────
-    private sealed class CardModel { public string Area = "", Name = "", Glyph = "", Level = "", Ready = "", Next = ""; public uint IconRgb; public float Fill; public uint BarRgb; }
+    private sealed class CardModel { public string Area = "", Name = "", Glyph = "", Level = "", Ready = "", Next = ""; public uint IconRgb; public float Fill; public uint BarRgb; public string NextFit = ""; public float FitFor = -1f; }
     private sealed class RowModel
     {
         public bool Header, Recommended, Selectable; public string ItemId = "", StepId = "", Text = "", Glyph = "", KindGlyph = "", Kind = "", Title = "", Result = "", ResultGlyph = ""; public uint Rgb, KindRgb, ResultRgb;
         public StepRef Step = default!;
+        public string TitleFit = "", ResultFit = ""; public float FitFor = -1f;   // ⭐ CE-6683: the two columns' texts cut to their width, once per data change / UI scale
     }
     private CardModel[] _cards = Array.Empty<CardModel>(); private AreaOverview[]? _cardsFor; private string? _cardsOfferArea; private Offer? _cardsOffer;
     private RowModel[] _rows = Array.Empty<RowModel>(); private Offer? _rowsFor; private AreaOverview[]? _rowsAreas; private string? _rowsArea; private string _note = NoteDefault;
@@ -96,6 +97,24 @@ public sealed partial class TrainingStationScreens
             dl.AddText(new Vector2(right - P(28f) - tw, vp.Pos.Y + P(5f)), U32(Sub), who);
             dl.AddText(new Vector2(right - P(28f) - tw - P(20f), vp.Pos.Y + P(6f)), U32(Blue), Fa.User); Say(who);
         }
+    }
+
+    private const float TitleColumnEnd = 340f;   // the mockup's result-glyph x: the title column ends here
+
+    /// <summary>The width <paramref name="text"/> takes at <paramref name="size"/> px.</summary>
+    private static float Width(string text, float size) => ImGui.CalcTextSize(text).X * (size / ImGui.GetFontSize());
+
+    /// <summary><paramref name="text"/> itself when it fits <paramref name="max"/> px, else its longest head that fits with "…" (called on a data change only — it allocates).</summary>
+    private static string Fit(string text, float max, float size)
+    {
+        if (text.Length == 0 || Width(text, size) <= max) return text;
+        int lo = 0, hi = text.Length;
+        while (lo < hi)
+        {
+            int mid = (lo + hi + 1) / 2;
+            if (Width(text.Substring(0, mid) + "…", size) <= max) lo = mid; else hi = mid - 1;
+        }
+        return text.Substring(0, lo).TrimEnd() + "…";
     }
 
     private void Txt_(ImDrawListPtr dl, float size, float x, float y, Vector4 col, string text) => dl.AddText(_font, size, new Vector2(x, y), U32(col), text);
@@ -172,7 +191,8 @@ public sealed partial class TrainingStationScreens
             if (c.Next.Length > 0)
             {
                 dl.AddText(new Vector2(x0 + w - P(258f), cy + P(14f)), U32(Amber), Fa.Star);
-                Txt_(dl, P(12f), x0 + w - P(240f), cy + P(14f), Txt, c.Next); Say(c.Next);
+                if (c.FitFor != P(1f)) { c.FitFor = P(1f); c.NextFit = Fit(c.Next, P(240f - 24f), P(12f)); }
+                Txt_(dl, P(12f), x0 + w - P(240f), cy + P(14f), Txt, c.NextFit); Say(c.Next);
             }
             if (PrimaryButton(TrainIds[Math.Min(i, TrainIds.Length - 1)], new Vector2(x0 + w - P(136f), cy + P(52f)), P(112f), P(26f))) TrainArea(c.Area);
             var pc = CardProbe(i); pc.Area = c.Area; pc.Name = c.Name; pc.Level = c.Level; pc.Next = c.Next; pc.Readiness = c.Ready; pc.Fill = c.Fill; pc.BarRgb = c.BarRgb;
@@ -287,9 +307,19 @@ public sealed partial class TrainingStationScreens
             p.Rect = (ImGui.GetItemRectMin(), ImGui.GetItemRectMax());
             Txt_(dl, P(11.5f), x0 + P(34f), ry + P(3f), Dis, r.StepId); Say(r.StepId);
             TxtU(dl, P(12f), x0 + P(72f), ry + P(3f), r.KindRgb, r.KindGlyph); TxtU(dl, P(11.5f), x0 + P(90f), ry + P(3f), r.KindRgb, r.Kind); Say(r.Kind);
-            Txt_(dl, P(13f), x0 + P(170f), ry + P(2f), r.Selectable ? Txt : Dis, r.Title); Say(r.Title);
-            if (r.ResultGlyph.Length > 0) TxtU(dl, P(12f), x0 + P(340f), ry + P(3f), r.ResultRgb, r.ResultGlyph);
-            TxtU(dl, P(11.5f), x0 + P(358f), ry + P(3f), r.ResultRgb, r.Result); Say(r.Result);
+            // ⭐ CE-6683: the step's title and its result / lock reason each stay inside their own column (real titles and reasons are long and drew over each other); hover shows the whole text
+            float scale = P(1f);
+            if (r.FitFor != scale)
+            {
+                r.FitFor = scale;
+                r.TitleFit = Fit(r.Title, P(TitleColumnEnd - 8f - 170f), P(13f));
+                r.ResultFit = Fit(r.Result, w - P(44f) - P(358f), P(11.5f));
+            }
+            if ((!ReferenceEquals(r.TitleFit, r.Title) || !ReferenceEquals(r.ResultFit, r.Result)) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(r.Title + "\n" + r.Result);
+            Txt_(dl, P(13f), x0 + P(170f), ry + P(2f), r.Selectable ? Txt : Dis, r.TitleFit); Say(r.Title);
+            if (r.ResultGlyph.Length > 0) TxtU(dl, P(12f), x0 + P(TitleColumnEnd), ry + P(3f), r.ResultRgb, r.ResultGlyph);
+            TxtU(dl, P(11.5f), x0 + P(358f), ry + P(3f), r.ResultRgb, r.ResultFit); Say(r.Result);
+            p.TitleRight = x0 + P(170f) + Width(r.TitleFit, P(13f)); p.ResultLeft = x0 + P(TitleColumnEnd); p.ResultRight = x0 + P(358f) + Width(r.ResultFit, P(11.5f)); p.RowRight = x0 + w - P(40f);
             if (r.Recommended) dl.AddText(new Vector2(x0 + w - P(40f), ry + P(3f)), U32(Amber), Fa.Star);
             ry += P(25f);
         }

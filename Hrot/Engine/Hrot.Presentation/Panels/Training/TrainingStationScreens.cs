@@ -14,6 +14,7 @@ public sealed class TrainingStationProbe
 {
     public readonly List<string> Texts = new(24);
     public StationScreenState? Page;
+    public bool Focused;   // CE-6684
     public (Vector2 Min, Vector2 Max) IdField, PinField, LogInButton, ErrorBox;
     /// <summary>⭐ CE-4814 ST-6 — T1's "Close the station" button (bottom-left); drawn whenever T1 draws.</summary>
     public (Vector2 Min, Vector2 Max) CloseStationButton;
@@ -30,7 +31,7 @@ public sealed class TrainingStationProbe
     public readonly List<StepRowProbe> Rows = new(48); public int RowCount;
     // T7
     public readonly List<TrendRowProbe> Trends = new(8); public int TrendCount, ChartPoints, MedalCount; public readonly List<int> MedalWeeks = new(4); public bool ReadyLine, EmptyShown; public float ReadyY;
-    public (Vector2 Min, Vector2 Max) OpenBriefingButton, BackButton, ProgressLink, ListRect;
+    public (Vector2 Min, Vector2 Max) OpenBriefingButton, BackButton, ProgressLink, ListRect, RunHint;
     // T4
     public readonly List<JudgedRowProbe> Judged = new(8); public int JudgedCount; public bool StartDisabled, GateShown; public (Vector2 Min, Vector2 Max) StartButton;
     // T6
@@ -48,7 +49,7 @@ public sealed class AreaCardProbe { public string Area = "", Name = "", Level = 
 public sealed class JudgedRowProbe { public string Glyph = "", Name = "", Pass = ""; public uint IconRgb; }
 
 /// <summary>One row of T3 as drawn (a level header has an empty <see cref="StepId"/>).</summary>
-public sealed class StepRowProbe { public string ItemId = "", StepId = "", Kind = "", Title = "", Result = ""; public bool Header, Recommended, Selectable, Selected; public (Vector2 Min, Vector2 Max) Rect; }
+public sealed class StepRowProbe { public string ItemId = "", StepId = "", Kind = "", Title = "", Result = ""; public bool Header, Recommended, Selectable, Selected; public (Vector2 Min, Vector2 Max) Rect; public float TitleRight, ResultLeft, ResultRight, RowRight; }
 
 /// <summary>
 /// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19 / §19a — the trainee station's pages: a full-viewport page chosen by the flow's state, drawn through <see cref="ITrainingStation"/>.
@@ -177,6 +178,7 @@ public sealed partial class TrainingStationScreens : IDisposable
         else if (view.State == StationScreenState.Choosing) { if (_progress) DrawProgress(st!, view); else DrawChoosing(st!, view); }
         else if (view.State == StationScreenState.Briefing) DrawBriefing(st!, view);
         else if (view.State is StationScreenState.Debriefing or StationScreenState.Saving) { if (st!.InReview) DrawReviewBar(st); else DrawDebrief(st, view); }
+        else if (view.State == StationScreenState.Running && view.Mode == TrainingStationMode.Self) DrawRunHint();
     }
 
     private void DrawLogIn(TrainingFlowView view)
@@ -312,7 +314,7 @@ public sealed partial class TrainingStationScreens : IDisposable
     }
 
     /// <summary>The full-viewport page window (one per frame); false = collapsed (already ended). Pair with <see cref="EndPage"/>.</summary>
-    private static bool BeginPage()
+    private bool BeginPage()
     {
         var vp = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(vp.Pos);
@@ -322,8 +324,12 @@ public sealed partial class TrainingStationScreens : IDisposable
         ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);
         bool open = ImGui.Begin("##mt_training_station", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoNavFocus);
         ImGui.PopStyleVar(2);
-        if (!open) EndPage();
-        return open;
+        if (!open) { EndPage(); return false; }
+        // ⭐ CE-6684: the page is the whole screen. A window that appears later (the editor's Start surface, back after a refused load) takes focus and draws over it;
+        // take the focus back unless a popup (a combo, a tooltip's modal) holds it.
+        if (!ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) && !ImGui.IsPopupOpen("", ImGuiPopupFlags.AnyPopup)) ImGui.SetWindowFocus();
+        Probe.Focused = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
+        return true;
     }
 
     private static void EndPage() { ImGui.End(); ImGui.PopStyleColor(); }

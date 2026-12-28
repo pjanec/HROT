@@ -28,6 +28,9 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <see cref="WarheadDto.FlameHalfAngleDeg"/>) or a napalm bomb (its burning ellipse: <see cref="WarheadDto.AreaLengthM"/> × <see cref="WarheadDto.AreaWidthM"/>);
         /// both burn for <see cref="WarheadDto.BurnSeconds"/>. Appended.</summary>
         Incendiary = 8,
+        /// <summary>⭐ <c>CE-3901</c> (flame §9 W-1) — WATER: a fire hose's or a monitor's stream — it arcs (<see cref="WarheadDto.StreamSpeedMps"/>) and cools the fire
+        /// it lands on (<see cref="WarheadDto.StreamFlowLps"/> over <see cref="WarheadDto.SplashRadiusM"/>). Harms nobody. Appended.</summary>
+        Water = 9,
     }
 
     /// <summary>When a warhead detonates. v1: impact and time (W-4); airburst is later.</summary>
@@ -167,6 +170,13 @@ namespace Fdp.Toolkit.Tkb.Domain
         public float AreaWidthM { get; init; }
         /// <summary>⭐ CE-4635 / CE-4637 — how long what it lights burns (s): a napalm spot, the burning fuel where a jet ends.</summary>
         public float BurnSeconds { get; init; }
+        /// <summary>⭐ <c>CE-3901</c> (flame §9 W-3 / W-4) — a STREAM's speed at the nozzle (m/s): the stream falls on a gravity arc (<c>StreamArc</c>); 0 = a flame's
+        /// straight cone (every flame munition built before §9).</summary>
+        public float StreamSpeedMps { get; init; }
+        /// <summary>⭐ <c>CE-3901</c> (W-5) — a water stream's flow (litres per second): the water that lands each tick (<c>FireDouseEvent.Litres</c>).</summary>
+        public float StreamFlowLps { get; init; }
+        /// <summary>⭐ <c>CE-3901</c> (W-5) — the radius the stream wets where it lands (m).</summary>
+        public float SplashRadiusM { get; init; }
 
         public bool HasAreaEffect => BlastInjuryRadiusM > 0f || FragmentRadiusM > 0f;
 

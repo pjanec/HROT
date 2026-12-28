@@ -92,23 +92,16 @@ namespace Fdp.Toolkit.Terrain
 
         // ── ⭐ CE-5094 (sparse terrain §13) — a terrain with INSETS: parts, each with its own cell (ground.json schemaVersion 2) ─────────────────────────────
 
-        /// <summary>One part of a sparse terrain's ground: an inset, the outer, or the band. <see cref="Over"/> = the part it is drawn over, <see cref="Collar"/> = where the two
-        /// meet (minX, minY, maxX, maxY), on both parts' lattices; both null for the band.</summary>
+        /// <summary>One part of a sparse terrain's ground: an inset or the outer. <see cref="Over"/> = the part it is drawn over, <see cref="Collar"/> = where the two
+        /// meet (minX, minY, maxX, maxY), on both parts' lattices; both null for the outer (⭐ CE-5507, R-5081: nothing lies past it — there is no band).</summary>
         public sealed class SparsePart
         {
-            private readonly TerrainHeightGrid? _grid;
-            private readonly Part? _band;
+            private readonly TerrainHeightGrid _grid;
 
-            internal SparsePart(string name, string kind, TerrainHeightGrid grid, string over, (Vector2 Min, Vector2 Max) collar)
+            internal SparsePart(string name, string kind, TerrainHeightGrid grid, string? over, (Vector2 Min, Vector2 Max)? collar)
             {
                 Name = name; Kind = kind; _grid = grid; Over = over; Collar = collar;
                 Origin = grid.Origin; Cell = grid.CellSize; Cols = grid.Cols; Rows = grid.Rows;
-            }
-
-            internal SparsePart(Part band)
-            {
-                Name = "band"; Kind = "band"; _band = band;
-                Origin = band.Origin; Cell = band.Cell; Cols = band.Cols; Rows = band.Rows;
             }
 
             public string Name { get; }
@@ -121,23 +114,23 @@ namespace Fdp.Toolkit.Terrain
             public string? Over { get; }
             public (Vector2 Min, Vector2 Max)? Collar { get; }
 
-            /// <summary>The part's posts as an HRTH store: the compiled terrain's own grid (inset, outer) or the computed band.</summary>
-            public void Write(Stream s) { if (_grid != null) _grid.WriteStore(s); else _band!.Write(s); }
+            /// <summary>The part's posts as an HRTH store: the compiled terrain's own grid.</summary>
+            public void Write(Stream s) => _grid.WriteStore(s);
         }
 
         /// <summary>
-        /// The parts of a terrain with insets, in drawing order: each inset (its own posts over its rect), the outer (the outer store's posts; those inside an inset's collar
-        /// are drawn under it), the band beyond the outer. ⭐ Frame: the compiled terrain's. <paramref name="bandCell"/> 0 = the outer's cell.
+        /// The parts of a terrain with insets, in drawing order: each inset (its own posts over its rect), then the outer (the outer store's posts; those inside an inset's
+        /// collar are drawn under it). ⭐ CE-5507 (R-5081) — the outer is the LAST part: no band beyond it (the outer is the end of the world; the manifest says
+        /// <c>"beyond": "edge-held"</c>). ⭐ Frame: the compiled terrain's.
         /// <para>⭐ Fails loudly unless every collar lies on the lattice of BOTH parts that meet there: each inset's origin on its own lattice, the outer's cell a whole
-        /// multiple of every inset's cell, the outer's origin on its own lattice, and the band's cell dividing the outer's.</para>
+        /// multiple of every inset's cell, and the outer's origin on its own lattice.</para>
         /// </summary>
-        public static System.Collections.Generic.IReadOnlyList<SparsePart> Parts(TerrainWorld world, float bandCell, float extent)
+        public static System.Collections.Generic.IReadOnlyList<SparsePart> Parts(TerrainWorld world)
         {
             if (world.Outer is not { } outer) throw new InvalidOperationException($"Terrain '{world.Name}' has insets and no outer ground: the export of parts needs the outer.");
             var og = outer.Grid;
-            float c = og.CellSize, b = bandCell > 0f ? bandCell : c;
+            float c = og.CellSize;
             Require(Multiple(og.Origin.X, c) && Multiple(og.Origin.Y, c), string.Create(CultureInfo.InvariantCulture, $"the outer's origin ({og.Origin.X}, {og.Origin.Y}) is off its own {c} m lattice"));
-            Require(Multiple(c, b), string.Create(CultureInfo.InvariantCulture, $"the band's cell ({b} m) does not divide the outer's ({c} m): the outer's collar would be off one of their lattices"));
 
             var parts = new System.Collections.Generic.List<SparsePart>();
             foreach (var inset in world.Insets)
@@ -148,11 +141,7 @@ namespace Fdp.Toolkit.Terrain
                 parts.Add(new SparsePart(inset.Name, "inset", g, "outer", CollarOf(g.Origin, g.Max, c)));
             }
 
-            var outerCollar = CollarOf(og.Origin, og.Max, c);
-            parts.Add(new SparsePart("outer", "outer", og, "band", outerCollar));
-            int ci0 = (int)MathF.Round(outerCollar.Min.X / b), ci1 = (int)MathF.Round(outerCollar.Max.X / b), cj0 = (int)MathF.Round(outerCollar.Min.Y / b), cj1 = (int)MathF.Round(outerCollar.Max.Y / b);
-            int ring = (int)MathF.Ceiling(extent / b);
-            parts.Add(new SparsePart(BandOn(world, new TerrainWorldMesh.ApronLattice(ci0, ci1, cj0, cj1, ci0 - ring, ci1 + ring, cj0 - ring, cj1 + ring), og.Origin, og.Max, b)));
+            parts.Add(new SparsePart("outer", "outer", og, null, null));
             return parts;
         }
 
@@ -179,15 +168,18 @@ namespace Fdp.Toolkit.Terrain
                     ["cell"] = (double)p.Cell, ["cols"] = p.Cols, ["rows"] = p.Rows,
                 };
                 if (p.Over != null) o["over"] = p.Over;
-                if (p.Kind == "band" && BandSeaLevel(world) is { } seaLevel) o["seaLevel"] = seaLevel;
                 if (p.Collar is { } k) o["collar"] = new[] { (double)k.Min.X, (double)k.Min.Y, (double)k.Max.X, (double)k.Max.Y };
                 list.Add(o);
             }
-            var obj = new
+            // ⭐ CE-5507 (R-5081) — what lies past the outer: nothing invented — a reader holds the outer's edge (and, with a sea, the sea goes on at its level)
+            var obj = new System.Collections.Generic.Dictionary<string, object>
             {
-                format = "hrot-ground/2", schemaVersion = 2, terrain = world.Name ?? "", commit,
-                units = "metres, x east, y north, z up, row 0 = south; the compiled terrain's frame", parts = list,
+                ["format"] = "hrot-ground/2", ["schemaVersion"] = 2, ["terrain"] = world.Name ?? "", ["commit"] = commit,
+                ["units"] = "metres, x east, y north, z up, row 0 = south; the compiled terrain's frame",
+                ["beyond"] = "edge-held",
             };
+            if (BandSeaLevel(world) is { } seaLevel) obj["seaLevel"] = seaLevel;
+            obj["parts"] = list;
             return JsonSerializer.Serialize(obj, new JsonSerializerOptions { WriteIndented = true }).Replace("\r\n", "\n") + "\n";
         }
 

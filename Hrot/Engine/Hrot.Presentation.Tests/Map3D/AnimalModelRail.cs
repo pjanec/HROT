@@ -144,7 +144,7 @@ public sealed class AnimalModelRail
         Assert.DoesNotContain(lying.Parts, p => p.Role >= PartRole.QuadFrontLeft && p.Role <= PartRole.QuadHindRight);
         Assert.True(lying.Parts[0].Centre.Z < AnimalKits.For(VisualFamily.Cattle).Parts[0].Centre.Z / 2f, "the torso is lower");
         Assert.NotEqual(EntityBodyLayer3D.DefaultColour(VisualFamily.Unknown), EntityBodyLayer3D.DefaultColour(VisualFamily.Cattle));
-        string repo = RepoRoot();
+        string repo = Fdp.Testing.TestRepo.Root;
         foreach (var f in All) Assert.True(File.Exists(Path.Combine(repo, "assets", "icons", "src", VisualFamilies.IconName(f) + ".svg")), $"{VisualFamilies.IconName(f)} source");
     }
 
@@ -597,5 +597,4 @@ public sealed class AnimalModelRail
         return n;
     }
 
-    private static string RepoRoot() => Fdp.Testing.TestRepo.Root;   // the ONE repo-root walk-up (CE-3343)
 }

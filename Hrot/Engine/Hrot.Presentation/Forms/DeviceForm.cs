@@ -17,7 +17,7 @@ namespace Hrot.Presentation.Forms;
 /// one path: an attribute write, an embark, an unstack) — the form writes no component (Details forms §2.3).
 /// <para>Per frame 0 B: every text is a fixed string, the composite ones cached per device and rebuilt only when what they say changes.</para>
 /// </summary>
-public static class DeviceForm
+public static partial class DeviceForm
 {
     private const string NotStacked = "(not stacked)", NoPeer = "(none)";   // ⚠ ASCII: the forms font has no em dash (rendered "?")
 
@@ -67,6 +67,7 @@ public static class DeviceForm
                 Remove = (w, it) => { if (DeviceEquip.Unstack(w, it.Item) is { } why) Fdp.Core.Logging.FdpLog<FormDecl>.Warn("[Device] Take off refused: {0}", why); },
             },
         },
+        After = DrawParams,   // ⭐ CE-6672 (§3.10c) — the device's own Parameters section
     };
 
 

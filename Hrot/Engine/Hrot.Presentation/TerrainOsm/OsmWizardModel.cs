@@ -153,7 +153,7 @@ public sealed class OsmWizardModel
     }
 
     /// <summary>The terrain the name would be saved as.</summary>
-    public string SavedAs => "assets/terrain/" + Name + "/";
+    public string SavedAs => $"{Fdp.Toolkit.Orchestration.ContentLayout.AssetsDirectoryName}/{Fdp.Toolkit.Orchestration.ContentLayout.TerrainDirectoryName}/{Name}/";
 
     /// <summary>A terrain of this name exists (the amber row, C-9).</summary>
     public bool NameExists => NameRefusal == null && Directory.Exists(Path.Combine(_services.TerrainsRoot, Name));

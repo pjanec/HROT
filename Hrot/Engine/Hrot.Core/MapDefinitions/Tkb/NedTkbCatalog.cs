@@ -2741,6 +2741,81 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithFaction(cutter, 1)
                 .WithBehavior(cutter)
                 .WithDisType(cutter, Hrot.Core.Tkb.BuiltInDisTypes.Of(cutter));
+
+            // ── ⭐ CE-3908 (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) — unreal-ig's five ships. The note's frame is HROT's (x forward, y LEFT, z up, origin
+            //    mid-length mid-beam on the water line); its seat z is the HIPS, a Stand seat here is the FEET ⇒ hips − 0.95 (each lands on the deck the note gives).
+            //    ⚠ DESIGN values, not sourced: the merchants' bridge seats (the note gives none), armour, health, turn and acceleration; speeds are the class's service
+            //    speeds (a tanker ~15 kn, a feeder ~12 kn, a patrol boat ~30 kn). The guns: one M2-class 12.7 mm (Hmg) per mount, the turret ring and trunnion the IG's
+            const float Hips = 0.95f;
+            var suez = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            suez.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -132f, 0f, 26f));
+            suez.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, -132f, 1.5f, 26f));
+            Ship(TkbEntityTypes.Ship_SuezTanker, "Crude tanker (Suezmax)", "SNSP-----------", "#9E3B32", 3, 7.7f, 0.8f, 0.04f, 14.0f, 322f, 40f, 39.9f, 12, 60000, 28f, suez);
+            var vlcc = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            vlcc.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -108f, 0f, 32f));
+            vlcc.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, -108f, 1.5f, 32f));
+            Ship(TkbEntityTypes.Ship_Tanker, "Crude tanker (VLCC)", "SNSP-----------", "#2F4F7A", 3, 7.7f, 0.7f, 0.04f, 19.0f, 303.3f, 49.5f, 49.8f, 12, 60000, 34f, vlcc);
+            var feeder = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            feeder.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, -22f, 0f, 10.5f));
+            feeder.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, -22f, 1.5f, 10.5f));
+            Ship(TkbEntityTypes.Ship_Coaster, "Container feeder (coaster)", "SNSP-----------", "#3F6E4A", 3, 6.2f, 3f, 0.2f, 5.0f, 64f, 14f, 14.2f, 10, 6000, 12f, feeder);
+
+            void PatrolBoat(long type, string name, float length, float beam, float draft, float top, int health, float eye, TurretDto[] turrets, float[] muzzles,
+                            CarrierDefDto crew)
+                => builder.DefineVehicle(type, name)
+                    .WithVisual(type, v => { v.SymbolCode = "SFSPCP---------"; v.ColorHex = "#6E767E"; v.ShowLabel = true; })
+                    .WithHull(type, new Fdp.Toolkit.Tkb.Domain.HullParamsDto { MaxSpeedMps = 15.4f, TurnRateDeg = length < 20f ? 15f : 12f, AccelMps2 = length < 20f ? 1.2f : 1f, DraughtM = draft })
+                    .WithBodyGeometry(type, Afloat(length, beam, draft, top))
+                    .WithCombat(type, c =>
+                    {
+                        c.ArmorFront = 6; c.ArmorSide = 6; c.ArmorRear = 6; c.ArmorTop = 4;
+                        c.MaxHealth = health; c.BlastSusceptibility = 0.6f; c.EyeHeight = eye; c.SensorRange = 3000;
+                        for (int i = 0; i < turrets.Length; i++)
+                        {
+                            var gun = Hmg("12.7mm_M2");
+                            gun.TurretIndex = i;
+                            gun.MuzzleOffset = new System.Numerics.Vector3(muzzles[i], 0f, 0f);
+                            c.Weapons.Add(gun);
+                        }
+                    })
+                    .WithTurrets(type, turrets)
+                    .WithCarrier(type, crew)
+                    .WithSignatures(type, Heard(BoatEngineRange, SoundSourceClass.WheeledEngine, HmgReport))
+                    .WithFaction(type, 1)
+                    .WithBehavior(type)
+                    .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
+
+            // the 18 m boat: the bow MG's ring (6.09, 0, 2.90), its bore 0.26 above, the muzzle 1.64 ahead; it cannot fire through its own wheelhouse (±150°)
+            PatrolBoat(TkbEntityTypes.Boat_Patrol18, "Patrol boat (18 m)", 18f, 5.5f, 1.72f, 7.4f, 800, 4.0f,
+                new[] { new TurretDto { PivotX = 6.09f, PivotZ = 2.90f, TrunnionZ = 0.26f, TraverseMinDeg = -150f, TraverseMaxDeg = 150f,
+                                        ElevationMinDeg = -10f, ElevationMaxDeg = 70f, TraverseRateDegPerSec = 90f, ElevationRateDegPerSec = 45f } },
+                new[] { 1.64f },
+                new CarrierDefDto
+                {
+                    Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open,
+                    Seats =
+                    {
+                        Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 2.08f, 0f, 2.41f - Hips, TkbEntityTypes.Infantry_Rifleman),   // 0 the coxswain, at the helm
+                        Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 4.96f, 0f, 2.97f - Hips, TkbEntityTypes.Infantry_Rifleman),   // 1 the bow gunner, behind the MG
+                    },
+                });
+            // the M21: the shielded bow gun's ring (8.88, 0, 2.61), its bore 0.46 above, the muzzle 1.80 ahead; the aft gun (−8.55, 0, 2.59), bore +0.37, FACING AFT —
+            // the cutter's convention: its turret frame turned 180°, traverse ±150° about astern (30° … 330°). ⚠ The aft muzzle (1.6, the Hmg's) is not in the note
+            var m21 = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Open };
+            m21.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.25f, 0f, 2.60f - Hips, TkbEntityTypes.Infantry_Rifleman));   // 0 the coxswain
+            m21.Seats.Add(Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, 7.90f, 0f, 2.79f - Hips, TkbEntityTypes.Infantry_Rifleman));   // 1 the bow gunner
+            var aftGunner = Stand(Fdp.Toolkit.Behavior.Components.SeatRole.Gunner, -7.60f, 0f, 2.60f - Hips, TkbEntityTypes.Infantry_Rifleman);
+            m21.Seats.Add(aftGunner with { FacingDegrees = 180f });                                                                                  // 2 the aft gunner, facing aft
+            PatrolBoat(TkbEntityTypes.Boat_PatrolM21, "Patrol boat (M21)", 22f, 5.4f, 2.22f, 7.7f, 1000, 4.0f,
+                new[]
+                {
+                    new TurretDto { PivotX = 8.88f, PivotZ = 2.61f, TrunnionZ = 0.46f, TraverseMinDeg = -150f, TraverseMaxDeg = 150f,
+                                    ElevationMinDeg = -10f, ElevationMaxDeg = 70f, TraverseRateDegPerSec = 90f, ElevationRateDegPerSec = 45f },
+                    new TurretDto { PivotX = -8.55f, PivotZ = 2.59f, TrunnionZ = 0.37f, TraverseMinDeg = 30f, TraverseMaxDeg = 330f,
+                                    ElevationMinDeg = -10f, ElevationMaxDeg = 70f, TraverseRateDegPerSec = 90f, ElevationRateDegPerSec = 45f },
+                },
+                new[] { 1.80f, 1.6f },
+                m21);
         }
 
         /// <summary>
@@ -3768,6 +3843,44 @@ namespace Hrot.Map.Definitions.Tkb
                 .WithBehavior(TkbEntityTypes.Car_DefenderPolice)
                 .WithSignatures(TkbEntityTypes.Car_DefenderPolice, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
                 .WithDisType(TkbEntityTypes.Car_DefenderPolice, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_DefenderPolice));
+
+            // ── ⭐ CE-3902 (DESIGN_Flame_Weapons §9 W-7) — a FIRE ENGINE (a 4×2 pumper, ~9.5 × 2.5 × 3.3 m, ~18 t; a driver and four): its ROOF MONITOR is a
+            //    water cannon on a turret (the monitor turns and elevates; 32 m/s, 30 L/s, munition 6082), fired by the ordinary FireAtPoint order; the civilian car's soft skin ──
+            //    ⭐ CE-3908 (NOTE_UnrealIg_To_Backend_Fire_Truck) — the IG's Ural AC-40 (6×6, double cab): 7.27 × 2.64 × 2.89; four passengers then the driver at the
+            //    model's seats (z = the hips; the note's frame is HROT's: y LEFT, left-hand drive), the monitor's pivot on the cab-roof post (0.98, 0, 2.6)
+            var engine = new CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            foreach (var (sx, sy) in new[] { (1.22f, -0.40f), (0.25f, 0.45f), (0.25f, -0.45f), (0.25f, 0f) })
+                engine.Seats.Add(new SeatDto { X = sx, Y = sy, Z = 1.78f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            engine.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 1.22f, Y = 0.49f, Z = 1.78f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit });
+            builder
+                .DefineVehicle(TkbEntityTypes.Truck_FireEngine, "Fire engine")
+                .WithVisual(TkbEntityTypes.Truck_FireEngine, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#B22222"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.FireEngine); })
+                .WithPhysics(TkbEntityTypes.Truck_FireEngine, p =>
+                {
+                    p.Mass = 18_000; p.Length = 7.27f; p.Width = 2.64f; p.Height = 2.89f;
+                    p.MaxSpeed = 25f; p.MaxSpeedRev = 5f; p.Acceleration = 1.5f; p.TurnRate = 15f; p.Mobility = TerrainMobility.Wheeled;
+                })
+                .WithCombat(TkbEntityTypes.Truck_FireEngine, c =>
+                {
+                    c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
+                    c.MaxHealth = 400; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 2.4f; c.SensorRange = 500;
+                    c.Weapons.Add(new WeaponMount
+                    {
+                        WeaponType = "roof monitor", Category = WeaponCategory.WaterCannon, TurretIndex = 0,
+                        Ammunition = Hrot.Core.Tkb.CivilianTkbCatalog.HoseShots, MagazineSize = Hrot.Core.Tkb.CivilianTkbCatalog.HoseShots,
+                        RateOfFire = Hrot.Core.Tkb.CivilianTkbCatalog.HoseShotsPerMinute,
+                        Range = Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps * Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps / 9.81f,
+                        MuzzleVelocity = Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps, MuzzleOffset = new System.Numerics.Vector3(0.6f, 0f, 0f),
+                        AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_MonitorWater),
+                    });
+                })
+                .WithTurrets(TkbEntityTypes.Truck_FireEngine, new TurretDto { PivotX = 0.98f, PivotZ = 2.6f, TrunnionX = 0.1f,
+                    ElevationMinDeg = -15f, ElevationMaxDeg = 75f, TraverseRateDegPerSec = 60f, ElevationRateDegPerSec = 40f })
+                .WithCarrier(TkbEntityTypes.Truck_FireEngine, engine)
+                .WithFaction(TkbEntityTypes.Truck_FireEngine, 3)
+                .WithBehavior(TkbEntityTypes.Truck_FireEngine, Hrot.Map.Definitions.Behavior.BehaviorNames.BasicVehicleSop)
+                .WithSignatures(TkbEntityTypes.Truck_FireEngine, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                .WithDisType(TkbEntityTypes.Truck_FireEngine, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Truck_FireEngine));
 
             // ── the S-400 launcher — the Patriot trailer's copy (static, canisters erect; RadarSam_Launcher stands for its missiles) ──
             builder

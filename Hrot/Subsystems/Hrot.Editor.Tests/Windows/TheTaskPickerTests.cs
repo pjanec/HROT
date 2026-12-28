@@ -51,7 +51,7 @@ public sealed class TheTaskPickerTests : IDisposable
     public void Dispose() => _repo.Dispose();
 
     /// <summary>What a rifleman's picker lists with the tests hidden: its tasks + Wait (2026-12-25: 50 + 1; the behaviors lane adds tasks — recount when one lands).</summary>
-    private const int Offered = 51;
+    private const int Offered = 52;
 
     private (Entity Entity, int Net, DISEntityType Dis, ScenarioMissionService Svc) Unit(long tkbType)
     {
@@ -130,8 +130,8 @@ public sealed class TheTaskPickerTests : IDisposable
         var shown = Folders(entries, hidden: false);
         Assert.Equal(new[] { TaskPicker.OrdersFolder, "Movement", "Combat", "Weapons and vehicles", "Casualties and engineering", "Crowd and surrender", "Reactions" },
             TaskPicker.FolderOrder.Where(shown.ContainsKey).ToArray());                                        // the fixed order, "My behaviours" absent (no authored asset)
-        Assert.Equal("4,7,16,9,7,1,6", string.Join(",", TaskPicker.FolderOrder.Where(shown.ContainsKey).Select(f => shown[f].Count)));   // ⭐ CE-6555 (2026-12-16): +air defence / drone / seat fire / track target (Combat), +Parked bomb, Recon minefield, +Comply at checkpoint, +Back out, Mine strike — the library grew since the 44 · ⭐ CE-6558 (2026-12-17): −Push through (vehicles), −Radar SAM, −2 more Combat, −Parked bomb, −Baton charge / Hold the line (security forces), −Comply at checkpoint (civilians)
-        Assert.Equal(50, shown.Values.Sum(l => l.Count));   /* CE-3759 / CE-3761: + stand up, sit down, passenger under fire */                                                   // ⭐ CE-6558: 47 real tasks (was 53) (+ the Wait leaf)
+        Assert.Equal("4,7,17,9,7,1,6", string.Join(",", TaskPicker.FolderOrder.Where(shown.ContainsKey).Select(f => shown[f].Count)));   // ⭐ CE-6555 (2026-12-16): +air defence / drone / seat fire / track target (Combat), +Parked bomb, Recon minefield, +Comply at checkpoint, +Back out, Mine strike — the library grew since the 44 · ⭐ CE-6558 (2026-12-17): −Push through (vehicles), −Radar SAM, −2 more Combat, −Parked bomb, −Baton charge / Hold the line (security forces), −Comply at checkpoint (civilians)
+        Assert.Equal(51, shown.Values.Sum(l => l.Count));   /* CE-3759 / CE-3761: + stand up, sit down, passenger under fire */                                                   // ⭐ CE-6558: 47 real tasks (was 53) (+ the Wait leaf)
         Assert.All(shown.Keys, f => Assert.Contains(f, TaskPicker.FolderOrder));                              // ⭐ CE-6555 ② — every curated group is one of the fixed folders (R-4184 Q-P4): no Civilian / Insurgent / Engineers root
         Assert.DoesNotContain(entries, e => e.Id is "beh:RamTarget" or "beh:StopAtSignal");                 // ⭐ CE-6555 ① — the vehicle drills fit vehicles, never a man on foot
         Assert.Equal(new[] { "Move", "Hold", "Attack", "Observe and fire" }, shown[TaskPicker.OrdersFolder]); // the class's generic orders, fixed order, named without the class
@@ -141,7 +141,7 @@ public sealed class TheTaskPickerTests : IDisposable
         Assert.DoesNotContain(entries, e => e.Id is "beh:PersonMove");                                         // the order is in the Orders folder once, not twice
         int hidden = entries.Count(e => ((TaskInfo)e.Tag!).Hidden);
         Assert.Equal(44, hidden);                                                                              // Tests/* 27 · Samples* 10 · Demos/* 7
-        Assert.Equal(50 + 1 + 44, entries.Count);                                                              // + Wait
+        Assert.Equal(51 + 1 + 44, entries.Count);                                                              // + Wait
     }
 
     /// <summary>
@@ -447,9 +447,9 @@ public sealed class TheTaskPickerTests : IDisposable
         mouse = new((heading.X + heading.X2) / 2, (heading.Y + heading.Y2) / 2); Shown(u.Entity);
         button = true; Shown(u.Entity); button = false; Shown(u.Entity);
         var r = Shown(u.Entity).Where(x => x.Label != heading.Label).ToList();
-        Assert.Equal(new[] { "Fire", "Reactions", "Force" }, r.Select(x => x.Label));
+        Assert.Equal(new[] { "Fire", "Reactions", "Force", "Incendiary" }, r.Select(x => x.Label));   // ⭐ the flame weapons' permission row
         Assert.All(r, x => Assert.True(x.X2 > x.X && x.Y2 > x.Y));
-        Assert.True(r[0].Y2 <= r[1].Y && r[1].Y2 <= r[2].Y);
+        Assert.True(r[0].Y2 <= r[1].Y && r[1].Y2 <= r[2].Y && r[2].Y2 <= r[3].Y);
         Assert.Empty(Shown());
     }
 

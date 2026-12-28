@@ -155,6 +155,7 @@ namespace Hrot.Map.Definitions.Tkb
                 MapShapeName = visualDef.MapShapeName,
                 IconName     = visualDef.IconName,   // CE-1017 S0
                 ThumbnailName = visualDef.ThumbnailName,   // CE-4142 G4
+                BodyStyle     = visualDef.BodyStyle,       // ⭐ CE-3902 look (flame §9.7 V-7)
             });
             // IgVisualDef.LayerName is deliberately NOT carried across: layer membership is
             // COMPUTED by MapLayerAssignmentSystem from the entity's DIS type and components,

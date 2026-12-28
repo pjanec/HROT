@@ -241,4 +241,43 @@ public sealed class FlameVisualsFrameRail
         }
         Assert.True(after < before * 0.7, $"scorch is darker than the ground: {after / (3.0 * n):F0} vs {before / (3.0 * n):F0}");
     }
+
+    /// <summary>⭐ <c>CE-3901</c> look (§9.7 V-3) — a firefighter's hose on a real frame: a whitish stream from him to where it lands, the splash there; gone when the
+    /// burst is over. 🔴 Red-proof: <c>WaterStream</c> not drawn by the passes ⇒ no white pixels.</summary>
+    [SkippableFact]
+    public void Water_AHose_DrawsAWhiteStreamToItsSplash_AndIsGoneWhenOut()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        using var s = Scene();
+        At(s, 100.1);
+        var site = new Vector3(s.Spot.X, s.Spot.Y, s.Ground);
+        var man = Body(s, TkbEntityTypes.Civilian_Firefighter, site + new Vector3(-8f, 0f, 0f), 0f);
+        var aim = site + new Vector3(8f, 0f, 0.2f);
+        s.World.AddComponent(man, new WeaponAmmo { Count = 1, LastShotAt0 = double.NegativeInfinity, BurstStartedAt0 = double.NegativeInfinity });
+        s.World.AddComponent(man, new WeaponPosture { Kind = WeaponPostureKind.Aimed, Target = Entity.Null, Point = aim, ActiveMount = 0 });
+        s.Look(site + new Vector3(0f, 0f, 1.5f), 20f, MathF.PI / 2f, -0.15f);   // from the side
+        var shown = Picture(s, "6-hose", () => s.World.SetComponent(man, new WeaponAmmo { Count = 1, LastShotAt0 = 100.0, BurstStartedAt0 = 99.0 }),
+                            () => s.World.SetComponent(man, new WeaponAmmo { Count = 1, LastShotAt0 = 99.0, BurstStartedAt0 = 98.0 }), minPixels: 600, centreTolerance: 0.3f, flames: false);
+        int white = 0;
+        for (int i = 0; i < shown.Base.Colours.Length; i++)
+        {
+            var p = shown.Base.Colours[i]; var q = shown.Lit.Colours[i];
+            if (Math.Abs(p.R - q.R) + Math.Abs(p.G - q.G) + Math.Abs(p.B - q.B) <= 24) continue;
+            if (q.B > 150 && q.G > 140 && q.R > 110 && q.B >= q.R) white++;
+        }
+        Assert.True(white >= 300, $"whitish water pixels: {white}");
+        Assert.True(shown.Max.X - shown.Min.X > 2f * (shown.Max.Y - shown.Min.Y), $"a long arc: {shown.Max - shown.Min}");
+        s.World.SetComponent(man, new WeaponAmmo { Count = 1, LastShotAt0 = 100.0, BurstStartedAt0 = 99.0 });
+        s.Look(site + new Vector3(-6f, 0f, 1.2f), 6f, 0.9f, -0.1f);
+        AirCombatLooksRail.ScreenOf(s);
+        s.Frame.Screenshot(Path.Combine(AirCombatLooksRail.ShotsDir(), "flame-6b-firefighter.png"));
+        s.Look(site + new Vector3(8f, 0f, 1f), 9f, 2.2f, -0.3f);
+        AirCombatLooksRail.ScreenOf(s);
+        s.Frame.Screenshot(Path.Combine(AirCombatLooksRail.ShotsDir(), "flame-6c-splash.png"));
+        var engine = Body(s, TkbEntityTypes.Truck_FireEngine, site + new Vector3(0f, -14f, 0f), 0f);
+        s.Look(site + new Vector3(0f, -14f, 1.8f), 14f, 2.3f, -0.2f);
+        AirCombatLooksRail.ScreenOf(s);
+        s.Frame.Screenshot(Path.Combine(AirCombatLooksRail.ShotsDir(), "flame-6d-engine.png"));
+        _ = engine;
+    }
 }

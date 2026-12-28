@@ -1,7 +1,7 @@
 """hrot_kit_assets.py - U-50: imports hrot_gltf_kit.py's parts (OBJ) and base-colour textures into /Game/Hrot/Vehicles/<name> (editor COMMANDLET).
 One material M_HrotTexturedFlat (texture "Tex" -> base colour) with an instance per glTF material (or a flat M_HrotPaint colour); linear filtering.
 
-    UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      HROT_KIT_ASSETS_JOB = { "dir", "name", "out" [, "twoSided"] }
+    UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      HROT_KIT_ASSETS_JOB = { "dir", "name", "out" [, "twoSided", "nanite"] }
 """
 import glob, json, os, traceback
 import unreal
@@ -105,6 +105,9 @@ def main():
             digits = "".join(ch for ch in n.split("Mat", 1)[-1] if ch.isdigit())
             if digits and int(digits) in mats: s.set_editor_property("material_interface", mats[int(digits)])
         sm.set_editor_property("static_materials", slots)
+        if JOB.get("nanite"):   # 2026-12-27: a dense model (the tractor's 5.1 M triangles, a 1 M-triangle tanker) is drawn as Nanite
+            ns = sm.get_editor_property("nanite_settings"); ns.set_editor_property("enabled", True); sm.set_editor_property("nanite_settings", ns)
+            log(f"{e['name']}: Nanite on")
         b = sm.get_bounds(); EAL.save_loaded_asset(sm)
         R["items"].append({"name": e["name"], "slots": names, "tris": sm.get_num_triangles(0), "origin": [b.origin.x, b.origin.y, b.origin.z],
                            "extent": [b.box_extent.x, b.box_extent.y, b.box_extent.z]})

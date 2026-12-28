@@ -10,7 +10,7 @@ public static class SynthPresets
     public static bool IsDesigned(string preset) =>
         preset is CoastSynth.Name or AirfieldSynth.Name or OpenSeaSynth.Name or SparseLandMiniSynth.Name or SparseSeaMiniSynth.Name or SparseSeaTinySynth.Name or BigLandSynth.Name
             or ArchipelagoSynth.Name
-            or ArchipelagoSynth.Peleliu or ArchipelagoSynth.Karst or ArchipelagoSynth.Lipe;
+            or ArchipelagoSynth.Peleliu or ArchipelagoSynth.Phawt or ArchipelagoSynth.Lipe;
 
     /// <summary>Writes the designed <paramref name="preset"/> into <paramref name="dir"/>; <paramref name="args"/> are the tool's own flags (<c>--cell M</c>, <c>--sparse</c>).
     /// Returns the problems (none = written).</summary>
@@ -28,7 +28,7 @@ public static class SynthPresets
             CoastSynth.Name => CoastSynth.Write(dir, log),
             BigLandSynth.Name => BigLandSynth.Write(dir, log),   // ⭐ CE-5500 — always sparse
             ArchipelagoSynth.Name => ArchipelagoSynth.Write(dir, log),   // ⭐ CE-5502 — the three real islands in one sea (sparse)
-            ArchipelagoSynth.Peleliu or ArchipelagoSynth.Karst or ArchipelagoSynth.Lipe => ArchipelagoSynth.WriteIsland(dir, preset, log),   // ⭐ CE-5504 — one island alone (one grid)
+            ArchipelagoSynth.Peleliu or ArchipelagoSynth.Phawt or ArchipelagoSynth.Lipe => ArchipelagoSynth.WriteIsland(dir, preset, log),   // ⭐ CE-5504 — one island alone (one grid)
             _ => new[] { $"'{preset}' is not a designed preset" },
         };
     }

@@ -81,6 +81,9 @@ public:
 	 *  great for ambient but later)"); hrot.snd.Ambience 1 turns them on */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Sound") float AmbienceVolume = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Sound") float EngineVolume = 1.f;
+	/** ⭐ U-63 (user 2026-12-27: "oh yes the ambient sound would be great") — the ISLAND beds (the "Tropical Island Environment" pack's four loops, in the
+	 *  project at /Game/E11_TropicalIsland/E11_Audio): ON by default, unlike the free library's beds above; they play only where its tropical trees stand */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Sound") float IslandVolume = 1.f;
 	static constexpr float StillSpeed = 0.5f;
 	static constexpr float StillSeconds = 2.f;
 	/** U-19g (PURE): does a vehicle get an engine voice? A ground vehicle with nobody aboard that has stood still (< StillSpeed m/s) for StillSeconds does not
@@ -104,6 +107,10 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|Sound") float Town = 0.f;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|Sound") float Forest = 0.f;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|Sound") float Night = 0.f;
+	/** U-63: the share of sea round the ground point (12 traces at 60 m and at 150 m, the ground below the sea tiles' level = sea) and the tropical flag */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|Sound") float SeaNear = 0.f;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|Sound") float SeaFar = 0.f;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|Sound") bool bTropical = false;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|Sound") float HeightAboveGround = 0.f;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|Sound") int32 EnginesPlaying = 0;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "HROT|Sound") int32 AnimalCalls = 0;
@@ -118,7 +125,7 @@ public:
 	virtual void Deinitialize() override;
 
 private:
-	struct FBed { const TCHAR* Name; float Want = 0, Have = 0; TWeakObjectPtr<UAudioComponent> C; };
+	struct FBed { const TCHAR* Name; float Want = 0, Have = 0; TWeakObjectPtr<UAudioComponent> C; const TCHAR* Path = nullptr; };   // Path: an island bed's own asset (U-63)
 	TArray<FBed> Beds;
 	enum class EEngine : uint8 { Tracked, Heavy, Jeep, Light, Motorcycle, Helicopter, Propeller, Jet, Dragon, None };
 	struct FVoice
@@ -142,6 +149,9 @@ private:
 	double NextProbe = 0, NextPick = 0, NextAnimals = 0, NextScan = 0;
 	/** what can stand around the listener, scanned every 15 s (⚠ measured: the city's meshes answer no physics overlap) */
 	struct FStand { TWeakObjectPtr<const UPrimitiveComponent> C; bool bTree = false; bool bInstanced = false; };
+	/** U-63: the sea tiles' level (cm, the median of the "_Water_" meshes' centres) and whether the level has any; the tropical trees' count (scan) */
+	double SeaZ = 0; bool bHasSea = false; int32 TropicalStands = 0;
+	float SeaShare(const FVector& Ground, float RadiusCm) const;
 	TArray<FStand> Stands;
 	void ScanStands();
 	FString StandClasses;

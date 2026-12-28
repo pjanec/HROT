@@ -1,0 +1,194 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T111_Replicas_And_Malfunctions.md - as tr-device-replica-input / -drop and mf-refused-kind on the authored range. Live; no golden.",
+  "runFor": 22,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          },
+          "replicas": [
+            "RF-V01"
+          ]
+        }
+      }
+    },
+    {
+      "name": "asked",
+      "at": 2,
+      "malfunction": {
+        "who": "Laser rangefinder",
+        "op": "start",
+        "kind": "drone.gps-loss",
+        "for": 10
+      }
+    },
+    {
+      "name": "viewed",
+      "at": 3,
+      "view": {
+        "station": 1,
+        "source": "trainee:ci/device:1"
+      }
+    },
+    {
+      "name": "aimed",
+      "at": 3.5,
+      "control": {
+        "station": 1,
+        "aim": "Marker"
+      }
+    },
+    {
+      "name": "ranged",
+      "at": 5,
+      "replica": {
+        "id": "RF-V01",
+        "press": "RANGE"
+      }
+    },
+    {
+      "name": "virtual press",
+      "at": 5,
+      "control": {
+        "station": 1,
+        "press": "RANGE"
+      }
+    },
+    {
+      "name": "dropped",
+      "at": 8,
+      "replica": {
+        "id": "RF-V01",
+        "drop": true
+      }
+    },
+    {
+      "name": "back",
+      "at": 14,
+      "replica": {
+        "id": "RF-V01",
+        "drop": false,
+        "press": "RANGE"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "a malfunction the rangefinder's type does not list is refused",
+      "on": "request",
+      "who": "Laser rangefinder",
+      "is": "Refused",
+      "reason": [
+        "contains",
+        "not in this type"
+      ],
+      "after": "asked"
+    },
+    {
+      "name": "and never applied",
+      "never": {
+        "on": "request",
+        "who": "Laser rangefinder",
+        "is": "Applied"
+      }
+    },
+    {
+      "name": "the device is bound to RF-V01",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.ReplicaId",
+      "op": "==",
+      "value": "RF-V01",
+      "after": "ranged"
+    },
+    {
+      "name": "it hears the replica, not the script",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Source",
+      "op": "==",
+      "value": "Replica",
+      "after": "ranged",
+      "before": "dropped"
+    },
+    {
+      "name": "the rangefinder measured the marker",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "memory": "RangefinderState",
+      "field": "LastRange",
+      "op": ">=",
+      "value": 335,
+      "after": "ranged",
+      "also": [
+        {
+          "path": "LastRange",
+          "op": "<=",
+          "value": 345
+        }
+      ]
+    },
+    {
+      "name": "the silent replica reads no signal",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 0,
+      "after": "dropped+2.5",
+      "before": "back"
+    },
+    {
+      "name": "the service records RF-V01 lost",
+      "on": "training",
+      "path": "replica(RF-V01).lost",
+      "op": "==",
+      "value": true,
+      "after": "dropped",
+      "before": "back"
+    },
+    {
+      "name": "the service records it back",
+      "on": "training",
+      "path": "replica(RF-V01).lost",
+      "op": "==",
+      "value": false,
+      "after": "back",
+      "atEnd": true
+    },
+    {
+      "name": "the signal is back",
+      "on": "field",
+      "who": "trainee:ci/device:1",
+      "path": "DeviceInputBinding.Signal",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    }
+  ]
+}

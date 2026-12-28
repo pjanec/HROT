@@ -246,6 +246,12 @@ public sealed class ClusterScenarioPanel
     }
 
     private int _selectedEpisodeIdx        = -1;
+    private string _episodeFilter          = "";
+    private string _loadScenarioFilter     = "";
+
+    /// <summary>⭐ CE-6670 — the sim time the panel shows: the HOST's transport clock (the toolbar's), else the cache's. ⛔ The staged editor's cache holds no
+    /// controller, so it read 0 through a running exercise.</summary>
+    public double ShownSimTime => RunControls?.Transport.TotalTime ?? _uiCache.MasterSimTime;
 
     // ── Replay section state ──────────────────────────────────────────────
     private float  _seekSliderValue = 0f;
@@ -433,7 +439,7 @@ public sealed class ClusterScenarioPanel
         string wallTimeStr = new DateTime(wallTicks, DateTimeKind.Utc).ToString("HH:mm:ss.fff");
         ImGui.Text($"Wall Time: {wallTimeStr}");
 
-        var   simSpan  = TimeSpan.FromSeconds(_uiCache.MasterSimTime);
+        var   simSpan  = TimeSpan.FromSeconds(ShownSimTime);
         string simStr  = $"{(int)simSpan.TotalHours:D2}:{simSpan.Minutes:D2}:{simSpan.Seconds:D2}.{simSpan.Milliseconds:D3}";
         string status  = _uiCache.IsPaused ? "PAUSED" : "RUNNING";
         ImGui.Text($"Sim Time: {simStr} [{status}]");
@@ -875,8 +881,8 @@ public sealed class ClusterScenarioPanel
             // is gone. Use "Export to NAS ▶" below to archive an exercise, or the JSON scenario save.
 
             // Load Scenario
-            ImGui.Combo("Select Scenario##OrcLoadId", ref _selectedLoadScenarioIdx,
-                _uiCache.AvailableScenarios, _uiCache.AvailableScenarios.Length);
+            Fdp.Presentation.Forms.FilterableCombo.Draw("Select Scenario##OrcLoadId", ref _selectedLoadScenarioIdx,
+                _uiCache.AvailableScenarios, ref _loadScenarioFilter);   // ⭐ CE-6669
             ImGui.SameLine();
             // ⭐ CE-1439 — Load into Edit = the run choice's guarded open (what File › Open Scenario ends in); Load into Live = the session's explicit live load
             bool noControls = RunControls is null;
@@ -1008,8 +1014,8 @@ public sealed class ClusterScenarioPanel
             if (FormGrid.Begin("orc.episode"))
             {
                 FormGrid.Row("Episode Package");
-                ImGui.Combo("##OrcInjectScen", ref _selectedEpisodeIdx,
-                    _uiCache.AvailableScenarios, _uiCache.AvailableScenarios.Length);
+                Fdp.Presentation.Forms.FilterableCombo.Draw("##OrcInjectScen", ref _selectedEpisodeIdx,
+                    _uiCache.AvailableScenarios, ref _episodeFilter);   // ⭐ CE-6669
                 FormGrid.End();
             }
             if (ImGui.Button("Inject Episode##OrcInjectBtn") && _selectedEpisodeIdx >= 0)

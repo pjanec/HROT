@@ -2744,6 +2744,10 @@ namespace Fdp.Core
             // ⭐ CE-6517 — the last-tick view (CaptureLastTick) is this world's own shadow world: freed with it (it was never disposed: one leaked world per node)
             _lastTick?.Dispose();
             _lastTick = null;
+
+            // ⭐ CE-6690 (ui, cross-lane) — a disposed snapshot must not keep the world it copied alive: a pool slot that still holds it then holds that world, and everything registered on it
+            _syncSource = null;
+            _structureSource = null;
             
             // Dispose singletons
             for (int i = 0; i < _singletons.Length; i++)

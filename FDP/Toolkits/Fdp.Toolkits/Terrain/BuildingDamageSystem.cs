@@ -186,27 +186,35 @@ namespace Fdp.Toolkit.Terrain
         public long Ignited { get; private set; }
 
         /// <summary>
-        /// ⭐ CE-3488 (flame FL-4 B-1) — writes a building's fire into THIS node's damage entity for it (the one with a <c>FireState</c>, else the first, which gains one
-        /// with its final value), else asks for an entity born holding it — the way a window is written. The spot is held in the record's frame (its anchor). v1: ONE
-        /// fire per building — a building already burning takes no second.
+        /// ⭐ CE-3488 (flame FL-4 B-1) — writes a building's fire into THIS node's damage entity for it (one with a <c>FireState</c> and room, else one without, which gains
+        /// it with its final value), else asks for an entity born holding it — the way a window is written. The spot is held in the record's frame (its anchor).
+        /// ⭐ CE-3906 (§10 W-12): ONE fire per ROOM (SUPERSEDED: "one fire per building").
         /// </summary>
         private void ApplyFire(EntityRepository repo, TerrainWorld terrain, in BuildingFireEvent f)
         {
             string key = BuildingDamages.KeyOf(terrain, f.Building);
             if (_pending.TryGetValue(key, out var waiting)) { waiting.LaterFires.Add(f); return; }
-            Entity target = Entity.Null;
+            var anchor = WallGroups.Anchor(terrain, f.Building);
+            var local = f.Spot.Offset(-anchor);
+            // ⭐⭐ CE-3906 (flame §10 W-12; R-3135) — one fire per ROOM: a room whose spot is on any of this building's records (burning, or burnt out) is never lit again;
+            //   the spot is APPENDED (a burnt room keeps its place); a full record ⇒ the next record of the building, else a record born holding it
+            Entity target = Entity.Null, bare = Entity.Null;
             foreach (var e in Query(repo))
             {
                 if (!OwnsDamage(repo, e) || repo.GetComponentRO<BuildingDamage>(e) is var fd && (fd.Building != f.Building || fd.FrameId != 0)) continue;   // ⭐ CE-3609 — a world building's record only
-                if (repo.HasComponent<Fdp.Toolkit.Perception.Signatures.FireState>(e)) { target = e; break; }
-                if (target.IsNull) target = e;
+                if (!repo.HasComponent<Fdp.Toolkit.Perception.Signatures.FireState>(e)) { if (bare.IsNull) bare = e; continue; }
+                ref readonly var held = ref repo.GetComponentRO<Fdp.Toolkit.Perception.Signatures.FireState>(e);
+                for (int i = 0; i < held.Count; i++)
+                {
+                    var s = held.Get(i);
+                    if (MathF.Abs(s.X - local.X) < 0.3f && MathF.Abs(s.Y - local.Y) < 0.3f && MathF.Abs(s.Z - local.Z) < 0.5f) return;   // this room holds (or held) a fire
+                }
+                if (target.IsNull && held.Count < Fdp.Toolkit.Perception.Signatures.FireState.Capacity) target = e;
             }
-            var anchor = WallGroups.Anchor(terrain, f.Building);
-            var local = f.Spot.Offset(-anchor);
-            double now = f.Since.Seconds;
-            bool has = !target.IsNull && repo.HasComponent<Fdp.Toolkit.Perception.Signatures.FireState>(target);
+            bool has = !target.IsNull;
+            if (!has) target = bare;
             var fire = has ? repo.GetComponentRO<Fdp.Toolkit.Perception.Signatures.FireState>(target) : new Fdp.Toolkit.Perception.Signatures.FireState();
-            if (fire.IsBurning(now) || !fire.TryAdd(in local, now)) return;   // already alight (v1: one fire), or full
+            if (!fire.TryAppend(in local)) return;
             Ignited++;
             if (target.IsNull) Request(repo, terrain, f.Building, key, default, f.Since.Seconds, fire: fire);
             else if (has) repo.SetComponent(target, fire);

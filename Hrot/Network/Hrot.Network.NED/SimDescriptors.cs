@@ -389,6 +389,18 @@ namespace Hrot.NED.Descriptors
         public byte Deconflicted;
     }
 
+    // ⭐ CE-6677 (ui's NOTE_Ui_To_Backend_Respawn_Delay_Descriptor) — the scenario's GAMEPLAY SETTINGS (GameplaySettings: the respawn delay, Player Join D-14) on the World Environment,
+    //   the Brain group's, applied on every other node: the EntityFibreOpticShare shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityGameplaySettings
+    {
+        [DdsKey]
+        public int EntityId;
+        public float RespawnDelaySeconds;
+    }
+
     // ⭐ CE-6512 (training §48 LR-1) — a brain's ask to put a body at a point (PlaceRequest), the Brain group's, applied on every other node (the node that owns the body's SimTransform reads it): the ManualDrive shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]
@@ -1208,6 +1220,52 @@ namespace Hrot.NED.Descriptors
         public byte State;
         public double Since;
         public double MotionSince;
+    }
+
+    // ⭐ CE-3909 (docs/designs/weapons/DESIGN_Flame_Weapons.md §9.8; user ruling R-3136) — a unit's LIQUID STREAM (a flamethrower's burning fuel, a hose's water): the arc and
+    //   where it ENDS, as the MUSCLE traced it from the brain's intent — the muscle → every node (an image generator draws it from these numbers: P(t) = Origin + Velocity·t − ½·9.81·t² (z up),
+    //   t ∈ [0, FlightSeconds]; it computes NOTHING from terrain). Sent when it changes (a moving nozzle, a new aim, on / off). Reliable + TransientLocal + KeepLast 1 keyed by entity.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityLiquidStream
+    {
+        [DdsKey] public int EntityId;
+        /// <summary>1 while it flows, 0 off.</summary>
+        public byte Active;
+        /// <summary>0 flame (burning fuel), 1 water.</summary>
+        public byte Kind;
+        /// <summary>The weapon mount (0 = primary).</summary>
+        public byte Mount;
+        /// <summary>Where it came down: 1 Ground · 2 Wall (outside) · 3 Inside (a building, through a window / door / breach) · 4 Aim (reached, in the open) · 5 Water.</summary>
+        public byte LandedOn;
+        /// <summary>The nozzle (world metres).</summary>
+        public float OriginX;
+        public float OriginY;
+        public float OriginZ;
+        /// <summary>The launch velocity (m/s).</summary>
+        public float VelocityX;
+        public float VelocityY;
+        public float VelocityZ;
+        /// <summary>Seconds from the nozzle to the landing.</summary>
+        public float FlightSeconds;
+        /// <summary>Where it ends (world metres) — precalculated by HROT (R-3136).</summary>
+        public float LandingX;
+        public float LandingY;
+        public float LandingZ;
+        /// <summary>The building it came down in / against (−1 none) and, inside, the room (−1 none) — the terrain's indices.</summary>
+        public int Building;
+        public int Room;
+        /// <summary>Water: litres per second (flame 0).</summary>
+        public float FlowLps;
+        /// <summary>The radius it wets (water) or splashes burning fuel (flame) where it lands (m).</summary>
+        public float SplashRadiusM;
+        /// <summary>Flame: 0..1 how hard it burns (water 0).</summary>
+        public float Intensity;
+        /// <summary>Flame: how long what it lights burns (s; water 0).</summary>
+        public float BurnSeconds;
+        /// <summary>The stream's spread: the half-angle its width grows by along the arc (rad).</summary>
+        public float HalfAngleRad;
     }
 
     // ⭐ CE-3611 (docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.7, C7; unreal-ig's CE-11133 rule 1) — which MOVING BUILDING a body stands in (FrameId = the frame's

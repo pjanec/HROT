@@ -315,7 +315,7 @@ def step_ground_material():
             rs.set_editor_property("texture", state["roads_tex"]); rs.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
             link(uv, rs, "UVs")
         dug = ground_change(m, E, link, op, c1)   # U-21
-        bc, nrm_, rough_, ao_ = textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, rs, dug)
+        bc, nrm_, rough_, ao_ = textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, rs, dug, uv=uv)
         landscape_grass(m, E, link, op, c1, ts, steep, rs)
         MEL.connect_material_property(bc, "", unreal.MaterialProperty.MP_BASE_COLOR)
         MEL.connect_material_property(nrm_, "", unreal.MaterialProperty.MP_NORMAL)
@@ -428,7 +428,7 @@ def sand_mask(E, link, op, c1, ts, x, y):
     return sat
 
 
-def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, roads=None, dug=None):
+def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, roads=None, dug=None, uv=None):
     """Pass 3: the real Megascans surfaces, placed by OUR cover mask (R forest, G water) and the slope; world-aligned, two scales of
     meadow mixed by a large noise so the tiling does not show. Returns (base colour, normal, roughness, AO) expressions."""
     A = JOB["assets"]
@@ -512,6 +512,18 @@ def textured_ground(m, E, link, op, lerp, c1, c2, c3, ts, steep, wp, noise, road
     # U-40 (user 2026-12-21: "some brown rock texture would help there"): a steep face inside the water mask is a bank, not water - its rock shows
     dry = E(unreal.MaterialExpressionOneMinus, -800, 1000); link(steep, dry, "")
     wet = op(unreal.MaterialExpressionMultiply, ts, dry, -650, 950, out_a="G")
+    if sea is not None and uv is not None:   # ⭐ U-59 (2026-12-27, arch-peleliu: HROT's band past a sea edge is now the sea bed, CE-5505): OUTSIDE the cover
+        # map (the band, a sparse terrain's outer beyond it) the bed is wet wherever it is under the sheet - the clamped edge pixel of the water mask is
+        # not the sea there (the band drew as a green meadow under clear water)
+        d_ = E(unreal.MaterialExpressionAbs, -900, 1250); link(op(unreal.MaterialExpressionSubtract, uv, c2(0.5, 0.5, -1000, 1300), -950, 1250), d_, "")
+        dx = E(unreal.MaterialExpressionComponentMask, -850, 1250); dy = E(unreal.MaterialExpressionComponentMask, -850, 1300)
+        for e_, ch in ((dx, "r"), (dy, "g")):
+            for p_ in ("r", "g", "b", "a"): e_.set_editor_property(p_, p_ == ch)
+            link(d_, e_, "")
+        outside = E(unreal.MaterialExpressionSaturate, -700, 1250)
+        link(op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, op(unreal.MaterialExpressionMax, dx, dy, -800, 1250), c1(0.5, -800, 1300), -750, 1250),
+                c1(10000.0, -750, 1300), -720, 1250), outside, "")
+        wet = op(unreal.MaterialExpressionMax, wet, op(unreal.MaterialExpressionMultiply, outside, dry, -650, 1250), -600, 950)
     if sea is not None:
         wz = E(unreal.MaterialExpressionComponentMask, -800, 1100)
         for p_, v in (("r", False), ("g", False), ("b", True), ("a", False)): wz.set_editor_property(p_, v)
@@ -543,6 +555,82 @@ def tree_material():
     return m
 
 
+JUNGLE_LEAVES = "/Game/Hrot/Flora/M_HrotJungleLeaves"
+
+
+def _sampler_for(tex):
+    """the sampler type a texture needs (a wrong one fails the material's compile)"""
+    c = tex.get_editor_property("compression_settings"); srgb = tex.get_editor_property("srgb"); S = unreal.MaterialSamplerType
+    if c == unreal.TextureCompressionSettings.TC_NORMALMAP: return S.SAMPLERTYPE_NORMAL
+    if c == unreal.TextureCompressionSettings.TC_MASKS: return S.SAMPLERTYPE_MASKS
+    if c in (unreal.TextureCompressionSettings.TC_GRAYSCALE, unreal.TextureCompressionSettings.TC_ALPHA):
+        return S.SAMPLERTYPE_GRAYSCALE if srgb else S.SAMPLERTYPE_LINEAR_GRAYSCALE
+    return S.SAMPLERTYPE_COLOR if srgb else S.SAMPLERTYPE_LINEAR_COLOR
+
+
+def jungle_leaves(tex_folder):
+    """U-65 (user 2026-12-28: "the island vegetation (the trees, not the palms) is very light green almost light gray - not looking like saturated
+    green tropical vegetation"): the pack's jacaranda leaves are a plain DefaultLit texture (no parameters) of a pale, grey-green feathery leaf, and
+    the sky's sheen on it reads grey. ⇒ our own leaf material on the SAME textures: the leaf's lightness kept, its hue pulled to a deep tropical green
+    (HrotLeafTint x HrotLeafMix), lit as foliage (light through the leaves), rougher, less specular. Built once; delete it to rebuild."""
+    if unreal.EditorAssetLibrary.does_asset_exist(JUNGLE_LEAVES): return unreal.load_asset(JUNGLE_LEAVES)
+    folder, name = JUNGLE_LEAVES.rsplit("/", 1)
+    m = ASSETS.create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    m.set_editor_property("two_sided", True)
+    E = lambda cls, x, y: MEL.create_material_expression(m, cls, x, y)
+    def tex(stem, x, y):
+        t = unreal.load_asset(f"{tex_folder}/{stem}"); s = E(unreal.MaterialExpressionTextureSample, x, y)
+        s.set_editor_property("texture", t); s.set_editor_property("sampler_type", _sampler_for(t)); return s
+    def op(cls, a, b, x, y, oa="", ob="", pa="A", pb="B"):
+        e = E(cls, x, y); MEL.connect_material_expressions(a, oa, e, pa); MEL.connect_material_expressions(b, ob, e, pb); return e
+    def const(v, x, y):
+        c = E(unreal.MaterialExpressionConstant, x, y); c.set_editor_property("r", v); return c
+    diff = tex("jacaranda_tree_leaves_diff_2k", -1400, 0)
+    luma = E(unreal.MaterialExpressionConstant3Vector, -1400, 260); luma.set_editor_property("constant", unreal.LinearColor(0.30, 0.59, 0.11, 1))
+    lum = op(unreal.MaterialExpressionDotProduct, diff, luma, -1150, 100, "RGB")
+    tint = E(unreal.MaterialExpressionVectorParameter, -1150, 300)
+    tint.set_editor_property("parameter_name", "HrotLeafTint"); tint.set_editor_property("default_value", unreal.LinearColor(0.40, 0.85, 0.20, 1))
+    green = op(unreal.MaterialExpressionMultiply, lum, tint, -900, 150, "", "RGB")
+    mix = E(unreal.MaterialExpressionScalarParameter, -900, 350); mix.set_editor_property("parameter_name", "HrotLeafMix"); mix.set_editor_property("default_value", 0.85)
+    base = E(unreal.MaterialExpressionLinearInterpolate, -650, 100)
+    MEL.connect_material_expressions(diff, "RGB", base, "A"); MEL.connect_material_expressions(green, "", base, "B"); MEL.connect_material_expressions(mix, "", base, "Alpha")
+    MEL.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    sss = op(unreal.MaterialExpressionMultiply, base, const(0.8, -650, 300), -400, 250)   # light through the leaf: the same green, a little darker
+    MEL.connect_material_property(sss, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    alpha = tex("jacaranda_tree_leaves_alpha_2k", -1400, 600)
+    MEL.connect_material_property(alpha, "R", unreal.MaterialProperty.MP_OPACITY_MASK)
+    nrm = tex("jacaranda_tree_leaves_nor_gl_2k", -1400, 900)
+    MEL.connect_material_property(nrm, "RGB", unreal.MaterialProperty.MP_NORMAL)
+    rough = tex("jacaranda_tree_leaves_rough_2k", -1400, 1200)
+    r2 = E(unreal.MaterialExpressionLinearInterpolate, -900, 1200)   # rougher: the sky's sheen on the leaves read grey
+    MEL.connect_material_expressions(rough, "R", r2, "A"); MEL.connect_material_expressions(const(1.0, -1150, 1300), "", r2, "B")
+    MEL.connect_material_expressions(const(0.4, -1150, 1400), "", r2, "Alpha")
+    MEL.connect_material_property(r2, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    MEL.connect_material_property(const(0.3, -650, 1400), "", unreal.MaterialProperty.MP_SPECULAR)
+    for f in ("MATUSAGE_INSTANCED_STATIC_MESHES", "MATUSAGE_NANITE"):
+        try: MEL.set_material_usage(m, getattr(unreal.MaterialUsage, f))
+        except Exception as e: log(f"leaves: usage {f}: {e}")
+    MEL.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m, False)
+    log("leaves: M_HrotJungleLeaves built")
+    return m
+
+
+def leaf_override(actor, mesh):
+    """U-65: our leaf material on a jacaranda's leaf slot (the scatter sets slot 0 only, and that is the branches)"""
+    if "jacaranda" not in mesh.get_name().lower(): return
+    slots = [i for i, s in enumerate(mesh.get_editor_property("static_materials"))
+             if s.get_editor_property("material_interface") and "leaves" in s.get_editor_property("material_interface").get_name().lower()]
+    if not slots: log("leaves: no leaf slot on " + mesh.get_name()); return
+    tex_folder = mesh.get_path_name().split("/Meshes/")[0] + "/Textures"
+    m = jungle_leaves(tex_folder)
+    for c in actor.get_components_by_class(unreal.InstancedStaticMeshComponent):
+        for i in slots: c.set_material(i, m)
+    log(f"leaves: {mesh.get_name()} slot(s) {slots} -> M_HrotJungleLeaves")
+
+
 def step_trees():
     trees = (JOB.get("assets") or {}).get("trees") or []
     if trees and not JOB.get("treeMesh"):
@@ -556,8 +644,9 @@ def step_trees():
             mesh = unreal.load_asset(path)
             a = unreal.HrotTerrainLibrary.scatter_instances(fn, mesh, None, f"Trees_{i}", 800000.0, unreal.Vector(1, 1, 1), 0.0)
             if not a: raise RuntimeError("ScatterInstances failed: " + path)
+            leaf_override(a, mesh)
             total += len(part) // rec
-        log(f"trees: {total} European beech in {k} variants")
+        log(f"trees: {total} in {k} variants")
         return
     mesh = unreal.load_asset(JOB.get("treeMesh") or "/Engine/BasicShapes/Cone")
     placeholder = not JOB.get("treeMesh")
@@ -613,7 +702,9 @@ def step_buildings():
     log(f"buildings: {n} shapes in {len(spec['tiles'])} tiles")
 
 
-PLANT_SCALE = {"Rough_Meadow_Grass": 0.5, "Tall_Grass": 0.55, "Fern": 0.7}
+# U-60 the tropical floor (look option "flora": "tropical"): the pack's ferns are 0.3-0.4 m (to 0.6-0.9 m), the leather fern 0.1-0.5 m, the zamia
+# 0.4-0.7 m - the specific names FIRST (the first fragment found in the path wins: "Fern" alone would shrink them all to 0.7)
+PLANT_SCALE = {"E11_Fern": 2.0, "Leather_Fern": 1.4, "Zamia_Palm": 1.2, "Rough_Meadow_Grass": 0.5, "Tall_Grass": 0.55, "Fern": 0.7}
 
 
 # an uncut MEADOW (look "tall-grass", cqb-village-green 2026-12-11: "It shouldn't look like a golf court") stands higher than the cut

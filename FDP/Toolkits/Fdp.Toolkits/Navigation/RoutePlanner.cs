@@ -224,9 +224,9 @@ namespace Fdp.Toolkit.Navigation
             if (count < 2) return false;
             for (int k = 0; k < count; k++)
             {
-                int before = _points.Count;
+                // ⭐ CE-3914 — a point merged into the last one (< 10 cm) still carries its mark onto it: a climb link starting 1 cm from the man's own
+                //   start (front-trench-exit e=3) lost its Climb mark here and the man never climbed. A Walk point never clears a mark already there.
                 RoadGraphRouter.Append(_points, span[k].Position);
-                if (_points.Count == before) continue;
                 PadTraversals();
                 if (span[k].Traversal != TraversalKind.Walk) { _traversals[^1] = (byte)span[k].Traversal; _anyTraversal = true; }
             }

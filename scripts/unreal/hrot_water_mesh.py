@@ -45,6 +45,25 @@ def main():
 
     tiles = {}   # (tx, ty) -> (verts, tris, per-vertex (shoal, waves))
     cells = 0
+    apron = frame.get("seaApron")   # ⭐ U-59 (terrain-to-unreal): the sea past the terrain's edge - HROT's band (dense) or the look's horizon (sparse)
+    if apron: ix0, iy0, ix1, iy1 = apron["inner"][0] + E0, apron["inner"][1] + N0, apron["inner"][2] + E0, apron["inner"][3] + N0
+    def emit(CE, CN, level, waves):   # cells given by their four corners (projected): the sheet's quads into their tiles
+        nonlocal cells
+        G = height(CE.ravel(), CN.ravel()).reshape(-1, 4)
+        Z = G + a.lift if level is None else np.full_like(G, float(level))
+        SH = np.clip((float(level) - G) / 3.0, 0, 1) if level is not None else np.zeros_like(G)   # HROT's shoal: the last 3 m of depth
+        lx, ly = CE[:, 0] - E0, CN[:, 0] - N0   # the cell's first corner keys its tile
+        kx, ky = np.floor(lx / a.tile).astype(int), np.floor(ly / a.tile).astype(int)
+        for key in set(zip(kx.tolist(), ky.tolist())):
+            m = (kx == key[0]) & (ky == key[1]); n_ = int(m.sum())
+            V, T, X = tiles.setdefault(key, ([], [], []))
+            ox, oy = key[0] * a.tile, key[1] * a.tile; base = len(V)
+            vx = (CE[m] - E0 - ox) * 100.0; vy = -(CN[m] - N0 - oy) * 100.0; vz = Z[m] * 100.0
+            V.extend(map(tuple, np.stack([vx.ravel(), vy.ravel(), vz.ravel()], 1).tolist()))
+            X.extend(map(tuple, np.stack([SH[m].ravel(), np.full(n_ * 4, waves)], 1).tolist()))
+            b = base + 4 * np.arange(n_)
+            T.extend(map(tuple, np.concatenate([np.stack([b, b + 1, b + 2], 1), np.stack([b, b + 2, b + 3], 1)]).tolist()))
+            cells += n_
     for poly, ft in zip(polys, feats):
         pr = ft["properties"]
         level = pr.get("level")   # U-40: HROT's still level (W1) - the bed is carved below it, so the sheet is FLAT at it
@@ -68,25 +87,28 @@ def main():
             if part == "in": inside &= (gx >= fx0) & (gx + cell_ <= fx1) & (gy >= fy0) & (gy + cell_ <= fy1)
             if part == "out":
                 for fx0, fy0, fx1, fy1 in boxes: inside &= ~((gx + cell_ > fx0) & (gx < fx1) & (gy + cell_ > fy0) & (gy < fy1))   # each box is its fine grid's
+            if apron and level is not None:   # U-59: the apron's sheet starts at the terrain's edge - a body's cells end on it (clamped), no overlap
+                inside &= (gx + cell_ > ix0) & (gx < ix1) & (gy + cell_ > iy0) & (gy < iy1)
             es, ns = gx[inside], gy[inside]
             if not len(es): continue
             # ⭐ b17: vectorised - the four corners of every cell at once (was a Python loop per vertex)
             CE = np.stack([es, es + cell_, es + cell_, es], 1); CN = np.stack([ns, ns, ns + cell_, ns + cell_], 1)
-            G = height(CE.ravel(), CN.ravel()).reshape(-1, 4)
-            Z = G + a.lift if level is None else np.full_like(G, float(level))
-            SH = np.clip((float(level) - G) / 3.0, 0, 1) if level is not None else np.zeros_like(G)   # HROT's shoal: the last 3 m of depth
-            lx, ly = es - E0, ns - N0
-            kx, ky = np.floor(lx / a.tile).astype(int), np.floor(ly / a.tile).astype(int)
-            for key in set(zip(kx.tolist(), ky.tolist())):
-                m = (kx == key[0]) & (ky == key[1]); n_ = int(m.sum())
-                V, T, X = tiles.setdefault(key, ([], [], []))
-                ox, oy = key[0] * a.tile, key[1] * a.tile; base = len(V)
-                vx = (CE[m] - E0 - ox) * 100.0; vy = -(CN[m] - N0 - oy) * 100.0; vz = Z[m] * 100.0
-                V.extend(map(tuple, np.stack([vx.ravel(), vy.ravel(), vz.ravel()], 1).tolist()))
-                X.extend(map(tuple, np.stack([SH[m].ravel(), np.full(n_ * 4, waves)], 1).tolist()))
-                b = base + 4 * np.arange(n_)
-                T.extend(map(tuple, np.concatenate([np.stack([b, b + 1, b + 2], 1), np.stack([b, b + 2, b + 3], 1)]).tolist()))
-                cells += n_
+            if apron and level is not None: CE = np.clip(CE, ix0, ix1); CN = np.clip(CN, iy0, iy1)
+            emit(CE, CN, level, waves)
+    if apron:   # four strips round the terrain, each its own lattice from the terrain's edge outwards (the last cell clamped): flat at the sea level
+        ox0, oy0, ox1, oy1 = apron["outer"][0] + E0, apron["outer"][1] + N0, apron["outer"][2] + E0, apron["outer"][3] + N0
+        c_ = float(apron["cell"]); before = cells
+        def lattice(lo, hi, from_hi=False):
+            v = (hi - np.arange(0, hi - lo, c_))[::-1] if from_hi else lo + np.arange(0, hi - lo, c_)
+            return np.unique(np.r_[lo, v, hi])
+        for sx0, sy0, sx1, sy1, fx, fy in ((ox0, oy0, ox1, iy0, False, True), (ox0, iy1, ox1, oy1, False, False),
+                                           (ox0, iy0, ix0, iy1, True, False), (ix1, iy0, ox1, iy1, False, False)):
+            if sx1 <= sx0 or sy1 <= sy0: continue
+            xs, ys = lattice(sx0, sx1, fx), lattice(sy0, sy1, fy)
+            gx0, gy0 = np.meshgrid(xs[:-1], ys[:-1]); gx1, gy1 = np.meshgrid(xs[1:], ys[1:])
+            e0, n0, e1, n1 = gx0.ravel(), gy0.ravel(), gx1.ravel(), gy1.ravel()
+            emit(np.stack([e0, e1, e1, e0], 1), np.stack([n0, n0, n1, n1], 1), apron["level"], 1.0)
+        print(f"sea apron: {cells - before} cells of {c_:g} m at {apron['level']:g} m round the terrain")
     spec = {"terrain": name, "tileMetres": a.tile, "cell": a.cell, "lift": a.lift, "polygons": len(polys), "cells": cells, "tiles": []}
     for (tx, ty), (V, T, X) in sorted(tiles.items()):
         fn = f"{name}.water_{tx}_{ty}.bin"

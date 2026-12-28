@@ -27,19 +27,22 @@ public sealed class GameplayPacksAreComposedOnTheRightHostsTests
         var cgf = Host("CgfNodeBootstrapper.cs"); var player = Host("PlayerNodeBootstrapper.cs");
         var simhost = Host("SimHostNodeBootstrapper.cs"); var editor = Host("EditorNodeBootstrapper.cs");
 
-        Assert.Contains("new Hrot.Gameplay.GameplayServerPack(", cgf);
+        Assert.Contains("GameplayServer = Training(context).ServerPack(", cgf);   // ⭐ CE-4761 (§41) — the server pack comes with the node's training gate
         Assert.DoesNotContain("local: true", cgf);                       // the cluster's server speaks DDS
         Assert.DoesNotContain("GameplayClientPack", cgf);
         Assert.Contains("new Hrot.Gameplay.GameplayClientPack(", player);
         Assert.DoesNotContain("GameplayServerPack", player);
         Assert.DoesNotContain("GameplayServerPack", simhost);
+        Assert.DoesNotContain(".ServerPack(", simhost);
+        Assert.DoesNotContain(".ServerPack(", player);
         Assert.DoesNotContain("GameplayClientPack", simhost);
 
         // ⭐ S12-4 (Q114 B): the editor serves — alone (no election: networkless, so no second server can exist) and over the local hub, with its own creation pack
         var line = editor.Split((char)10).Single(l => l.Contains("new Hrot.Gameplay.GameplayServerPack(")).Split("//")[0];
         Assert.Contains("local: true", line);
         Assert.Contains("creation: () => EntityCreation", line);
-        Assert.DoesNotContain("election", line);
+        Assert.Contains("election: null", line);                        // the training gate's overload names it
+        Assert.DoesNotContain("DeployServerElection", line);
         Assert.DoesNotContain("GameplayClientPack", editor);
     }
 }

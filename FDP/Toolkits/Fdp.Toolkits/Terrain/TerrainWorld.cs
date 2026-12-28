@@ -371,17 +371,13 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>
         /// ⭐ <c>CE-5093</c> (sparse terrain B2 ①, §2.1) — outside the fine rectangle with an <see cref="OuterGround"/>: within ONE outer cell of the rectangle the fine
-        /// edge blends into the outer (so the ground never steps at the edge); then the outer grid; past the outer's own rectangle, <see cref="BeyondGround"/> from
-        /// the OUTER's edge.
+        /// edge blends into the outer (so the ground never steps at the edge); then the outer grid; ⭐ CE-5507 (R-5081) past the outer's own rectangle, the outer's
+        /// EDGE height held — the outer is the end of the world (⛔ before: <see cref="BeyondGround"/>'s invented hills, 4 km of them round a 20–40 km outer).
         /// </summary>
         private float OuterHeightAt(OuterGround outer, float x, float y, float fineEdge, float distanceFromFine)
         {
             if (!outer.Covers(x, y))
-            {
-                float ox = Math.Clamp(x, outer.Min.X, outer.Max.X), oy = Math.Clamp(y, outer.Min.Y, outer.Max.Y);
-                float odx = x - ox, ody = y - oy;
-                return (_beyond ?? BeyondGround.Default).HeightAt(x, y, outer.Grid.Sample(ox, oy), MathF.Sqrt(odx * odx + ody * ody), SeaLevel);
-            }
+                return outer.Grid.Sample(Math.Clamp(x, outer.Min.X, outer.Max.X), Math.Clamp(y, outer.Min.Y, outer.Max.Y));
             float o = outer.Grid.Sample(x, y);
             if (distanceFromFine >= outer.SeamM) return o;
             float t = distanceFromFine / outer.SeamM;

@@ -3678,7 +3678,8 @@ public sealed class ScenarioChecksTests
     /// <summary>
     /// ⭐ <c>CE-2456</c> (U1) — <c>exposed</c>: a man an enemy SEES now (the AI's own sight, <c>SightNow.Sees</c> — the observer's visual track) holds; a man no
     /// enemy tracks does not (behind or inside a building, whatever cover points lie near); with <c>upright</c> a prone man does not; a DOWN enemy's eyes do not
-    /// count. 🔴 Red-proof: <c>ExposedHolds</c> ignoring the observers (always seen) ⇒ the unseen man holds ⇒ red.
+    /// count. 🔴 Red-proof: <c>ExposedHolds</c> ignoring the observers (always seen) ⇒ the unseen man holds ⇒ red. ⭐ <c>CE-2617</c>: a squad's command entity
+    /// (no sight model) among the observers is no eye — 🔴 red-proof: <c>Eyes</c> keeping it ⇒ it "sees" the unseen man ⇒ red.
     /// </summary>
     [Fact]
     public unsafe void CE2456_Exposed_IsWhatAnEnemySeesNow()
@@ -3723,6 +3724,7 @@ public sealed class ScenarioChecksTests
         var bay = Unit("Bay Man", 106, "Crouched");   // ⭐ CE-13206 — crouched in a trench bay, firing over its lip
         w.Comps[106]!["FightingPositionOccupant"] = new JsonObject { ["Depth"] = 1.5 };
         var red = Unit("Red Eye", 201, x: 100); var dead = Unit("Red Dead", 202, hp: 0f, x: 100);
+        Unit("Red Squad", 203, x: 100);   // ⭐ CE-2617 — a squad's COMMAND entity: no sight model (no tracks) ⇒ no eye (SightNow.Sees answers true for it by design)
         void Track(Entity eye, params Entity[] targets)
         {
             var t = new Fdp.Toolkit.Perception.Components.ActiveSensorTracks { Count = targets.Length };

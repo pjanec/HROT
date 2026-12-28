@@ -33,6 +33,8 @@ public enum HeldLook : byte
     Bow,
     /// <summary>⭐ CE-1976 (bows, BW-10) — a CROSSBOW (<c>WeaponCategory.Bow</c> whose round is a bolt): a stock, a prod and a spanned string; a bolt case at his hip.</summary>
     Crossbow,
+    /// <summary>⭐ CE-3902 look (flame §9.7 V-6) — a hand line (<c>WeaponCategory.WaterCannon</c>): a short thick nozzle held at the waist, its hose trailing behind.</summary>
+    Hose,
 }
 
 /// <summary>⭐ CE-1173 / CE-1174 (People Display §5 U12, U13) — what a held weapon's colour must tell the truth about.</summary>
@@ -54,6 +56,7 @@ public static class HeldWeapons
     {
         if (mount == null) return HeldLook.Rifle;
         if (mount.Appearance?.Look == ItemLook.Pistol) return HeldLook.Pistol;
+        if (mount.Category == WeaponCategory.WaterCannon) return HeldLook.Hose;   // ⭐ §9.7 V-6
         if (MunitionTkbCatalog.IsMortar(tkb, mount)) return HeldLook.Mortar;   // ⭐ CE-1238 — the one rule the brain reads too
         var visual = MunitionTkbCatalog.VisualOf(tkb, unchecked((long)mount.AmmoGuid));
         var shape = visual?.Shape;
@@ -95,7 +98,7 @@ public static class HeldWeapons
     /// </summary>
     public static HeldMarking MarkingOf(EntityRepository world, WeaponMountDto? mount)
     {
-        if (mount == null || mount.Hands || mount.Category is WeaponCategory.Grenade || mount.Category.IsSelfProtection()) return HeldMarking.None;
+        if (mount == null || mount.Hands || mount.Category is WeaponCategory.Grenade or WeaponCategory.WaterCannon || mount.Category.IsSelfProtection()) return HeldMarking.None;   // ⭐ §9.7 V-6 — a hose is no weapon to mark
         if (IsToy(mount)) return HeldMarking.Toy;
         bool namesRound = mount.AmmoGuid != 0 || mount.Loadout.Any(l => l.AmmoGuid != 0);
         return namesRound && !Fdp.Toolkit.Combat.ItemAppearances.FiresLethal(world, mount) ? HeldMarking.LessLethal : HeldMarking.None;

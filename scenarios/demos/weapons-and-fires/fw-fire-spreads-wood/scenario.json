@@ -1,0 +1,195 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "What: FIRE SPREADS through a wood and a hose protects a house in its path (CE-3903 / CE-3900, docs/designs/weapons/DESIGN_Flame_Weapons.md §9 W-8, W-9). On test-town (North Wood: forest, x 40..160, y 300..380; bare streets around it) a FlamethrowerSoldier sets the timber 'Edge House' (SW corner 95, 290) at the wood's south edge alight. Its fire spreads into the wood (forest burns 120 s; a burning spot lights the forest 8 m away once age x intensity x wind reaches 20 s) and runs through it; it never spreads over the bare ground. Two timber houses stand in the wood: 'Unhosed House' (60, 330) and 'Hosed House' (150, 330) at the wood's east edge, where a 'Firefighter' on the street (175, 333) keeps his hose on its east wall. Judge: the fire enters the wood; the unhosed house catches fire from the burning wood; the hosed house is not burning at the end (any fire on it is put out); no fire ever burns on the bare street south of the edge house; the firefighter is never hurt."
+ },
+ "entities": {
+  "c3903000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "timber-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     95,
+     290,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Edge House",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3903000-0000-4000-8000-000000000002": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "timber-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     150,
+     330,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Hosed House",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3903000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "timber-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     60,
+     330,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Unhosed House",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3903000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     80,
+     293.8,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2022
+   },
+   "EntityInfo": {
+    "Name": "Flamer",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 95,
+     "y": 293.8,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "c3903000-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     175,
+     333,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Firefighter",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 158,
+     "y": 333,
+     "z": 1.0,
+     "mount": 0,
+     "rounds": 3000,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

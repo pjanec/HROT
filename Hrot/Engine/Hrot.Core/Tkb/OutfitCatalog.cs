@@ -103,6 +103,7 @@ namespace Hrot.Core.Tkb
             DarkGrey = C(50, 50, 54), RedWhiteCheck = C(200, 120, 116),   // a red-and-white shemagh, averaged to one tone
             CapWhite = C(240, 240, 236), HijabBlue = C(36, 44, 84), HijabBrown = C(96, 70, 52), HijabGrey = C(110, 110, 112), LightPink = C(230, 190, 200),
             Khaki = C(160, 148, 110), Olive = C(96, 104, 72), FieldGrey = C(110, 110, 112), FieldBlack = C(30, 30, 34), FieldGreen = C(92, 100, 64),
+            TurnoutCoat = C(44, 46, 54), HiVis = C(206, 230, 40), FireHelmet = C(242, 194, 0),
             Drab = C(84, 80, 64), ClothGrey = C(140, 140, 142), ClothBlack = C(80, 80, 84), CapOlive = C(84, 90, 64);
 
         /// <summary>⭐ CE-4648 — the colour a Shemagh option uses to say "red-and-white check" (the presentation draws the check; any other colour is a plain cloth).</summary>
@@ -189,6 +190,24 @@ namespace Hrot.Core.Tkb
             Hair = S(O(nameof(OutfitHair.Long), 100f, GreyHair)),
             Beard = S(Dark(nameof(OutfitBeard.None), 100f)),
         };
+
+        /// <summary>⭐ CE-3902 look (flame §9.7 V-6) — 1117, a FIREFIGHTER: a dark turnout coat and trousers, a lime-yellow reflective vest, a yellow helmet (a cap's shape),
+        /// clean-shaven or a moustache. Not a uniform: no camouflage (OF-11).</summary>
+        public static readonly OutfitDto Firefighter = new()
+        {
+            Skin = S(O("Skin", 1f, SkinTones)),
+            Top = S(O(nameof(OutfitTop.Jacket), 1f, TurnoutCoat)),
+            Legs = S(O(nameof(OutfitLegs.Trousers), 1f, TurnoutCoat)),
+            Over = S(O(nameof(OutfitOver.HiVisVest), 1f, HiVis)),
+            Head = S(O(nameof(OutfitHead.Cap), 1f, FireHelmet)),
+            Hair = S(O(nameof(OutfitHair.Short), 1f, HairColours)),
+            Beard = S(O(nameof(OutfitBeard.None), 70f, HairColours[0]), O(nameof(OutfitBeard.Moustache), 30f, HairColours[0])),
+        };
+
+        /// <summary>⭐ CE-3902 look — the firefighter's colours (the rails read them).</summary>
+        public static string FireCoat => TurnoutCoat;
+        public static string FireVest => HiVis;
+        public static string FireCap => FireHelmet;
 
         /// <summary>⭐ CE-4649 (bows BW-12) — an ARCHER / CROSSBOWMAN's everyday clothes: a shirt or a jacket in earth tones, trousers, a cap or nothing, short hair, often
         /// bearded. Not a uniform: no camouflage (OF-11).</summary>

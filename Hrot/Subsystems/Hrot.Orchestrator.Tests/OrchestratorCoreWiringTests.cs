@@ -57,6 +57,28 @@ public sealed class OrchestratorCoreWiringTests : IDisposable
         Assert.NotNull(core.Master.DryRunExitAccepted);
     }
 
+    /// <summary>
+    /// ⭐ CE-6686 — a dry run's accepted exit is a COUNTED world reset: <see cref="OrchestratorCore.ScenarioLoads"/> goes up, so a verify run that closes the
+    /// scenario mid-run rebases its time over the put-back (CE-6655) instead of waiting forever on steps the rewound clock never answers
+    /// (<c>tr-start-self-training</c> hung at simTime 0.0167). 🔴 Red-proof: the exit not counted ⇒ 0.
+    /// </summary>
+    [Fact]
+    public void CE6686_ADryRunsExit_IsCountedLikeALoad()
+    {
+        using var core = new OrchestratorCore(new OrchestratorCoreOptions
+        {
+            Bus = new FdpEventBus(),
+            Config = new ClusterConfiguration { NasBasePath = _root, MandatoryRoles = NodeRole.None, Mandatory = Array.Empty<string>() },
+            TimeCommands = new NoCommands(),
+            TimeReads = new StillClock(),
+            StagingNodeId = (NodeId)300,
+            FileDialogService = new NoDialogs(),
+        });
+        long before = core.ScenarioLoads;
+        core.Master.DryRunExitAccepted!.Invoke();
+        Assert.Equal(before + 1, core.ScenarioLoads);
+    }
+
     private sealed class StillClock : ITimeController
     {
         public GlobalTime Update() => default;

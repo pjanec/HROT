@@ -558,6 +558,8 @@ namespace CarKinem.Tests.Systems
         /// off a straight path, stepped at 0.4 s and 0.8 s (8× at 20 and 10 frames a second), close onto it and run at the requested speed, never weaving.
         /// 📌 tutorial T62: at 8× a tank made 5.3 m/s with ±3 m/s sideways, a man 3.4. 📐 Measured before the fix: the tank 5.49 m/s at 0.4 s, 4.57 at 0.8 s
         /// (3.5 m off its path); the man 5.43 and 2.24. 🔴 Red-proof: <see cref="CarKinematicsSystem.MaxMotionStepSeconds"/> past the step (no substeps) ⇒ every row red.
+        /// ⭐ (tutorial, 2026-12-28) — and the REPORTED SimVelocity stays at the requested speed (≤ 3 % over): tutorial read 16.5 m/s on a 10 m/s tank at 8× in
+        /// <c>tut-62-the-big-map</c>; on a straight path the substeps do not produce it (measured green) — the lead is elsewhere (turns, another writer).
         /// </summary>
         [Theory]
         [InlineData(VehicleClass.Tank, 10f, 0.4f)]
@@ -569,7 +571,7 @@ namespace CarKinem.Tests.Systems
             var (repo, e, pool) = SpeedUpWorld(cls, speed, dt);
             var spatial = new SpatialHashSystem();
             var kin     = new CarKinematicsSystem(pool);
-            float t = 0f, x0 = 0f, t0 = -1f, maxLat = 0f, maxOff = 0f;
+            float t = 0f, x0 = 0f, t0 = -1f, maxLat = 0f, maxOff = 0f, maxSpd = 0f;
             while (t < 60f)
             {
                 spatial.Execute(repo, dt); kin.Execute(repo, dt); t += dt;
@@ -578,7 +580,9 @@ namespace CarKinem.Tests.Systems
                 if (t0 < 0f) { t0 = t; x0 = tf.Position.X; }
                 maxLat = MathF.Max(maxLat, MathF.Abs(repo.GetComponent<SimVelocity>(e).Linear.Y));
                 maxOff = MathF.Max(maxOff, MathF.Abs(tf.Position.Y));
+                maxSpd = MathF.Max(maxSpd, repo.GetComponent<SimVelocity>(e).Linear.Length());
             }
+            Assert.True(maxSpd <= 1.03f * speed, $"{cls} at {dt} s steps reports SimVelocity {maxSpd:0.00} m/s of {speed}");
             float mean = (repo.GetComponent<SimTransform>(e).Position.X - x0) / (t - t0);
             Assert.True(mean >= 0.97f * speed, $"{cls} at {dt} s steps made {mean:0.00} m/s of {speed}");
             Assert.True(maxLat < 0.1f, $"{cls} at {dt} s steps weaves: sideways {maxLat:0.00} m/s");

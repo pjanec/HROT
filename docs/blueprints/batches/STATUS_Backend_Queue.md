@@ -369,3 +369,52 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-27` jet ski
 - ▶ **J-1** two jet skis (unreal-ig `NOTE_UnrealIg_To_Backend_Jet_Ski.md`, merged `2f01784a05`): TKB type(s) + DIS + water line + 3 seats (seat 0 the driver), mirroring the small boats CE-13178 — worker.
+
+### `2026-12-27` aero merged (`07f42280c3`)
+- ⭐ **F-1** aero `HANDOFF_Aero_To_Backend_Water_Jets_And_Fire.md` — TAKEN (user: "take it"): W1 ballistic stream (flame design v2) · W2 douse (mirror event to the cell-record writer) · W3 fire engine + fireman types · W5 fire spread; W4 push is NOT ours. Design first (Flame Weapons / fire spread), then stages.
+- ⭐ **F-2** aero `NOTE_Aero_To_Backend_The_Jet_Ski_Will_Not_Run_At_Its_Top_Speed.md` — our CE-3899: never above 10 m/s even with speed 30 — investigating.
+- 📥 aero `NOTE_Aero_To_Terrain_Backend_The_Maze_Is_Not_In_The_Routing.md` — the 50 m open-water grid (CE-5092) drops channels under ~100 m; owner check below.
+- ▶ F-1 → a background design+build session (Opus). F-2 → the worker.
+- 📥 aero maze note: `CE-5092` / `CE-14038` belong to the 5000 block (zones/terrain) — not ours, nothing taken.
+- ⭐ **F-3 = CE-3906** filed (user ruling R-3135): any house burns (its rooms' contents), fire spreads room to room through `BuildingPortal`s — next after CE-3903 spread lands.
+- ✅ **F-1 done** (reviewed report): `4d9b9dc803` W1–W3 (CE-3900–3902, CE-3904: hose 1117, fire engine 170, `WaterCannon` category, one stream reader, `StreamArc`) · `ae8ad3a64a` W5 spread (CE-3903, deterministic: age × intensity × wind, no dice). Douse cuts INTENSITY by L/m² (out < 5 %), fuel untouched; building + ground + wreck fire are ONE `FireState`. Scenarios fw-hose-douses-house 6/6, fw-fire-engine-monitor 6/6, fw-fire-spreads-wood 8/8; smoke 75/75; stepped-hash 1/4/8 equal. ⚠ `fl-timber-house` "never caught by the jet" red at base `e56dfbddbf` too (pre-existing).
+- ▶ **F-3 / CE-3906** dispatched to the same session.
+
+## 2026-12-27 — F-3 / CE-3906 done (room-by-room house fire, R-3135)
+
+- `d090267213`: any house burns its rooms' assumed contents (900 s, timber shell +600); one fire spot per room on the building's damage record; spread through portals by age × intensity ≥ delay (open door 60 s · shut 600 · stair up 30 · down 180, door state live); rooms vent onto the ground through windows / gaps / open doors after 90 s; a timber shell also burns through its walls. Design: `DESIGN_Flame_Weapons.md` §10 (supersedes §7c B-1 / B-4).
+- Scenarios: `fw-house-burns-room-by-room` ✅, `fw-hose-holds-at-door` ✅, `fw-fire-spreads-wood` ✅ (house rows re-read at floor height). `fl-timber-house` red is older (fails at `e56dfbddbf`).
+- Gates (worker's report): `RoomFireTests` 6/6, 6 mutations red · fire rails 39/39, 25 with the parallel checks · stepped-hash 1/4/8 identical · smoke 75/75 · rulings 894/894.
+- Review note: `BuildingFires.Burnable(world)` now builds every building's layout on its first call (cached per thread) — watch the first-call cost on big terrains.
+- Notes sent to ui and unreal-ig: one fire spot per burning room, each at its own height.
+
+## 2026-12-27 — CE-3907 filed, CE-3908 done, CE-3909 dispatched
+
+- CE-3907 (OPEN): `DeviceInputMerge` times "heard" on the wall clock (ui T76) — lean: sim time.
+- CE-3908 `3f36eac0f5`: fire engine 170 at the IG's Ural size (seats, monitor pivot), the hand line's muzzle on 1117, five IG ships 171–175 (Suezmax, VLCC, coaster, Patrol18, PatrolM21). Scenarios `nv-tanker-holds-course`, `nv-patrol-boat-engages` + the four fw-* pass. Notes to unreal-ig (DIS types) and ui.
+- CE-3909 → the fire fork: HROT computes and PUBLISHES each water stream's arc + end point (one unmanaged recorded component on the thrower: origin, velocity, flight time, landing, landed-on, building, room) — user ruling to be recorded as R-3136; the gateway forwards it, computes nothing.
+
+## 2026-12-28 — CE-3910 done, CE-11138 answered, CE-3909 done (one liquid stream, R-3136)
+
+- CE-3910 `e51d747b67`: a unit that splits gives each man its effective ROE (SetBy Unmarked); rail `UnitResolutionRails.CE3910_*`, scenario `agg-hold-fire-split`. Note to behaviors: the stochastic squad should lift an operator's hold by the `SquadDefendBehavior.LiftOwnHold` rule (one shared predicate).
+- CE-11138 `a5e21f5554` (answered for ui-integration): in a review the controller time is the wall-axis playhead and `GlobalTime` the recorded sim time — intended (`DESIGN_Replay_Time_Axis_And_Review` §0, R-4012); no engine change; `DESIGN_Time_Architecture` §12 ① corrected.
+- CE-3909 `a5ae7700e6`: `LiquidStream` (component 510, `dtLiquidStream` 284, muscle group, recorded) — origin, velocity, flight time, landing, landed-on, building, room, flow/splash/intensity. Brain = intent (`WeaponPosture`, shots in `WeaponAmmo`); `LiquidStreamSystem` (DamageAssessmentModule, Simulation, on the node that moves the unit) traces each lit stream once; water and flame both on `StreamArc`. Design `DESIGN_Flame_Weapons` §9.8; R-3136 recorded.
+- Scenarios: `fw-hose-through-window`, `fw-hose-at-solid-wall`, `fw-monitor-upstairs-window` ✅. R-3130 rewords (a stream now ends where it lands): `fl-flamethrower-cone`, `dr-dragon-breath`, `fl-clear-the-bunker`, `ah-flame-attack`, `dr-dragon-attack`.
+- Gates (worker's report): fire/combat rails 844/846 under the parallel checks (`CE2166` cooldown red at base; laser allocation green alone) · 3 mutations red · NED ownership 34/34 · stepped-hash 1/4/8 equal · replay keyframe rail ✅ · **smoke 75/75, 0 VOID** · rulings 895/895. Red at base: `player-station`; two stechovice showcases VOID.
+- Filed CE-3911 (behaviors): an air flame attack should sweep its breath across a group. Notes: unreal-ig (ui copied) `NOTE_Backend_To_UnrealIg_Liquid_Stream.md`.
+
+## 2026-12-28 — CE-3912, CE-6677, CE-6686, CE-3914 done; CE-3913 filed
+
+- CE-3912 `1f96b493ce`: a stochastic unit lifts an operator's own hold on contact (behaviors' option A, `RoeOf.IsOwnLiftableHold`); scenario `agg-hold-fire-lifts-on-contact` ✅.
+- CE-6677 `789a09c49d`: `dtGameplaySettings` = 285 for ui's respawn-delay field; composition goldens re-captured (`469c19d9dc`, 284/285 + other lanes' missing rows).
+- CE-6686 `640554f195`: a dry run's exit is a counted world reset ⇒ `tr-start-self-training` no longer hangs (DirectorRunner rebases); §24 row; note to ui (they re-run the scenario).
+- CE-3914 `cb60cae42e`: a start on a climb link's foot keeps the Climb mark (front-trench-exit e=3 / e=33; provider + RoutePlanner merge); note to behaviors (they re-run front-trench-exit).
+- CE-3913 OPEN: SimVelocity ~1.6× high at 8× (tutorial); straight-path substeps ruled out.
+- **SMOKE after CE-3914: 75/75, 0 VOID** (`artifacts/scenario-regression/20261228-035102`).
+
+## 2026-12-28 — CE-3915 done (water reach), CE-3916 (fixed-wing UAV hit boxes)
+
+- CE-3915 `06283c4e33` (user: "shorten the water reach to realistic distances"): hose 15.7 m/s ≈ 25 m, monitor 24.3 m/s ≈ 60 m, by nozzle speed (drag-free arc = what the IG draws); all 8 fw-* pass unmoved; FLAME-WEAPONS 23/26 (the 3 reds red at base `65a3680003`); note to unreal-ig.
+- CE-3916: `bodies.json` `FixedWingUav` for Orion-E (420) and Chaklun (421), on the Jet kit (ui's CE-6680 ask); note to ui.
+- Lane notes read: Tr_Start hang = CE-6686 (done), respawn descriptor = CE-6677 (done), 8× SimVelocity = CE-3913 (open), fire truck + ships = CE-3908 (done), aero CE-3905 ack (FYI).
+- **SMOKE after CE-3915: 75/75 + 2/2 windowed, 0 VOID** (`artifacts/scenario-regression/20261228-090731`).

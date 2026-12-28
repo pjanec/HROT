@@ -22,7 +22,7 @@ public sealed class NoRawKeyReadsTests
         ["Hrot/Engine/Hrot.Presentation/Map3D/PossessionStation.cs"] = Array.Empty<string>(),
         ["Hrot/Engine/Hrot.Presentation/Map3D/FallScreen.cs"] = Array.Empty<string>(),
         // the default keyboard of the layer when no rail injects one: ONE raw read, the device adapter's source
-        ["Hrot/Engine/Hrot.Presentation/Audio/AudioLayer.cs"] = new[] { "Raylib.IsKeyPressed(k)" },
+        ["Hrot/Engine/Hrot.Presentation/Audio/AudioLayer.cs"] = new[] { "WindowInput.IsKeyPressed(k)" },
         // the Player's undo: STOPPED (design §6g) — nothing records onto its stack, R-4120 says none in Live / Preview
         ["Hrot/Subsystems/Hrot.Player/PlayerApplication.cs"] = new[] { "KeyboardKey.LeftControl", "KeyboardKey.RightControl", "KeyboardKey.LeftShift", "KeyboardKey.RightShift", "KeyboardKey.Z", "KeyboardKey.Y", "WantCaptureKeyboard" },
         ["Hrot/Subsystems/Hrot.Player/UI/PerformanceOverlay.cs"] = Array.Empty<string>(),

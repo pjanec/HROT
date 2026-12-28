@@ -50,6 +50,7 @@ class UHrotMissileKind;
 class UHrotAnimalKind;
 class AHrotAnimal;
 class AHrotGroundFire;
+class AHrotLiquidStream;
 class ADecalActor;
 class UHrotFlamethrower;
 class USkeletalMesh;
@@ -84,6 +85,9 @@ public:
 	 *  rule, OutfitCatalog OF-11: an irregular's top is never a Uniform — the insurgent, the Middle-East and Afghan fighters, …) gets one by
 	 *  its id; empty = PersonKit */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TArray<TSoftObjectPtr<UHrotPersonKit>> IrregularKits;
+	/** U-62: a person TYPE with its own body (TKB id -> kit), before the civilian / irregular / soldier choice: 1117 the firefighter (CE-3902) - a civilian by DIS,
+	 *  so without this he got a crowd body */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<int64, TSoftObjectPtr<UHrotPersonKit>> PersonKitsByType;
 	/** rounds in flight (U-18e): a munition type (Round.MunitionTypeId) → its missile kind; a round with a motor or a smoke trail and no
 	 *  entry gets DefaultMissileKind; every other round is a small body of its MunitionLook size */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<int64, TSoftObjectPtr<UHrotMissileKind>> MissileKindsByType;
@@ -371,6 +375,9 @@ private:
 		int32 JetTarget = 0;
 		float JetRange = 0, JetIntensity = 0;
 		TWeakObjectPtr<UHrotFlamethrower> JetComp;
+		// U-66: a flame STREAM's landing (LiquidStream Kind Flame, active) - the jet ends there
+		bool bFlameStream = false;
+		FVector3d FlameStreamLanding = FVector3d::ZeroVector;   // contract m
 		// U-18i — the body's kit (a soldier's or a civilian's), and a seat on a mount it RIDES (PersonState.SeatVehicleId / SeatIndex)
 		TWeakObjectPtr<UHrotPersonKit> Kit;
 		int32 SeatVehicleId = 0;
@@ -533,6 +540,11 @@ private:
 	// U-18h — fires and scorches by their holder (FireSpots / GroundMarks keyed by EntityId; the holder need not be drawn)
 	struct FSpot { FVector3d P; float Radius = 0, Intensity = 0, Seconds = 0; double Since = 0; TWeakObjectPtr<AHrotGroundFire> Fire; float ShownStrength = -1; };
 	TMap<int32, TArray<FSpot>> Spots;
+	// U-66 (CE-11139, DD-050) — a hose's water / a flamethrower's fuel: ONE arc per thrower (LiquidStream keyed by EntityId), as HROT traced it.
+	// Water is drawn as the arc (AHrotLiquidStream); flame by the thrower's flamethrower look aimed at the stream's landing (drawn once)
+	struct FLiquid { bool bActive = false, bWater = false, bSteam = false, bDirty = true; FVector3d Origin, Velocity, Landing; float Flight = 0, Half = 0, Splash = 0;
+		uint8 LandedOn = 0; TWeakObjectPtr<AHrotLiquidStream> Arc; };
+	TMap<int32, FLiquid> Liquids;
 	TMap<int32, TArray<TWeakObjectPtr<ADecalActor>>> Scorches;
 	// T-083 (DD-035): a laid bridge per span entity, its deck and ramps from Deck (ground-relative corners laid on OUR terrain)
 	TMap<int32, TWeakObjectPtr<AActor>> Decks;
@@ -613,6 +625,8 @@ private:
 	void OnTkbType(const struct FHrotDpsSample& S);
 	void OnAnimal(const struct FHrotDpsSample& S);
 	void OnFlameJet(const struct FHrotDpsSample& S);
+	void OnLiquidStream(const struct FHrotDpsSample& S);
+	void TickLiquids();
 	void OnFireSpots(const struct FHrotDpsSample& S);
 	void OnGroundMarks(const struct FHrotDpsSample& S);
 	void OnDeck(const struct FHrotDpsSample& S);

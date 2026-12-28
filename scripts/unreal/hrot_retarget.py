@@ -87,15 +87,19 @@ def main():
         except Exception as e: log(f"reset_retarget_pose {side}: {e}")
     if JOB.get("alignTarget"):   # a T-posed body: its ARM bones aligned onto the A-posed mannequin's (only these: the feet stay)
         T = unreal.RetargetSourceOrTarget.TARGET
-        def offsets():
-            return {b: str(xc.get_rotation_offset_for_retarget_pose_bone(b, T).rotator()) for b in JOB["alignTarget"][:3]}
+        def offsets():   # ⚠ 2026-12-27 (the firefighter): compared as NUMBERS - the text of a zero rotator holds "roll: -0.000000", which the old
+            # text test took for "moved", so CHAIN_TO_CHAIN's no-op was kept and MESH_TO_MESH never tried (the arms stayed raised)
+            def deg(b):
+                r = xc.get_rotation_offset_for_retarget_pose_bone(b, T).rotator()
+                return round(max(abs(r.pitch), abs(r.yaw), abs(r.roll)), 2)
+            return {b: deg(b) for b in JOB["alignTarget"][:3]}
         for method in ([getattr(unreal.RetargetAutoAlignMethod, JOB["alignMethod"])] if JOB.get("alignMethod") else
                        [unreal.RetargetAutoAlignMethod.CHAIN_TO_CHAIN, unreal.RetargetAutoAlignMethod.MESH_TO_MESH]):
             try: xc.auto_align_bones(JOB["alignTarget"], method, T)
             except Exception as e: log(f"auto_align_bones {method}: {e}")
             o = offsets()
             log(f"aligned target arms by {method}: {o}")
-            if any("0.000000, 0.000000, 0.000000" not in v for v in o.values()): break   # it moved something
+            if any(v > 0.5 for v in o.values()): break   # it moved something (degrees)
     EAL.save_loaded_asset(rig); EAL.save_loaded_asset(rtg)
     # 3. the animations, by name
     paths = list(EAL.list_assets("/Game/Characters", recursive=True, include_folder=False))

@@ -1,3 +1,4 @@
+using Fdp.Presentation.Forms;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -254,6 +255,61 @@ public sealed class ThePanelAsksTheOneRunSurfacesTests
         Assert.DoesNotContain(fields, f => f.FieldType == typeof(ScenarioLoadSequence));
         var props = typeof(ClusterScenarioPanel).GetProperties(BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         Assert.DoesNotContain(props, p => p.PropertyType == typeof(ScenarioLoadSequence));
+    }
+
+    // ── ⭐ CE-6669 / CE-6670 — the scenario lists filter; the clock is the host's ──────────────
+
+    /// <summary>The panel shows the HOST transport's clock (CE-6670), not the cache's (the staged editor's cache has no controller ⇒ 0).
+    /// 🔴 Mutation: <c>ShownSimTime</c> returning the cache's <c>MasterSimTime</c> ⇒ 0, not 12.5.</summary>
+    [Fact]
+    public void TheShownSimTime_IsTheHostTransportsClock()
+    {
+        var rig = With(ClusterState.OperatingLive);
+        var bus = new FdpEventBus();
+        var view = new ClusterView(bus);
+        var adapter = new ClusterTimeTransportAdapter(bus, () => view, () => 12.5);
+        var choice = adapter.AttachRunChoice(new FakeSession(), new CountingUnsaved());
+        var panel = new ClusterScenarioPanel(bus, new ClusterUiCache(bus, localTimeController: null, view: view))
+        {
+            RunControls = new ClusterPanelRunControls(adapter, choice, rig.Session),
+        };
+        Assert.Equal(12.5, panel.ShownSimTime);
+    }
+
+    /// <summary>The episode / scenario combos filter by substring, case ignored (CE-6669) — drawn in a real ImGui context with the popup open.
+    /// 🔴 Mutation: drop the <c>Matches</c> test in <c>Draw</c> ⇒ all three rows are drawn.</summary>
+    [Fact]
+    public void TheScenarioCombo_DrawsOnlyTheRowsTheFilterMatches()
+    {
+        Assert.True(FilterableCombo.Matches("tut-38-rifle-range", "RIFLE"));
+        Assert.False(FilterableCombo.Matches("tut-38-rifle-range", "smoke"));
+        var ctx = ImGuiNET.ImGui.CreateContext();
+        ImGuiNET.ImGui.SetCurrentContext(ctx);
+        try
+        {
+            var io = ImGuiNET.ImGui.GetIO();
+            io.DisplaySize = new System.Numerics.Vector2(800, 600);
+            io.Fonts.AddFontDefault();
+            io.Fonts.Build();
+            var items = new[] { "alpha-range", "bravo", "Alpha-two" };
+            var shown = new List<string>();
+            string filter = "";
+            int index = -1;
+            for (int frame = 0; frame < 8; frame++)
+            {
+                io.DeltaTime = 1f / 60f;
+                ImGuiNET.ImGui.NewFrame();
+                ImGuiNET.ImGui.Begin("w");
+                if (frame == 1) Assert.True(Fdp.Presentation.Raylib.ImGuiElements.Activate("w/##c").Item1.HasValue);   // opens the combo, as a click does
+                shown.Clear();
+                if (frame == 4) io.AddInputCharactersUTF8("alpha");   // typed into the focused filter box
+                FilterableCombo.Draw("##c", ref index, items, ref filter, shown);
+                ImGuiNET.ImGui.End();
+                ImGuiNET.ImGui.Render();
+            }
+            Assert.Equal(new[] { "alpha-range", "Alpha-two" }, shown);
+        }
+        finally { ImGuiNET.ImGui.DestroyContext(ctx); }
     }
 
     // ── Open AAR and the checkpoint ───────────────────────────────────────────────────────────────

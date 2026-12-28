@@ -184,6 +184,8 @@ namespace Hrot.Core.Tkb
             yield return C("PassengerVessel", "Passenger Vessel", "1.3.*.80");        // ⭐ CE-5121 — the ferries (SISO Group 1 Merchant)
             yield return C("Ferry", "Ferry", "1.3.*.80.4");                            // ⭐ CE-5121 — the LCT car ferry
             yield return C("CruiseFerry", "Cruise Ferry", "1.3.*.80.2");               // ⭐ CE-5121 — Cinderella
+            yield return C("DryCargoShip", "Dry Cargo Ship", "1.3.*.81");              // ⭐ CE-3908 — the container feeder (SISO Group 1 Merchant)
+            yield return C("Tanker", "Tanker", "1.3.*.82");                            // ⭐ CE-3908 — the two crude tankers
 
             // Land platforms: groups, then categories
             yield return C("Armor", "Armor", "1.1.*.1,2");

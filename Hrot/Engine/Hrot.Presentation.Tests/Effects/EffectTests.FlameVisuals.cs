@@ -260,4 +260,52 @@ public sealed partial class EffectTests
         for (int i = 0; i < 20; i++) Frame();
         Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-6682</c> (flame §10.6) — a ROOM fire on a building's damage record (bt-range's brick House A): inside, its flames stay under the ceiling and it smokes no column;
+    /// outside, it shows at the room's openings (an open door sooner, a window once its glass breaks), and through the roof only for the TOP storey once old; 0 B steady.
+    /// 🔴 Red-proof: the record's spots drawn as plain spots (no <c>Room</c>) ⇒ no vents, a smoke column inside.
+    /// </summary>
+    [Fact]
+    public void Flame_U6_ARoomFire_ShowsAtItsOpeningsAndRoof_NotThroughTheWalls()
+    {
+        var (world, _, layer) = FlameWorld();
+        var terrain = Map3D.Map3DTests.BtRange();
+        world.SetSingletonManaged(terrain);
+        if (!world.IsComponentTypeRegistered<BuildingDamage>()) world.RegisterComponent<BuildingDamage>();
+        int house = BuildingLayoutCache.BuildingAt(terrain, new Vector2(105f, 104f), 1f);
+        Assert.True(house >= 0, "House A");
+        var layout = BuildingLayoutCache.Of(terrain, house);
+        var record = Holder(world, Vector3.Zero, 0f, Spots((107.5f, 104f, 1f, 2.5f, 0.0, 900f, 1f), (105f, 104f, 4f, 2.5f, 0.0, 900f, 1f)));
+        world.AddComponent(record, new BuildingDamage { Building = house });
+        bool Outside(Vector3 at) => !layout.Contains(new Vector2(at.X, at.Y));
+        List<EffectLayer.Resolved> Fires(double now) { At(world, now); return State(layer).Where(r => r.Look.Kind == EffectKind.Fire).ToList(); }
+
+        var young = Fires(5.0);
+        Assert.Equal(2, young.Count);                                                        // the two rooms' own flames, nothing outside yet
+        Assert.All(young, f => Assert.True(f.At.Z + 1.3f * EffectLayer.SizeOf(f) < layout.Levels[f.At.Z < 3f ? 1 : 2], $"under its ceiling: {f.At.Z} + {EffectLayer.SizeOf(f)}"));
+        Assert.DoesNotContain(State(layer), r => r.Look.Kind == EffectKind.Smoke);
+
+        var burning = Fires(60.0);
+        var vents = burning.Where(f => Outside(f.At)).ToList();
+        Assert.True(vents.Count >= 2, $"flames out of the openings: {vents.Count}");
+        Assert.Contains(vents, f => f.At.Z > layout.Levels[1]);                              // the upper room's window
+        Assert.Contains(vents, f => f.At.Z < layout.Levels[1]);                              // the ground floor's
+        Assert.Equal(vents.Count, State(layer).Count(r => r.Look.Kind == EffectKind.Smoke && Outside(r.At)));
+        Assert.DoesNotContain(burning, f => !Outside(f.At) && f.At.Z > layout.Levels[2] - 0.5f);   // not through the roof yet
+
+        var roof = Fires(200.0).Where(f => !Outside(f.At) && f.At.Z > layout.Levels[2] - 0.5f).ToList();
+        var top = Assert.Single(roof);                                                       // the upper room only: the ground floor's room has a storey over it
+        Assert.Equal(105f, top.At.X, 0);
+
+        var list = new List<EffectLayer.Resolved>(64);
+        world.Tick(); At(world, 200.0); layer.ResolveStateInto(list);
+        long bytes = Hrot.Editor.UiFrameRail.UiFrameHarness.LeastOfThreeWindows(() =>
+        {
+            long b = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) { world.Tick(); list.Clear(); layer.ResolveStateInto(list); }
+            return System.GC.GetAllocatedBytesForCurrentThread() - b;
+        });
+        Assert.Equal(0L, bytes);
+    }
 }

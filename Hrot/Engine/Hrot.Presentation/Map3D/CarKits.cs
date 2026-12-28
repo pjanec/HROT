@@ -21,6 +21,7 @@ public static class CarKits
         CarBodyStyle.Suv => new(4.6f, 1.9f, 1.75f),
         CarBodyStyle.Van => new(5.3f, 2.0f, 2.3f),
         CarBodyStyle.Bus => new(12.0f, 2.55f, 3.0f),
+        CarBodyStyle.FireEngine => new(9.5f, 2.5f, 3.3f),
         _ => new(8.0f, 2.5f, 3.4f),
     };
 
@@ -33,6 +34,7 @@ public static class CarKits
         CarBodyStyle.Suv => Suv,
         CarBodyStyle.Van => Van,
         CarBodyStyle.Bus => Bus,
+        CarBodyStyle.FireEngine => FireEngine,
         _ => BoxTruck,
     };
 
@@ -129,6 +131,27 @@ public static class CarKits
     public static readonly string[] BoxTruckPartNames = NamesOf(BoxTruckBody);
 
     public static readonly ShapeKit BoxTruck = Make(CarBodyStyle.BoxTruck, 0.36f, -0.30f, 0.45f, 0.08f, PartsOf(BoxTruckBody));
+
+    /// <summary>⭐ CE-3902 look (flame §9.7 V-7) — a pumper: a red cab and body, silver locker shutters, a roof ladder, a light bar; the roof monitor is the TKB's turret.</summary>
+    public static readonly ShapeKit FireEngine = Make(CarBodyStyle.FireEngine, 0.34f, -0.28f, 0.45f, 0.10f,
+        Box(0f, 0f, 0.27f, 1.0f, 0.92f, 0.10f, ColourRole.Dark),                        // the chassis
+        Box(-0.14f, 0f, 0.56f, 0.68f, 1.0f, 0.50f, ColourRole.Body),                    // the pump body
+        Box(-0.34f, 0f, 0.56f, 0.20f, 1.02f, 0.40f, ColourRole.Bone),                   // locker shutters (silver-white), rear
+        Box(-0.12f, 0f, 0.56f, 0.20f, 1.02f, 0.40f, ColourRole.Bone),                   // locker shutters, middle
+        Box(0.10f, 0f, 0.56f, 0.16f, 1.02f, 0.40f, ColourRole.Bone),                    // locker shutters, front
+        Box(0.36f, 0f, 0.59f, 0.28f, 1.0f, 0.62f, ColourRole.Body),                     // the cab
+        Box(0.42f, 0f, 0.73f, 0.17f, 1.02f, 0.26f, ColourRole.Glass),                   // its windows
+        Box(0.36f, 0f, 0.935f, 0.08f, 0.82f, 0.07f, ColourRole.Amber),                  // the light bar
+        Box(-0.14f, 0.30f, 0.84f, 0.66f, 0.04f, 0.03f, ColourRole.Bone),                // the roof ladder's rails
+        Box(-0.14f, 0.40f, 0.84f, 0.66f, 0.04f, 0.03f, ColourRole.Bone),
+        Box(-0.36f, 0.35f, 0.84f, 0.012f, 0.12f, 0.02f, ColourRole.Bone),               // and its rungs
+        Box(-0.24f, 0.35f, 0.84f, 0.012f, 0.12f, 0.02f, ColourRole.Bone),
+        Box(-0.12f, 0.35f, 0.84f, 0.012f, 0.12f, 0.02f, ColourRole.Bone),
+        Box(0.00f, 0.35f, 0.84f, 0.012f, 0.12f, 0.02f, ColourRole.Bone),
+        Box(0.12f, 0.35f, 0.84f, 0.012f, 0.12f, 0.02f, ColourRole.Bone),
+        // the roof monitor (turret 0: KitFromTkb places it at the TKB's pivot, 3.4 m up, and its barrel to the muzzle offset)
+        Box(0.05f, 0f, 0.93f, 0.06f, 0.20f, 0.22f, ColourRole.Metal, role: PartRole.Turret),   // its pedestal, down to the roof
+        new KitPart(PartShape.Cylinder, new Vector3(0.10f, 0f, 1.05f), new Vector3(0.08f, 0.09f, 0.05f), ColourRole.Metal, PartAxis.X, Role: PartRole.Gun));
 
     private static string[] NamesOf((string Name, KitPart Part)[] body)
     {

@@ -1,0 +1,310 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "basic-desert",
+  "description": "What: the FIRE CALLOUT (CE-2615, Water_Jets \u00a76.2 F-4 / \u00a76.7). A house is set alight; a Watchman of the 'Fire HQ' (SupportCommand) reports a FireService REQUEST at it at 15 s (F-5's first cut: the scenario raises the request). The HQ sends its free Fire Engine, which carries three firefighters and stands idle until then, with Firefight at the request's point: it drives up from the house's blank north side, puts its crew out, and they put the house out room by room. Judge: (F) before the request the engine has no Firefight; (F) after it the HQ orders Firefight; (F) the engine arrives within 40 m; (F) the crew spends water; (O) the house is out by 400 s; (R) no fireman is ever hurt. Fail: the engine never moves, or moves before anyone asked."
+ },
+ "entities": {
+  "c3902000-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "timber-house",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0
+   },
+   "SimTransform": {
+    "Position": [
+     300,
+     300,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EntityInfo": {
+    "Name": "Burning House",
+    "ForceId": "Neutral"
+   }
+  },
+  "c3902000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     285,
+     300.8,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2022
+   },
+   "EntityInfo": {
+    "Name": "Flamer A",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 300,
+     "y": 300.8,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "fa261500-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     304,
+     385,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 170
+   },
+   "EntityInfo": {
+    "Name": "Fire Engine",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 1000,
+    "Max": 1000
+   },
+   "PassengerBuffer": {
+    "Count": 3,
+    "Passengers": [
+     "fa261500-0000-4000-8000-000000000011",
+     "fa261500-0000-4000-8000-000000000012",
+     "fa261500-0000-4000-8000-000000000013"
+    ],
+    "Seats": [
+     0,
+     1,
+     2
+    ]
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "fa261500-0000-4000-8000-000000000020",
+    "Designation": "Wingman"
+   }
+  },
+  "fa261500-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     304,
+     385,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Firefighter 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fa261500-0000-4000-8000-000000000010",
+    "Seat": 0
+   }
+  },
+  "fa261500-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     304,
+     385,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Firefighter 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fa261500-0000-4000-8000-000000000010",
+    "Seat": 1
+   }
+  },
+  "fa261500-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     304,
+     385,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Firefighter 3",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "fa261500-0000-4000-8000-000000000010",
+    "Seat": 2
+   }
+  },
+  "fa261500-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     330,
+     400,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "EntityInfo": {
+    "Name": "Fire HQ",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "SupportCommand",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "fa261500-0000-4000-8000-000000000021": {
+   "SimTransform": {
+    "Position": [
+     330,
+     280,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2004
+   },
+   "EntityInfo": {
+    "Name": "Watchman",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "fa261500-0000-4000-8000-000000000020",
+    "Designation": "Wingman"
+   }
+  }
+ }
+}

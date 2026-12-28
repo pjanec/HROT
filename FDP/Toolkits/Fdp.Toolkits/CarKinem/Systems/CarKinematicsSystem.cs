@@ -711,7 +711,8 @@ namespace CarKinem.Systems
             // ⭐⭐ CE-3801 (Water_And_Boats §9d) — and ONTO it from the water: where the lowered ramp's lip is above a wading man (or he is out of his depth), he climbs onto
             //   it by the ONE over-the-side crossing, then walks up.
             if (_climbs && @params.Class == VehicleClass.Pedestrian && !down && targetSpeed > 0f && _frames != null && _frames.Count > 0
-                && TryBeginRampClimb(repo, entity, tf.Position, targetPos))
+                && (TryBeginRampClimb(repo, entity, tf.Position, targetPos)
+                    || TryBeginSideClimb(repo, entity, tf.Position, targetPos)))   // ⭐ CE-16032 — and over her SIDE where she has no ramp (§6b)
             {
                 vel.Linear = Vector3.Zero;
                 repo.SetComponent(entity, vel);
@@ -1192,6 +1193,65 @@ namespace CarKinem.Systems
             return true;
         }
 
+        /// <summary>⭐⭐ <c>CE-16032</c> (📄 docs/designs/naval/DESIGN_Piracy_And_Ship_Defence.md §6b) — how far above his feet a man can haul himself over a
+        /// vessel's side unaided (m): a low gunwale, not a ship's freeboard. ⚠ A hooked boarding ladder's 6–9 m (§1) is the NEXT slice, which sources the
+        /// reach from the boarder's kit; until then a real merchant's side refuses him, which is correct and is not yet the pirate scenario.</summary>
+        private const float BoardingReachM = 1.8f;
+
+        /// <summary>⭐ <c>CE-16032</c> — how far above his feet the deck is LOOKED FOR (m), which must exceed any hull a scenario can float: an empty
+        /// container ship's freeboard is 15 m+ (§1). ⛔ Never the reach — see <see cref="TryBeginSideClimb"/>; a probe bounded by the reach makes the
+        /// freeboard refusal unreachable.</summary>
+        private const float FreeboardProbeM = 25f;
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-16032</c> (📄 DESIGN_Piracy_And_Ship_Defence §6b, route ②) — A MAN IN THE WATER BESIDE A VESSEL'S SIDE climbs over it onto her DECK when he
+        /// cannot just wade up and her side is within his reach. The same one water-to-craft crossing the ramp climb uses
+        /// (<see cref="Fdp.Toolkit.Navigation.TraversalKind.OverSide"/>), to a point on the frame's own floor instead of on its ramp — so he ends up WALKING
+        /// aboard, never seated.
+        /// <para>⭐ The deck is asked of the frame's OWN local world (<see cref="Fdp.Toolkit.Terrain.FramePieces.Local"/>, the general surface query the ramp
+        /// climb never needed); off the deck it answers the scratch ground <see cref="Fdp.Toolkit.Terrain.FramePieces.GroundDepth"/> below, which is how
+        /// "no deck here" is told from "deck here".</para>
+        /// <para>⛔⛔ <b>MUSCLE, NOT BRAIN</b> (user, 2026-12-27; <c>R-2037</c>, and the ramp climb's own rule): this takes NO decision to board. It fires only
+        /// where the man's OWN TARGET — set by the brain — already lies on her deck. ⇒ a climb for a man whose target is not aboard would be a defect.</para>
+        /// <para>⭐ The two refusals ARE the design: under a step he wades up; over <see cref="BoardingReachM"/> her freeboard beats him (§6b, P2).</para>
+        /// Own entity only; 0 B.
+        /// </summary>
+        private bool TryBeginSideClimb(EntityRepository repo, Entity entity, Vector3 at, Vector2 target)
+        {
+            if (_water is not { Any: true } water || (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, entity))) return false;
+            var p = new Vector2(at.X, at.Y);
+            if (!water.Contains(p) || at.Z > water.LevelAt(_terrainWorld!, p) + RampClimbDryM) return false;   // dry: his own step takes a side as it is
+            if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) return false;
+            const float NoDeck = -Fdp.Toolkit.Terrain.FramePieces.GroundDepth * 0.5f;   // anything under this is the scratch ground, not a floor
+            for (int i = 0; i < _frames!.Count; i++)
+            {
+                ref readonly var f = ref _frames[i];
+                // ⭐⭐ the search box must be WIDER than the reach, or it — not the freeboard rule — would decide: a deck further above him
+                //   than this margin would be skipped before the reach is ever asked. 📌 Measured 2026-12-27: with a flat 2 m margin the
+                //   freeboard guard was UNREACHABLE and its rail passed for the wrong reason (the red-proof caught it).
+                if (!f.BoxHolds(at, BoardingReachM + 1f)) continue;
+                if (f.RampDown != 0 && f.RampSin >= 0.2f) continue;   // ⭐ a lowered ramp is the RAMP climb's case (CE-3801) — one mechanism per situation
+                var me = f.ToLocal(at);
+                var goal = f.ToLocal(new Vector3(target, at.Z));
+                // ⛔⛔ THE HINT MUST NOT BE THE REACH. 📌 Measured 2026-12-27 by the red-proof: with the hint at me.Z + BoardingReachM, a deck
+                //   ABOVE his reach is simply NOT FOUND (SurfaceZ answers the scratch ground), so the "no deck here" branch refused him and the
+                //   freeboard guard below was DEAD CODE — removing it changed nothing and the rail still passed. ⭐ Probe well above any hull, and
+                //   let the REACH decide, so the refusal is the freeboard rule the design states and not an accident of a probe hint.
+                float deck = f.Pieces.Local.SurfaceZ(goal.X, goal.Y, me.Z + FreeboardProbeM);
+                if (deck < NoDeck) continue;                          // ⛔ his way does not lead onto her: the BRAIN did not send him aboard
+                float rise = deck - me.Z;
+                if (rise <= Fdp.Toolkit.Terrain.TerrainWorld.StepHeight) return false;   // he wades up; no crossing
+                if (rise > BoardingReachM) continue;                  // ⛔ FREEBOARD refuses him (§6b, P2)
+                var onto = new Vector3(goal.X, goal.Y, deck);
+                if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.OverSide, at, f.ToWorld(onto), 0, 0f) is not { } crossing) return false;
+                t_lastSubstep = true;
+                if (t_ctx is { } c) c.Commands.AddComponent(entity, in crossing);
+                else repo.AddComponent(entity, crossing);
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-3801</c> (📄 docs/designs/naval/DESIGN_Water_And_Boats.md §9d) — A MAN IN THE WATER AT A LOWERED RAMP'S LIP, going aboard over it, CLIMBS onto it when he cannot
         /// just walk up: the lip is more than a step (<see cref="Fdp.Toolkit.Terrain.TerrainWorld.StepHeight"/>) above his feet, or he is out of his depth (swimming). The
@@ -1394,11 +1454,19 @@ namespace CarKinem.Systems
         /// start (the step would have carried him there). 📐 Measured on the split cluster (lt-trench-climb-out): the SimHost's walker steps at ~5 Hz with 1 s hitches; the step that took
         /// the order moved him 2.5 m — past the link start (reach 0.6 m) — and the next walked him up the V's 45° side STANDING (z 1.11 for ~3 s), never climbing. At 60 Hz (the editor) a step
         /// is ~0.03 m, so nothing changes there.</param>
+        /// <summary>⭐ <c>CE-13206</c> (A) — a man who has made no progress this long (s, the watchdog's <c>FrustrationTicks.SlowSeconds</c>) begins a climb whose mark lies within
+        /// <see cref="StuckReachM"/> ahead, from where he stands. Under the watchdog's 2 s, so it acts before the move is failed "blocked".</summary>
+        public const float StuckBeginSeconds = 0.5f;
+        /// <summary>⭐ <c>CE-13206</c> (A) — how far ahead (m, horizontally) a stuck man's climb mark may lie (📐 front-trench-exit: 0.63–0.78 m).</summary>
+        public const float StuckReachM = 1.0f;
+
         private bool TryBeginClimb(EntityRepository repo, Entity entity, in NavState nav, Vector3 at, float stepReachM = 0f)
         {
             if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;
             var wps = traj.Waypoints;
             var here = new Vector2(at.X, at.Y);
+            // ⭐ CE-13206 (A) — he has made no progress for StuckBeginSeconds (the watchdog's own slow clock): a climb mark just ahead is begun from where he stands
+            bool stuck = _recovery && repo.HasComponent<FrustrationTicks>(entity) && repo.GetComponentRO<FrustrationTicks>(entity).SlowSeconds >= StuckBeginSeconds;
             for (int i = 0; i + 1 < wps.Length; i++)
             {
                 if (wps[i].CumulativeDistance < nav.ProgressS - 2f) continue;
@@ -1410,13 +1478,18 @@ namespace CarKinem.Systems
                 //   the far end of a climb lies 1.3 m from its mark, so the reach re-began the same climb from the top every tick); a lift waits for its car: never
                 bool reachThisStep = kind != Fdp.Toolkit.Navigation.TraversalKind.Lift && toLink <= stepReachM
                                      && wps[i].CumulativeDistance >= nav.ProgressS - 0.01f && MathF.Abs(wps[i].Position.Z - at.Z) < Fdp.Toolkit.Navigation.LinkTraversals.StartLevelM;
-                if (toLink > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM && !reachThisStep) continue;
+                // ⭐⭐ CE-13206 (A, user-approved `2026-12-27`) — STUCK short of a mark still ahead, at his level, within StuckReachM: the climb begins from where he stands.
+                //   📐 front-trench-exit (walker probe, 90–100 s): three men in their bays held the climb-out move with the climb mark 0.63–0.78 m ahead; the walker never
+                //   covered the last 0.1–0.2 m (progress 0.00–0.11 m in 10 s), so the climb never began and the watchdog failed the move "blocked" again and again
+                bool reachStuck = stuck && kind != Fdp.Toolkit.Navigation.TraversalKind.Lift && toLink <= StuckReachM
+                                  && wps[i].CumulativeDistance >= nav.ProgressS - 0.01f && MathF.Abs(wps[i].Position.Z - at.Z) < Fdp.Toolkit.Navigation.LinkTraversals.StartLevelM;
+                if (toLink > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM && !reachThisStep && !reachStuck) continue;
                 // ⭐ CE-3616 — a LIFT link's two ends stand one over the other (the same x, y and the same distance along the path, which is measured flat): its mark is in reach only at
                 //   HIS level. 📐 Measured (LiftTests): out at the top landing, the link's foot 6 m below read as "in reach" and a new ride began, and failed, every tick.
                 if (kind == Fdp.Toolkit.Navigation.TraversalKind.Lift && MathF.Abs(wps[i].Position.Z - at.Z) > LiftLevelM) continue;
                 if (kind == Fdp.Toolkit.Navigation.TraversalKind.Ladder && PlacedLadderGone(repo, wps[i].Position, wps[i + 1].Position)) continue;   // ⭐ CE-3723 — its ladder was taken away: he does not climb air
                 // ⭐ CE-3734 — begun from beyond the usual reach (a big step), the crossing starts AT the link's start, at his own level: the step would have walked him there first
-                var start = toLink <= Fdp.Toolkit.Navigation.LinkTraversals.StartReachM ? at : new Vector3(wps[i].Position.X, wps[i].Position.Y, at.Z);
+                var start = toLink <= Fdp.Toolkit.Navigation.LinkTraversals.StartReachM || reachStuck ? at : new Vector3(wps[i].Position.X, wps[i].Position.Y, at.Z);
                 if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(kind, start, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance) is not { } crossing) continue;
                 var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = wps[i].Position, TraversalKind = kind };
                 t_lastSubstep = true;   // ⭐ CE-18079

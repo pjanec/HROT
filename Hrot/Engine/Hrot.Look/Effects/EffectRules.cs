@@ -96,7 +96,7 @@ public static class EffectRules
 
     /// <summary>⭐ CE-4635 — is this mount a FLAMETHROWER (its shots are fuel: heard as one roar while the jet is lit, seen as the jet)? THE one predicate: the flash rule here and the
     /// map's queued shot sound (<c>EffectSpawnSystem</c>) both ask it.</summary>
-    public static bool IsFuelShot(WeaponMountDto? mount) => mount?.Category == WeaponCategory.Flamethrower;
+    public static bool IsFuelShot(WeaponMountDto? mount) => mount != null && mount.Category.IsStream();   // ⭐ CE-3901 (backend, cross-lane: ui's Hrot.Look) — a water cannon's shot is no muzzle flash either (WeaponCategories.IsStream)
 
     /// <summary>
     /// A shot (<see cref="WeaponFireNotification"/>): a muzzle flash ATTACHED to the shooter's weapon (VE-J) — none for a refused shot, a decoy release, a

@@ -51,10 +51,8 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void R1068_NoCommittedScenario_StoresADisType()
         {
-            var dir = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
-            while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "HROT.sln"))) dir = dir.Parent;
-            Assert.NotNull(dir);
-            var scenarios = System.IO.Path.Combine(dir!.FullName, "scenarios");
+            var dir = new System.IO.DirectoryInfo(Fdp.Testing.TestRepo.Root);   // CE-3343: the ONE test-side walk-up
+            var scenarios = System.IO.Path.Combine(dir.FullName, "scenarios");
             var offenders = new List<string>();
             foreach (var f in System.IO.Directory.EnumerateFiles(scenarios, "scenario.json", System.IO.SearchOption.AllDirectories))
                 if (System.IO.File.ReadAllText(f).Contains("\"" + DisEntityTypeTranslator.Key + "\"")) offenders.Add(System.IO.Path.GetRelativePath(dir.FullName, f));

@@ -55,7 +55,7 @@ public sealed class FrameInteriorFrameRail
         frame.Step(canvas.Draw);
         frame.Screenshot(Path.Combine(shots, "c130-interior.png"));
         Assert.Equal(1, interior.InteriorsDrawn);
-        Assert.Equal(0, interior.LeavesDrawn);   // ⭐ CE-3785 — the C-130 has no frame door
+        Assert.Equal(2, interior.LeavesDrawn);   // ⭐ CE-13159 — the two para doors (⭐ CE-3785: the ramp is a VehicleOpenings slot, not a frame door)
 
         var shed = world.CreateEntity();
         world.AddComponent(shed, new FramedBuilding { Template = new FixedString32("shed") });
@@ -69,6 +69,6 @@ public sealed class FrameInteriorFrameRail
         frame.Step(canvas.Draw);
         frame.Screenshot(Path.Combine(shots, "c130-interior-and-shed.png"));
         Assert.Equal(2, interior.InteriorsDrawn);
-        Assert.Equal(1, interior.LeavesDrawn);   // the shed's door
+        Assert.Equal(3, interior.LeavesDrawn);   // the shed's door and the C-130's two para doors
     }
 }

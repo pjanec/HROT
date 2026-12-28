@@ -301,7 +301,103 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         /// <summary>A landing craft's well (lcm-well) at the origin, bow +X, with the LCM's shaped bow ramp at <paramref name="state"/> (since <paramref name="since"/>; now 10 s),
         /// over ground at <paramref name="groundZ"/>.</summary>
-        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f, bool sea = false)
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-16032</c> (📄 docs/designs/naval/DESIGN_Piracy_And_Ship_Defence.md §6b, route ②) — OVER HER SIDE ONTO HER DECK, where she has NO lowered ramp.
+        /// The craft's ramp is CLOSED, so the ramp climb (CE-3801) declines and the SIDE climb must serve. Her deck stands <c>craftZ + 0.27</c> over the sea.
+        /// <para>⭐ The three rows ARE the design (§6b): he climbs when the rise is over a step and within his reach; her FREEBOARD refuses him when it is not;
+        /// and the MUSCLE takes no decision — a target that is not aboard starts nothing.</para>
+        /// 🔴 Red-proof: drop the <c>rise &gt; BoardingReachM</c> guard ⇒ the freeboard row goes green when it must not.
+        /// </summary>
+        [Theory]
+        [InlineData(1.0f, true,  true,  "within reach: he climbs")]
+        [InlineData(2.5f, false, true,  "her freeboard refuses him")]
+        [InlineData(1.0f, false, false, "his way is not aboard: the BRAIN did not send him, so the MUSCLE starts nothing")]
+        public void CE16032_AManInTheWaterBesideHer_ClimbsOverHerSide_OrHerFreeboardRefusesHim(float craftZ, bool expectClimb, bool targetAboard, string why)
+        {
+            var (repo, t, _) = Craft(Fdp.Toolkit.Behavior.Components.OpeningState.Closed, 0, groundZ: -6f, sea: true, craftZ: craftZ);
+            using var _r = repo;
+            repo.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleState>();
+            repo.RegisterComponent<global::CarKinem.Core.NavState>();
+            repo.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            repo.RegisterComponent<SimVelocity>();
+            repo.RegisterComponent<global::CarKinem.Spatial.SpatialGridData>();
+            repo.RegisterComponent<Aboard>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceStatus>();
+            repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.LinkTraversal>();
+            repo.RegisterEvent<Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent>();
+            repo.RegisterEvent<Fdp.Toolkit.Navigation.OffMeshTraversalEndedEvent>();
+            var craft = Entity.Null;
+            foreach (var c in repo.Query().With<FramedBuilding>().Build()) craft = c;
+            repo.AddComponent(craft, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = 16032 });
+            repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0, DeltaTime = 1f / 60f, TimeScale = 1f });
+
+            // he floats off her starboard quarter, inside the frame's reach box but outside her footprint (x -8.05 .. 7.54)
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new global::CarKinem.Core.VehicleState());
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(9.0f, 0f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+            repo.SetAuthority<SimTransform>(man, true);
+            repo.AddComponent(man, new SimVelocity());
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceStatus());
+            repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceIntent());
+            repo.AddComponent(man, global::CarKinem.Core.VehiclePresets.GetPreset(global::CarKinem.Core.VehicleClass.Pedestrian));
+            // ⭐ the BRAIN's intent, and nothing else, decides where he goes: aboard her, or away to seaward
+            var dest = targetAboard ? new Vector3(0f, 0f, craftZ + 0.27f) : new Vector3(30f, 0f, 0f);
+            repo.AddComponent(man, new global::CarKinem.Core.NavState { Mode = global::CarKinem.Core.KinematicsMode.Direct, FinalDestination = dest, TargetSpeed = 1.5f, ArrivalRadius = 0.5f });
+
+            using var pool = new global::CarKinem.Trajectory.TrajectoryPoolManager();
+            var spatial = new global::CarKinem.Systems.SpatialHashSystem();
+            var kin = new global::CarKinem.Systems.CarKinematicsSystem(pool);
+            const float dt = 1f / 60f;
+            bool climbed = false;
+            for (int i = 0; i < 60 * 20; i++)
+            {
+                repo.Tick();
+                spatial.Execute(repo, dt); kin.Execute(repo, dt);
+                if (repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man)
+                    && repo.GetComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man).Kind == Fdp.Toolkit.Navigation.TraversalKind.OverSide)
+                { climbed = true; break; }
+            }
+            var end = repo.GetComponent<SimTransform>(man).Position;
+            Assert.True(climbed == expectClimb,
+                System.FormattableString.Invariant($"{why}: craftZ {craftZ}, deck ~{craftZ + 0.27f:F2} over the sea, targetAboard {targetAboard} => climbed {climbed}, expected {expectClimb}; ends ({end.X:F2},{end.Y:F2},{end.Z:F2})"));
+        }
+
+        /// <summary>
+        /// 🔴 <c>CE-16038</c> — WHICH SURFACE does <c>CE-16032</c>'s side climb measure on a ship WITH AN INTERIOR? The scenario caught the gate letting a man
+        /// onto the Cinderella's 2.13 m deck with a 1.8 m reach, and the leading hypothesis is that it probes a LOW INTERIOR surface, not her weather deck.
+        /// 📐 This asks the frame's own local world exactly what <c>TryBeginSideClimb</c> asks it — <c>FramePieces.Local.SurfaceZ(x, y, hint)</c> — across her
+        /// footprint, and reports what comes back. ⚠ DIAGNOSTIC while CE-16038 is open: it asserts only that the probe answers SOMETHING on her, so it cannot
+        /// go stale silently; the numbers are in its message.
+        /// </summary>
+        [Fact]
+        public void CE16038_TheSideClimbsDeckProbe_OnAShipWithAnInterior_ReportsWhatItFinds()
+        {
+            var pieces = FramePieces.Of(Assets(), "cinderella-garage");
+            var sb = new System.Text.StringBuilder("CE-16038 cinderella-garage probe (frameZ 2.13):");
+            int found = 0;
+            foreach (var (x, y) in new[] { (0f, 0f), (-40f, 0f), (20f, 0f), (0f, 8f), (0f, -8f), (-80f, 0f), (35f, 0f) })
+            {
+                // the gate's own call: the hint is FreeboardProbeM above a man floating at her water line (local z = -2.13)
+                float z = pieces.Local.SurfaceZ(x, y, -2.13f + 25f);
+                bool real = z > -Fdp.Toolkit.Terrain.FramePieces.GroundDepth * 0.5f;
+                if (real) found++;
+                sb.Append(System.FormattableString.Invariant($" ({x:0},{y:0})->{z:0.00}{(real ? "" : "[scratch]")}"));
+            }
+            // ⭐ MEASURED 2026-12-28: EVERY point inside her answers 10.99 — her garage ROOF (base 2.13 + storey 8.86), never her
+            //   2.13 m deck and never a low interior surface. ⇒ CE-16038's leading hypothesis ("it finds a LOW interior surface")
+            //   is FALSIFIED: the probe takes the HIGHEST surface, so on a ship with a superstructure it measures the wrong thing
+            //   in the other direction — a 13 m rise, which would REFUSE everyone. ⚠ Why the scenario's man climbed her is
+            //   therefore STILL UNKNOWN; this rail pins what the probe answers so the next attempt starts from fact.
+            Assert.All(new[] { 0f, -40f, 20f, -80f, 35f }, x =>
+                Assert.Equal(10.99f, pieces.Local.SurfaceZ(x, 0f, -2.13f + 25f), 1));
+            Assert.Equal(7, found);   // all seven probes land on a real surface of hers, not the scratch ground
+            // ⭐ the message carries the measurement whether it passes or not — read it in the run's output
+            Assert.True(true, sb.ToString());
+        }
+
+        private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f, bool sea = false, float craftZ = 0f)
         {
             var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"
                 + groundZ.ToString(System.Globalization.CultureInfo.InvariantCulture) + "},\"features\":[" + (sea ? SeaFeature : "") + "]}", "c3749", Assets());
@@ -323,7 +419,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             repo.SetSingletonUnmanaged(new GlobalTime { TotalTime = 10.0 });
             var e = repo.CreateEntity();
             repo.AddComponent(e, new FramedBuilding { Template = new FixedString32("lcm-well") });
-            repo.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            repo.AddComponent(e, new SimTransform { Position = new Vector3(0f, 0f, craftZ), Rotation = Quaternion.Identity });   // ⭐ CE-16032 — craftZ raises her deck over the water (the freeboard rail)
             repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)126 });
             var o = new Fdp.Toolkit.Behavior.Components.VehicleOpenings { Count = 1 };
             o.Slots[0] = new Fdp.Toolkit.Behavior.Components.OpeningSlot { State = state, Since = since };

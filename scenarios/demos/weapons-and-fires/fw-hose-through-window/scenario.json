@@ -1,0 +1,108 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "bt-range",
+  "description": "What: a hose through a WINDOW puts out the room fire behind it, and HROT names where the stream ends (CE-3909, user ruling R-3136: the arc's end is precalculated by HROT and can end inside a room through a window, a door or a hole; docs/designs/weapons/DESIGN_Flame_Weapons.md §9.8). On bt-range, House A (house-2f, brick): a FlamethrowerSoldier's stream through the open back door lights the east room. A 'Firefighter' 8 m east of the house plays his hose through the east room's window. Judge: the east room catches fire; the stream's LiquidStream says it came down INSIDE (3), in House A (building 0), in the east room (room 1); the water puts the room out before the fire climbs the stair; the firefighter is never hurt."
+ },
+ "entities": {
+  "c3909000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     110.6,
+     118,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2022
+   },
+   "EntityInfo": {
+    "Name": "Flamer",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 105.8,
+     "y": 103,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 60,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  },
+  "c3909000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     118,
+     103.6,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1117
+   },
+   "EntityInfo": {
+    "Name": "Firefighter",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "Behavior": {
+    "Name": "FireAtPoint",
+    "Params": {
+     "x": 107.5,
+     "y": 103.6,
+     "z": 1.2,
+     "mount": 0,
+     "rounds": 1500,
+     "cooldownSeconds": 0.1
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

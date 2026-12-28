@@ -27,8 +27,9 @@ public static class WeatherLayersEditor
     public static int DrawnCloudRows { get; private set; } = -1;
 
     /// <summary>Draws both tables for <paramref name="e"/>'s weather (nothing when it has none); <paramref name="editable"/> false ⇒ read-only.</summary>
-    public static void Draw(EntityRepository world, Entity e, bool editable)
+    public static void Draw(EntityRepository world, Entity e, Fdp.Presentation.Forms.FormAccess access)
     {
+        bool editable = access != Fdp.Presentation.Forms.FormAccess.ReadOnly;
         DrawnWindRows = DrawnCloudRows = -1;
         if (!WeatherEdit.TryRead(world, e, out var w)) return;
         ImGui.PushID("wx.layers");

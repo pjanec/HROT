@@ -245,6 +245,19 @@ namespace Hrot.Common.EntityCreation
             return WriteRef(world, device, AttributeIds.DeviceControls, slot, entity, entity.IsNull ? $"Clear {UnitName(world, device)}'s control {slot}" : $"{UnitName(world, device)} controls {UnitName(world, entity)}");
         }
 
+        /// <summary>
+        /// ⭐ CE-6672 (§3.10c P-2, P-3) — the device's own behaviour params become <paramref name="json"/> (the whole object), written through the edit framework
+        /// (<see cref="AttributeIds.DeviceParams"/>: the owner REPLACES the <c>DeviceParams</c> record, and the device tick restarts the behaviour with it). Undoable.
+        /// ⚠ Nothing is validated here — the caller checks (<c>BehaviorParamsValidation</c>), as the device tick does at the restart. Null when sent, else why not.
+        /// </summary>
+        public static string? SetParams(EntityRepository world, Entity device, string json)
+        {
+            ArgumentNullException.ThrowIfNull(world);
+            if (!IsDevice(world, device)) return "not a device";
+            var change = new EntityAttributeChange { AttributeId = AttributeIds.DeviceParams, Value = AttributeValue.FromString(string.IsNullOrWhiteSpace(json) ? "{}" : json) };
+            return RefusalOf(world, Edits.Submit(world, EditOp.Write(device, change, $"Set {UnitName(world, device)}'s parameters")));
+        }
+
         // ── the queries (0 B — every frame of an open form) ─────────────────────────────────────────────────────────────────────────
 
         /// <summary>Is <paramref name="e"/> a device (its type's <see cref="DeviceInfo"/>)?</summary>

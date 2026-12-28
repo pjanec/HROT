@@ -1245,7 +1245,7 @@ own knowledge says he is seen.*
 | rule | value | why |
 |---|---|---|
 | when | a THREATENED move (`TacticalGait.Threatened`), on his feet, outdoors (`GrenadeRules.Indoors` false), not within `ArrivingMetres` of its end | the decision (D-16); indoors the crouched rush stays (CE-2366) |
-| exposed | the EQS `ThreatExposureTest` on his own spot: flagged exposed ⇒ yes, flagged hidden ⇒ no; no known threat (only heard, a near miss) ⇒ open ground (no cover at hand) | 🔒 user: *"How does he know he is in enemy sight?"* — by his own knowledge, never the check's ground truth, never a terrain ask from the brain |
+| exposed | the EQS `ThreatExposureTest` on his own spot: flagged exposed ⇒ yes, flagged hidden ⇒ no; no known threat (only heard, a near miss) ⇒ open ground (no cover at hand) · ⭐⭐ **`CE-2614` (`2026-12-28`, R-2179): FIRED ON within the bound's window (5 s — a near miss or a hit, `UnderFire.FiredOnSeenSeconds`), out of cover ⇒ SEEN, whatever the ask answered** | 🔒 user: *"How does he know he is in enemy sight?"* — by his own knowledge, never the check's ground truth, never a terrain ask from the brain · 🔒 user, `2026-12-28`: *"yes man who has been fired on recently counts as seen, so he moves in short rushes"* — being shot at IS his own knowledge: someone sees him. 📌 `village-street-mg-flank` (T94): the clearing stack walked 6 s+ to the gun house upright in the gunner's real sight while their ask said hidden — the row now passes |
 | up | seeded per man 3–5 s from `UpSince` — ⭐ the drop is issued its blend (`DropBlendSeconds` 0.3 s) EARLY, so he is DOWN within it (CE-13206, `2026-12-26`: 📐 `front-trench-assault-under-drone`, a 5 s bound stood the B Rifleman 5.4 s in an enemy's sight) | Squad Tactics §7.6: the rush 3–5 s |
 | down | seeded per man 2–3 s, then up and on — even under fire | a man who waits for the fire to lapse never arrives (the reactive drop keeps its own lapse rule) |
 | the ask | one `MoverExposure` child sensor per moving threatened man, re-asked every ~1 s; dropped when the move ends | the answer is a tick stale at most — a bound timer, not an instant |
@@ -1258,6 +1258,9 @@ creates an entity) keeps a ONE-SHOT ask on site `ExposureSite`: read once (`Expo
 threatened move; `UnderFireMove` gains `Bounding`, `Exposure`, `ExposureAskedAt`, `ExposureTick` (not replicated). The template is FDP's
 `MoverExposure` (asset `c1301502-…`, id `0x5CEEF63A`). Rails `TacticsTreesTests.CE13015_AManMovingUnderThreat_BoundsWhereHeIsSeen_NotWhereHeIsHidden`,
 `CE13015_TheExposureAsk_ReadsTheEqsFlags_OnceAndDropsTheSensor` (three compiling mutants red).
+⭐ **As built `2026-12-28` (CE-2614, R-2179):** `UnderFire.Exposed` — seen, or fired on within `FiredOnSeenSeconds` (= `BoundUpMaxSeconds`) out of cover
+(`StressModel.InCover`), or no known threat out of cover. The drop for a round is still spent once (`ReactedFireAt`); the new rule makes the NEXT bound
+come due while the fire is that recent. Rail: the CE13015 test's fired-on + stale cases (red-proved: the rule removed ⇒ he walks on).
 
 ⚠ **Measured gap `2026-12-23` (behaviors, CE-6595 — `tut-m1-ground` row 3, the ui lane's M1 tutorial):** the bound times ONE move, and a man's
 up-time in sight runs ACROSS moves. Probe of *Squad 1 B Automatic Rifleman*: his squad's first step is a 13 m `AdvanceTo` to its formation post

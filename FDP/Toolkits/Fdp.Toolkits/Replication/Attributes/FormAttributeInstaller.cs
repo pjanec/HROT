@@ -112,11 +112,10 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
         builder.RegisterHandler(AttributeIds.DamageMobilityKill, (ctx, r) => FormAttributes.WriteDamage(ctx, r.AttributeId, 0, FormAttributes.AsDouble(r.Value)));
 
         // ⭐ Initial state S6 — the AI character settings; a negative value resets (FormAttributes.SetProficiency / SetTemperament)
-        builder.RegisterHandler<Fdp.Toolkit.Behavior.Components.CombatProficiency>(AttributeIds.Proficiency, (ctx, r) =>
-            FormAttributes.SetProficiency(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.CombatProficiency>(), FormAttributes.AsDouble(r.Value)));
+        // ⭐ CE-6687 — a unit with none yet gets one on its owner (Ensure), so the Unit form's Character rows work from placement
+        builder.RegisterHandler(AttributeIds.Proficiency, (ctx, r) => FormAttributes.WriteProficiency(ctx, FormAttributes.AsDouble(r.Value)));
         void Temperament(ushort id, FormAttributes.TemperamentField field)
-            => builder.RegisterHandler<Fdp.Toolkit.Behavior.Components.CombatTemperament>(id, (ctx, r) =>
-                FormAttributes.SetTemperament(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>(), field, FormAttributes.AsDouble(r.Value)));
+            => builder.RegisterHandler(id, (ctx, r) => FormAttributes.WriteTemperament(ctx, field, FormAttributes.AsDouble(r.Value)));
         Temperament(AttributeIds.TemperamentRiskAcceptance, FormAttributes.TemperamentField.RiskAcceptance);
         Temperament(AttributeIds.TemperamentObedience, FormAttributes.TemperamentField.Obedience);
         Temperament(AttributeIds.TemperamentNerve, FormAttributes.TemperamentField.Nerve);
@@ -142,6 +141,8 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
 
         // ⭐ CE-13022 (FS-5) — the fibre share: the handler ADDS the component on the World Environment when absent (Ensure), then writes Share clamped 0..1
         builder.RegisterHandler(AttributeIds.WorldFibreOpticShare, (ctx, r) => FormAttributes.WriteFibreShare(ctx, FormAttributes.AsDouble(r.Value)));
+        // ⭐ CE-6677 — the respawn delay: the handler ADDS GameplaySettings on the World Environment when absent (Ensure)
+        builder.RegisterHandler(AttributeIds.WorldRespawnDelaySeconds, (ctx, r) => FormAttributes.WriteRespawnDelay(ctx, FormAttributes.AsDouble(r.Value)));
         // ⭐ CE-6624 (moving rooms §7.13 TE-4) — couple a train car behind the car in front: the handler ADDS TrackCoupling (Ensure), Behind measured here
         builder.RegisterHandler(AttributeIds.TrackCoupleTo, (ctx, r) => FormAttributes.WriteTrackCouple(ctx, (long)FormAttributes.AsDouble(r.Value)));
         // ⭐ CE-6641 (Building Interiors §3j 5f) — the author sets a door's state: the door's OWNER writes it (the gate is DoorState's), paused or not; an undefined value is refused

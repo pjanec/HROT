@@ -1,0 +1,162 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T110_Land_Navigation_Training.md - the same course, a walk through the forbidden area. Live; no golden.",
+  "runFor": 170,
+  "live": true,
+  "do": [
+    {
+      "name": "bound",
+      "at": 0,
+      "training": {
+        "station": {
+          "n": 1,
+          "id": "desk-01"
+        }
+      }
+    },
+    {
+      "name": "ci",
+      "at": 1,
+      "training": {
+        "checkIn": {
+          "station": "desk-01",
+          "trainee": {
+            "militaryId": "DEV-001"
+          }
+        }
+      }
+    },
+    {
+      "name": "his",
+      "at": "ci+2",
+      "possess": {
+        "who": "trainee:ci",
+        "station": 1
+      }
+    },
+    {
+      "name": "to checkpoint 1",
+      "at": 6,
+      "body": {
+        "station": 1,
+        "walk": [
+          225,
+          300
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 2",
+      "at": 28,
+      "body": {
+        "station": 1,
+        "walk": [
+          225,
+          330
+        ]
+      }
+    },
+    {
+      "name": "into the forbidden area",
+      "at": 52,
+      "body": {
+        "station": 1,
+        "walk": [
+          208,
+          318
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 3",
+      "at": 70,
+      "body": {
+        "station": 1,
+        "walk": [
+          190,
+          330
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 4",
+      "at": 98,
+      "body": {
+        "station": 1,
+        "walk": [
+          190,
+          300
+        ]
+      }
+    },
+    {
+      "name": "to checkpoint 5",
+      "at": 122,
+      "body": {
+        "station": 1,
+        "walk": [
+          190,
+          270
+        ]
+      }
+    },
+    {
+      "name": "close",
+      "at": 160,
+      "training": {
+        "closeDebrief": true,
+        "station": 1
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the check-in is accepted",
+      "on": "training",
+      "path": "refusal(ci).code",
+      "op": "==",
+      "value": null,
+      "after": "ci",
+      "atEnd": true
+    },
+    {
+      "name": "every checkpoint is reached in order (the Checkpoints objective)",
+      "on": "field",
+      "who": "Checkpoints",
+      "path": "ObjectiveStatus.Score",
+      "op": ">=",
+      "value": 0.99,
+      "atEnd": true
+    },
+    {
+      "name": "the verdict at the debrief: NO-GO",
+      "on": "training",
+      "path": "flow(1).verdict",
+      "op": "==",
+      "value": "noGo",
+      "after": "ci+1",
+      "before": "close"
+    },
+    {
+      "name": "the forbidden area objective fails",
+      "on": "field",
+      "who": "Forbidden area",
+      "path": "ObjectiveStatus.State",
+      "op": "==",
+      "value": "Failed",
+      "atEnd": true
+    },
+    {
+      "name": "closing the debrief frees the station",
+      "on": "training",
+      "path": "flow(1).state",
+      "op": "==",
+      "value": "idle",
+      "after": "close+1",
+      "atEnd": true
+    }
+  ],
+  "later": [
+    "Checkpoints",
+    "Forbidden area"
+  ]
+}
