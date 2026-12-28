@@ -17,7 +17,7 @@ INSETS = {"stechovice": (49.8497, 14.4034, 49.8523, 14.4076), "hradistko": (49.8
 NEAR = (49.8536, 14.4034, 49.8556, 14.4060)                    # ~150 m north of stechovice: too close (needs 200 m) ⇒ red, then Merge
 DENSE = (49.8495, 14.4030, 49.8525, 14.4080)                   # one box alone ⇒ a dense 1 m terrain (today's path)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RUNNER = os.path.join(ROOT, "Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll")
+RUNNER = os.environ.get("HROT_WALK_RUNNER") or os.path.join(ROOT, "Hrot/Runner/Hrot.ClusterRunner/bin/Debug/net8.0/Hrot.ClusterRunner.dll")   # a build elsewhere (a smoke run may hold the default bin)
 NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -33,8 +33,8 @@ def api(method, path, body=None, timeout=30):
 
 
 def ui(body): return api("POST", "/ui/input", body)
-def wiz(): return api("GET", "/ui/osm-wizard")
-def screen(lat, lon): return api("GET", f"/ui/osm-wizard/screen?lat={lat}&lon={lon}")
+def wiz(): return api("GET", "/ui/osm-wizard")["data"]
+def screen(lat, lon): return api("GET", f"/ui/osm-wizard/screen?lat={lat}&lon={lon}")["data"]
 
 
 def click(x, y): ui({"click": {"x": round(x), "y": round(y), "button": 0}}); time.sleep(0.6)
@@ -80,18 +80,58 @@ def corners(box):
 
 
 def fit(box, workdir):
-    """Zoom (the mouse wheel over the canvas, like a person) until the box's corners are on the canvas and it is not tiny."""
-    for _ in range(12):
+    """Like a person: pan (a right-button drag) until the box is centred, then zoom (the wheel over the canvas centre) until it fills a fair part of the map."""
+    for _ in range(16):
         c = wiz()["canvas"]
+        cx, cy = c["x"] + c["w"] / 2, c["y"] + c["h"] / 2
         a, b = screen(box[0], box[1]), screen(box[2], box[3])
-        span = abs(b["x"] - a["x"])
-        if a["insideCanvas"] and b["insideCanvas"] and span > 0.25 * c["w"]: return
-        mid = ((a["x"] + b["x"]) / 2, (a["y"] + b["y"]) / 2)
-        inside = c["x"] < mid[0] < c["x"] + c["w"] and c["y"] < mid[1] < c["y"] + c["h"]
-        at = mid if inside else (c["x"] + c["w"] / 2, c["y"] + c["h"] / 2)
-        ui({"move": {"x": round(at[0]), "y": round(at[1])}}); time.sleep(0.3)
-        ui({"wheel": -1 if not (a["insideCanvas"] and b["insideCanvas"]) else 1}); time.sleep(0.8)
+        mx, my = (a["x"] + b["x"]) / 2, (a["y"] + b["y"]) / 2
+        vx, vy = cx - mx, cy - my
+        if abs(vx) > 0.1 * c["w"] or abs(vy) > 0.1 * c["h"]:
+            vx = max(-(c["w"] / 2 - 30), min(c["w"] / 2 - 30, vx)); vy = max(-(c["h"] / 2 - 30), min(c["h"] / 2 - 30, vy))
+            ui({"drag": {"from": {"x": round(cx - vx / 2), "y": round(cy - vy / 2)}, "to": {"x": round(cx + vx / 2), "y": round(cy + vy / 2)}, "button": 1, "steps": 10}})
+            time.sleep(1.2); continue
+        big = max(abs(b["x"] - a["x"]) / c["w"], abs(b["y"] - a["y"]) / c["h"])   # the larger side, as a share of the canvas
+        inside = a["insideCanvas"] and b["insideCanvas"]
+        if inside and 0.3 < big < 0.9: return
+        ui({"move": {"x": round(cx), "y": round(cy)}}); time.sleep(0.3)
+        ui({"wheel": -1 if (not inside or big >= 0.9) else 1}); time.sleep(0.8)
     raise WalkFailed(f"could not fit {box} on the map")
+
+
+def union(p, q): return (min(p[0], q[0]), min(p[1], q[1]), max(p[2], q[2]), max(p[3], q[3]))
+
+
+def gbox(b): return (b["south"], b["west"], b["north"], b["east"])
+
+
+def reshape(target, workdir, current):
+    """Like a person: drag the current box's NW corner handle onto the target's NW corner, then its SE handle onto the target's SE corner (a drag that starts
+    INSIDE a box moves it; on a handle it resizes; outside, it draws a new one — OsmMapView.HandleInput)."""
+    fit(union(current, target), workdir)
+    s_, w_, n, e = current
+    a, b = screen(n, w_), screen(target[2], target[1])
+    drag((a["x"], a["y"]), (b["x"], b["y"]))
+    cur = current_box(); fit(union(cur, target), workdir)
+    a, b = screen(cur[0], cur[3]), screen(target[0], target[3])
+    drag((a["x"], a["y"]), (b["x"], b["y"]))
+
+
+def current_box():
+    m = wiz()
+    if m.get("tool") == "Inset" and m.get("selectedInset") is not None and m.get("insets"): return gbox(m["insets"][m["selectedInset"]]["box"])
+    return gbox(m["box"])
+
+
+def near(p, q, tol=0.0004):   # ~30-45 m: a person's mouse on a ~7 km map
+    return all(abs(x - y) <= tol for x, y in zip(p, q))
+
+
+def rename(i, name):
+    """Like a person: click the row's name, select all (Ctrl+A), type, Enter."""
+    click_rect(f"row.name:{i}")
+    ui({"keyDown": "Ctrl"}); time.sleep(0.2); ui({"key": "A"}); time.sleep(0.4); ui({"keyUp": "Ctrl"}); time.sleep(0.3)
+    text(name); key("Enter")
 
 
 def start(workdir):
