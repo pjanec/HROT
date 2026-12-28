@@ -1,0 +1,153 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "basic-desert",
+    "description": "What: CE-3910 (the follow-up to CE-3896) - a stochastic unit on HOLD FIRE splits, and its men hold their fire too. On basic-desert a BLUE stochastic squad (TKB 302) defends at (300, 300) under Hold fire (+ Stay on task), set by its SUPERIOR (a platoon's hold: a squad defending alone lifts an OPERATOR's hold on first contact by design, SquadDefendBehavior.LiftOwnHold, DA-35); three RED riflemen stand 150 m north at (296..304, 450), in the open, themselves on Hold fire (they never fire). The physical enemy inside the band splits the squad into its men. Judge: (F1) the squad splits before 30 s; (F2) a Blue man perceives a Red rifleman after the split; (R1) no Blue man ever fires; (R2) no Red rifleman is ever hurt. Fail: a released man fires at will (his type's default) before or after the roster links him to the squad. Check: scripts/scenario-regression.sh agg-hold-fire-split"
+  },
+  "entities": {
+    "a9003910-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          300,
+          300,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 302
+      },
+      "EntityInfo": {
+        "Name": "Blue Stochastic Squad",
+        "ForceId": "Friend"
+      },
+      "AggregateUnit": {
+        "Resolution": "Stochastic"
+      },
+      "Behavior": {
+        "Name": "StochasticUnitDefend",
+        "Params": {
+          "Position": [
+            300,
+            300,
+            0
+          ],
+          "SearchRadius": 30
+        },
+        "Origin": "Superior"
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Superior",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "a9003910-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          296,
+          450,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Red Rifleman 1",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Operator",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "a9003910-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          300,
+          450,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Red Rifleman 2",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Operator",
+        "ForceLevel": "Lethal"
+      }
+    },
+    "a9003910-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          304,
+          450,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Red Rifleman 3",
+        "ForceId": "Hostile"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "Roe": {
+        "Fire": "HoldFire",
+        "Reactions": "StayOnTask",
+        "SetBy": "Operator",
+        "ForceLevel": "Lethal"
+      }
+    }
+  }
+}
