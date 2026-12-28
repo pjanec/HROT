@@ -1,0 +1,75 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Spatial.Eqs;
+using Fdp.Toolkit.Terrain;
+using Xunit;
+
+namespace Fdp.Toolkit.Tests.Combat
+{
+    /// <summary>⭐ <c>CE-2615</c> (DESIGN_Water_Jets_And_Firefighting §6.2 F-2) — where a firefighter can put his hose's water INTO a burning room from.</summary>
+    public sealed class HoseStandTests : IDisposable
+    {
+        private readonly TerrainWorld _t;
+        private readonly int _house;
+        private readonly BuildingLayout _l;
+        private readonly EntityRepository _w = new();
+
+        public HoseStandTests()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            _t = TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "bt-range.world.geojson")), "bt-range", TerrainAssets.ForFolder(folder));
+            _house = _t.Buildings.ToList().FindIndex(b => b.Label == "House A");
+            _l = BuildingLayoutCache.Of(_t, _house);
+            _w.SetSingletonManaged(_t);
+        }
+
+        public void Dispose() => _w.Dispose();
+
+        /// <summary>
+        /// ⭐ <c>CE-2615</c> — the stream from in front of a ground-floor room's outside opening lands INSIDE that room; from a ring of points round the house some
+        /// do and some do not (a blank wall stops the water — and water on the outside wall douses nothing, <c>FireDousing.SameSide</c>); a man INSIDE the house is
+        /// never a stand (never inside a burning house); 55 m out the hose falls short (its reach is v²/g ≈ 41 m). 🔒 Red-proofs: the inside-the-room test replaced by "landed anywhere" ⇒ the
+        /// blank-wall points pass ⇒ the "some do not" row fails; the in-the-house exclusion removed ⇒ the inside row fails.
+        /// </summary>
+        [Fact]
+        public void CE2615_AHoseStand_PutsTheWaterIntoTheRoom_ThroughAnOpening_NeverFromInside()
+        {
+            Assert.True(_house >= 0, "the premise: bt-range has House A");
+            var sight = EqsTerrainSight.Sight(_w, null);
+            Assert.NotNull(sight);
+            int room = -1; BuildingPortal door = default;
+            for (int i = 0; i < _l.Portals.Count && room < 0; i++)
+            {
+                var p = _l.Portals[i];
+                if (p.Kind == BuildingPortalKind.Stair) continue;
+                int inner = p.RoomA == -1 ? p.RoomB : p.RoomB == -1 ? p.RoomA : -1;
+                if (inner >= 0 && _l.Rooms[inner].Level == 0 && _l.Rooms[inner].Indoors) { room = inner; door = p; }
+            }
+            Assert.True(room >= 0, "the premise: a ground-floor room with an opening to the outside");
+            var r = _l.Rooms[room];
+            var aim = new Vector3(r.Centre.X, r.Centre.Y, r.FloorZ + 1f);
+            var outward = new Vector2(door.Centre.X - r.Centre.X, door.Centre.Y - r.Centre.Y);
+            outward = Vector2.Normalize(outward);
+            var ground = _t.GroundHeightAt(door.Centre.X + outward.X * 5f, door.Centre.Y + outward.Y * 5f);
+            var front = new Vector3(door.Centre.X + outward.X * 5f, door.Centre.Y + outward.Y * 5f, ground);
+            Assert.True(StreamLandsInsideTest.Reaches(_t, sight, front, aim, _house, room, 1.05f, 20f), $"from 5 m in front of its opening ({front}) the water lands in the room");
+
+            int yes = 0, no = 0;
+            for (int k = 0; k < 36; k++)
+            {
+                float a = k * MathF.PI / 18f;
+                var p = new Vector2(r.Centre.X + MathF.Cos(a) * 9f, r.Centre.Y + MathF.Sin(a) * 9f);
+                if (BuildingLayoutCache.BuildingAt(_t, p, _t.GroundHeightAt(p.X, p.Y) + 1f) >= 0) continue;   // inside some house: not a ring point
+                if (StreamLandsInsideTest.Reaches(_t, sight, new Vector3(p.X, p.Y, _t.GroundHeightAt(p.X, p.Y)), aim, _house, room, 1.05f, 20f)) yes++; else no++;
+            }
+            Assert.True(yes > 0 && no > 0, $"round the house some points put water in the room and some do not: {yes} do, {no} do not");
+
+            var inside = new Vector3(r.Centre.X, r.Centre.Y, r.FloorZ);
+            Assert.False(StreamLandsInsideTest.Reaches(_t, sight, inside, aim, _house, room, 1.05f, 20f), "a man inside the house is never a hose stand");
+            var far = new Vector3(door.Centre.X + outward.X * 55f, door.Centre.Y + outward.Y * 55f, _t.GroundHeightAt(door.Centre.X + outward.X * 55f, door.Centre.Y + outward.Y * 55f));
+            Assert.False(StreamLandsInsideTest.Reaches(_t, sight, far, aim, _house, room, 1.05f, 20f), "55 m out the hand line falls short (its 20 m/s reaches v²/g ≈ 41 m)");
+        }
+    }
+}

@@ -157,3 +157,12 @@ sequenceDiagram
 |---|---|
 | `ff-crew-puts-out-house` | F: the engine stops within 40 m of the house · F: ≥ 2 firemen dismount · F: water lands in the house (a douse) · O: the house is out by 300 s · ⛔ R: **never** a fireman inside a burning room · ⛔ R: **never** a fireman hurt by fire |
 | `ff-callout` | F: before the request the engine has no task (a `never` row, `before` the request) · F: after it the HQ orders `Firefight` · F: the engine arrives · O: the house is out by 400 s |
+
+### 6.4 As built — `FindHoseStand` *(behaviors, `2026-12-28`, CE-2615 piece 1 of 4)*
+
+| | |
+|---|---|
+| `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/HoseStand.cs` | `StreamLandsInsideTest` (FilterExpensive): the stream from the candidate's nozzle (1.05 m) to the room point (slot 1), traced as the water flies (`LiquidStreams.Trace`) and classified (`LiquidStreams.Classify`) — kept only when it lands INSIDE the aim's building and room; ⛔ a candidate inside that building never (the realism rule) · `FindHoseStand` template: 4 rings × 20 round the room, 3–18 m, `StreamLandsInsideTest` then `NavmeshReachableTest`, nearest the man first; the fire filter comes with every template |
+| 📐 measured on the rail | from 5 m in front of a room's outside opening the water lands in the room; round the house some points do and some do not (blank walls); a 20 m/s hand line reaches v²/g ≈ 41 m (the 18 m ring is a choice: a man close enough to work the hose, never the ballistic limit) |
+| rail | `HoseStandTests.CE2615_AHoseStand_PutsTheWaterIntoTheRoom_ThroughAnOpening_NeverFromInside` (bt-range House A) — red-proved twice ("landed anywhere" ⇒ red; "inside allowed" ⇒ red); EQS / water / room-fire 193 / 193; `EqsModuleTests` 49 / 49 (the template is discovered) |
+| ⏳ next | `Extinguish` (one fireman: nearest burning room from the fire records → ask `FindHoseStand` → go → `FireAtPoint` at the room until out → next) |
