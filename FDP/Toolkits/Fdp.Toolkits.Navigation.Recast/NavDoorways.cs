@@ -681,6 +681,16 @@ public static class NavDoorways
         return map;
     }
 
+    /// <summary>⭐ <c>CE-13292</c> (D-7) — per door of <paramref name="world"/>: is it a <see cref="TerrainDoorKind.Garage"/> door (the only doorway a vehicle uses)? Null when
+    /// the world has none (the vehicle filter then refuses every doorway, as before).</summary>
+    public static bool[]? GarageDoors(TerrainWorld world)
+    {
+        bool[]? map = null;
+        for (int i = 0; i < world.Doors.Count; i++)
+            if (world.Doors[i].Kind == TerrainDoorKind.Garage) (map ??= new bool[world.Doors.Count])[i] = true;
+        return map;
+    }
+
     public static IReadOnlyDictionary<long, int> DoorPolys(DtNavMesh mesh, IReadOnlyList<Volume> doorways)
     {
         var map = new Dictionary<long, int>();
@@ -772,13 +782,13 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     }
 
     /// <summary>⭐ CE-4369 — the same doorways and doors, priced for another mover's woods cost.</summary>
-    public DoorAwareQueryFilter WithWoodsCost(float woodsCost) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
+    public DoorAwareQueryFilter WithWoodsCost(float woodsCost) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap, GarageDoors = GarageDoors };
 
     /// <summary>⭐ CE-4623 AB-6 — the same filter for a JUMPER: the navmesh's off-mesh jump links are open to it. ⭐ CE-3824 — ADDED to the families this filter already opens (the link flags are a SET; ⛔ was overwritten).</summary>
-    public DoorAwareQueryFilter WithJump() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | Fdp.Toolkit.Navigation.NavPolyFlags.Jump, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
+    public DoorAwareQueryFilter WithJump() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | Fdp.Toolkit.Navigation.NavPolyFlags.Jump, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap, GarageDoors = GarageDoors };
 
     /// <summary>⭐ <c>CE-3721</c> — the same filter with the off-mesh link families <paramref name="linkFlags"/> OPEN (any of Jump, Climb, Ladder — a man allowed to climb takes ladders too). ⭐ CE-3824 — added to the set already open.</summary>
-    public DoorAwareQueryFilter WithLinks(int linkFlags) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
+    public DoorAwareQueryFilter WithLinks(int linkFlags) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap, GarageDoors = GarageDoors };
 
     /// <summary>⭐ <c>CE-5096</c> / <c>CE-3853</c> (R-3134) — the same filter with the FORD links open (<see cref="Fdp.Toolkit.Navigation.NavPolyFlags.Ford"/>): the provider's
     /// composed filter for a vehicle with a water band (<c>DotRecastNavmeshProvider.MakeComposedFilter</c>); <see cref="PassFilter"/> then opens each link by its depth band
@@ -786,7 +796,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     public DoorAwareQueryFilter WithFords() => WithLinks(Fdp.Toolkit.Navigation.NavPolyFlags.Ford);
 
     /// <summary>⭐ CE-13037 (V-2, VT-3) — the same filter for a mover ALLOWED TO CLIMB (the <c>ClimbModifier</c> on its layer mask): the navmesh's climb links over earthwork edges are open to it; closed to everyone else. ⭐ CE-3824 — added to the set already open.</summary>
-    public DoorAwareQueryFilter WithClimb() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | Fdp.Toolkit.Navigation.NavPolyFlags.Climb, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
+    public DoorAwareQueryFilter WithClimb() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, linkFlags: _linkFlags | Fdp.Toolkit.Navigation.NavPolyFlags.Climb, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap, GarageDoors = GarageDoors };
 
     /// <summary>
     /// ⭐⭐ <c>CE-3824</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §1 R3) — the same filter for a move that MAY SWIM (<see cref="Fdp.Toolkit.Navigation.NavLayerSelection.WaterModifier"/>):
@@ -794,7 +804,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     /// (<see cref="NavDoorways.WaterCostFactor"/>). Its OWN include field — it composes with <see cref="WithClimb"/> / <see cref="WithJump"/> / <see cref="WithLinks"/>. Every other filter
     /// (EQS, placement, cover, <c>KeepAboard</c>, a mission-plan move) keeps the water closed.
     /// </summary>
-    public DoorAwareQueryFilter WithWater() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, water: true, _hulls, _fordBand) { CrossingMap = CrossingMap };
+    public DoorAwareQueryFilter WithWater() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, water: true, _hulls, _fordBand) { CrossingMap = CrossingMap, GarageDoors = GarageDoors };
 
     private readonly bool _water;   // ⭐ CE-3824 — the band's water and the shore links are open to this filter
 
@@ -804,7 +814,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     /// a brook by depth alone, a ford by depth AND the order (this filter's <see cref="WithWater"/>), deep water to a floater — priced by <see cref="Fdp.Toolkit.Navigation.WaterCrossing.CostOf"/>.
     /// Every filter not made this way (EQS, placement, cover, CornerRounding, the default) keeps them CLOSED.
     /// </summary>
-    public DoorAwareQueryFilter WithFording(int band) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, band) { CrossingMap = CrossingMap };
+    public DoorAwareQueryFilter WithFording(int band) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, band) { CrossingMap = CrossingMap, GarageDoors = GarageDoors };
 
     private readonly int _fordBand;   // ⭐ CE-3842 — the vehicle's water band (0 = the vehicle layer's water is closed)
 
@@ -826,7 +836,7 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     public const int AnyHull = int.MaxValue;
 
     /// <summary>⭐ CE-3829 — the same filter knowing the mesh's hull polygons (<see cref="NavDoorways.HullPolys"/>).</summary>
-    public DoorAwareQueryFilter WithHulls(IReadOnlyDictionary<long, int> hulls) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, hulls, _fordBand) { CrossingMap = CrossingMap };
+    public DoorAwareQueryFilter WithHulls(IReadOnlyDictionary<long, int> hulls) => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, hulls, _fordBand) { CrossingMap = CrossingMap, GarageDoors = GarageDoors };
 
     /// <summary>⭐ CE-3829 — how many hull polygons this filter knows (a rail reads it).</summary>
     public int HullPolyCount => _hulls.Count;
@@ -850,11 +860,11 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
 
     /// <summary>The same doorway polygons and agent class, judged by <paramref name="doors"/> instead. ⚠ Allocates — a per-query
     /// caller uses a <see cref="WorkingCopy"/> (R-220).</summary>
-    public DoorAwareQueryFilter With(DoorStates? doors) => ReferenceEquals(doors, _doors) ? this : new(_doorPolys, doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
+    public DoorAwareQueryFilter With(DoorStates? doors) => ReferenceEquals(doors, _doors) ? this : new(_doorPolys, doors, _canOpenDoors, isWorkingCopy: false, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap, GarageDoors = GarageDoors };
 
     /// <summary>⭐ R-220 — a copy whose doors one THREAD re-points per query (<see cref="JudgeBy"/>): the provider keeps one per
     /// thread and layer, so a query judged by its caller's doors allocates nothing.</summary>
-    public DoorAwareQueryFilter WorkingCopy() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: true, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap };
+    public DoorAwareQueryFilter WorkingCopy() => new(_doorPolys, _doors, _canOpenDoors, isWorkingCopy: true, _woodsCost, _linkFlags, _mines, _trenchPolys, _water, _hulls, _fordBand) { CrossingMap = CrossingMap, GarageDoors = GarageDoors };
 
     /// <summary>⭐ R-220 — judge by <paramref name="doors"/> from now on (no side: no minefield knowledge applied). Only on a <see cref="WorkingCopy"/>, owned by one thread.</summary>
     public DoorAwareQueryFilter JudgeBy(DoorStates? doors) => JudgeBy(doors, 0);
@@ -900,6 +910,11 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
     /// that carry it. Every copy of the filter keeps it; null = none.</summary>
     internal IReadOnlyDictionary<long, NavDoorways.CrossingPoly>? CrossingMap { get; init; }
 
+    /// <summary>⭐⭐ <c>CE-13292</c> (Living City S1, D-7; 📄 docs/DESIGN_Building_Interiors.md §3m.5) — door index → a <see cref="TerrainDoorKind.Garage"/> door: the ONLY
+    /// doorway a vehicle filter passes (Open, or Closed at its cost — <c>DoorPassageSystem</c> opens it; Locked = a wall). Built once per bake from the world (a door's
+    /// kind never changes); every copy of the filter keeps it; null = no garage door (every doorway closed to vehicles, N2 as before).</summary>
+    internal bool[]? GarageDoors { get; init; }
+
     /// <summary>⭐⭐ <c>CE-5096</c> (B5 ⑤) — a crossing whose bridge has fallen in this view is closed: the door pattern — the mesh is never rewritten, the view's
     /// <see cref="DoorStates.Damage"/> is read at query time.</summary>
     private bool Fallen(long refs, DtPoly poly)
@@ -934,7 +949,8 @@ public sealed class DoorAwareQueryFilter : IDtQueryFilter
         if (NavDoorways.IsCrater(poly.GetArea()) && !_canOpenDoors) return false;   // ⭐ CE-4591 (D-2) — no vehicle drives through a crater; infantry crosses; ⭐ CE-4624 — nor through a mined one
         if (Fallen(refs, poly)) return false;
         if (!_doorPolys.TryGetValue(refs, out int door)) return true;
-        if (!_canOpenDoors) return false;                                   // N2 — a vehicle never uses a doorway
+        // N2 (⭐ CE-13292, D-7, the rule CHANGED) — a vehicle uses ONLY a Garage door: Open passes, Closed passes at its cost (GetCost), Locked is a wall
+        if (!_canOpenDoors) return GarageDoors != null && door < GarageDoors.Length && GarageDoors[door] && StateOf(door) != TerrainDoorState.Locked;
         return StateOf(door) != TerrainDoorState.Locked;                    // a locked door is a wall
     }
 
