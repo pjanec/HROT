@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-22 (coordinator: §2e sea, rivers and the shore; moving buildings — riding and fighting aboard; §10 airfields; drone rows) · 2026-12-20 (coordinator: §2c the modern front and §2d underground added, with a full scenario run; §10 drone fire discipline) · 2026-12-12 (backend: §12b the way in — the login page lists the dev accounts, File ▸ Training management…, the demo trainees, CE-3566) · 2026-12-07 (unreal-ig: §1e the SimNetGateway — connecting an image generator, DIS, HLA; filming a recording through the IG) · 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
+updated: 2026-12-28 (coordinator: §1c fire and firefighting; §2a large coarse terrains with high-resolution insets, sizes dropped; §2e jet skis and the tropical islands) · 2026-12-22 (coordinator: §2e sea, rivers and the shore; moving buildings — riding and fighting aboard; §10 airfields; drone rows) · 2026-12-20 (coordinator: §2c the modern front and §2d underground added, with a full scenario run; §10 drone fire discipline) · 2026-12-12 (backend: §12b the way in — the login page lists the dev accounts, File ▸ Training management…, the demo trainees, CE-3566) · 2026-12-07 (unreal-ig: §1e the SimNetGateway — connecting an image generator, DIS, HLA; filming a recording through the IG) · 2026-12-03 (coordinator: §12b training management and self-training, §12c marksmanship, §12a weapon sights / cockpits / the RWS look — marks from a coordinator run of 89 scenarios, 86 pass, `artifacts/scenario-regression/20261203-080009`) · 2026-11-30 (coordinator: §1d automated testing and bug replication — simulated user input, ui scenario rows, test input through the presentation world, the input flight recorder) · 2026-11-28 (coordinator: §12a simulated devices extended — the drone station, the designator, links and stacking, the virtual panel, the gamepad, the beam on the map; how to use a device in the editor) · 2026-11-28 (coordinator: §12a simulated devices — SD-S1's six scenarios) · 2026-11-26 (coordinator: the bridge-laying engineer is built — the not-built row corrected) · 2026-11-24 (coordinator: §7 the LLM commander — the decision contract, the duel) · 2026-11-22 (behaviors: §5 perception checked against the truth — the pe-* suite) · 2026-11-22 (coordinator: §1b external presentation clients — the linked client, client-server multiplayer through the editor) · 2026-11-19 (coordinator: §1b sensor views + the AI thermal sensor on °C; §12a flame weapons; §9 rotors and smoke dischargers; §3 the civilian mood seen everywhere; §6 the corridor street fight; §9b the engineers answer; §16 the dragon) · 2026-11-18 (coordinator: §1b data for external renderers — thermal drivers, vehicle appearance, the shared look library; §8 glass windows and removing a baked building; §9 vehicle damage / hatches / lights; §16 fixed today and in progress) · 2026-11-17 (backend: §16 bows, birds, the rabbit hunt, the warrior built; outfit data built) · 2026-11-17 (behaviors: a civilian stops on the signal; §3a / §9 firing seats engage on their own) · 2026-11-17 (coordinator: §7 NATO symbols on every unit, §9b the back-out, §13 the status table, §14.2 symbols, §15 merged, §16 being built now) · 2026-11-17 (§9 the vehicle checkpoint and ramming) · 2026-11-16 (§3a animals, §7 the battalion assault, §9 motorcycles, §10 realistic FPV / radar SAM / anti-drone fire, §9b minefields 🚧, §15 the stochastic unit 🧪, §14.7 the terrain editor; §13 refreshed) · 2026-11-15 (§2b dynamic terrain — built, the remainders marked 📐) · 2026-11-14 (§2b dynamic terrain — designed and planned, the 📐 mark; §2a's tree felling and §13 point there) · 2026-11-10 (§2a terrains from real places and at large scale; §1a, §9, §13 and §14.7 — the week's new features, from the tracker and the status files) · 2026-11-06 (§14 authoring, live control and review — what a user can change and when, per mode; from the editing-UX inventory) · 2026-10-30 (§1a running, reviewing and filming — run modes, DAR / AAR, the branch, the timeline index, the film director, scenarios as tests; §1's recorder and filming bullets point there) · 2026-10-21 (first version — coordinator; built from OVERVIEW_Rules_And_Demos.md, the scenario descriptions and a code sweep)
 current-answer: the whole file — WHAT THE ENGINE CAN DO, by chapter, each with the ONE scenario that shows it best
 stale-below: none
 known-rot: marks not dated otherwise come from a 2026-10-21 snapshot of the live checks; the marks of `ts-fire-discipline`, `ts-house-defenders`, `ia-area-defend`, `rf-pinned-in-open`, `rf-wall-hugger`, `bc-room-clear`, `uc-urban-battle` and `pc-corridor-fight` were re-run 2026-12-07; the owning design's demo table wins
@@ -135,7 +135,7 @@ replicated to every node, renderer-agnostic — and HROT's own map reads the sam
   results at 1, 4 and 8 threads (CE-1987, R-1058)
 - ✅ **A vehicle pops smoke when a missile is launched at it** ▶ ✅ `va-pop-smoke` (re-run `2026-12-07`)
 
-## 1c. Flame weapons *(added `2026-11-19` — [DESIGN_Flame_Weapons](designs/weapons/DESIGN_Flame_Weapons.md), CE-4635, CE-4637)*
+## 1c. Flame weapons, fire and firefighting *(added `2026-11-19` — [DESIGN_Flame_Weapons](designs/weapons/DESIGN_Flame_Weapons.md), CE-4635, CE-4637; firefighting `2026-12-28` — [DESIGN_Water_Jets_And_Firefighting](designs/weapons/DESIGN_Water_Jets_And_Firefighting.md))*
 
 - ✅ **The flamethrower** — a man-portable or vehicle-mounted jet: one ignition rule sets men, soft vehicles, roofs and grass alight; burning
   hurts in steps; the flame is heard as one roar; the jet is thrown into a bunker or a room. ▶ ✅ `fl-flamethrower-cone` · ✅ `fl-clear-the-bunker`
@@ -143,6 +143,17 @@ replicated to every node, renderer-agnostic — and HROT's own map reads the sam
   flame. ▶ ✅ `fl-roe-holds`
 - ✅ **Napalm** — a strike lays a burning ellipse on the ground that burns out and leaves a scorched mark. ▶ ✅ `fl-napalm-strike` · `fl-napalm-treeline`
 - ✅ **Buildings burn** — a timber house catches and burns. ▶ `fl-timber-house`
+- ✅ **Any house burns room by room** — its rooms' contents burn through its doors and up its stair; a hose at a door holds the fire on its side
+  (CE-3906, R-3135). ▶ `fw-house-burns-room-by-room` · `fw-hose-holds-at-door`
+- ✅ **Fire spreads** — through a wood, faster downwind, never over bare ground, lighting the timber houses in its path; a hosed house is kept
+  (CE-3903). ▶ `fw-fire-spreads-wood`
+- ✅ **Water puts fire out** — a hose or a fire engine's roof monitor throws its water on a ballistic arc to a real reach (CE-3900…CE-3902,
+  CE-3904, CE-3915); the stream ends where the arc comes down — into a room through its window, against a solid wall outside — and puts out
+  only the room it reaches. ▶ `fw-hose-douses-house` · `fw-fire-engine-monitor` · `fw-hose-through-window` · `fw-hose-at-solid-wall` ·
+  `fw-monitor-upstairs-window`
+- ✅ **Firefighters** — a firefighter told to put a house out finds a stand his water reaches (never inside the house) and sprays it room by
+  room; a fire engine drives up, puts its crew out and plays its monitor; a unit's fire-service request makes the HQ send its free engine
+  (behaviors, CE-2614, CE-2615). ▶ `ff-one-fireman` · `ff-crew-puts-out-house` · `ff-callout`
 
 ## 1d. Automated testing and bug replication — drive the real UI, record a person's input *(added `2026-11-30` — [DESIGN_Simulated_User_Input](DESIGN_Simulated_User_Input.md), CE-1994…CE-1997, CE-4778; it drives a node that has a UI)*
 
@@ -229,8 +240,8 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
 ## 2a. Terrains from real places, at large scale *(added `2026-11-10`; the programme: [PLAN_Large_Terrain](PLAN_Large_Terrain.md))*
 
 - **Import a terrain made for another simulator:** its heights, every building with its storeys, doors and windows, its trees and its road
-  network become an HROT terrain — every house enterable (open floors and a stair ramp), garages and sheds solid, pitched roofs. A 5.5 km
-  square imports in ≈ 6 s and loads in ≈ 2 s. ([Terrain Import UTM §10–§12](DESIGN_Terrain_Import_UTM.md); CE-4368) ✅ run on real data
+  network become an HROT terrain — every house enterable (open floors and a stair ramp), garages and sheds solid, pitched roofs. A town-size
+  area imports and loads in seconds. ([Terrain Import UTM §10–§12](DESIGN_Terrain_Import_UTM.md); CE-4368) ✅ run on real data
   `2026-11-10` ([report](blueprints/REPORT_Terrain_Import_Real_Runs.md))
 - **A terrain whose import input is committed imports itself on first use:** a node that is asked for a terrain it does not have (e.g. `Stechovice`) imports it from `assets/terrain-input/<name>/` — heights, buildings, trees, roads AND the navmesh — once, under a lock, and caches the folder; a changed input re-imports (the old version is kept). 4-core VM: 289 s once, then 0 s. ([Terrain Import UTM §13](DESIGN_Terrain_Import_UTM.md); CE-11037; rails `SourceImportTests`) ✅
 - **A terrain from any place on OpenStreetMap:** File ▸ New ▸ Terrain from OpenStreetMap… — search a place, draw the area on the map,
@@ -238,8 +249,14 @@ in the simulation's local frame (metres, x east, y north, z up) from HROT's terr
   heights and a SUMO road network, open it in a new scenario. Also a command-line tool. ([Terrain from OSM](DESIGN_Terrain_From_OSM.md);
   CE-4373…CE-4385) ✅ live on Windows
 - **Synthetic test terrains** with the same statistics as a real one, generated from a seed (`hrot-terrain-synth`). ([Terrain Synth](DESIGN_Terrain_Synth.md)) ✅
-- **Large terrains in budget:** 5.5 × 5.5 km, 1 m heights, ≈ 1 800 houses, 1 000 soldiers — a warm load ≈ 25 s (≤ 30 s), the navmesh baked
-  at import so the first open does not wait for it, ground sight lines over 3 km ten times faster, the 3-D view drawn in chunks with less
+- **Large coarse terrains with high-resolution insets — land and sea:** a large world is a coarse outer terrain of land and open sea that
+  carries high-resolution insets such as cities, towns, harbours or islands; units stand at the right height in both, and men, vehicles and
+  boats cross between the fine and the coarse ground on one route; a vehicle plans across the land by its bridges, a boat to the open sea and
+  round the islands, each in seconds. ([DESIGN_Sparse_Terrain_Build](designs/terrain/DESIGN_Sparse_Terrain_Build.md); CE-5095) ✅
+  ▶ `sp-two-insets-stand` · `sp-walk-out-of-the-village` · `sp-boat-leaves-the-inset` · `sp-big-land-town-to-town` · `sp-big-sea-loads-and-sails` ·
+  `sp-carrier-off-the-inset` · 🚧 the sea's water from the outer level at scale (CE-5098)
+- **Large terrains in budget:** thousands of houses and a thousand soldiers load warm within the 30 s budget, the navmesh baked
+  at import so the first open does not wait for it, long ground sight lines ten times faster, the 3-D view drawn in chunks with less
   detail far away, the 2-D map at that size. ([Scale Rig](DESIGN_Scale_Rig.md); CE-4363…CE-4367, CE-4393, CE-3423, CE-4376) ✅ — frame rates
   on a real GPU being measured (CE-4385, CE-4387)
 - **UTM coordinates:** a terrain placed on the UTM grid (local metres near zero, grid north). (CE-4394) ✅ · every terrain on UTM and the
@@ -337,7 +354,7 @@ The war in Ukraine as a training ground: a front of scattered holes and trenches
 little a soldier shows. Every bullet below runs on all nodes and reaches the image generator through the gateway. ▶ marks are from a full run on
 `2026-12-20` unless dated.
 
-- **A real front-line terrain:** 4 × 4 km of farmland south of Robotyne from open data (OSM + Copernicus 1 m heights), with its trench lines,
+- **A real front-line terrain:** the farmland south of Robotyne from open data (OSM + Copernicus 1 m heights), with its trench lines,
   strongpoint and tree lines as authored earthworks that expand when the terrain loads. ▶ `front-line-terrain` ✅ (13 / 13, `2026-12-19`; a
   first import of the terrain must be run once by hand — CE-13059)
 - **The V trench and the board floor:** a trench or a foxhole is a V cut into the ground with a 1 m board floor 1.5 m down; a man walks and fires
@@ -465,6 +482,12 @@ of it.
   ([DESIGN_Fighting_Aboard](designs/naval/DESIGN_Fighting_Aboard.md))
 - ⏳ **Sea drones** *(`2026-12-25`, CE-19027)*: crewless boats, among them a Magura V5 with a bay of four FPVs and a Magura V7 with two missiles, sail where ordered
   ▶ `usv-boats-sail` ✅ · FPVs leave through the hatch ▶ `usv-hatch-release` ✅ · they fire missiles and set off their charge when told ▶ `usv-orders` ✅ · they wait for one another ▶ `usv-plans-wait` ✅ · ✅ the harbour show `usv-harbour-attack` (editor and cluster) ([the demo](designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md))
+- ✅ **Jet skis** *(`2026-12-28`; backend CE-3899, CE-3905)*: a soldier swims to a jet ski, takes its driver's seat and rides it to a point at full speed,
+  carving hard turns. ▶ `nv-jet-ski-ride` · `nv-jet-ski-carves` · `nv-jet-ski-carve-g`
+- ✅ **Tropical islands** *(`2026-12-28`; terrain CE-5504, CE-5510, CE-5511 — [DESIGN_Archipelago_Showcase](designs/terrain/DESIGN_Archipelago_Showcase.md))*: an archipelago
+  of karst islands with sand beaches, villages and reefs on a coarse sea, each island a high-resolution inset; past the map's sea edge the sea carries on
+  (CE-5505). ▶ `ar-loads` · `ar-beach-landing` · `ar-lipe-village` · `ar-sub-refuses-the-reef` · `ar-speedboat-between-towers` · 🚧 speedboat chases and
+  duels, a helicopter hunting a boat, an air show over the bay (terrain's work in progress)
 
 ## 3. Civilians and crowds
 
