@@ -67,12 +67,15 @@ namespace Hrot.Core.Tkb
         public const string FlameFuelName = "flamethrower fuel";
         /// <summary>The man-portable jet's reach (m) — LPO-50 / M2 class (20–70 m).</summary>
         public const float FlameReachM = 40f;
-        /// <summary>⭐ CE-3901 (flame §9 W-7) — a fire hose's water: a hand line ~20 m/s at the nozzle (reach ≤ v²/g ≈ 41 m), ~8 L/s (≈ 500 L/min), wets 1.5 m.</summary>
+        /// <summary>⭐ CE-3901 (flame §9 W-7) — a fire hose's water: ~8 L/s (≈ 500 L/min), wets 1.5 m. ⭐ CE-3915 (user: "shorten the water reach to realistic distances") —
+        /// 15.7 m/s at the nozzle, so the drag-free arc's best reach (45°, v²/g) is ≈ 25 m, a real hand line's (⛔ was 20 m/s ⇒ 41 m). The SPEED carries the
+        /// realism, not a drag term: StreamArc stays drag-free because that formula is what the IG draws (LiquidStream, R-3136).</summary>
         public const string HoseWaterName = "fire hose water";
-        public const float HoseStreamMps = 20f, HoseFlowLps = 8f, HoseSplashM = 1.5f;
-        /// <summary>⭐ CE-3901 — a fire engine's roof monitor: ~32 m/s (reach ≈ 104 m on level ground, ~60 m aimed low), ~30 L/s (≈ 1 800 L/min), wets 2.5 m.</summary>
+        public const float HoseStreamMps = 15.7f, HoseFlowLps = 8f, HoseSplashM = 1.5f;
+        /// <summary>⭐ CE-3901 — a fire engine's roof monitor: ~30 L/s (≈ 1 800 L/min), wets 2.5 m. ⭐ CE-3915 — 24.3 m/s, best reach ≈ 60 m, a real monitor's
+        /// (⛔ was 32 m/s ⇒ 104 m); the speed carries it, as for the hose.</summary>
         public const string MonitorWaterName = "monitor water";
-        public const float MonitorStreamMps = 32f, MonitorFlowLps = 30f, MonitorSplashM = 2.5f;
+        public const float MonitorStreamMps = 24.3f, MonitorFlowLps = 30f, MonitorSplashM = 2.5f;
         public const string TankFlameFuelName = "flame tank fuel";
         /// <summary>⭐ CE-3486 — how far a flame tank's jet reaches (m).</summary>
         public const float TankFlameReachM = 60f;
