@@ -5602,7 +5602,8 @@
      "scenarios": [
       "scenarios/tests/tr-start-self-training",
       "scenarios/tests/tr-station-screens",
-      "scenarios/tests/tr-station-screens-bad-pin"
+      "scenarios/tests/tr-station-screens-bad-pin",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     },
     {
@@ -5612,7 +5613,8 @@
      "scenarios": [
       "scenarios/tests/tr-mk-engage-watch",
       "scenarios/tests/tr-mk-watch-replay",
-      "scenarios/tests/tr-watch-replay"
+      "scenarios/tests/tr-watch-replay",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     },
     {
@@ -5623,7 +5625,8 @@
       "scenarios/tests/tr-mk-debrief",
       "scenarios/tests/tr-mk-debrief-holes",
       "scenarios/tests/tr-mk-engage-debrief",
-      "scenarios/tests/tr-station-episode-step"
+      "scenarios/tests/tr-station-episode-step",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     },
     {
@@ -5641,7 +5644,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-mk-watch-replay",
-      "scenarios/tests/tr-station-episode-step"
+      "scenarios/tests/tr-station-episode-step",
+      "scenarios/tutorials/tut-109-the-trainees-station"
      ]
     }
    ]
