@@ -205,6 +205,12 @@ play the brain opens it per move (behaviors' CE-13040; ⛔ never a per-man defau
 | rails | `LinkTraversalTests` ×6 (in / out low and in time with one Started and one Ended · no permission ⇒ never leaves the ground · the request un-acked · shot down ⇒ stays, `Success = 0` · a new order waits) + `Phase3SystemTests.CE3720_StanceHoldsWhileCrossing_AndTheRequestAppliesAfter`; red-proved by 7 compiling mutations (begin, posture, un-ack, down check, new order, the planner's mark, the stance hold). ③ is the planner filter's (CE-13037's own red-proof). ⑧ `stepped-hash.py --threads 1,4,8 --chunk 120` on `lt-trench-climb-out` (12 s, past the climb): STATE EQUAL |
 | scenarios | `scenarios/demos/traversal/lt-trench-climb-out` ✅ (on the ground at 6 s), `lt-trench-jump-in` ✅ (on the boards at 4.75 s) — the climb opened by the man's authored `NavAgentProfile` (a test set-up; ⭐ `NavAgentProfile` registered in `HrotSharedComponentRegistry` for it — nothing produces it in production) |
 
+⭐ **CE-3914 (backend `2026-12-28`) — a start ON a link's foot keeps the mark.** 📌 behaviors' note (front-trench-exit, CE-13206 B): two men whose bay
+sat level with a climb link got a plain Walk step up the wall. 📐 The bake was right (the step is the off-mesh Climb link); the mark was lost in ASSEMBLY:
+① Detour's straight path merges a link point that coincides with the start and keeps only START ⇒ `DotRecastNavmeshProvider` now marks the start with the
+corridor's first link when Detour did not emit the link point itself; ② `RoutePlanner.AppendNavmesh` dropped the mark of a point merged (< 10 cm) into the
+last one ⇒ the mark now carries onto the merged point (a Walk point never clears one). Rail `TrenchClimbMarkTests.CE3914_*` (red with ① off).
+
 ### 5b. AS BUILT — CE-3721, template ladders (backend `2026-12-20`)
 
 | | as built |
