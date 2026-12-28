@@ -2111,7 +2111,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
             router:       router,
             hasInventory: () => _clusterTimeAdapter?.RunChoice?.Gate.HasInventory ?? true,   // ⭐ CE-1442
             runChoice:    () => _clusterTimeAdapter?.RunChoice,   // ⭐ CE-4141 — Open and go live
-            paramEditService: () => _facetEditService);   // ⭐ AQ108 D24 — the Run setup's typed param rows
+            paramEditService: () => _facetEditService,   // ⭐ AQ108 D24 — the Run setup's typed param rows
+            currentAsset: () => Hrot.Editor.AiShared.Browser.CurrentPickerAsset.For(windowManager.CurrentPerspective, _aiDocumentManager, _scenarioSession?.LoadedScenarioName, catalog));   // ⭐ CE-6694
 
         // ⭐⭐ The New-Asset flow: recipe picker → Save-As browser for the name/folder → the ONE
         //    create-core. ⚠ `_assetCreateController` is non-null here because WireAssetCreation runs

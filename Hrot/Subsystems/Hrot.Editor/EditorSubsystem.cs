@@ -4941,7 +4941,8 @@ namespace Hrot.Editor
                     macroPaths:   Hrot.Editor.AiShared.Browser.MacroPickerEntries.Paths,
                     macrosRoot:   Hrot.Editor.AiShared.Browser.MacroPickerEntries.Root,
                     // ⭐ AQ108 D24 — the run setup's typed scenario-param rows (the same one-field form as MA-8's args)
-                    paramEditService: () => _runSetupEditService ??= Hrot.Editor.AiShared.Inspector.ActionBinding.AiFacetEditService.Build())
+                    paramEditService: () => _runSetupEditService ??= Hrot.Editor.AiShared.Inspector.ActionBinding.AiFacetEditService.Build(),
+                    currentAsset: () => Hrot.Editor.AiShared.Browser.CurrentPickerAsset.For(windowManager.CurrentPerspective, _aiDocumentManager, _editorLogic?.LoadedScenarioName, catalog))   // ⭐ CE-6694
                 : null;
 
             // ⭐⭐ CE-049 (Axis-C E2) — both helpers now live in the shared
@@ -6810,30 +6811,10 @@ namespace Hrot.Editor
             Fdp.Presentation.WindowManager.WindowManager windowManager,
             Hrot.Editor.AiShared.Documents.AiDocumentManager? docManager)
         {
-            if (docManager == null) return null;
-
-            // Map the current perspective name back to an AssetKind.
-            // ⭐ "Scenario" is handled by the scenario branch and has no arm below — return null here.
-            var perspectiveName = windowManager.CurrentPerspective;
-            Hrot.Editor.AiShared.AssetKind? targetKind = perspectiveName switch
-            {
-                "Blueprint" => Hrot.Editor.AiShared.AssetKind.Blueprint,
-                "BTree"     => Hrot.Editor.AiShared.AssetKind.BTree,
-                "HSM"       => Hrot.Editor.AiShared.AssetKind.Hsm,
-                _           => (Hrot.Editor.AiShared.AssetKind?)null,
-            };
-
-            if (targetKind == null) return null;
-
-            // Return the last open document whose kind matches the current perspective
-            // (mirrors the logic in WindowManagerPerspectiveSwitcher.OnPerspectiveChanged).
-            Hrot.Editor.AiShared.Documents.AiDocument? match = null;
-            foreach (var doc in docManager.OpenDocuments)
-            {
-                if (doc.Kind == targetKind.Value)
-                    match = doc; // take the last match
-            }
-            return match;
+            // ⭐ CE-6694 — the ONE rule (the active document of the perspective's kind, else its last open one); "Scenario" has no document
+            return Hrot.Editor.AiShared.Browser.CurrentPickerAsset.KindOf(windowManager.CurrentPerspective) is { } kind && kind != Hrot.Editor.AiShared.AssetKind.Scenario
+                ? Hrot.Editor.AiShared.Browser.CurrentPickerAsset.DocumentOf(kind, docManager)
+                : null;
         }
 
         // IEcsModule wrapper for Simulation-phase systems in the offline Editor.
