@@ -39,9 +39,29 @@ related-designs:
 | gate | result |
 |---|---|
 | models, batch 11 *(the only scenarios this batch touches — R-4443)* | **14 of 18**; 4 outcome reds, all re-checked level with `behaviors` |
-| `--smoke` | ⛔ **not run** — ⭐ nothing was BUILT in this batch *(designs and measurements only)*, so there is nothing for a canary to regress. ⚠ It runs before the walks' first build |
+| `--smoke` | ⭐ **running `2026-12-28 05:20`** — ⚠ **the earlier row said *not run, nothing was built*, and that was right AT THE TIME**; since then the batch gained **4 regression scenarios** *(the answer keys below)*, so the tier is owed and was started |
 | `tracker-counts.py --check` | ✅ green |
 | tree | merged `behaviors` + `backend`; level at report time |
+
+## 3b · ⭐⭐⭐ The answer keys became REGRESSION TESTS — **and every check failed first**
+
+⭐ Four keys gained a `checks.json` *(the standard T28 and T8a already set)*; **all four now pass**.
+⛔⛔ **Not one passed on the first attempt, and each failure exposed a defect the UI walk had missed:**
+
+| key | | what the check caught |
+|---|---|---|
+| **T103** `1/1` | 🔴 | the tank was ordered **SOUTH, away from the ditch** — the key never crossed its own obstacle. Re-walked to `(730,245)` |
+| **T103** | ⚠ | an invented *"never stands in the ditch"* row **failed** — the 80 m hand-drawn ditch does not demonstrably block *(11.5 s, ~6.5 m/s)*. ⭐ Row **removed**, not weakened; `front-slope-vehicles` owns that claim |
+| **T104** `1/1` | 🔴 | *"the man is never hurt"* failed — ⭐ **correctly**: a field drawn from the picker is **`Type: "Mixed"`**, which carries AP mines. ⇒ the lesson needs an AT field, and that `Type` lives on a form that publishes nothing *(**CE-18105**, now with a named consumer)* |
+| **T105** `2/2` | 🔴 | *"never hurt below a half"* passed **meaninglessly** — `Health` is ABSOLUTE *(M1 = 3000)*, so `0.5` could not fail. At a real 1500 it **failed**: the T-72 takes the M1 below half while dying ⇒ the row became *survives the duel* |
+| **T107** `2/2` | 🔴 | the `Follow route` task had been **added but never applied** — the helicopter had no plan at all |
+| **T107** | 🔴 | *"reaches the last waypoint"* passed at **`t = 0 s`** — the helicopter is PLACED on that waypoint. ⇒ the row now names the **far** one, ~120 m off |
+
+⇒ 🔒 **Four keys that looked right after a careful UI walk did not test what they claimed.** ⭐ The two tells worth keeping: **a `t 0 s` stamp**, and
+**a threshold whose scale was never measured**.
+
+⭐ Not checked, deliberately: **T106** *(an HQ with a behaviour and no fight — genuinely static)* and **T107b** *(the SAM: its engagement geometry is
+unverified)*. ⛔ Inventing rows for those would manufacture exactly the false greens listed above.
 
 ## 4 · ⭐ What is next, and the one question outstanding
 
