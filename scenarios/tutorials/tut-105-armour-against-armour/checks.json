@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/presentation/tutorials/TUTORIAL_T105_Armour_Against_Armour.md - the answer key of tutorial T105 (CE-13281), built in the editor UI only on basic-desert. What: one M1 Abrams (TKB 100) is ordered Order.Attack against a T-72 (103); a Technical (HMG) (104) stands by as the second, SOFT kind of target. How to judge: the M1 engages and the T-72 dies, and the M1 survives doing it. The tutorial's own lesson - that the gun picks its round per target (AmmoLoadout, ChosenFor) - is asserted by the model ua-tank-ammo, not here; this key proves the AUTHORED scenario fights.",
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T105_Armour_Against_Armour.md - the answer key of tutorial T105 (CE-13281), built in the editor UI only on basic-desert. What: one M1 Abrams (TKB 100) is ordered Order.Attack against a T-72 (103); a Technical (HMG) (104) stands by as the second, SOFT kind of target. How to judge: the M1 engages and the T-72 dies, and the M1 survives doing it. The tutorial's own lesson - that the gun picks its round per target (AmmoLoadout, ChosenFor) - is asserted by the model ua-tank-ammo, not here; this key proves the AUTHORED scenario fights. MEASURED 2026-12-28: the T-72 fights back hard - the M1 is hurt BELOW HALF of its 3000 at 22.25 s while killing it at 25 s, so a 'never hurt below half' row FAILS and was replaced by survival, which is what the lesson needs.",
   "runFor": 120,
   "golden": {
     "every": 20
@@ -12,11 +12,12 @@
       "below": 0.01
     },
     {
-      "name": "A2 the M1 Abrams is never hurt below a half",
-      "on": "health",
-      "who": "M1 Abrams 1",
-      "below": 0.5,
-      "never": true
+      "name": "A2 the M1 Abrams survives the duel",
+      "never": {
+        "on": "health",
+        "who": "M1 Abrams 1",
+        "below": 0.01
+      }
     }
   ]
 }

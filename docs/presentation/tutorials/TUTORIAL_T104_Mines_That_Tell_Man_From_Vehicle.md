@@ -56,6 +56,19 @@ it stops BECAUSE it knows** — which is §1's third row. ⇒ that lesson is ⏳
 | *"can a SIDE's knowledge be authored, or is it only earned in play?"* | ⭐⭐⭐ **authored — `KnownAtStartSides`** ⇒ this is what lets `mf-knowledge-survives` assert *"Friend knows Field E, Hostile never does"*: **the asymmetry is a FIELD, set before the run** |
 | *(and the fuze rule the graph could not reach)* | ⭐⭐ **`Type: "Mixed"`** — ⛔ my INVENTORY said a `label:"Class"` query could not establish it; ⭐ the saved component did |
 
+### ⭐⭐⭐ The answer key is a regression test — **and writing it found the lesson's real obstacle** *(`2026-12-28`)*
+
+⭐ `checks.json`, **1/1**: *C1 the man crosses the Mixed field* (8.5 s).
+
+⛔⛔ **I first wrote a second row — *"the man is never hurt"* — and it FAILED at 18.75 s.** ⚠ My instinct was that the mine had misfired.
+📐 **It had not: the field I drew is `Type: "Mixed"`** *(take 104.4)*, and a mixed field carries **anti-personnel** mines too ⇒ ⭐ **hurting him is
+CORRECT.**
+
+⇒ ⭐⭐⭐ **The tutorial's own lesson needs an ANTI-TANK field, and the picker's default is Mixed.** ⛔ The `Type` can only be changed where the
+**Minefield form** is — and that form **publishes no view model** *(**CE-18105**)*, so a walk can neither read nor set it.
+⇒ 🔒 **CE-18105 is not just a harness inconvenience: it is what stops this row teaching its own lesson from the UI.** ⭐ Until then
+`mf-at-vs-vehicle` — whose field is authored in the file — owns the *"never hurt"* half, and the key claims only the crossing.
+
 ### ⛔ What the walk could NOT do — **and it is not the minefield's fault** *(CE-18105)*
 
 ⛔ The **Minefield form cannot be read or asserted**: with the field selected (`GET /selection` → `primary: 1002`) and `chosenViewId` = `details.minefield`,
