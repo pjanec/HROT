@@ -16,6 +16,8 @@ related-designs:
 
 ## §0 — THE LIVE QUEUE (`2026-12-27` evening; the hourly self-wake-up reads THIS first)
 
+⭐⭐⭐ **`2026-12-28` night — THE LANE BUILDS LIVING CITY S1** (user: *"take the living city handoff. work autonomously overnight"*). ⇒ the hourly self-wake-up works from **[STATUS_Behaviors_Living_City_S1](batches/STATUS_Behaviors_Living_City_S1.md)** first; the table below is parked until that queue is done.
+
 🔒 User, `2026-12-27` evening: *"fix (A). enable hourly wakeup"*. The old wake-up `trig_015daaem4DjxRfaxPRdophn4` was gone (deleted in the app); a new one was created for this session.
 
 | # | row | state / next step |
