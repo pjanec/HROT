@@ -573,6 +573,10 @@ namespace Hrot.Editor
         /// <summary>⭐⭐⭐ CE-3329 row 21 — <b>THE time facade</b>, the one every host uses (user: *"One facade."*): built ONCE, read each
         /// frame beside the cluster cache, handed to the status bar, the toolbar, the timeline, the debug API and the director.</summary>
         private Hrot.UI.Common.Adapters.ClusterTimeTransportAdapter? _timeTransport;
+
+        /// <summary>⭐ CE-13289 (found walking tutorial T113) — the editor's <i>the sim is up</i>: a Preview <b>or a Live run</b> (as CGF's). ⛔ Preview alone made the run state read
+        /// Planning in Live, so the Orders tab offered no <i>Jump</i> there (CE-4958) and the variables showed authored defaults.</summary>
+        internal static bool SimIsUp(bool inPreview, Hrot.UI.Common.Facades.TransportMode? mode) => inPreview || mode == Hrot.UI.Common.Facades.TransportMode.Live;
         /// <summary>⭐ CE-4316 — Run to … (Preview); ticked once per frame in <see cref="Update"/>.</summary>
         private Hrot.UI.Common.RunMode.RunToController? _runTo;
         /// <summary>⭐ CE-4316 — Run to …, for the debug API and the mode menu.</summary>
@@ -3912,7 +3916,7 @@ namespace Hrot.Editor
             //     programme three sessions over exactly that.
             //   ⚠ Behaviour is unchanged for the AI perspectives: these ARE the lambdas that were
             //     inline in the call below, moved out verbatim.
-            Func<bool> isSimUpSignal  = () => _previewController?.IsInPreviewMode ?? false;
+            Func<bool> isSimUpSignal  = () => SimIsUp(_previewController?.IsInPreviewMode ?? false, _timeTransport?.Mode);
             Func<bool> isFrozenSignal = () => (_bpManager?.IsPaused ?? false)
                                            || (_bpTimeAdapter?.IsPausedByDebugger ?? false)
                                            || ClockIsHalted();
