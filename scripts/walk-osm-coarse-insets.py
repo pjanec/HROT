@@ -147,11 +147,20 @@ def start(workdir):
                HROT_OSM_FILE=osm, FDP_STAGING_ROOT=os.path.join(workdir, "staging"))
     log = open(os.path.join(workdir, "editor.log"), "w")
     subprocess.Popen(["dotnet", RUNNER, "--mode", "editor"], env=env, stdout=log, stderr=subprocess.STDOUT, cwd=os.path.dirname(RUNNER))
+    if not log_says(workdir, "bootstrap complete", 300): raise WalkFailed("the editor's cluster did not boot in 5 min (see editor.log)")
+    time.sleep(5)   # the Start surface draws a few frames after the bootstrap
+
+
+def log_says(workdir, needle, seconds):
+    """The editor's own log line for a state the debug API does not expose (bootstrap, a terrain committed). Polled; the log is ours."""
     t = time.time()
-    while time.time() - t < 240:
-        try: api("GET", "/status", timeout=3); return
-        except Exception: time.sleep(3)
-    raise WalkFailed("the editor did not answer /status in 4 min (see editor.log)")
+    while time.time() - t < seconds:
+        try:
+            with open(os.path.join(workdir, "editor.log"), encoding="utf-8", errors="replace") as f:
+                if needle in f.read(): return True
+        except FileNotFoundError: pass
+        time.sleep(2)
+    return False
 
 
 def stop():
@@ -167,11 +176,8 @@ def open_wizard_from_a_blank_scenario(workdir, terrain):
     click(42, 16); click(30, 65); click(626, 65)          # File ▸ New ▸ New Scenario…
     click(78, 123); click(172, 143); click(79, 686)       # expand "Blank, on a terrain", the terrain, OK
     time.sleep(1.5); click(590, 566)                      # Create (the proposed name)
-    t = time.time()
-    while time.time() - t < 120:
-        time.sleep(3)
-        if "terrain" in json.dumps(api("GET", "/status")).lower(): break
-    time.sleep(10); shot(workdir, "scenario")
+    if not log_says(workdir, f"Terrain '{terrain}' committed", 180): raise WalkFailed(f"the blank scenario on '{terrain}' did not load (see editor.log)")
+    time.sleep(5); shot(workdir, "scenario")
     click(42, 16); click(30, 65); click(738, 83)          # File ▸ New ▸ Terrain from OpenStreetMap…
     wait(lambda m: m.get("open") and m.get("step") == "Area", "the wizard on its Area step", 20)
     shot(workdir, "wizard")
