@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: NV-12 (boats carried aboard and lowered) and §7's "Ship to shore" paragraph are SUPERSEDED by §10 NV-15 (user 2026-12-22): boats are created beside the ship; the lowering is a later realism step
 known-conflict: NV-11, §7's sequence and R-4426 say "a door + a ramp link" — ⭐ SUPERSEDED by DESIGN_Vehicles_With_Decks.md D-1 (approved 2026-12-21): the ramp is the vehicle's OPENING with a shape (a baked link cannot reach a moving frame); NV-2's ship-side ladder likewise becomes a crossing toward a moving target (its §7.2); the text below is amended when CE-3746 / CE-3749 land
 related-designs:
+  - ../IG/DESIGN_Unreal_Ig_Models_To_Types.md — §3: the five IG ships (two tankers, a feeder, two patrol boats, CE-3908) registered on this hull model
   - DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md — OWNS crewless boats and the attack on `coast`'s quay (DESIGN, 2026-12-24)
   - DESIGN_Harbour_Raid_And_Ship_Defence.md — OWNS attack boats without a crew, and a net that stops a hull (DESIGN, 2026-12-24)
   - ../undersea/DESIGN_Undersea_Warfare.md — OWNS what is BELOW the surface: diving, the dry hull (the exception to §9f "a man under the surface swims"), sonar, torpedoes, sea mines (DESIGN, 2026-12-24)

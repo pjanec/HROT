@@ -25,7 +25,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | animals | `ANIMALS` | Animals and hunting | 8 | 8 |
 | buildings-doors | `DOORS-UNDERGROUND` | Doors, bunkers and dugouts | 6 | 6 |
 | civilians-crowds | `CHECKPOINT-ESCALATION` | Checkpoints and escalation of force | 5 | 5 |
-| civilians-crowds | `CIVILIAN-LIFE-FEAR` | Civilians going about life and fleeing danger | 8 | 7 |
+| civilians-crowds | `CIVILIAN-LIFE-FEAR` | Civilians going about life and fleeing danger | 8 | 8 |
 | civilians-crowds | `RIOT-CONTROL` | Protests, riots and police lines | 8 | 8 |
 | command-orders | `DEFEND-AREA` | Defending an area | 4 | 2 |
 | command-orders | `ORDERS-AND-COMMANDERS` | Orders, missions and commander seats | 8 | 6 |
@@ -65,7 +65,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | movement | `VEHICLE-DRIVING` | Ground vehicle driving and collisions | 12 | 12 |
 | other | `AUDIO` | Procedural sound | 3 | 3 |
 | perception | `HEARING-CONTACTS` | Hearing and contact memory | 7 | 7 |
-| perception | `SIGHT-CONCEALMENT` | Line of sight and concealment | 8 | 6 |
+| perception | `SIGHT-CONCEALMENT` | Line of sight and concealment | 8 | 7 |
 | perception | `WEATHER-NIGHT-THERMAL` | Night, weather and thermal sight | 6 | 6 |
 | rules-objectives | `OBJECTIVES-TRIGGERS` | Scenario objectives, triggers and match rules | 4 | 2 |
 | terrain-change | ⚠ `BRIDGING` | Military bridging | 13 | 5 |
@@ -81,7 +81,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | training | `STATION-UI-DEBRIEF` | Trainee station screens and debrief | 5 | 5 |
 | training | `TRAINEE-CHECK-IN` | A trainee checks in at a station | 12 | 11 |
 | training | `TRAINING-PLANS` | Training plans, progression and navigation exercises | 7 | 6 |
-| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 13 | 8 |
+| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 15 | 9 |
 | vehicles-riding | `CONVOYS-TRAFFIC` | Convoys and road traffic | 8 | 7 |
 | vehicles-riding | `CREW-CABIN` | A crew trains in a shared vehicle cabin | 10 | 10 |
 | vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 9 |
@@ -261,7 +261,7 @@ A checkpoint stops and searches cars, climbs the warning ladder against threats 
 
 Civilians idle, grow alarmed, spread panic, shelter, cower and gather round the hurt.
 
-- ⚠ `PEOPLE-CIV-TYPES` — Civilian and fighter types (Afghan village) spawn as their types, idle, unharmed and holding their posts · `civ-afghan-village`
+- `PEOPLE-CIV-TYPES` — Civilian and fighter types (Afghan village) spawn as their types, idle, unharmed and holding their posts · `civ-afghan-village`, `tut-99-friend-foe-and-civilian`
 - `PEOPLE-CIV-ORDER-OVERRIDE` — A frightened civilian reacts on top of an order (unless inert) · `df-civilian-ordered`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
 - `PEOPLE-CIV-FEAR-ROUTINE` — Civilians go from routine to alarmed to calm or casualty by what they hear · `df-civilian-ordered`, `ua-civ-routine-alarm`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man` …
 - `PEOPLE-CIV-PANIC-CONTAGION` — Fear spreads through a crowd to people who never heard the shots · `ua-civ-contagion`, `tut-74-panic-in-the-street`, `tut-74b-the-hurt-man`, `tut-74c-indoors` …
@@ -288,8 +288,8 @@ Crowds protest, tip into riot with stones, blows and thrown-back gas, and police
 Squads and platoons post in a sector or area and open fire as the enemy enters the engagement area.
 
 - `GROUND-CMD-PLATOON-DEFEND` — A platoon defends with squads posted and holding fire until an enemy is in the engagement area, the reserve only returning fire · `pc-defend-dry`, `pc-defend-house`, `pc-corridor-fight`, `pd-area-wide-sector` …
-- ⚠ `GROUND-CMD-PLATOON-DEFEND-AREA` — A platoon given an area and wide sector places its line squads separately and engages an approach before the enemy gets through · `pd-area-wide-sector`
-- ⚠ `GROUND-INF-DEFEND-AREA-GUARD` — A guard chooses coverage posts around an area and engages approaching attackers before they close · `ia-area-defend`
+- ⚠ `GROUND-CMD-PLATOON-DEFEND-AREA` — A platoon given an area and wide sector places its line squads separately and engages an approach before the enemy gets through · `pd-area-wide-sector`, `tut-100-the-platoon-defends`
+- ⚠ `GROUND-INF-DEFEND-AREA-GUARD` — A guard chooses coverage posts around an area and engages approaching attackers before they close · `ia-area-defend`, `tut-100b-the-guard`
 - `PEOPLE-DEFEND-SECTOR` — A squad or platoon defends an area with a drawn sector, spreading its squads and opening fire as the enemy appears · `stechovice-battle`, `tut-4-defend-area`, `tut-4b-defend-area-platoon`
 
 ## `ORDERS-AND-COMMANDERS` — Orders, missions and commander seats
@@ -350,8 +350,8 @@ A trainee picks up and works devices by buttons, sensor modes and HUDs, ranges a
 - `DEVICES-SENSOR-MODE` — A device switches its sensor channel between day, thermal and night vision, per device. · `dv-sensor-switch`, `tut-47-devices-in-the-hand`
 - `DEVICES-PAUSED-OPERATION` — Devices answer presses while the sim is paused (menu, preview range, gimbal) without the world moving, and mode presses queue for the first live frame. · `dv-drone-paused`, `dv-ltd-procedure`, `dv-paused-operation`, `dv-replay-hud` …
 - `DEVICES-STACKED-DEVICE` — A device stacked on another is operated by the same man and points where the root device points, ignoring its own look. · `dv-stacked-devices`, `tut-47-devices-in-the-hand`
-- `TRAINING-DEVICE-PARAMS` — Device parameters layer type defaults, replica preset and check-in value, and invalid or misspelt ones refuse the deploy. · `tr-device-params-layers`, `tr-device-params-range`, `tr-device-params-typo`
-- `DEVICES-WEAPON-SIGHT-HUD` — A possessed man sees his weapon's sight HUD (reticle, rounds, magazines, fire mode), replaced by a bound device's view. · `dv-rifle-sight-view`, `dv-sight-device-view`
+- `TRAINING-DEVICE-PARAMS` — Device parameters layer type defaults, replica preset and check-in value, and invalid or misspelt ones refuse the deploy. · `tr-device-params-edit`, `tr-device-params-layers`, `tr-device-params-range`, `tr-device-params-typo` …
+- `DEVICES-WEAPON-SIGHT-HUD` — A possessed man sees his weapon's sight HUD (reticle, rounds, magazines, fire mode), replaced by a bound device's view. · `dv-rifle-sight-view`, `dv-sight-device-view`, `tut-78b-sights`
 - `DEVICES-COCKPIT-HUD` — A possessed fighter pilot gets a cockpit HUD with the g read-out. · `dv-cockpit-view`
 - `DEVICES-REAL-UI-INPUT` — A person's injected mouse and key input in the real UI reaches the viewed device (possess from the map menu, HUD keys, left-click trigger, pointer mode). · `dv-hud-click`, `dv-rifle-window`
 - `DEVICES-REPLAY-HUD` — A review of a recorded run shows the recorded device state and HUD data, and returns to the live world. · `dv-replay-hud`
@@ -492,11 +492,11 @@ Flamethrowers, firebombs and dragon breath set men, buildings, wrecks and ground
 
 Soldiers pick the most threatening hostile, spread fire, never hit friends or neutrals and judge hostility by acts.
 
-- `GROUND-INF-TARGET-PRIORITY` — A soldier shoots the most threatening visible hostile and never the neutral civilian or unseen enemy · `ua-threat-ranking`
+- `GROUND-INF-TARGET-PRIORITY` — A soldier shoots the most threatening visible hostile and never the neutral civilian or unseen enemy · `ua-threat-ranking`, `tut-99-friend-foe-and-civilian`
 - `PEOPLE-TARGET-PRIORITY` — A soldier engages the armed near threat first and never a civilian · `threat-ranking`
 - `PEOPLE-NO-SHOT-NEUTRAL-IN-LINE` — A shooter holds while a civilian is in the line of fire or burst cone and fires once clear · `ua-armed-blend-back`, `ua-armed-shield`, `dr-dragon-holds`, `roe-holds` …
 - `PEOPLE-NEUTRAL-NEVER-TARGET` — Neutrals, armed or not, are never targeted until they turn hostile · `ua-civ-neutral-gate`, `sv-night-and-heat`, `threat-ranking`, `tut-20-the-checkpoint`
-- `PEOPLE-HOSTILE-BY-ACT` — A covert armed person turns hostile only when aiming, not when drawing, and concealment is respected · `ua-armed-blend-back`, `ua-armed-draw-aim`
+- `PEOPLE-HOSTILE-BY-ACT` — A covert armed person turns hostile only when aiming, not when drawing, and concealment is respected · `ua-armed-blend-back`, `ua-armed-draw-aim`, `tut-99b-the-covert-man`
 - `PEOPLE-WITNESS-MEMORY` — Only the patrol that saw the act remembers a person who has hidden the weapon again · `ua-armed-blend-back`
 - ⚠ `GROUND-INF-NO-FRIENDLY-FIRE` — Soldiers in a squad or platoon fight never hit their own side · `of-platoon-attack`, `pc-defend-house`, `uf-car-shootout`, `uf-corner-assault` …
 - `TERRAIN-NO-FRATRICIDE-CIVILIANS` — Men clearing a building do not hit their own side or civilians. · `bc-house-clear`, `bc-house-defended`, `bc-room-clear`
@@ -507,10 +507,10 @@ Soldiers pick the most threatening hostile, spread fire, never hit friends or ne
 
 Men throw grenades on arcs, choose them over rifle fire, react to incoming ones, and fragments hurt by posture and cover.
 
-- `FIRES-GRENADE-THROW` — A man throws a hand grenade on a gravity arc that bursts after its fuze, including over low cover at a hidden enemy. · `bt-grenade-posture`, `rf-grenade-reaction`, `ua-grenade-or-rifle`
-- `FIRES-FRAG-POSTURE-COVER` — Fragment injury depends on posture and cover: a standing man behind a low wall is hurt, a prone one is not. · `bt-grenade-posture`
+- `FIRES-GRENADE-THROW` — A man throws a hand grenade on a gravity arc that bursts after its fuze, including over low cover at a hidden enemy. · `bt-grenade-posture`, `rf-grenade-reaction`, `ua-grenade-or-rifle`, `tut-101-grenades-and-suppressing-fire` …
+- `FIRES-FRAG-POSTURE-COVER` — Fragment injury depends on posture and cover: a standing man behind a low wall is hurt, a prone one is not. · `bt-grenade-posture`, `tut-101-grenades-and-suppressing-fire`
 - `FIRES-GRENADE-OR-RIFLE` — Men choose between blind rifle fire and closing to throw a grenade at a target hidden behind cover. · `ua-grenade-or-rifle`
-- `FIRES-GRENADE-REACTION` — Men near a landing grenade run clear or go prone, and one may pick it up and throw it back. · `rf-grenade-reaction`
+- `FIRES-GRENADE-REACTION` — Men near a landing grenade run clear or go prone, and one may pick it up and throw it back. · `rf-grenade-reaction`, `tut-101b-run-or-throw-back`
 
 ## `GUIDED-MISSILE-OPERATION` — A trainee fires a guided missile
 
@@ -563,8 +563,8 @@ A gunner lays a remote weapon by stick or look, locks and leads targets, and con
 Riflemen fire bursts sized by range, suppress unseen positions and hit targets, calibrated against real firefights.
 
 - `PEOPLE-BURST-DISCIPLINE` — Riflemen choose burst length by range and fire suppressing bursts from memory · `rifle-bursts`
-- `FIRES-BURST-DISCIPLINE` — Riflemen size their bursts by range and fire longer suppressing bursts at unseen positions. · `rifle-bursts`
-- `FIRES-BLIND-SUPPRESS` — Men fire at a last-known or remembered position they cannot see, putting the enemy under fire. · `rifle-bursts`, `ua-grenade-or-rifle`
+- `FIRES-BURST-DISCIPLINE` — Riflemen size their bursts by range and fire longer suppressing bursts at unseen positions. · `rifle-bursts`, `tut-101c-short-and-suppressing-bursts`
+- `FIRES-BLIND-SUPPRESS` — Men fire at a last-known or remembered position they cannot see, putting the enemy under fire. · `rifle-bursts`, `ua-grenade-or-rifle`, `tut-101c-short-and-suppressing-bursts`
 - `GROUND-FIRE-DIRECT-HIT` — A unit fires on a target on order and damages it · `ua-three-hosts`, `hsm-channel-e2e`, `test-fire`, `tut-88-macros-and-the-director` …
 - `GROUND-FIRE-BEYOND-BOUNDS` — Rounds hit targets outside the terrain's bounds · `cv-traffic-fire`
 - `TERRAIN-OPEN-GROUND-FIREFIGHT-MEASURE` — Two squads fight across open ground at 100, 200 and 275 m, recording casualty times for calibration against stochastic resolution. · `c8-open-100`, `c8-open-200`, `c8-open-275`, `tut-42-mg-and-rifle-line`
@@ -602,7 +602,7 @@ Squads stack, grenade, breach and clear rooms and buildings, deciding by doctrin
 
 Defenders take window and roof posts, fire first when alerted, drop grenades on wall-huggers and relocate between windows.
 
-- `GROUND-INF-DEFEND-HOUSE` — A squad defends a multi-storey building from window and roof posts, holds fire until the sector is entered and displaces under fire · `agg-squad-holds-house`, `ia-house-hunt`, `sq-defend-house`, `pc-defend-house`
+- `GROUND-INF-DEFEND-HOUSE` — A squad defends a multi-storey building from window and roof posts, holds fire until the sector is entered and displaces under fire · `agg-squad-holds-house`, `ia-house-hunt`, `sq-defend-house`, `pc-defend-house` …
 - `TERRAIN-DEFEND-HOUSE-WINDOW` — A man defending a house takes a window post and fights an attacker outside from it. · `bt-window-duel`, `gw-fire-out`
 - `TERRAIN-ALERTED-DEFENDER-FIRES-FIRST` — A defender in a house alerted by an approaching man fires first when the attacker does not know the house is held. · `bd-sixth-sense-clear`
 - `FIRES-DEFEND-AGAINST-WALL-HUGGER` — Building defenders deal with an enemy against their wall by dropping a grenade on them. · `rf-wall-hugger`
@@ -773,8 +773,8 @@ Sentries see within view cones, hear and localise shooters, fuse sight and sound
 - `PEOPLE-SEE-HEAR-FUSE` — A seen shooter's shots are attributed to the sighting, with no phantom heard contact · `pe-seen-shooter`
 - `PEOPLE-STEPS-ROUND-CORNER` — Footsteps behind a building are heard only as a place to look, not a position · `pe-steps-round-corner`, `tut-72-what-they-hear`, `tut-72b-a-shot-in-the-house`, `tut-72c-steps-round-the-corner` …
 - `PEOPLE-BURSTS-NOT-ENEMY` — Shell bursts never create phantom enemy contacts · `pe-shelled`, `tut-72-what-they-hear`, `tut-72b-a-shot-in-the-house`, `tut-72c-steps-round-the-corner` …
-- `PEOPLE-MEMORY-DECAY` — A hidden enemy is remembered for a while and then forgotten · `pe-seen-then-hidden`
-- `PEOPLE-VIEW-CONE` — A sentry's view cone hides a person behind them until seen or heard; they then turn toward the sound · `ld-sentry-surprise`, `ld-sentry-surprise-360`
+- `PEOPLE-MEMORY-DECAY` — A hidden enemy is remembered for a while and then forgotten · `pe-seen-then-hidden`, `tut-102b-seen-then-hidden`
+- `PEOPLE-VIEW-CONE` — A sentry's view cone hides a person behind them until seen or heard; they then turn toward the sound · `ld-sentry-surprise`, `ld-sentry-surprise-360`, `tut-102-sentries-and-the-senses`
 
 ## `SIGHT-CONCEALMENT` — Line of sight and concealment
 
@@ -784,7 +784,7 @@ Walls, earth, vegetation, roofs and the sea horizon block sight, glass does not,
 - `TERRAIN-WALL-BLOCKS-SIGHT` — A high wall blocks sight while a target in the open is seen. · `tt-nav-los`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man`, `tut-71c-earth-and-timber`
 - `TERRAIN-EARTH-BLOCKS-SIGHT` — Men in buried rooms or dugouts are not visible through the earth, while men in trenches are. · `ug-dugout-hidden`, `ug-earth-rules`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man` …
 - `FRONT-LOG-COVER` — A fallen trunk is recorded as cover a man can use · `front-log-cover`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man`, `tut-71c-earth-and-timber`
-- ⚠ `FRONT-VEGETATION-HIDES` — A man crouched in a tree line is not seen across a field while one in the open is · `front-line-terrain`, `front-line-terrain-short`
+- `FRONT-VEGETATION-HIDES` — A man crouched in a tree line is not seen across a field while one in the open is · `front-line-terrain`, `front-line-terrain-short`, `tut-102c-the-hedge-hides`
 - `FRONT-MOTION-CAMOUFLAGE` — A still, camouflaged man takes longer to be seen than a moving one but is still seen · `front-still-vs-recon`, `tut-71-seeing-and-hiding`, `tut-71b-the-still-man`, `tut-71c-earth-and-timber`
 - `FRONT-THIN-ROOF` — A thin branch roof hides a man from a drone overhead but does not protect him from its burst · `front-dugout-vs-bomber`
 - ⚠ `SEA-RADAR-SEA-HORIZON` — Sensors cannot see targets below the earth's curved sea horizon, and height extends the range · `sp-hull-down`, `sp-radar-horizon`
@@ -845,14 +845,14 @@ Bombs, shells, tank rounds, charges and rams collapse buildings, hole walls and 
 Charges, dozers and wrecks open and close passages, ground is raised or ditched and buildings are edited, with routes following.
 
 - `PEOPLE-BREACH-ROADBLOCK` — A charge destroys a barrier or wall, the navmesh rebakes and men or vehicles go through the gap · `roadblock-blast`, `player-station`, `tut-14-buildings-that-break`
-- `PEOPLE-WRECK-BLOCKS` — A killed vehicle's wreck becomes an obstacle closing a gate, which a charge can reopen · `wreck-blocks-street`
+- `PEOPLE-WRECK-BLOCKS` — A killed vehicle's wreck becomes an obstacle closing a gate, which a charge can reopen · `wreck-blocks-street`, `tut-98b-the-wreck-in-the-gate`
 - `PEOPLE-DOZER-CUT` — A dozer cuts through a wall and men walk through the cut · `audio-dozer-breach`, `tut-30-shaping-the-ground`
 - `TERRAIN-DOZER-CUTS-WALL` — A bulldozer cuts a passage through a free or fence wall that men can then use. · `tt-dozer-breach`, `va-dozer-breach-wall`
 - ⚠ `PEOPLE-RAISE-GROUND` — Ground can be raised and men stand on it · `tut-30-shaping-the-ground`
 - `TERRAIN-GROUND-SHAPING-HEIGHT` — Raise and lower areas carve flat terrain so men stand at the new height. · `tt-ground-shaping`
 - `TERRAIN-DITCH-STOPS` — A drawn ditch stops vehicles and stops walkers who have no climb order. · `tt-ground-shaping`
-- `TERRAIN-EDIT-MAKE-ENTERABLE` — A scenario edit turns a solid block into an enterable building. · `te-make-enterable`
-- `TERRAIN-EDIT-REMOVE-BUILDING` — A scenario edit removes a baked building so men walk straight across its footprint. · `te-remove-building`
+- `TERRAIN-EDIT-MAKE-ENTERABLE` — A scenario edit turns a solid block into an enterable building. · `te-make-enterable`, `tut-98-editing-the-built-world`
+- `TERRAIN-EDIT-REMOVE-BUILDING` — A scenario edit removes a baked building so men walk straight across its footprint. · `te-remove-building`, `tut-98-editing-the-built-world`
 
 ## `MINEFIELDS` — Minefields and mine clearing
 
@@ -903,13 +903,13 @@ A drone course inserts its kit, draws faults, scores route, landing and fault re
 
 Courses run as episodes inside a scenario, giving each trainee their own fair attempt and live evaluation.
 
-- `TRAINING-EPISODE-LIFECYCLE` — An episode (course) is started and stopped inside a running scenario, removing its entities or keeping them. · `tr-episode-course`, `tr-episode-keep`, `tr-episode-lane-reset`
-- `TRAINING-EPISODE-ATTEMPT` — Each course on a site makes its own attempt with an episode run id and recording window. · `tr-episode-site-two-courses`, `tr-run-ids`
+- `TRAINING-EPISODE-LIFECYCLE` — An episode (course) is started and stopped inside a running scenario, removing its entities or keeping them. · `tr-episode-course`, `tr-episode-keep`, `tr-episode-lane-reset`, `tut-75-episodes-and-attempts`
+- `TRAINING-EPISODE-ATTEMPT` — Each course on a site makes its own attempt with an episode run id and recording window. · `tr-episode-site-two-courses`, `tr-run-ids`, `tut-75-episodes-and-attempts`
 - `TRAINING-EPISODE-VERDICT-SCOPE` — Each trainee gets their own verdict, and a course judges only trainees on its own site. · `tr-episode-scoped`, `tr-episode-verdict-per-trainee`, `tut-49-fair-judging`
 - `TRAINING-EPISODE-JOIN-LEAVE` — Late join, mid-course check-out and re-check-in are judged fairly (not-observed or aborted, new attempt). · `tr-episode-checkout-mid`, `tr-episode-late-join`, `tr-episode-recheckin`, `tr-episode-stop-at-join` …
-- `TRAINING-SCENARIO-LATE-TRAINEE` — A trainee joining a scenario exercise late still gets their own evaluation. · `tr-scenario-two-trainees-late`
+- `TRAINING-SCENARIO-LATE-TRAINEE` — A trainee joining a scenario exercise late still gets their own evaluation. · `tr-scenario-two-trainees-late`, `tut-75b-the-late-trainee`
 - `TRAINING-EPISODE-DEATH` — A trainee's death either continues the same attempt after respawn or fails it at once. · `tr-episode-death-continue`, `tr-episode-death-fail`, `tut-49-fair-judging`
-- `TRAINING-EPISODE-REVIEW` — Reviewing during a course neither aborts nor duplicates the attempt. · `tr-episode-seek`
+- `TRAINING-EPISODE-REVIEW` — Reviewing during a course neither aborts nor duplicates the attempt. · `tr-episode-seek`, `tut-75-episodes-and-attempts`
 - `GROUND-TRAIN-COURSE-PER-MEMBER` — Evaluation macros create one independent objective course per trainee · `test-macro-two-courses`
 - `TRAINING-HUD-INDICATORS` — A trainee sees live evaluation bars on the HUD, including over a device view. · `tr-nav-hud`, `dt-osd-bars`
 
@@ -929,7 +929,7 @@ A cabin gunner engages course targets from a weapon station, scored for leads, e
 
 Courses raise targets, grade GO or NO-GO, cover positions, movers, engagement and stress, isolated per lane.
 
-- `TRAINING-COURSE-RUN` — A marksmanship course raises targets, ends itself and records one GO or NO-GO attempt. · `mk-qualification`, `mk-qualification-nogo`, `mk-field-fire`, `tut-58-running-a-course`
+- `TRAINING-COURSE-RUN` — A marksmanship course raises targets, ends itself and records one GO or NO-GO attempt. · `mk-qualification`, `mk-qualification-nogo`, `mk-field-fire`, `tut-58-running-a-course` …
 - `TRAINING-COURSE-CHECKS` — Graded checks pass or fail on group size and unlock the next level. · `mk-basic-check`, `mk-basic-check-nogo`, `tut-38-rifle-range`
 - `TRAINING-COURSE-ENGAGE` — An engagement or shoot/no-shoot course with advancing enemies and civilians computes hit ratios and fails on a civilian hit. · `mk-advanced-check`, `mk-advanced-check-nogo`, `mk-engage-civilian-hit`, `mk-engage-patrol` …
 - `TRAINING-COURSE-STRESS` — A stress course with running and reloading records heart rate and muzzle safety. · `mk-combat-check`, `mk-combat-check-nogo`, `mk-stress`, `tut-58-running-a-course`
@@ -944,9 +944,9 @@ Every round is recorded and scored on faces, figures and pop-up targets, with ma
 
 - `TRAINING-SHOT-RECORD` — Every aimed round is recorded with its trace, place on the face or miss. · `mk-shot-record`, `mk-shot-record-review`, `mk-sway`, `tut-38-rifle-range`
 - `TRAINING-SHOT-REVIEW` — Shot records are identical when the run is reviewed. · `mk-popup-review`, `mk-shot-record-review`
-- `TRAINING-FIGURE-ZONES` — Rounds at a human figure are scored by body zone, and near misses are attributed to the man. · `mk-engage-record`
-- `TRAINING-FACE-ZONES` — Printed scoring faces are scored by ring or zone to the bullet edge. · `mk-face-zones`
-- `TRAINING-POPUP-TARGET` — Pop-up targets rise on schedule, fall when hit, cannot be hit while down and time the reaction. · `mk-popup`, `mk-popup-review`
+- `TRAINING-FIGURE-ZONES` — Rounds at a human figure are scored by body zone, and near misses are attributed to the man. · `mk-engage-record`, `tut-76-scoring-the-shot`
+- `TRAINING-FACE-ZONES` — Printed scoring faces are scored by ring or zone to the bullet edge. · `mk-face-zones`, `tut-76-scoring-the-shot`
+- `TRAINING-POPUP-TARGET` — Pop-up targets rise on schedule, fall when hit, cannot be hit while down and time the reaction. · `mk-popup`, `mk-popup-review`, `tut-76b-pop-up-targets`
 - `TRAINING-MEASURES` — Marksmanship measures compute score, group size and mean-point bias. · `mk-basic-check`, `mk-measures`, `mk-grouping-25`, `mk-kd-100` …
 - `TRAINING-GIZMO-TRAINEE-HIDDEN` — Aimed-shot markers are hidden from a live trainee and shown in review. · `mk-gizmo-visibility`
 - `TRAINING-TARGETS-PLACE` — Shooting-range targets can be placed through the Add Entity gallery. · `mk-targets-placed`
@@ -966,15 +966,15 @@ A trainee logs in, starts a step, and reviews a marksmanship or fire-control deb
 Trainees check in and out, get their role, kit and replica, take over units, and conflicts and retries are refused safely.
 
 - `TRAINING-CHECKIN-SPAWN` — A checked-in trainee is spawned at the role's spawn point, stamped as that trainee, with his bound equipment. · `tr-checkin-spawn`, `tr-checkin-two-sites`, `tr-device-equip-at-spawn`, `tr-replica-weapon-spawn`
-- `TRAINING-CHECKIN-REFUSE` — The deploy server refuses a trainee who is not checked in, or whose exercise has ended, and makes no man. · `tr-checkin-after-end`, `tr-checkin-unauthenticated`
+- `TRAINING-CHECKIN-REFUSE` — The deploy server refuses a trainee who is not checked in, or whose exercise has ended, and makes no man. · `tr-checkin-after-end`, `tr-checkin-unauthenticated`, `tut-77-check-in-refused-and-retried`
 - `TRAINING-CHECKIN-CONFLICT` — A spawn point already taken refuses a second trainee without disturbing the first, and two trainees on two lanes get their own points. · `tr-checkin-point-taken`, `tr-checkin-two-sites`, `tut-46-trainee-check-in`
 - `TRAINING-CHECKIN-REPLICA` — A replica that is busy, out of service or not yet heard cannot be held at check-in. · `tr-checkin-replica-busy`, `tr-checkin-replica-inactive`, `tr-checkin-unseen-replica`, `tut-46-trainee-check-in`
 - `TRAINING-CHECKIN-ROLE-KIT` — A check-in gets the chosen kit of an authored role, and a missing or unsuitable kit is refused. · `tr-checkin-authored-role`, `tr-checkin-no-kit`, `tut-46-trainee-check-in`
-- `TRAINING-CHECKIN-RETRY` — A repeated deploy request with the same id never makes a second man. · `tr-checkin-retry`
+- `TRAINING-CHECKIN-RETRY` — A repeated deploy request with the same id never makes a second man. · `tr-checkin-retry`, `tut-77-check-in-refused-and-retried`
 - `TRAINING-CHECKOUT-TEARDOWN` — Check-out or a lost station despawns what was made for the trainee and frees his replica. · `tr-cabin-last-out`, `tr-checkout-despawn`, `tr-station-lost`, `tut-46-trainee-check-in`
 - `TRAINING-GAME-LEAVE` — A game (non-training) player leaving keeps their man alive and hands it back to the AI. · `tr-game-leave-unchanged`
 - ⚠ `PEOPLE-PLAYER-SEATS` — Playable units run as AI until a player joins; a player range with vehicles and a welcome message · `player-station`
-- `PEOPLE-TWO-STATIONS` — Two trainee stations possess different units at once without taking each other's · `sr-two-stations`
+- `PEOPLE-TWO-STATIONS` — Two trainee stations possess different units at once without taking each other's · `sr-two-stations`, `tut-77b-two-stations`
 - `TRAINING-HARNESS` — A test can drive the training service with a fresh data tree and a settable clock. · `tr-harness-smoke`
 - `TRAINING-ATTEMPT-SPOOL` — An attempt made while the training service is down is delivered once when it returns. · `tr-nav-spool`
 
@@ -997,6 +997,8 @@ Troops and vehicles board and leave boats and ships over quays, ramps and sides,
 - ⚠ `SEA-SHIP-LOADS-AT-QUAY` — Troops board a ship from a quay over a ramp and sail away with it · `os-carrier-loads`, `os-carrier-sails`
 - `SEA-BOARD-BOAT-FROM-BEACH` — Soldiers wade and swim out to a boat and climb over its side · `nv-board-speedboat`, `tut-50-boarding-by-sea`
 - ⚠ `SEA-JET-SKI-RIDE` — A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899) · `nv-jet-ski-ride`
+- ⚠ `SEA-TANKER-HOLDS-COURSE` — A 322 m crude tanker works up to its service speed and holds a straight course on the open sea (CE-3908) · `nv-tanker-holds-course`
+- `SEA-PATROL-BOAT-ENGAGES` — An 18 m patrol boat runs a leg at 30 kn, then its 12.7 mm bow turret engages a hostile boat (CE-3908) · `nv-patrol-boat-engages`
 - `SEA-BOARD-CRAFT-OVER-RAMP` — Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full · `nv-board-and-stand`, `tut-50-boarding-by-sea`
 - `SEA-LEAVE-BOAT-OVER-SIDE` — Seated soldiers leave a boat over the side and get ashore, wading in shallows and swimming in deep water · `nv-speedboat-to-beach`, `nv-wade-ashore`
 - `SEA-DISEMBARK-OVER-RAMP` — A landing craft lowers its ramp and troops walk off the bow onto the beach, not before the ramp is down · `nv-landing-craft-beach-standing`, `nv-landing-craft-seated`, `ar-beach-landing`, `tut-50-boarding-by-sea`

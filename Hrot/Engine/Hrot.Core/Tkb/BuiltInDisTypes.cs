@@ -347,6 +347,11 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Ship_Cutter] = D(1, 3, 225, 7, 200, 0, 0),       // Cutter with a twin gun turret — HROT US Light/Patrol Craft · 200 (⚠ no class is modelled; SISO's subcategories are named classes)
             [TkbEntityTypes.Ship_Carrier] = D(1, 3, 225, 1, 2, 1, 0),        // ⭐ CE-3818 CVN-65 — SISO US Carrier · Enterprise class · CVN 65 Enterprise
             [TkbEntityTypes.Ship_Small] = D(1, 3, 225, 16, 0, 0, 0),         // ⭐ CE-13116 Small ship — SISO US Auxiliary (⚠ backend's pick: a ~60 m support vessel)
+            [TkbEntityTypes.Ship_SuezTanker] = D(1, 3, 0, 82, 200, 0, 0),    // ⭐ CE-3908 Suezmax crude tanker (322 m) — HROT Tanker · 200 (⚠ SISO category 82 Tanker; the subcategory is HROT's: none is named in the repo)
+            [TkbEntityTypes.Ship_Tanker] = D(1, 3, 0, 82, 201, 0, 0),        // ⭐ CE-3908 VLCC-like crude tanker (303 m) — HROT Tanker · 201 (R-1067: its own DIS)
+            [TkbEntityTypes.Ship_Coaster] = D(1, 3, 0, 81, 200, 0, 0),       // ⭐ CE-3908 Container feeder (64 m) — HROT Dry Cargo Ship · 200 (⚠ SISO category 81; the subcategory is HROT's)
+            [TkbEntityTypes.Boat_Patrol18] = D(1, 3, 0, 7, 201, 0, 0),       // ⭐ CE-3908 Patrol boat (18 m, bow 12.7 mm) — HROT Light/Patrol Craft · 201 (no class modelled; the cutter is 225.7.200)
+            [TkbEntityTypes.Boat_PatrolM21] = D(1, 3, 0, 7, 202, 0, 0),      // ⭐ CE-3908 M21 patrol boat (22 m, bow + aft 12.7 mm) — HROT Light/Patrol Craft · 202
             [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)
             [TkbEntityTypes.Minefield] = D(5, 1, 0, 5, 11, 0, 0),   // Minefield — SISO Minefield, prepared (was HROT 5.0.*.91)
             [TkbEntityTypes.TrafficCar] = D(1, 1, 0, 81, 0, 0, 200),   // SUMO car — HROT Car + extra 200 = SUMO traffic car

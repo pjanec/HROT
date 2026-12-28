@@ -5873,6 +5873,22 @@
      ]
     },
     {
+     "id": "SEA-TANKER-HOLDS-COURSE",
+     "capability": "A 322 m crude tanker works up to its service speed and holds a straight course on the open sea (CE-3908)",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/naval/nv-tanker-holds-course"
+     ]
+    },
+    {
+     "id": "SEA-PATROL-BOAT-ENGAGES",
+     "capability": "An 18 m patrol boat runs a leg at 30 kn, then its 12.7 mm bow turret engages a hostile boat (CE-3908)",
+     "mechanism": "water-boats",
+     "scenarios": [
+      "scenarios/demos/naval/nv-patrol-boat-engages"
+     ]
+    },
+    {
      "id": "SEA-BOARD-CRAFT-OVER-RAMP",
      "capability": "Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full",
      "mechanism": "vehicles-riding",

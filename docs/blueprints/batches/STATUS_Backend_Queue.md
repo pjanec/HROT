@@ -387,3 +387,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - Gates (worker's report): `RoomFireTests` 6/6, 6 mutations red · fire rails 39/39, 25 with the parallel checks · stepped-hash 1/4/8 identical · smoke 75/75 · rulings 894/894.
 - Review note: `BuildingFires.Burnable(world)` now builds every building's layout on its first call (cached per thread) — watch the first-call cost on big terrains.
 - Notes sent to ui and unreal-ig: one fire spot per burning room, each at its own height.
+
+## 2026-12-27 — CE-3907 filed, CE-3908 done, CE-3909 dispatched
+
+- CE-3907 (OPEN): `DeviceInputMerge` times "heard" on the wall clock (ui T76) — lean: sim time.
+- CE-3908 `3f36eac0f5`: fire engine 170 at the IG's Ural size (seats, monitor pivot), the hand line's muzzle on 1117, five IG ships 171–175 (Suezmax, VLCC, coaster, Patrol18, PatrolM21). Scenarios `nv-tanker-holds-course`, `nv-patrol-boat-engages` + the four fw-* pass. Notes to unreal-ig (DIS types) and ui.
+- CE-3909 → the fire fork: HROT computes and PUBLISHES each water stream's arc + end point (one unmanaged recorded component on the thrower: origin, velocity, flight time, landing, landed-on, building, room) — user ruling to be recorded as R-3136; the gateway forwards it, computes nothing.

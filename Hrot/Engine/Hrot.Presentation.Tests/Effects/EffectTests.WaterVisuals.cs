@@ -192,8 +192,8 @@ public sealed partial class EffectTests
         // its roof monitor stands at the TKB's pivot and its barrel ends at the muzzle the water leaves from
         var (parts, pivots) = KitFromTkb.For(CarKits.FireEngine, tkb.GetByType(TkbEntityTypes.Truck_FireEngine), engine.Size);
         var barrel = parts.Single(p => p.Role == PartRole.Gun);
-        Assert.Equal(3.4f / engine.Size.Z, pivots.GunTrunnionXZ.Y, 2);
-        Assert.True(barrel.Extent.X > 0.02f && barrel.Centre.Z > 0.95f, $"the barrel on the roof: {barrel.Centre} {barrel.Extent}");
+        Assert.Equal(2.6f / engine.Size.Z, pivots.GunTrunnionXZ.Y, 2);   // ⭐ CE-3908 (backend, a cross-lane edit) — the monitor on the IG's cab-roof post (0.98, 0, 2.6), ⛔ was 3.4 on the 9.5 m box
+        Assert.True(barrel.Extent.X > 0.02f && barrel.Centre.Z > 0.85f, $"the barrel on the roof: {barrel.Centre} {barrel.Extent}");   // ⭐ CE-3908 — on the CAB roof (2.6 of the 2.89 box: the hose rack stands higher), ⛔ was > 0.95 on the old box
 
         // the firefighter is no soldier, and holds his nozzle all the same
         var person = EntityBodyLayer3D.Resolve(man);

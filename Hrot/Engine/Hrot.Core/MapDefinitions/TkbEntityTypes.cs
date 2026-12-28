@@ -139,6 +139,14 @@ namespace Hrot.Map.Common
         public const long Boat_JetSki2 = 169;
         /// <summary>⭐ <c>CE-3902</c> (DESIGN_Flame_Weapons §9 W-7) — a FIRE ENGINE: a civilian pumper with a roof monitor (a water cannon on munition 6082). ⛔ Permanent wire value (170 measured free on every origin branch, 2026-12-27).</summary>
         public const long Truck_FireEngine = 170;
+        /// <summary>⭐ <c>CE-3908</c> (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) — unreal-ig's five ships, one per IG kit (the IG maps by TKB id):
+        /// two crude TANKERS (Suezmax 322 m, VLCC-like 303 m), a small CONTAINER FEEDER (64 m) and two armed PATROL BOATS (18 m, 22 m; a 12.7 mm bow turret, the
+        /// M21 a second facing aft). ⛔ Permanent wire values (171–175 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-27).</summary>
+        public const long Ship_SuezTanker = 171;
+        public const long Ship_Tanker = 172;
+        public const long Ship_Coaster = 173;
+        public const long Boat_Patrol18 = 174;
+        public const long Boat_PatrolM21 = 175;
         /// <summary>⭐ <c>CE-13090</c> (docs/designs/modern-front/DESIGN_Drone_War_Behaviours.md §14.11 DW-31) — the DRONE LAUNCHER TRUCK: an HMMWV carrying a stock of
         /// autonomous FPVs (<c>Gen.DroneStock</c>), released beside it when it stands. DIS 1.1.225.6.1.18 extra 201. ⛔ A permanent wire value (128 measured free on every
         /// origin branch's TkbEntityTypes.cs, 2026-12-21).</summary>
