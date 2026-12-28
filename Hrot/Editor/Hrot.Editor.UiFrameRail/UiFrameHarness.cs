@@ -189,6 +189,12 @@ public static class UiFrameHarness
         }
         if (Raylib_cs.Raylib.GetScreenWidth() != width || Raylib_cs.Raylib.GetScreenHeight() != height)
             throw new InvalidOperationException($"the kept window did not resize to {width} × {height}");
+        // ⭐ CE-6689 — raylib's resize does not tell rlgl its framebuffer size (only InitWindow and BeginTextureMode write it, and EndTextureMode keeps what Begin wrote):
+        //   the screen-size bands read the stale height. A render texture of the window's size, begun and ended, writes it.
+        var round = Raylib_cs.Raylib.LoadRenderTexture(width, height);
+        Raylib_cs.Raylib.BeginTextureMode(round);
+        Raylib_cs.Raylib.EndTextureMode();
+        Raylib_cs.Raylib.UnloadRenderTexture(round);
         Fdp.Presentation.Raylib.HiddenWindow.AfterInit();
         _windowWidth = width;
         _windowHeight = height;
