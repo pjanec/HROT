@@ -27,8 +27,13 @@ def log(m): unreal.log_warning(f"[HROT-WAVES] {m}")
 def mpc():
     if EAL.does_asset_exist(MPC_PATH): c = unreal.load_asset(MPC_PATH)
     else: c = AT.create_asset("MPC_HrotWaves", "/Game/Hrot/Water", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
-    vecs = []
+    # ⚠ 2026-12-28 (user: "the moving speed boat was missing wake"): a parameter made anew gets a NEW id, and every OTHER material on this collection
+    # (M_HrotWake, hrot_water_wake.py) then fails to compile ("CollectionParameter has invalid parameter None") and draws as the default material -
+    # the U-63 surf rebuild did exactly that. ⇒ keep the existing parameters (their ids) and only ADD missing ones
+    vecs = list(c.get_editor_property("vector_parameters"))
+    have = {str(v.get_editor_property("parameter_name")) for v in vecs}
     for n in ("Train0", "Train1", "Train2", "Phase", "Ripple"):   # Ripple = (dir x, dir y, strength 0..1, -) - the wind's ripples (look only)
+        if n in have: continue
         v = unreal.CollectionVectorParameter(); v.set_editor_property("parameter_name", n); v.set_editor_property("default_value", unreal.LinearColor(0, 0, 0, 0))
         vecs.append(v)
     c.set_editor_property("vector_parameters", vecs)
