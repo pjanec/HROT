@@ -411,3 +411,10 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - CE-3914 `cb60cae42e`: a start on a climb link's foot keeps the Climb mark (front-trench-exit e=3 / e=33; provider + RoutePlanner merge); note to behaviors (they re-run front-trench-exit).
 - CE-3913 OPEN: SimVelocity ~1.6× high at 8× (tutorial); straight-path substeps ruled out.
 - **SMOKE after CE-3914: 75/75, 0 VOID** (`artifacts/scenario-regression/20261228-035102`).
+
+## 2026-12-28 — CE-3915 done (water reach), CE-3916 (fixed-wing UAV hit boxes)
+
+- CE-3915 `06283c4e33` (user: "shorten the water reach to realistic distances"): hose 15.7 m/s ≈ 25 m, monitor 24.3 m/s ≈ 60 m, by nozzle speed (drag-free arc = what the IG draws); all 8 fw-* pass unmoved; FLAME-WEAPONS 23/26 (the 3 reds red at base `65a3680003`); note to unreal-ig.
+- CE-3916: `bodies.json` `FixedWingUav` for Orion-E (420) and Chaklun (421), on the Jet kit (ui's CE-6680 ask); note to ui.
+- Lane notes read: Tr_Start hang = CE-6686 (done), respawn descriptor = CE-6677 (done), 8× SimVelocity = CE-3913 (open), fire truck + ships = CE-3908 (done), aero CE-3905 ack (FYI).
+- **SMOKE after CE-3915: 75/75 + 2/2 windowed, 0 VOID** (`artifacts/scenario-regression/20261228-090731`).

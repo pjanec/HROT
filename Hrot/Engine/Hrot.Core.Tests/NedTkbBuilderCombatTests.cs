@@ -671,6 +671,24 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3915</c> (user: "shorten the water reach to realistic distances") — the water's best reach (45°, drag-free <c>StreamArc.Reach</c> = v²/g, the arc the IG draws):
+        /// a hand line ≈ 25 m, a roof monitor ≈ 60 m — read from the munitions' own TKB warheads (6081 / 6082), the speeds every carrier uses.
+        /// 🔴 Red-proof: the hose back at 20 m/s ⇒ 40.8 m ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3915_TheWaterReachesRealisticDistances_AHose25mAMonitor60m()
+        {
+            var db = new TkbDatabase();
+            Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(db);
+            float hose = db.GetByType(TkbEntityTypes.Munition_HoseWater)!.GetDescriptor<WarheadDto>()!.StreamSpeedMps;
+            float monitor = db.GetByType(TkbEntityTypes.Munition_MonitorWater)!.GetDescriptor<WarheadDto>()!.StreamSpeedMps;
+            Assert.InRange(Fdp.Toolkit.Combat.StreamArc.Reach(hose), 24f, 26f);
+            Assert.InRange(Fdp.Toolkit.Combat.StreamArc.Reach(monitor), 58f, 62f);
+            Assert.Equal(hose, Hrot.Core.Tkb.MunitionTkbCatalog.HoseStreamMps);         // one place: the carriers' mounts read the same constants
+            Assert.Equal(monitor, Hrot.Core.Tkb.MunitionTkbCatalog.MonitorStreamMps);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3856</c> (DESIGN_Vehicles_In_Water A-1) — THE AAV7A1: an AMPHIBIOUS type on TRACKS (the fact apart from the class), afloat at 3.6 m/s, its float depth the class's
         /// 1.1 m, a tracked hull's kinematics preset, 12 seats, its DIS type. 🔴 Red-proofs: <c>WithPhysics</c> drops <c>Tracks</c> ⇒ 0; <c>Amphibious</c> mapped to Wheeled ⇒ the class.
         /// </summary>
