@@ -31,6 +31,46 @@
     "Name": "Speedboat",
     "ForceId": "Friend"
    }
+  },
+  "55ced7a1-3337-5701-b79d-a56471b118e2": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "go",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "go",
+      "subject": "a5504000-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 20,
+         "target": [
+          4500,
+          4300,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

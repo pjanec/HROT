@@ -1,26 +1,7 @@
 {
- "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a boat passes a bridge pier (DESIGN_Terrain_OSM_Bridges §9, CE-5073). Realism rows strict.",
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a boat passes a bridge pier (DESIGN_Terrain_OSM_Bridges \u00a79, CE-5073). Realism rows strict.",
  "runFor": 120,
  "golden": false,
- "do": [
-  {
-   "name": "up the river past the bridge",
-   "at": 2,
-   "order": {
-    "who": "Blue Speedboat",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 10,
-     "target": [
-      504,
-      870,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the speedboat reaches (504, 870) within 15 m",

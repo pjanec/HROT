@@ -64,32 +64,6 @@
    ]
   }
  },
- "do": [
-  {
-   "name": "Blue attacks",
-   "at": 1,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "BoatDuel",
-    "params": {
-     "target": "unit:Red Swift"
-    }
-   }
-  },
-  {
-   "name": "Red attacks",
-   "at": 1,
-   "order": {
-    "who": "Red Swift",
-    "kind": "behavior",
-    "behavior": "BoatDuel",
-    "params": {
-     "target": "unit:Blue Swift"
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F0) Blue Swift's forward guns are in the fight: the fifth round within 60 s",
