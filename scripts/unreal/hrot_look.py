@@ -569,7 +569,7 @@ def step_trees():
             a = unreal.HrotTerrainLibrary.scatter_instances(fn, mesh, None, f"Trees_{i}", 800000.0, unreal.Vector(1, 1, 1), 0.0)
             if not a: raise RuntimeError("ScatterInstances failed: " + path)
             total += len(part) // rec
-        log(f"trees: {total} European beech in {k} variants")
+        log(f"trees: {total} in {k} variants")
         return
     mesh = unreal.load_asset(JOB.get("treeMesh") or "/Engine/BasicShapes/Cone")
     placeholder = not JOB.get("treeMesh")
@@ -625,7 +625,9 @@ def step_buildings():
     log(f"buildings: {n} shapes in {len(spec['tiles'])} tiles")
 
 
-PLANT_SCALE = {"Rough_Meadow_Grass": 0.5, "Tall_Grass": 0.55, "Fern": 0.7}
+# U-60 the tropical floor (look option "flora": "tropical"): the pack's ferns are 0.3-0.4 m (to 0.6-0.9 m), the leather fern 0.1-0.5 m, the zamia
+# 0.4-0.7 m - the specific names FIRST (the first fragment found in the path wins: "Fern" alone would shrink them all to 0.7)
+PLANT_SCALE = {"E11_Fern": 2.0, "Leather_Fern": 1.4, "Zamia_Palm": 1.2, "Rough_Meadow_Grass": 0.5, "Tall_Grass": 0.55, "Fern": 0.7}
 
 
 # an uncut MEADOW (look "tall-grass", cqb-village-green 2026-12-11: "It shouldn't look like a golf court") stands higher than the cut

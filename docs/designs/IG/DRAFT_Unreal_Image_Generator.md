@@ -1441,6 +1441,21 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-60 / U-61 / U-63 The islands look and sound tropical — plants, surf, island beds *(unreal-ig, `2026-12-27`…`28`; build-state: BUILT, levels rebuilt — no live run yet)*
+
+🔒 User: *"tried to add to the project some tropical and other vegetation for the islands … Tropical Island Environment project … seems interesting"* →
+*"yes pls use the tropical island, import from there"* · *"what about the waves on the beach"* → *"ok"* · *"oh yes the ambient sound would be great"*.
+⭐ Terrain's shore sand (CE-5511, [NOTE](../../blueprints/batches/NOTE_UnrealIg_To_Terrain_Shore_Sand.md)) built the beaches (Ko Phawt 1.9 → 36 ha); the IG draws them as before.
+
+| piece | as built | why |
+|---|---|---|
+| ⭐ U-60 `"flora": "tropical"` (look option) | `look.py find_tropical`: woods = 2 of 5 the pack's ORIGINAL jacaranda + coconut / royal palm + a 5 m island tree; lone trees = 4 palms; shrubs = Megascans cat / Alexandra / tropical palm + 2 small island trees; ferns = the pack's (×2), leather fern (×1.4), zamia (×1.2) (`hrot_look PLANT_SCALE`, specific names first). A set missing from the project keeps the beech | 📐 measured (bounds, LOD0 tris): the pack's "island trees" are 2.6–5 m (bushes); pachira 20–28 k tris (left out); Fab "Tropical Plant" is 193 m (left out). ⚠ all-palm woods read as a plantation over bare ground ⇒ the jacaranda's 24 m crown closes the canopy. ⚠ the pack's "New" jacaranda never drew (its base 2.4 m above its origin) ⇒ the original (`E11_TreeRestore`) |
+| the pack in the project | `/Game/E11_TropicalIsland` copied whole (not its Demo / Maps / HLOD / Promo; its outside `/Game/` strings are import notes); `.gitignore`d like every bought pack | 📌 its materials lacked the instanced-mesh usage flag ⇒ `scripts/unreal/hrot_material_usage.py` set it on 22 |
+| ⭐ U-61 the SURF (`hrot_water_waves.py`, look only) | white foam over the water colour: the BREAKERS = the crests of HROT's live wave sum (h / Σ amplitudes > 0.35) where 0.2–3 m deep; the SWASH = a lapping edge < ~0.5 m deep, two slow pulses (8 s, 13 s); both broken by the Water plugin's tiled foam (4 m, 1.6 m, drifting). Standard nodes only | ⛔ the pack's shore foam is Custom-HLSL bands over a distance map baked for ITS island, and its ocean is the Water plugin's (its own waves, not HROT's) ⇒ ours rides what every tile already carries (UV1 = HROT's shoal, sea / lake) |
+| ⭐ U-63 the ISLAND BEDS (`UHrotSoundscape`) | the pack's four loops as beds: `amb/jungle` (Amazon forest: in the woods), `amb/birds_insects` (land by day), `amb/surf_breaking` (½ the ground within 60 m is sea: a beach), `amb/surf_lapping` (150 m); only where the pack's trees stand (`bTropical`); the sea = 12 traces on a ring, the ground below the sea tiles' level (the median of the `_Water_` meshes). Own volume `IslandVolume` = 1 (`hrot.snd.Island`), ⛔ the library's beds stay at 0 (user `2026-11-21`) | a finished island bed restarts (the pack's waves may not be flagged as loops) |
+
+⏳ a live run on `archipelago` (the surf on HROT's waves, the beds by ear) · the pack's ocean / shore-foam materials not used.
+
 ## ⭐ U-59 The sea past the terrain's edge, and HROT's paved surfaces *(unreal-ig, `2026-12-27`; build-state: BUILT, levels only)*
 
 🔒 User: *"Terrain lane remove apron for some cases where it does not make sense"* → *"Go"*. Terrain (`33b7d6b436`): CE-5505 the band past a sea edge is
