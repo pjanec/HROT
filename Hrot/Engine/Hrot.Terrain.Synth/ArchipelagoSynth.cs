@@ -228,7 +228,7 @@ public static class ArchipelagoSynth
     }
 
     // the island's inset box through the OSM pipeline, its features in composed coordinates, the vegetation gaps from WorldCover, the sand
-    private static void AddIsland(Placed island, string sources, string work, Box cover, Features f, TextWriter log)
+    private static void AddIsland(Placed island, string sources, string work, Box cover, Box beachArea, Features f, TextWriter log)
     {
         var s = island.Source;
         var bounds = AreaFrame.FromBox(s.Inset);
@@ -275,7 +275,9 @@ public static class ArchipelagoSynth
         for (int k = 0; k < island.Land.Count; k++)
             if (island.KarstTop[k] <= 0)
                 beach.AddRange(ShoreSand.Band(island.Land[k], (x, y) => { var (la, lo) = island.ToGeo(x, y); return Math.Max(0.3, island.Dem.HeightAt(la, lo)); }));
-        beach = Clipper.Intersect(Clipper.Union(beach, new PathsD(), FillRule.NonZero, 2), new PathsD { box }, FillRule.NonZero, 2);
+        // ⭐ the beach follows the WHOLE coastline (`beachArea`: the composed sea), not only the inset box the OSM pipeline and WorldCover cover — it needs only the outline
+        // and the DEM; 📐 most of Peleliu lies outside its inset (user: "unreal did not show it for the island with the runway")
+        beach = Clipper.Intersect(Clipper.Union(beach, new PathsD(), FillRule.NonZero, 2), new PathsD { Polygons.Rect(beachArea.MinX, beachArea.MinY, beachArea.MaxX, beachArea.MaxY) }, FillRule.NonZero, 2);
         if (beach.Count > 0)
         {
             int kept = 0;
@@ -355,7 +357,8 @@ public static class ArchipelagoSynth
         {
             var b = island.Source.LocalBox;   // one island alone: its whole box and sea margin; in the composed sea: its inset and ring
             double grow = which.Count == 1 ? SeaMargin : RingM;
-            AddIsland(island, sources, work, new Box(b.MinX - grow, b.MinY - grow, b.MaxX + grow, b.MaxY + grow), features, log);
+            var cover = new Box(b.MinX - grow, b.MinY - grow, b.MaxX + grow, b.MaxY + grow);
+            AddIsland(island, sources, work, cover, which.Count == 1 ? cover : area, features, log);
         }
         return new Composed(new Ground(islands, area), features, sources, work, islands);
     }

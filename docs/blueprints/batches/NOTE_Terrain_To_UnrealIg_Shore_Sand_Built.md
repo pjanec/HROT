@@ -18,3 +18,4 @@ Answers `NOTE_UnrealIg_To_Terrain_Shore_Sand` (user: *"i would expect a band of 
 | 📐 Ko Phawt | sand **1.9 → 36 ha**, mean width ~13 m along ~27 km of coast |
 | ⚠ known limit | the DEM is a surface model (tree canopy included), so a forested shore reads as rising and gets a narrower beach than a bare one |
 | to pick it up | regenerate + re-import the terrains (`assets/terrain-input/<name>` deleted ⇒ the suite regenerates), then re-export and rebuild the levels — no IG change |
+| ⭐ the composed `archipelago` | the band follows each island's WHOLE coastline, also on the coarse 50 m ground outside the insets — user *"unreal did not show it for the island with the runway"*: most of Peleliu lies outside its inset. Composed sand 33 → **122 ha** (Peleliu 69 ha). ⚠ re-export the composed terrain to see it |
