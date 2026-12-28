@@ -70,6 +70,14 @@ public static class RunwayClearing
     /// an area feature has no holes, and dropping one would fill the clearing.</summary>
     public static List<AreaFeature> Cut(IEnumerable<AreaFeature> areas, PathsD clear)
     {
+        int ignored = -1;
+        return Cut(areas, clear, ref ignored);
+    }
+
+    /// <summary>As <see cref="Cut(IEnumerable{AreaFeature}, PathsD)"/>, but an area the cut would leave with a hole is KEPT whole and counted in <paramref name="keptWhole"/>
+    /// (⭐ CE-5511: a beach round an island inside one wood polygon must not throw). <paramref name="keptWhole"/> = −1 on entry ⇒ throw instead.</summary>
+    public static List<AreaFeature> Cut(IEnumerable<AreaFeature> areas, PathsD clear, ref int keptWhole)
+    {
         var bounds = Clipper.GetBounds(clear);
         var result = new List<AreaFeature>();
         foreach (var area in areas)
@@ -78,10 +86,13 @@ public static class RunwayClearing
             if (clear.Count == 0 || !Clipper.GetBounds(ring).Intersects(bounds)) { result.Add(area); continue; }
             var left = Clipper.Difference(new PathsD { ring }, clear, FillRule.NonZero, 2);
             if (Math.Abs(left.Sum(Clipper.Area) - Math.Abs(Clipper.Area(ring))) < 0.01) { result.Add(area); continue; }   // within the bounds, but clear of it
-            foreach (var p in left)   // a boolean op's outers come out positive, its holes negative
+            if (left.Any(p => Clipper.Area(p) < -1))   // a boolean op's outers come out positive, its holes negative
             {
-                if (Clipper.Area(p) < -1)
-                    throw new InvalidDataException("a runway's clearing lies wholly inside one vegetation area: cutting it would leave a hole");
+                if (keptWhole < 0) throw new InvalidDataException("a runway's clearing lies wholly inside one vegetation area: cutting it would leave a hole");
+                keptWhole++; result.Add(area); continue;
+            }
+            foreach (var p in left)
+            {
                 if (Math.Abs(Clipper.Area(p)) <= 1) continue;
                 result.Add(area with { Ring = p.Append(p[0]).Select(q => (Math.Round(q.x, 2), Math.Round(q.y, 2))).ToList() });
             }
