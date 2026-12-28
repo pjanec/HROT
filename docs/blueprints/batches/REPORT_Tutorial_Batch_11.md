@@ -39,7 +39,7 @@ related-designs:
 | gate | result |
 |---|---|
 | models, batch 11 *(the only scenarios this batch touches — R-4443)* | **14 of 18**; 4 outcome reds, all re-checked level with `behaviors` |
-| `--smoke` | ⭐ **running `2026-12-28 05:20`** — ⚠ **the earlier row said *not run, nothing was built*, and that was right AT THE TIME**; since then the batch gained **4 regression scenarios** *(the answer keys below)*, so the tier is owed and was started |
+| `--smoke` | ✅ **75 / 75 pass + windowed 2 / 2 · 0 failed · 0 VOID · ~50 min** *(`20261228-052040`)* — ⚠ the earlier row said *not run, nothing was built*, right AT THE TIME; the batch then gained **4 regression scenarios**, so the tier became owed and was run |
 | `tracker-counts.py --check` | ✅ green |
 | tree | merged `behaviors` + `backend`; level at report time |
 

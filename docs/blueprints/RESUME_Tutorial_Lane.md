@@ -27,6 +27,8 @@ related-designs:
 | **T28 sea drones** | ✅ **COMPLETE** *(walked `2026-12-26`, key **10/10** + golden)* — ⛔ the wake-up prompt still calls it *"needs its first models"*: **STALE** |
 | **CE-18048** *(the Fire team field)* | ✅ **built `2026-12-26`** — ⛔ also stale in the wake-up prompt |
 | **CE-18104** | ✅ **BUILT** — `ui_walk` gains `arm_route_edit` · `select_waypoint` · `waypoint_panel`, 3 red proofs |
+| **4 answer keys are regression tests** | ⭐ T103 `1/1` · T104 `1/1` · T105 `2/2` · T107 `2/2` — ⛔ **every one failed or passed vacuously first**, each exposing a defect the walk had missed *(report §3b)* |
+| **`--smoke`** | ✅ **75/75 + windowed 2/2, 0 failed, 0 VOID** *(`20261228-052040`, ~50 min)* — the tree is clean after merging behaviors and backend |
 
 ### ⛔ What is OPEN, and whose it is
 
