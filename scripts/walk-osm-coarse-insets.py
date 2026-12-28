@@ -24,6 +24,9 @@ NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 class WalkFailed(Exception): pass
 
 
+PROCS = []   # what start() launched, stopped by stop()
+
+
 def api(method, path, body=None, timeout=30):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(f"http://localhost:{PORT}{path}", data=data, method=method, headers={"Content-Type": "application/json"})
@@ -141,12 +144,12 @@ def start(workdir):
         s, w_, n, e = AREA
         url = f"https://api.openstreetmap.org/api/0.6/map?bbox={w_},{s},{e},{n}"
         urllib.request.urlretrieve(url, osm)   # the OSM main API (reachable; Overpass is not)
-    subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "2200x1240x24"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    PROCS.append(subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "2200x1240x24"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     time.sleep(1.5)
     env = dict(os.environ, DISPLAY=DISPLAY, LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe", HROT_DEBUG_API_PORT=str(PORT),
                HROT_OSM_FILE=osm, FDP_STAGING_ROOT=os.path.join(workdir, "staging"))
     log = open(os.path.join(workdir, "editor.log"), "w")
-    subprocess.Popen(["dotnet", RUNNER, "--mode", "editor"], env=env, stdout=log, stderr=subprocess.STDOUT, cwd=os.path.dirname(RUNNER))
+    PROCS.append(subprocess.Popen(["dotnet", RUNNER, "--mode", "editor"], env=env, stdout=log, stderr=subprocess.STDOUT, cwd=os.path.dirname(RUNNER)))
     if not log_says(workdir, "bootstrap complete", 300): raise WalkFailed("the editor's cluster did not boot in 5 min (see editor.log)")
     time.sleep(5)   # the Start surface draws a few frames after the bootstrap
 
@@ -164,9 +167,11 @@ def log_says(workdir, needle, seconds):
 
 
 def stop():
-    subprocess.run(["pkill", "-f", f"HROT_DEBUG_API_PORT={PORT}"], check=False)
-    subprocess.run(["pkill", "-f", "Hrot.ClusterRunner.dll --mode editor"], check=False)
-    subprocess.run(["pkill", "-f", f"Xvfb {DISPLAY}"], check=False)
+    """Only the processes THIS walk started (⛔ never a pattern kill: a scenario-regression run's editors match it too)."""
+    for p in reversed(PROCS):
+        p.terminate()
+        try: p.wait(15)
+        except subprocess.TimeoutExpired: p.kill()
 
 
 def open_wizard_from_a_blank_scenario(workdir, terrain):
