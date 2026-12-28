@@ -10,7 +10,7 @@ using Fdp.Toolkit.Vis2D.Input;
 namespace Fdp.Toolkit.Vis2D
 {
     [Fdp.Core.WorldDerived("2D map renderer/input canvas; presentation only")]
-    public class MapCanvas : IResourceProvider
+    public class MapCanvas : IResourceProvider, IDisposable
     {
         public MapCamera Camera { get; set; } = new MapCamera();
         public Vis2DInputMap InputMap { get; set; } = Vis2DInputMap.Default;
@@ -29,6 +29,52 @@ namespace Fdp.Toolkit.Vis2D
         public MapCanvas(IInputProvider? input = null)
         {
              _input = input ?? new Fdp.Toolkit.Vis2D.Defaults.RaylibInputProvider();
+        }
+
+        // ---- ⭐ CE-6664 — the GPU resources of a canvas's layers go with the canvas ----
+
+        private List<MapCanvas>? _ownedBy;
+
+        // ⭐ taken at the first frame, not at construction: a rail may build its canvas (a field initializer) before it opens the session
+        private void JoinOwner()
+        {
+            var owner = t_owned;
+            if (owner == null || ReferenceEquals(owner, _ownedBy)) return;
+            _ownedBy = owner;
+            owner.Add(this);
+        }
+
+        /// <summary>Canvases that drew or updated on this thread while an <see cref="OwnCreated"/> scope is open (null: no scope).</summary>
+        [ThreadStatic] private static List<MapCanvas>? t_owned;
+
+        /// <summary>
+        /// ⭐ CE-6664 — every <see cref="MapCanvas"/> that updates or draws on THIS thread until the returned scope is disposed is disposed with it. A host that holds one GL context for many
+        /// canvases (the UI frame harness keeps ONE per process, CE-1039) would otherwise keep every dropped canvas's terrain meshes and textures until the process dies
+        /// (📐 ~1 GB a minute of native memory in the 3-D rails). Dispose the scope on the same thread, while the context is current. Scopes do not nest.
+        /// </summary>
+        public static IDisposable OwnCreated()
+        {
+            var owned = new List<MapCanvas>();
+            t_owned = owned;
+            return new OwnedScope(owned);
+        }
+
+        private sealed class OwnedScope(List<MapCanvas> owned) : IDisposable
+        {
+            public void Dispose()
+            {
+                if (ReferenceEquals(t_owned, owned)) t_owned = null;
+                foreach (var canvas in owned) canvas.Dispose();
+                owned.Clear();
+            }
+        }
+
+        /// <summary>⭐ CE-6664 — disposes every layer that holds resources (<see cref="IDisposable"/>: the terrain meshes, the body meshes, the 2-D frame caches) and drops the
+        /// layers. A second call does nothing.</summary>
+        public void Dispose()
+        {
+            for (int i = 0; i < _layers.Count; i++) (_layers[i] as IDisposable)?.Dispose();
+            _layers.Clear();
         }
 
         // Resources
@@ -100,6 +146,7 @@ namespace Fdp.Toolkit.Vis2D
 
         public void Update(float dt)
         {
+            JoinOwner();
             // Update Camera Interpolation
             Camera.Update(dt);
 
@@ -121,6 +168,7 @@ namespace Fdp.Toolkit.Vis2D
 
         public void Draw()
         {
+            JoinOwner();
             // ⭐ CE-1984 (docs/designs/sensor-view/DESIGN_Sensor_View.md D-3) — a sensor view: the 3-D layers into the post-process' target, the
             //   processed picture to the screen, then the screen-space overlays on top, sharp
             var post = Camera.Is3D ? PostProcess : null;

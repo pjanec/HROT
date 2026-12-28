@@ -17,6 +17,7 @@ public sealed class UiFrameSession : IDisposable
 {
     private readonly SemaphoreSlim _gate;
     private bool _disposed;
+    private readonly IDisposable _canvases;   // ⭐ CE-6664 — every map canvas a rail builds in this session is disposed with it
 
     /// <summary>⭐ How many frames <see cref="Step"/> has rendered. ⭐ A rail surface — a session that
     /// rendered zero frames asserted nothing, and that is worth being able to check.</summary>
@@ -25,6 +26,7 @@ public sealed class UiFrameSession : IDisposable
     internal UiFrameSession(int width, int height, SemaphoreSlim gate)
     {
         _gate = gate;
+        _canvases = Fdp.Toolkit.Vis2D.MapCanvas.OwnCreated();
 
         Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
         // ⛔ No VSync flag: a rail renders a handful of frames and must not wait on a refresh interval.
@@ -115,6 +117,7 @@ public sealed class UiFrameSession : IDisposable
 
         try
         {
+            _canvases.Dispose();   // ⭐ CE-6664 — while the context is bound: their meshes and textures leave the ONE kept window
             rlImGui.Shutdown();
             UiFrameHarness.Leave();   // CE-1039: release the kept window's context (or close the window off GLX)
         }
