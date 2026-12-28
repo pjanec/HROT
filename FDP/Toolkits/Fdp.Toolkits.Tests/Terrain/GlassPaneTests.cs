@@ -66,6 +66,27 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.DoesNotContain(w.QuerySight(Outside, Inside).Crossed, c => c.Kind == TerrainWorld.PaneKind);
         }
 
+        // ⭐ CE-13291 (docs/DESIGN_Building_Interiors.md §3m) — the template key "doorKind". 🔴 Red-proof: ignore it in the expander ⇒ Double / Garage rows.
+        [Theory]
+        [InlineData(null, TerrainDoorKind.Single)]
+        [InlineData("Single", TerrainDoorKind.Single)]
+        [InlineData("Double", TerrainDoorKind.Double)]
+        [InlineData("Garage", TerrainDoorKind.Garage)]
+        public void ADoorsKind_IsParsed_AndAbsentMeansSingle(string? text, TerrainDoorKind expected)
+        {
+            string kind = text == null ? "" : $", \"doorKind\": \"{text}\"";
+            var world = House($$"""{ "kind": "door", "at": 2, "width": 5, "headZ": 2.5, "doorId": "d"{{kind}} }""");
+            Assert.Equal(expected, world.DoorKindOf(world.DoorIndexOf("range/H/d")));
+        }
+
+        [Theory]
+        [InlineData("""{ "kind": "door", "at": 2, "width": 1, "doorKind": "Sliding" }""")]
+        [InlineData("""{ "kind": "door", "at": 2, "width": 1, "doorKind": "double" }""")]
+        [InlineData("""{ "kind": "window", "at": 2, "width": 1.2, "doorKind": "Single" }""")]
+        [InlineData("""{ "kind": "gap", "at": 2, "width": 1.2, "doorKind": "Double" }""")]
+        public void AnUnknownDoorKind_OrOneOnAWindow_IsRefused_NamingThePath(string opening)
+            => Assert.Contains("openings[0].doorKind", Assert.Throws<ArgumentException>(() => House(opening)).Message);
+
         [Fact]
         public void OnlyAWindow_MayBeGlazed()
             => Assert.Throws<ArgumentException>(() => House("""{ "kind": "gap", "at": 2, "width": 1.2, "glazed": true }"""));

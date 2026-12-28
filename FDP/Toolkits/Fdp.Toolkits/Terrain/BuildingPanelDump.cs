@@ -89,6 +89,7 @@ namespace Fdp.Toolkit.Terrain
                         {
                             w.WriteString("doorKey", op.DoorKey);
                             w.WriteString("doorId", op.DoorId);
+                            w.WriteString("doorKind", op.DoorKind);   // ⭐ CE-13291 (D-11) — "Single" / "Double" / "Garage"
                         }
                         w.WriteEndObject();
                     }

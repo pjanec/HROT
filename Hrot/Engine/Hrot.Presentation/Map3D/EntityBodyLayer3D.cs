@@ -2000,9 +2000,10 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     /// destroyed door or a host with no terrain to place it in.</summary>
     private void DrawDoor(EntityRepository world, Entity e, LitShader shader, double simTime, bool hasSelection)
     {
-        if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state) || DoorLeaf3D.TargetAngle(state) is not { } target) return;
+        if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state, out var kind) || DoorLeaf3D.TargetAngle(state) is not { } target) return;
         _drawn.Add(e);
-        var (centre, rotation, half) = DoorLeaf3D.Box(leaf, _doors.Angle(e, target, simTime));
+        float angle = _doors.Angle(e, target, simTime);
+        var (centre, rotation, half) = DoorLeaf3D.Enclosing(leaf, angle, kind);   // ⭐ CE-13291 — the whole door (both leaves of a Double one): picked, culled and outlined as one
         if (_recordPick)   // ⭐ CE-4558 — picked by its leaf as drawn (TryGetBox's rule: a 5 cm leaf stays clickable edge-on), shown or too small to draw
             _pick.Add(e, NetOf(world, e), world.GetComponentRO<SimTransform>(e).Position, centre, rotation, Vector3.Max(half, new Vector3(0.1f)));
         // ⭐ CE-4557 (§6ak D-3) — a door less than DoorHiddenBelowPx on screen is not drawn (unless selected); its swing keeps running
@@ -2011,9 +2012,13 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             DoorsHidden++;
             return;
         }
-        var model = Matrix4x4.CreateScale(half * 2f) * Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(centre);
-        Submit(_cube, HrotToRaylib.ModelFromHrot(model), DoorLeaf3D.ColourOf(state), BodySurface.PlainData);   // ⭐ CE-1069 — locked tinted; ⭐ CE-4555 (D-3) batched
-        PartsDrawn++;
+        for (int part = 0; part < DoorLeaf3D.PartCount(kind); part++)
+        {
+            var (partCentre, partRotation, partHalf) = DoorLeaf3D.Box(leaf, angle, kind, part);
+            var model = Matrix4x4.CreateScale(partHalf * 2f) * Matrix4x4.CreateFromQuaternion(partRotation) * Matrix4x4.CreateTranslation(partCentre);
+            Submit(_cube, HrotToRaylib.ModelFromHrot(model), DoorLeaf3D.ColourOf(state), BodySurface.PlainData);   // ⭐ CE-1069 — locked tinted; ⭐ CE-4555 (D-3) batched
+            PartsDrawn++;
+        }
         DoorsDrawn++;
         if (hasSelection && world.HasComponent<Hrot.Map.Common.Components.SelectionState>(e))
         {
@@ -2635,8 +2640,8 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         // ⭐ CE-1068 — a door is picked and selected by its LEAF, where it is drawn (shut, open, or nothing when destroyed)
         if (DoorLeaf3D.IsDoor(world, e))
         {
-            if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state) || DoorLeaf3D.TargetAngle(state) is not { } target) return false;
-            (centre, rotation, half) = DoorLeaf3D.Box(leaf, _doors.Current(e, target));
+            if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state, out var kind) || DoorLeaf3D.TargetAngle(state) is not { } target) return false;
+            (centre, rotation, half) = DoorLeaf3D.Enclosing(leaf, _doors.Current(e, target), kind);
             half = Vector3.Max(half, new Vector3(0.1f));   // a 5 cm leaf stays clickable edge-on
             return true;
         }

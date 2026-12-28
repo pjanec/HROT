@@ -4750,13 +4750,13 @@ public sealed class Map3DTests
         var (hinge, closedTip) = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.Leaf(leaf.Footprint);
         float width = Vector2.Distance(hinge, closedTip);
 
-        var (c0, r0, h0) = DoorLeaf3D.Box(leaf, 0f);
+        var (c0, r0, h0) = DoorLeaf3D.Box(leaf, 0f, TerrainDoorKind.Single);
         Assert.Equal(width / 2f, h0.X, 3);
         Assert.Equal((leaf.TopZ - leaf.BaseZ) / 2f, h0.Z, 3);
         Assert.InRange(h0.Y, 0.01f, 0.05f);                                            // a 5 cm leaf
         Assert.InRange(Vector2.Distance(new Vector2(c0.X, c0.Y), (hinge + closedTip) / 2f), 0f, 1e-3f);   // shut: in the doorway
 
-        var (c1, r1, _) = DoorLeaf3D.Box(leaf, DoorLeaf3D.OpenAngle);
+        var (c1, r1, _) = DoorLeaf3D.Box(leaf, DoorLeaf3D.OpenAngle, TerrainDoorKind.Single);
         var farEdge = new Vector2(c1.X, c1.Y) + (new Vector2(c1.X, c1.Y) - hinge);      // the edge opposite the hinge
         var openTip = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.OpenTip(hinge, closedTip);
         Assert.InRange(Vector2.Distance(farEdge, openTip), 0f, 1e-3f);                 // the same side the 2-D layer opens it to
@@ -4766,6 +4766,45 @@ public sealed class Map3DTests
         Assert.Equal(0f, DoorLeaf3D.TargetAngle(TerrainDoorState.Locked));
         Assert.Equal(DoorLeaf3D.OpenAngle, DoorLeaf3D.TargetAngle(TerrainDoorState.Open));
         Assert.Null(DoorLeaf3D.TargetAngle(TerrainDoorState.Destroyed));
+    }
+
+    /// <summary>⭐ CE-13291 (docs/DESIGN_Building_Interiors.md §3m) — a Double door is two half leaves hinged at its jambs, swinging to the same side; a Garage door fills its
+    /// doorway shut and rolls UP into the head open. The 2-D lines follow the same rule. 🔴 Red-proof: draw part 1 from the first jamb ⇒ red.</summary>
+    [Fact]
+    public void CE13291_ADoubleDoorIsTwoHalfLeaves_AndAGarageDoorRollsUp()
+    {
+        var leaf = BtRange().DoorLeaves[0];
+        var (hinge, closedTip) = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.Leaf(leaf.Footprint);
+        float width = Vector2.Distance(hinge, closedTip);
+        var open = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.OpenTip(hinge, closedTip);
+        var side = Vector2.Normalize(open - hinge);
+        Assert.Equal(2, DoorLeaf3D.PartCount(TerrainDoorKind.Double));
+        Assert.Equal(1, DoorLeaf3D.PartCount(TerrainDoorKind.Garage));
+
+        for (int part = 0; part < 2; part++)
+        {
+            var jamb = part == 0 ? hinge : closedTip;
+            var (shut, _, half) = DoorLeaf3D.Box(leaf, 0f, TerrainDoorKind.Double, part);
+            Assert.Equal(width / 4f, half.X, 3);                                                                             // half a leaf
+            Assert.InRange(Vector2.Distance(new Vector2(shut.X, shut.Y), Vector2.Lerp(jamb, part == 0 ? closedTip : hinge, 0.25f)), 0f, 1e-3f);
+            var (swung, _, _) = DoorLeaf3D.Box(leaf, DoorLeaf3D.OpenAngle, TerrainDoorKind.Double, part);
+            Assert.InRange(Vector2.Distance(new Vector2(swung.X, swung.Y), jamb + side * (width / 4f)), 0f, 1e-3f);           // on its own jamb, the same side
+            var (from, to) = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.OpenLine(hinge, closedTip, TerrainDoorKind.Double, part);
+            Assert.InRange(Vector2.Distance(from, jamb), 0f, 1e-3f);
+            Assert.InRange(Vector2.Distance(to, jamb + side * (width / 2f)), 0f, 1e-3f);
+        }
+        var (both, _, enclosing) = DoorLeaf3D.Enclosing(leaf, 0f, TerrainDoorKind.Double);
+        Assert.Equal(width / 2f, enclosing.X, 3);                                                                            // shut, the two fill the doorway
+        Assert.InRange(Vector2.Distance(new Vector2(both.X, both.Y), (hinge + closedTip) / 2f), 0f, 1e-3f);
+
+        var (gc, _, gh) = DoorLeaf3D.Box(leaf, 0f, TerrainDoorKind.Garage);
+        Assert.Equal(leaf.BaseZ, gc.Z - gh.Z, 3);
+        Assert.Equal(leaf.TopZ, gc.Z + gh.Z, 3);
+        Assert.Equal(width / 2f, gh.X, 3);
+        var (oc, _, oh) = DoorLeaf3D.Box(leaf, DoorLeaf3D.OpenAngle, TerrainDoorKind.Garage);
+        Assert.Equal(leaf.TopZ, oc.Z + oh.Z, 3);
+        Assert.True(oc.Z - oh.Z >= leaf.TopZ - DoorLeaf3D.RolledHeight - 1e-3f, $"rolled up under the head: {oc.Z - oh.Z} of {leaf.TopZ}");
+        Assert.InRange(Vector2.Distance(new Vector2(oc.X, oc.Y), (hinge + closedTip) / 2f), 0f, 1e-3f);                       // it never leaves the wall
     }
 
     /// <summary>⭐ CE-1069 — a LOCKED door is told apart in 3-D by colour: its wood tinted half-way to the 2-D door layer's locked
@@ -4831,7 +4870,7 @@ public sealed class Map3DTests
         Assert.Equal(VisualFamily.Unit, bodies.LookOf(Hrot.Map.Common.TkbEntityTypes.Door, BuiltIn()).Family);   // no kit, never Unknown
 
         Assert.True(bodies.TryGetBox(world, e, BuiltIn(), out var centre, out var rotation, out var half));
-        var (c0, r0, _) = DoorLeaf3D.Box(terrain.DoorLeaves[0], 0f);
+        var (c0, r0, _) = DoorLeaf3D.Box(terrain.DoorLeaves[0], 0f, TerrainDoorKind.Single);
         Assert.InRange(Vector3.Distance(centre, c0), 0f, 1e-3f);
         Assert.Equal(r0, rotation);
         Assert.True(half.Z > 0.9f, $"the pick box is the door's height: {half}");

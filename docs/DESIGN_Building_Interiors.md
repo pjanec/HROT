@@ -1775,24 +1775,37 @@ classDiagram
   class TerrainOpening {
     Kind : door / window / gap
     Width, SillZ, HeadZ, DoorKey, Glazed
-    +DoorKind : Single / Double / Garage  NEW (init, default Single)
+    +DoorKind : Single / Double / Garage  (init, default Single)
   }
+  class TerrainWorld { +DoorKindOf(door) reads the door's opening }
   class TerrainDoorKind { <<enum>> Single=0 Double=1 Garage=2 }
   class BuildingPanelDump { +Write() adds "doorKind" beside doorKey (D-11) }
-  class DoorLeaf3D { +Box(leaf, angle, kind) Single swings · Double two half leaves · Garage rolls up }
-  class DoorLeafGizmo { editor drawing, same rule }
+  class DoorLeaf3D { +Box(leaf, angle, kind, part) · +PartCount(kind) · +Enclosing(leaf, angle, kind) }
+  class DoorLeafGizmo { +OpenLine(hinge, tip, kind, part), DoorPickGizmo picks the same lines }
   class NavDoorways { door filter: doorKey to kind map; vehicle passes Garage only (CE-13292) }
   class DoorPassageSystem { opens a closed door for a mover with NavState; a vehicle's reach = length/2 + 1 m }
   TerrainBuildingExpander --> TerrainOpening : makes
   TerrainOpening --> TerrainDoorKind
   BuildingPanelDump ..> TerrainOpening : exports
   DoorLeaf3D ..> TerrainDoorKind
-  DoorLeafGizmo ..> DoorLeaf3D
+  DoorLeafGizmo ..> TerrainWorld : DoorKindOf
+  DoorLeaf3D ..> TerrainWorld : DoorKindOf
   NavDoorways ..> TerrainDoorKind
   NavDoorways ..> DoorPassageSystem : a Closed Garage door costs, then is opened
 ```
 *What the picture shows: the kind is one new field on the opening every consumer already reads. Nothing new is stored on the door entity: the drawing and
 the vehicle filter look the kind up from the opening by its door key.*
+
+**As built, door kinds (`CE-13291`, `2026-12-28`)**
+
+| | |
+|---|---|
+| parse | `TerrainBuildingExpander.AddPanel` (`ParseDoorKind`); constants `DoubleDoorMinWidth` 1.6, `GarageDoorMinWidth` 4.8, `GarageDoorMinHead` 2.4 (head − sill) |
+| the one source | `TerrainOpening.DoorKind`; `TerrainWorld.DoorKindOf(door)` reads it through `TerrainDoorDef.Panel / Opening` — no parallel list |
+| export | `OpeningRecord.DoorKind` (`BuildingRecords`), written as `doorKind` beside `doorKey` / `doorId` (`BuildingPanelDump`); `Format` stays 1 |
+| 3-D | `DoorLeaf3D.Box(leaf, angle, kind, part)`; an open Garage is a 0.15 m strip (`RolledHeight`) under the head; `Enclosing` gives the one box a click picks. Callers: `EntityBodyLayer3D`, `FrameInteriorLayer3D` |
+| 2-D | open Double: two half lines; open Garage: a 0.3 m tick at each jamb (the pick also keeps the doorway line, so it stays clickable) |
+| rails | `GlassPaneTests.ADoorsKind_*` / `AnUnknownDoorKind_*`, `BuildingPanelDumpTests.ADoorsKind_IsExported`, `Map3DTests.CE13291_*` |
 
 | kind | width warning (the expander warns, never refuses — as CE-3700) | drawn | vehicle layer (CE-13292) |
 |---|---|---|---|

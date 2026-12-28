@@ -42,6 +42,9 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public const float PassableHeadroom = 2.1f;
 
+        /// <summary>⭐ <c>CE-13291</c> (D-6) — below these a Double / Garage door is WARNED at expansion, never refused (the vehicle navmesh layer is radius 1.8 m, height 2.0 m).</summary>
+        public const float DoubleDoorMinWidth = 1.6f, GarageDoorMinWidth = 4.8f, GarageDoorMinHead = 2.4f;
+
         /// <summary>The log category of the expander's warnings.</summary>
         internal sealed class Log { }
 
@@ -309,6 +312,16 @@ namespace Fdp.Toolkit.Terrain
                     // ⭐ CE-3700 — a walk-through opening (a door, a gap from the floor) lower than PassableHeadroom passes the navmesh only at lucky heights: say so, by name
                     if (kind != TerrainOpeningKind.Window && sill < 0.4f && head - sill < PassableHeadroom - 1e-3f)
                         Fdp.Core.Logging.FdpLog<Log>.Warn($"Terrain world {ow}: a {kindText} {F(head - sill)} m high is below the {F(PassableHeadroom)} m the infantry navmesh needs to pass it at every height (CE-3700) - men may not path through it.");
+                    var doorKind = TerrainDoorKind.Single;   // ⭐ CE-13291 — "doorKind", never "kind" (§3m)
+                    if (o["doorKind"] is JsonNode dkn)
+                    {
+                        if (kind != TerrainOpeningKind.Door) throw new ArgumentException($"Terrain world {ow}.doorKind: only a door may carry a doorKind.");
+                        doorKind = ParseDoorKind((string?)dkn, ow);
+                        if (doorKind == TerrainDoorKind.Double && width < DoubleDoorMinWidth - 1e-3f)
+                            Fdp.Core.Logging.FdpLog<Log>.Warn($"Terrain world {ow}: a Double door {F(width)} m wide is narrower than {F(DoubleDoorMinWidth)} m.");
+                        if (doorKind == TerrainDoorKind.Garage && (width < GarageDoorMinWidth - 1e-3f || head - sill < GarageDoorMinHead - 1e-3f))
+                            Fdp.Core.Logging.FdpLog<Log>.Warn($"Terrain world {ow}: a Garage door {F(width)} m wide and {F(head - sill)} m high is below the {F(GarageDoorMinWidth)} × {F(GarageDoorMinHead)} m a vehicle needs (CE-13291, D-6) - a vehicle may not pass it.");
+                    }
                     string? doorId = (string?)o["doorId"];
                     if (doorId != null && kind != TerrainOpeningKind.Door)
                         throw new ArgumentException($"Terrain world {ow}: only a door may carry a doorId.");
@@ -326,7 +339,7 @@ namespace Fdp.Toolkit.Terrain
                     if (glazed && kind != TerrainOpeningKind.Window) throw new ArgumentException($"Terrain world {ow}: only a window may be glazed.");
                     openings.Add(new TerrainOpening
                     {
-                        Kind = kind, At = atAlong, Width = width, SillZ = floor + sill, HeadZ = floor + head, DoorKey = key, Glazed = glazed,
+                        Kind = kind, At = atAlong, Width = width, SillZ = floor + sill, HeadZ = floor + head, DoorKey = key, Glazed = glazed, DoorKind = doorKind,
                     });
                     if (doorId != null) doorIds.Add((openings.Count - 1, doorId, state, vehicleOpening));
                 }
@@ -364,6 +377,12 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>§3b K2 — <c>"&lt;terrain&gt;/&lt;building&gt;/&lt;doorId&gt;"</c>; a world built without a name drops the first part.</summary>
         public static string DoorKey(string? terrain, string? building, string doorId)
             => string.Join('/', new[] { terrain, building, doorId }.Where(p => !string.IsNullOrEmpty(p)));
+
+        private static TerrainDoorKind ParseDoorKind(string? text, string where) => text switch
+        {
+            "Single" => TerrainDoorKind.Single, "Double" => TerrainDoorKind.Double, "Garage" => TerrainDoorKind.Garage,
+            _ => throw new ArgumentException($"Terrain world {where}.doorKind: unknown door kind '{text}' (Single, Double, Garage)."),
+        };
 
         public static TerrainDoorState ParseDoorState(string? text, string where) => text switch
         {
