@@ -9,7 +9,7 @@ related-designs:
 -->
 # NOTE — behaviors → backend: a seen target that needs a dwell is never acquired when the EQS solve spans more than 20 steps (`2026-12-28`, CE-2620)
 
-**From** behaviors · **to** backend (owner of perception: CE-3037 memory stage, CE-3260 dwell, CE-3292 clock) · a defect, with a lean.
+**From** behaviors · **to** backend (owner of perception: CE-3037 memory stage, CE-3260 dwell, CE-3292 clock) · ✅ **FYI — FIXED by behaviors the same day, on the user's go** (*"of course we can never count steps when we actually need time"*): `TrackLostSeconds` = 1/3 s + `SensorContactList.LastSeenAt`, exactly the lean below. ⚠ Your files touched: `ContactHysteresis.cs`, `PerceptionComponents.cs` (`SensorContactList` gained a field), `SensorMemoryStage.cs` (a clockless world's time).
 
 ## Measured — `ua-hill-attack`, live headless editor (debug API)
 

@@ -665,12 +665,17 @@ namespace Fdp.Toolkit.Perception.Components
         /// exposure and the observer's proficiency. 0 ⇒ the tick he is seen (a fully exposed man within 100 m).</summary>
         public fixed float AcquireAfter[PerceptionConstants.MaxTrackedTargets];
 
+        /// <summary>⭐ <c>CE-2620</c> — when each contact was last seen (sim s): the lost threshold and the run's break are TIME
+        /// (<see cref="Fdp.Toolkit.Perception.Systems.ContactHysteresis.TrackLostSeconds"/>), never a count of steps.</summary>
+        public fixed float LastSeenAt[PerceptionConstants.MaxTrackedTargets];
+
         /// <summary>
         /// Updates the last-seen tick for an existing contact, or adds a new
         /// <see cref="SensorContactState.Pending"/> slot if the entity is not yet tracked.
         /// A full list frees its stalest untracked slot (<c>CE-2526</c>); when every slot is acquired or recently seen, the sighting is dropped.
         /// </summary>
-        public static void UpdateSighting(ref SensorContactList list, long entityId, uint tick) => UpdateSighting(ref list, entityId, tick, 0f, 0f);
+        public static void UpdateSighting(ref SensorContactList list, long entityId, uint tick)
+            => UpdateSighting(ref list, entityId, tick, Fdp.Toolkit.Perception.Systems.ContactHysteresis.NominalTimeOf(tick), 0f);
 
         /// <summary>⭐ <c>CE-3260</c> — <see cref="UpdateSighting(ref SensorContactList, long, uint)"/> with the time and the dwell this
         /// sighting needs (<see cref="AcquireAfter"/>); a sighting after a silence longer than the lost threshold starts a new run.</summary>
@@ -680,8 +685,11 @@ namespace Fdp.Toolkit.Perception.Components
             {
                 if (list.EntityIds[i] == entityId)
                 {
-                    if (tick - list.LastSeenTick[i] > Fdp.Toolkit.Perception.Systems.ContactHysteresis.TrackLostThresholdTicks) list.VisibleSince[i] = now;
+                    // ⭐ CE-2620 — the break is sim TIME: 📐 a 10 Hz solve is ~21 steps apart at ~200 steps/s, and a 20-STEP break restarted every run
+                    //   ⇒ no dwell ever completed (ua-hill-attack: the M1 saw both T-72s 12 s, acquired none)
+                    if (Fdp.Toolkit.Perception.Systems.ContactHysteresis.SilentTooLong(now, list.LastSeenAt[i])) list.VisibleSince[i] = now;
                     list.LastSeenTick[i] = tick;
+                    list.LastSeenAt[i] = now;
                     list.AcquireAfter[i] = acquireAfter;
                     return;
                 }
@@ -697,12 +705,12 @@ namespace Fdp.Toolkit.Perception.Components
                 //   the men it later circled over (city-battle, DESIGN_City_Battle_Showcase §12a). ⛔ An Acquired slot is never evicted
                 //   here — it has to go Lost first, so the Lost transition reaches the unit. Ties: the lowest index (deterministic).
                 idx = -1;
-                uint oldest = 0;
+                float oldest = 0f;
                 for (int i = 0; i < list.Count; i++)
                 {
                     if (list.State[i] == (byte)SensorContactState.Acquired) continue;
-                    uint age = tick - list.LastSeenTick[i];
-                    if (age <= Fdp.Toolkit.Perception.Systems.ContactHysteresis.TrackLostThresholdTicks || age <= oldest) continue;
+                    float age = now - list.LastSeenAt[i];   // ⭐ CE-2620 — time, as the lost rule
+                    if (!Fdp.Toolkit.Perception.Systems.ContactHysteresis.SilentTooLong(now, list.LastSeenAt[i]) || age <= oldest) continue;
                     idx = i; oldest = age;
                 }
                 if (idx < 0) return;
@@ -710,6 +718,7 @@ namespace Fdp.Toolkit.Perception.Components
             {
                 list.EntityIds[idx]    = entityId;
                 list.LastSeenTick[idx] = tick;
+                list.LastSeenAt[idx]   = now;
                 list.State[idx]        = (byte)SensorContactState.Pending;
                 list.VisibleSince[idx] = now;
                 list.AcquireAfter[idx] = acquireAfter;
