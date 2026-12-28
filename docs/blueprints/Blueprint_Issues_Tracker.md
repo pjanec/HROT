@@ -461,6 +461,20 @@ rail, a signature change) · `RW-L` = real work, low (≲150 lines) · `RW-M` = 
 
   `Hrot.Editor.AiShared.Tests`' 4 reds are not triaged.
 - [ ] **CE-6691** · `RW-S` 🐞 **OPEN `2026-12-28` (ui; P3, flaky) — `AiHotReloadCoordinatorTests.CE3468_TheLoadedCopy_RunsItsLoadHook…` is red in the full `Hrot.Editor.Tests` run and green alone** (seen at `171703c12f` too). Marked `FlakyFact`; runs with `HROT_RUN_FLAKY=1`. Likely a process-wide behaviour-registry or hot-reload static shared with another test.
+- [x] **CE-6692** · `RW-S` ✅ **DONE `2026-12-28` (ui) — the source-scan and older reds of `Fdp.Core.Tests` and `Hrot.Editor.AiShared.Tests` triaged.** Base `5295ec13d8` and head show the same reds (6 and 4). ui's lines are fixed; the rest are noted: `batches/NOTE_Ui_To_Backend_Source_Scan_Reds.md`, `batches/NOTE_Ui_To_Terrain_Source_Scan_Reds.md`.
+
+  | test | verdict | ui fix | left (owner) |
+  |---|---|---|---|
+  | `OneSharedJsonOptions…Construction` | ui: web `UnlockModel`, `SoundModelDto`, terrain save | fixed | backend, terrain, unreal-ig |
+  | `OneSharedJsonOptions…SerializerCall` | ui: the release probe (CE-6653) | fixed | backend, terrain |
+  | `NoIdFromAProcessRandomisedHash` | ui: `SensorView`, `MalfunctionsDetailsView` | **green** (`StableHash`) | — |
+  | `NoSystemSchedulesOnTheWallClock` | not ui's | — | backend |
+  | `EveryEnvReadIsRegistered` | not ui's (`HROT_GPU_RAILS` was declared under CE-6680) | — | terrain |
+  | `SyncFrom_DisposingSnapshot…BorrowedSingleton` | order-dependent: a test stand-in takes a production component id | — | backend |
+  | `AiShared` asset roots | ui: two path labels | fixed | backend (training), terrain |
+  | `AiShared` private walk-ups | ui: 4 rails | fixed | backend (training), terrain |
+  | `AiShared` `AIE004` font | order-dependent: earlier rails leave fonts published; the rail now resets the registry | **green** | — |
+  | `AiShared` `R8` dialog | stale: a recorded run asks *Close the live session* (CE-4330) | **green** | — |
 - [x] **[BP-59](Blueprint_Issues_Detail.md#bp-59)** 🔴 · `WIRING` — **Context-menu "Delete Node" is not undoable, but the Del key is.** `CanvasRenderer.cs:758` applies `RemoveNodes` raw; `EditCommands.cs` builds a proper inverse for the same intent. Silent unrecoverable data loss — *found in the verification pass*
 - [x] **[BP-60](Blueprint_Issues_Detail.md#bp-60)** 🔴 · `RW-M` — **"Promote to Variable" silently does nothing.** `PromoteToVariable` was implemented only in `NodeEditor.Demo`'s `FakeCommandSink`; `BlueprintCommandSink` has no case, so it hit the `default:` that returns success and no-ops. ⚠ **fixed as a host command, not a sink case** — the single opaque command hides the new node's id, so no caller could ever write its inverse (which is why BP-02 left this site on `Commands.Apply`). Promotion is *declare + place + link*; composing it from primitives the sink already implements keeps BP-11's invariant and makes the gesture one undo entry. **Lifts BP-02's 15th and last bypass** — *found while fixing BP-02*
 - [x] **[BP-62](Blueprint_Issues_Detail.md#bp-62)** ⚠ · `RW-M` — **Component type resolution depends on assembly load order.** `ComponentFieldReflector.ResolveType` scans only `AppDomain.CurrentDomain.GetAssemblies()`, which excludes not-yet-loaded assemblies, and callers read `null` as *"not a writable component"* rather than *"unknown"* — so the collection-write bake silently no-ops. Masked in the editor only by a startup side effect (`LoadFromAiAssembly`). *Root cause of the order-dependent test; found by chasing it down*
