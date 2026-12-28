@@ -27,6 +27,25 @@ public sealed class OsmAreaRulesTests
         Assert.Empty(OsmAreaRules.Check(OsmArea.Dense(Strip)));
     }
 
+    /// <summary>⛔ HARD — an inset's name becomes a folder of the set: the ONE folder-name rule (<c>TerrainName</c>).
+    /// 🔴 Red-proof: drop the <c>TerrainName.IsValid</c> line ⇒ every refused row reds.</summary>
+    [Theory]
+    [InlineData("a/b", false)]
+    [InlineData("..", false)]
+    [InlineData("a b", false)]
+    [InlineData("-x", false)]
+    [InlineData("stechovice-2", true)]
+    public void AnInsetName_MustBeAFolderName(string name, bool ok)
+    {
+        var f = Check(Stechovice with { Name = name });
+        if (ok) Assert.Empty(f);
+        else
+        {
+            var only = Assert.Single(f);
+            Assert.Equal((AreaSeverity.Hard, name, Hrot.Terrain.InputSet.TerrainName.InsetRefusal), (only.Severity, only.Who, only.Text));
+        }
+    }
+
     /// <summary>⛔ HARD — two insets closer than twice the ring (200 m), overlapping, an inset outside the area, an inset whose ring leaves it, a duplicate name.
     /// 🔴 Red-proof: drop the gap rule ⇒ the "needs 200 m" row reds.</summary>
     [Fact]

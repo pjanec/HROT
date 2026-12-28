@@ -74,7 +74,11 @@ public static class OsmAreaRules
         {
             string who = inset.Name;
             if (string.IsNullOrWhiteSpace(inset.Name)) { found.Add(new(AreaSeverity.Hard, who, "an inset has no name", "no name")); who = "?"; }
-            else if (!names.Add(inset.Name)) found.Add(new(AreaSeverity.Hard, who, "two insets have this name", "duplicate name"));
+            else
+            {
+                if (!TerrainName.IsValid(inset.Name)) found.Add(new(AreaSeverity.Hard, who, TerrainName.InsetRefusal, "not a folder name"));   // it becomes a folder of the set
+                if (!names.Add(inset.Name)) found.Add(new(AreaSeverity.Hard, who, "two insets have this name", "duplicate name"));
+            }
             if (AreaFrame.Validate(inset.Box) is string ib) { found.Add(new(AreaSeverity.Hard, who, ib)); continue; }
             var b = InFrame(outer.Frame, inset.Box);
             double w = b.MaxX - b.MinX, h = b.MaxY - b.MinY;

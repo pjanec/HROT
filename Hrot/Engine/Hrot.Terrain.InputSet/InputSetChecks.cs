@@ -127,7 +127,11 @@ public static class InputSetChecks
             var a = l.Insets[i];
             string who = $"layout inset '{a.Name}'";
             if (string.IsNullOrEmpty(a.Name)) problems.Add("layout: an inset has no name");
-            else if (!names.Add(a.Name)) problems.Add($"{who}: duplicate name");
+            else
+            {
+                if (!TerrainName.IsValid(a.Name)) problems.Add($"{who}: {TerrainName.InsetRefusal}");   // it is the folder insets/<name>/
+                if (!names.Add(a.Name)) problems.Add($"{who}: duplicate name");
+            }
             if (!(a.MinX < a.MaxX && a.MinY < a.MaxY)) problems.Add($"{who}: bounds are empty or inverted");
             if (a.MinX < l.Outer.MinX || a.MinY < l.Outer.MinY || a.MaxX > l.Outer.MaxX || a.MaxY > l.Outer.MaxY)
                 problems.Add($"{who}: not inside the outer");

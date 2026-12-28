@@ -53,6 +53,16 @@ public class CliTests
         Assert.DoesNotContain("enterable buildings", r.Out);   // refused before the download
     }
 
+    [Fact]
+    public async Task AnInsetNameThatIsNoFolderName_IsAnError_Exit2()
+    {
+        using var tmp = new TempDir();
+        var r = await RunOffline("--bbox", Bbox, "--name", "x", "--osm-file", Fx.FixturePath, "--inset", Inset("../west", -150, 0), "--out", tmp.Combine("set"));
+        Assert.Equal(2, r.Code);
+        Assert.Contains("ERROR ../west: the name must be a folder name", r.Err);
+        Assert.False(Directory.Exists(tmp.Combine("set")));
+    }
+
     [Theory]
     [InlineData("west")]
     [InlineData("west:1,2,3")]
