@@ -281,6 +281,22 @@ public static class AttributeIds
     /// 519 measured free on every origin branch <c>2026-12-28</c>. <c>Float64</c>.</summary>
     public const ushort WorldRespawnDelaySeconds = 519;
 
+    // ⭐⭐ CE-18107 (tutorial; user: "how can i in the UI set the sea state? i do not see it in the global weather")
+    //   — the SEA STATE a scenario is authored with. The three fields have always existed on WeatherConditions and
+    //   DRIVE the simulation (Fdp.Toolkit.Terrain.SeaState.Of -> naval motion, ballistics, and the drawn water), but
+    //   no attribute path reached them, so no form row could write one.
+    //   ⚠⚠ 520-522, NOT 519: `ui` / `coordinator` took 519 for CE-6677 (WorldRespawnDelaySeconds) the SAME DAY, and my own
+    //   tree could not see it. ⛔ An attribute id is a ushort on the WIRE (EntityAttributeChange.AttributeId), so a collision
+    //   is a replication bug, not a merge conflict. ⇒ CHECK EVERY origin BRANCH before taking one (CE-18108).
+    /// <summary>⭐ <c>WeatherConditions.WaveHeightM</c> — the significant wave height, metres. <c>Float64</c>.</summary>
+    public const ushort WeatherWaveHeightM = 520;
+
+    /// <summary>⭐ <c>WeatherConditions.WavePeriodS</c> — seconds between crests. <c>Float64</c>.</summary>
+    public const ushort WeatherWavePeriodS = 521;
+
+    /// <summary>⭐ <c>WeatherConditions.WaveFromDeg</c> — the direction the swell comes FROM, degrees. <c>Float64</c>.</summary>
+    public const ushort WeatherWaveFromDeg = 522;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 
