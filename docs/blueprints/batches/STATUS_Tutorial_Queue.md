@@ -10,16 +10,33 @@ related-designs:
 ▶️ **ACTIVE `2026-12-27`** — this session took the lane over (user: *"the other session is on hold, you now take the job"*); the hourly wake-up is ON again (`trig_01TqUFTuQnjwZ26s1o8du1hp`, :23).
 ⭐ **Resume from [`RESUME_Tutorial_Lane.md`](../RESUME_Tutorial_Lane.md) §1.**
 
-## 0 · ⭐ **IDLE — waiting for a handoff** *(`2026-12-28 06:12 UTC`)*
+## 0 · ⭐ **IDLE — waiting for a handoff** *(`2026-12-28 14:25 UTC`)*
 
-⭐ The overnight autonomous run is complete and **nothing in this lane's queue can be advanced alone**.
+### ⭐ Since the overnight run: the USER-ASKED weather row
 
 | | |
 |---|---|
-| ✅ **done tonight** | batch 11 designed + 18 models judged + 4 walks · T8a walked · **CE-18104 built** · **4 answer keys are regression tests** · **`--smoke` 75/75 + 2/2 clean** |
-| ⏳ **waits on other lanes** | CE-18105 / CE-18106 *(ui)* · 3 behaviour reds *(behaviors)* · the `hill-attack` model question *(coordinator)* · how a unit becomes an aggregate *(agg-ui)* |
-| 🔴 **needs a human** | the hourly wake-up's CURRENT QUEUE is **STALE** *(names T94–T97, CE-18048, T28 — all finished)*; ⛔ a firing may not edit a scheduled task (R-4292), so it must be corrected when someone is present |
-| ⭐ **first thing next session** | `RESUME_Tutorial_Lane.md` §1, **not** the wake-up's queue line |
+| ⭐⭐ **CE-18107 — the weather preset + the sea — IS BUILT AND LIVE** | ⭐ this lane: the design, the mockup, and **WX-4** (attributes **520–522**, vocabulary, `SetWeather`, installer) + **`WeatherPresets`** (7 named weathers, one table, writes the WHOLE component through `WeatherEdit.Set`). ⭐ **`ui` built the form half** (Preset combo + Sea section) off the framed note — ⛔ not a duplication: they merged this lane's commits |
+| ⭐ **ui found 3 defects in MY half** | no reader for the `Weather.Wave*` paths · a preset wrote **lapse rate 0** (→ 6.5) · a **sea-only** change did not count as new weather (`SameWeatherAs` predates the fields) |
+| ✅ **audited my `Build` after that** | only `FeatherM` *(documented "unused on the global weather")* and `Since` *(restamped by `WeatherEdit.Set`)* are unset ⇒ lapse rate was the ONLY omission |
+| ⚠ **T28 re-walked, honestly half-done** | the form is measured LIVE (Preset + the 3 sea rows, gated on water) — ⛔ **the walk cannot PICK the preset**: see CE-18109 |
+
+### ⛔ Open, and whose
+
+| row | |
+|---|---|
+| ⭐⭐ **CE-18109** *(tutorial → whoever owns `Fdp.Presentation`)* | **an ImGui combo popup is not instrumented ⇒ NO walk can set ANY `FieldKind.Choice`** *(Precipitation, Side, Formation, Resolution, Posture…)*. ⭐⭐ **3 walker-only routes measured dead and written into the row** *(panel read · `choose()` · keyboard nav)* ⇒ it needs ENGINE instrumentation; lean = a panel with `listed`, the `asset_picker` precedent. ⭐ **The widest-reach of the three harness gaps** |
+| **CE-18105** *(→ ui)* | 14 of 23 detail views publish nothing — ⭐ `MinefieldDetailsView` has a named consumer: T104 cannot set a field's `Type` |
+| **CE-18106** *(→ ui)* | the waypoint panel's rects are panel-LOCAL ⇒ read a waypoint, never set one |
+| **CE-18092** · **CE-18103** *(P3)* | the order-param render path is unlocated; the depth is typeable, no build warranted |
+
+### ⚠ Waiting on others — nothing of ours blocked
+
+behaviors: 3 outcome reds *(each with a measured lead)* · coordinator: is `hill-attack` the right model for T105? · agg-ui: how a unit becomes an aggregate *(T96 waits on it)*.
+
+### 🔴 Still needs a human
+
+⛔ **The hourly wake-up's CURRENT QUEUE is STALE** *(T94–T97, CE-18048, T28 — all finished)*; a firing may not edit a scheduled task (R-4292). ⇒ ⭐ **trust THIS file and `RESUME_Tutorial_Lane.md` §1.**
 
 ## 1c. ⭐ BATCH 10 — in progress `2026-12-27`
 
