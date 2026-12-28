@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-27
-current-answer: §3a — the CORRECTED recommendation (§3's was changed by measuring C). Nothing is built on it yet.
+current-answer: §3b — the answer after the USER rejected §3a's modelling. §3 and §3a are both superseded. Nothing is built.
 stale-below: nothing
 related-designs:
   - ../designs/naval/DESIGN_Piracy_And_Ship_Defence.md — OWNS the piracy scene and §6b route ②, the side climb this would feed
@@ -70,3 +70,34 @@ MAN's preset fills too (`VehiclePresets.GetPreset(VehicleClass.Pedestrian)`). �
 
 🔒 **The lesson, recorded because it is the house rule working:** §3 was written with C marked ⛔ UNMEASURED, and **C was the row that decided A.** ⇒ ⭐ the
 claim-table rule's *"no ⛔-assumed row may be load-bearing"* caught this **before** anything was built on it — one read of the reader's own file.
+
+## 3b. ⛔⛔⛔ **§3a IS SUPERSEDED TOO — the user rejected its MODELLING, and he is right** *(user, `2026-12-28`)*
+
+🔒 **User, verbatim:** *"what a climbing reach has to do with a man's preset? like that we would need to define 'pirate' as type who can reach higher than some
+other? does that make sense?"*
+
+⛔⛔ **It does not.** ⭐ A reach on `VehicleParams` (filled from his preset) says **a pirate has longer arms than a rifleman**. ⛔ That is the same category error
+§3 rejected for `ActorCapabilities`, committed one step further down. 🔒 **The reach is a property of the LADDER, not of the man** — the same man reaches 1.8 m
+before he picks one up and 7 m after, and 1.8 m again when he drops it.
+
+### ⭐⭐⭐ And the pattern already exists — **`CarryLoad.Factor`** *(measured `2026-12-28`)*
+
+| 📐 `FDP/Toolkits/Fdp.Toolkits/Behavior/CarryLoad.cs` | |
+|---|---|
+| it reads the man's **`PassengerBuffer`** — what he is CARRYING, per entity, **mutable at runtime** | ⭐ picking a thing up and dropping it is the buffer, with nothing to design |
+| if the load `IsMountable`, it takes **`Mountable.CarrySpeedFactor` OFF THE LOAD** | ⭐⭐ *"a carried WEAPON slows him by **its own** `CarrySpeedFactor`"* — ⇒ **a carried thing already changes one of his MOVEMENT numbers, and the number lives on the THING** |
+| the muscle calls it per step and multiplies **into a local copy, nothing written back** (`CarKinematicsSystem:197`, `CE-8341`) | ⭐ the hot-path cost is already paid and accepted for exactly this shape |
+
+| ⭐⭐⭐ THE ANSWER | |
+|---|---|
+| **A** | ⭐ **the reach lives on the LADDER** — a carried item, beside `Mountable.CarrySpeedFactor`. ⛔ Not on the man's preset (§3a), ⛔ not a TKB descriptor on his type (§3), ⛔ not a new component on him |
+| **B** | ⭐ **per CARRIED ITEM**, so *"he picks a ladder up mid-run"* is **covered by construction** — the limitation §3 and §3a both had to confess simply disappears |
+| **C** | ⭐ **a sibling of `CarryLoad.Factor`** — same buffer walk, same per-step cost the muscle already pays |
+| **D** | unchanged — `CE-16037`, now approved by the user as a brain-side fall-through |
+
+⚠ **Still to measure before building:** whether a boarding ladder is naturally a `Mountable` (that type is a weapon-ish concept) or wants a sibling marker on the
+item, and whether adding a field to `Mountable` costs a component id (it should not — the component exists). ⛔ Not measured; not built.
+
+🔒 **Three recommendations, two of them wrong, and the user caught the one the measurements could not:** §3 was wrong on the hot path (I caught it by measuring),
+§3a was wrong on the MODEL (he caught it by asking what a reach has to do with a man's type). ⇒ ⭐ **a measurement can tell you where a number can live cheaply;
+it cannot tell you whether the number belongs to that thing.**
