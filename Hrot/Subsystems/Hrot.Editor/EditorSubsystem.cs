@@ -942,6 +942,8 @@ namespace Hrot.Editor
         // FlushNow()s the regeneration scheduler then calls SaveAllAiDocumentsCommand.Execute.
         private Action? _saveAllCallback;
         private string _saveAllStatus = string.Empty;
+        /// <summary>⭐ CE-6668 — the status bar's "N rules are incomplete" after a Save (rails).</summary>
+        internal Hrot.Editor.AiShared.Scenarios.SaveWarningStatusBarSection? SaveWarning { get; private set; }
 
         // App-exit "unsaved changes" prompt: state machine (headless-testable) + one-shot popup latch.
         // When the window [X] is clicked with dirty documents open, IAppExitGuard.OnExitRequested opens
@@ -6122,6 +6124,10 @@ namespace Hrot.Editor
                     new NodeEditor.Core.Action.KeyBinding(NodeEditor.Primitives.EditorKey.B, NodeEditor.Primitives.KeyModifiers.None), () => marks.MarkDisabledReason == null),
                     _ => marks.Mark());
             }
+
+            // ⭐ CE-6668 (R-1071) — a Save with half-built rules says so (CGF registers the same section)
+            if (_editorApp?.ScenarioSession is Hrot.Editor.AiShared.Scenarios.EditorScenarioSession saved && _world != null && _behaviorRegistry != null)
+                SaveWarning = Hrot.Editor.AiShared.Scenarios.SaveWarningStatusBarSection.Register(windowManager.StatusBar, saved, _world, _behaviorRegistry, "Scenario");
 
             if (_headless) return;
 

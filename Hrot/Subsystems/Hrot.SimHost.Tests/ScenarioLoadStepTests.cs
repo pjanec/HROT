@@ -444,6 +444,24 @@ public sealed class ScenarioLoadStepTests : IDisposable
         Assert.Contains("Spede", (string)slot.Object!["DisabledBy"]!);
     }
 
+    /// <summary>⭐ <c>CE-6668</c> (R-1071) — an EDIT load admits the half-built rule (no recovery needed); a LIVE load of the same file refuses it.
+    /// ✅ Red-proof: the <c>LoadingEdit</c> arm removed ⇒ the edit load refuses ⇒ red; <c>LoadingLive</c> admitted ⇒ red.</summary>
+    [Fact]
+    public async Task CE6668_AnEditLoad_AdmitsABadBehaviourSlot_ALiveLoadRefusesIt()
+    {
+        var registry = ProductionBehaviors();
+        string bad = WithBehavior("ClearBuilding", "{\"Building\": [47, 105, 0], \"Spede\": 2}");
+
+        var edit = await Record.ExceptionAsync(() => MakeStepWithBehaviors(bad, NewBus(), registry)
+            .PrepareAsync(Ctx(Guid.NewGuid(), ClusterState.LoadingEdit), CancellationToken.None));
+        Assert.DoesNotContain("the load is refused", edit?.Message ?? "");
+
+        var live = await Record.ExceptionAsync(() => MakeStepWithBehaviors(bad, NewBus(), registry)
+            .PrepareAsync(Ctx(Guid.NewGuid(), ClusterState.LoadingLive), CancellationToken.None));
+        Assert.Contains("the load is refused", live?.Message);
+        Assert.Contains("Spede", live?.Message);
+    }
+
     /// <summary>⭐ <c>CE-3288</c> — the shipped scenario files write the header camelCase (<c>header.description</c>); a save writes it
     /// PascalCase. Both read; a scenario with none reads null and still loads.</summary>
     [Fact]
