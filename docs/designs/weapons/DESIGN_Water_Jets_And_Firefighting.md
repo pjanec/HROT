@@ -218,4 +218,16 @@ sequenceDiagram
 | 📌 measured on the way | ① the stand at the engine's own z (7.9 m on a slope) was UNREACHABLE — a vehicle move is sent as a 2-D point with the on-surface flag, as `MoveToLocation` does (`CgfNodes.WriteMoveTo`, CE-1035 Q0b) ⇒ `StandOff` returns z 0 and `Issue(…, onSurface: true)`; ② from the south the roof monitor's water went through the opening and put the room out before the crew sprayed (realistic for a deck gun) ⇒ the scenario sends the engine from the house's BLANK north side, so the crew must work round to the openings |
 | scenario | `scenarios/demos/weapons-and-fires/ff-crew-puts-out-house` 6 / 6 (catches fire · the engine stops within 40 m · ≥ 2 firemen out near the house · the crew spends water · ⭐ out by 300 s · ⛔ no fireman hurt), also under `HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 HROT_PARALLEL_SIM=1` |
 | rail | `FirefightTests.CE2615_TheEngineStopsShortOfTheHouse_OnItsLine_AsA2DPoint` (`Hrot.SimHost.Tests`) — red-proved (the engine's z kept ⇒ red) |
-| ⏳ next | the callout: `RequestKind.FireService` + `SupportAsset.FireService` (an engine), `SupportCommand` orders `Firefight` — `ff-callout` (§6.3) |
+| ⛔ SUPERSEDED (§6.7) | "next: the callout" — built |
+
+### 6.7 As built — the CALLOUT *(behaviors, `2026-12-28`, CE-2615 piece 4 of 4)*
+
+| | |
+|---|---|
+| `RequestKind.FireService = 8` (appended, `FDP/Toolkits/Fdp.Toolkits/Squad/Command/CommandReports.cs` — a cross-lane FDP file) | the request a unit raises up the chain; the debug API and a scenario `do` row name it `"FireService"` (`POST /entities/{id}/reports`) |
+| `SupportAsset.FireService = 8` + `SupportCommandBehavior.IsFireEngine` | a WHEELED or TRACKED vehicle whose first mount is a `WaterCannon` (the roof monitor) — ⛔ a man with a hose is not one. In `KindOf` before the gunboat / strike tests |
+| `SupportCommandBehavior.FireService` | the oldest FireService request → the first FREE engine (`Free`) → `Firefight` at the request's point (`CommandOrders.Assign`), answered once; none free ⇒ it waits in the picture; a busy engine is not taken off its job — the `Engineers` shape (F-4) |
+| F-5 (who requests) | ⏳ still the first cut: a scenario `do` row / the operator raises it; a sighting SOP row follows once perception's building-fire report is measured |
+| scenario | `scenarios/demos/weapons-and-fires/ff-callout` 7 / 7 (catches fire · no Firefight before the request · the HQ orders it at 15.25 s · the engine arrives · the crew sprays · ⭐ out by 400 s · ⛔ no fireman hurt), also under `HROT_READ_CHECK=1 HROT_WORLD_GUARD=1 HROT_PARALLEL_SIM=1` |
+| rail | `SquadManeuverTests.CE2615_AFireServiceRequest_SendsTheFreeFireEngine_Firefight` — red-proved (the water-mount test changed ⇒ no asset ⇒ red); the HQ rails CE13023 / CE13120 / CE2442 / CE5047 7 / 7 |
+| ✅ CE-2615 | all four pieces built (§6.4–§6.7) |

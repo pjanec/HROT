@@ -1,0 +1,93 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - firefighting (docs/designs/weapons/DESIGN_Water_Jets_And_Firefighting.md \u00a76, CE-2615). R-3130: (R) realism strict, (F) feature, (O) outcome.",
+ "runFor": 420,
+ "golden": false,
+ "do": [
+  {
+   "name": "the watchman asks for the fire service",
+   "at": 15,
+   "report": {
+    "who": "Watchman",
+    "kind": "Request",
+    "subtype": "FireService",
+    "at": [
+     304,
+     304,
+     0
+    ]
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "(F) the house catches fire",
+   "on": "fire",
+   "point": [
+    304,
+    303
+   ],
+   "within": 1,
+   "before": 15
+  },
+  {
+   "name": "(F) before the request the engine has no Firefight",
+   "never": {
+    "on": "task",
+    "who": "Fire Engine",
+    "is": "Firefight"
+   },
+   "before": 15
+  },
+  {
+   "name": "(F) after it the HQ orders Firefight",
+   "on": "task",
+   "who": "Fire Engine",
+   "is": "Firefight",
+   "after": "the watchman asks for the fire service",
+   "before": 60
+  },
+  {
+   "name": "(F) the engine arrives within 40 m of the house",
+   "on": "near",
+   "who": "Fire Engine",
+   "point": [
+    304,
+    303
+   ],
+   "within": 40,
+   "before": 150
+  },
+  {
+   "name": "(F) the crew spends water",
+   "on": "field",
+   "who": "*Firefighter",
+   "path": "WeaponAmmo.Ammo0",
+   "op": "<",
+   "value": 6000,
+   "quantifier": "atLeast:1",
+   "before": 240
+  },
+  {
+   "name": "(O) the house is out by 400 s",
+   "never": {
+    "on": "fire",
+    "point": [
+     304,
+     303
+    ],
+    "within": 3
+   },
+   "after": 400
+  },
+  {
+   "name": "(R) no fireman is ever hurt (never inside the fire)",
+   "never": {
+    "on": "field",
+    "who": "*Firefighter",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 99
+   }
+  }
+ ]
+}
