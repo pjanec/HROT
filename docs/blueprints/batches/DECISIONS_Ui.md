@@ -8,6 +8,8 @@ current-answer: the whole file
 
 ## CE-6668 — a scenario SAVED with a half-built rule cannot be opened again: admit it disabled on an EDIT load, or stop the save? *(ui, `2026-12-27`; found walking T59)*
 
+**DECIDED `2026-12-28` (user: *"approve CE-6668 lean"*) — R-1071:** (a) an **Edit** load admits a rule whose params are refused, DISABLED, listed in Problems (the CE-6636 recovery path); **Live / exercise loads stay strict**; (b) Save warns, never refuses. Yours to build (R-4436). *Same message: "keep save on the active document" — CE-6694's current-document rule (the active document of the kind) stays for Save.*
+
 **Question:** a *MemberEvaluation* rule added and saved without its *Library* — Ctrl+S accepts it, and every later load is refused (*'library' is required*);
 *Recover* does not reach a saved file, so only a hand edit of `scenario.json` gets the author back. **Lean: (a)** an **Edit** load admits a rule whose params are
 refused, DISABLED, and lists it in Problems (the recovery load's path) — the author is mid-edit; **Live / exercise loads stay strict**. Also (b) Save warns
