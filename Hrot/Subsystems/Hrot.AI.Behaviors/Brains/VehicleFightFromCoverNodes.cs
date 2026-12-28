@@ -128,11 +128,6 @@ namespace Hrot.AI.Behaviors.Brains
         public TrackTargetNodeParams Track;
         /// <summary>⭐ <c>CE-4691</c> — when it reached its hide (sim s): a hit or a launch at it SINCE then means the hide does not hide.</summary>
         public SimInstant HiddenAt;
-        /// <summary>⭐ <c>CE-2576</c> — the lane's creep cap for this exposure (m past the lane start): the smaller of the order's overshoot and the
-        /// point where the hull would show over the crest ahead (<see cref="CrestCap"/>); 0 = not measured yet.</summary>
-        public float LaneCap;
-        /// <summary>⭐ <c>CE-2576</c> — 1 once this drive-out's lane profile was ASKED of the muscle (R-2037: the brain never reads the terrain).</summary>
-        public byte CrestAsked;
         /// <summary>⭐ <c>CE-4700</c> — 1 once the gun fired a round in THIS exposure (cleared when the exposure begins): before it, a near miss
         /// does not end the exposure — only a hit or a launch at it does.</summary>
         public byte FiredHere;
@@ -495,8 +490,6 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Waiting = 0;
             ws.FiringPoint = firing;
             ws.Creeping = 0;   // ⭐ CE-4136 — a fresh drive-out
-            ws.LaneCap = 0f;   // ⭐ CE-2576 — its crest is measured afresh (asked of the muscle in LaneStatus)
-            ws.CrestAsked = 0;
             // ⭐ R-2086 (a, 2026-11-10) — the INITIATIVE is decided HERE, in the hide: no dangerous threat can see me as I set out ⇒ a line of
             //   sight that clears on the drive-out clears both ways (mutual), and I am the one who moves into view with the gun on him
             ws.Initiative = (byte)(SeenByADangerousThreat(world, self, in p) ? 0 : 1);
@@ -681,12 +674,13 @@ namespace Hrot.AI.Behaviors.Brains
             if (StopIfSees(ref ws, self, world, in threat, at3)) return NodeStatus.Success;
             var dir = Vector2.Normalize(p.LaneDir);
             float past = Vector2.Dot(at - p.LaneStart, dir);
-            // ⭐⭐ CE-2576 — never over the crest: the cap is where the hull would start to show beyond the lane's highest ground (measured once
-            //   per exposure). 🔒 User, 2026-12-15: "by no means they should go down the hill towards the enemy". 📐 hill-attack (stechovice): the
-            //   firing line 30 m short of the crest and the 50 m cap let Tanks 2 / 4 creep 20 m over it and down the slope when they did not see.
-            //   ⭐ R-2037 — the brain never reads the terrain: the lane's ground is ASKED of the muscle (a point survey), and until it answers
-            //   the creep is held at the lane start (the firing line) — never the open cap.
-            float cap = LaneCrestCap(ref ws, in p, self, world, dir);
+            // ⭐⭐⭐ R-2180 (user, 2026-12-28) — VISION ONLY: the hull goes on until it SEES its target (StopIfSees above), then aims, fires its one
+            //   round and backs. 🔒 "The tank should be going as far until it sees the targets below the hill … There is no extra waiting on the
+            //   top. This is all controlled by the vision to the target, nothing else." · "Of course, this only makes sense if there is any target."
+            //   ⇒ the only limit is the order's own (MaxOvershootMetres): no target there to be seen ⇒ back. ⛔ SUPERSEDES CE-2576 / R-2174 (b), the
+            //   crest cap 4 m behind the lane's crest — 📐 ua-hill-attack: the tanks reached that cap before perception acquired the T-72s below
+            //   the hill, backed off dry, and no M1 ever fired (CE-2619).
+            float cap = p.MaxOvershootMetres;
             if (past > cap)
             {
                 LocomotionMoveTo.Stop(world, self);
@@ -708,60 +702,6 @@ namespace Hrot.AI.Behaviors.Brains
             return status == NodeStatus.Running ? NodeStatus.Running : NodeStatus.Failure;
         }
 
-        /// <summary>⭐ <c>CE-2576</c> (R-2037) — the creep cap of this drive-out: asks the muscle for the lane's ground once (a
-        /// <see cref="Fdp.Toolkit.Perception.Survey.WorldSurveyKind.PointSurvey"/> of <see cref="CrestPoints"/> points from the lane start out to the
-        /// order's cap), then reads the answer into <see cref="VehicleFightFromCoverState.LaneCap"/>. No answer yet ⇒ 0 (held at the lane start).</summary>
-        private static float LaneCrestCap(ref VehicleFightFromCoverState ws, in VehicleFightFromCoverParams p, Entity self, EntityRepository world, Vector2 dir)
-        {
-            if (ws.LaneCap > 0f) return ws.LaneCap;
-            if (ws.CrestAsked == 0)
-            {
-                var points = new System.Collections.Generic.List<Vector3>(CrestPoints);
-                for (int k = 0; k < CrestPoints; k++)
-                {
-                    var q = p.LaneStart + dir * (p.MaxOvershootMetres * k / (CrestPoints - 1));
-                    points.Add(new Vector3(q.X, q.Y, 0f));
-                }
-                var request = Fdp.Toolkit.Perception.Survey.WorldSurveyRequest.OfPoints(points);
-                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(world, self, CrestSite);
-                if (child.IsNull) Fdp.Toolkit.Perception.Survey.WorldSurveyChildSensor.Ensure(world, self, CrestSite, request);
-                else Fdp.Toolkit.Perception.Survey.WorldSurveyChildSensor.Configure(world, child, request);
-                ws.CrestAsked = 1;
-                return 0f;
-            }
-            var read = Fdp.Toolkit.Perception.Survey.WorldSurveyChildSensor.Read(world, Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(world, self, CrestSite), Now(world));
-            if (!read.Ready || read.Payload is not { Kind: Fdp.Toolkit.Perception.Survey.WorldSurveyKind.PointSurvey } answer) return 0f;
-            ws.LaneCap = CrestCap(answer.Points, p.LaneStart, dir, p.MaxOvershootMetres);
-            return ws.LaneCap;
-        }
-
-        /// <summary>⭐ <c>CE-2576</c> — the cap from the muscle's answer: <paramref name="cap"/>, or less when the lane's ground peaks within it (a
-        /// crest at least <see cref="CrestRiseMetres"/> above the lane start) — the crest less <see cref="CrestHullMetres"/>, so the hull stays
-        /// behind it. Ground still rising at the cap, or no crest (flat ground) ⇒ <paramref name="cap"/>. Never below a tenth of a metre.</summary>
-        internal static float CrestCap(System.Collections.Generic.IReadOnlyList<Fdp.Toolkit.Perception.Survey.SurveyPoint> points, Vector2 start, Vector2 dir, float cap)
-        {
-            if (points == null || points.Count == 0 || cap <= 0f) return cap;
-            float startZ = float.NaN, bestZ = float.MinValue, bestAt = 0f, farthest = 0f;
-            for (int i = 0; i < points.Count; i++)
-            {
-                var pt = points[i];
-                float d = Vector2.Dot(new Vector2(pt.X, pt.Y) - start, dir);
-                if (i == 0) startZ = pt.GroundZ;
-                if (d > farthest) farthest = d;
-                if (pt.GroundZ > bestZ + 0.05f) { bestZ = pt.GroundZ; bestAt = d; }
-            }
-            if (float.IsNaN(startZ) || bestZ < startZ + CrestRiseMetres) return cap;   // no crest on this lane (flat, or falling away)
-            if (bestAt >= farthest - 0.5f) return cap;                                  // still rising at the cap: no crest within it
-            return MathF.Max(0.1f, MathF.Min(cap, bestAt - CrestHullMetres));
-        }
-
-        /// <summary>⭐ <c>CE-2576</c> — how far behind the crest the creep stops (m: about half a tank's hull, so its nose is at the crest) · how
-        /// much higher than the lane start the ground must rise to be a crest (m) · how many points the lane survey asks (the survey's own cap).</summary>
-        public const float CrestHullMetres = 4f, CrestRiseMetres = 0.5f;
-        public const int CrestPoints = Fdp.Toolkit.Perception.Survey.WorldSurveyRequest.MaxPoints;
-
-        /// <summary>⭐ <c>CE-2576</c> — the lane-profile survey's site on the vehicle (its child sensor).</summary>
-        public const int CrestSite = 0x25760001;
 
         private static void Engaging(ref VehicleFightFromCoverState ws, in VehicleFightFromCoverParams p, ref FiringPositionMemory mem,
                                      Entity self, EntityRepository world, double now, in ThreatAim threat)
@@ -1122,8 +1062,6 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.Moving == 1) LocomotionMoveTo.Stop(world, self);
             if (world.IsComponentTypeRegistered<CoverClaim>() && world.HasComponent<CoverClaim>(self))
                 world.GetComponentRW<CoverClaim>(self).Until = (SimInstant)0d;
-            var crest = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(world, self, CrestSite);   // ⭐ CE-2576 — the lane survey goes with the run
-            if (!crest.IsNull) Fdp.Toolkit.Perception.Survey.WorldSurveyChildSensor.Release(world, crest);
             ws = default;
         }
 
