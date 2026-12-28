@@ -48,7 +48,7 @@ public sealed class AreaCardProbe { public string Area = "", Name = "", Level = 
 public sealed class JudgedRowProbe { public string Glyph = "", Name = "", Pass = ""; public uint IconRgb; }
 
 /// <summary>One row of T3 as drawn (a level header has an empty <see cref="StepId"/>).</summary>
-public sealed class StepRowProbe { public string ItemId = "", StepId = "", Kind = "", Title = "", Result = ""; public bool Header, Recommended, Selectable, Selected; public (Vector2 Min, Vector2 Max) Rect; }
+public sealed class StepRowProbe { public string ItemId = "", StepId = "", Kind = "", Title = "", Result = ""; public bool Header, Recommended, Selectable, Selected; public (Vector2 Min, Vector2 Max) Rect; public float TitleRight, ResultLeft, ResultRight, RowRight; }
 
 /// <summary>
 /// ⭐ 📄 docs/designs/training/DESIGN_Trainee_Training_And_Assessment.md §19 / §19a — the trainee station's pages: a full-viewport page chosen by the flow's state, drawn through <see cref="ITrainingStation"/>.

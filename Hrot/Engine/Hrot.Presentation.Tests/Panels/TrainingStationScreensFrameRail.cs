@@ -408,6 +408,32 @@ public sealed class TrainingStationScreensFrameRail
         finally { CultureInfo.CurrentCulture = culture; }
     }
 
+    /// <summary>
+    /// ⭐ CE-6683 — real plan titles and lock reasons are long: on T3 the title stays left of the result column and the result inside its row (they drew over each other).
+    /// 🔴 Mutation: <c>Fit</c> returning the text unchanged ⇒ both asserts red.
+    /// </summary>
+    [SkippableFact]
+    public void CE6683_T3_LongTitleAndReason_DoNotOverlap()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        const string title = "navigation N-2 (rehearsal, level 1) on test-town: the same three checkpoints in order", why = "Needs one of the Same Three checkpoints steps at 0.80 (now 0.45). Needs Pace too.";
+        var st = new FakeStation { State = StationScreenState.Choosing, Mode = TrainingStationMode.Self, Trainee = "Pvt. Adam Král" };
+        st.OfferValue = new Offer(new[] { new OfferStep(Ref("N-2"), title, "rehearsal", 1, StepOpen.Locked, why, null, 0) }, System.Array.Empty<OfferRecommendation>(), false);
+        st.OfferAreaValue = "marksmanship";
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        screens.TrainArea("marksmanship");
+        for (int i = 0; i < 4; i++) frame.Step(screens.Render);
+        var row = screens.Probe.Rows[1];
+        Assert.Equal("N-2", row.StepId);
+        Assert.True(row.TitleRight <= row.ResultLeft, $"title ends {row.TitleRight}, result starts {row.ResultLeft}");
+        Assert.True(row.ResultRight <= row.RowRight, $"result ends {row.ResultRight}, row ends {row.RowRight}");
+        Assert.Equal(title, row.Title);   // the probe keeps the whole text (the tooltip shows it)
+        frame.Screenshot(ShotPath("training-t3-long.png"));
+        long d = -1; frame.Step(() => { long a = GC.GetAllocatedBytesForCurrentThread(); screens.Render(); d = GC.GetAllocatedBytesForCurrentThread() - a; });
+        Assert.Equal(0L, d);
+    }
+
     private static IndicatorInfo Ind(string id, string name, string icon, string pass, bool hud) => new(id, name, icon, "", 1, 0, pass, hud);
 
     private static Briefing TheBriefing(string stepId = "M-4", string? gate = null) => new(Ref(stepId), new ScenarioRunStamp("r1", new ContentRef("tests/field-fire", 1, "")), "Field fire 50–300 m",
