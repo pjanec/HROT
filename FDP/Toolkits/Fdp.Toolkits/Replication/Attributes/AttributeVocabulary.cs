@@ -150,6 +150,10 @@ public static class AttributeVocabulary
         new("Aggregate.Heading",              AttributeIds.AggregateHeading,              AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Aggregate.AggregateUnit), Unit: "deg"),
         new("Weather.PrecipitationMmPerHour", AttributeIds.WeatherPrecipitationMmPerHour, AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "mm/h"),
         new("Weather.FeatherM",               AttributeIds.WeatherFeatherM,               AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "m"),
+        // ⭐⭐ CE-18107 — the SEA STATE (DESIGN_Weather_Presets_And_Sea WX-4). The fields drove the sim already; these are the paths a form row writes through.
+        new("Weather.WaveHeightM",            AttributeIds.WeatherWaveHeightM,            AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "m"),
+        new("Weather.WavePeriodS",            AttributeIds.WeatherWavePeriodS,            AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "s"),
+        new("Weather.WaveFromDeg",            AttributeIds.WeatherWaveFromDeg,            AttributeValueKind.CsFloat64, typeof(Fdp.Toolkit.Weather.WeatherConditions), Unit: "deg"),
         // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-175 / D-183) — a device's authored pairings: the other entity's network id (0 clears); no descriptor
         //   carries them (scenario-authored, resolved by the load walker) ⇒ BrainLocal. The handler ADDS the component when the device has none yet.
         new("Device.Link.*",                  AttributeIds.DeviceLink,                    AttributeValueKind.CsInt64,   typeof(Fdp.Toolkit.Behavior.Devices.DeviceLinks), BrainLocal: true),

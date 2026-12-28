@@ -179,6 +179,7 @@ public sealed class FormAttributeInstaller : IBinaryAttributeInstaller<EntityAtt
         AttributeIds.WeatherGroundTemperatureC, AttributeIds.WeatherLapseRateKPerKm, AttributeIds.WeatherSeaLevelPressureHpa, AttributeIds.WeatherRelativeHumidity,
         AttributeIds.WeatherVisibilityM, AttributeIds.WeatherFogTopM, AttributeIds.WeatherFogVisibilityM, AttributeIds.WeatherPrecipitation,
         AttributeIds.WeatherPrecipitationMmPerHour, AttributeIds.WeatherFeatherM,
+        AttributeIds.WeatherWaveHeightM, AttributeIds.WeatherWavePeriodS, AttributeIds.WeatherWaveFromDeg,   // ⭐ CE-18107 — the sea state
     };
 
     /// <summary>

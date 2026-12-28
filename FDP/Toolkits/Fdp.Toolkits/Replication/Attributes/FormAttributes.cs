@@ -118,6 +118,10 @@ public static class FormAttributes
             case AttributeIds.WeatherPrecipitation:          c.Precipitation = (byte)Math.Clamp((int)Math.Round(v), 0, (int)PrecipitationKind.Hail); break;
             case AttributeIds.WeatherPrecipitationMmPerHour: c.PrecipitationMmPerHour = Math.Max(0f, f); break;
             case AttributeIds.WeatherFeatherM:               c.FeatherM = Math.Max(0f, f); break;
+            // ⭐ CE-18107 — the sea state. Height and period are >= 0; the direction wraps into 0..360 so a typed 400 or -20 is still a bearing.
+            case AttributeIds.WeatherWaveHeightM:            c.WaveHeightM = Math.Max(0f, f); break;
+            case AttributeIds.WeatherWavePeriodS:            c.WavePeriodS = Math.Max(0f, f); break;
+            case AttributeIds.WeatherWaveFromDeg:            c.WaveFromDeg = ((f % 360f) + 360f) % 360f; break;
             default: throw new ArgumentOutOfRangeException(nameof(attributeId), attributeId, "not a weather attribute");
         }
     }
