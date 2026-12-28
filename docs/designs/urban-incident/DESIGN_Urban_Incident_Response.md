@@ -7,6 +7,7 @@ stale-below: §6 (stages — replaced by §15); IR-4's authored radius, IR-14's 
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../city-life/DESIGN_City_Pattern_Of_Life.md — the living city around an incident: witnesses who call it in (PL-8), patrols, onlookers
   - ../../DESIGN_Operations_Behaviour_Catalogue.md — OWNS the decomposition of the user's 2026-10-11 "bomb in a city" request (§0, §2) and the MED / CIV / ASY taxonomy; this design builds its bomb-in-a-city scenario end to end
   - ../weapons/DESIGN_Water_Jets_And_Firefighting.md — OWNS water, fire spread, the firefighter crew and the FireService request (§6, F-5 still open); this design reuses its dispatch pattern
   - ../weapons/DESIGN_Flame_Weapons.md — OWNS the building-fire rule (BuildingFireEvent, §7c, §9) a burst's ignition publishes through

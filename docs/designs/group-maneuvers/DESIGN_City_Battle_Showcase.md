@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../city-life/DESIGN_City_Pattern_Of_Life.md — the calm city life the battle interrupts
   - ../devices/DESIGN_Simulated_Devices.md — §3.13h OWNS the battery and armour scales (CE-6016, the knob §4b asked for): `LethalitySettings` on the World Environment
   - DESIGN_Open_Field_Suite.md — the §12 "stalemate probe" at squad / platoon scale: OF1–OF5 measure the open-field stalls before the town
   - DESIGN_Urban_Fight_Suite.md — the squad-scale realism set (tier ③ of §12, at squad scale): six squad v squad situations in a town
