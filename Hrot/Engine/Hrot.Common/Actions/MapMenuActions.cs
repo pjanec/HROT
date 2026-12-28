@@ -59,7 +59,7 @@ namespace Hrot.Common.Actions
                 Modes = ActionModes.Running,
                 Offer = ctx =>
                 {
-                    if (!ctx.Unit.Orders || !ctx.Unit.Form || !ctx.Unit.Plan) return null;
+                    if (!ctx.Unit.Orders || !ctx.Unit.AddsToPlan || !ctx.Unit.Plan) return null;
                     var offered = Hrot.Common.Orders.OrderMenu.OfferedFor(ctx.Unit.Dis);
                     if (offered.Count == 0) return null;
                     var rows = new ContextMenuItemDto[offered.Count];
@@ -374,6 +374,7 @@ namespace Hrot.Common.Actions
             ForceId? unitSide = side is null ? null : repo != null && repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(entity) ? repo.GetComponentRO<EntityInfo>(entity).ForceId : ForceId.Neutral;   // ⭐ Seats H2 — as EntityOrders' side lock reads it
             return new ActionContext(view, entity, ActionTarget.Unit, mode,
                 new UnitFacts(degraded, brain, orders, dis, isUnit, form && orders, manned && orders, embark, pins, traceOn,
+                    AddsToPlan: form && orders && repo!.GetSingletonManaged<Hrot.Common.Orders.IOrderForm>()!.AddsToPlans,
                     Plan: view.HasManagedComponent<Fdp.Toolkit.Behavior.Components.ActiveMissionPlan>(entity),
                     Aggregate: repo != null ? ResolutionRequests.Pack(repo, entity) : (byte)0,
                     DeviceStations: DeviceStationsOf(repo, entity, isUnit || showsRecording),

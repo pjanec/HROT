@@ -58,6 +58,9 @@ namespace Hrot.ScenarioEditor.Map
         /// every selected unit when the clicked unit is one of them. Set by <see cref="MapInteractionPack"/>; null ⇒ the clicked unit.</summary>
         public Func<IReadOnlyCollection<Entity>>? Selected { get; set; }
 
+        /// <summary>⭐ CE-13289 (E7) — the host's mission facade: <i>Add to the plan</i> commits through the SAME instance the Orders tab does (D9, the one write path). Set by every host that has one; without it the item is not offered.</summary>
+        public Func<Hrot.UI.Common.Facades.IMissionEditorService?>? Missions { get; set; }
+
         /// <summary>True while a follow-up pick is waiting for the operator.</summary>
         public bool IsPicking => _location is { IsCompleted: false } || _enemy is { IsCompleted: false } || _segment is { IsCompleted: false };
 
@@ -337,8 +340,12 @@ namespace Hrot.ScenarioEditor.Map
         /// running (E1). A unit with no plan gets a plan of this one task.</summary>
         private IReadOnlyList<OrderResult> AddToPlan(int[] units, OrderInfo order, string json)
         {
-            var service = new Hrot.UI.Common.Adapters.ScenarioMissionService(_world.Bus, _world, null!);   // the snapshot and the commit read no registry
             var results = new OrderResult[units.Length];
+            if (Missions?.Invoke() is not { } service)
+            {
+                FdpLog<MenuOrders>.Warn("[Orders] Add to the plan: this host has no mission service");
+                return Array.Empty<OrderResult>();
+            }
             for (int i = 0; i < units.Length; i++)
             {
                 var (plan, version) = service.GetMissionSnapshot(units[i]);
