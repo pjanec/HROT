@@ -160,5 +160,75 @@ def stop():
     subprocess.run(["pkill", "-f", f"Xvfb {DISPLAY}"], check=False)
 
 
+def open_wizard_from_a_blank_scenario(workdir, terrain):
+    """The wizard is not offered on the Start surface (allowedInIdle: false, R-4151), so a person first makes a blank scenario: File ▸ New ▸ New Scenario… ▸
+    Blank, on a terrain ▸ <terrain> ▸ OK ▸ Create — then File ▸ New ▸ Terrain from OpenStreetMap…. Window pixels measured on the 2200 × 1200 editor window
+    (`import -window root` y − 20); each step is checked by what it opens."""
+    click(42, 16); click(30, 65); click(626, 65)          # File ▸ New ▸ New Scenario…
+    click(78, 123); click(172, 143); click(79, 686)       # expand "Blank, on a terrain", the terrain, OK
+    time.sleep(1.5); click(590, 566)                      # Create (the proposed name)
+    t = time.time()
+    while time.time() - t < 120:
+        time.sleep(3)
+        if "terrain" in json.dumps(api("GET", "/status")).lower(): break
+    time.sleep(10); shot(workdir, "scenario")
+    click(42, 16); click(30, 65); click(738, 83)          # File ▸ New ▸ Terrain from OpenStreetMap…
+    wait(lambda m: m.get("open") and m.get("step") == "Area", "the wizard on its Area step", 20)
+    shot(workdir, "wizard")
+
+
+def walk_two_insets(workdir):
+    click_rect("search"); text("Stechovice"); key("Enter")
+    wait(lambda m: m["searchResults"] >= 1, "search results", 30); shot(workdir, "search")
+    click_rect("result:0")
+    m = wait(lambda m: m.get("box") is not None, "the place's box", 20)
+    if not any(f["severity"] == "Recommendation" for f in m["findings"]): raise WalkFailed(f"the place's box ({m['box']}) is over 6 x 6 km and must be an amber recommendation: {m['findings']}")
+    shot(workdir, "place-amber")
+    reshape(AREA, workdir, current_box())
+    if not near(current_box(), AREA): raise WalkFailed(f"the area is {current_box()}, wanted {AREA}")
+    click_rect("tool:inset")
+    fit(AREA, workdir)
+    for i, (name, b) in enumerate(INSETS.items()):
+        a, c = screen(b[2], b[1]), screen(b[0], b[3]); drag((a["x"], a["y"]), (c["x"], c["y"]))
+        m = wiz()
+        if len(m["insets"]) != i + 1 or not near(gbox(m["insets"][i]["box"]), b, 0.0003): raise WalkFailed(f"inset {name}: {m['insets']}")
+        rename(i, name)
+    m = wiz()
+    if [x["name"] for x in m["insets"]] != list(INSETS) or m["findings"] or m["outerCellM"] != 20: raise WalkFailed(f"two named insets, no finding, 20 m: {m}")
+    shot(workdir, "two-insets")
+    a, c = screen(NEAR[2], NEAR[1]), screen(NEAR[0], NEAR[3]); drag((a["x"], a["y"]), (c["x"], c["y"]))
+    m = wiz()
+    if not (any(f["severity"] == "Hard" and "needs 200 m" in f["text"] for f in m["findings"]) and "merge" in m["rects"] and m["primaryRefusal"]): raise WalkFailed(f"too close must be red with Merge and Next refused: {m}")
+    shot(workdir, "too-close")
+    click_rect("merge")
+    m = wiz()
+    if len(m["insets"]) != 2 or m["findings"] or m["primaryRefusal"]: raise WalkFailed(f"after Merge: {m}")
+    shot(workdir, "merged")
+    click_rect("btn:primary"); wait(lambda m: m["step"] == "Options", "Options", 10)
+    click_rect("field:name"); text("osm-two-insets"); key("Enter")
+    wait(lambda m: m["name"] == "osm-two-insets" and not m["primaryRefusal"], "the name", 10)
+    click_rect("btn:primary"); wait(lambda m: m["step"] == "Preview" and m["previewState"] == "Done" and m["verdict"] == "Ok", "the preview", 300)
+    shot(workdir, "preview")
+    click_rect("btn:primary")
+    m = wait(lambda m: m["importState"] in ("Done", "Failed"), "the import", 1800)
+    shot(workdir, "imported")
+    if m["importState"] != "Done": raise WalkFailed(f"the import failed: {m['failure']}")
+    return m
+
+
 if __name__ == "__main__":
-    print(__doc__)
+    if len(sys.argv) < 2: print(__doc__); sys.exit(2)
+    W = os.path.abspath(sys.argv[1])
+    try:
+        terrains = os.path.join(W, "staging", "shared", "assets", "terrain")   # a small terrain for the host scenario (the wizard needs an open scenario)
+        if not os.path.isdir(os.path.join(terrains, "sparse-land-mini")):
+            import shutil; shutil.copytree(os.path.join(ROOT, "assets", "terrain", "sparse-land-mini"), os.path.join(terrains, "sparse-land-mini"))
+        start(W)
+        open_wizard_from_a_blank_scenario(W, "sparse-land-mini")
+        m = walk_two_insets(W)
+        print("imported:", m["terrainFolder"], m["inputSetFolder"])
+        print("WALK PASSED")
+    except WalkFailed as e:
+        print("WALK FAILED:", e); sys.exit(1)
+    finally:
+        if "--keep" not in sys.argv: stop()
