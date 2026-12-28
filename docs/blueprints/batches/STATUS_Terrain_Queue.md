@@ -1,6 +1,7 @@
 <!--STATUS
-state: LIVE · updated: 2026-12-24 · current-answer: §1 (the 2026-12-24 overnight block first)
+state: LIVE · updated: 2026-12-28 · current-answer: §1 (the 2026-12-28 Living City S1 block first)
 related-designs:
+  - HANDOFF_Coordinator_To_Terrain_Living_City_S1.md — the batch worked overnight 2026-12-28 (rows CE-13304, CE-13303, CE-13302)
   - HANDOFF_Coordinator_To_Terrain_Bug_Queue.md — the queue (11 rows)
   - PROTOCOL_Autonomous_Lanes.md — how this lane works it
   - NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite.md — the handoff worked overnight 2026-12-24 (items 1 and 2)
@@ -9,6 +10,14 @@ related-designs:
 # STATUS — terrain, the queue
 
 ## 1. Now
+### ⭐ `2026-12-28` overnight — HANDOFF_Coordinator_To_Terrain_Living_City_S1 (R-4453; user: *"take the living city handoff. work autonomously overnight. use warm sonnet"*)
+started at `4fea83ea33` (merged coordinator@e9006dd662+). Self-wake-up `trig_01C7Z88EDQAkap49YKGFdCCM` RE-ENABLED (hourly at :37). Warm worker `a6bd27dece358ddfb`.
+| # | row | state |
+|---|---|---|
+| 1 | **CE-13304** OSM POIs + garages | 🔨 IN PROGRESS — design `DESIGN_Terrain_From_OSM.md` §16 READY-TO-BUILD (`4fea83ea33`); worker building PoiRules → pois.geojson → world `poi` → TerrainWorldParser; garage Garage door |
+| 2 | **CE-13303** the templates | design `docs/designs/city-life/DESIGN_Living_Town.md` §1–§2 READY-TO-BUILD; next for the worker after row 1. Backend's doorKind/vehicleRamps parser NOT yet pushed (origin/backend a8a0ca0cba = design only) ⇒ ramps as width-5 stairs first (D-12) |
+| 3 | **CE-13302** living-town | design `DESIGN_Living_Town.md` §3; after row 2 |
+
 ### ⭐ `2026-12-24` overnight (user: *"work on that autonomously overnight"*) — NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite
 | # | row | state |
 |---|---|---|
