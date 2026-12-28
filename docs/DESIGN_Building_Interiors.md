@@ -1760,6 +1760,68 @@ Measured on `wide-corridor` (a 30 m open corridor between detached houses, `scri
 not protected. ⏭ stays with the penetration tables (a tuning decision); the street fight's `cover` checks therefore count a fence as cover too.
 Rails: `CorridorCoverTests` (Fdp.Toolkits.Tests).
 
+## 3m. Living City S1 — door kinds, vehicle ramps, vehicles through a Garage door *(backend, `2026-12-28`; `CE-13291` / `CE-13293` / `CE-13292`; build-state: READY-TO-BUILD — R-4453, the defaults D-5…D-13 of [PLAN_Living_City §6](designs/city-life/PLAN_Living_City.md))*
+
+⭐ One door model, three kinds. A kind changes the door's WIDTH warnings, its DRAWING and (for vehicles only) whether the vehicle layer may pass it.
+⛔ The template key is `doorKind`, never `kind` (an opening's `kind` is already `door / window / gap`, D-5).
+
+```mermaid
+classDiagram
+  class TerrainBuildingExpander {
+    +ReadOpenings() reads doorKind (absent = Single)
+    +ReadStairs() existing: from / to / width / toStorey / fromRise / toRise
+    +ReadVehicleRamps() NEW: the stairs' exact shape, validated
+  }
+  class TerrainOpening {
+    Kind : door / window / gap
+    Width, SillZ, HeadZ, DoorKey, Glazed
+    +DoorKind : Single / Double / Garage  NEW (init, default Single)
+  }
+  class TerrainDoorKind { <<enum>> Single=0 Double=1 Garage=2 }
+  class BuildingPanelDump { +Write() adds "doorKind" beside doorKey (D-11) }
+  class DoorLeaf3D { +Box(leaf, angle, kind) Single swings · Double two half leaves · Garage rolls up }
+  class DoorLeafGizmo { editor drawing, same rule }
+  class NavDoorways { door filter: doorKey to kind map; vehicle passes Garage only (CE-13292) }
+  class DoorPassageSystem { opens a closed door for a mover with NavState; a vehicle's reach = length/2 + 1 m }
+  TerrainBuildingExpander --> TerrainOpening : makes
+  TerrainOpening --> TerrainDoorKind
+  BuildingPanelDump ..> TerrainOpening : exports
+  DoorLeaf3D ..> TerrainDoorKind
+  DoorLeafGizmo ..> DoorLeaf3D
+  NavDoorways ..> TerrainDoorKind
+  NavDoorways ..> DoorPassageSystem : a Closed Garage door costs, then is opened
+```
+*What the picture shows: the kind is one new field on the opening every consumer already reads. Nothing new is stored on the door entity: the drawing and
+the vehicle filter look the kind up from the opening by its door key.*
+
+| kind | width warning (the expander warns, never refuses — as CE-3700) | drawn | vehicle layer (CE-13292) |
+|---|---|---|---|
+| `Single` (default) | — | one leaf, swings 90° | a wall |
+| `Double` | < 1.6 m | two half leaves, each swings 90° from its own jamb | a wall |
+| `Garage` | < 4.8 m wide or head < 2.4 m (D-6: vehicle layer radius 1.8 m, height 2.0 m) | one panel that rolls UP into the head | Open passes · Closed passes at a cost, opened on arrival · Locked = wall (D-7) |
+
+**`vehicleRamps` (D-12 / D-13).** A storey-level array with the stairs' exact shape (`from`, `to`, `width`, `toStorey`?, `fromRise`?, `toRise`?), made into
+the same `Ramp` walkable. Validation, refused with the field's path: width ≥ 4.5 m · slope ≤ 12° · headroom ≥ 2.4 m over its length. The hole in the
+deck above is authored as floor rings (as `underground-post`). ⭐ If a wide stairs entry already bakes on the vehicle layer (D-12, measured first),
+`vehicleRamps` is only the validated name for it, nothing else changes.
+
+```mermaid
+sequenceDiagram
+  participant V as vehicle (NavState)
+  participant P as planner (vehicle layer)
+  participant F as NavDoorways filter
+  participant D as DoorPassageSystem
+  participant W as door entity (Door.State)
+  V->>P: path to a point inside the garage
+  P->>F: may I pass poly of door K?
+  F-->>P: K is Garage: Open yes · Closed yes, with cost · Locked no
+  V->>D: within length/2 + 1 m of a Closed door on its path
+  D->>W: open request (the people's path, unchanged)
+  W-->>V: Open: the vehicle drives through
+```
+*What the picture shows: a vehicle uses the doors exactly as a man does; the only new decision is the filter's kind check. The mesh is baked with every
+door open (D-8, verified before building); a Single or Double door is a wall to a vehicle by the filter, not by the bake.*
+
 ## 4. Change map — what each consumer must do
 
 ```mermaid
