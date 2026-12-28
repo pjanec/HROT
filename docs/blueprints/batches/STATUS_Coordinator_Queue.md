@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-28` — Living City S0 + S1 dispatched overnight (R-4453): CE-13290…CE-13301 backend, CE-13302…CE-13304 terrain, CE-13305 ui, CE-13306 unreal-ig.** Three independent reviews folded in (Urban Incident §18 / §19, Scenario_Macros §19.5); Repeat dropped (§19.6); every default in PLAN_Living_City §6 (D-1…D-25). Previous:
+
 ⭐ **`2026-12-28` — T113 The mission plan → ui (batch 11, CE-13289, PLAN R103).** User asked whether a mission-plan tutorial exists: the Orders tab was taught only in pieces (T1 §2, T10b, T14, T30, T32, T50, T93, T100) and give up, Advanced condition and Live plan editing nowhere. ui had finished batch 10 (R98–R102 all ✅ on `ui`). Previous:
 
 ⭐ **`2026-12-28` — merged ui (166), tutorial (69), behaviors (8, with backend), unreal-ig (8), terrain (3), aero (11), ship (9): clean, no conflicts. Wire ids OK (447 component names, the 33 freed still free); tracker OK; catalogue 946 → 951 / 991 (placed agg-hold-fire ×2, jet-ski carves ×2, pc-side-climb; the rest: the tutorial lane's batch-11 keys in progress, aero's `zz-ladder` probes and terrain's WIP archipelago ⇒ [NOTE](NOTE_Coordinator_To_Aero_And_Terrain_Uncatalogued_Scenarios.md); ~24 are an untracked local `scenarios/tmp-ce4969` on this VM, not in git). Registry rails ✅ all green (ClusterRunner 3/3 · SimHost 446/446 · Fdp.Core 2/2 · Fdp.Toolkits 4/4); rulings 895/895.** Previous:
