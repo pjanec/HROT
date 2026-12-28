@@ -138,6 +138,7 @@ public static class NedOwnershipGroupBinding
         map.RegisterMapping((long)EDescriptorType.dtPlaceRequest, GlobalComponentIds.PlaceRequest);          // ⭐ CE-6512 (training §48) — a brain's request to put a body at a point: the Brain group's, applied by the SimTransform owner
         map.RegisterMapping((long)EDescriptorType.dtLethalitySettings, GlobalComponentIds.LethalitySettings);   // ⭐ CE-6016 — the scenario's lethality scales: the Brain group's, read by the muscle
         map.RegisterMapping((long)EDescriptorType.dtFibreOpticShare, GlobalComponentIds.FibreOpticShare);       // ⭐ CE-6569 — the scenario's fibre-optic share: the Brain group's
+        map.RegisterMapping((long)EDescriptorType.dtGameplaySettings, GlobalComponentIds.GameplaySettings);     // ⭐ CE-6677 — the scenario's gameplay settings (the respawn delay): the Brain group's
         map.RegisterMapping((long)EDescriptorType.dtBridgeCarried, GlobalComponentIds.BridgeCarried);       // ⭐ CE-4693 (BL-S3) — the engineer's span and order: the Brain group's, read by the mover
         map.RegisterMapping((long)EDescriptorType.dtMineClearing, GlobalComponentIds.MineClearing);          // ⭐ CE-4624 MS-T4 — the clearer's tool marker: the Brain group's, read by the Muscle that clears
         map.RegisterMapping((long)EDescriptorType.dtTreeDamage, GlobalComponentIds.TreeDamage);

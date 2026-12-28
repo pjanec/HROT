@@ -96,6 +96,10 @@ internal sealed class FakeDescriptorTranslator : IDescriptorTranslator
             new FakeDescriptorTranslator(
                 (long)Hrot.NED.Descriptors.EDescriptorType.dtFibreOpticShare,
                 GlobalComponentIds.FibreOpticShare),
+            // ⭐ CE-6677 — EntityGameplaySettingsEgressTranslator declares dtGameplaySettings → GameplaySettings (the scenario form's "Respawn delay" row)
+            new FakeDescriptorTranslator(
+                (long)Hrot.NED.Descriptors.EDescriptorType.dtGameplaySettings,
+                GlobalComponentIds.GameplaySettings),
             // ⭐ CE-6641 — EntityDoorStateEgressTranslator declares dtDoorState → DoorState (the Details Door tab's State row)
             new FakeDescriptorTranslator(
                 (long)Hrot.NED.Descriptors.EDescriptorType.dtDoorState,

@@ -389,6 +389,18 @@ namespace Hrot.NED.Descriptors
         public byte Deconflicted;
     }
 
+    // ⭐ CE-6677 (ui's NOTE_Ui_To_Backend_Respawn_Delay_Descriptor) — the scenario's GAMEPLAY SETTINGS (GameplaySettings: the respawn delay, Player Join D-14) on the World Environment,
+    //   the Brain group's, applied on every other node: the EntityFibreOpticShare shape.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityGameplaySettings
+    {
+        [DdsKey]
+        public int EntityId;
+        public float RespawnDelaySeconds;
+    }
+
     // ⭐ CE-6512 (training §48 LR-1) — a brain's ask to put a body at a point (PlaceRequest), the Brain group's, applied on every other node (the node that owns the body's SimTransform reads it): the ManualDrive shape.
     [DdsTopic]
     [DdsIdlFile("hrot-sim-desc")]
