@@ -22,38 +22,6 @@
    "value": "CanShoot, CanInteract"
   }
  },
- "do": [
-  {
-   "name": "Blue attacks",
-   "at": 1,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "BoatDuel",
-    "params": {
-     "target": "unit:Red Rhib"
-    }
-   }
-  },
-  {
-   "name": "the RHIB runs west on its errand",
-   "at": 1,
-   "order": {
-    "who": "Red Rhib",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      150,
-      100,
-      0
-     ],
-     "speed": 7,
-     "arrivalRadius": 15
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F0) Blue Swift's forward guns are in the fight: the fifth round within 60 s",

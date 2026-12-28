@@ -80,6 +80,47 @@
      19.54
     ]
    }
+  },
+  "225e4712-2400-54ca-a175-341b0eee298f": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "it is launched",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "it is launched",
+      "subject": "c1314004-0000-4000-8000-000000000010"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 5
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1314004-0000-4000-8000-000000000010",
+        "behavior": "AirPlatformMove",
+        "params": {
+         "target": [
+          5200.0,
+          220.0,
+          600.0
+         ],
+         "speed": 180,
+         "arrivalRadius": 50
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

@@ -6,42 +6,6 @@
   "maxSeconds": 30,
   "maxMb": 4096
  },
- "do": [
-  {
-   "name": "far across the sea",
-   "at": 2,
-   "order": {
-    "who": "Blue Speedboat",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 20,
-     "target": [
-      15000,
-      11000,
-      0
-     ]
-    }
-   }
-  },
-  {
-   "name": "into the Ko Phawt inset",
-   "at": 10,
-   "order": {
-    "who": "Blue Speedboat",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 20,
-     "target": [
-      4704,
-      7911,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the plan across the open sea is whole",

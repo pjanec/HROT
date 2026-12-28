@@ -10,26 +10,6 @@
    "n": 20
   }
  },
- "do": [
-  {
-   "name": "the Swift east",
-   "at": 1,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      1050,
-      350,
-      0
-     ],
-     "speed": 4,
-     "arrivalRadius": 10
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the tub gun fires at the boat ahead",

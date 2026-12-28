@@ -66,6 +66,11 @@ Selector c2123000-0000-0000-0000-000000000002 "Rows — first true wins"
     # CE-2466 R6 (Squad Tactics §7.9, R-2140): the route reaches ground its side knows an enemy covers (UnderFire, Minefields §9b) and the planner could not go round it — hold short, never cross it as a drill; after 120 s ask for fire support and report TaskFailed. ABOVE the UnderCommand row like the minefield halt (S3): a squad of a platoon never walks into known covered ground either.
     Condition c2466000-0000-0000-0000-000000000c11 call Hrot.AI.Behaviors.Brains.SquadSopConditions.CoveredByFireAhead p:SopAreaParams={"WithinMetres":30} "Ground a known enemy covers ahead (within 30 m)"
     Action c2466000-0000-0000-0000-000000000c12 sop React:CoveredByFireAhead:Alert "React: CoveredByFireAhead"
+  Sequence c2617000-0000-0000-0000-000000000000 "Under a platoon, no task, an enemy known → hold until the platoon orders"
+    # CE-2617: the platoon reacts for its squad (the row below, R-2072) — but between its orders a squad whose task ENDED was left with none, its men standing in the open in contact. 📐 of-platoon-flank-contact: Blue Squad 2's bound (InfantrySquadMove) ended, PlatoonBound gave it nothing for 5–20 s, Grenadier 4 stood crouched, seen, shot at. Do-when-idle (the lowest rank): the platoon's next order replaces it at once; no contact reaction is taken from the platoon.
+    Condition c2617000-0000-0000-0000-000000000001 call Fdp.Toolkit.Behavior.SopConditions.UnderCommand "Under a platoon"
+    Condition c2617000-0000-0000-0000-000000000002 call Hrot.AI.Behaviors.Brains.SquadSopConditions.KnowsAnEnemy "An enemy still known"
+    Action c2617000-0000-0000-0000-000000000003 sop DoWhenIdle:SquadHold:- "When idle: SquadHold"
   Condition c2123000-0000-0000-0000-0000000000c1 call Fdp.Toolkit.Behavior.SopConditions.UnderCommand "Under a platoon → the platoon reacts for the squad"
     # CE-2358 (AQ102 G, R-2072): true = the row wins and nothing is ordered — a squad under a live platoon gets its fight from its platoon's play (AQ97 A at the squad level); the carrier rows above stay the squad's own (mount, dismount, ride) — ⭐ and the minefield halt (CE-5040: the squad stops and asks its HQ for engineers). Every squad type now carries this SOP by default.
   Sequence c2123000-0000-0000-0000-000000000010 "Squad under fire → react"

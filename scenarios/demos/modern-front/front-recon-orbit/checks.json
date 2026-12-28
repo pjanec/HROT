@@ -4,24 +4,6 @@
  "golden": false,
  "do": [
   {
-   "name": "walks",
-   "at": 20,
-   "order": {
-    "who": "Walker",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "speed": 4,
-     "arrivalRadius": 2,
-     "target": [
-      960,
-      360,
-      0
-     ]
-    }
-   }
-  },
-  {
    "name": "low",
    "at": 57,
    "set": {

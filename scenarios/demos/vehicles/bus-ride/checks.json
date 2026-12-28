@@ -2,26 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
  "runFor": 90,
  "golden": false,
- "do": [
-  {
-   "name": "the bus east",
-   "at": 2,
-   "order": {
-    "who": "Blue Bus",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      850,
-      110,
-      0
-     ],
-     "speed": 12,
-     "arrivalRadius": 8
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the bus arrives",

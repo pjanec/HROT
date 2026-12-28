@@ -35,6 +35,45 @@
     "Current": 1500,
     "Max": 1500
    }
+  },
+  "cf5aa1ed-4a57-5524-bf10-24de2b0a9205": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "go",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "go",
+      "subject": "a5504000-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "a5504000-0000-4000-8000-000000000003",
+        "behavior": "Order.Move",
+        "params": {
+         "Location": [
+          5912,
+          5153
+         ],
+         "Speed": 150
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

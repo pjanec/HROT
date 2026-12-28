@@ -2,44 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - underground stage D (docs/designs/underground/PLAN_Buried_And_Moving_Buildings.md section 3, DESIGN_Buried_Buildings_And_Moving_Rooms.md section 7.6a). R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 115,
  "golden": false,
- "do": [
-  {
-   "name": "the Stander into the landing doorway",
-   "at": 7,
-   "order": {
-    "who": "Blue Stander",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      727.7,
-      73,
-      2.0
-     ],
-     "speed": 1.4,
-     "arrivalRadius": 0.3
-    }
-   }
-  },
-  {
-   "name": "the Stander steps away",
-   "at": 26,
-   "order": {
-    "who": "Blue Stander",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      723.0,
-      71.0,
-      2.0
-     ],
-     "speed": 1.4,
-     "arrivalRadius": 0.5
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(R1) the car never moves while the Stander is in the landing doorway (within 0.7 m of (728, 73))",

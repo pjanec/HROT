@@ -103,6 +103,86 @@
     "SetBy": "Operator",
     "ForceLevel": "Lethal"
    }
+  },
+  "e6a54e94-b0dc-559d-a7ab-66d2853a05ae": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the rocket at the side",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the rocket at the side",
+      "subject": "fe375501-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe375501-0000-4000-8000-000000000003",
+        "behavior": "FireAtPoint",
+        "params": {
+         "x": 301.0,
+         "y": 692.3,
+         "z": 0.7,
+         "mount": 0,
+         "rounds": 1,
+         "cooldownSeconds": 0.5
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "0b4143f2-a9d2-555b-8834-28d5a2be8a12": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the rifle at the hole",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the rifle at the hole",
+      "subject": "fe375501-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 20
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe375501-0000-4000-8000-000000000003",
+        "behavior": "FireAtPoint",
+        "params": {
+         "x": 300.82,
+         "y": 692.3,
+         "z": 0.6,
+         "mount": 1,
+         "rounds": 40,
+         "cooldownSeconds": 0.5
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

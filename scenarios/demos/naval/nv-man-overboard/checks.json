@@ -2,57 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - DESIGN_Swimmers_On_The_Navmesh section 5 (CE-3866, S-5). R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 600,
  "golden": false,
- "do": [
-  {
-   "name": "the craft under way east, slowly",
-   "at": 1,
-   "order": {
-    "who": "Blue Landing craft",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      900,
-      300,
-      0
-     ],
-     "speed": 0.4,
-     "arrivalRadius": 10
-    }
-   }
-  },
-  {
-   "name": "the man overboard swims back to it",
-   "at": 3,
-   "order": {
-    "who": "Overboard",
-    "kind": "behavior",
-    "behavior": "Embark",
-    "params": {
-     "vehicle": "unit:Blue Landing craft",
-     "speed": 2
-    }
-   }
-  },
-  {
-   "name": "the far swimmer makes for the shore",
-   "at": 3,
-   "order": {
-    "who": "Far Swimmer",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      1000,
-      720,
-      0
-     ],
-     "arrivalRadius": 5,
-     "ford": true
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the man overboard is back aboard before 200 s",

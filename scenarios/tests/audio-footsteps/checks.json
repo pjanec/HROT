@@ -8,44 +8,6 @@
     92,
     1.7
   ],
-  "do": [
-    {
-      "name": "Roader walks",
-      "at": 3,
-      "order": {
-        "who": "Roader",
-        "kind": "behavior",
-        "behavior": "MoveToLocation",
-        "params": {
-          "speed": 2,
-          "arrivalRadius": 2,
-          "target": [
-            125,
-            100,
-            0
-          ]
-        }
-      }
-    },
-    {
-      "name": "Dryman walks",
-      "at": 3,
-      "order": {
-        "who": "Dryman",
-        "kind": "behavior",
-        "behavior": "MoveToLocation",
-        "params": {
-          "speed": 2,
-          "arrivalRadius": 2,
-          "target": [
-            82,
-            78,
-            0
-          ]
-        }
-      }
-    }
-  ],
   "expect": [
     {
       "name": "steps on the road play the street takes (at least 10)",

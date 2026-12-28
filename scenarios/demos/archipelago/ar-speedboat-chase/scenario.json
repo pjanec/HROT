@@ -489,6 +489,82 @@
     "Current": 100,
     "Max": 100
    }
+  },
+  "d937402d-05a1-5c73-a09f-2afaa33cf85c": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Blue runs east",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Blue runs east",
+      "subject": "fb131491-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fb131491-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "arrivalRadius": 25,
+         "speed": 9,
+         "target": [
+          3000,
+          500,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "468b2b72-6840-5e90-af9c-43afce98c49c": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Red gives chase",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Red gives chase",
+      "subject": "fb131491-0000-4000-8000-000000000009"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fb131491-0000-4000-8000-000000000009",
+        "behavior": "BoatDuel",
+        "params": {
+         "target": "fb131491-0000-4000-8000-000000000001"
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

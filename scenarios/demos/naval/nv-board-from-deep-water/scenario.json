@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "coast",
-  "description": "What: A landing craft (LCM) is held afloat off coast's beach, about 1.45 m of water under its lowered bow ramp (where a beach order leaves it), its seats all taken. Three soldiers stand in the water at its bow - two swimming, one wading in about a metre - and at 3 s are ordered to embark. There is no free seat, so they climb onto the ramp's lip and walk up to stand in the well. Judge: (F1) all three end aboard standing; (F2) a man climbed (the over-the-side crossing) from the water; (R1) nobody passes through the ramp or hull; (R2) nobody walks under the water deeper than a man can wade. CE-3801 (Water_And_Boats §9d)."
+  "description": "What: A landing craft (LCM) is held afloat off coast's beach, about 1.45 m of water under its lowered bow ramp (where a beach order leaves it), its seats all taken. Three soldiers stand in the water at its bow - two swimming, one wading in about a metre - and at 3 s are ordered to embark. There is no free seat, so they climb onto the ramp's lip and walk up to stand in the well. Judge: (F1) all three end aboard standing; (F2) a man climbed (the over-the-side crossing) from the water; (R1) nobody passes through the ramp or hull; (R2) nobody walks under the water deeper than a man can wade. CE-3801 (Water_And_Boats \u00a79d)."
  },
  "entities": {
   "fe374601-0000-4000-8000-000000000200": {
@@ -467,6 +467,114 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   }
+  },
+  "339996b9-6d58-5fb9-bcd3-e2a84672f620": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "boarder 1 embarks",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "boarder 1 embarks",
+      "subject": "fe373800-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373800-0000-4000-8000-000000000001",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "fe374601-0000-4000-8000-000000000200",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "59099c35-9c7d-5306-b730-24be10984e6c": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "boarder 2 embarks",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "boarder 2 embarks",
+      "subject": "fe373800-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373800-0000-4000-8000-000000000002",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "fe374601-0000-4000-8000-000000000200",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "e99320ef-7e8f-5298-91e1-9127de3b1915": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "boarder 3 embarks",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "boarder 3 embarks",
+      "subject": "fe373800-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 3
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fe373800-0000-4000-8000-000000000003",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "fe374601-0000-4000-8000-000000000200",
+         "speed": 2
+        }
+       }
+      }
+     ]
+    }
    }
   }
  }

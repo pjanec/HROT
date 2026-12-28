@@ -2,27 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - fighting aboard (docs/designs/naval/DESIGN_Fighting_Aboard.md §8/§10, CE-13146). R-3130: (R) realism rows strict, (F) feature rows, (O) outcome bands.",
  "runFor": 130,
  "golden": false,
- "do": [
-  {
-   "name": "the jeep onto the car deck",
-   "at": 2,
-   "order": {
-    "who": "Blue Jeep",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "on": "unit:Blue Car ferry",
-     "target": [
-      4,
-      0,
-      0.85
-     ],
-     "speed": 4,
-     "arrivalRadius": 1
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the jeep stands on the car deck, at its place",

@@ -139,6 +139,215 @@
         "Current": 100,
         "Max": 100
       }
+    },
+    "6fb66144-cb20-5b75-aa63-f6214e8851bb": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the carrier sails",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the carrier sails",
+            "subject": "c1303818-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303818-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    1600.0,
+                    220.0,
+                    0
+                  ],
+                  "speed": 4,
+                  "arrivalRadius": 20
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "9b462560-8d8e-5ef9-a175-39f83a9b95b4": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "deck hand 1 forward",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "deck hand 1 forward",
+            "subject": "c1303818-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 8
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303818-0000-4000-8000-000000000002",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303818-0000-4000-8000-000000000001",
+                  "target": [
+                    -20,
+                    -23,
+                    19.54
+                  ],
+                  "speed": 3,
+                  "arrivalRadius": 0.5
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "e7928776-9a76-5c3e-9f3a-9b04d4b2e035": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "deck hand 2 forward",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "deck hand 2 forward",
+            "subject": "c1303818-0000-4000-8000-000000000003"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 8
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303818-0000-4000-8000-000000000003",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303818-0000-4000-8000-000000000001",
+                  "target": [
+                    -20,
+                    -28,
+                    19.54
+                  ],
+                  "speed": 3,
+                  "arrivalRadius": 0.5
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "b3680576-0830-551d-9d6f-b2297bf352ee": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "deck hand 3 forward",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "deck hand 3 forward",
+            "subject": "c1303818-0000-4000-8000-000000000004"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 8
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303818-0000-4000-8000-000000000004",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303818-0000-4000-8000-000000000001",
+                  "target": [
+                    -24,
+                    -25,
+                    19.54
+                  ],
+                  "speed": 3,
+                  "arrivalRadius": 0.5
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "bbe97d54-0c50-512d-ae49-3ed50a6d095c": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "deck hand 4 forward",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "deck hand 4 forward",
+            "subject": "c1303818-0000-4000-8000-000000000005"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 8
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303818-0000-4000-8000-000000000005",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303818-0000-4000-8000-000000000001",
+                  "target": [
+                    -24,
+                    -31,
+                    19.54
+                  ],
+                  "speed": 3,
+                  "arrivalRadius": 0.5
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -134,6 +134,88 @@
    "TargetMemory": {
     "Entries": []
    }
+  },
+  "80854e07-afb9-5fb3-ad42-de2622666240": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the Stander into the landing doorway",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the Stander into the landing doorway",
+      "subject": "c3618000-0000-4000-8000-000000000014"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 7
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000014",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          727.7,
+          73,
+          2.0
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.3
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "346ecc3d-c50a-53a1-9cfb-d3e5b6fc758e": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the Stander steps away",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the Stander steps away",
+      "subject": "c3618000-0000-4000-8000-000000000014"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 26
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3618000-0000-4000-8000-000000000014",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          723.0,
+          71.0,
+          2.0
+         ],
+         "speed": 1.4,
+         "arrivalRadius": 0.5
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

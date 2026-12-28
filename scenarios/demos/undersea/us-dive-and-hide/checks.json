@@ -2,61 +2,6 @@
  "$doc": "docs/designs/undersea/DESIGN_Undersea_Warfare.md section 10 (CE-19009, CE-19010). R-3130: (R) realism rows strict, (F) feature rows.",
  "runFor": 330,
  "golden": false,
- "do": [
-  {
-   "name": "it sails east",
-   "at": 1,
-   "order": {
-    "who": "Submarine",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      3500,
-      600,
-      0
-     ],
-     "speed": 8
-    }
-   }
-  },
-  {
-   "name": "the helicopter comes over",
-   "at": 5,
-   "order": {
-    "who": "Helo",
-    "kind": "behavior",
-    "behavior": "AirPlatformMove",
-    "params": {
-     "Location": [
-      1100,
-      700,
-      90
-     ],
-     "Speed": 35,
-     "ArrivalRadius": 40
-    }
-   }
-  },
-  {
-   "name": "and flies away",
-   "at": 130,
-   "order": {
-    "who": "Helo",
-    "kind": "behavior",
-    "behavior": "AirPlatformMove",
-    "params": {
-     "Location": [
-      1100,
-      3800,
-      250
-     ],
-     "Speed": 70,
-     "ArrivalRadius": 40
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) it is on the surface at first",

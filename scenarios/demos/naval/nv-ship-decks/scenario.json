@@ -113,6 +113,172 @@
         "Current": 100,
         "Max": 100
       }
+    },
+    "7201443d-1fc0-5794-b5e2-8e0dbf84f1c3": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "the ship sails",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the ship sails",
+            "subject": "c1303624-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 2
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303624-0000-4000-8000-000000000001",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    1000,
+                    250,
+                    0
+                  ],
+                  "arrivalRadius": 20
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "385b40a1-9e3b-5c26-a5a0-f30908b3bdc5": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "sailor 1 below",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "sailor 1 below",
+            "subject": "c1303624-0000-4000-8000-000000000002"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 10
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303624-0000-4000-8000-000000000002",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303624-0000-4000-8000-000000000001",
+                  "target": [
+                    -3.0,
+                    2.0,
+                    0.3
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "c6553a49-ef29-5d08-86bf-7fd18ae45ebf": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "sailor 2 below",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "sailor 2 below",
+            "subject": "c1303624-0000-4000-8000-000000000003"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 10
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303624-0000-4000-8000-000000000003",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303624-0000-4000-8000-000000000001",
+                  "target": [
+                    -3.0,
+                    -2.0,
+                    0.3
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "597c64ec-740a-5be7-9c81-3c4bb97a7ba1": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "sailor 3 below",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "sailor 3 below",
+            "subject": "c1303624-0000-4000-8000-000000000004"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 10
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c1303624-0000-4000-8000-000000000004",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c1303624-0000-4000-8000-000000000001",
+                  "target": [
+                    3.0,
+                    2.5,
+                    0.3
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

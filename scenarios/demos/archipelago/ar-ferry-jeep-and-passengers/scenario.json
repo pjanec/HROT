@@ -57,6 +57,89 @@
     "Current": 300,
     "Max": 300
    }
+  },
+  "69f6be95-bcee-51e1-8ce2-9570f527e6e0": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the jeep onto the car deck",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the jeep onto the car deck",
+      "subject": "c5123002-0000-4000-8000-000000000002"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5123002-0000-4000-8000-000000000002",
+        "behavior": "MoveToLocation",
+        "params": {
+         "on": "c5123002-0000-4000-8000-000000000001",
+         "target": [
+          4,
+          0,
+          0.85
+         ],
+         "speed": 4,
+         "arrivalRadius": 1
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "a934088d-688c-5350-a904-de3a8254bacd": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "the ferry backs off the beach and sails",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the ferry backs off the beach and sails",
+      "subject": "c5123002-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 125
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c5123002-0000-4000-8000-000000000001",
+        "behavior": "MoveToLocation",
+        "params": {
+         "target": [
+          2680,
+          1550,
+          0
+         ],
+         "speed": 6,
+         "arrivalRadius": 15
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

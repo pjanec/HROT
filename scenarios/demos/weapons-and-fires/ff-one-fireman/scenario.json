@@ -120,6 +120,45 @@
     "SetBy": "Operator",
     "ForceLevel": "Lethal"
    }
+  },
+  "37151fee-d474-5240-a2d2-7fd80a885824": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Extinguish on the house",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Extinguish on the house",
+      "subject": "fa261500-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 15
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "fa261500-0000-4000-8000-000000000001",
+        "behavior": "Extinguish",
+        "params": {
+         "Target": [
+          304,
+          304,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

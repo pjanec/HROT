@@ -221,6 +221,186 @@
         "Name": "Landing Squad",
         "ForceId": "Friend"
       }
+    },
+    "ac99f162-ff4e-5b7e-bd4e-8595cdfbc283": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "start",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "start",
+            "subject": "c5084004-0000-4000-8000-000000000001"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 1
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084004-0000-4000-8000-000000000001",
+                "behavior": "FollowRoute",
+                "params": {
+                  "routeEntityId": "c5084004-0000-4000-8000-000000000002",
+                  "speed": 6
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "13df7989-5169-58c5-99b7-943609c59a8b": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "marine 1 embarks",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "marine 1 embarks",
+            "subject": "c5084004-0000-4000-8000-000000000003"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 65
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084004-0000-4000-8000-000000000003",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "c5084004-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "dc3b6e74-c8e4-5390-9e9e-c13a22f9a8ef": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "marine 2 embarks",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "marine 2 embarks",
+            "subject": "c5084004-0000-4000-8000-000000000004"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 65
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084004-0000-4000-8000-000000000004",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "c5084004-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "c0fcf81d-05dc-5dca-bf89-ce492a398351": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "marine 3 embarks",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "marine 3 embarks",
+            "subject": "c5084004-0000-4000-8000-000000000005"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 65
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084004-0000-4000-8000-000000000005",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "c5084004-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "27924b75-308c-527c-beb7-6d33b494be61": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "marine 4 embarks",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "marine 4 embarks",
+            "subject": "c5084004-0000-4000-8000-000000000006"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 65
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c5084004-0000-4000-8000-000000000006",
+                "behavior": "Embark",
+                "params": {
+                  "vehicle": "c5084004-0000-4000-8000-000000000001",
+                  "speed": 2
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

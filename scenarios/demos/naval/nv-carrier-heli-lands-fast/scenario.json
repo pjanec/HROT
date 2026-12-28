@@ -251,6 +251,116 @@
      19.54
     ]
    }
+  },
+  "c3ac08cd-2188-588d-9405-d36a97b81b8e": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "she gets under way",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "she gets under way",
+      "subject": "c1403200-0000-4000-8000-000000000001"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1403200-0000-4000-8000-000000000001",
+        "behavior": "FollowRoute",
+        "params": {
+         "routeEntityId": "c1403200-0000-4000-8000-000000000002",
+         "speed": 12
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "c26c67fa-6b72-5eb7-ab7b-1c20e9b0564e": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "it takes off",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "it takes off",
+      "subject": "c1403200-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 25
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1403200-0000-4000-8000-000000000003",
+        "behavior": "AirPlatformMove",
+        "params": {
+         "Location": [
+          1500,
+          900,
+          150
+         ],
+         "Speed": 30,
+         "ArrivalRadius": 40
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "7621a68a-c029-5a0f-929b-67f9c8a881da": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "and is told to come home",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "and is told to come home",
+      "subject": "c1403200-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 95
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c1403200-0000-4000-8000-000000000003",
+        "behavior": "ReturnToBase",
+        "params": {}
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

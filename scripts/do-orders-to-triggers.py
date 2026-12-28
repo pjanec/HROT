@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Move a scenario's timed ORDERS out of checks.json `do` rows into scenario Trigger entities (CE-2618).
+
+Why: a `do` row is a VERIFIER input — only `--verify` plays it. A demo whose every move, embark or duel lives in `do` rows does
+nothing when it is simply loaded and played (editor, cluster, Unreal): the boats stand idle, the landing craft shut their ramps.
+A Trigger entity (TKB 8861, behaviour `Trigger`, when = ScenarioTime >= t, do = [Order]) is PART OF THE SCENARIO, so every run
+plays it — the verifier included, so the scenario's checks still judge the same orders.
+
+Usage:  python3 scripts/do-orders-to-triggers.py <scenario-name> [...]   (names as `find scenarios -name <name>` finds them)
+
+What it converts: `do` rows of the form {"name"?, "at": t, "order": {"who": <unit name>, "kind": "behavior", "behavior", "params"}}
+and the operator's {"order": {"who", "kind": "move", "x", "y", "speed"?, "arrivalRadius"?, "roadUse"?}} (-> Order.Move).
+`"unit:<name>"` inside params becomes that entity's scenario GUID (resolved at load, like any authored link). Every other `do` row
+(set / report / possess / ui / an `after` anchor …) is left in checks.json untouched — it is a test input, not the scenario's story.
+"""
+import json, os, re, sys, uuid, subprocess
+
+TRIGGER_TKB = 8861
+OPT_OUT = "$doOrdersAreOperatorInputs"   # checks.json: "<why>" — the timed orders ARE the test (an operator's order), not the story
+NS = uuid.UUID("c2618000-0000-4000-8000-000000000000")
+
+
+def scenario_dir(name):
+    out = subprocess.run(["find", "scenarios", "-type", "d", "-name", name], capture_output=True, text=True, check=True).stdout.split()
+    if len(out) != 1:
+        sys.exit(f"{name}: expected one folder, found {out}")
+    return out[0]
+
+
+def write_like(path, data):
+    """Rewrite a JSON file in ITS OWN style — indent, escaping, final newline — so the diff is the change, not a reformat."""
+    old = open(path, encoding="utf-8").read()
+    indent = 2
+    for line in old.splitlines()[1:]:
+        stripped = line.lstrip(" \t")
+        if stripped and len(stripped) < len(line):
+            ws = line[: len(line) - len(stripped)]
+            indent = ws if "\t" in ws else len(ws)
+            break
+    ascii_only = "\\u" in old or all(ord(c) < 128 for c in old)
+    text = json.dumps(data, indent=indent, ensure_ascii=ascii_only)
+    if old.endswith("\n"):
+        text += "\n"
+    open(path, "w", encoding="utf-8").write(text)
+
+
+def retime(node, times):
+    """A moved row's NAME may be a time elsewhere in checks.json ("before": "emerges", "since": "the turn", "after": "emerges+5").
+    The row is gone from checks.json, so the name becomes the row's own second (plus the offset)."""
+    if isinstance(node, dict):
+        return {k: retime(v, times) for k, v in node.items()}
+    if isinstance(node, list):
+        return [retime(v, times) for v in node]
+    if isinstance(node, str) and times:
+        m = re.fullmatch(r"(.+?)([+-]\d+(?:\.\d+)?)?", node)
+        if m and m.group(1) in times:
+            t = times[m.group(1)] + (float(m.group(2)) if m.group(2) else 0)
+            return int(t) if float(t).is_integer() else t
+    return node
+
+
+def is_story_order(r):
+    """A timed order to a unit: {"at": <seconds>, "order": {"kind": "behavior"|"move"}} with no `after` anchor. ⭐ The same test as
+    ScenarioDoOrdersTests (CE-2618) — the rail that keeps a scenario's story out of `do` rows."""
+    o = r.get("order")
+    return bool(o) and o.get("kind") in ("behavior", "move") and isinstance(r.get("at"), (int, float)) and "after" not in r
+
+
+def convert(name):
+    d = scenario_dir(name)
+    sp, cp = os.path.join(d, "scenario.json"), os.path.join(d, "checks.json")
+    scn, checks = json.load(open(sp)), json.load(open(cp))
+    if OPT_OUT in checks:
+        print(f"{name}: opted out ({checks[OPT_OUT]})")
+        return
+    key = "entities" if "entities" in scn else "Entities"
+    ents = scn[key]
+    by_name = {}
+    for g, e in ents.items():
+        n = (e.get("EntityInfo") or {}).get("Name")
+        if n:
+            by_name.setdefault(n, []).append(g)
+
+    def guid_of(n):
+        g = by_name.get(n, [])
+        if len(g) != 1:
+            sys.exit(f"{name}: unit '{n}' names {len(g)} entities")
+        return g[0]
+
+    def resolve(v):
+        if isinstance(v, str) and v.startswith("unit:"):
+            return guid_of(v[5:])
+        if isinstance(v, dict):
+            return {k: resolve(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [resolve(x) for x in v]
+        return v
+
+    kept, moved, times = [], 0, {}
+    for i, r in enumerate(checks.get("do", [])):
+        o = r.get("order")
+        if not is_story_order(r):
+            kept.append(r)
+            continue
+        who = guid_of(o["who"])
+        if o["kind"] == "move":   # the operator's Move (EntityOrders.Move): the MoveOrder DTO, local metres [x, y] — the unit picks how
+            behavior, params = "Order.Move", {"Location": [o["x"], o["y"]]}
+            for k, n in (("speed", "Speed"), ("arrivalRadius", "ArrivalRadius"), ("roadUse", "RoadUse")):
+                if k in o:
+                    params[n] = o[k]
+        else:
+            behavior, params = o["behavior"], resolve(o.get("params") or {})
+        title = r.get("name") or f"{o['who']}: {behavior}"
+        g = str(uuid.uuid5(NS, f"{name}/{i}/{title}"))
+        ents[g] = {
+            "TkbIdentity": {"TkbType": TRIGGER_TKB},
+            "EntityInfo": {"Name": title, "ForceId": "Neutral"},
+            "Behavior": {"Name": "Trigger", "Origin": "Superior", "Params": {
+                "common": {"title": title, "subject": who},
+                "when": {"$type": "ScenarioTime", "fromSeconds": r["at"]},
+                "do": [{"act": "Order", "args": {"target": who, "behavior": behavior, "params": params}}],
+            }},
+        }
+        moved += 1
+        if r.get("name"):
+            times[r["name"]] = r["at"]
+    if moved == 0:
+        print(f"{name}: no timed orders to move")
+        return
+    checks["do"] = kept
+    checks = retime(checks, times)
+    if not kept:
+        del checks["do"]
+    write_like(sp, scn)
+    write_like(cp, checks)
+    print(f"{name}: {moved} orders moved into Trigger entities, {len(kept)} do rows kept")
+
+
+if __name__ == "__main__":
+    os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    for n in sys.argv[1:]:
+        convert(n)

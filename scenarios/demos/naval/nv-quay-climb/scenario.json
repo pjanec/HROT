@@ -38,6 +38,47 @@
    "TargetMemory": {
     "Entries": []
    }
+  },
+  "80833caa-5747-535c-b431-6103abc3ad8d": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Swimmer: onto the quay",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "Swimmer: onto the quay",
+      "subject": "c3826001-0000-4000-8000-000000000010"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 2
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "c3826001-0000-4000-8000-000000000010",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 2,
+         "arrivalRadius": 2,
+         "target": [
+          1525,
+          840,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

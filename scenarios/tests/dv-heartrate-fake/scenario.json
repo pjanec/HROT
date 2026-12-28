@@ -180,6 +180,46 @@
         "Params": {},
         "Origin": "Superior"
       }
+    },
+    "d5bd04ee-4372-5617-9d16-b6c10ef6a4bb": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "fire",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "fire",
+            "subject": "f4c20000-0000-4000-8000-000000000060"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 80.0
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "f4c20000-0000-4000-8000-000000000060",
+                "behavior": "FireAtPoint",
+                "params": {
+                  "x": 78.0,
+                  "y": 105.0,
+                  "z": 4,
+                  "mount": 0,
+                  "rounds": 22,
+                  "cooldownSeconds": 1.3
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

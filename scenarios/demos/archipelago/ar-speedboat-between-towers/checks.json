@@ -2,25 +2,6 @@
  "$doc": "docs/designs/terrain/DESIGN_Archipelago_Showcase.md section 5 - ar-speedboat-between-towers.",
  "runFor": 300,
  "golden": false,
- "do": [
-  {
-   "name": "go",
-   "at": 2,
-   "order": {
-    "who": "Speedboat",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 20,
-     "target": [
-      4500,
-      4300,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) the plan is whole and takes the channel between the south and east islands",

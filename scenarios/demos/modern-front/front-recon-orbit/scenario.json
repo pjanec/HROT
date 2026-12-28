@@ -116,6 +116,47 @@
     "SetBy": "Operator",
     "ForceLevel": "Lethal"
    }
+  },
+  "6cef1ce8-716f-5469-8aca-db368c9421d7": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "walks",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "walks",
+      "subject": "f1309010-0000-4000-8000-000000000003"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 20
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "f1309010-0000-4000-8000-000000000003",
+        "behavior": "MoveToLocation",
+        "params": {
+         "speed": 4,
+         "arrivalRadius": 2,
+         "target": [
+          960,
+          360,
+          0
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
   }
  }
 }

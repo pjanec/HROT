@@ -2,66 +2,6 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 sr-river-transit (DESIGN_Small_Boat_Raids \u00a78, SR-12; CE-13124): a river column, the gunboat leading. R-3130: realism rows strict.",
  "runFor": 300,
  "golden": false,
- "do": [
-  {
-   "name": "Blue Swift in the column",
-   "at": 2,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "PlatformConvoy",
-    "params": {
-     "Destination": [
-      725,
-      770,
-      0
-     ],
-     "Speed": 6,
-     "Mode": "Route"
-    }
-   }
-  },
-  {
-   "name": "Blue Speedboat 1 in the column",
-   "at": 2,
-   "order": {
-    "who": "Blue Speedboat 1",
-    "kind": "behavior",
-    "behavior": "PlatformConvoy",
-    "params": {
-     "Destination": [
-      725,
-      770,
-      0
-     ],
-     "Speed": 6,
-     "Mode": "Route",
-     "Lead": "@swift",
-     "Rank": 1
-    }
-   }
-  },
-  {
-   "name": "Blue Speedboat 2 in the column",
-   "at": 2,
-   "order": {
-    "who": "Blue Speedboat 2",
-    "kind": "behavior",
-    "behavior": "PlatformConvoy",
-    "params": {
-     "Destination": [
-      725,
-      770,
-      0
-     ],
-     "Speed": 6,
-     "Mode": "Route",
-     "Lead": "@swift",
-     "Rank": 2
-    }
-   }
-  }
- ],
  "anchors": {
   "the Swift in the channel": {
    "on": "field",
