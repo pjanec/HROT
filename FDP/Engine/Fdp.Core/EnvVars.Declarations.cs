@@ -52,6 +52,7 @@ namespace Fdp.Core
         public static readonly EnvVar HrotImguiRenderer = new("HROT_IMGUI_RENDERER", EnvCategory.Switch, "string", "", "ImGui draw-data renderer backend", "DESIGN_ImGui_Draw_Data_Renderer.md");
         public static readonly EnvVar HrotNavtileCache = new("HROT_NAVTILE_CACHE", EnvCategory.Switch, "path", "local app data/Hrot/navtiles", "folder of the navigation tile cache", "DESIGN_Terrain_Import_UTM.md");
         public static readonly EnvVar HrotKeepOverlays = new("HROT_KEEP_OVERLAYS", EnvCategory.Switch, "0|1", "0", "keep the staged terrain overlays after use", "DESIGN_Terrain_Authoring.md");
+        public static readonly EnvVar HrotOsmFile = new("HROT_OSM_FILE", EnvCategory.Switch, "path", "", "the OSM import wizard reads its map data from this .osm file instead of Overpass (offline / tests; DEM and netconvert stay live)", "DESIGN_Terrain_From_OSM.md");
         public static readonly EnvVar HrotOsmTileUrl = new("HROT_OSM_TILE_URL", EnvCategory.Switch, "url", "built-in OSM source", "map tile source URL template", "DESIGN_Terrain_From_OSM.md");
         public static readonly EnvVar HrotTransferShare = new("HROT_TRANSFER_SHARE", EnvCategory.Switch, "path", "", "shared folder used by the file transfer between nodes", "Architect_Question_91_Player_Nodes.md");
         public static readonly EnvVar HrotSumoHome = new("HROT_SUMO_HOME", EnvCategory.Switch, "path", "", "SUMO install folder used for netconvert", "DESIGN_Terrain_Authoring.md");
@@ -156,6 +157,10 @@ namespace Fdp.Core
         public static readonly EnvVar HrotGenVehicleBody = new("HROT_GEN_VEHICLE_BODY", EnvCategory.Test, "0|1", "0", "regenerate the vehicle body golden", "DESIGN_Terrain_Authoring.md");
         public static readonly EnvVar HrotLiveDem = new("HROT_LIVE_DEM", EnvCategory.Test, "0|1", "0", "live DEM download test", "DESIGN_Terrain_From_OSM.md");
         public static readonly EnvVar HrotOsmLive = new("HROT_OSM_LIVE", EnvCategory.Test, "0|1", "0", "live OSM wizard test", "DESIGN_Terrain_From_OSM.md");
+        public static readonly EnvVar HrotBiglandMeasure = new("HROT_BIGLAND_MEASURE", EnvCategory.Test, "0|1", "0", "BigLandTests also imports the 40 km bigland set and measures time, memory and tiles", "DESIGN_Sparse_Terrain_Build.md");
+        public static readonly EnvVar HrotImportProbe = new("HROT_IMPORT_PROBE", EnvCategory.Test, "0|1", "0", "WarmNavmeshLoadTests' import-silence probes run (slow, opt-in)", "DESIGN_Terrain_Import_UTM.md");
+        public static readonly EnvVar HrotImportProbeSet = new("HROT_IMPORT_PROBE_SET", EnvCategory.Test, "path", "", "the input set the import-silence probe imports", "DESIGN_Terrain_Import_UTM.md");
+        public static readonly EnvVar HrotWarmProbe = new("HROT_WARM_PROBE", EnvCategory.Test, "0|1", "0", "WarmNavmeshLoadTests' warm-load probe runs (opt-in)", "DESIGN_Terrain_Import_UTM.md");
         public static readonly EnvVar HrotOsmLiveName = new("HROT_OSM_LIVE_NAME", EnvCategory.Test, "string", "", "live OSM test: terrain name", "");
         public static readonly EnvVar HrotOsmLiveNas = new("HROT_OSM_LIVE_NAS", EnvCategory.Test, "path", "", "live OSM test: folder to keep the result in", "");
         public static readonly EnvVar HrotOsmLivePlace = new("HROT_OSM_LIVE_PLACE", EnvCategory.Test, "string", "", "live OSM test: place to fetch", "");

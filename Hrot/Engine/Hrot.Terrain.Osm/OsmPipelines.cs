@@ -24,6 +24,14 @@ public static class OsmPipelines
         return ForAreas(new OverpassSource(http), CopernicusDem.Online(http, Path.Combine(cacheRoot, "dem-tiles")), new DownloadCache(cacheRoot));
     }
 
+    /// <summary>⭐ CE-5517 (PLAN_Build_OSM_Coarse_Insets step 9) — the same pipeline with the map data read from an <c>.osm</c> FILE instead of Overpass (the editor's
+    /// <c>HROT_OSM_FILE</c>): offline authoring, and the cloud VM where Overpass is unreachable; the DEM (Copernicus) and netconvert stay the real ones.</summary>
+    public static IOsmTerrainPipeline FromFile(string osmFile, string cacheRoot, HttpClient? http = null)
+    {
+        http ??= HttpRetry.CreateClient();
+        return ForAreas(new FileOsmSource(osmFile), CopernicusDem.Online(http, Path.Combine(cacheRoot, "dem-tiles")), new DownloadCache(cacheRoot));
+    }
+
     /// <summary>A pipeline over the given sources whose road builder is made for each area asked about.</summary>
     public static IOsmTerrainPipeline ForAreas(IOsmSource osm, IDemSource dem, DownloadCache cache, OsmBudget? budget = null,
                                                Func<AreaBounds, IRoadBuilder>? roads = null)

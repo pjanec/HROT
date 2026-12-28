@@ -994,5 +994,8 @@ fetching everything on the coarse area — a 40 km city download is hundreds of 
 | `CheckLayout` "inside the outer" | + the ring (CE-5519) | §15.4 row 1 |
 | `ArchipelagoSynth ..> OsmLayoutWriter : the composition, once` (§15.2, CE-5516 part 2) | ⛔ ~~moved onto the writer~~ — unchanged | measured: nothing is duplicated — the archipelago writes a DESIGNED ground across islands placed by translation (its own `Ground`), the pipeline one real place's DEM (`HeightBuilder`); the archipelago merges several islands' roads, the pipeline has one place |
 
+| a search result becomes an INSET "when a coarse area exists" (§15.6) | ⭐ when the *Add inset* TOOL is active and an area exists; otherwise it sets the area's box (CE-5517 part 1, `OsmWizardModel.PickResult`) | the tool the author chose decides — predictable; an area with insets can still be re-pointed by searching with the Area tool |
+| the wizard reads the map data from Overpass | + `HROT_OSM_FILE`: the editor's wizard reads it from an `.osm` file (`OsmPipelines.FromFile`); the DEM and netconvert stay live | offline authoring, and the cloud VM where Overpass is unreachable (the step-9 walk) |
+
 Rails: `InputSetTests.ABrokenLayout_IsNamed(ring)` · `OsmAreaRulesTests` (4) · `ImportEstimateTests` (3) · `LayoutWriteTests` (3: one box alone = today's bytes; an inset ⇒ one layout set, buildings only inside; a hard problem refused before any download) · `OsmLayoutImportTests` (the set imports: one 1 m inset, a 20 m outer) — each red-proved.
 

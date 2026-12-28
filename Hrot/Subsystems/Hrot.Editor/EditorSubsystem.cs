@@ -4379,7 +4379,9 @@ namespace Hrot.Editor
             string osmCache = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-terrain-osm-cache");
             var osmHttp = Hrot.Terrain.Osm.HttpRetry.CreateClient();
             var osmServices = new Hrot.UI.Common.TerrainOsm.OsmWizardServices(
-                Pipeline: Hrot.Terrain.Osm.OsmPipelines.Online(osmCache, osmHttp),
+                // ⭐ CE-5517 — HROT_OSM_FILE: the map data from a file (offline, and the cloud VM where Overpass is unreachable); the DEM and netconvert stay live
+                Pipeline: EnvVars.Read(EnvVars.HrotOsmFile) is { Length: > 0 } osmFile ? Hrot.Terrain.Osm.OsmPipelines.FromFile(osmFile, osmCache, osmHttp)
+                                                                                        : Hrot.Terrain.Osm.OsmPipelines.Online(osmCache, osmHttp),
                 Tiles: new Hrot.Terrain.Osm.OsmTileSource(osmHttp, System.IO.Path.Combine(osmCache, "map-tiles"),
                                                           EnvVars.Read(EnvVars.HrotOsmTileUrl) ?? Hrot.Terrain.Osm.OsmTileSource.DefaultUrl),
                 Search: new Hrot.Terrain.Osm.NominatimPlaceSearch(osmHttp),
