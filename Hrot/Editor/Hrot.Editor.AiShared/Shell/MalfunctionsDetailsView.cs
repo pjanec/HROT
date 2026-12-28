@@ -356,9 +356,7 @@ public sealed class MalfunctionsDetailsView : IDetailsViewInstance
     private static int HashOf(in Malfunctions m)
     {
         var bytes = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref Unsafe(in m), 1));
-        var h = new HashCode();
-        h.AddBytes(bytes);
-        return h.ToHashCode();
+        return unchecked((int)Fdp.Core.StableHash.Fnv1a64(bytes));
     }
 
     private static ref Malfunctions Unsafe(in Malfunctions m) => ref System.Runtime.CompilerServices.Unsafe.AsRef(in m);

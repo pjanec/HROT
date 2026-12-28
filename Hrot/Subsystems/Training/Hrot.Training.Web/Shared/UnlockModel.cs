@@ -171,11 +171,11 @@ public sealed class RuleSet
     public static RuleSet From(JsonElement? clause)
     {
         var m = UnlockModel.From(clause);
-        return m is not null ? new RuleSet { Model = m } : new RuleSet { Model = null, Json = JsonSerializer.Serialize(clause, new JsonSerializerOptions { WriteIndented = true }) };
+        return m is not null ? new RuleSet { Model = m } : new RuleSet { Model = null, Json = JsonSerializer.Serialize(clause, Hrot.Training.Contracts.TrainingJson.Options) };
     }
 
     /// <summary>Switch to the JSON text (the form's current clause) — or back to the form when the text is one it can show.</summary>
-    public void ToJsonMode() { if (Model is not null) { Json = JsonSerializer.Serialize(Model.ToJson(), new JsonSerializerOptions { WriteIndented = true }); Model = null; } }
+    public void ToJsonMode() { if (Model is not null) { Json = JsonSerializer.Serialize(Model.ToJson(), Hrot.Training.Contracts.TrainingJson.Options); Model = null; } }
     public bool TryToForm()
     {
         if (!TryParse(out var e)) return false;
