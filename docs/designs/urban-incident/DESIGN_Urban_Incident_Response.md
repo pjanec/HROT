@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
-build-state: DESIGN — decisions IR-1…IR-16 (§4) await the user; no tracker rows until approved
-current-answer: §2 the picture (diagrams) · §3 the parts · §4 decisions with leans · §5 scenarios and their expect rows · §6 stages per lane · §7 the review
-stale-below: nothing
+updated: 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
+build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) await the user; no tracker rows until approved
+current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
+stale-below: §6 (stages — replaced by §15); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
@@ -272,3 +272,207 @@ no "inside a building", no facing, no SUMO-edge state, no wire-bit row). Stage G
 | minor: `ui-` prefix; casualties counted as prone; test-town unchecked; Sim.Evac is in the solution | ✅ prefix `ir-`; "unhurt" in the row; IR-12 checks test-town first; §1 corrected |
 | realism gaps: secondary device, inner / outer cordon, staging, walking wounded, hospital, fire-crew distance, siren off on arrival, the wreck burning | ✅ in scope: IR-13, IR-14, IR-15, §3.2 danger radius, §3.5, §3.6 |
 | realism gaps: triage tags, bystander first aid, command post, evacuating neighbours, police directing traffic, vehicle parking upwind | ⏳ IR-16 — later, after the core chain |
+
+---
+
+# PART 2 — the detailed design *(2026-12-28; 🔒 user approved IR-1…IR-16 "with notes", and asked for this before any further step)*
+
+> 🔒 **User, `2026-12-28`, verbatim:** *"how do we mark where a hospital - a special named/tagged waypoint entity? who defines the shape of a cordon and what
+> roads to block - i do not want this scripted, incident can happen anywhere. how to autmatically find and mark collection point? how we will find the spot where
+> police cars and ambulance and firetruck stop to be close but not going over any wounded lying civilians? what the behavior of the firefighters and mediscs and
+> policemen will look like - needs more detailed design before any further steps. For realism we might need to add some police/journalist and tv station
+> helisocpters surveying the area, and medic helicopter taking most serious cases to hospital (with helipad on the roof) and some behavior to carry the wounded
+> to helicopters and ambulances. and how to coordinate police and firefighters and ambulance - there needs to be some logic, not a trivial automation case"*
+
+⛔ **SUPERSEDED by Part 2** (the user: *"i do not want this scripted, incident can happen anywhere"*): IR-4's AUTHORED ring radius, IR-14's AUTHORED collection
+point, IR-15's AUTHORED hospital point, and IR-16's "incident command post later". Each is replaced below by a rule that FINDS the place from the incident
+point and the ground around it. Everything else in Part 1 stands.
+
+## 8. The proven solution, and what we take from it *(CLAUDE.md "start from the proven solution")*
+
+The problem class is a **multi-agency major incident**. Real services solve it with one doctrine family: the US **Incident Command System**, the UK **JESIP**
+(joint working) and **MIMMS** (major-incident medical management). We take their SHAPE because each piece removes a failure the trivial automation has.
+
+| doctrine piece | what it is | ⭐ we… | why (the failure it removes here) |
+|---|---|---|---|
+| **METHANE** | the first officer's report: Major incident? · Exact location · Type · Hazards · Access · Number of casualties · Emergency services there / needed | ✅ adopt, as a new report kind | the dispatch needs ONE structured picture to size the response; our `CommandPicture` reports are exactly this shape |
+| **one commander per service, co-located** (police overall + scene safety; fire = hazards and rescue from danger; ambulance = casualty care and transport) | three commanders who agree, not one boss | ✅ adopt | no single rule can be "the" priority: who may enter, who goes first and what to send depends on the service — three owners, explicit rules between them (§11) |
+| **cordons** — inner (hazard; responders only) and outer (public kept out) | two rings | ✅ adopt | onlookers and press stay out; responders work inside |
+| **RVP and marshalling** (rendezvous point outside the outer cordon; vehicles wait there and are called forward) | a staging place | ✅ adopt (it is IR-13's staging point) | the secondary-device risk; vehicles not jamming the scene |
+| **casualty clearing station (CCS)** + **ambulance loading point** + **one-way ambulance circuit** | where the wounded are brought, sorted and loaded | ✅ adopt | medics work in one place; ambulances never block each other |
+| **helicopter landing site (HLS)** | an open, cleared spot near the scene | ✅ adopt | the air ambulance |
+| **triage sieve, then sort** — P1 immediate · P2 urgent · P3 delayed · dead | priorities | ✅ adapt: sieve at the casualty, sort at the CCS, from our injury states (incapacitated → P1, wounded and immobile → P2, walking wounded → P3) | there is no pulse or breathing model — our states map to the priorities, nothing finer |
+| gold / silver / bronze (strategic / tactical / operational) | command levels | ⛔ reject the strategic level | nothing above the scene acts in a training run; the dispatch HQ is the only off-scene level |
+| a written JESIP joint decision model | a decision procedure | ⛔ reject as a procedure | its result is the rule set in §11, written as code like every HQ rule here |
+
+## 9. The scene plan — every place found automatically from the incident point
+
+**Who computes it:** the **police on-scene commander** (the first police unit to arrive), once, from the METHANE picture; the **dispatch HQ** computes only the
+RVP before anyone arrives, from the reported location (the same query). Recomputed only when a hazard changes (fire spreads, a new device reported).
+
+```mermaid
+classDiagram
+  class ScenePlan { <<NEW unmanaged component on the police commander, replicated, recorded>> Incident WorldPoint · HazardRadius · InnerRadius · OuterRadius · Rvp · Ccs · LoadingPoint · Hls · Access WorldPoint · Exit WorldPoint · Posts FixedArray~WorldPoint,16~ · Version }
+  class ScenePlanner { <<NEW, pure, on the police commander>> plans from METHANE + SOP + the queries }
+  class EqsTemplates { <<existing registry>> FindRendezvous NEW · FindVehicleStand NEW · FindCasualtyClearingStation NEW · FindLandingZone (existing + people test NEW) · FindHoseStand (existing) · FindEngineStand NEW }
+  class RoadPointsGenerator { <<NEW EQS generator>> points on road segments in a radius (RoadNetworkBlob grid) }
+  class RoadCrossings { <<NEW, pure>> segments crossing a circle (RoadSegment curve x circle) }
+  class PeopleClearTest { <<NEW EQS test>> no person, standing or lying, within r — SpotClearTest's people half for any point }
+  class OffLaneTest { <<NEW EQS test>> not within w of the access-to-CCS lane }
+  class HazardTest { <<NEW EQS test>> outside the hazard radius and every fire (fire is already filtered, CE-4870) }
+  class CoveragePosts { <<existing>> posts whose views cover the gaps }
+  class SecondaryStandOff { <<NEW SOP params on the police TKB>> standoff by device: person-borne · vehicle-borne · unknown }
+  ScenePlanner ..> RoadCrossings : outer-cordon posts on every road crossing
+  ScenePlanner ..> CoveragePosts : fill the gaps between buildings
+  ScenePlanner ..> EqsTemplates
+  EqsTemplates ..> RoadPointsGenerator
+  EqsTemplates ..> PeopleClearTest
+  EqsTemplates ..> OffLaneTest
+  EqsTemplates ..> HazardTest
+  ScenePlanner ..> SecondaryStandOff
+  ScenePlanner ..> ScenePlan : writes its OWN entity
+```
+*What the picture shows: the scene plan is ONE component on ONE entity (the police commander's) — every responder READS it (a declared stable read, written
+rarely by its owner's own brain); every place in it comes from an EQS template, so the AI node never computes geometry itself (R-2037).*
+
+| place | the rule that finds it (an EQS template = generator → filters → scores) |
+|---|---|
+| **hazard radius** | the charge's size (the warhead's TKB entry) for the blast; the secondary-device standoff from the police SOP (person-borne / vehicle-borne / unknown — authored per police type, never per scenario); every burning building's fire + margin |
+| **inner cordon** | the hazard radius, grown to include every casualty seen + a margin |
+| **outer cordon** | the inner + an SOP margin; its **posts** = one on every road segment crossing the circle (`RoadCrossings`), then `CoveragePosts` fills the gaps between buildings until every approach is watched (police strength permitting — §11 rule P2) |
+| **RVP** | `FindRendezvous`: road points outside the outer cordon, on the side the responders come from (scored toward the dispatch HQ / the nearest station), upwind of smoke, room for vehicles (`HullFitsTest`) |
+| **access / exit** | the outer-cordon crossing nearest the RVP = access; the next crossing round the ring = exit (the one-way ambulance circuit); one crossing only ⇒ the same, in and out |
+| **CCS** | `FindCasualtyClearingStation`: open ground (`OpenGroundTest`) inside the outer cordon and outside the hazard, a road point within 30 m (`RoadPointsGenerator`), `PeopleClearTest` (not on casualties), scored near the casualties' centre, upwind |
+| **loading point** | the road point next to the CCS |
+| **HLS** | `FindLandingZone` + `PeopleClearTest` (closes CE-7016's "no people check"), within 1 km, outside the outer cordon if possible |
+| **vehicle stands** | `FindVehicleStand(role)`: road points inside the outer cordon, outside the hazard, `HullFitsTest`, `PeopleClearTest` (⭐ never over a lying man), `OffLaneTest` (never blocking access → CCS → exit); scored by role — fire engine: `FindEngineStand` adds `StreamLandsInsideTest` with the MONITOR's reach (the hose test already exists); ambulance: nearest the loading point; police car: AT its cordon crossing, across the road (it IS the roadblock) |
+
+⭐ The incident can happen anywhere because no row above names a place — each needs only the incident point, the road net, the buildings, the people and the
+fires, all of which every terrain has. ⚠ A road net with no crossing of the outer circle (a pedestrian zone) ⇒ posts from `CoveragePosts` alone.
+
+## 10. Hospitals and helipads
+
+| ⭐ lean | why |
+|---|---|
+| a **hospital is a TKB type with a `HospitalDto`** (beds by priority, has a helipad, the helipad's point relative to the building) — placed as an entity on the map, ⭐ found at runtime by type (the `ItemSources.At` precedent), never by a scenario key | "anywhere": the ambulance commander picks the nearest hospital WITH CAPACITY for that priority, by road time; P1 by air to one with a helipad |
+| ⭐ **one generic finder**: `NearestWithDescriptor<T>(world, from, filter)` — replaces the ad-hoc "nearest X" loops for new code (the existing `NearestBridge`, `NearestForces` stay until touched) | the review's finding: there is no runtime "nearest of kind" search; one helper, not a fourth loop |
+| **OSM import later**: `amenity=hospital` and `aeroway=helipad` become hospital entities with helipads at import (terrain lane) | a real town gets its real hospitals; today the use of a building is dropped at import |
+| **the rooftop helipad** = a `Ground` route stop on the roof's surface; a rail proves a helicopter lands on a roof (the motion model supports it by construction, no test shows it) | the user's "helipad on the roof" |
+| **admission**: a casualty unloaded at a hospital is admitted (leaves the scene, counted per priority, a bed taken) | the debrief counts lives saved; the next ambulance sees the beds left |
+
+## 11. Coordination — the rules between the three services
+
+```mermaid
+stateDiagram-v2
+  [*] --> Called
+  Called --> Dispatched : dispatch sizes the first response from the call
+  Dispatched --> Assessing : first police on scene sends METHANE
+  Assessing --> Securing : police commander plans the scene (section 9)
+  Securing --> Working : outer cordon up and the standoff time passed, or a sweep found nothing
+  Working --> Evacuating : every casualty triaged
+  Evacuating --> Clear : no casualty left on scene, fire under control
+  Clear --> [*]
+```
+*What the picture shows: the incident's state is ONE machine on the police commander, advanced by REPORTS (METHANE, "cordon up", "triage done", "fire under
+control") — every service reads it; nothing in it is scenario-timed.*
+
+| # | rule | owner | ⭐ why it is not trivial |
+|---|---|---|---|
+| **C1** | nobody but police enters the inner cordon before **Working** — vehicles hold at the RVP | police | the secondary device: real services stage, they do not drive in |
+| **C2** | **except** a life-risk rescue: the fire commander may send a crew into a BURNING building with casualties inside before Working | fire | the one exception every doctrine makes — saving life outweighs the standoff, and only fire may judge a fire |
+| **C3** | medics work only outside every fire's danger radius; a casualty inside one is carried OUT to the CCS by firefighters (or police) | fire → ambulance | who enters a hazard is decided by the service that owns it |
+| **C4** | triage drives transport: P1 first, by ambulance, or by **air** when the nearest suitable hospital's road time > an SOP threshold or P1s outnumber the ambulances; P2 next; P3 walk to the CCS; the dead stay for police | ambulance | the scarce resource (stretcher places, the helicopter) goes to the worst first |
+| **C5** | the ambulance commander asks the dispatch for more when (P1 + P2) > the stretcher places on scene and on the way; asks for the air ambulance by C4 | ambulance → dispatch | the response grows with what is found, not with what was guessed at the call |
+| **C6** | police order: posts on the outer cordon first (stop more people coming), then SUMO diversion, then the inner cordon; spare officers help the walking wounded to the CCS | police | the doctrine's order, and what makes the scene not refill with onlookers |
+| **C7** | fire order: rescue (C2) → water on the room nearest a casualty or a spread path → the rest | fire | fire spreads toward people; water where it saves most |
+| **C8** | every vehicle parks only on its `FindVehicleStand` spot; ambulances follow access → loading point → exit | all | the stand rules of §9 make this checkable |
+
+⭐ **How the rules are written:** as the existing HQ rules are — C# ordering in each commander's tick over its picture (`CommandPictureOps` guards; the
+air-defence-first rule `SupportCommandBehavior.cs:121-131` is the precedent), with every number an SOP param on the service's TKB type (standoffs, thresholds,
+margins) — ⛔ never a scenario value. The three commanders share ONE `IncidentPicture` (a new unmanaged component beside `CommandPicture`, which holds only 6
+subordinates and 4 requests — too few for a scene) on the police commander, fed by the same report path (`ReportInjection` / the BR-3 bridge).
+
+```mermaid
+sequenceDiagram
+  participant D as dispatch HQ
+  participant PC as police commander
+  participant FC as fire commander
+  participant AC as ambulance commander
+  participant H as hospital
+  D->>PC: police to the incident (RVP from FindRendezvous)
+  PC->>D: METHANE (casualties, hazards, access)
+  D->>FC: fire engines to the RVP
+  D->>AC: ambulances to the RVP
+  PC->>PC: scene plan (cordons, CCS, HLS, stands)
+  FC->>PC: life-risk rescue in the burning cafe (C2)
+  PC->>FC: Working
+  PC->>AC: Working
+  AC->>AC: triage census P1, P2, P3
+  AC->>D: more ambulances, air ambulance (C5)
+  AC->>H: P1 by air to the helipad, P2 by road
+  FC->>PC: fire under control
+  AC->>PC: no casualty left
+  PC->>D: scene clear, stand down
+```
+*What the picture shows: each arrow is a REPORT or a REQUEST on the existing path; the commanders agree through one picture, and the dispatch only ever answers
+requests — exactly the shape the HQ already has.*
+
+## 12. What each role does — step by step, and what you SEE
+
+| role | steps | seen on screen (stance · gesture · lights) |
+|---|---|---|
+| **police patrol, first on scene** | drive with beacon + siren → stop at the RVP-side cordon crossing, car across the road → METHANE → become the police commander (plans §9) → take the first post; later officers take the next posts in C6 order | siren off on arrival, beacon on · `Warning` / `Waving` at anyone approaching · standing, facing out |
+| **police on the cordon** | walk to his post (§9) → `HoldTheLine` at it, facing out → warn anyone entering (spoken; the civilian disperses himself) → spare: guide walking wounded to the CCS | standing · `Warning` · hand signals |
+| **police commander** | plan, advance the incident machine on reports, request more police from dispatch when posts exceed officers | by his car at the access point |
+| **fire engine** | to the RVP → called in → to its `FindEngineStand` spot (monitor reach, never over people) → crew out → monitor on the room C7 picks | beacon on · the water arc |
+| **firefighter** | `Extinguish` (exists, finds his own hose stand) · on C2 / C3: go in, `CarryCasualty` the casualty out to the CCS edge | crouched in smoke near fire (⏳) · carrying |
+| **fire commander** | rescue first (C2), then C7; reports "fire under control" | by the engine |
+| **ambulance** | to the RVP → called in → to the loading point by the access lane → crew out → when loaded, to the chosen hospital (C4), then back to the RVP, free | beacon on, siren only while driving to hospital with a P1 |
+| **paramedic — triage (sieve)** | walk the scene in a sweep, nearest first: walking wounded → told to go to the CCS (spoken); immobile → kneel, `Treating` for the sieve time, Stabilise if incapacitated (P1), tag the priority; dead → skip | kneeling · `Treating` (NEW) · ⏳ a coloured tag later (IR-16) |
+| **paramedic — move** | two medics stretcher a P1 / P2 to the CCS (`CarryMode.Stretcher`, first AI use) or firefighters carry from danger (C3) | the stretcher carry (drawn, CE-1104) |
+| **paramedic — CCS (sort)** | re-check each casualty, treat, load into the ambulance at the loading point (P1 first, C4) or carry to the HLS for the air ambulance | kneeling · `Treating` · carrying |
+| **ambulance commander** | census, C4 / C5 decisions, hospital choice | at the CCS |
+| **air ambulance** | requested (C5) → flies to the HLS → lands → the stretcher team carries the P1 to it (`LoadCasualty`) → flies to the hospital's helipad (rooftop `Ground` stop) → unloads (admission) → free | rotor; landing light on near the ground (light rule) |
+| **police helicopter** | requested by the police commander → **watch orbit** over the scene (the drone-recon orbit, generalised to rotorcraft — ONE orbit implementation, IR-21) → searchlight on the scene at night | searchlight |
+| **news helicopter, news crew** | arrive after a delay (authored per news type, not per scenario), orbit OUTSIDE the police's airspace radius and higher; a news van parks at the outer cordon, its crew film (the civilian `Watch` + film exists) | camera held |
+| **civilians** | Part 1 §3.1 — drop flat, freeze or flee, onlookers return and are kept out; walking wounded walk to the CCS when told | prone · crouched · `PanicRun` (NEW) |
+
+## 13. New decisions — leans for the user
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **IR-17** | who plans the scene | the first police unit becomes the police commander and plans it from the METHANE picture; the dispatch plans only the RVP | the dispatch plans everything — it cannot see the scene |
+| **IR-18** | cordon shape and roads | computed: inner from the hazards and casualties, outer = inner + SOP margin, posts on every road crossing + `CoveragePosts` for gaps; SUMO closure inside the outer | authored — the user: "incident can happen anywhere" |
+| **IR-19** | hospitals | a TKB type with `HospitalDto`, placed on the map; found by type and capacity; OSM `amenity=hospital` / `aeroway=helipad` later make them at import | a keyed waypoint — a scenario fact, not a place |
+| **IR-20** | the shared picture | a new unmanaged `IncidentPicture` beside `CommandPicture`, fed by the report path | widen `CommandPicture` — 6 / 4 slots are sized for squads, every command would pay |
+| **IR-21** | helicopter orbit | generalise `DroneRecon`'s orbit into one watch-orbit for any aircraft; police and news use it with different radius / height / standoff | a second orbit behaviour — duplicate (CLAUDE.md "shared, never duplicated") |
+| **IR-22** | new types | police helicopter, news helicopter, air ambulance (helicopter with stretcher places), news van; unreal-ig models | reuse military types — wrong look and DIS |
+| **IR-23** | how much the rules are SOP-tunable | every threshold and distance in §9 / §11 is an SOP param on the service's TKB type | constants — one town's practice for every town |
+| **IR-24** | the incident's state | one machine on the police commander, advanced only by reports | scenario phases — scripted |
+
+## 14. Scenarios added *(prefix `ir-`; rows marked (G) need stage G's grammar)*
+
+| scenario | what happens | expect rows |
+|---|---|---|
+| `ir-scene-plan` | a blast in an unscripted spot of the small town | the cordon posts stand on every road crossing of the outer circle **(G)** · **never** a responder vehicle inside the hazard · the CCS is outside the hazard and within 30 m of a road |
+| `ir-no-run-over` | casualties lying on the road near the scene, vehicles arrive | **never** a vehicle within 2 m of a lying man **(G)** · every vehicle stops on a stand |
+| `ir-staging` | responders arrive before the standoff time | every vehicle waits at the RVP until Working · a fire crew enters a burning building with a casualty before Working (C2) |
+| `ir-triage-transport` | 2 P1, 3 P2, 4 P3, one ambulance | the P1s leave first · a second ambulance is requested · the walking wounded reach the CCS |
+| `ir-air-ambulance` | a P1 far from a hospital | the air ambulance lands at the HLS · the P1 is carried to it · it lands on the hospital roof · the casualty is admitted |
+| `ir-helicopters` | the police and a news helicopter arrive | the police orbits over the scene · the news one stays outside the police radius **(G)** |
+
+## 15. Stages — revised
+
+| stage | lane | parts | depends on |
+|---|---|---|---|
+| **G** | backend | the (G) grammar | — |
+| **A** | behaviors | civilians after a blast (Part 1 §3.1) | — |
+| **B** | backend | beacon + siren · the new types (ambulance, police / news / medical helicopters, news van, `EmergencyServiceDto`, `HospitalDto`) · burst ignition · the SUMO-only closure · the EQS pieces of §9 (`RoadPointsGenerator`, `RoadCrossings`, `PeopleClearTest`, `OffLaneTest`, `HazardTest`, the templates) · `NearestWithDescriptor` · the rooftop-landing rail | — |
+| **C** | behaviors | dispatch + `RaiseRequest` · METHANE + `IncidentPicture` + the incident machine · the scene planner (§9) | B |
+| **D** | behaviors | police roles + cordon (§12) | A, C |
+| **E** | behaviors | ambulance + paramedic roles, triage, stretcher, hospitals, air ambulance (§12) | C |
+| **F** | behaviors | fire roles with C2 / C3 / C7, `FindEngineStand` | C |
+| **H** | behaviors | the watch orbit; police and news helicopters | B |
+| **I** | unreal-ig | beacon, siren, `Treating` / `PanicRun` gestures, the new vehicle and helicopter models | B |
+| **J** | terrain | OSM hospitals and helipads at import | B |
+| **K** | behaviors, then ui / tutorial | `ir-cafe-bomb` showcase; a tutorial | all |
