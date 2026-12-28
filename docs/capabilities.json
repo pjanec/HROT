@@ -31,7 +31,8 @@
      "mechanism": "aggregates",
      "scenarios": [
       "scenarios/demos/aggregates/agg-defend-fires",
-      "scenarios/tutorials/tut-43-battalion-fight"
+      "scenarios/tutorials/tut-43-battalion-fight",
+      "scenarios/demos/aggregates/agg-hold-fire-lifts-on-contact"
      ]
     },
     {
@@ -170,7 +171,8 @@
      "scenarios": [
       "scenarios/demos/aggregates/agg-platoon-splits-into-squads",
       "scenarios/demos/aggregates/agg-split-keeps-order",
-      "scenarios/demos/aggregates/agg-split-on-contact"
+      "scenarios/demos/aggregates/agg-split-on-contact",
+      "scenarios/demos/aggregates/agg-hold-fire-split"
      ]
     },
     {
@@ -5908,7 +5910,9 @@
      "capability": "A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899)",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/naval/nv-jet-ski-ride"
+      "scenarios/demos/naval/nv-jet-ski-ride",
+      "scenarios/demos/naval/nv-jet-ski-carves",
+      "scenarios/demos/naval/nv-jet-ski-carve-g"
      ]
     },
     {
@@ -5976,7 +5980,8 @@
       "scenarios/demos/naval/nv-man-overboard",
       "scenarios/demos/naval/nv-swim-round-the-hull",
       "scenarios/tutorials/tut-81-swimmers",
-      "scenarios/tutorials/tut-81b-the-ford"
+      "scenarios/tutorials/tut-81b-the-ford",
+      "scenarios/demos/naval/pc-side-climb"
      ]
     },
     {
