@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Move a scenario's timed ORDERS out of checks.json `do` rows into scenario Trigger entities (CE-2618).
+
+Why: a `do` row is a VERIFIER input — only `--verify` plays it. A demo whose every move, embark or duel lives in `do` rows does
+nothing when it is simply loaded and played (editor, cluster, Unreal): the boats stand idle, the landing craft shut their ramps.
+A Trigger entity (TKB 8861, behaviour `Trigger`, when = ScenarioTime >= t, do = [Order]) is PART OF THE SCENARIO, so every run
+plays it — the verifier included, so the scenario's checks still judge the same orders.
+
+Usage:  python3 scripts/do-orders-to-triggers.py <scenario-name> [...]   (names as `find scenarios -name <name>` finds them)
+
+What it converts: `do` rows of the form {"name"?, "at": t, "order": {"who": <unit name>, "kind": "behavior", "behavior", "params"}}.
+`"unit:<name>"` inside params becomes that entity's scenario GUID (resolved at load, like any authored link). Every other `do` row
+(set / report / possess / ui / an `after` anchor …) is left in checks.json untouched — it is a test input, not the scenario's story.
+"""
+import json, os, sys, uuid, subprocess
+
+TRIGGER_TKB = 8861
+NS = uuid.UUID("c2618000-0000-4000-8000-000000000000")
+
+
+def scenario_dir(name):
+    out = subprocess.run(["find", "scenarios", "-type", "d", "-name", name], capture_output=True, text=True, check=True).stdout.split()
+    if len(out) != 1:
+        sys.exit(f"{name}: expected one folder, found {out}")
+    return out[0]
+
+
+def convert(name):
+    d = scenario_dir(name)
+    sp, cp = os.path.join(d, "scenario.json"), os.path.join(d, "checks.json")
+    scn, checks = json.load(open(sp)), json.load(open(cp))
+    key = "entities" if "entities" in scn else "Entities"
+    ents = scn[key]
+    by_name = {}
+    for g, e in ents.items():
+        n = (e.get("EntityInfo") or {}).get("Name")
+        if n:
+            by_name.setdefault(n, []).append(g)
+
+    def guid_of(n):
+        g = by_name.get(n, [])
+        if len(g) != 1:
+            sys.exit(f"{name}: unit '{n}' names {len(g)} entities")
+        return g[0]
+
+    def resolve(v):
+        if isinstance(v, str) and v.startswith("unit:"):
+            return guid_of(v[5:])
+        if isinstance(v, dict):
+            return {k: resolve(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [resolve(x) for x in v]
+        return v
+
+    kept, moved = [], 0
+    for i, r in enumerate(checks.get("do", [])):
+        o = r.get("order")
+        if not o or o.get("kind") != "behavior" or "at" not in r or "after" in r:
+            kept.append(r)
+            continue
+        who = guid_of(o["who"])
+        title = r.get("name") or f"{o['who']}: {o['behavior']}"
+        g = str(uuid.uuid5(NS, f"{name}/{i}/{title}"))
+        ents[g] = {
+            "TkbIdentity": {"TkbType": TRIGGER_TKB},
+            "EntityInfo": {"Name": title, "ForceId": "Neutral"},
+            "Behavior": {"Name": "Trigger", "Origin": "Superior", "Params": {
+                "common": {"title": title, "subject": who},
+                "when": {"$type": "ScenarioTime", "fromSeconds": r["at"]},
+                "do": [{"act": "Order", "args": {"target": who, "behavior": o["behavior"], "params": resolve(o.get("params") or {})}}],
+            }},
+        }
+        moved += 1
+    if moved == 0:
+        print(f"{name}: no timed orders to move")
+        return
+    checks["do"] = kept
+    if not kept:
+        del checks["do"]
+    json.dump(scn, open(sp, "w"), indent=1)
+    open(sp, "a").write("\n")
+    json.dump(checks, open(cp, "w"), indent=1)
+    open(cp, "a").write("\n")
+    print(f"{name}: {moved} orders moved into Trigger entities, {len(kept)} do rows kept")
+
+
+if __name__ == "__main__":
+    os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    for n in sys.argv[1:]:
+        convert(n)

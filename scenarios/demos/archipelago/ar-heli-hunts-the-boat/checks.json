@@ -2,26 +2,6 @@
  "$doc": "ar-heli-hunts-the-boat (aero): the archipelago proposal section 2b. A helicopter CANNOT tail a boat - 70 m/s against 13 - so the scene is passes and returns, authored as three legs because a rotorcraft flies its route exactly (no air routing exists). Once rows ask 'did it ever'; the never cue is a never cue. \u26a0 TWO EARLIER FAILURES, both mine: ForceId 'Enemy' is not a value (it is Hostile), and a rotorcraft does NOT take MoveToLocation - it flies a ROUTE ENTITY under a FollowRoute Behavior, which is how ua-air-assault and the air show do it. Measured from those, not guessed.",
  "runFor": 200,
  "golden": false,
- "do": [
-  {
-   "name": "the boat runs east",
-   "at": 2,
-   "order": {
-    "who": "Blue Swift",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "arrivalRadius": 25,
-     "speed": 9,
-     "target": [
-      3000,
-      500,
-      0
-     ]
-    }
-   }
-  }
- ],
  "expect": [
   {
    "name": "(F1) it passes CLOSE over her at some point (within 120 m)",
