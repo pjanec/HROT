@@ -559,7 +559,7 @@ namespace Hrot.UI.Common.Map3D.Director
         {
             _item = index;
             _take = null; _book = null; _timeline = null; _clock = null; _probe = null; _shot = null; _inGap = true; _loadAsked = false;
-            _exitedForLoad = false; _enterFrames = 0; _issued = 0; _retiredSeen = 0; _pendingCapture = null; _liveCount = 0;
+            _exitedForLoad = false; _enterFrames = 0; _issued = 0; _retiredSeen = 0; _behindSince = null; _pendingCapture = null; _liveCount = 0;
             _capFrom = 0d;
             _startAt = index == 0 && _request!.Mode is DirectorMode.Live or DirectorMode.Capture ? Math.Max(0d, _request.StartAt) : 0d;
             _loopRefused = false;
@@ -1103,8 +1103,15 @@ namespace Hrot.UI.Common.Map3D.Director
             // ⭐ CE-1305 TE-11 (§11v A2) — the scene is heard at the film's rate: request × shot × segment; paused silent; a fast-forward far past 2×
             if (!plan) _sound?.SetRate(_paused ? 0d : fastForward ? double.PositiveInfinity : Rate);
 
-            if (_paused) return;
-            if (masterBehind) { Report.WaitFrames++; return; }
+            if (_paused) { _behindSince = null; return; }
+            if (masterBehind)
+            {
+                Report.WaitFrames++;
+                if (StepsStalled(retired))   // ⭐ CE-6686 — a master that never takes the asked steps fails the item by name, never a hang
+                    Fail($"the master took no step for {StepStallSeconds:0} s: {_issued} steps asked, {retired} taken, sim time {rel:0.###} s");
+                return;
+            }
+            _behindSince = null;
 
             // a film frame is paced in a shot — ⭐ P2b: and anywhere inside a segment of a take that has them
             bool paced = !fastForward && (shot != null || Segment != null);
@@ -1124,6 +1131,17 @@ namespace Hrot.UI.Common.Map3D.Director
             if (plan) _ext!.BeforeStep(rel);   // ⭐ CE-4061 — e.g. R1's checkpoint, an action due on this exact step
             if (_host.CanSeek) { _seekStepDue = true; _seekStepPaced = paced; _seekStepFrom = rel; }   // ⭐ CE-4127 — taken at the next tick's start, after this frame is drawn
             else StepOnce(paced);
+        }
+
+        /// <summary>⭐ CE-6686 (DESIGN_Scenario_Regression §24) — how long (wall seconds) asked steps may stay untaken, with none retired, before the item fails.</summary>
+        public const double StepStallSeconds = 60d;
+        private double? _behindSince;
+        private long _behindRetired;
+
+        private bool StepsStalled(long retired)
+        {
+            if (_behindSince is not { } since || retired != _behindRetired) { _behindSince = _host.WallNow; _behindRetired = retired; return false; }
+            return _host.WallNow - since >= StepStallSeconds;
         }
 
         /// <summary>⭐ <c>CE-4127</c> — a seeking host's step of this frame, owed to the next tick (taken there, before anything is framed).</summary>

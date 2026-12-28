@@ -1741,3 +1741,6 @@ UnloadingPreview, and `ClusterMaster` → `PreviewClockProcessManager.OnExitAcce
 `tr-start-self-training` hung at simTime 0.0167: the director held ~60 issued steps as unanswered (`masterBehind`) and never stepped again. ⭐ `OrchestratorCore` now
 increments `ScenarioLoads` in its `DryRunExitAccepted` hook, so the same rebase applies. A review's jump back still counts nothing (the §22 clamp). Rail
 `OrchestratorCoreWiringTests.CE6686_ADryRunsExit_IsCountedLikeALoad`.
+
+⭐ **CE-6686 backstop (ui, `2026-12-28`):** whatever the cause, a director whose asked steps stay untaken (`masterBehind`) with none retired for `DirectorRunner.StepStallSeconds` (60 wall s)
+fails the item by name (*"the master took no step for 60 s: N asked, M taken…"*); a pause or a taken step restarts the count. Rail `DirectorRunnerTests.CE6686_AMasterThatStopsSteppingFailsTheItemByName`.
