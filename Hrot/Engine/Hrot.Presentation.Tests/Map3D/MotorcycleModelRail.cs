@@ -96,8 +96,9 @@ public sealed class MotorcycleModelRail
         Assert.InRange(look.Size.X, Size.X - 0.01f, Size.X + 0.01f); Assert.InRange(look.Size.Y, Size.Y - 0.01f, Size.Y + 0.01f);
         Assert.InRange(look.Size.Z, Size.Z - 0.1f, Size.Z + 0.1f);   // the TKB's box wins: the kit's metres are the TKB's metres (its 1.2 m height may come from the render model)
         var seats = bike.GetDescriptor<CarrierDefDto>()!.Seats;
-        Assert.Equal(2, seats.Count);
-        Assert.All(seats, s => Assert.Equal(SeatPose.Ride, s.Pose));
+        Assert.Equal(3, seats.Count);   // the rider, the pillion, and ⭐ CE-4621 IM-2's stowed pannier (a cargo station, no man)
+        Assert.All(seats.Take(2), s => Assert.Equal(SeatPose.Ride, s.Pose));
+        Assert.True(seats[2].Stowed);
         // the kit's seat carries them: the rider's hips (z 0.75) sit on the low seat (top 0.705), the pillion's (z 0.85) on the raised pad (top 0.805)
         float TopOfSeatAt(float x) => ShapeKits.Motorcycle.Parts
             .Where(p => p.Colour == ColourRole.Dark && p.Shape == PartShape.Box && MathF.Abs(p.Extent.Y * Size.Y - 0.28f) < 0.01f && MathF.Abs((p.Centre.X - x / Size.X) * Size.X) < 0.3f)
