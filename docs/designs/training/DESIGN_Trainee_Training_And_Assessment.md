@@ -740,6 +740,8 @@ HUD bars (they read the world), but it has no screens until its gateway seat exi
 
 ⭐ **CE-6683 (`2026-12-28`, ui):** real plan titles and lock reasons are long, so on T3 the title column (mockup x 170–340) and the result / reason column (358 … the row's star) are each CUT with "…" (once per data change and UI scale) and the whole text is a tooltip; T2's *Next:* is cut at the card the same way. Rail `CE6683_T3_LongTitleAndReason_DoNotOverlap`.
 
+⭐ **CE-6684 (`2026-12-28`, ui):** the station page is the whole screen — it takes the focus back when another window (the editor's Start surface after a refused load) appears over it, unless a popup is open. Rail `CE6684_AWindowAppearingLater_DoesNotCoverTheStationPage`.
+
 ### 19a.2 CE-4755 — the ENDED phase under the station flow, READY-TO-BUILD *(T-47, T-52, Q-35 ✅)*
 
 **INVENTORY (§19a.2):**

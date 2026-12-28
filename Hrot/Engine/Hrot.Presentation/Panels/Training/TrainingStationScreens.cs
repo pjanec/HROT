@@ -14,6 +14,7 @@ public sealed class TrainingStationProbe
 {
     public readonly List<string> Texts = new(24);
     public StationScreenState? Page;
+    public bool Focused;   // CE-6684
     public (Vector2 Min, Vector2 Max) IdField, PinField, LogInButton, ErrorBox;
     /// <summary>⭐ CE-4814 ST-6 — T1's "Close the station" button (bottom-left); drawn whenever T1 draws.</summary>
     public (Vector2 Min, Vector2 Max) CloseStationButton;
@@ -312,7 +313,7 @@ public sealed partial class TrainingStationScreens : IDisposable
     }
 
     /// <summary>The full-viewport page window (one per frame); false = collapsed (already ended). Pair with <see cref="EndPage"/>.</summary>
-    private static bool BeginPage()
+    private bool BeginPage()
     {
         var vp = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(vp.Pos);
@@ -322,8 +323,12 @@ public sealed partial class TrainingStationScreens : IDisposable
         ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);
         bool open = ImGui.Begin("##mt_training_station", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoNavFocus);
         ImGui.PopStyleVar(2);
-        if (!open) EndPage();
-        return open;
+        if (!open) { EndPage(); return false; }
+        // ⭐ CE-6684: the page is the whole screen. A window that appears later (the editor's Start surface, back after a refused load) takes focus and draws over it;
+        // take the focus back unless a popup (a combo, a tooltip's modal) holds it.
+        if (!ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) && !ImGui.IsPopupOpen("", ImGuiPopupFlags.AnyPopup)) ImGui.SetWindowFocus();
+        Probe.Focused = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
+        return true;
     }
 
     private static void EndPage() { ImGui.End(); ImGui.PopStyleColor(); }

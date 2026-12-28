@@ -434,6 +434,30 @@ public sealed class TrainingStationScreensFrameRail
         Assert.Equal(0L, d);
     }
 
+    /// <summary>
+    /// ⭐ CE-6684 — a window that appears after the station page (the editor's Start surface, back after a refused load) took the focus and covered the page: the trainee saw the Start screen and never the refusal.
+    /// 🔴 Mutation: <c>BeginPage</c> without the <c>SetWindowFocus</c> ⇒ the page is not focused.
+    /// </summary>
+    [SkippableFact]
+    public void CE6684_AWindowAppearingLater_DoesNotCoverTheStationPage()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var st = new FakeStation { State = StationScreenState.Choosing, Mode = TrainingStationMode.Self };
+        using var screens = new TrainingStationScreens(() => st);
+        using var frame = UiFrameHarness.Begin(1280, 760);
+        for (int i = 0; i < 3; i++) frame.Step(screens.Render);
+        void Both()
+        {
+            screens.Render();
+            var vp = ImGui.GetMainViewport();
+            ImGui.SetNextWindowPos(vp.Pos); ImGui.SetNextWindowSize(vp.Size);
+            ImGui.Begin("Start##rail_start", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoSavedSettings);   // appears now: ImGui focuses it
+            ImGui.End();
+        }
+        for (int i = 0; i < 4; i++) frame.Step(Both);
+        Assert.True(screens.Probe.Focused);
+    }
+
     private static IndicatorInfo Ind(string id, string name, string icon, string pass, bool hud) => new(id, name, icon, "", 1, 0, pass, hud);
 
     private static Briefing TheBriefing(string stepId = "M-4", string? gate = null) => new(Ref(stepId), new ScenarioRunStamp("r1", new ContentRef("tests/field-fire", 1, "")), "Field fire 50–300 m",
