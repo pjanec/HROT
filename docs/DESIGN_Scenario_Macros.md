@@ -2,7 +2,7 @@
 state: LIVE
 build-state: ⭐ S3a DISPATCHED to backend 2026-11-02 (user: "ok lets delegate the scenario macros feature to the backend" — the hold is lifted; HANDOFF_Coordinator_To_Backend_Scenario_Macros_S3a.md) · §14 (SR-167…SR-176) ✅ accepted 2026-11-02 — READY-TO-BUILD after S0 + CE-4153 S9′ (accepted 2026-11-01: no reverse remap — authored refs are EntityLink, a rail, the migration writes GUIDs; DESIGN_Scenario_Entity_Keys.md S9′) — SR-146…SR-157 ✅ accepted 2026-11-01 (§9.y: the expander is the creation path's child branch) — slice S3 (§1); CE-4153 S9 (GUID file form) still a prerequisite
 updated: 2026-11-01 (split out of docs/DESIGN_Scenario_Rules.md §8 / §9.1–§9.7 — a MOVE: every decision id, its wording, its approval and every user quote kept verbatim; no id renumbered)
-current-answer: ⭐ §19 the macro library · §19.4 ML-G1 the Repeat block (ML-G1a…f) — what to build next (ML-1…ML-10, the Living City macros LC-1…LC-5, gaps ML-G1 / ML-G2; decisions ML-A…ML-D await the user) · ⭐ §18 a macro's step args remap per instance (DESIGN 2026-11-30, CE-4769 — leans K-1…K-3 await the user) · ⭐ §17.1 the VariantForms holder (DESIGN 2026-11-07, CE-3374) · §15.4 the S3a debt as built (A1–A7) · §14 is fully ACCEPTED (2026-11-02): §14.4 preview SR-189, existing entities SR-190, transient look SR-191, member lines SR-192 · §14.3 placement as a solver query + many instances SR-184…SR-188 · §14.2 the user's answers (SR-177 withdrawn, SR-178 ✅, SR-179 superseded) + PLACEMENT (SR-180…SR-183 ✅) · §14.1 the four preconditions measured · §14 the critical review (SR-167…SR-176, ✅ accepted 2026-11-02) · §5.1 where a binding lives (SR-159…SR-166, ✅ accepted 2026-11-02 — §5.1.1 the example, §5.1.2 the generic binder + recording) · §10 relocation (SR-127, SR-131, SR-152…SR-157) · §9.y the gaps closed (SR-146…SR-151) · §0 what a macro is + SR-144 (the founding decision) · §1 the slice (S3) · §2 INVENTORY · §3 the model (class diagram) · §4 params,
+current-answer: ⭐ §19.5 the review of §19 — its revised decisions OVERRIDE §19.2 / §19.4 where they differ (crowds = a population area, ML-G3 with its men, SR-183 / SR-188 amended, ML-G5) · §19 the macro library · §19.4 the Repeat block — what to build next (ML-1…ML-10, LC-1…LC-5; ML-A…ML-D and ML-G1a…f APPROVED by the user 2026-12-28, then revised by §19.5 — the revisions await the user) · ⭐ §18 a macro's step args remap per instance (DESIGN 2026-11-30, CE-4769 — leans K-1…K-3 await the user) · ⭐ §17.1 the VariantForms holder (DESIGN 2026-11-07, CE-3374) · §15.4 the S3a debt as built (A1–A7) · §14 is fully ACCEPTED (2026-11-02): §14.4 preview SR-189, existing entities SR-190, transient look SR-191, member lines SR-192 · §14.3 placement as a solver query + many instances SR-184…SR-188 · §14.2 the user's answers (SR-177 withdrawn, SR-178 ✅, SR-179 superseded) + PLACEMENT (SR-180…SR-183 ✅) · §14.1 the four preconditions measured · §14 the critical review (SR-167…SR-176, ✅ accepted 2026-11-02) · §5.1 where a binding lives (SR-159…SR-166, ✅ accepted 2026-11-02 — §5.1.1 the example, §5.1.2 the generic binder + recording) · §10 relocation (SR-127, SR-131, SR-152…SR-157) · §9.y the gaps closed (SR-146…SR-151) · §0 what a macro is + SR-144 (the founding decision) · §1 the slice (S3) · §2 INVENTORY · §3 the model (class diagram) · §4 params,
   presets and their overrides (SR-27, SR-28, SR-32) · §5 the macro file, the instance, its bindings (SR-38…SR-43, SR-57, SR-69, SR-70) · §6 macro
   entities are full TRANSIENT entities (SR-42′, SR-44, SR-44a, SR-45) · §7 a macro is CLOSED (SR-58, SR-60) · §8 the three reference forms and
   RefKey (SR-63…SR-66, SR-68) · §9 expansion at load — the sequence, SR-80, GAP-1…GAP-5 · §10 relocation + the reference types (still in the
@@ -12,6 +12,10 @@ known-rot: ⚠ the moved rows keep their ORIGINAL section references (§8.0, §9
   numbers; §13 maps each to its section here (the rules doc's stubs forward them too). Every related design links back (2026-11-01).
 known-conflict: none
 related-designs:
+  - designs/city-life/DESIGN_City_Pattern_Of_Life.md — population by zone and time; its crowds use §19.5's population area (ML-G4)
+  - DESIGN_Civilians_And_Crowd_Control.md — OWNS CivilianHsm, the protest states and the crowd (by proximity) the protest population area uses
+  - designs/animals/DESIGN_Animals.md — OWNS AnimalArea (AR-16, AB-9), the area population §19.5 generalises (ML-G4)
+  - DESIGN_Add_Entity_Picker.md — §2k OWNS placing a unit with its men (CompositeMembers); ML-G3 brings it inside a macro
   - designs/city-life/PLAN_Living_City.md — OWNS when the Living City macros (§19.3 LC-1…LC-5) are built (its §5)
   - designs/urban-incident/DESIGN_Urban_Incident_Response.md — §19: the services/emergency-services macro (LC-1) and the incident injects (LC-2)
   - designs/training/DESIGN_Marksmanship_Training.md — §8: a shooting COURSE is a macro and the ShootingLane its instance (the same course on any lane); asks InsertMacro's heading to default to an @Key entity's heading (T-91)
@@ -1563,3 +1567,81 @@ all under the leader; the same 40 every run of that variant.*
 | **ML-G1d** | a cap | a validator warning above 200 copies in one instance (the civilian ceiling is ~300 per node, R-3029) | no cap — one typo makes 10 000 people |
 | **ML-G1e** | squads | not `Repeat` — the unit placed with its men (`CompositeMembers`); ML-2 becomes "a unit + its orders" only where orders repeat across scenarios | a squad macro of N authored men — duplicates the composition |
 | **ML-G1f** | saving | the scenario saves the INSTANCE (and its parameter values), never the copies — they are transient children, re-made at load as today (§6) | saving the copies — a crowd of 40 written into every scenario |
+
+### 19.5 The independent review of §19 — and how the design changes *(coordinator, `2026-12-28`; 🔒 user: "first please run independent review on the macros idea")*
+
+⭐ Spot-verified by the coordinator: macro children load with `IsScenarioLoad = true` (`SliceExpander.cs:123`) and a unit's men are made only when
+`WithMembers && !IsScenarioLoad` (`CreateEntityRequestSystem.cs:581`) — **a macro cannot place a unit with its men today**; and `AnimalAreaSystem`
+(`Hrot.Core/Systems/Animals/AnimalAreaSystem.cs`, CE-4623 AB-9) already POPULATES an area: count + seed + outline, the one creation path, transient, GUID from
+the area's GUID + slot, cap 300. Both decide the revision below.
+
+INVENTORY added: `search_graph .*(Populat|Spawn|Crowd|Herd|Scatter|Repeat).*` (Class, 118, both pages) · `.*(Populat|Population|AreaPopul).*` (59) · grep of
+the expander, the extractor, `CreateEntityRequestSystem`, the scenarios. ⚠ coverage not checkable through the CLI.
+
+| finding | resolution |
+|---|---|
+| ⛔ **B1** ML-G1e's premise is false — a macro cannot place a unit with its men; the platoon macros list all 43 men by hand; men made at expansion would carry no `MacroOrigin` and be orphaned by reconcile | ✅ **ML-G3 (new): "with its men" inside a macro** — a child may say `WithMembers`; the expander adds the composition's men as copies of the child's GUID + slot, WITH `MacroOrigin`, in the same placement batch (the `CompositeMembers` layout as their intended spots). Until ML-G3 is built, squads in macros stay hand-authored. ML-2 and PLAN §5 lose "count of squads" / "squads by size" |
+| ⛔ **B2** "drop a copy that finds no spot" overrode SR-183 ("one slot fails ⇒ the whole expansion fails") unannounced | ✅ **SR-183 amended for repeated copies only**: a repeated child's copies are placed in index order; a copy with no valid spot is dropped, the instance reports `made / asked`; every other child keeps SR-183. At load the placement is deterministic, so the same copies drop every run; on a live insert it depends on the world, and the report says so |
+| **M1** `Scatter` duplicates `AnimalAreaSystem`'s area population, and the pure expander has no area outline; the solver may shift a copy 30 m out of the area | ✅ ⭐ **crowds are a POPULATION AREA, not `Repeat`**: `AnimalArea` generalised into ONE population area (an area entity: who — civilian types or a species —, how many, the brain and its params, a seed), populated once at run start by the existing system; the outline is a hard constraint. `Repeat` keeps `Line` / `Ring` / `Grid` / `Around` (layouts around the child) and nested instances; ⛔ no `Scatter` in `Repeat`. The protest (LC-3) and the market shoppers (LC-4) are population areas inside their macros |
+| **M2** seeding ignored the variant and `drawSalt`, suggesting a second RNG; `Count: {"between": …}` duplicated `$between` | ✅ `"Count": {"$between": [a, b]}` (the existing form; variant 0 = a); `Vary` draws through `ScenarioVariants.Roll` with the instance's `drawSalt` and a key `"vary:" + path + i` — one RNG |
+| **M3** the order is load-bearing: the extractor reads `TkbType` BEFORE the bindings (`StagingEntityExtractor.cs:366` vs `:462`); `Count: "^size"` is no component leaf; ML-G2 via `ParamBindings` would leave `request.TkbType` stale | ✅ the order: variant forms (`Presence` / `Positions` / one-of-N) → **`Repeat` (a JSON pre-pass)** → **`Vary`** → extraction; `Count` gets its own binding and `ParamUsage` learns it. ✅ **ML-G2 answered:** a TYPE by parameter only through the pre-pass (`Vary` / a bound type field in the JSON), never through `ParamBindings` |
+| **M4** the reference rules collide with SR-188 (duplicate keys: first match + a warning ⇒ N−1 warnings); `@child#i` is a new form; set fields map one key to one GUID; objective targets hold 8 (`TargetObjectives.cs:19`) | ✅ **SR-188 amended**: copies of ONE repeated child share its key without a warning; ✅ §8 gains `@child#i`; in a set field `@child` expands to all copies — the validator refuses it where the set would exceed the field's capacity (8 for objective targets); in a single-entity field `@child` is an error |
+| **M5** `Repeat` / `Vary` are no components — the serializer throws or skips them; the macro editor would lose them | ✅ a `NoReplay` authoring holder + its translator, as `VariantForms` (§17.1); the editor shows the TEMPLATE with its count, never N copies |
+| **M6** the example used a model that does not exist (keys must be GUIDs, `CommanderGuid`, no `Civilian` component; a protest is `CivilianHsm` with `{Protest, ProtestAt, Attitude, Instigator}`, a crowd forms by proximity) | ✅ the §19.4 example is SUPERSEDED — the protest is a population area of `CivilianHsm` civilians with `Protest`, plus one authored instigator (`Instigator: true`); no commander links |
+| **M7** ML-1 clashes with the editor's Training block (CE-13216 edits the role in place — lost on a transient child); the count is 125 not 144; 99 use `macros/test/tr-flow-eval` | ✅ ML-1 revised: the Training block writes the INSTANCE's parameters; `tr-flow-eval` is promoted out of `test/`; the count corrected to 125 |
+| **M8** shared macros tie goldens together — one macro edit moves every user's golden, and the smoke / group tiers (R-4443) do not cover it | ✅ a **"users of this macro" group**: `scenario-regression.sh --macro <name>` runs every scenario that uses it; required on any macro edit (DESIGN_Scenario_Regression gains the tier) |
+| **M9** LC-1 / LC-2 rest on unbuilt or disallowed things: `RaiseRequest` (0 hits), `@HQ` across a closed macro (SR-58), literal points in do-steps not relocated (K-3 / CE-4781), nested params (CE-4779), qualified keys (CE-4780), "SOP overrides" has no parameter type, the HQ may appear late (300 frames) while stations attach at run start | ✅ **LC preconditions written** (PLAN §5): LC-2 waits on `RaiseRequest` (S3) and takes the HQ as an `EntityLink` parameter; places as local `@Key` markers, never literal points; the SOP lives on the HQ's TKB type (macro parameters stay scalars and links); stations attach whenever the HQ appears (a retry, not a one-shot) |
+| minor: the cap is per instance but R-3029 is per node | ✅ one total: the validator sums all copies and population areas against the node ceiling |
+| minor: copy 0 must not keep the template GUID; a nested macro's `drawSalt` must take the per-copy GUID | ✅ every copy (0 included) gets the derived GUID; nested `drawSalt` per copy |
+| minor: `Presence` / `PresenceWith` / `Pick` / `Positions` on a repeated child undefined; `Positions` conflicts with `Layout` | ✅ `Presence` decides the whole set; `Positions` with `Repeat` is a validator error |
+| minor: `Vary.Bind` duplicates `ParamBindings` | ✅ dropped — bindings on the template apply to every copy |
+| minor: ML-9 is wrong — a minefield is an entity (TKB 8830) | ✅ ML-9 corrected: the minefield entity CAN be in the macro |
+| minor: LC-3 "S2" yet "the behaviours are built" | ✅ S2 because it needs the population area, not new behaviours |
+| minor: ML-G1's acceptance was a unit test only (R-4277 wants a scenario) | ✅ a `mc-repeat` scenario (a ring of barriers + 3 nested fire teams: counts, stable GUIDs across two runs) and a `mc-population` scenario (a protest population area: count inside the outline, all `CivilianHsm`) |
+| obligations: INVENTORY totals, a sequence + module diagram, STATUS, links | ✅ below; STATUS and `related-designs` updated (Pattern of Life, Civilians, Animals, Add_Entity_Picker §2k — reciprocal) |
+
+```mermaid
+sequenceDiagram
+  participant L as load / InsertMacro / MemberEvaluation
+  participant P as ScenarioParams.Prepare (variant forms)
+  participant R as Repeat pre-pass (JSON)
+  participant V as Vary (Roll with drawSalt)
+  participant X as StagingEntityExtractor
+  participant S as placement batch (SR-180 / SR-183 as amended)
+  participant C as the one creation path
+  L->>P: the macro's JSON + the instance's parameter values
+  P->>R: Presence, Positions, one-of-N resolved
+  R->>V: N copies per repeated child, GUID = instance + child + index, MacroOrigin kept
+  V->>X: per-copy values written into the JSON (TkbType safe here)
+  X->>S: requests (network ids remapped per copy)
+  S->>C: placed, a repeated copy with no spot dropped, the rest of SR-183 unchanged
+```
+*What the picture shows: `Repeat` and `Vary` are JSON passes BEFORE extraction — so the type a copy gets is read by the extractor like any authored type, the
+per-copy network-id remap comes free, and every caller (load, `InsertMacro`, `MemberEvaluation`) gets it from the one `MacroExpander.Flatten` path.*
+
+```mermaid
+graph TD
+  ME[MacroExpander.Flatten] --> RP[Repeat pre-pass + Vary]
+  RP --> SE[SliceExpander / StagingEntityExtractor]
+  LOAD[scenario load] --> ME
+  INS[InsertMacro verb] --> ME
+  MEV[MemberEvaluation] --> ME
+  PRV[MacroPreview in the editor] --> ME
+  REC[reconcile by GUID] --> ME
+  PA[PopulationArea system — AnimalArea generalised, run start, the area's owner node] --> CP[the one creation path]
+  SE --> CP
+```
+*What the picture shows: every caller of a macro passes through ONE flatten, so `Repeat` is built once; crowds go through the OTHER existing path — the area
+population system — never a second scatter inside the expander.*
+
+| # | revised decision | was |
+|---|---|---|
+| **ML-G1a** | any child repeats — an entity or a nested instance — with `Line` / `Ring` / `Grid` / `Around` | also `Scatter` |
+| **ML-G1b** | `Vary` (`OneOf`, `Between`, `Index`) through `ScenarioVariants.Roll` with `drawSalt`; `Count` as `$between` | its own seed; `between` |
+| **ML-G1c** | SR-188 and §8 amended: copies share a key silently, `@child#i`, `@child` = all copies in a set field within its capacity | rules that collided with SR-188 |
+| **ML-G1d** | one total cap against the node ceiling | 200 per instance |
+| **ML-G1e** | squads: ML-G3 "with its men" inside a macro; until then hand-authored | "CompositeMembers already works in a macro" (false) |
+| **ML-G1f** | unchanged: the instance saves, never the copies; a `NoReplay` holder keeps `Repeat` / `Vary` for the editor | — |
+| **ML-G3** *(new)* | a macro child may say `WithMembers`; the expander adds the men with `MacroOrigin` in the same batch | — |
+| **ML-G4** *(new)* | crowds are a POPULATION AREA — `AnimalArea` generalised to civilians (types, count, brain + params, seed); LC-3 and LC-4 use it | `Repeat` + `Scatter` |
+| **ML-G5** *(new)* | `scenario-regression.sh --macro <name>` runs every user of a macro; required on any macro edit | — |

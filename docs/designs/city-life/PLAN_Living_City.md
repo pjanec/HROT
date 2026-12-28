@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (§5 the programme's macros; S1 gains ML-G1 the Repeat block) · 2026-12-28 (renamed Live City → Living City — "Live" is the engine's run mode; user: "or 'living city', whether name fits better") · 2026-12-28 (first version — coordinator; user: "make a plan for implementing this 'live city' programme, multiple stages, starting with the infrastructure")
+updated: 2026-12-28 (§5 revised after the macro review: crowds = population area ML-G4, ML-G5, LC preconditions) · 2026-12-28 (§5 the programme's macros; S1 gains ML-G1 the Repeat block) · 2026-12-28 (renamed Live City → Living City — "Live" is the engine's run mode; user: "or 'living city', whether name fits better") · 2026-12-28 (first version — coordinator; user: "make a plan for implementing this 'live city' programme, multiple stages, starting with the infrastructure")
 build-state: PLAN — stages S0…S6; no tracker rows and no handoffs until the user approves the plan and the decisions each stage needs (§3)
 current-answer: §1 the stages at a glance · §2 each stage · §3 the decisions each stage needs · §4 how a stage is done · §5 the programme's macros (LC-1…LC-5, ML-G1)
 stale-below: nothing
@@ -154,12 +154,15 @@ a dead file).
 
 | macro | what it brings | stage | proves it |
 |---|---|---|---|
-| **LC-1** `services/emergency-services` | the dispatch HQ and its emergency SOP; stations attach at run start; patrol cars from police stock | **S3** | `ir-dispatch` uses the macro, no hand-made HQ |
-| **LC-2** `inject/incident-bomb`, `-car-bomb`, `-ram-then-blast`, `-shooting` | the attack + its emergency call, anywhere, insertable live | **S3** | `ir-blast-civilians`, `ir-ram-then-blast` use them |
-| **LC-3** `civilians/protest` | a crowd with leaders that protests in an area | **S2** | a `pl-protest` scenario |
-| **LC-4** `civilians/market-day` | stalls, vendors, shoppers for opening hours | **S5** | a `pl-market` scenario |
+| **LC-1** `services/emergency-services` | the dispatch HQ (its SOP on the HQ's TKB type); stations attach whenever the HQ appears; patrol cars from police stock | **S3** | `ir-dispatch` uses the macro, no hand-made HQ |
+| **LC-2** `inject/incident-bomb`, `-car-bomb`, `-ram-then-blast`, `-shooting` | the attack + its emergency call (`RaiseRequest`, S3), the HQ as an `EntityLink` parameter, places as local `@Key` markers — anywhere, insertable live | **S3** | `ir-blast-civilians`, `ir-ram-then-blast` use them |
+| **LC-3** `civilians/protest` | a population area of `CivilianHsm` civilians with `Protest` + one instigator (ML-G4) | **S2** | a `pl-protest` scenario |
+| **LC-4** `civilians/market-day` | stalls (`Repeat` on a line), vendors, shoppers as a population area (ML-G4), for opening hours | **S5** | a `pl-market` scenario |
 | **LC-5** `evaluation/incident-response` | the objectives that score a response | **S4 / S6** | `ir-cafe-bomb` scored by it |
-| **ML-G1** the `Repeat` block (a count parameter) | crowds and squads by size | **S1** (backend; small; LC-3 / LC-4 need it) | a macro with `Repeat` expands N children with stable GUIDs |
+| **ML-G1** the `Repeat` block | repeated groups and props on a line / ring / grid (⛔ not crowds, not squads) | **S1** (backend) | `mc-repeat` |
+| **ML-G4** the population area (`AnimalArea` generalised to civilians) | crowds: protest, shoppers | **S1** (backend) | `mc-population` |
+| **ML-G3** a unit with its men inside a macro | squads in macros without hand-authored men | backlog (not needed by the programme) | — |
+| **ML-G5** `--macro <name>` regression tier | every user of a macro run on its edit | **S1** (backend) | the tier lists the users |
 
 ⭐ The general library (training station, squads, fire-support cell, checkpoint team, IED cell, police line, drone post, convoy …, ML-1…ML-10) is NOT part
 of this programme — it is its own backlog for new scenarios (DESIGN_Scenario_Macros §19.2, ML-D).

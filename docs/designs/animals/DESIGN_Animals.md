@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none — AN-7 amends Breaching B-D1 (a panicked big animal breaks a SMALL fence), approved R-4266
 related-designs:
+  - ../../DESIGN_Scenario_Macros.md — §19.5 ML-G4: AnimalArea generalised into one population area for civilians too (crowds in macros)
   - ../city-life/DESIGN_City_Pattern_Of_Life.md — stray dogs and pigeons given a district (PL-10)
   - ../motion-models/DESIGN_Link_Traversal.md — the one link crossing; AB-6's inline jump stays until a man vaults (LT-11)
   - ../../designs/modern-front/DESIGN_Earthworks_V_Trench.md — the V trench, the board floor and climb links for people (supersedes the 45° banks for people and the ramp-and-shelter dugout)
