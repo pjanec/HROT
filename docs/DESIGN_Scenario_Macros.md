@@ -2,7 +2,7 @@
 state: LIVE
 build-state: ⭐ S3a DISPATCHED to backend 2026-11-02 (user: "ok lets delegate the scenario macros feature to the backend" — the hold is lifted; HANDOFF_Coordinator_To_Backend_Scenario_Macros_S3a.md) · §14 (SR-167…SR-176) ✅ accepted 2026-11-02 — READY-TO-BUILD after S0 + CE-4153 S9′ (accepted 2026-11-01: no reverse remap — authored refs are EntityLink, a rail, the migration writes GUIDs; DESIGN_Scenario_Entity_Keys.md S9′) — SR-146…SR-157 ✅ accepted 2026-11-01 (§9.y: the expander is the creation path's child branch) — slice S3 (§1); CE-4153 S9 (GUID file form) still a prerequisite
 updated: 2026-11-01 (split out of docs/DESIGN_Scenario_Rules.md §8 / §9.1–§9.7 — a MOVE: every decision id, its wording, its approval and every user quote kept verbatim; no id renumbered)
-current-answer: ⭐ §19 the macro library — what to build next (ML-1…ML-10, the Living City macros LC-1…LC-5, gaps ML-G1 / ML-G2; decisions ML-A…ML-D await the user) · ⭐ §18 a macro's step args remap per instance (DESIGN 2026-11-30, CE-4769 — leans K-1…K-3 await the user) · ⭐ §17.1 the VariantForms holder (DESIGN 2026-11-07, CE-3374) · §15.4 the S3a debt as built (A1–A7) · §14 is fully ACCEPTED (2026-11-02): §14.4 preview SR-189, existing entities SR-190, transient look SR-191, member lines SR-192 · §14.3 placement as a solver query + many instances SR-184…SR-188 · §14.2 the user's answers (SR-177 withdrawn, SR-178 ✅, SR-179 superseded) + PLACEMENT (SR-180…SR-183 ✅) · §14.1 the four preconditions measured · §14 the critical review (SR-167…SR-176, ✅ accepted 2026-11-02) · §5.1 where a binding lives (SR-159…SR-166, ✅ accepted 2026-11-02 — §5.1.1 the example, §5.1.2 the generic binder + recording) · §10 relocation (SR-127, SR-131, SR-152…SR-157) · §9.y the gaps closed (SR-146…SR-151) · §0 what a macro is + SR-144 (the founding decision) · §1 the slice (S3) · §2 INVENTORY · §3 the model (class diagram) · §4 params,
+current-answer: ⭐ §19 the macro library · §19.4 ML-G1 the Repeat block (ML-G1a…f) — what to build next (ML-1…ML-10, the Living City macros LC-1…LC-5, gaps ML-G1 / ML-G2; decisions ML-A…ML-D await the user) · ⭐ §18 a macro's step args remap per instance (DESIGN 2026-11-30, CE-4769 — leans K-1…K-3 await the user) · ⭐ §17.1 the VariantForms holder (DESIGN 2026-11-07, CE-3374) · §15.4 the S3a debt as built (A1–A7) · §14 is fully ACCEPTED (2026-11-02): §14.4 preview SR-189, existing entities SR-190, transient look SR-191, member lines SR-192 · §14.3 placement as a solver query + many instances SR-184…SR-188 · §14.2 the user's answers (SR-177 withdrawn, SR-178 ✅, SR-179 superseded) + PLACEMENT (SR-180…SR-183 ✅) · §14.1 the four preconditions measured · §14 the critical review (SR-167…SR-176, ✅ accepted 2026-11-02) · §5.1 where a binding lives (SR-159…SR-166, ✅ accepted 2026-11-02 — §5.1.1 the example, §5.1.2 the generic binder + recording) · §10 relocation (SR-127, SR-131, SR-152…SR-157) · §9.y the gaps closed (SR-146…SR-151) · §0 what a macro is + SR-144 (the founding decision) · §1 the slice (S3) · §2 INVENTORY · §3 the model (class diagram) · §4 params,
   presets and their overrides (SR-27, SR-28, SR-32) · §5 the macro file, the instance, its bindings (SR-38…SR-43, SR-57, SR-69, SR-70) · §6 macro
   entities are full TRANSIENT entities (SR-42′, SR-44, SR-44a, SR-45) · §7 a macro is CLOSED (SR-58, SR-60) · §8 the three reference forms and
   RefKey (SR-63…SR-66, SR-68) · §9 expansion at load — the sequence, SR-80, GAP-1…GAP-5 · §10 relocation + the reference types (still in the
@@ -1498,3 +1498,68 @@ graph TD
 | **ML-B** | a count parameter | ML-G1 `Repeat` in the expander | one macro per size — a duplicate per count |
 | **ML-C** | one squad macro for both sides | only if ML-G2 measures `TkbType` bindable; else one per side | assume it works — unproven |
 | **ML-D** | who builds the general library | backend: ML-G1 / ML-G2; the macros themselves by the lane whose feature they belong to (training ML-1, behaviors ML-2…ML-8) as new scenarios need them | one batch of all — macros nobody uses yet |
+
+### 19.4 ML-G1 — the `Repeat` block: what repeats, how copies are placed, and how each copy gets its own values *(🔒 user, `2026-12-28`: "how a repeat block would work? what could be repeated? how the initial parameters of those entities created by 'repeated' would work?")*
+
+⭐ **Prior art that narrows it:** a UNIT is already placed *with its men* from its TKB composition (`CompositeMembers`, `Hrot.Core/MapDefinitions/Tkb/CompositeMembers.cs`
+— CE-4953 names and lays them out, CE-4980 nests a platoon's squads). ⇒ **squads and platoons do NOT need `Repeat`** (ML-2 shrinks to "place the unit with its
+men" + its orders). `Repeat` is for what has no composition: **crowds** (a protest's followers, market shoppers, onlookers), **repeated groups** (3 copies of a
+nested fire-team macro, 4 stalls), **repeated props** (roadblock barriers along a road). The existing placement solver (§10, §15, SR-180) and `ParamBindings`
+(§5) do the rest — nothing new for them.
+
+```mermaid
+classDiagram
+  class MacroChild { <<existing: an entity or a nested macro instance in the file>> components · ParamBindings }
+  class Repeat { <<NEW on a child>> Count · Layout · Vary · Name }
+  class Count { <<NEW>> an int, a "^param", or a range resolved per run variant }
+  class Layout { <<NEW>> Scatter(area, minSpacing) · Line(spacing) · Ring(radius) · Grid(columns, spacing) · Around(radius) }
+  class Vary { <<NEW>> per field: OneOf · Between · Index · Bind }
+  class MacroExpander { <<existing>> expands one child into Count copies NEW }
+  class PlacementResolver { <<existing SR-180>> moves each copy to a valid spot }
+  class CopyGuid { <<existing GUID rule, extended>> instance + child + index }
+  MacroChild --> Repeat : optional
+  Repeat --> Count
+  Repeat --> Layout
+  Repeat --> Vary
+  MacroExpander ..> Repeat
+  MacroExpander ..> PlacementResolver : each copy
+  MacroExpander ..> CopyGuid
+```
+*What the picture shows: `Repeat` is a small block on ONE child of a macro file; the expander makes the copies and hands each to the placement solver and the
+GUID rule that already exist — the only new code is the block's reading and the per-copy `Vary`.*
+
+**How a copy is made** — the expander, at load or at a live insert:
+
+| step | what happens |
+|---|---|
+| ① **count** | `Count` resolves: a literal (`12`), a macro parameter (`"^size"`), or a range (`{"between": [8, 16]}`) drawn once per instance from the run variant's seed — the same run always gets the same count |
+| ② **copy** | the child is copied `Count` times — every component, every `ParamBindings` binding (so `EntityInfo.ForceId: "^side"` applies to every copy, exactly as to one child) |
+| ③ **vary** | each copy then gets its own values from `Vary`, per field: `OneOf` (a list — a person type from 1101…1104), `Between` (a number range — courage 0.2…0.8), `Index` (the copy's number — `"Protester {i}"`), `Bind` (a macro parameter); drawn from a seed of instance GUID + child + index, so deterministic at any thread count and in every replay |
+| ④ **place** | `Layout` gives each copy its intended spot — `Scatter` inside an area parameter (`"^area"`) with a minimum spacing, `Line` / `Ring` / `Grid` around the child's own position, `Around` (the default) in a radius — then the existing placement solver moves it to a valid spot; a copy that finds none is dropped and the instance reports how many it made |
+| ⑤ **identity** | each copy's GUID = the instance's + the child's + its index (the existing rule, one more term) — stable across save, load, replay and seek; its name from `Name` (`"{child} {i}"` by default); its key `@<child>` stays the child's, and each copy also answers `@<child>#<i>` |
+| ⑥ **references** | a copy referring to a NON-repeated child (`UnitSubordinate.Commander: "@Leader"`) — every copy refers to it (all followers under one leader) · a reference TO a repeated child — allowed only where the field takes a SET (a group, an area's members); a single-entity field naming it is a validator error ("@Follower is repeated — name one copy as @Follower#0 or bind a set") |
+
+**An example — the protest (LC-3):**
+
+```json
+"entities": {
+  "leader-1":   { "TkbIdentity": {"TkbType": 1101}, "EntityInfo": {"Name": "Leader"}, "Civilian": {"Mode": "Protest"} },
+  "follower":   { "TkbIdentity": {"TkbType": 1101}, "UnitSubordinate": {"Commander": "@leader-1"}, "Civilian": {"Mode": "Protest"},
+                  "Repeat": { "Count": "^size",
+                              "Layout": {"Scatter": {"Area": "^area", "MinSpacing": 1.2}},
+                              "Vary": { "TkbIdentity.TkbType": {"OneOf": [1101, 1102, 1103, 1104]},
+                                        "Civilian.Courage":    {"Between": [0.2, 0.8]},
+                                        "EntityInfo.Name":     {"Index": "Protester {i}"} } } }
+}
+```
+*Placed with `size = 40` and an area: one leader and 40 followers of four civilian types, each with his own courage, scattered in the area at least 1.2 m apart,
+all under the leader; the same 40 every run of that variant.*
+
+| # | decision | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **ML-G1a** | what may carry `Repeat` | any child: an entity, or a nested macro instance (each copy expands in turn) | entities only — 3 fire teams would need 3 authored instances |
+| **ML-G1b** | per-copy values | `Vary` with `OneOf` / `Between` / `Index` / `Bind`, seeded by instance + child + index | random at run time — not deterministic, a replay would differ |
+| **ML-G1c** | references to repeated copies | to a non-repeated child: all copies share it; to a repeated child: a SET field, or `@child#i`; anything else a validator error | silently the first copy — a hidden bug |
+| **ML-G1d** | a cap | a validator warning above 200 copies in one instance (the civilian ceiling is ~300 per node, R-3029) | no cap — one typo makes 10 000 people |
+| **ML-G1e** | squads | not `Repeat` — the unit placed with its men (`CompositeMembers`); ML-2 becomes "a unit + its orders" only where orders repeat across scenarios | a squad macro of N authored men — duplicates the composition |
+| **ML-G1f** | saving | the scenario saves the INSTANCE (and its parameter values), never the copies — they are transient children, re-made at load as today (§6) | saving the copies — a crowd of 40 written into every scenario |
