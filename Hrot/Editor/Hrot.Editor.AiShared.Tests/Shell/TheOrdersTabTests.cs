@@ -423,7 +423,7 @@ public sealed class TheOrdersTabEditsTests(Xunit.Abstractions.ITestOutputHelper 
         var phase = OrdersPlanEdits.ThenRuleFires(new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(7)));
         Assert.Equal("Hold, then when Phase 1 begins", Row(phase, rules: n => n == 7 ? "Phase 1 begins" : null));
         Assert.Equal("Hold, then when #7 fires", Row(phase));
-        Assert.Equal("Hold, then this unit ammunition is below 30 %", Row(new Fdp.Toolkit.ReplayBrowser.Search.CompoundPredicateDto
+        Assert.Equal("Hold, then when this unit's ammunition is below 30 %", Row(new Fdp.Toolkit.ReplayBrowser.Search.CompoundPredicateDto
         {
             Operator = Fdp.Toolkit.ReplayBrowser.Search.LogicalOperator.None,
             Conditions = { new InputAbovePredicateDto { Input = "AmmoFraction", Threshold = 0.3f } },

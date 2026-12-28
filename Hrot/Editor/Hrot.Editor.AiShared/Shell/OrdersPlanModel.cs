@@ -75,6 +75,7 @@ public static class OrdersPlanModel
             }
         }
         string text = ConditionText(t, MissionTriggerHelper.ThenType, refs) ?? WhenDone;
+        if (text.StartsWith("this unit", StringComparison.Ordinal)) return "when " + text;
         return text.StartsWith("The ", StringComparison.Ordinal) || text.StartsWith("It ", StringComparison.Ordinal) ? "when " + char.ToLowerInvariant(text[0]) + text.Substring(1) : text;
     }
 

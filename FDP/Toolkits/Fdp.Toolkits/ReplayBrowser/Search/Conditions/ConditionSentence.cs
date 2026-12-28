@@ -46,7 +46,8 @@ namespace Fdp.Toolkit.ReplayBrowser.Search.Conditions
             string words = fact.Words(row.Values, row.Negated);
             var who = row.Who;
             if (who.Kind == SubjectKind.World) return Capital(words);
-            if (who.Kind == SubjectKind.This) return $"this unit {words}";
+            if (who.Kind == SubjectKind.This)
+                return words.StartsWith("is ", StringComparison.Ordinal) || words.StartsWith("has ", StringComparison.Ordinal) ? $"this unit {words}" : $"this unit's {words}";
             if (who.Kind == SubjectKind.One) return $"{NameOf(who.One, refs)} {words}";
             string set = who.Set == SetKind.Side ? FactCatalogue.SideName(who.Side) + " side" : NameOf(who.Unit, refs) + "'s men";
             string quantity = who.Kind switch
