@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
+updated: 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
 build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
-current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
-stale-below: §6 (stages — replaced by §15); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
+current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ · ⭐ §19 the station as a terrain building + station entity, the HQ macro, scene commanders; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
+stale-below: §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
@@ -28,6 +28,7 @@ related-designs:
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — OWNS framed buildings; TR-1 is the static entity wearing a template that a station follows
   - ../naval/DESIGN_Shipboard_Aviation.md — OWNS a helicopter landing on a framed deck (nv-carrier-heli-land); the rooftop helipad follows it
   - ../air-attack/DESIGN_Airfields_And_Runways.md — OWNS ReturnToBase and its framed homes; the helicopters' return follows it
+  - ../../DESIGN_Macro_Authoring_Editor.md — OWNS macros and Add Entity ▸ Macros (MA-7); §19's emergency-services macro is one
   - ../../DESIGN_Scenario_Regression.md — OWNS the checks.json grammar; §5 here lists the rows that need new grammar (stage G)
 -->
 # DESIGN — urban incident response: a bomb or a car ram, and the emergency services answering
@@ -753,3 +754,50 @@ also`, `type:`.
 ### 18.4 Doors are a gap to FIX, not a blocker *(user, `2026-12-28`: "the door is a problem that we want to solve anyway, there should be no principial blocker in it, just fixing some not yet handled cases")*
 
 ⛔ **SUPERSEDES** IR-32's spike between two workarounds and IR-35's "later". ✅ **IR-32 / IR-35 revised:** the vehicle layer passes an OPEN Garage-kind door — the door-aware query filter people already use, given to the vehicle layer for Garage-kind doors wide enough for it (today the layer never uses a door polygon and a doorway under ~3.6 m erodes away, `NavDoorways.cs:721`). ⭐ ONE fix (stage B′, backend) serves station bays here, house garages and car-park entrances in [DESIGN_City_Pattern_Of_Life §8](../city-life/DESIGN_City_Pattern_Of_Life.md) (PL-17). A station may also put its bay underground or in a car-park deck (no door at all) where its template suits it.
+
+## 19. The station as a terrain building + a linked station entity; where the HQ and the scene commanders come from *(2026-12-28)*
+
+> 🔒 **User, `2026-12-28`, verbatim:** *"yes, go with the terrain building and linked station entity. pls explaiin also where the different service sommander
+> entities will coome from (ambulance commander, police commander, ..) and HQ entity in case of an incident - do we need to create all these as part of the city
+> scenario? they look like some kind of "macro" that might be inserted to any city scenario to avoid duplicating the same stuff over and over in multiple
+> scenarios"*
+
+⛔ **SUPERSEDES IR-31 and §17's "the station's TYPE wears its building through `DeckLayoutDto`"** (the S0/S1 review, B1: on a framed building only people get
+paths — vehicle routing on frames is Buried_Buildings §7.4b stage E5, not built — so the garage-door fix of §18.4, which works on the terrain navmesh, would
+never reach a framed bay; and Unreal draws terrain buildings, not framed ones).
+
+✅ **IR-31 revised (user, `2026-12-28`):** a station's BUILDING is an ordinary terrain building placed from the station template (its garage bay behind a
+Garage door, so it gets the vehicle door passage and Unreal draws it); its ROLE and STOCK sit on a small **station entity** at the bay (`StationDto`, the stock,
+`HospitalDto` for a hospital), linked to the building by the building's label. The editor's picker places BOTH in one action, one undo step.
+
+| who | ⭐ where it comes from | why |
+|---|---|---|
+| **stations** (hospital, fire, police, news) | part of the TERRAIN or the scenario: placed with the picker, or made at OSM import from real hospitals / stations (stage J) | they belong to a place, not to an incident |
+| ⭐ **the dispatch HQ** | ONE **macro**, `services/emergency-services`, placed once in any city scenario from Add Entity ▸ Macros (built: DESIGN_Macro_Authoring_Editor MA-7; a macro instance is TKB 8813 and expands into its entities) — the HQ entity (a `SupportCommand` unit with the emergency SOP: standoffs, thresholds, margins) and its parameters (how many patrol cars to send out at start, the service area) | the user: "a macro that might be inserted to any city scenario to avoid duplicating the same stuff" — no scenario authors an HQ by hand |
+| **the HQ's roster** | ⭐ NOT authored: at run start every station entity inside the HQ's service area places itself under that HQ (a command-hierarchy event, as a follow-up after the phase — never a cross-entity write) | the macro then works on ANY city: it never names a station |
+| **police patrols** | the police stations send out the macro's number of patrol cars at start, from their stock (S2 `CityPatrol`) | no authored patrol cars |
+| ⭐ **the scene commanders** (police, fire, ambulance) | ⛔ **NOT separate entities.** The leader of the FIRST group of each service to reach the scene is NAMED its scene commander by the HQ (a role held in the HQ's `IncidentPicture`); killed or gone ⇒ the HQ names the next group's leader of that service (§18.1) | real services work this way (the first officer on scene takes command); it needs no entity and survives losses |
+| **the responders** | created by the stations from their stock when the HQ orders them (§16, §18) | on demand |
+
+```mermaid
+graph TD
+  subgraph SCENARIO[a city scenario]
+    T[terrain: station buildings with garage bays]
+    S[station entities at the bays: role and stock]
+    M[macro services/emergency-services]
+  end
+  M -->|expands into| HQ[dispatch HQ entity + emergency SOP]
+  S -->|run start: places itself under the HQ of its area| HQ
+  HQ -->|orders| S
+  S -->|creates from stock| G[responder groups: vehicle + crew]
+  G -->|first of each service on scene| SC[its leader named scene commander, in the IncidentPicture]
+  S -->|run start: patrol cars from stock| P[police patrols]
+```
+*What the picture shows: a city scenario needs ONE macro and whatever stations its terrain has — the HQ finds its stations itself, the responders come from
+stock, and the scene commanders are roles given to whoever arrives first, never authored entities.*
+
+| # | question | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **IR-39** | the HQ | a macro `services/emergency-services` placed once per city scenario | an HQ authored in every scenario — the duplication the user names |
+| **IR-40** | the HQ's roster | stations place themselves under the HQ of their area at run start | an authored roster — ties the macro to one map |
+| **IR-41** | scene commanders | a role the HQ gives to the first arriving group's leader of each service | separate commander entities — nothing for them to be before anyone arrives |
