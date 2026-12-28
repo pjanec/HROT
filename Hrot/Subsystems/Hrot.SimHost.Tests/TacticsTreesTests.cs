@@ -1898,6 +1898,22 @@ namespace Hrot.SimHost.Tests
             StepAt(hidden, 10.5);
             StepAt(hidden, 15.0);
             Assert.Equal(UnderFirePhase.Moving, Reflex(hidden).Phase);
+
+            // ⭐⭐ CE-2614 (user 2026-12-28: "a man who has been fired on recently counts as seen") — hidden by his knowledge, but a round came near him 2.5 s ago
+            //   (already reacted to: no fresh drop) ⇒ being shot at proves someone sees him ⇒ he BOUNDS. 🔴 Red-proof: the fired-on rule dropped from Exposed ⇒ he walks on.
+            var firedOn = Moving(UnderFire.ExposureHidden);
+            if (!firedOn.Repo.HasComponent<RecentSenses>(firedOn.Unit)) firedOn.Repo.AddComponent(firedOn.Unit, new RecentSenses());
+            ShotAt(firedOn, 8.0);
+            firedOn.Repo.GetComponentRW<UnderFireMove>(firedOn.Unit).ReactedFireAt = new SimInstant(8.0);   // the drop for that round is spent
+            StepAt(firedOn, 10.5);
+            Assert.Equal(UnderFirePhase.Down, Reflex(firedOn).Phase);   // ★ fired on 2.5 s ago: seen ⇒ the bound
+            Assert.Equal(1, Reflex(firedOn).Bounding);
+            var stale = Moving(UnderFire.ExposureHidden);
+            if (!stale.Repo.HasComponent<RecentSenses>(stale.Unit)) stale.Repo.AddComponent(stale.Unit, new RecentSenses());
+            ShotAt(stale, 1.0);
+            stale.Repo.GetComponentRW<UnderFireMove>(stale.Unit).ReactedFireAt = new SimInstant(1.0);
+            StepAt(stale, 10.5);
+            Assert.Equal(UnderFirePhase.Moving, Reflex(stale).Phase);   // ★ fired on 9.5 s ago (past the 5 s window), hidden: he walks on
         }
 
         /// <summary>
