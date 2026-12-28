@@ -159,6 +159,44 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13206</c> (A) — A MAN STUCK SHORT OF HIS CLIMB MARK BEGINS THE CLIMB FROM WHERE HE STANDS: on the boards, his path out with its climb mark ~0.8 m ahead (beyond the
+        /// 0.6 m reach), the watchdog's slow clock past <see cref="CarKinematicsSystem.StuckBeginSeconds"/> ⇒ the climb begins on the next step; one still walking there (no slow time) does
+        /// not begin it yet. 📐 front-trench-exit: three men in their bays never covered the last 0.1–0.2 m and never climbed. 🔴 Red-proof: the stuck reach removed ⇒ no climb ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13206_AManStuckShortOfHisClimbMark_BeginsTheClimbFromWhereHeStands(bool stuck)
+        {
+            var (_, nav) = Trench();
+            var to = new Vector3(3f, 5f, 0f);
+            Span<NavWaypoint> wps = new NavWaypoint[128];
+            int n = nav.PlanPath(new Vector3(0f, 0f, Boards), to, wps, Climbing);
+            int k = -1;
+            for (int i = 0; i < n; i++) if (wps[i].Traversal == TraversalKind.Climb) { k = i; break; }
+            Assert.True(k > 0, "the premise: the path out has a climb mark");
+            var mark = wps[k].Position;
+            var back = new Vector2(0f, 0f) - new Vector2(mark.X, mark.Y);
+            back = back.LengthSquared() > 1e-6f ? Vector2.Normalize(back) : new Vector2(-1f, 0f);
+            var from = new Vector3(mark.X + back.X * 0.8f, mark.Y + back.Y * 0.8f, Boards);
+            using var w = Walk(from, to, Climbing);
+            var traj = w.Pool.TryGetTrajectory(7, out var t) ? t : default;
+            float toMark = float.MaxValue;
+            for (int i = 0; i < traj.Waypoints.Length; i++)
+            {
+                var p = traj.Waypoints[i];
+                if ((TraversalKind)p.Traversal == TraversalKind.Climb) { toMark = Vector2.Distance(new Vector2(p.Position.X, p.Position.Y), new Vector2(from.X, from.Y)); break; }
+            }
+            Assert.InRange(toMark, Fdp.Toolkit.Navigation.LinkTraversals.StartReachM + 0.05f, CarKinematicsSystem.StuckReachM);   // the premise: beyond the reach, within the stuck reach
+            w.Repo.RegisterComponent<FrustrationTicks>();
+            w.Repo.AddComponent(w.Man, new FrustrationTicks { SlowSeconds = stuck ? 1f : 0f });
+            Tick(w);
+            Tick(w);
+            Assert.Equal(stuck, w.Repo.HasComponent<LinkTraversal>(w.Man));
+            if (stuck) Assert.Equal(TraversalKind.Climb, Assert.Single(w.Started).TraversalKind);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3734</c> — A BIG STEP STILL BEGINS THE CLIMB AT THE LINK: the split cluster's SimHost steps the walker at ~5 Hz with 1 s hitches; with 1 s ticks the man still crosses by the
         /// climb (one Started), never STANDING above the boards and below the ground off the crossing (lt-trench-climb-out R1), and gets there. 🔴 Red-proof: the step's reach ignored (the old
         /// 0.6 m test alone) ⇒ the step carries him past the link start and he walks up the V's side standing.

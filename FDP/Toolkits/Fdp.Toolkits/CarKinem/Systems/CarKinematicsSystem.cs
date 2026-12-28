@@ -1362,11 +1362,19 @@ namespace CarKinem.Systems
         /// start (the step would have carried him there). 📐 Measured on the split cluster (lt-trench-climb-out): the SimHost's walker steps at ~5 Hz with 1 s hitches; the step that took
         /// the order moved him 2.5 m — past the link start (reach 0.6 m) — and the next walked him up the V's 45° side STANDING (z 1.11 for ~3 s), never climbing. At 60 Hz (the editor) a step
         /// is ~0.03 m, so nothing changes there.</param>
+        /// <summary>⭐ <c>CE-13206</c> (A) — a man who has made no progress this long (s, the watchdog's <c>FrustrationTicks.SlowSeconds</c>) begins a climb whose mark lies within
+        /// <see cref="StuckReachM"/> ahead, from where he stands. Under the watchdog's 2 s, so it acts before the move is failed "blocked".</summary>
+        public const float StuckBeginSeconds = 0.5f;
+        /// <summary>⭐ <c>CE-13206</c> (A) — how far ahead (m, horizontally) a stuck man's climb mark may lie (📐 front-trench-exit: 0.63–0.78 m).</summary>
+        public const float StuckReachM = 1.0f;
+
         private bool TryBeginClimb(EntityRepository repo, Entity entity, in NavState nav, Vector3 at, float stepReachM = 0f)
         {
             if (!_trajectoryPool.TryGetTrajectory(nav.TrajectoryId, out var traj)) return false;
             var wps = traj.Waypoints;
             var here = new Vector2(at.X, at.Y);
+            // ⭐ CE-13206 (A) — he has made no progress for StuckBeginSeconds (the watchdog's own slow clock): a climb mark just ahead is begun from where he stands
+            bool stuck = _recovery && repo.HasComponent<FrustrationTicks>(entity) && repo.GetComponentRO<FrustrationTicks>(entity).SlowSeconds >= StuckBeginSeconds;
             for (int i = 0; i + 1 < wps.Length; i++)
             {
                 if (wps[i].CumulativeDistance < nav.ProgressS - 2f) continue;
@@ -1378,13 +1386,18 @@ namespace CarKinem.Systems
                 //   the far end of a climb lies 1.3 m from its mark, so the reach re-began the same climb from the top every tick); a lift waits for its car: never
                 bool reachThisStep = kind != Fdp.Toolkit.Navigation.TraversalKind.Lift && toLink <= stepReachM
                                      && wps[i].CumulativeDistance >= nav.ProgressS - 0.01f && MathF.Abs(wps[i].Position.Z - at.Z) < Fdp.Toolkit.Navigation.LinkTraversals.StartLevelM;
-                if (toLink > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM && !reachThisStep) continue;
+                // ⭐⭐ CE-13206 (A, user-approved `2026-12-27`) — STUCK short of a mark still ahead, at his level, within StuckReachM: the climb begins from where he stands.
+                //   📐 front-trench-exit (walker probe, 90–100 s): three men in their bays held the climb-out move with the climb mark 0.63–0.78 m ahead; the walker never
+                //   covered the last 0.1–0.2 m (progress 0.00–0.11 m in 10 s), so the climb never began and the watchdog failed the move "blocked" again and again
+                bool reachStuck = stuck && kind != Fdp.Toolkit.Navigation.TraversalKind.Lift && toLink <= StuckReachM
+                                  && wps[i].CumulativeDistance >= nav.ProgressS - 0.01f && MathF.Abs(wps[i].Position.Z - at.Z) < Fdp.Toolkit.Navigation.LinkTraversals.StartLevelM;
+                if (toLink > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM && !reachThisStep && !reachStuck) continue;
                 // ⭐ CE-3616 — a LIFT link's two ends stand one over the other (the same x, y and the same distance along the path, which is measured flat): its mark is in reach only at
                 //   HIS level. 📐 Measured (LiftTests): out at the top landing, the link's foot 6 m below read as "in reach" and a new ride began, and failed, every tick.
                 if (kind == Fdp.Toolkit.Navigation.TraversalKind.Lift && MathF.Abs(wps[i].Position.Z - at.Z) > LiftLevelM) continue;
                 if (kind == Fdp.Toolkit.Navigation.TraversalKind.Ladder && PlacedLadderGone(repo, wps[i].Position, wps[i + 1].Position)) continue;   // ⭐ CE-3723 — its ladder was taken away: he does not climb air
                 // ⭐ CE-3734 — begun from beyond the usual reach (a big step), the crossing starts AT the link's start, at his own level: the step would have walked him there first
-                var start = toLink <= Fdp.Toolkit.Navigation.LinkTraversals.StartReachM ? at : new Vector3(wps[i].Position.X, wps[i].Position.Y, at.Z);
+                var start = toLink <= Fdp.Toolkit.Navigation.LinkTraversals.StartReachM || reachStuck ? at : new Vector3(wps[i].Position.X, wps[i].Position.Y, at.Z);
                 if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(kind, start, wps[i + 1].Position, nav.TrajectoryId, wps[i + 1].CumulativeDistance) is not { } crossing) continue;
                 var started = new Fdp.Toolkit.Navigation.OffMeshTraversalStartedEvent { Target = entity, LinkWorldPos = wps[i].Position, TraversalKind = kind };
                 if (t_ctx is { } c) { c.Commands.AddComponent(entity, in crossing); c.Commands.PublishEvent(in started); }
