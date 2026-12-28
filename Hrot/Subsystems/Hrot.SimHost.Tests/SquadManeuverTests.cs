@@ -1558,6 +1558,30 @@ namespace Hrot.SimHost.Tests
             if (task != null) Assert.Equal(task, s.TaskName);
         }
 
+        /// <summary>⭐ <c>CE-2617</c> — a squad UNDER A LIVE PLATOON whose task ended (no order) and that still knows an enemy HOLDS too (do-when-idle
+        /// <c>SquadHold</c>, the row above the platoon's) — before, the <c>UnderCommand</c> row won first and the squad's men stood in the open until the
+        /// platoon ordered again (📐 <c>of-platoon-flank-contact</c>: 5–20 s). With no enemy known it stays idle; an order is kept (the platoon's). The
+        /// platoon still reacts for it: <c>CE2358_*</c>. 🔴 Red-proof: the new row's <c>KnowsAnEnemy</c> forced false ⇒ the platoon's squad stays idle ⇒ red.</summary>
+        [Theory]
+        [InlineData(null, true, true)]
+        [InlineData(null, false, false)]
+        [InlineData("SquadMarch", true, false)]
+        public void CE2617_ASquadUnderAPlatoon_WithNoTask_HoldsWhileItKnowsAnEnemy(string? task, bool enemy, bool holds)
+        {
+            var s = new Squad(members: 2);
+            var platoon = s.Repo.CreateEntity();
+            s.Repo.AddComponent(platoon, new UnitEntity());
+            s.Repo.AddComponent(s.Commander, new UnitSubordinate { Commander = platoon });
+            if (task != null) s.Order("{\"Objective\":[0,100,0],\"Shape\":1,\"MaxLagMetres\":50}", task);
+            s.StartSop("BasicSquadSop");
+            for (int i = 0; i < 4; i++) s.Tick();
+            var far = new Vector3(0f, 200f, 0f);
+            if (enemy) s.Pool(Enemy(s, far), far, reporters: 0b0001);
+            for (int i = 0; i < SopReactionFrames + 30; i++) s.Tick();
+            Assert.Equal(holds, s.TaskName == BehaviorNames.SquadHold);
+            if (task != null) Assert.Equal(task, s.TaskName);
+        }
+
         /// <summary>⭐⭐ <c>CE-4612</c> (R-2088…R-2090; DESIGN_Orders_Params_Entity_Classes.md §15) — the squad's ORDER, typed and derived: a
         /// superior's <c>SquadHold</c> reads as a Hold with a request id; a reaction PAUSES it and the order is the same order (kind, request
         /// id), marked paused; the SOP's own task is no order. ✅ Red-proofs: the paused arm of <c>CurrentOrders.Of</c> dropped ⇒ None under the
