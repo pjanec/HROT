@@ -173,6 +173,13 @@ namespace Fdp.Toolkit.Replication.Edits
             PerWorld.AddOrUpdate(repo, recorder);
         }
 
+        /// <summary>⭐ CE-6690 — takes <paramref name="repo"/>'s recorder away (the host that installed it, on shutdown): the entry's value keeps that host alive for as long as anything still reaches the world.</summary>
+        public static void Uninstall(EntityRepository repo)
+        {
+            ArgumentNullException.ThrowIfNull(repo);
+            PerWorld.Remove(repo);
+        }
+
         /// <summary>The recorder of <paramref name="repo"/>, or null.</summary>
         public static IEditStepRecorder? Of(EntityRepository repo) => PerWorld.TryGetValue(repo, out var r) ? r : null;
 

@@ -53,7 +53,8 @@ namespace Fdp.ModuleHost.Providers
             if (_disposed) return;
             _disposed = true;
 
-            foreach (var repo in _created) repo.Dispose();
+            // ⭐ CE-6690 (ui, cross-lane) — TAKEN, not walked: a ConcurrentBag's items sit in per-thread slots that outlive the pool, and whatever is left there stays reachable
+            while (_created.TryTake(out var repo)) repo.Dispose();
             _pool.Clear();
         }
 

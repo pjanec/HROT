@@ -126,5 +126,29 @@ namespace Fdp.ModuleHost.Tests
             // Assert: No crashes, pool functional
             Assert.True(pool.PooledCount > 0);
         }
+
+        /// <summary>⭐ CE-6690 — a DISPOSED snapshot keeps no reference to the world it copied: a pool slot that still holds it (a ConcurrentBag's per-thread queue) then holds that world and
+        /// everything registered on it (📐 229 MB per editor in one test process). 🔴 Red-proof (compiles): drop <c>_syncSource = null</c> from <c>EntityRepository.Dispose</c> ⇒ red.</summary>
+        [Fact]
+        public void CE6690_ADisposedSnapshot_DoesNotKeepItsSourceWorldAlive()
+        {
+            var pool = new SnapshotPool(null);
+            var snapshot = pool.Get();
+            var source = SyncFromAWorldNobodyElseHolds(snapshot);
+            pool.Dispose();
+            for (int i = 0; i < 3; i++) { System.GC.Collect(); System.GC.WaitForPendingFinalizers(); }
+            Assert.False(source.IsAlive, "the disposed snapshot still holds its source");
+            System.GC.KeepAlive(snapshot);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static System.WeakReference SyncFromAWorldNobodyElseHolds(EntityRepository snapshot)
+        {
+            var world = new EntityRepository();
+            world.CreateEntity();
+            snapshot.SyncFrom(world);
+            world.Dispose();
+            return new System.WeakReference(world);
+        }
     }
 }
