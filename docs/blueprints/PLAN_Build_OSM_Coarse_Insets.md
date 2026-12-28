@@ -32,7 +32,7 @@ long. And please have a plan written, so it's not just in your context memory an
 | # | step | tracker | gate | state |
 |---|---|---|---|---|
 | 0 | this plan; the small test area picked (§4) | — | the area's OSM downloads under the API cap; the insets hold buildings | ☑ `2026-12-28` |
-| 1 | `CheckLayout` tests an inset's RING inside the outer | CE-5519 | red-proved rail in `InputSetTests`; `Hrot.Terrain.InputSet.Tests` + `SparseTerrainFixtureTests` green | ☐ |
+| 1 | `CheckLayout` tests an inset's RING inside the outer | CE-5519 | red-proved rail in `InputSetTests`; `Hrot.Terrain.InputSet.Tests` + `SparseTerrainFixtureTests` green | ☑ `2026-12-28` (35/35; sparse + bigland 18/18; red-proved) |
 | 2 | the contract: `OsmArea` / `OsmInsetBox` (`IsDense`), `OsmAreaRules` (hard vs recommendation, reading `InputSetChecks`' constants), `AreaFrame`'s 6 km → a recommendation; `IOsmTerrainPipeline` takes an `OsmArea` (a dense area = today's call) | CE-5515 | new `OsmAreaRulesTests` (each §15.4 row, red-proved); `Hrot.Terrain.Osm.Tests` + `CliTests` unchanged except the 6 km rows, which become "amber, allowed" | ☐ |
 | 3 | `ImportEstimate` (§15.5 formulas) | CE-5518 (part 1) | `ImportEstimateTests`: the two mockup states give the mockup's numbers (±1 in the shown digit) | ☐ |
 | 4 | `OsmLayoutWriter`: the coarse fetch (R-5083 filter) + DEM at the coarse cell; one pipeline run per inset (its box ⊕ ring); features merged once, roads merged → one netconvert; ONE layout set | CE-5516 | a rail on §4's area: two insets → `InputSetChecks` green → imports (sparse path) → buildings only in the insets, roads across; timed | ☐ |
@@ -73,6 +73,7 @@ The insets are ~1.7 km apart (far over the 200 m gap). ⚠ The raw OSM is NOT co
 
 ## 5. Log *(newest first — one line per landed step)*
 
+- `2026-12-28` step 1 (CE-5519): `CheckLayout` refuses an inset whose RING leaves the outer — rail `ABrokenLayout_IsNamed(ring)`, red-proved.
 - `2026-12-28` §4 shrunk (user): a 1.2 × 3.1 km strip, two 300 m insets.
 - `2026-12-28` step 0: the area is Štěchovice + Hradištko (§4); the raw OSM downloaded by the walk, not committed.
 - `2026-12-28` plan written.

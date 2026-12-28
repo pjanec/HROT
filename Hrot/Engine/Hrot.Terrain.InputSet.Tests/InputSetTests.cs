@@ -202,6 +202,7 @@ public sealed class InputSetTests : IDisposable
 
     [Theory]
     [InlineData("outside", "layout inset 'village': not inside the outer")]
+    [InlineData("ring", "layout inset 'village': its 100 m ring is not inside the outer")]   // ⭐ CE-5519
     [InlineData("cover", "layout inset 'village': the heights do not cover")]
     [InlineData("overlap", "layout inset 'farm': its ring overlaps inset 'village'")]
     [InlineData("duplicate", "duplicate name")]
@@ -216,6 +217,7 @@ public sealed class InputSetTests : IDisposable
         switch (how)
         {
             case "outside": Relayout(dir, l => Village(l, v => v with { MaxX = l.Outer.MaxX + 1 })); break;
+            case "ring": Relayout(dir, l => l with { Outer = l.Outer with { MinX = l.Insets[0].MinX - l.RingM / 2 } }); break;   // the box inside, its ring not
             case "cover": Relayout(dir, l => Village(l, v => v with { MaxY = v.MaxY + 1 })); break;   // the grid stops at bounds ⊕ ring
             case "overlap": Relayout(dir, l => l with { RingM = 2000 }); break;
             case "duplicate": Relayout(dir, l => l with { Insets = new[] { l.Insets[0], l.Insets[1] with { Name = "village" } } }); break;
