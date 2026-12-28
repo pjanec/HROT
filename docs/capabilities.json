@@ -5815,7 +5815,8 @@
      "mechanism": "training",
      "scenarios": [
       "scenarios/tests/tr-nav-guided",
-      "scenarios/tests/tr-nav-proficiency-fade"
+      "scenarios/tests/tr-nav-proficiency-fade",
+      "scenarios/tutorials/tut-110-land-navigation-training"
      ]
     },
     {
@@ -5826,7 +5827,8 @@
       "scenarios/tests/tr-nav-early-checkpoint",
       "scenarios/tests/tr-nav-go",
       "scenarios/tests/tr-nav-level2-go",
-      "scenarios/tests/tr-nav-order"
+      "scenarios/tests/tr-nav-order",
+      "scenarios/tutorials/tut-110-land-navigation-training"
      ]
     },
     {
@@ -5835,7 +5837,9 @@
      "mechanism": "rules-objectives",
      "scenarios": [
       "scenarios/tests/tr-nav-forbidden-area",
-      "scenarios/tests/tr-nav-level2-go"
+      "scenarios/tests/tr-nav-level2-go",
+      "scenarios/tutorials/tut-110-land-navigation-training",
+      "scenarios/tutorials/tut-110b-the-forbidden-area"
      ]
     },
     {
@@ -5843,7 +5847,8 @@
      "capability": "Giving up records an aborted attempt that unlocks nothing.",
      "mechanism": "training",
      "scenarios": [
-      "scenarios/tests/tr-nav-give-up"
+      "scenarios/tests/tr-nav-give-up",
+      "scenarios/tutorials/tut-110-land-navigation-training"
      ]
     }
    ]
