@@ -51,7 +51,7 @@ public sealed class ReliefWholeFeatureFrameRail
     private static string Render(EntityRepository world, string name, float cx, float cy, int w, int h, float mpp, string pngDir)
     {
         using var frame = UiFrameHarness.Begin(w, h);
-        Fdp.Presentation.Fonts.GizmoFont.Load();
+        using var font = new GizmoFontScope();
         var canvas = new MapCanvas(input: null); var cam = new MapCamera(); canvas.Camera = cam;
         float zoom = 1f / mpp; var target = new Vector2(cx - w / 2f / zoom, cy + h / 2f / zoom);
         cam.ApplyCameraView(new MapCameraView { Target = target, Zoom = zoom, SmoothTarget = target, SmoothZoom = zoom });

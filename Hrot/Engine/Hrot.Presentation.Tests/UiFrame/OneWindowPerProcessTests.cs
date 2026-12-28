@@ -54,5 +54,8 @@ public sealed class OneWindowPerProcessTests
             else Assert.Equal(before, UiFrameHarness.WindowsCreated);
         }
         Assert.Equal(1, before);
+        using (UiFrameHarness.Begin(640, 480)) { }   // ⭐ CE-6680 — another size resizes the kept window: its GL context (and every cache on it) lives on
+        using (var again = UiFrameHarness.Begin()) again.StepN(1, () => { });
+        Assert.Equal(1, UiFrameHarness.WindowsCreated);
     }
 }
