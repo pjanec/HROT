@@ -7,6 +7,10 @@ namespace Fdp.Toolkit.Terrain
     /// <summary>What an opening in a wall panel is. 📄 docs/DESIGN_Building_Interiors.md §3a.</summary>
     public enum TerrainOpeningKind : byte { Door = 0, Window = 1, Gap = 2 }
 
+    /// <summary>⭐ <c>CE-13291</c> (Living City S1, D-5; 📄 docs/DESIGN_Building_Interiors.md §3m) — what kind of DOOR an opening is: a one-leaf door
+    /// (the default), a two-leaf door, or a garage door a vehicle passes (CE-13292). The template key is <c>doorKind</c>.</summary>
+    public enum TerrainDoorKind : byte { Single = 0, Double = 1, Garage = 2 }
+
     /// <summary>
     /// A door's state — the terrain's INITIAL value (template → instance override → scenario, §3a/§3b). The replicated
     /// runtime state (<c>DoorState</c>, Stage 5) uses the same values.
@@ -31,6 +35,8 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ <c>CE-5032</c> GW-1 (📄 docs/DESIGN_Glass_Windows.md D-1) — a WINDOW with glass: the world puts a thin pane across it (<see cref="TerrainWorld.PaneLeaves"/>),
         /// seen by the sight / fire / sound queries only. True by default for a window (a template says <c>"glazed": false</c> for a broken-out one); never a door or a gap.</summary>
         public bool Glazed { get; init; }
+        /// <summary>⭐ <c>CE-13291</c> — a DOOR's kind (<c>doorKind</c>, D-5); <see cref="TerrainDoorKind.Single"/> for every other opening.</summary>
+        public TerrainDoorKind DoorKind { get; init; }
     }
 
     /// <summary>
@@ -75,6 +81,8 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ <c>CE-3757</c> — this door IS the carrying vehicle's opening of this id (<c>"opening": id</c> on a template door): its state is read from
         /// <c>VehicleOpenings</c>, never from a door entity. −1 = none (an ordinary door).</summary>
         public int VehicleOpening { get; init; } = -1;
+        /// <summary>⭐ <c>CE-13291</c> — the door's kind (<c>doorKind</c>, D-5): a vehicle passes only a <see cref="TerrainDoorKind.Garage"/> (CE-13292).</summary>
+        public TerrainDoorKind Kind { get; init; }
     }
 
     /// <summary>

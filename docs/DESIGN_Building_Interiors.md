@@ -1760,6 +1760,92 @@ Measured on `wide-corridor` (a 30 m open corridor between detached houses, `scri
 not protected. ⏭ stays with the penetration tables (a tuning decision); the street fight's `cover` checks therefore count a fence as cover too.
 Rails: `CorridorCoverTests` (Fdp.Toolkits.Tests).
 
+## 3m. Door kinds and vehicle ramps — Living City S1 *(behaviors lane on backend's handoff, `2026-12-28`; R-4453; CE-13291 / CE-13293; build-state: READY-TO-BUILD citing R-4453)*
+
+📄 Defaults D-5…D-13 in [PLAN_Living_City §6](designs/city-life/PLAN_Living_City.md); intent in Urban Incident §17 and City Pattern of Life §8 (PL-15, PL-17).
+⭐ **Reuse, never rebuild:** the opening parse (`TerrainBuildingExpander.ExpandWall`), the door record (`TerrainDoorDef`), the export
+(`BuildingPanelDump`), and the stairs-as-ramps code — a vehicle ramp IS a stair with a vehicle's validation.
+
+### 3m.1 Classes
+
+```mermaid
+classDiagram
+    class TerrainOpening {
+      <<existing>>
+      Kind : TerrainOpeningKind
+      Width, SillZ, HeadZ
+      DoorKey : string
+      +DoorKind : TerrainDoorKind  «new, door only»
+    }
+    class TerrainDoorDef {
+      <<existing>>
+      Key, Panel, Opening, Initial
+      +Kind : TerrainDoorKind  «new»
+    }
+    class TerrainDoorKind {
+      <<enum, new>>
+      Single
+      Double
+      Garage
+    }
+    class TerrainBuildingExpander {
+      <<existing>>
+      ExpandWall() parses doorKind, warns D-6
+      AddRamp() «one step: stairs AND vehicleRamps»
+      ValidateVehicleRamp() width / slope / headroom, D-13
+    }
+    class BuildingPanelDump {
+      <<existing>>
+      opening: + doorKind
+    }
+    TerrainOpening --> TerrainDoorKind
+    TerrainDoorDef --> TerrainDoorKind
+    TerrainBuildingExpander ..> TerrainOpening : builds
+    TerrainBuildingExpander ..> TerrainDoorDef : builds
+    BuildingPanelDump ..> TerrainOpening : exports
+```
+*What the picture shows that prose hid: no new type beyond one enum — the kind rides the two records that already carry a door, and the ramp is the
+stairs' own step called from a second key.*
+
+### 3m.2 Sequence — a template with a Garage door and a vehicle ramp is expanded and exported
+
+```mermaid
+sequenceDiagram
+    participant T as building template JSON
+    participant X as TerrainBuildingExpander
+    participant W as TerrainWorld (panels, walkables, doors)
+    participant D as BuildingPanelDump (the IG export)
+    T->>X: openings[i] { kind: door, doorKind: Garage, width 5, headZ 2.6 }
+    X->>X: doorKind only on a door · a Garage under 4.8 m wide or 2.4 m head ⇒ WARN (D-6)
+    X->>W: TerrainOpening{DoorKind} + TerrainDoorDef{Kind}
+    T->>X: storey.vehicleRamps[j] { from, to, width, toStorey?, fromRise?, toRise? }
+    X->>X: ValidateVehicleRamp: width ≥ 4.5, slope ≤ 12°, headroom ≥ 2.4 ⇒ else ArgumentException naming the ramp
+    X->>W: a Ramp walkable (the stairs' AddRamp)
+    D->>W: panels → openings
+    D-->>D: write "doorKind" for every door opening
+```
+
+### 3m.3 Modules — who runs it
+
+```mermaid
+graph TD
+  P[TerrainWorldParser — at load, every host] --> X[TerrainBuildingExpander]
+  X --> W[TerrainWorld]
+  W --> N[navmesh bake: vehicle layer r 1.8 m, h 2.0 m]
+  W --> D[BuildingPanelDump — the tools / IG export, offline]
+  W --> E[editor: DoorLeaf3D / DoorLeafGizmo draw the leaf by kind — D-10]
+```
+*No per-frame code: the kind and the ramp exist from load on every host that parses a terrain; the export and the editor read the same records.*
+
+### 3m.4 Decisions *(all made: R-4453, PLAN_Living_City §6)*
+
+| | |
+|---|---|
+| key | `doorKind` on a door opening: `Single` (default) · `Double` · `Garage` — ⛔ never `kind` (that key is door / window / gap). On a window or gap ⇒ an error |
+| warnings (D-6) | a `Garage` door narrower than 4.8 m or with a head under 2.4 m WARNS (the vehicle layer bakes at r 1.8 m, h 2.0 m) — as CE-3700 warns for a low door |
+| `vehicleRamps` (D-13) | a storey-level array with the stairs' EXACT shape; validation errors: width < 4.5 m · slope > 12° · headroom < 2.4 m (the clear height of the storey the ramp starts from; the hole in the floor above is authored as floor rings, as `underground-post` does) |
+| export (D-11) | `"doorKind"` on every door opening of `BuildingPanelDump` |
+
 ## 4. Change map — what each consumer must do
 
 ```mermaid
