@@ -277,6 +277,10 @@ public static class AttributeIds
     /// its name; the owner adds the component when the vehicle has none yet. 518 (was 515: tutorial's AirCombatSkill holds it) measured free on every lane <c>2026-12-26</c>. <c>Int32</c>.</summary>
     public const ushort LightsDiscipline = 518;
 
+    /// <summary>⭐ CE-6677 (ui) — <c>GameplaySettings.RespawnDelaySeconds</c> on the World Environment: how long a dead Player waits before he may deploy again (s; absent = 10, 0 = he observes for good).
+    /// 519 measured free on every origin branch <c>2026-12-28</c>. <c>Float64</c>.</summary>
+    public const ushort WorldRespawnDelaySeconds = 519;
+
     /// <summary>⭐ <c>WeatherConditions.VisibilityM</c>. <c>Float64</c>.</summary>
     public const ushort WeatherVisibilityM = 61;
 

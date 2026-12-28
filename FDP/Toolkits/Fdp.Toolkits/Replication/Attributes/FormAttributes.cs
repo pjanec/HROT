@@ -309,6 +309,24 @@ public static class FormAttributes
         }
     }
 
+    /// <summary>⭐ CE-6687 — writes a unit's proficiency, adding the component when it has none (this node must hold the unit's authority).</summary>
+    public static void WriteProficiency(BinaryPatchContext ctx, double value)
+    {
+        var repo = ctx.Repo;
+        if (repo == null) return;
+        if (!Ensure<Fdp.Toolkit.Behavior.Components.CombatProficiency>(ctx, repo, ctx.Entity)) { ctx.Refusal = "this node may not write his skill"; return; }
+        SetProficiency(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.CombatProficiency>(), value);
+    }
+
+    /// <summary>⭐ CE-6687 — writes one temperament trait, adding the component when the unit has none.</summary>
+    public static void WriteTemperament(BinaryPatchContext ctx, TemperamentField field, double value)
+    {
+        var repo = ctx.Repo;
+        if (repo == null) return;
+        if (!Ensure<Fdp.Toolkit.Behavior.Components.CombatTemperament>(ctx, repo, ctx.Entity)) { ctx.Refusal = "this node may not write his temperament"; return; }
+        SetTemperament(ref ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>(), field, value);
+    }
+
     /// <summary>⭐ CE-13022 (FS-5) — writes the World Environment's <see cref="Fdp.Toolkit.Motion.FibreOpticShare"/>: adds it when absent (this node must hold the entity's authority), clamps 0..1.</summary>
     public static void WriteFibreShare(BinaryPatchContext ctx, double share)
     {
@@ -316,6 +334,18 @@ public static class FormAttributes
         if (repo == null) return;
         if (!Ensure<Fdp.Toolkit.Motion.FibreOpticShare>(ctx, repo, ctx.Entity)) { ctx.Refusal = "this node may not write the world's fibre-optic share"; return; }
         ctx.PatchContext.GetUnmanagedComponent<Fdp.Toolkit.Motion.FibreOpticShare>().Share = (float)Math.Clamp(share, 0.0, 1.0);
+    }
+
+    /// <summary>The longest respawn delay the form takes (an hour).</summary>
+    public const double MaxRespawnDelaySeconds = 3600.0;
+
+    /// <summary>⭐ CE-6677 — writes the World Environment's <see cref="Hrot.Common.GameplaySettings"/>: adds it when absent (this node must hold the entity's authority), clamps 0..an hour.</summary>
+    public static void WriteRespawnDelay(BinaryPatchContext ctx, double seconds)
+    {
+        var repo = ctx.Repo;
+        if (repo == null) return;
+        if (!Ensure<Hrot.Common.GameplaySettings>(ctx, repo, ctx.Entity)) { ctx.Refusal = "this node may not write the world's gameplay settings"; return; }
+        ctx.PatchContext.GetUnmanagedComponent<Hrot.Common.GameplaySettings>().RespawnDelaySeconds = (float)Math.Clamp(seconds, 0.0, MaxRespawnDelaySeconds);
     }
 
     /// <summary>The network id slot <paramref name="slot"/> of a device's pairing names (0 = none) — the reader's answer.</summary>

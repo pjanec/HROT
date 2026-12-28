@@ -762,6 +762,30 @@ public sealed class TheUnitFormDrawsTests
         Assert.Null(HrotForms.Unit.Fields[bravery].RangeProblem(0.5));   // a typed value is range-checked; the reset is not a typed value
     }
 
+    /// <summary>⭐ CE-6687 — a freshly placed man (a brain, no temperament or proficiency component yet) already shows the Character rows at their defaults, without a type mark.
+    /// 🔴 Red-proof (compiles): <c>HasCharacter</c> asking only for the component ⇒ no rows ⇒ red.</summary>
+    [Fact]
+    public void CE6687_AManWithNoCharacterComponents_ShowsTheCharacterRowsAtTheirDefaults()
+    {
+        ComponentTypeRegistry.Clear();
+        using var world = new EntityRepository();
+        world.RegisterComponent<EntityInfo>(); world.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.CombatProficiency>(); world.RegisterComponent<Fdp.Toolkit.Behavior.Components.CombatTemperament>();
+        var e = world.CreateEntity();
+        world.AddComponent(e, new EntityInfo { Name = new FixedString64("Alpha 1-1"), ForceId = ForceId.Friend });
+        world.AddComponent(e, default(Fdp.Toolkit.Behavior.Components.BehaviorState));
+        HrotForms.EnsureRegistered();
+        foreach (var (label, expected) in new[] { ("Skill", 0.6f), ("Bravery", 0.5f), ("Obedience", 0.8f), ("Nerve", 0.5f), ("Resolve", 0.5f) })
+        {
+            var f = HrotForms.Unit.Fields.Single(x => x.Label == label);
+            Assert.True(f.Has!(world, e), label);
+            Assert.Equal(expected, (float)f.ReadNumber!(world, e), 3);
+            Assert.Null(f.TypeValue!(world, e));
+        }
+        world.RemoveComponent<Fdp.Toolkit.Behavior.Components.BehaviorState>(e);
+        Assert.False(HrotForms.Unit.Fields.Single(x => x.Label == "Nerve").Has!(world, e));   // a thing with no brain has no character
+    }
+
     /// <summary>⭐ U-23 part 5 — the Unit form's <b>Playable</b> toggle is the ONE make-playable op (it replaced the Playable tab where the form is offered):
     /// on adds the component with the unit's side and name, off removes it. 🔴 Red-proof (compiles): the field's <c>Apply</c> removed ⇒ read-only ⇒ nothing written ⇒ red.</summary>
     [Fact]
@@ -1066,7 +1090,7 @@ public sealed class TheUnitFormDrawsTests
         });
         Assert.Equal(2, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnWindRows);
         Assert.Equal(1, Hrot.UI.Common.Weather.WeatherLayersEditor.DrawnCloudRows);
-        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Traffic", "Traffic", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());   // ⭐ CE-18040 — Traffic: the tick, or the line saying why there is none; never both
+        Assert.Equal(new[] { "Scenario time", "Terrain", "Drones", "Gameplay", "Traffic", "Traffic", "Global weather" }, HrotForms.Scenario.Fields.Where(f => f.Section != null).Select(f => f.Section!).ToArray());   // ⭐ CE-18040 — Traffic: the tick, or the line saying why there is none; never both
         var dir = Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } d ? d : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hrot-frames");
         System.IO.Directory.CreateDirectory(dir);
         frame.Screenshot(System.IO.Path.Combine(dir, "ce4346-scenario-tab.png"));

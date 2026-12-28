@@ -353,6 +353,8 @@ public static class AttributeReaders
 
         D<Fdp.Toolkit.Motion.FibreOpticShare>(AttributeIds.WorldFibreOpticShare, static c => c.Share);   // ⭐ CE-13022 (FS-5) — absent reads nothing (the form shows the default 1 itself)
 
+        D<Hrot.Common.GameplaySettings>(AttributeIds.WorldRespawnDelaySeconds, static c => c.RespawnDelaySeconds.Seconds);   // ⭐ CE-6677 — absent reads nothing (the form shows the default 10 s itself)
+
         // ── ⭐ CE-18040 — the traffic settings ──
         D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficCars, static c => c.TargetCars);
         D<Fdp.Toolkit.Traffic.TrafficDemand>(AttributeIds.TrafficPedestrians, static c => c.TargetPedestrians);
