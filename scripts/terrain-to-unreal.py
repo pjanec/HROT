@@ -266,7 +266,7 @@ def refine(X, Y, Z):
 
 
 def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tree_spacing=5.0, mask_cell=2.0, seed=4651,
-               folder=None, terrain=None):
+               folder=None, terrain=None, surfaces=None, apron=None):
     """UL-10, the LOOK inputs — all from OUR data, so the picture follows the simulation's map:
     <name>.cover.png  RGB 8-bit, one pixel per `mask_cell` m over the whole (padded) landscape, the NORTH row first:
                       R = forest, G = water, B = uncut meadow (look "tall-grass": 0 none, 128..255 its patch field); the landscape
@@ -299,6 +299,13 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
                     ii = ((H - (np.arange(mh) + 0.5) * mask_cell) / cell).astype(int).clip(0, z.shape[0] - 1)
                     wet = z[np.ix_(ii, jj)]
                 img.paste(255, mask=Image.fromarray(((np.asarray(one) > 127) & (wet <= lvl + 0.1)).astype("uint8") * 255))
+        if key == "G" and apron:   # ⭐ U-59 (2026-12-27, user: "what are the green bands where there should be plain sea?"): the mask's PADDING past
+            # the terrain's edge (40-100 m) had no water drawn, so the sea bed under the apron sheet read as meadow - past the edge it is the sea's
+            # (the material still keeps the bed dry above the sea level, so land HROT holds there stays land)
+            px_x = (np.arange(mw) + 0.5) * mask_cell + x0; px_y = y0 + H - (np.arange(mh) + 0.5) * mask_cell   # HROT metres (the px of a feature: x - de)
+            ix0_, iy0_, ix1_, iy1_ = apron["inner"]
+            out_ = (px_x[None, :] < ix0_) | (px_x[None, :] > ix1_) | (px_y[:, None] < iy0_) | (px_y[:, None] > iy1_)
+            img.paste(255, mask=Image.fromarray(out_.astype("uint8") * 255))
         layers[key] = img
     # B = the uncut MEADOW (an open surface with look "tall-grass"; user 2026-12-11: "make them patchier ... from the air"): 0 = none,
     # 128..255 = meadow, the value a smooth random PATCH field (~25 m blotches + ~8 m detail) the ground material tints by - drier straw
@@ -473,6 +480,17 @@ def write_look(out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tr
     if folder and terrain and (terrain.get("sumoNet") or {}).get("file"):
         lanes = tl.sumo_lanes(os.path.join(folder, terrain["sumoNet"]["file"]), de, dn, (terrain.get("frame") or {}).get("utm"),
                               on_deck=lambda x, y, zz: zz - ground(x, y) > tl.DECK_RISE)
+    # ⭐ U-59 (2026-12-27, CE-5506): HROT's PAVED surfaces - a runway's strip and pads as HROT expands them (`hrot-ig-export surfaces`), else the
+    #   world's own paved polygons - painted as asphalt areas (Peleliu's runway was a grass clearing: the world holds only its centreline)
+    paved = []
+    if surfaces and os.path.exists(surfaces):
+        for f in json.load(open(surfaces, encoding="utf-8"))["features"]:
+            if f["properties"].get("kind") == "paved" and f["geometry"]["type"] == "Polygon": paved.append([tuple(c[:2]) for c in f["geometry"]["coordinates"][0]])
+    else:
+        paved = [[(x - de, y - dn) for x, y in f["geometry"]["coordinates"][0]] for f in feats
+                 if f["properties"]["hrot_kind"] == "surface" and f["properties"].get("class") == "paved"]
+    lanes += [(pts, 0.0, "asphalt-area") for pts in paved if len(pts) >= 3]
+    if paved: print(f"look: {len(paved)} paved surface(s) painted as asphalt" + (" (hrot-ig-export surfaces)" if surfaces and os.path.exists(surfaces) else ""))
     roads_img = tl.roads_mask(lanes, x0, y0, W, H, 1.0)
     # b17 (sparse-sea-mini, 20 km): at 1 m the texture was 20 400 px a side - Unreal estimated 45 GB to build it and the look editor ran out of
     # memory. The material reads it in 0..1 UVs over the area, so Unreal gets a copy at most ROADS_TEX_MAX a side; the 1 m mask stays for the scatter below
@@ -832,6 +850,8 @@ def main():
     ap.add_argument("--look-cell-max", type=float, default=2.0)   # the coarsest look grid allowed over a sparse terrain (m); 2 = the guard (trees / water in an inset on the wrong heights beyond it)
     ap.add_argument("--panels", default=None, help="U-20: `hrot-ig-export panels` output (panels.json); template houses are built from HROT's panels")
     ap.add_argument("--no-pad", action="store_true", help="write the grid as it is (Unreal may resample it - UL-7)")
+    ap.add_argument("--sea-beyond", type=float, default=8000.0, help="U-59: a sparse sea terrain's look-only sea past its outer edge (m; HROT draws nothing there since CE-5507)")
+    ap.add_argument("--surfaces", default=None, help="U-59: `hrot-ig-export surfaces` output (surfaces.geojson) - its paved polygons (a runway's strip and pads) drawn as asphalt")
     ap.add_argument("--ground", default=None, help="U-29: `hrot-ig-export ground` output folder - the core (1 m) + HROT's own band, two landscapes")
     a = ap.parse_args()
     import rasterio
@@ -928,8 +948,25 @@ def main():
 
     feats, counts = features(folder, terrain, world)
     for f in feats: offset_geometry(f["geometry"], de, dn)
-    look = write_look(a.out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tree_spacing=a.tree_spacing, folder=folder,
-                      terrain=terrain) if a.look else None
+    # ⭐ U-59 (2026-12-27, CE-5505 / CE-5507): the SEA past the terrain's edge, for hrot_water_mesh (look only - HROT's sea polygon stays the terrain's).
+    #   v1 (dense): HROT's band holds the edge's depth beyond a sea edge (band.seaLevel) - the sheet covers the band. v2 (sparse): nothing is drawn past
+    #   the outer ("beyond": "edge-held") - the sheet goes --sea-beyond m past it, so the 20 km sea meets the sky at the horizon, not at an edge
+    apron = None
+    if a.ground:
+        g_ = json.load(open(os.path.join(a.ground, "ground.json"), encoding="utf-8"))
+        if g_.get("schemaVersion", 1) == 1 and (g_.get("band") or {}).get("seaLevel") is not None:
+            c_, b_ = g_["core"], g_["band"]
+            apron = {"level": float(b_["seaLevel"]), "cell": float(b_["cell"]) / 2,
+                     "inner": [c_["boundsMinX"], c_["boundsMinY"], c_["boundsMaxX"], c_["boundsMaxY"]],
+                     "outer": [b_["originX"], b_["originY"], b_["originX"] + (b_["cols"] - 1) * b_["cell"], b_["originY"] + (b_["rows"] - 1) * b_["cell"]]}
+        elif g_.get("schemaVersion") == 2 and g_.get("seaLevel") is not None and not any(q_.get("kind") == "band" for q_ in g_["parts"]) and a.sea_beyond > 0:
+            o_ = next(q_ for q_ in g_["parts"] if q_["kind"] == "outer")
+            inner = [o_["origin"][0], o_["origin"][1], o_["origin"][0] + (o_["cols"] - 1) * o_["cell"], o_["origin"][1] + (o_["rows"] - 1) * o_["cell"]]
+            apron = {"level": float(g_["seaLevel"]), "cell": float(o_["cell"]), "inner": inner,
+                     "outer": [inner[0] - a.sea_beyond, inner[1] - a.sea_beyond, inner[2] + a.sea_beyond, inner[3] + a.sea_beyond]}
+        if apron: print(f"sea apron: level {apron['level']:g} m, {apron['inner']} -> {apron['outer']} at {apron['cell']:g} m")
+    look = write_look(a.out, name, feats, z, x0, y0, cell, rows, cols, unreal, de, dn, tree_spacing=a.tree_spacing, folder=folder, surfaces=a.surfaces,
+                      terrain=terrain, apron=apron) if a.look else None
     if a.look:
         import terrain_look as tl
         local = [{**f, "geometry": {"type": f["geometry"]["type"], "coordinates": _shift(f["geometry"]["coordinates"], -de, -dn)}} for f in feats]
@@ -968,7 +1005,7 @@ def main():
     # ⭐ the SHORT form Landscape Combinator needs (UL-3): it names a working folder after the CRS (only ':' replaced), so a WKT string
     # (quotes, brackets) is an invalid path and its Reproject phase fails ⇒ "EPSG:n", or the PROJ string for the transverse Mercator
     user_input = (f"EPSG:{crs.to_epsg()}" if crs.to_epsg() else crs.to_proj4().replace(" +type=crs", "")) if crs else None
-    info = {"terrain": name, "frame": what, "crsUserInput": user_input, "crs": crs.to_wkt() if crs else None, "epsg": crs.to_epsg() if crs else None,
+    info = {"terrain": name, "frame": what, "seaApron": apron, "crsUserInput": user_input, "crs": crs.to_wkt() if crs else None, "epsg": crs.to_epsg() if crs else None,
             "localToProjected": [de, dn], "posts": [cols, rows], "hrotPosts": hrot_posts, "componentQuads": None if a.no_pad else comp,
             "components": None if a.no_pad else [(cols - 1) // comp, (rows - 1) // comp], "cell": cell, "southWestPost": [x0, y0],
             "zMin": float(z.min()), "zMax": float(z.max()), "unreal": unreal, "features": counts, "look": look,

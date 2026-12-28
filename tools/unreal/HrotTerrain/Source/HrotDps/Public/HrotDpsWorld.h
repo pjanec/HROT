@@ -84,6 +84,9 @@ public:
 	 *  rule, OutfitCatalog OF-11: an irregular's top is never a Uniform — the insurgent, the Middle-East and Afghan fighters, …) gets one by
 	 *  its id; empty = PersonKit */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TArray<TSoftObjectPtr<UHrotPersonKit>> IrregularKits;
+	/** U-62: a person TYPE with its own body (TKB id -> kit), before the civilian / irregular / soldier choice: 1117 the firefighter (CE-3902) - a civilian by DIS,
+	 *  so without this he got a crowd body */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<int64, TSoftObjectPtr<UHrotPersonKit>> PersonKitsByType;
 	/** rounds in flight (U-18e): a munition type (Round.MunitionTypeId) → its missile kind; a round with a motor or a smoke trail and no
 	 *  entry gets DefaultMissileKind; every other round is a small body of its MunitionLook size */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|DPS") TMap<int64, TSoftObjectPtr<UHrotMissileKind>> MissileKindsByType;

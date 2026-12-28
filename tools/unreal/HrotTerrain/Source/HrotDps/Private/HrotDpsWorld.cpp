@@ -219,6 +219,7 @@ void UHrotDpsWorld::PreloadPeopleAndSounds()
 	Kit(PersonKit);
 	for (const TSoftObjectPtr<UHrotPersonKit>& K : CivilianKits) Kit(K);
 	for (const TSoftObjectPtr<UHrotPersonKit>& K : IrregularKits) Kit(K);   // U-32
+	for (const auto& K : PersonKitsByType) Kit(K.Value);   // U-62
 	// ⭐ the crowd Blueprints pick their OUTFIT parts at construction (random per construction: GEN_VARIABLE components), parts the class's templates do not name: build each
 	// body a few times, hidden and far below the map, collect every skinned mesh the construction made, then destroy it (measured live: 14.7 s still waited for the parts)
 	const int32 BeforeBuilt = Skinned.Num();
@@ -3981,6 +3982,13 @@ void UHrotDpsWorld::DefaultLife()
 	// backhoe loader (scripts/unreal/hrot_jcb_materials.py), scaled to 8 m (8.0 x 3.9 x 3.45 m), weathered yellow; the Fab "Clarkair" was measured
 	// unusable (a photoscanned WWII wreck lying on its side)
 	if (!KitsByType.Contains(112)) KitsByType.Add(112, Kit(TEXT("DA_Dozer_JCB")));
+	// U-50 (2026-12-27, user: "fire truck model, pls tell hrot"): HROT's FIRE ENGINE (TKB 170, CE-3902: a 9.5 m pumper, four passengers then the driver, a roof
+	// monitor on turret 0) - the Ural AC-40 fire tanker ("Ural AC40 PM102b (43202) / interior", Basic Hsu, CC-BY), 7.3 m, its double cab's seats in HROT's
+	// order (NOTE_UnrealIg_To_Backend_Fire_Truck). ⚠ the model draws no monitor: HROT's water stream leaves its turret pivot over the cab
+	if (!KitsByType.Contains(170)) KitsByType.Add(170, Kit(TEXT("DA_Truck_FireUral")));
+	// U-62 (2026-12-27, user: "we need firefighter character"): HROT's FIREFIGHTER (TKB 1117, CE-3902) - "Character (Type Fire Fighter)" (LokitoBlu, CC-BY), rigged
+	// on Mixamo, our clips retargeted onto it (Anims_Firefighter); a civilian by DIS, so routed by TYPE before the crowd bodies
+	if (!PersonKitsByType.Contains(1117)) PersonKitsByType.Add(1117, TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/DA_Person_Firefighter.DA_Person_Firefighter"))));
 	// U-39 — HROT's BOATS (CE-13094, NOTE_Backend_To_UnrealIg_Boat_Types): 124 Swift (PCF), 125 CB90, 126 landing craft (LCM, its ramp = opening 0),
 	// 127 speedboat - the kits' frame is HROT's (mid-length, mid-beam, the water line); seats in HROT's order
 	auto Boat = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/Boats/%s.%s"), Name, Name))); };
@@ -4916,6 +4924,7 @@ UHrotPersonKit* UHrotDpsWorld::KitOfPerson(int32 Id, const FEnt& E) const
 {
 	// a CIVILIAN gets a crowd body by its id: the same one on every channel. ⭐ HROT CE-6557: a life form of the SISO civilian categories
 	// (HrotDisCodes::LifeFormCategory CivilianFirst..Last, 120-139: humanitarian, civilian); ⛔ the pre-CE-6557 category 2 kept for older recordings
+	if (const TSoftObjectPtr<UHrotPersonKit>* T = PersonKitsByType.Find(E.TypeId)) if (UHrotPersonKit* K = T->LoadSynchronous()) return K;   // U-62: a type's own body
 	TArray<FString> Parts; E.Dis.ParseIntoArray(Parts, TEXT("."));
 	const int32 PersonCat = Parts.Num() > 3 ? FCString::Atoi(*Parts[3]) : -1;
 	const bool bCivilian = Parts.Num() > 3 && FCString::Atoi(*Parts[0]) == HrotDisCodes::Kind::LifeForm
