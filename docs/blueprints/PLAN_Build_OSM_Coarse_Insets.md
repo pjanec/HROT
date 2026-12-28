@@ -26,6 +26,7 @@ long. And please have a plan written, so it's not just in your context memory an
 | the hard rules have ONE home (`InputSetChecks`' constants) | the wizard's live check and the import read the same numbers |
 | deviations from §15 go into §15 (marked) in the same commit | ⛔ never only here |
 | small data only | §4's area; no step imports anything bigger than it |
+| ⭐ well-specified build steps go to ONE standing Sonnet worker (CLAUDE.md "Sonnet delegation"; user `2026-12-28`: *"are you aware of warm sonnet based development for well defined tasks described in claude.md? are you using it?"*) | steps 6, 7, 8 → the worker, briefed with the measured seams + checkable gates; Opus designs, reviews the DIFF (does not re-run its tests), and drives step 9's walk |
 
 ## 2. The steps *(☐ open · ◐ in progress · ☑ done — with the commit)*
 
@@ -73,6 +74,7 @@ The insets are ~1.7 km apart (far over the 200 m gap). ⚠ The raw OSM is NOT co
 
 ## 5. Log *(newest first — one line per landed step)*
 
+- `2026-12-28` step 6 dispatched to the standing Sonnet worker (the wizard model).
 - `2026-12-28` step 5: not needed (no duplicate exists once the writer is the pipeline's own path) — §15.9.
 - `2026-12-28` step 4 (CE-5516): `IOsmTerrainPipeline` takes an `OsmArea`; the layout is a branch of the dense write path (§15.9), not a new class; the coarse fetch filter is CE-5520.
 - `2026-12-28` step 3 (CE-5518 part 1): `ImportEstimate` (`Of(OsmArea, buildings?)`, `From(fine, coarse, cell, buildings)`); the mockup shows exactly its numbers; §15.5's disk row was ten times too large for the coarse area — corrected.
