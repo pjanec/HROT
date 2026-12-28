@@ -51,7 +51,7 @@ public sealed class MotorcycleModelRail
         Assert.False(ShapeKits.Motorcycle.IsArticulated, "no turret");
         Assert.NotEqual(EntityBodyLayer3D.DefaultColour(VisualFamily.Unknown), EntityBodyLayer3D.DefaultColour(VisualFamily.Motorcycle));
         Assert.Equal("_motorcycle", VisualFamilies.IconName(VisualFamily.Motorcycle));
-        string repo = RepoRoot();
+        string repo = Fdp.Testing.TestRepo.Root;
         Assert.True(File.Exists(Path.Combine(repo, "assets", "icons", "_motorcycle.png")), "the picker glyph's art (rendered from src/_motorcycle.svg)");
         Assert.True(File.Exists(Path.Combine(repo, "assets", "icons", "src", "_motorcycle.svg")));
     }
@@ -483,10 +483,4 @@ public sealed class MotorcycleModelRail
         return d > MathF.PI * 1.5f ? d - MathF.PI * 2f : d;
     }
 
-    private static string RepoRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "assets", "icons"))) dir = dir.Parent;
-        return dir?.FullName ?? throw new DirectoryNotFoundException("repo root (assets/icons)");
-    }
 }
