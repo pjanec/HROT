@@ -4768,6 +4768,80 @@ public sealed class Map3DTests
         Assert.Null(DoorLeaf3D.TargetAngle(TerrainDoorState.Destroyed));
     }
 
+    /// <summary>⭐ CE-13291 D-10 — a house with one door of each kind in its south wall, in wall order: Single 1 m, Double 1.8 m, Garage 5 m × 2.6 m.</summary>
+    internal static TerrainWorld DoorKindHouse() => TerrainWorldParser.Parse("""
+        { "type": "FeatureCollection", "features": [ { "type": "Feature", "properties": { "kind": "building", "label": "H",
+          "building": { "footprint": [[0,0],[30,0],[30,20],[0,20]], "storeys": [ { "height": 3, "walls": [
+            { "from": [0,0], "to": [30,0], "thickness": 0.3, "material": "brick", "openings": [
+              { "kind": "door", "at": 1, "width": 1, "doorId": "single" },
+              { "kind": "door", "at": 4, "width": 1.8, "doorId": "double", "doorKind": "Double" },
+              { "kind": "door", "at": 8, "width": 5, "headZ": 2.6, "doorId": "garage", "doorKind": "Garage" } ] },
+            { "from": [30,0], "to": [30,20], "thickness": 0.3, "material": "brick" },
+            { "from": [30,20], "to": [0,20], "thickness": 0.3, "material": "brick" },
+            { "from": [0,20], "to": [0,0], "thickness": 0.3, "material": "brick" } ] } ] } },
+          "geometry": { "type": "Point", "coordinates": [100, 100] } } ] }
+        """, "door-kinds");
+
+    internal static int DoorOfKind(TerrainWorld terrain, TerrainDoorKind kind)
+    {
+        for (int i = 0; i < terrain.Doors.Count; i++) if (terrain.Doors[i].Kind == kind) return i;
+        throw new InvalidOperationException($"no {kind} door");
+    }
+
+    /// <summary>⭐ CE-13291 D-10 — a DOUBLE door is two half leaves on the two jambs: shut they tile the opening, open both stand on the +n side.
+    /// 🔴 Red-proof (compiles): the second leaf hinged at the first jamb ⇒ it covers the first one ⇒ red.</summary>
+    [Fact]
+    public void CE13291_ADoubleDoor_IsTwoHalfLeaves_OnOppositeJambs()
+    {
+        var terrain = DoorKindHouse();
+        var leaf = terrain.DoorLeaves[DoorOfKind(terrain, TerrainDoorKind.Double)];
+        var (hinge, closedTip) = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.Leaf(leaf.Footprint);
+        float width = Vector2.Distance(hinge, closedTip);
+        var along = (closedTip - hinge) / width;
+        var boxes = new (Vector3 Centre, Quaternion Rotation, Vector3 Half)[DoorLeaf3D.MaxBoxes];
+
+        Assert.Equal(2, DoorLeaf3D.Boxes(leaf, TerrainDoorKind.Double, 0f, boxes));
+        foreach (var b in boxes) Assert.Equal(width / 4f, b.Half.X, 3);   // each half the width
+        Assert.InRange(Vector2.Distance(new Vector2(boxes[0].Centre.X, boxes[0].Centre.Y), hinge + along * (width / 4f)), 0f, 1e-3f);
+        Assert.InRange(Vector2.Distance(new Vector2(boxes[1].Centre.X, boxes[1].Centre.Y), closedTip - along * (width / 4f)), 0f, 1e-3f);
+
+        DoorLeaf3D.Boxes(leaf, TerrainDoorKind.Double, DoorLeaf3D.OpenAngle, boxes);
+        var n = new Vector2(-along.Y, along.X);
+        Assert.InRange(Vector2.Distance(new Vector2(boxes[0].Centre.X, boxes[0].Centre.Y), hinge + n * (width / 4f)), 0f, 1e-3f);
+        Assert.InRange(Vector2.Distance(new Vector2(boxes[1].Centre.X, boxes[1].Centre.Y), closedTip + n * (width / 4f)), 0f, 1e-3f);
+
+        Assert.Equal(1, DoorLeaf3D.Boxes(leaf, TerrainDoorKind.Single, DoorLeaf3D.OpenAngle, boxes));   // Single: today's box
+        Assert.Equal(DoorLeaf3D.Box(leaf, DoorLeaf3D.OpenAngle), boxes[0]);
+    }
+
+    /// <summary>⭐ CE-13291 D-10 — a GARAGE door goes up and over: shut it is the panel in the opening, open it lies flat under the head, inside (+n).</summary>
+    [Fact]
+    public void CE13291_AGarageDoor_OpensFlatUnderTheHead_Inside()
+    {
+        var terrain = DoorKindHouse();
+        var leaf = terrain.DoorLeaves[DoorOfKind(terrain, TerrainDoorKind.Garage)];
+        var (hinge, closedTip) = Hrot.ScenarioEditor.Gizmos.DoorLeafGizmo.Leaf(leaf.Footprint);
+        var along = Vector2.Normalize(closedTip - hinge);
+        var n = new Vector2(-along.Y, along.X);
+        var mid = (hinge + closedTip) / 2f;
+        float height = leaf.TopZ - leaf.BaseZ;
+        var boxes = new (Vector3 Centre, Quaternion Rotation, Vector3 Half)[DoorLeaf3D.MaxBoxes];
+
+        Assert.Equal(1, DoorLeaf3D.Boxes(leaf, TerrainDoorKind.Garage, 0f, boxes));
+        Assert.InRange(Vector3.Distance(boxes[0].Centre, DoorLeaf3D.Box(leaf, 0f).Centre), 0f, 1e-3f);
+
+        DoorLeaf3D.Boxes(leaf, TerrainDoorKind.Garage, DoorLeaf3D.OpenAngle, boxes);
+        var (centre, rotation, half) = boxes[0];
+        Vector3 x = Vector3.Transform(Vector3.UnitX * half.X, rotation), y = Vector3.Transform(Vector3.UnitY * half.Y, rotation),
+                z = Vector3.Transform(Vector3.UnitZ * half.Z, rotation);
+        float up = MathF.Abs(x.Z) + MathF.Abs(y.Z) + MathF.Abs(z.Z);   // the world vertical half-extent
+        Assert.Equal(half.Y, up, 3);                                    // horizontal: only its thickness is vertical
+        Assert.Equal(leaf.TopZ, centre.Z + up, 3);                      // just under the head
+        var inward = new Vector2(centre.X, centre.Y) - mid;
+        Assert.Equal(height / 2f, Vector2.Dot(inward, n), 3);           // inside: it reaches from the wall a door's height in
+        Assert.Equal(0f, Vector2.Dot(inward, along), 3);
+    }
+
     /// <summary>⭐ CE-1069 — a LOCKED door is told apart in 3-D by colour: its wood tinted half-way to the 2-D door layer's locked
     /// purple (one colour language on both maps); shut and open are plain wood (the swing shows which).</summary>
     [Fact]

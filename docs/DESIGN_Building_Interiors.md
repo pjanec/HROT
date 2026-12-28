@@ -1874,6 +1874,10 @@ sequenceDiagram
 | the doorway on the vehicle layer | ✅ doorway volumes mark every layer (`Volume.Layers = 0`): a 5 m door bakes into door polygons on the vehicle layer (`DoorPolyCount(Vehicle) > 0`) |
 | rail | `RecastNavmeshFactoryTests.CE13292_AVehicle_PassesOnlyAGarageDoor_NotLocked` (open ✓ with a Door mark · closed ✓ · locked ✗ · a 5 m Single ✗ · a man through the Single ✓); red-proved with N2 as it was |
 
+### 3m.6 Drawn by kind (CE-13291 D-10, as built `2026-12-28`)
+
+Two drawers, each with one shape function the picker shares. **3-D** `DoorLeaf3D.Boxes` (the body layer, a moving building's doors in `FrameInteriorLayer3D`, `EntityBoxPicker` / `EntityPartPicker`): Single one leaf, Double two half leaves hinged on opposite jambs and swinging to +n, Garage one up-and-over panel that tilts about the head line and ends flat under it, inside. **2-D** `DoorLeafGizmo.Segments` (the Doors layer and the `DoorPickGizmo` click target): Single the leaf line, Double two half lines from the jambs, Garage the whole opening, moved 1 m to +n when open; locked and destroyed cover the whole opening for every kind. `EntityBodyLayer3D.TryGetBox` answers a door's first box only; a picker uses `TryGetBoxes`.
+
 ## 4. Change map — what each consumer must do
 
 ```mermaid

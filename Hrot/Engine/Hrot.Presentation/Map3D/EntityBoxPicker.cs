@@ -68,17 +68,23 @@ public sealed class EntityBoxPicker : IBodyPicker3D
         bool hasNet = world.IsComponentTypeRegistered<NetworkIdentity>();
         float best = maxDistance;
         int tested = 0;
+        Span<(Vector3 Centre, Quaternion Rotation, Vector3 Half)> boxes = stackalloc (Vector3, Quaternion, Vector3)[DoorLeaf3D.MaxBoxes];
         foreach (var e in _query!)
         {
             if (e == _bodies.FirstPerson) continue;   // ⭐ CE-1080 — the eye is inside the operator's own body: never pick it
-            if (!_bodies.TryGetBox(world, e, tkb, out var centre, out var rotation, out var half)) continue;
+            int count = _bodies.TryGetBoxes(world, e, tkb, boxes);   // ⭐ CE-13291 D-10 — each leaf of a door
+            if (count == 0) continue;
             tested++;
-            // ⭐ U-9 (CE-4340) — the drawn box plus a few PIXELS of margin at the box's depth: tight on a near body, a few metres on a far one (a screen tolerance, never a world one)
-            float margin = _metresPerPixelAt is null ? 0f : MarginPixels * _metresPerPixelAt(centre);
-            if (!RayBox.Intersect(origin, direction, centre, rotation, half + new Vector3(margin), out float t) || t > best) continue;
-            best = t;
-            int net = hasNet && world.HasComponent<NetworkIdentity>(e) ? world.GetComponentRO<NetworkIdentity>(e).Value : 0;
-            hit = new PickResult(world.GetComponentRO<SimTransform>(e).Position, PickKind.Entity, t, net);
+            for (int i = 0; i < count; i++)
+            {
+                var (centre, rotation, half) = boxes[i];
+                // ⭐ U-9 (CE-4340) — the drawn box plus a few PIXELS of margin at the box's depth: tight on a near body, a few metres on a far one (a screen tolerance, never a world one)
+                float margin = _metresPerPixelAt is null ? 0f : MarginPixels * _metresPerPixelAt(centre);
+                if (!RayBox.Intersect(origin, direction, centre, rotation, half + new Vector3(margin), out float t) || t > best) continue;
+                best = t;
+                int net = hasNet && world.HasComponent<NetworkIdentity>(e) ? world.GetComponentRO<NetworkIdentity>(e).Value : 0;
+                hit = new PickResult(world.GetComponentRO<SimTransform>(e).Position, PickKind.Entity, t, net);
+            }
         }
         BodyDrawStats.RecordPick(tested);
         return hit.Kind == PickKind.Entity;
