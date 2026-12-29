@@ -1479,6 +1479,54 @@ has no count today, so `RaiseRequest`'s count rides the report), the incident ma
 advanced by reports, with timeouts), the scene commanders as roles (IR-41), a fire in the picture raising the fire request (SD-12), and aero's `SecureScene.Secure`
 flag folded in (`NOTE_Aero_To_Behaviors_Scene_Secure_Wiring`). Scenario `ir-command-handover`.
 
+### 21.5 Row 4 slice B — the incident picture and the incident machine (CE-13315, SD-10 / SD-11, IR-20 / IR-24 / IR-41) *(behaviors, `2026-12-29`; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(graph `.*Incident.*` → nothing; grep)*: `StaffSystems.Fold` (`:758`) — THE place a report lands in a commander's picture; a Request report already
+carries `Count` / `Wia` / `Kia` (`CommandReport`), which the fold DROPS today · `SubordinateRow.Progress` (`CommandComponents.cs:49`) — the latest PROGRESS per roster
+row, with `ProgressKind.ObjectiveSecure` (7) already in the vocabulary · `CommandNodes.ReportProgress` — the one way a unit reports it · slice A's roster: groups of
+emergency vehicles under the HQ (`SupportCommandBehavior.VehicleOf`) · aero's `SecureSceneState.Secure` (on `aero`, brain-local) — no component.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Called : the first emergency request (Fold)
+  Called --> Dispatched : the HQ has ordered a responder or a station
+  Dispatched --> Assessing : a responder is on scene (within OnSceneM of the point) — its group leads
+  Assessing --> Securing : police on scene — the police group leads (IR-41 hand-over)
+  Assessing --> Working : no police after NoPoliceSeconds (M2), and StandoffSeconds since Assessing
+  Securing --> Working : the police group reports ObjectiveSecure (the cordon is up), or StandoffSeconds since Securing
+```
+*What the picture shows that prose hid: every arrow is either a report already on the path (the request, the police group's ObjectiveSecure) or the HQ's own
+knowledge of where ITS vehicles are — never a scenario time; and the lead changes hands exactly once, to the police. ⏳ `Clear` needs the triage census (S4); the
+fire request and the RVP are slice C.*
+
+```mermaid
+classDiagram
+  class IncidentPicture { <<new, unmanaged, on the HQ>> Id State StateSince Point Casualties Wia Kia CalledAt LeadService LeadNetId PoliceLeadNetId FireLeadNetId AmbulanceLeadNetId Secure }
+  class IncidentState { <<new enum>> None Called Dispatched Assessing Securing Working }
+  class StaffSystems { <<existing>> Fold() +IncidentPictureOps.FoldRequest }
+  class SupportCommandBehavior { <<existing>> Command() +IncidentMachine.Advance }
+  class SubordinateRow { <<existing>> Progress }
+  StaffSystems ..> IncidentPicture : a request report writes it
+  SupportCommandBehavior ..> IncidentPicture : advances it (its own entity)
+  SupportCommandBehavior ..> SubordinateRow : reads ObjectiveSecure
+```
+
+| piece | ⭐ decision | rejected — one line |
+|---|---|---|
+| where the picture lives | `IncidentPicture`, unmanaged, on the HQ — added WITH its first fold (a Casevac / Police / FireService request to a unit that commands support) | the police car (§18.1 superseded) · `CommandPicture` (4 requests, 6 rows — too small, and no incident) |
+| who writes it | the FOLD (`StaffSystems.Fold`, request case) for the point and the counts; the HQ's brain for the state — both on the HQ's own entity | a second report path |
+| the counts | per request kind, the HIGHEST `Count` / `Wia` / `Kia` reported (callers re-report the same casualties — a sum would count them twice) | the sum |
+| one incident | `Id` 1 for slice B; a request more than `IncidentMergeM` (300 m) from the point is filed but does not move the point | several incidents now — the design keeps the id so they can come later |
+| "on scene" | ⭐ the HQ's OWN knowledge of where its vehicles are — AVL: a dispatch centre tracks its fleet by GPS; a roster group's vehicle within `OnSceneM` (60 m) of the point | a PROGRESS from `MoveToLocation` — no move reports one, and the vehicle's superior is its group, not the HQ |
+| the lead (IR-41) | the first group on scene leads; the first POLICE group takes over; per service the first group on scene is that service's scene commander (a net id in the picture); dead or gone ⇒ the next on scene of that service | separate commander entities (IR-41's rejected) |
+| Working | the police lead's row reports `ObjectiveSecure` (aero: ONE `CommandNodes.ReportProgress(…, ObjectiveSecure, …)` when `Secure` rises — the shape their note offered), else the SOP timeouts | a component written by aero — a second writer of the picture |
+| the numbers | SOP params on `SupportCommandParams`: `OnSceneM` 60, `StandoffSeconds` 120, `NoPoliceSeconds` 300, `IncidentMergeM` 300 | scenario values |
+
+**Scenario `ir-command-handover`** (the `ir-dispatch` layout): the picture's state passes Called → Dispatched → Assessing → Securing → Working (`field
+IncidentPicture.State`) · the first group on scene leads, then the police group (`field IncidentPicture.LeadService`) · the casualties are counted
+(`IncidentPicture.Casualties` ≥ the call's 4) · the state never goes back. ⚠ CE-2633 (the stalled last stretch) holds the vehicles 45–80 m out, so `OnSceneM` is 60
+and the police car reaches it; the ambulance's own arrival waits on CE-2633 or slice C's RVP.
+
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
