@@ -203,5 +203,58 @@ namespace Fdp.Toolkit.Tests.Combat
             for (int i = 0; i < 200; i++) PointMass.Step(ref v, 1f / 60f, k, w);
             Assert.Equal((0L, 0L), (a1 - a0, GC.GetAllocatedBytesForCurrentThread() - a1));
         }
+
+        // ── ⭐ CE-13341 (R-4458) — the cannon rounds: the catalogue's coefficient and the mount's muzzle velocity ─────────────
+
+        /// <summary>The M1's gun mount and the HEAT-MP round it loads, from the real catalogue: (muzzle velocity, drag factor).</summary>
+        private static (float V0, float K) M1Heat()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(db);
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+            Assert.True(db.TryGetByType(Hrot.Map.Common.TkbEntityTypes.Tank_M1Abrams, out var tank));
+            var gun = tank!.GetDescriptor<Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto>()!.Mounts[0];
+            float bc = PointMass.G7BcOf(db, gun, Hrot.Map.Common.TkbEntityTypes.Munition_TankHeatMp);
+            Assert.True(bc > 0f, "the HEAT-MP round states a G7 coefficient");
+            return (gun.MuzzleVelocity, PointMass.DragK(bc));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13341</c> — fired level, the M1's HEAT round is ~10 m below the line at 2 000 m after ~1.47 s (📐 1 500 m/s from the mount, G7 1.33 ⇒ 9.95 m,
+        /// 1.472 s; in a vacuum 8.7 m and 1.33 s) and has lost ~135 m/s in the first kilometre — the figure the coefficient was solved from.
+        /// 🔴 Red-proof: the round's <c>g7Bc</c> removed from the catalogue ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13341_TheM1sHeatRound_DropsAndTakesItsTime_To2000m()
+        {
+            var (v0, k) = M1Heat();
+            Assert.Equal(1500f, v0, 0.5f);
+            Assert.True(PointMass.Fly(v0, k, 0f, 2000f, 0f, 0f, out float off, out float time));
+            _out.WriteLine($"level at 2000 m: {off:0.00} m, {time:0.000} s");
+            Assert.InRange(off, -10.5f, -9.4f);
+            Assert.InRange(time, 1.44f, 1.51f);
+            var v = new Vector3(v0, 0f, 0f);
+            float x = 0f;
+            while (x < 1000f) x += PointMass.Step(ref v, PointMass.MaxSubstep, k).X;
+            Assert.InRange(v0 - v.Length(), 120f, 150f);
+        }
+
+        /// <summary>⭐ <c>CE-13341</c> — the gunner's solve: the angle it returns crosses the sight line within 2 cm, level, uphill and at 3 km; 0 B per solve.</summary>
+        [Theory]
+        [InlineData(2000f, 0f)]
+        [InlineData(3000f, 0f)]
+        [InlineData(1200f, 0.25f)]
+        public void CE13341_AimAngle_CrossesTheSightLineAtTheRange_AndAllocatesNothing(float range, float incline)
+        {
+            var (v0, k) = M1Heat();
+            float angle = PointMass.AimAngle(v0, k, range, incline);
+            Assert.True(PointMass.Fly(v0, k, incline + angle, range, 0f, incline, out float off, out _));
+            Assert.InRange(off, -0.05f, 0.05f);
+            Assert.True(angle > 0f);
+            PointMass.AimAngle(v0, k, range, incline);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) PointMass.AimAngle(v0, k, range, incline);
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
     }
 }

@@ -968,6 +968,65 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(Fdp.Toolkit.Combat.PointMass.DragK(0.151f), human.DragK, 6);
         }
 
+        /// <summary>A gun carrier of one mount of <paramref name="category"/> loading the catalogue's HEAT-MP round (it states a G7 coefficient), with no spread.</summary>
+        private Entity CannonShooter(Fdp.Toolkit.Tkb.Domain.WeaponCategory category, float muzzle)
+        {
+            _world.RegisterComponent<TkbIdentity>();
+            const long Gun = 9721;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(db);
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+            var gun = new Fdp.Interfaces.TkbTemplate("test gun carrier", Gun);
+            gun.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+                { Category = category, AmmoGuid = (ulong)Hrot.Map.Common.TkbEntityTypes.Munition_TankHeatMp, InitialAmmunition = 40, DamagePerHit = 100,
+                  MuzzleVelocity = muzzle, Range = 3000f } } });
+            db.Register(gun);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var man = SpawnShooter(Vector3.Zero, muzzleVelocity: muzzle);
+            _world.AddComponent(man, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Gun });
+            return man;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13341</c> (R-4458) — an AI tank gun's (and autocannon's) round flies the point mass and the gunner aims for its drop: flown by the same
+        /// integrator from the muzzle, it passes within 0.5 m of the point 2 000 m away. 🔴 Red-proofs: the superelevation removed ⇒ it falls ~10 m short of the
+        /// point; the cannon categories removed from the rule ⇒ a straight round, <c>Flight</c> 0.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.TankGun)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Autocannon)]
+        public void CE13341_AnAiCannonRound_IsAimedForItsDrop_AndPassesThePoint(Fdp.Toolkit.Tkb.Domain.WeaponCategory category)
+        {
+            var man = CannonShooter(category, 1500f);
+            var point = new Vector3(2000f, 0f, 2f);
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = point });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            var round = Assert.Single(Rounds());
+            var proj = _world.GetComponent<BallisticProjectile>(round);
+            Assert.Equal((byte)1, proj.Flight);
+            Vector3 at = (Vector3)_world.GetComponent<SimTransform>(round).Position, prev = at;
+            var v = proj.TrueVelocity;
+            for (int i = 0; i < 600 && at.X < point.X; i++) { prev = at; at += Fdp.Toolkit.Combat.PointMass.Step(ref v, 1f / 60f, proj.DragK); }
+            var crossing = Vector3.Lerp(prev, at, (point.X - prev.X) / (at.X - prev.X));
+            Assert.InRange(Vector3.Distance(crossing, point), 0f, 0.5f);
+        }
+
+        /// <summary>⭐ <c>CE-13341</c> — small arms stay straight (D-199, narrowed): an AI machine gun's round of the same ammunition is <c>Flight</c> 0.
+        /// 🔴 Red-proof: <c>MachineGun</c> added to the cannon rule ⇒ red.</summary>
+        [Fact]
+        public void CE13341_AnAiMachineGunRound_StaysStraight()
+        {
+            var man = CannonShooter(Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun, 800f);
+            var point = new Vector3(600f, 0f, 2f);
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = point });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            var proj = _world.GetComponent<BallisticProjectile>(Assert.Single(Rounds()));
+            Assert.Equal((byte)0, proj.Flight);
+            Assert.Equal(0f, proj.DragK);
+        }
+
         private System.Collections.Generic.List<Entity> Rounds()
         {
             var rounds = new System.Collections.Generic.List<Entity>();
