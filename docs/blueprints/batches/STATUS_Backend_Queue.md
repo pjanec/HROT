@@ -438,6 +438,6 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 | S1 scenarios | the seven lc-* on living-town | backend | ✅ 7/7 (`b0c6678a9c`; CE-3918, CE-3919 fixed) |
 | smoke | `--smoke` | backend | ✅ 76/76 + 2/2, 0 VOID |
 
-Next: CE-3917 (two tanks touching lose 82 % health), then idle — waiting for a handoff.
+✅ CE-3917 `d1dd577554` (an armoured hull keeps its armour's share of a contact's harm). Next: CE-3913 (SimVelocity ~1.6× high at 8×, open) — investigation.
 
 Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).
