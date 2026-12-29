@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — Hull-down attack (CE-2230 H-5/H-6): pairs crest, fire one round and reverse. From the header's Judge (6) only: the platoon commander runs PlatoonHillAttack, the tanks fire, both T-72s die (the take's first shot comes at 210.7 s, so the run is long). (1)-(5) need a round's muzzle point, exposure spans and heading, none of which a shot row or a component carries; 300 s may be short for both kills. A platoon, so no golden.",
+  "$doc": "docs/DESIGN_Scenario_Regression.md §3 — Hull-down attack (CE-2230 H-5/H-6; R-4457 peek never crest; CE-13337/13338/13339/13342) on the hill-attack-ridge terrain (a 30 m flat top: the gun bears from the hull-down spot). R-3130: (R) realism rows strict, (F) outcome rows. \"Sees\" is the AI's own sight (exposed: the T-72 stands where Tank n's SightNow sees it). A platoon, so no golden. Turret down → hull down (CE-13337): the commander sees over the crest ~5 m before the gun clears it; the tank steps on to hull down (the muscle refuses a round into the crest, LineOfFire.CrestMasked) and fires from there.",
   "runFor": 300,
   "golden": false,
   "expect": [
@@ -10,13 +10,231 @@
       "is": "PlatoonHillAttack"
     },
     {
-      "name": "an M1 fires its first round at a T-72",
+      "name": "(R) Tank 1 goes no further than hull down: never more than 10 m past where it first sees a T-72",
+      "if": "t1sees",
+      "never": {
+        "on": "grows",
+        "who": "Tank 1",
+        "from": [
+          275,
+          -2000
+        ],
+        "since": "t1sees",
+        "by": 10
+      },
+      "after": "t1sees"
+    },
+    {
+      "name": "(R) Tank 1 never moves forward after its first round (3 m)",
+      "if": "t1fires",
+      "never": {
+        "on": "grows",
+        "who": "Tank 1",
+        "from": [
+          275,
+          -2000
+        ],
+        "since": "t1fires",
+        "by": 3
+      },
+      "after": "t1fires"
+    },
+    {
+      "name": "(R) Tank 1 fires within 12 s of first seeing a T-72 (turret down → hull down → the gunner's lay → the round; CE-2635: a step re-lays from scratch)",
+      "if": "t1sees",
+      "on": "shot",
+      "by": "Tank 1",
+      "after": "t1sees",
+      "before": "t1sees+12"
+    },
+    {
+      "name": "(R) Tank 2 goes no further than hull down: never more than 10 m past where it first sees a T-72",
+      "if": "t2sees",
+      "never": {
+        "on": "grows",
+        "who": "Tank 2",
+        "from": [
+          275,
+          -2000
+        ],
+        "since": "t2sees",
+        "by": 10
+      },
+      "after": "t2sees"
+    },
+    {
+      "name": "(R) Tank 2 never moves forward after its first round (3 m)",
+      "if": "t2fires",
+      "never": {
+        "on": "grows",
+        "who": "Tank 2",
+        "from": [
+          275,
+          -2000
+        ],
+        "since": "t2fires",
+        "by": 3
+      },
+      "after": "t2fires"
+    },
+    {
+      "name": "(R) Tank 2 fires within 12 s of first seeing a T-72 (turret down → hull down → the gunner's lay → the round; CE-2635: a step re-lays from scratch)",
+      "if": "t2sees",
+      "on": "shot",
+      "by": "Tank 2",
+      "after": "t2sees",
+      "before": "t2sees+12"
+    },
+    {
+      "name": "(R) Tank 3 goes no further than hull down: never more than 10 m past where it first sees a T-72",
+      "if": "t3sees",
+      "never": {
+        "on": "grows",
+        "who": "Tank 3",
+        "from": [
+          275,
+          -2000
+        ],
+        "since": "t3sees",
+        "by": 10
+      },
+      "after": "t3sees"
+    },
+    {
+      "name": "(R) Tank 3 never moves forward after its first round (3 m)",
+      "if": "t3fires",
+      "never": {
+        "on": "grows",
+        "who": "Tank 3",
+        "from": [
+          275,
+          -2000
+        ],
+        "since": "t3fires",
+        "by": 3
+      },
+      "after": "t3fires"
+    },
+    {
+      "name": "(R) Tank 3 fires within 12 s of first seeing a T-72 (turret down → hull down → the gunner's lay → the round; CE-2635: a step re-lays from scratch)",
+      "if": "t3sees",
+      "on": "shot",
+      "by": "Tank 3",
+      "after": "t3sees",
+      "before": "t3sees+12"
+    },
+    {
+      "name": "(R) Tank 4 goes no further than hull down: never more than 10 m past where it first sees a T-72",
+      "if": "t4sees",
+      "never": {
+        "on": "grows",
+        "who": "Tank 4",
+        "from": [
+          275,
+          -2000
+        ],
+        "since": "t4sees",
+        "by": 10
+      },
+      "after": "t4sees"
+    },
+    {
+      "name": "(R) Tank 4 never moves forward after its first round (3 m)",
+      "if": "t4fires",
+      "never": {
+        "on": "grows",
+        "who": "Tank 4",
+        "from": [
+          275,
+          -2000
+        ],
+        "since": "t4fires",
+        "by": 3
+      },
+      "after": "t4fires"
+    },
+    {
+      "name": "(R) Tank 4 fires within 12 s of first seeing a T-72 (turret down → hull down → the gunner's lay → the round; CE-2635: a step re-lays from scratch)",
+      "if": "t4sees",
+      "on": "shot",
+      "by": "Tank 4",
+      "after": "t4sees",
+      "before": "t4sees+12"
+    },
+    {
+      "name": "(R) Tank 1 and Tank 2 are never closer than 8 m",
+      "never": {
+        "on": "close",
+        "who": "Tank 1",
+        "from": "Tank 2",
+        "m": 8
+      }
+    },
+    {
+      "name": "(R) Tank 1 and Tank 3 are never closer than 8 m",
+      "never": {
+        "on": "close",
+        "who": "Tank 1",
+        "from": "Tank 3",
+        "m": 8
+      }
+    },
+    {
+      "name": "(R) Tank 1 and Tank 4 are never closer than 8 m",
+      "never": {
+        "on": "close",
+        "who": "Tank 1",
+        "from": "Tank 4",
+        "m": 8
+      }
+    },
+    {
+      "name": "(R) Tank 2 and Tank 3 are never closer than 8 m",
+      "never": {
+        "on": "close",
+        "who": "Tank 2",
+        "from": "Tank 3",
+        "m": 8
+      }
+    },
+    {
+      "name": "(R) Tank 2 and Tank 4 are never closer than 8 m",
+      "never": {
+        "on": "close",
+        "who": "Tank 2",
+        "from": "Tank 4",
+        "m": 8
+      }
+    },
+    {
+      "name": "(R) Tank 3 and Tank 4 are never closer than 8 m",
+      "never": {
+        "on": "close",
+        "who": "Tank 3",
+        "from": "Tank 4",
+        "m": 8
+      }
+    },
+    {
+      "name": "(R) no smoke cloud on the attackers' side of the ridge (an M1 never smokes)",
+      "never": {
+        "on": "near",
+        "who": "type:7202",
+        "point": [
+          275,
+          150
+        ],
+        "within": 90
+      }
+    },
+    {
+      "name": "(F) an M1 fires its first round at a T-72",
       "on": "shot",
       "by": "*Tank",
       "at": "*Enemy Tank"
     },
     {
-      "name": "Enemy Tank 1 dies",
+      "name": "(F) Enemy Tank 1 dies",
       "on": "field",
       "who": "Enemy Tank 1",
       "path": "Health.Current",
@@ -25,7 +243,7 @@
       "atEnd": true
     },
     {
-      "name": "Enemy Tank 2 dies",
+      "name": "(F) Enemy Tank 2 dies",
       "on": "field",
       "who": "Enemy Tank 2",
       "path": "Health.Current",
@@ -33,5 +251,43 @@
       "value": 0,
       "atEnd": true
     }
-  ]
+  ],
+  "anchors": {
+    "t1sees": {
+      "on": "exposed",
+      "who": "*Enemy Tank",
+      "by": "Tank 1"
+    },
+    "t2sees": {
+      "on": "exposed",
+      "who": "*Enemy Tank",
+      "by": "Tank 2"
+    },
+    "t3sees": {
+      "on": "exposed",
+      "who": "*Enemy Tank",
+      "by": "Tank 3"
+    },
+    "t4sees": {
+      "on": "exposed",
+      "who": "*Enemy Tank",
+      "by": "Tank 4"
+    },
+    "t1fires": {
+      "on": "shot",
+      "by": "Tank 1"
+    },
+    "t2fires": {
+      "on": "shot",
+      "by": "Tank 2"
+    },
+    "t3fires": {
+      "on": "shot",
+      "by": "Tank 3"
+    },
+    "t4fires": {
+      "on": "shot",
+      "by": "Tank 4"
+    }
+  }
 }

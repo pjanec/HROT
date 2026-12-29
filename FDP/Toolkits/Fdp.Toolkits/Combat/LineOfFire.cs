@@ -169,6 +169,29 @@ namespace Fdp.Toolkit.Combat
             return Stops(world, terrain, mount, ammo, warhead, origin, aim);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> (R-4457) — <b>a gun never fires into the crest in front of it.</b> A tank gun's or an autocannon's aimed round whose line meets the
+        /// GROUND (<see cref="Fdp.Toolkit.World.IWorldQuery.GroundEntry"/>, the one ground test the flight uses) more than <see cref="CrestNearTargetM"/> short
+        /// of its aim point. 📐 <c>ua-hill-attack</c>: at the spot the commander first sees over the ridge (eye 2.5 m) the bore (2.2 m) still meets the ground
+        /// 0.3 m deep past the flat top — every round went into the crest, the T-72s were never hurt. The gunner sees it in his sight and does not fire; the
+        /// tank steps on to HULL DOWN (VehicleFightFromCoverNodes). ⛔ Only these mounts (a rifle's own cover rule is <see cref="MuzzleMasked"/>'s 2 m, CE-2584).
+        /// </summary>
+        public static bool CrestMasked(EntityRepository world, Entity shooter, int weaponIndex, Vector3 aim)
+        {
+            if (Fdp.Toolkit.World.WorldQuery.Of(world) is not { } terrain || !world.HasComponent<SimTransform>(shooter)) return false;
+            var mount = CombatTkb.MountOf(world, shooter, weaponIndex);
+            if (mount?.Category is not (Fdp.Toolkit.Tkb.Domain.WeaponCategory.TankGun or Fdp.Toolkit.Tkb.Domain.WeaponCategory.Autocannon)) return false;
+            var eye = ShotOrigin.Eye(world, shooter, out _);
+            var origin = ShotOrigin.From(world, shooter, weaponIndex, eye, aim, out _);
+            float length = Vector3.Distance(origin, aim);
+            if (length <= CrestNearTargetM) return false;
+            var end = origin + (aim - origin) * ((length - CrestNearTargetM) / length);
+            return terrain.GroundEntry(origin, end, out _);
+        }
+
+        /// <summary>⭐ <c>CE-13337</c> — ground within this of the aim point (m) is the target's own ground, never a crest.</summary>
+        public const float CrestNearTargetM = 3f;
+
         /// <summary>⭐ <c>CE-2584</c> — how far from the muzzle a blind round's stop counts as the shooter's OWN cover (m). 📐 Measured: own cover 2.0–2.6 m
         /// (<c>uf-car-shootout</c>); the nearest other stop that was held, 9 m; a building on a 150 m line ~30 m (<c>pc-defend-house</c>).</summary>
         public const float BlindCoverMetres = 4f;

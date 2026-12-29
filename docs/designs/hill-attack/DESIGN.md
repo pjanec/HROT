@@ -174,20 +174,24 @@ last paragraph above is history from here).
 stateDiagram-v2
     [*] --> Hidden
     Hidden --> Exposing: go time (gun already tracking the target — the hide's T4 track runs on)
-    Exposing --> Engaging: FIRST tick it SEES an enemy it may fire at (SeenTarget) — the hull stops here, never further
+    Exposing --> Engaging: FIRST tick it SEES an enemy it may fire at (SeenTarget) — TURRET DOWN: the commander sees
     Exposing --> Withdrawing: nothing seen within the order's limit
+    Engaging --> HullDownStep: the muscle refuses Masked — the crest in front of the bore (LineOfFire.CrestMasked)
+    HullDownStep --> Engaging: 3 m on (at most 3 steps) — HULL DOWN: the turret alone shows
     Engaging --> Withdrawing: fired its one round
     Engaging --> BackDown: gun refuses OUT OF ARC, first time (SlotStepped 0)
     BackDown --> Exposing: lane start one slot to the side (NextSlotMetres 15, away from the nearest friend) — sight ignored on the way down
     Engaging --> Withdrawing: refuses again ⇒ ReportProgress TaskFailed
     Withdrawing --> Hidden
 ```
-*What the picture shows that prose hid: no edge from Engaging leads FORWARD. A spot the gun cannot bear from is left backwards and sideways, once.*
+*What the picture shows that prose hid: the only forward edge after first sight is the bounded hull-down step, taken only while the muscle says the crest masks the bore; a spot the gun cannot bear from (or still masked after the steps) is left backwards and sideways, once.*
 
 | piece | as built | why — measured |
 |---|---|---|
 | ⭐ **the ridge** (CE-13342) | `ua-hill-attack` stands on **`hill-attack-ridge`**: basic-desert's 10 m ridge with a **30 m flat top** and **80 m shoulders** (`scripts/basic-desert-height.py --name hill-attack-ridge --size 500 --ridge-top 30 --ridge-fall 80 --no-wadi`; basic-desert itself byte-identical) | 📐 a profile model (M1 eye 2.5 m, trunnion 2.2 m, hull 7.9 m, T-72s at y 380): first sight at **y 186.6**, hull **+3.6°**, the gun must depress **−6.9°** (M1 −10°), a T-72 sees **0.1 m** of it. Sharp crest (basic-desert): y 196.5, +13.1°, −16.1° — no spot works; 20 m / 80 m: −8.5° (too tight) |
 | ⭐ **stop on first sight** (CE-13337) | the hull stops the first tick it sees **any** enemy it may fire at — `SeenTarget`: the locked target, else the first remembered enemy in sight (stop, shot and the lost-sight check share it) | 📐 live: Tank 2 saw one T-72 while its top threat was the unseen other and drove on 12 m over the crest |
+| ⭐⭐ **turret down → hull down** | the commander SEES ~5 m before the gun CLEARS the crest (eye 2.5 m, bore 2.2 m): the muscle refuses an AI tank gun's / autocannon's round whose line meets the GROUND short of the target (`LineOfFire.CrestMasked`, the flight's own `GroundEntry`; Masked — a gunner does not fire into the ridge in his sight), and the lane run steps on `HullDownStepMetres` (3 m) per hold, at most `HullDownSteps` (3), then the slot / back-off fallback. ⭐⭐ **The hold is the TURRET TASK's**: `WeaponTaskDispatcherSystem.Engage` (the muscle) does not fire a round the crest masks — the task fails `WeaponTaskFailure.Masked` (APPENDED) and the executor says `Masked`; `FireProcessingSystem` refuses the same for a per-shot round. 📐 Measured why: a turret's rounds carry muscle-minted ids, so FireProcessingSystem's refusal never reached the brain's ledger — the run read the exposure as fired and left (four probe runs to find) | 📐 live: every round from the sight point went into the crest — the T-72s were NEVER hurt (4 rounds per tank). The model: the bore clears at y ≈ 192.5–193, where a T-72 sees only the top 0.6 m (the hull top is 1.6 m) — that IS hull down, the user's *"peek only his tower"*. ⛔ The first cut stopped at the commander's sight and called it the peek |
+| ⚠ **the lay is re-done per step** (CE-2635) | each step starts a fresh aimed fire ⇒ a fresh 3.5 s lay; live the round goes ~10 s after first sight (two steps) — `ua-hill-attack`'s timing row is 12 s and says why | a gun that tracked the target through the step should keep its lay |
 | ⭐ **the creep** | `LaneCreepSpeed` and the commander's `CreepSpeed` **2.5 m/s** (were 5) | 📐 live: at 5 m/s the hull braked ~4 m past its first sight |
 | ⭐ **the gun is laid on the climb** | nothing new: the hide's T4 track keeps running on the drive until `StartFire` takes the gun | 📐 a rail red-proved by stopping the track at the drive-out; an extra track call was built, found to duplicate it, and removed |
 | ⭐ **a gun that cannot bear** | burn the spot, back down to a lane start `NextSlotMetres` (15 m) to the side (`LaneShift`, away from the nearest friend), climb again — **once**; a second refusal backs off and `ReportProgress(TaskFailed)` | the handoff's fallback; ⛔ CE-2619's `ArcHeld` / `ArcPast` deleted |
@@ -196,7 +200,7 @@ stateDiagram-v2
 | ⭐ **a bump never smokes** (CE-13339, worker `7c3455f253`) | `SmokeByThreat` answers a sensed Hit only when `UnderFire` was stamped within 1 s of it (a round hit / near miss stamps it, a contact never does); `AreaEffectSystem` now stamps a HULL a burst hurt (it stamped only men) | 📐 live: the first cloud came from Tank 1/3 at 31 s, nowhere near a T-72 |
 | ⭐ **compartments** (CE-13340) | `bodies.json` Tank / Afv: **Hull** Firepower at 60, **Catastrophic at 110** (the crew compartment, R-263); **Turret** Firepower at **90** (was 160), Catastrophic 200. ⇒ one M1 APFSDS (1200 of 2500 ⇒ level 123) through a T-72's hull destroys it — Catastrophic, its carousel is hull stowage (NedTkbCatalog); through its turret it cannot fire, still drives; an M1 hull hit by a T-72 (94) is a crew hit, a second knocks it out | 📐 live, before: every M1 round hit a T-72's HULL, which had no effect — they died by Health alone at 115 s / 235 s; after: both die |
 
-📌 Proof: `ua-hill-attack` (realism rows: no forward move after first sight, a round within 4 s, no two M1s within 8 m, no M1 smoke; outcome rows: both T-72s die).
+📌 Proof: `ua-hill-attack` (realism rows: no further than hull down — 10 m past first sight; no forward move after its round; a round within 12 s of first sight; no two M1s within 8 m; no M1 smoke; outcome rows: an M1 fires, both T-72s die — 📐 Enemy Tank 2 to ONE hull hit at 32 s).
 
 ### §0.5 Slices *(after approval)*
 

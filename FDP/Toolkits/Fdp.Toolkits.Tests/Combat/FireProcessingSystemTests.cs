@@ -1734,6 +1734,58 @@ namespace Fdp.Toolkit.Combat.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> (R-4457) — on the hill-attack ridge an AI TANK GUN at the spot its commander first sees over (y 188: eye 2.5 m clears, the bore
+        /// 2.2 m meets the ground past the flat top) is REFUSED <see cref="FireRefusal.Masked"/> — no round into the crest; on the flat top (y 212) the same
+        /// shot flies. A RIFLE is not judged by the crest (its own 2 m cover rule only). 🔴 Red-proof: <c>CrestMasked</c> off ⇒ a round flies from y 188.
+        /// </summary>
+        [Fact]
+        public void CE13337_AnAiTankGunBehindTheCrest_IsRefusedMasked_OnTheTopItFires_ARifleIsNotJudged()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "hill-attack-ridge");
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "hill-attack-ridge.world.geojson")),
+                "hill-attack-ridge", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder));
+            _world.SetSingletonManaged(terrain);
+            _world.RegisterComponent<TkbIdentity>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Fdp.Interfaces.TkbTemplate Type(string name, long id, Fdp.Toolkit.Tkb.Domain.WeaponCategory cat)
+            {
+                var t = new Fdp.Interfaces.TkbTemplate(name, id);
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.SensorCapabilitiesDto { EyeHeightStanding = 2.5f });
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts =
+                    { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { TurretIndex = -1, MuzzleOffsetZ = 2.2f, MuzzleOffsetY = 0f, MuzzleVelocity = 1500f, Category = cat } } });
+                db.Register(t);
+                return t;
+            }
+            Type("crest tank", 9301, Fdp.Toolkit.Tkb.Domain.WeaponCategory.TankGun);
+            Type("crest rifle", 9302, Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmallArms);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            Entity Shooter(float y, long type)
+            {
+                var e = SpawnShooter(new Vector3(275f, y, terrain.GroundHeightAt(275f, y)), 1500f);
+                _world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(type) });
+                return e;
+            }
+            var target = SpawnTarget(new Vector3(275f, 380f, 0f));
+
+            var behind = Shooter(188f, 9301);
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = behind, Target = target, RequestId = 21 });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            Assert.Equal(0, RoundsFlown());
+            Assert.Equal(FireRefusal.Masked, TheAnswer().Refusal);
+
+            var onTop = Shooter(212f, 9301);
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = onTop, Target = target, RequestId = 22 });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            Assert.Equal(1, RoundsFlown());
+            Assert.True(TheAnswer().Fired);
+
+            Assert.False(Fdp.Toolkit.Combat.LineOfFire.CrestMasked(_world, Shooter(188f, 9302), 0, new Vector3(275f, 380f, 1f)), "a rifle is not judged by the crest");
+            Assert.True(Fdp.Toolkit.Combat.LineOfFire.CrestMasked(_world, behind, 0, new Vector3(275f, 380f, 1f)));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>Q94 A-4</c> (R-3018) — the RPG man at House A's window asks to fire down into his own frame (<c>CE-2218</c>): the MUSCLE,
         /// with the live terrain, refuses — no round, one answer naming request 9 and <see cref="FireRefusal.Masked"/>. The same weapon in
         /// the open fires, and its answer names its request too. 🔴 Red-proof: drop the muscle's <c>MuzzleMasked</c> refusal ⇒ a round flies.
