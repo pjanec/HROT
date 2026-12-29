@@ -12,7 +12,7 @@ related-designs:
 
 A route says how high above the ground, not how high: the jet picks one clearing height per leg and climbs before the hill.
 Models: `ac-cruise-altitude`, `ac-gcas-ridge`, `ac-gcas-inverted`, `ac-map-edge` (all green). Answer key
-`scenarios/tutorials/tut-115-the-jet-and-the-ground` on `air-range`: ⭐ **PASS 11 / 11**, golden recorded (`2026-12-29`): a height per leg over the hills and past the map edge
+`scenarios/tutorials/tut-115-the-jet-and-the-ground` on `air-range`: ⭐ **PASS 13 / 13**, golden recorded (`2026-12-29`): a height per leg over the hills and past the map edge
 
 ## 2 · The takes — walked `2026-12-29`, through the UI only
 
@@ -24,11 +24,13 @@ Models: `ac-cruise-altitude`, `ac-gcas-ridge`, `ac-gcas-inverted`, `ac-map-edge`
 | 115.4 | 🖥 | the jet: **Orders ▸ Follow route**, pick the route | go |
 | 115.5 | 🖥 | a second jet and route that leaves the terrain's edge and returns | the map has an edge, flying does not |
 | 115.6 | 🎬 | Preview: one level per leg, climbing before the high ground | it looks ahead |
-| 115.7 | 🎬 | watch `ac-gcas-ridge` and `ac-gcas-inverted`: the avoidance takes the stick | it saves a pilot who would not |
+| 115.7 | 🖥 | a third jet: Unit tab ▸ **Height above ground 1200**, **Start speed 400**, **Dive angle 60**, **Inverted On** | an upset, set up in four fields |
+| 115.8 | 🎬 | Preview: ground-collision avoidance takes the stick and pulls it out; `ac-gcas-ridge` shows the ridge case | it saves a pilot who would not |
 
 ## 3 · Weak spots — shown, not hidden
 
 | what you see | why | scenario |
 |---|---|---|
-| ground-collision avoidance is watched, not built | the editor cannot author a dive or an inverted start | `ac-gcas-inverted`, `ac-gcas-ridge` |
 | **a jet sent 50 m above the ground over hills can fly into one** | found on this walk, **CE-6705**, with aero ([note](../../blueprints/batches/NOTE_Ui_To_Aero_Jet_Crashes_On_A_50m_Route.md)); the key does not include that jet | — |
+
+**Fixed on this walk:** CE-6706 — a plane's start speed, dive and inversion could not be authored.
