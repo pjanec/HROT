@@ -1968,8 +1968,9 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// (measured in the lab: ~2 m off, ~0.5 m in the air) - so his PELVIS is put over HROT's point and his lowest bone on HROT's ground
 	// (or the stretcher's deck: HROT's z), eased like a climb's drop
 	const bool bLie = L.Base.ToString().StartsWith(TEXT("Wounded."));
+	const bool bKneel = L.Base == FName(TEXT("Medic.Treat"));   // U-69: the kneeling medic - only his lowest bone onto the ground (measured: the doctor's kneel ~15 cm up)
 	if (!bLie && E.bLieShift) { E.CrossShift = FVector::ZeroVector; E.bLieShift = false; }
-	if (USkeletalMeshComponent* Lead = (bClimb || bOver || bSwim || bLie || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb / a swim (no per-frame churn otherwise)
+	if (USkeletalMeshComponent* Lead = (bClimb || bOver || bSwim || bLie || bKneel || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb / a swim (no per-frame churn otherwise)
 	{
 		float Want = 0.f;
 		if (bSwim && Lead->GetBoneIndex(TEXT("head")) != INDEX_NONE)   // U-43 (the DPS guide): his HEAD at the entity's z - the water's surface, waves included
@@ -1995,11 +1996,11 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			for (const FName& B : Bones) if (Lead->GetBoneIndex(B) != INDEX_NONE) Low = FMath::Min(Low, Lead->GetBoneLocation(B, EBoneSpaces::WorldSpace).Z);
 			if (Low < TNumericLimits<double>::Max()) Want = FMath::Clamp(float(E.CrossDrop - (Low - Goal - 8.0)), -220.f, 200.f);
 		}
-		if (bLie)
+		if (bLie || bKneel)
 		{
 			const FVector At = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm);
 			static const FName Pelvis[] = { TEXT("pelvis"), TEXT("Hips") };
-			for (const FName& B : Pelvis)
+			if (bLie) for (const FName& B : Pelvis)
 				if (Lead->GetBoneIndex(B) != INDEX_NONE)
 				{
 					const FVector Pv = Lead->GetBoneLocation(B, EBoneSpaces::WorldSpace);
@@ -2039,7 +2040,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 					FVector::DotProduct(Lead->GetComponentTransform().GetRotation().GetRightVector(), E.LipDir));
 			}
 		}
-		if (!bClimb && !bOver && !bSwim && !bLie && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;
+		if (!bClimb && !bOver && !bSwim && !bLie && !bKneel && FMath::Abs(E.CrossDrop) < 0.5f) E.CrossDrop = 0.f;
 		if (!bSwim) E.SwimPitch = 0.f;   // back on his own feet: done
 	}
 	const bool bHide = L.bHidden && !E.bRiding;   // a rider is in an open seat: seen
