@@ -1410,6 +1410,31 @@ graph TD
 *What the picture shows that the prose hid: the generator runs in the **EQS solver on the SimHost**, never in the brain's phase — and the SUMO closure enters
 through a seam `BridgeClosureSystem` **already consumes**, so row 2 adds a source and never a second writer.*
 
+#### 22.1a As built — the ROAD-CROSSINGS half *(aero, `2026-12-29`; the EQS half of CE-13319; `SecureSceneBehavior` is still ⏳ NOT BUILT)*
+
+⭐ **Built:** `RoadCrossingsGenerator` + the `FindRoadCrossings` template, both in `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/RoadCrossings.cs` — the one NEW mechanism
+of row 1; everything else in §22.1's class diagram already existed. Rails: `RoadCrossingsGeneratorTests.CE13319_*` (9), plus the template's id in the shared
+`StarterTemplate_BlueprintIdIsTheHashOfItsAssetId` theory.
+
+| the diagram said | as built — unchanged unless the row says otherwise |
+|---|---|
+| `RoadCrossingsGenerator --> RoadGraphIndex : reads the roads ON THE SIMHOST` | ⚠ **deviation, kept:** it reads the `RoadNetworkHolder` singleton and LEASES the blob, walking `Segments` directly. `RoadGraphIndex` is a per-node *adjacency* index (CSR of incident segments, junction radii) — it answers *"what meets at this node"*, and a ring crossing is a *segment* question, so the index adds nothing to walk. The SimHost half of the claim stands: the holder is the node's graph, read in the solver, never in the brain (R-3151) |
+| `..> CoverPointsGenerator : same shape` | ✅ `IEqsGenerator` implemented directly, candidates written into the solver's span, zero allocation, no LINQ |
+| the ask is ONCE | ✅ the template is anchored on **slot 1** (the scene — an entity or the ask's `ContextPoint1`), `SearchRadius` = the outer ring; no scene ⇒ **−1**, not 0, so the solver publishes nothing rather than "no roads" |
+
+⭐ **Three facts the design did not carry, measured while building:**
+
+| | |
+|---|---|
+| ⭐⭐ **a sample landing EXACTLY on the ring is ONE crossing** | 📌 counting "on the ring" as outside emitted the crossing **twice** (a 200 m arm sampled every 5 m is crossed at exactly 50 m) — **two posts on one road**, a realism defect. Inside is `gap <= 0` on both sides of the step. ⚠ It was HIDDEN by the separation dedupe and only a mutation found it, so `CE13319_ASampleLandingOnTheRing_IsOneCrossingNotTwo` pins it with the dedupe **off** |
+| ⭐ **the cheap reject is the Bézier HULL box**, not the chord | a Hermite segment never leaves the box of `P0, P0 + T0/3, P1 − T1/3, P1`; a box wholly inside the cordon or wholly beyond it cannot cross ⇒ one clamp-and-compare per segment on a 19 000-segment graph. Measured independent of the sampling guard (a mutation making it always pass changes no answer) |
+| ⭐ **two carriageways 10 m apart are ONE road in** | `MinSeparationMetres` (10 m) — otherwise a dual carriageway gets two posts facing the same way |
+
+⛔ **`DefencePosts` / `DefencePlan.Step` were examined and NOT extended** (the seam law asks why): they are the squad DEFENCE's post table and planner — windows,
+roofs, frames, set-back, hunters, shoot-and-move, a 900-line staged ask machine. The cordon's rule is "one post per road in, facing out", so `SecureScene` reuses
+`HoldTheLineBehavior` and `CoveragePosts` as §22.1 draws it, and takes nothing from `DefencePosts`. ⚠ If the cordon ever needs men ASSIGNED to posts by coverage,
+`DefencePlan.PickAll`'s nearest-free assignment is the piece to lift — not the table.
+
 ### 22.2 Row 2 — inside the cordon (CE-13320, PD-5) *(build-state: READY-TO-BUILD — R-4456)*
 
 ⭐ **The one writer**: the cordon implements **`IRoadClosureSource`** and is handed to `BridgeClosureSystem` through its existing `sources` list
