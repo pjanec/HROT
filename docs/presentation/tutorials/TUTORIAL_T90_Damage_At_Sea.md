@@ -28,6 +28,17 @@ related-designs:
 the naval breach is modelled elsewhere or as data. ⛔ Not established which — the walk should say.
 ⚠ `label:"Class"` cannot see structs or fields, and `check_index_coverage` is unavailable through the CLI, so ⛔ neither absence above is proof.
 
+### ✅ Models — **4 of 4, 25 rows**
+
+| | |
+|---|---|
+| ✅ `nv-cb90-magazine` **10/10** | the threshold holds in both directions — lives under 160, destroyed past it |
+| ✅ `nv-lcm-he-hole` **4/4** | ⭐⭐ **the causal chain is proved end to end**: unhurt before the rocket → breach → shot through the hole → and the hole stays a hole |
+| ✅ `nv-deck-cover` **8/8** | he reaches the far side by the deckhouse **and is still there at the end** |
+| ✅ `nv-lcm-engine-hit` **3/3** | |
+
+⇒ ⭐ **Nothing to report to another lane** — the row's four models are the batch's cleanest.
+
 ## 3 · Takes — ⏳ to be walked
 
 ⚠ **All four models are on `coast`** — the 2 × 2 km terrain that loads in 24–62 s. ⭐ **Not a free choice to change:** the lesson needs open water and a
