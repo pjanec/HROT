@@ -525,6 +525,33 @@ public class ImporterTests : IDisposable
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-5521</c> (DESIGN_Terrain_OSM_Bridges D-3a) — netconvert ends a bridged edge where its APPROACH edge begins, so the bank the deck must land on lies
+    /// BEYOND the bridged line: 📐 Štěchovice's <c>26476508</c> — the levelled approach at 204.58 m ended at the edge's start, the ground there already 1.2 m down the
+    /// bank, and the deck landed 1.2 m under the road: the south town cut off for men and vehicles. Here: a level approach road (x −70 … −20) on a plateau at 14 m
+    /// whose bank falls away 1 m before the bridged edge (x −20 … 70) begins. The deck's end meets the ROAD's height, and the step from the road onto it is small.
+    /// 🔴 Mutation: the margin clamped at the line's start again ⇒ the deck starts ~1.2 m under the road.
+    /// </summary>
+    [Fact]
+    public async Task CE5521_ADeckAtTheChainsEnd_ReachesOntoTheApproachRoad_BeyondItsEdge()
+    {
+        static float Profile(double x, double y)
+            => (float)(x <= -21 ? 14 : x >= 55 ? 14 : Math.Max(2, Math.Max(14 - (x + 21) * 1.2, 14 - (55 - x) * 1.2)));   // a plateau, a gully, the far bank
+        const string net = "<net version=\"1.20\"><location netOffset=\"0,0\"/>" +
+            "<edge id=\"approach\" from=\"a\" to=\"b\" type=\"highway.residential\"><lane id=\"approach_0\" index=\"0\" width=\"5\" shape=\"-70,0 -20,0\"/></edge>" +
+            "<edge id=\"br\" from=\"b\" to=\"c\" type=\"highway.residential\"><lane id=\"br_0\" index=\"0\" width=\"5\" shape=\"-20,0 70,0\"/><param key=\"bridge\" value=\"yes\"/></edge>" +
+            "<junction id=\"a\" type=\"dead_end\" x=\"-70\" y=\"0\"/><junction id=\"b\" type=\"priority\" x=\"-20\" y=\"0\"/><junction id=\"c\" type=\"dead_end\" x=\"70\" y=\"0\"/></net>\n";
+        var mini = new MiniSet { Ground = Profile, Net = true, NetXml = net };
+        var (_, world, rep) = await Import(mini);
+        float Deck(double x) => world.DeckSurfaceAt((float)(x - mini.MinX), (float)(0 - mini.MinY), null);
+        float G(double x) => world.Grid()!.Sample((float)(x - mini.MinX), (float)(0 - mini.MinY));
+        Assert.True(rep.Bridges >= 1, "the gully is bridged");
+        float road = G(-21);                                                         // the approach road just before the joint (its corridor levelled)
+        Assert.False(float.IsNaN(Deck(-19.5)), "the deck reaches the bridged edge's start");
+        Assert.True(MathF.Abs(Deck(-19.5) - road) < 0.35f, $"the deck at the edge's start is {road - Deck(-19.5):F2} m under the approach road");
+        Assert.True(Deck(10) - G(10) > 3f, "a deck over the gully");
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-5057</c> A-3b — the COMMITTED synthetic set <c>assets/terrain-input/te-osm-bridge</c> (its net made by SUMO's own netconvert, two-way: each direction's lane
     /// off the centreline, both tagged <c>bridge</c>) imports ONE deck named after the forward edge, at the banks' height, the net's bridged lanes on it — the set the
     /// <c>te-osm-bridge</c> scenario runs on. 🔴 Mutation: no two-way pairing for bridged edges ⇒ two decks.

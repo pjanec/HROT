@@ -217,23 +217,29 @@ public static class Bridges
         var spans = new List<(Vector2[], float[], float[])>();
         foreach (var (a, b, za, zb) in dips)
         {
-            float s0 = MathF.Max(0f, s[a] - SpanMargin), s1 = MathF.Min(total, s[b] + SpanMargin);
+            // ⭐ CE-5521 — a dip at the CHAIN's end reaches PAST the line onto the bank road (its last direction, extended): netconvert ends a bridged edge where the
+            //   approach edge begins, so the bank the deck must land on lies beyond the line (📐 Štěchovice 26476508: the levelled approach at 204.58 m ended at the
+            //   edge's start, the ground there already 1.2 m down the bank ⇒ the deck landed under the road and the south town was cut off). Clamped at the line, the
+            //   margin could never reach it.
+            float s0 = s[a] - SpanMargin, s1 = s[b] + SpanMargin;
+            if (a > 0) s0 = MathF.Max(0f, s0);
+            if (b < n - 1) s1 = MathF.Min(total, s1);
             // the reach onto a bank only where the bank is level or rising: past a crest (the ground falling away beyond the bank) the deck stops AT the bank — no
             //   overhang, no ramp down the far slope
-            if (groundAt(PointAt(line, s0)) < za - MinClearance) s0 = s[a];
-            if (groundAt(PointAt(line, s1)) < zb - MinClearance) s1 = s[b];
+            if (groundAt(Beyond(line, s0)) < za - MinClearance) s0 = s[a];
+            if (groundAt(Beyond(line, s1)) < zb - MinClearance) s1 = s[b];
             if (s[b] - s[a] < 2f * ProfileStep) continue;
-            var pts = new List<Vector2> { PointAt(line, s0) };
+            var pts = new List<Vector2> { Beyond(line, s0) };
             float run = 0f;
             for (int i = 0; i + 1 < line.Length; i++)
             {
                 run += Vector2.Distance(line[i], line[i + 1]);
                 if (run > s0 + 1e-3f && run < s1 - 1e-3f) pts.Add(line[i + 1]);
             }
-            pts.Add(PointAt(line, s1));
+            pts.Add(Beyond(line, s1));
             // the deck: straight between the dip's banks; over each margin it meets the ground where the bank keeps rising (never under it) and stays level
             //   where the bank falls away (an embankment end — the ramp rule, D-5)
-            float z0 = MathF.Max(za, groundAt(PointAt(line, s0))), z1 = MathF.Max(zb, groundAt(PointAt(line, s1)));
+            float z0 = MathF.Max(za, groundAt(Beyond(line, s0))), z1 = MathF.Max(zb, groundAt(Beyond(line, s1)));
             float Z(float at) => at <= s0 ? z0 : at >= s1 ? z1
                 : at < s[a] ? z0 + (za - z0) * (at - s0) / MathF.Max(1e-3f, s[a] - s0)
                 : at > s[b] ? zb + (z1 - zb) * (at - s[b]) / MathF.Max(1e-3f, s1 - s[b])
@@ -252,6 +258,15 @@ public static class Bridges
         float l = 0f;
         for (int i = 1; i < line.Length; i++) l += Vector2.Distance(line[i - 1], line[i]);
         return l;
+    }
+
+    /// <summary>⭐ CE-5521 — <see cref="PointAt"/>, extended past either end along that end's own direction (a deck reaching onto the bank road beyond its edge).</summary>
+    internal static Vector2 Beyond(Vector2[] line, float s)
+    {
+        if (s < 0f && line.Length >= 2) { var d = line[0] - line[1]; float l = d.Length(); return l < 1e-6f ? line[0] : line[0] + d / l * -s; }
+        float total = LengthOf(line);
+        if (s > total && line.Length >= 2) { var d = line[^1] - line[^2]; float l = d.Length(); return l < 1e-6f ? line[^1] : line[^1] + d / l * (s - total); }
+        return PointAt(line, s);
     }
 
     internal static Vector2 PointAt(Vector2[] line, float s)
