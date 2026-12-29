@@ -127,4 +127,8 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⚠ **On `ua-rpg-window` I proved WHOSE, not WHY, and the note says so.** My first mechanism was wrong and I did not send it: CE-13333's new *"from every state → `Calling`"* edge cannot reach the RPG Man, who is TkbType 2003 on `WindowDuel` with no `CivilianState`. ⭐ The candidate I left them is the **`[JsonIgnore]` moved between warhead properties** (CE-3926) — this scenario is about a rocket — but it is theirs to judge.
 
-⏳ **Next:** `ac-gcas-route-ridge`, the scenario CE-6705 still owes (R-4277 is not satisfied by rails) — the S4 handoff's three rows (CE-13319, CE-13329, CE-13330) and CE-13320 are all done.
+✅ **`ac-gcas-route-ridge` PASSES 3/3 — CE-6705 is now DONE, not code-done.** Ui's exact repro as a regression test (an F-16 on a 50 m route through air-range's hills), golden captured, registered in the air group beside `ac-gcas-ridge`. 🔴 **Red-proved at the pre-fix commit `38f5b7eb3`: the jet flies into the ground and DIES there.**
+
+⚠⚠ **A nuance worth keeping, which only the two runs show:** `GcasCount >= 1` **passes on BOTH sides**, at t 9.5 s. ⛔ **Avoidance was never absent — it was LATE.** ⇒ the rows that discriminate are `MinAgl` and *still alive*; a row asking *"did GCAS fire?"* would have been **green on the broken build**. 📌 That is the same trap as the `exists` cue ship warned me about, in another dress.
+
+⏳ **Next:** idle — the S4 handoff's four rows, CE-14042 and CE-6705 are all done; `ua-rpg-window` is with drone. — the S4 handoff's three rows (CE-13319, CE-13329, CE-13330) and CE-13320 are all done.
