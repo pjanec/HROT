@@ -23,6 +23,7 @@ namespace Fdp.Toolkit.Tests.Eqs
             _w.RegisterComponent<Health>();
             _w.RegisterComponent<InjuryThresholds>();
             _w.RegisterComponent<EffectState>();
+            _w.RegisterComponent<CasualtyClaim>();
         }
 
         public void Dispose() => _w.Dispose();
@@ -94,6 +95,54 @@ namespace Fdp.Toolkit.Tests.Eqs
             Assert.NotEqual((long)treated.PackedValue, found[0].EntityId);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-14042</c> — A MAN ANOTHER MEDIC HAS TAKEN IS NOT OFFERED, so a second medic goes to the NEXT casualty instead of
+        /// doubling up on the first. 📌 Measured in `ir-medics-treat` before this existed: both paramedics walked to the same man while
+        /// another bled.
+        /// 🔴 Red-proof (compiles): drop the ClaimedByAnother test ⇒ the claimed man is offered again and both medics take him.
+        /// </summary>
+        [Fact]
+        public void CE14042_AManAnotherMedicHasTaken_IsNotOffered()
+        {
+            var mine = Man(0f, Max);
+            var other = Man(1f, Max);
+            var taken = Man(10f, 20f);
+            var free = Man(30f, 20f);
+
+            _w.AddComponent(other, new CasualtyClaim { Casualty = (long)taken.PackedValue, Until = 60.0, Since = 0.0 });
+
+            var sensor = Ask(mine, Vector3.Zero, 200f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            int n = new CasualtiesGenerator().Generate(mine, ref sensor, _w, found);
+
+            Assert.Equal(1, n);
+            Assert.Equal((long)free.PackedValue, found[0].EntityId);   // ⭐ the next man, not the taken one
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-14042</c> — but MY OWN claim never hides my own man from me (I must keep finding him to finish), and a LAPSED claim frees
+        /// him for everyone: a medic who never arrives does not reserve a casualty for ever.
+        /// </summary>
+        [Fact]
+        public void CE14042_MyOwnClaimDoesNotHideHim_AndALapsedClaimFreesHim()
+        {
+            var mine = Man(0f, Max);
+            var other = Man(1f, Max);
+            var him = Man(10f, 20f);
+
+            _w.AddComponent(mine, new CasualtyClaim { Casualty = (long)him.PackedValue, Until = 60.0, Since = 0.0 });
+            var sensor = Ask(mine, Vector3.Zero, 200f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            Assert.Equal(1, new CasualtiesGenerator().Generate(mine, ref sensor, _w, found));
+            Assert.Equal((long)him.PackedValue, found[0].EntityId);
+
+            // another medic's claim that has LAPSED (Until 0 at sim time 0) hides nobody
+            _w.SetComponent(mine, default(CasualtyClaim));
+            _w.AddComponent(other, new CasualtyClaim { Casualty = (long)him.PackedValue, Until = 0.0, Since = 0.0 });
+            Assert.Equal(1, new CasualtiesGenerator().Generate(mine, ref sensor, _w, found));
+            Assert.Equal((long)him.PackedValue, found[0].EntityId);
+        }
+
         /// <summary>⛔ Out of the scene's radius is out of the answer — a medic at THIS incident does not wander to the next one.</summary>
         [Fact]
         public void CE13329_BeyondTheScenesRadius_IsNotOffered()
@@ -131,6 +180,33 @@ namespace Fdp.Toolkit.Tests.Eqs
             Span<EqsResult> found = stackalloc EqsResult[8];
 
             Assert.Equal(-1, new CasualtiesGenerator().Generate(medic, ref sensor, _w, found));
+        }
+
+        /// <summary>
+        /// ⛔⛔ <c>CE-13329</c> — THE SAME QUERY ON THE SOLVER'S SNAPSHOT, which is what actually runs. The solver never reads the live world:
+        /// it reads an <c>EntityRepository.SyncFrom</c> snapshot, and only SNAPSHOTABLE component tables travel. 📌 This rail exists because
+        /// `ir-medics-treat` found nobody while this class's live-world rails were all green — the gap between the two IS the bug surface.
+        /// </summary>
+        [Fact]
+        public void CE13329_TheQueryAnswersOnTheSolversSnapshot_NotOnlyOnTheLiveWorld()
+        {
+            var medic = Man(0f, Max);
+            var downNear = Man(20f, 20f);
+            Man(5f, 50f);
+
+            using var snapshot = new EntityRepository();
+            snapshot.SyncFrom(_w);   // exactly what the EQS solver reads
+
+            Assert.True(snapshot.IsComponentTypeRegistered<Health>(), "Health must reach the solver's snapshot");
+            Assert.True(snapshot.IsComponentTypeRegistered<InjuryThresholds>(), "InjuryThresholds must reach the solver's snapshot");
+
+            var sensor = Ask(medic, Vector3.Zero, 200f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            int n = new CasualtiesGenerator().Generate(medic, ref sensor, snapshot, found);
+
+            Assert.True(n > 0, "the solver's snapshot must answer, not come back empty");
+            Assert.Equal(2, n);
+            Assert.Equal((long)downNear.PackedValue, found[0].EntityId);
         }
 
         /// <summary>⭐ The template is discovered by the production registry and its id is the canonical hash of its asset.</summary>
