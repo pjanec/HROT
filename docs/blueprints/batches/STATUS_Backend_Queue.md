@@ -447,3 +447,10 @@ Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.p
 - CE-3907 `87578261d9`: a review / replay holds the device clock (agreed with ui); `ReplayState.Enter` before the install; note to ui (remove the exemption, re-run T76).
 - CE-3923 `252fd1ab63`: a test fixture held production id 510 — moved to 506.
 - **idle — waiting for a handoff.**
+
+## 2026-12-29 — CE-5524, CE-3922 revised
+
+- CE-5524 `c7d538211f` + report `61c6424684`: `lc-beacon` had no `TrafficDemand` (AQ93: no demand, no SUMO — design, DECISIONS) ⇒ the scenario gained traffic; the drive is taken by SUMO and a row proves it; a one-time log for a traffic drive with no demand. SMOKE 75/76, 1 VOID (`tut-65b`, passes alone).
+- CE-3922 revised `98e0ca7533` (user + R-3151): the brain asks the EQS (`FindPadSurface`, solved on the SimHost) for the pad's surface; `StationPadSurface` / topic 286 removed. Both station scenarios pass.
+- Pre-existing at `61c6424684` (measured in a clean worktree): `EqsFlatTerrainGoldenTests` — `FindVehicleHide`, `FindVehicleFiringPoint` fewer results, `RegisteredTemplates_AllHaveAGoldenScenario` (9 templates without a golden). Not backend's change.
+- **idle — waiting for a handoff.**
