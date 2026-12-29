@@ -10,7 +10,7 @@ related-designs:
 # STATUS — terrain, the queue
 
 ## 1. Now
-### ⭐ `2026-12-28` overnight — HANDOFF_Coordinator_To_Terrain_Living_City_S1 (R-4453; user: *"take the living city handoff. work autonomously overnight. use warm sonnet"*)
+### ✅ DONE `2026-12-29` — idle, waiting for a handoff. `2026-12-28` overnight — HANDOFF_Coordinator_To_Terrain_Living_City_S1 (R-4453; user: *"take the living city handoff. work autonomously overnight. use warm sonnet"*)
 started at `4fea83ea33` (merged coordinator@e9006dd662+). Self-wake-up `trig_01C7Z88EDQAkap49YKGFdCCM` RE-ENABLED (hourly at :37). Warm worker `a6bd27dece358ddfb`.
 | # | row | state |
 |---|---|---|
@@ -18,7 +18,8 @@ started at `4fea83ea33` (merged coordinator@e9006dd662+). Self-wake-up `trig_01C
 | 2 | **CE-13303** the templates | ✅ `e0ecfbe5e6` (worker; reviewed): 7 templates expand with D-6 Garage doors · a vehicle drives up the car park's vehicleRamps · every bay floor on the vehicle mesh · the `underground-garage` ground feature, a vehicle drives down it · 15 rails, one red-proof per part · NOTE_Terrain_To_Ui_Underground_Garage_In_The_Picker (`3786ea3008`). Was: IN PROGRESS (worker, from `110bb719d4`): templates as data done (`c3c92def76`, roof fix, vehicleRamps on since merging behaviors); worker writes the bake / vehicle-reach rails + `UndergroundGarage` feature. Was: design `docs/designs/city-life/DESIGN_Living_Town.md` §1–§2 READY-TO-BUILD; next for the worker after row 1. Backend's doorKind/vehicleRamps parser NOT yet pushed (origin/backend a8a0ca0cba = design only) ⇒ ramps as width-5 stairs first (D-12) |
 | 3 | **CE-13302** living-town | ✅ `b1f3075725`: loads in 0.07 s (1.45 s with every navmesh layer); a vehicle routes square → every station's apron; preview.jpg. ⏳ behaviors' `lc-*` scenarios on it when they exist. Was: generator `scripts/gen-living-town.py` committed (`35ed71ebf3`); the terrain files wait for row 1's `poi` parse (+ a `.gitignore` whitelist line) |
 | ✅ | **STEER_Coordinator_To_Terrain_Living_City_Format_Is_Backends** taken: merged `origin/coordinator` (`bf291c6432`) — NO conflicts; `terrain` now differs from `coordinator` only by this lane's own files (backend's doorKind / vehicleRamps is the one implementation). rails after the merge: Toolkits (LivingCityTemplates, Tunnel, CE4662, RecastNavmeshFactoryTests, CE13292) 79 / 79 on a fresh build (`45a50428fc` re-pointed the template rails at backend's `DoorKind`) · Osm 166 / 1 skip · InputSet 36 · Import 162 / 2 red PRE-EXISTING (CE-5513, CE-5522) |
-| 🔨 | **`--smoke` (R-4443)** running on the merged tree, OUT scratchpad/smoke5 |
+| ⚠ | **`--smoke` (R-4443)** on `277c762871`: **72 / 77** (75 + 2), 0 VOID, ~68 min (00:45 → 01:53); the 5 reds are ALL ships / decks (gb-man-overboard, gw-gangway-boards, mb-c130-board, nv-carrier-heli-ride, nv-ship-smoke) = exactly CE-2621's (`d4821a1066`, coordinator: CE-3425's empty-frame fast path blinded worlds to their ships) — not this lane's. `terrain` fast-forwarded to coordinator `a1d8213400`; the five re-run there: **5 / 5 PASS** ⇒ SMOKE 77 / 77 with CE-2621 |
+| ✅ | NOTE_Ui_To_Terrain_Underground_Garage_In_The_Picker — ui put `underground-garage` in Add Entity ▸ Earthworks, Details and the birth name |
 | ✅ | merged `behaviors` (`110bb719d4`) — — the S1 format (doorKind, vehicleRamps) is on BEHAVIORS, not backend (NOTE_Behaviors_To_Terrain_UnrealIg_Living_City_Format_On_Behaviors) | after the worker commits row 1; then the car park writes `--vehicle-ramps` |
 
 ### ⭐ `2026-12-24` overnight (user: *"work on that autonomously overnight"*) — NOTE_Zones_To_Terrain_Warm_Load_And_Shipped_Suite
