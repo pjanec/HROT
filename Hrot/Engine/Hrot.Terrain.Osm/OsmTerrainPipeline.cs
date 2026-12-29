@@ -32,16 +32,17 @@ public sealed class OsmTerrainPipeline : IOsmTerrainPipeline
         return PreviewBuilder.Build(a, _budget, _dem.Name);
     }
 
-    private async Task<AreaAnalysis> AnalyseAsync(GeoBox area, OsmImportOptions options, IProgress<OsmProgress>? progress, CancellationToken ct, bool coarse = false)
+    private async Task<AreaAnalysis> AnalyseAsync(GeoBox area, OsmImportOptions options, IProgress<OsmProgress>? progress, CancellationToken ct, OsmArea? layout = null)
     {
         // a dense box is all 1 m (its size is the grid's); a COARSE area's size was checked by OsmAreaRules (CE-5516)
         var (_, _, refusal) = Measure(area);
-        if (refusal != null && !(coarse && AreaFrame.Validate(area) == null)) throw new ArgumentException(refusal, nameof(area));
+        if (refusal != null && !(layout != null && AreaFrame.Validate(area) == null)) throw new ArgumentException(refusal, nameof(area));
         var bounds = AreaFrame.FromBox(area);
         var margin = AreaFrame.WithMargin(area, MarginMetres);
 
         ct.ThrowIfCancellationRequested();
-        string file = await _cache.GetOrFetchAsync(margin, "area.osm", dest => _osm.FetchAsync(margin, dest, progress, ct)).ConfigureAwait(false);
+        string file = layout == null ? await FetchAsync(margin, OsmQuery.Full, progress, ct).ConfigureAwait(false)
+                                     : await FetchLayoutAsync(margin, layout, progress, ct).ConfigureAwait(false);
 
         ct.ThrowIfCancellationRequested();
         progress?.Report(new OsmProgress(OsmStage.Parse, 0, "Reading the map data…"));
@@ -63,6 +64,26 @@ public sealed class OsmTerrainPipeline : IOsmTerrainPipeline
             progress?.Report(new OsmProgress(OsmStage.Vegetation, 1, "Rules applied"));
             return new AreaAnalysis { Bounds = bounds, OsmFile = file, Model = model, Buildings = buildings, Vegetation = veg, Walls = walls, Water = water, Runways = RunwayRules.Apply(model, bounds), Roads = roads, Pois = pois, FilledHoles = filled };
         }, ct).ConfigureAwait(false);
+    }
+
+    // ⭐ CE-5520 — one cached download per box and query kind (a coarse file is never read as a full one; the old "area.osm" lacked the points of interest's keys)
+    private Task<string> FetchAsync(GeoBox box, OsmQuery kind, IProgress<OsmProgress>? progress, CancellationToken ct)
+        => _cache.GetOrFetchAsync(box, kind == OsmQuery.Full ? "area-full.osm" : "area-coarse.osm", dest => _osm.FetchAsync(box, kind, dest, progress, ct));
+
+    // ⭐ CE-5520 (R-5083) — the coarse area with a COARSE query, each inset's box ⊕ ring ⊕ margin with a FULL one, merged by OSM id into the one file the analysis and
+    //   netconvert read
+    private async Task<string> FetchLayoutAsync(GeoBox outerMargin, OsmArea area, IProgress<OsmProgress>? progress, CancellationToken ct)
+    {
+        var parts = new List<string> { await FetchAsync(outerMargin, OsmQuery.Coarse, progress, ct).ConfigureAwait(false) };
+        var key = new System.Text.StringBuilder();
+        foreach (var inset in area.Insets)
+        {
+            var box = AreaFrame.WithMargin(inset.Box, OsmAreaRules.RingM + MarginMetres);
+            parts.Add(await FetchAsync(box, OsmQuery.Full, progress, ct).ConfigureAwait(false));
+            key.Append(_cache.FolderFor(box)).Append(';');
+        }
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key.ToString()))).ToLowerInvariant()[..16];
+        return await _cache.GetOrFetchAsync(outerMargin, $"area-layout-{hash}.osm", dest => { OsmXmlMerge.Merge(parts, dest); return Task.CompletedTask; }).ConfigureAwait(false);
     }
 
     public async Task<string> WriteInputSetAsync(GeoBox area, OsmImportOptions options, string outputFolder, IProgress<OsmProgress>? progress, CancellationToken cancellation)
@@ -100,7 +121,7 @@ public sealed class OsmTerrainPipeline : IOsmTerrainPipeline
     {
         if (area.IsDense) return await PreviewAsync(area.Outer, options, progress, cancellation).ConfigureAwait(false);
         Refuse(area);
-        var a = InsetsOnly(await AnalyseAsync(area.Outer, options, progress, cancellation, coarse: true).ConfigureAwait(false), area);
+        var a = InsetsOnly(await AnalyseAsync(area.Outer, options, progress, cancellation, layout: area).ConfigureAwait(false), area);
         return PreviewBuilder.Build(a, _budget, _dem.Name, LayoutCounts(a, area));
     }
 
@@ -111,7 +132,7 @@ public sealed class OsmTerrainPipeline : IOsmTerrainPipeline
         string full = Path.GetFullPath(outputFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (Directory.Exists(full) && Directory.EnumerateFileSystemEntries(full).Any())
             throw new IOException($"the output folder {full} already exists and is not empty — choose another name or remove it");
-        var a = InsetsOnly(await AnalyseAsync(area.Outer, options, progress, cancellation, coarse: true).ConfigureAwait(false), area);
+        var a = InsetsOnly(await AnalyseAsync(area.Outer, options, progress, cancellation, layout: area).ConfigureAwait(false), area);
         var (verdict, reason) = _budget.Evaluate(LayoutCounts(a, area));
         if (verdict == BudgetVerdict.Refused) throw new InvalidOperationException("the area is refused: " + reason);
         string parent = Path.GetDirectoryName(full) ?? throw new IOException("no parent folder for " + full);
@@ -146,7 +167,8 @@ public sealed class OsmTerrainPipeline : IOsmTerrainPipeline
         return (Math.Max(r.MinX, outer.MinX), Math.Max(r.MinY, outer.MinY), Math.Min(r.MaxX, outer.MaxX), Math.Min(r.MaxY, outer.MaxY));
     }
 
-    // R-5083 — buildings only inside the insets (outside, the coarse ground could only hold them as built-up areas); everything else stays whole
+    // R-5083 — buildings and points of interest only inside the insets (outside, the coarse ground could only hold houses as built-up areas, and the coarse query
+    // fetches neither); everything else stays whole
     private static AreaAnalysis InsetsOnly(AreaAnalysis a, OsmArea area)
     {
         var rects = area.Insets.Select(i => InsetRect(a.Bounds, i.Box)).ToList();
@@ -156,7 +178,7 @@ public sealed class OsmTerrainPipeline : IOsmTerrainPipeline
         return new AreaAnalysis
         {
             Bounds = a.Bounds, OsmFile = a.OsmFile, Model = a.Model, Buildings = kept, Vegetation = a.Vegetation, Walls = a.Walls, Water = a.Water,
-            Runways = a.Runways, Roads = a.Roads, Pois = a.Pois, FilledHoles = a.FilledHoles,
+            Runways = a.Runways, Roads = a.Roads, Pois = a.Pois.Where(p => rects.Any(r => p.X >= r.MinX && p.X <= r.MaxX && p.Y >= r.MinY && p.Y <= r.MaxY)).ToList(), FilledHoles = a.FilledHoles,
         };
     }
 

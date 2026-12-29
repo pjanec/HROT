@@ -27,12 +27,19 @@ public sealed class OverpassSource : IOsmSource
 
     public string Name => "Overpass " + _url;
 
-    public static string BuildQuery(GeoBox b)
+    /// <summary>⭐ CE-5520 — the keys a <see cref="OsmQuery.Full"/> query asks for: everything the rules read (⚠ amenity / shop / public_transport are the points of
+    /// interest's, CE-13304).</summary>
+    public static readonly string[] FullKeys = { "highway", "railway", "building", "building:part", "entrance", "landuse", "natural", "barrier", "waterway", "aeroway",
+                                                 "amenity", "shop", "public_transport" };
+    /// <summary>R-5083 — the coarse area's keys: no buildings and nothing that only the 1 m ground holds.</summary>
+    public static readonly string[] CoarseKeys = { "highway", "railway", "landuse", "natural", "waterway", "barrier", "aeroway" };
+
+    public static string BuildQuery(GeoBox b, OsmQuery kind)
     {
         string N(double v) => v.ToString("F6", CultureInfo.InvariantCulture);
         var sb = new StringBuilder();
         sb.Append("[out:xml][timeout:300][bbox:").Append(N(b.South)).Append(',').Append(N(b.West)).Append(',').Append(N(b.North)).Append(',').Append(N(b.East)).Append("];\n(\n");
-        foreach (var key in new[] { "highway", "railway", "building", "building:part", "entrance", "landuse", "natural", "barrier", "waterway", "aeroway" })
+        foreach (var key in kind == OsmQuery.Coarse ? CoarseKeys : FullKeys)
             sb.Append("  nwr[\"").Append(key).Append("\"];\n");
         sb.Append(");\nout meta;\n>;\nout meta qt;\n");
         return sb.ToString();
@@ -43,19 +50,19 @@ public sealed class OverpassSource : IOsmSource
     /// time), the box is split into four, each fetched the same way (up to <see cref="DefaultMaxSplitDepth"/> times), and the parts merged by OSM id. ⭐ Any other
     /// <c>runtime error</c> remark is a FAILURE naming the service — ⛔ never read as an empty area.
     /// </summary>
-    public async Task FetchAsync(GeoBox boxWithMargin, string destinationFile, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+    public async Task FetchAsync(GeoBox boxWithMargin, OsmQuery query, string destinationFile, IProgress<OsmProgress>? progress, CancellationToken cancellation)
     {
         progress?.Report(new OsmProgress(OsmStage.Fetch, 0, "Asking Overpass for the map data…"));
-        int parts = await FetchPartAsync(boxWithMargin, destinationFile, 0, progress, cancellation).ConfigureAwait(false);
+        int parts = await FetchPartAsync(boxWithMargin, query, destinationFile, 0, progress, cancellation).ConfigureAwait(false);
         progress?.Report(new OsmProgress(OsmStage.Fetch, 1, parts == 1 ? "Map data downloaded" : $"Map data downloaded in {parts} parts"));
     }
 
-    private async Task<int> FetchPartAsync(GeoBox box, string file, int depth, IProgress<OsmProgress>? progress, CancellationToken cancellation)
+    private async Task<int> FetchPartAsync(GeoBox box, OsmQuery kind, string file, int depth, IProgress<OsmProgress>? progress, CancellationToken cancellation)
     {
         string? tooLarge;
         try
         {
-            await DownloadAsync(box, file, cancellation).ConfigureAwait(false);
+            await DownloadAsync(box, kind, file, cancellation).ConfigureAwait(false);
             tooLarge = RemarkOf(file) is { } remark ? (IsTooLarge(remark) ? remark : throw new OsmServiceException(_service, $"{_service} answered with an error: {remark} — {HttpRetry.RetryHint(null)}")) : null;
         }
         catch (OsmServiceException e) when (e.Status == HttpStatusCode.GatewayTimeout && depth < _maxSplitDepth) { tooLarge = e.Message; }
@@ -73,7 +80,7 @@ public sealed class OverpassSource : IOsmSource
             for (int i = 0; i < 4; i++)
             {
                 files[i] = file + ".part" + depth + i;
-                count += await FetchPartAsync(quads[i], files[i], depth + 1, progress, cancellation).ConfigureAwait(false);
+                count += await FetchPartAsync(quads[i], kind, files[i], depth + 1, progress, cancellation).ConfigureAwait(false);
             }
             OsmXmlMerge.Merge(files, file);
         }
@@ -81,9 +88,9 @@ public sealed class OverpassSource : IOsmSource
         return count;
     }
 
-    private async Task DownloadAsync(GeoBox box, string destinationFile, CancellationToken cancellation)
+    private async Task DownloadAsync(GeoBox box, OsmQuery kind, string destinationFile, CancellationToken cancellation)
     {
-        string query = BuildQuery(box);
+        string query = BuildQuery(box, kind);
         using var resp = await _http.SendAsync(() => new HttpRequestMessage(HttpMethod.Post, _url)
         {
             Content = new FormUrlEncodedContent(new[] { new KeyValuePair<string, string>("data", query) })

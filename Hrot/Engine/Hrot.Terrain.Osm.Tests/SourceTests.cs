@@ -156,12 +156,26 @@ public class OverpassTests
     [Fact]
     public void TheQuery_IsOneXmlRequest_BoxAndTheFeatureKeys_WithMetaAndTheRecursion()
     {
-        string q = OverpassSource.BuildQuery(new GeoBox(49.020629, 14.995883, 49.025145, 15.004117));
+        var box = new GeoBox(49.020629, 14.995883, 49.025145, 15.004117);
+        string q = OverpassSource.BuildQuery(box, OsmQuery.Full);
         Assert.Contains("[out:xml]", q);
         Assert.Contains("[bbox:49.020629,14.995883,49.025145,15.004117]", q);
-        foreach (var key in new[] { "highway", "railway", "building", "building:part", "entrance", "landuse", "natural", "barrier", "waterway", "aeroway" })
+        // ⭐ CE-5520 — amenity / shop / public_transport are what the points of interest (CE-13304) read
+        foreach (var key in new[] { "highway", "railway", "building", "building:part", "entrance", "landuse", "natural", "barrier", "waterway", "aeroway", "amenity", "shop", "public_transport" })
             Assert.Contains($"nwr[\"{key}\"];", q);
         Assert.Contains("out meta;\n>;\nout meta qt;", q);   // E-1: the same file serves netconvert
+    }
+
+    /// <summary>⭐ CE-5520 (R-5083) — the coarse area asks for no buildings and nothing of the street. 🔴 Red-proof: <c>building</c> added to the coarse keys.</summary>
+    [Fact]
+    public void TheCoarseQuery_HasNoBuildingsNoAmenitiesNoShops()
+    {
+        string q = OverpassSource.BuildQuery(Fx.Box, OsmQuery.Coarse);
+        foreach (var key in new[] { "building", "building:part", "entrance", "amenity", "shop", "public_transport" })
+            Assert.DoesNotContain($"nwr[\"{key}\"];", q);
+        foreach (var key in new[] { "highway", "railway", "landuse", "natural", "waterway", "barrier", "aeroway" })
+            Assert.Contains($"nwr[\"{key}\"];", q);
+        Assert.Contains("out meta;\n>;\nout meta qt;", q);
     }
 
     [Fact]
@@ -169,7 +183,7 @@ public class OverpassTests
     {
         using var tmp = new TempDir();
         var (src, h, waits) = Make(new FakeHandler().Then(HttpStatusCode.TooManyRequests).Then(HttpStatusCode.GatewayTimeout).Then(HttpStatusCode.OK, "<osm/>"));
-        await src.FetchAsync(Fx.Box, tmp.Combine("a.osm"), null, default);
+        await src.FetchAsync(Fx.Box, OsmQuery.Full, tmp.Combine("a.osm"), null, default);
         Assert.Equal("<osm/>", File.ReadAllText(tmp.Combine("a.osm")));
         Assert.Equal(3, h.Seen.Count);
         Assert.Equal(2, waits.Count); Assert.True(waits[1] > waits[0]);
@@ -183,7 +197,7 @@ public class OverpassTests
         using var tmp = new TempDir();
         var h = new FakeHandler().Always(HttpStatusCode.GatewayTimeout);
         var src = new OverpassSource(HttpRetry.CreateClient(handler: h), delay: (_, _) => Task.CompletedTask, maxSplitDepth: 0);   // CE-4384: no splitting — the retry limit alone
-        var e = await Assert.ThrowsAsync<OsmServiceException>(() => src.FetchAsync(Fx.Box, tmp.Combine("a.osm"), null, default));
+        var e = await Assert.ThrowsAsync<OsmServiceException>(() => src.FetchAsync(Fx.Box, OsmQuery.Full, tmp.Combine("a.osm"), null, default));
         Assert.Equal(4, h.Seen.Count);   // the call + 3 retries
         Assert.Contains("Overpass", e.Message); Assert.Contains("504", e.Message); Assert.Contains("Overpass", e.Service);
     }
@@ -193,7 +207,7 @@ public class OverpassTests
     {
         using var tmp = new TempDir();
         var (src, h, _) = Make(new FakeHandler().Then(HttpStatusCode.BadRequest));
-        await Assert.ThrowsAsync<OsmServiceException>(() => src.FetchAsync(Fx.Box, tmp.Combine("a.osm"), null, default));
+        await Assert.ThrowsAsync<OsmServiceException>(() => src.FetchAsync(Fx.Box, OsmQuery.Full, tmp.Combine("a.osm"), null, default));
         Assert.Single(h.Seen);
     }
 
@@ -202,7 +216,7 @@ public class OverpassTests
     {
         using var tmp = new TempDir();
         var (src, h, _) = Make(new FakeHandler().Throw(new HttpRequestException("connection reset")).Throw(new TaskCanceledException("timeout")).Then(HttpStatusCode.OK, "<osm/>"));
-        await src.FetchAsync(Fx.Box, tmp.Combine("a.osm"), null, default);
+        await src.FetchAsync(Fx.Box, OsmQuery.Full, tmp.Combine("a.osm"), null, default);
         Assert.Equal(3, h.Seen.Count);
     }
 
@@ -212,7 +226,7 @@ public class OverpassTests
         using var tmp = new TempDir();
         var cts = new CancellationTokenSource(); cts.Cancel();
         var (src, h, _) = Make(new FakeHandler().Then(HttpStatusCode.OK));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => src.FetchAsync(Fx.Box, tmp.Combine("a.osm"), null, cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => src.FetchAsync(Fx.Box, OsmQuery.Full, tmp.Combine("a.osm"), null, cts.Token));
         Assert.Empty(h.Seen);
     }
 
