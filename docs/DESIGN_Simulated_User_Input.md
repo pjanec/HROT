@@ -374,6 +374,22 @@ scripted stations keep encoding into A each frame (`ScenarioVerification.cs:2708
 person's station) while a review shows A — buffered, or the review keeps the A→S input hop live — decided with ui (owner of the review); ⛔ never by sending
 the station to S (that skips A's bus, the CE-1993 trap this section closed).
 
+### 8.1a Measured — the gap is NOT lost input; the hearing state is forgotten on the return *(ui, `2026-12-29`; CE-6671 / CE-3907)*
+
+⛔ SUPERSEDES the cause given above (input encoded into A during the review) **for the headless editor tier**, the only one measured. Repro: T76's `checks.json` plus
+`"review": {"at": 12.3}` (a temporary copy, temporary log lines, both removed).
+
+| measured | |
+|---|---|
+| the review lasts ~1.1 s wall (`[Review] entered` → `returned to the live point`) | the encoder published **nothing** in it — there is no input to hold |
+| at the return, `DeviceTickSystem.cs:71`: the device clock went backwards ⇒ `Merge.ForgetAll()` | logged 40 ms after `returned to the live point` |
+| the first differing H5 snapshot is the return instant (t = 12.0167 s): `DeviceInputBinding` `Script`/`Heard 1` → `Virtual`/`0` | it stays so until the source's next heal (≤ 1 s wall) |
+
+⇒ A hold buffer changes nothing here (built, measured: the same H5 diff; then removed). ⏳ **Open, needs a decision** (CE-6671): (a) a return from a review keeps what
+the merge heard (restamp, not forget) — the device tick is not ui's code; (b) the H5 comparison lists `DeviceInputBinding` as not carried (it is wall-derived,
+R-3120). Lean (b): the value is a liveness read of the wall clock, not replayed world state. ⚠ The same diff also shows the device's behaviour restarted on the
+return (`BehaviorState.InstanceId` 2 → 3), which neither option covers.
+
 ## 9. AS BUILT — TI-2 (ui, `2026-11-30`) *(supersedes §2's class picture and §6 R-5 / R-6 / R-8 where they differ)*
 
 ```mermaid
