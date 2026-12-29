@@ -16,6 +16,7 @@ using Fdp.Toolkit.Motion;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.NetworkSpawning.Events;
 using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Spatial.Eqs;
 using Fdp.Toolkit.Terrain;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Squad.Command;
@@ -231,15 +232,9 @@ namespace Hrot.AI.Behaviors.Brains
             }
             var ship = DroneHqs.HqOf(world, boat);
             if (ship.IsNull || !world.HasComponent<DroneStock>(ship) || !DroneHqs.Stands(world, ship) || !world.HasComponent<TkbIdentity>(boat)) return false;
-            float fwd = 6f, aside = 0f;
-            bool station = false;
-            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, ship, out var t))
-            {
-                if (t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is { } dto) { fwd = dto.LaunchForwardM; aside = dto.LaunchSideM; }
-                station = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() != null;
-            }
+            bool station = DroneStrikeGroups.IsStation(world, ship);
             if (!naval && (!station || !AtRestForTheStation(world, boat))) return false;
-            var home = DroneHqs.LaunchPointOf(world, ship, fwd, aside);
+            var home = DroneHqs.BayPointOf(world, ship);   // ⭐ CE-2624 — the ONE bay rule (the bay-door query uses it too)
             bool atPad = false;
             if (station && Locomotions.IsAircraft(world, boat) && DroneStrikeGroups.TryPadOf(world, ship, out var pad)) { home = pad; atPad = true; }
             float radius = naval ? RecoverMetres : StationRecoverMetres;
@@ -260,7 +255,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
             }
             Remove(world, boat, naval ? "boat back in its ship's stock" : "vehicle back in its station's stock");
-            if (!naval && !atPad) CloseBayDoor(world, ship, home);
+            if (!naval && !atPad) AskBayDoor(world, ship);   // ⭐ CE-2624 — shut when the EQS answers (ShipToShoreSystem → ShutBayDoorWhenAnswered)
             return true;
         }
 
@@ -292,23 +287,39 @@ namespace Hrot.AI.Behaviors.Brains
             return true;
         }
 
-        /// <summary>⭐ <c>CE-13295</c> (§19.3) — the recovery shuts the bay: a Close command to the Garage door of the station's building nearest the bay point.</summary>
-        private static void CloseBayDoor(EntityRepository world, Entity station, Vector3 bay)
+        /// <summary>⭐ <c>CE-2624</c> — the context site of a station's bay-door ask (one per station).</summary>
+        public const int BayDoorSite = 0x26240001;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2624</c> (R-2037, R-3151; Urban Incident §19.3) — asks WHICH door shuts <paramref name="station"/>'s bay (<c>FindBayDoor</c>, solved where the terrain is) — ⛔ never
+        /// a walk of the brain's own terrain (it was, CE-13295). The pending child sensor on the station IS the state; <see cref="ShutBayDoorWhenAnswered"/> shuts the door on
+        /// the answer and removes the sensor. An ask already pending is not repeated.
+        /// </summary>
+        internal static void AskBayDoor(EntityRepository world, Entity station)
         {
-            if (!world.Bus.IsRegistered<DoorCommandEvent>() || !StationSites.TryBuildingOf(world, station, out int building)) return;
-            if (world.GetSingletonManaged<TerrainWorld>() is not { } terrain) return;
-            int nearest = -1;
-            float best = float.MaxValue;
-            for (int i = 0; i < terrain.Doors.Count; i++)
+            if (!world.Bus.IsRegistered<DoorCommandEvent>() || !world.IsComponentTypeRegistered<EqsSensor>()   // a host with no EQS cannot ask: the door stays as it is
+                || !EqsChildSensor.Find(world, station, BayDoorSite).IsNull) return;
+            var config = new EqsSensor
             {
-                var def = terrain.Doors[i];
-                if (terrain.Panels[def.Panel].Building != building || terrain.DoorKindOf(i) != TerrainDoorKind.Garage) continue;
-                float d = Vector2.DistanceSquared(def.Center, new Vector2(bay.X, bay.Y));
-                if (d < best) { best = d; nearest = i; }
-            }
-            if (nearest < 0) return;
-            var door = TerrainObjects.Find(world, terrain.Doors[nearest].Key);
-            if (!door.IsNull) world.Bus.Publish(new DoorCommandEvent { Door = door, Verb = DoorVerb.Close, Actor = station });
+                BlueprintId = FindBayDoor.BlueprintId, Epoch = 1, SearchRadius = 0f,
+                PublishPolicy = (byte)EqsPublishPolicy.AlwaysPush, ContextSlot0 = station,
+            };
+            EqsChildSensor.Ensure(world, station, BayDoorSite, in config);
+        }
+
+        /// <summary>⭐ <c>CE-2624</c> — once <paramref name="station"/>'s bay-door ask is answered: <c>DoorCommandEvent Close</c> to the door it names (none: nothing to shut), and the
+        /// ask is removed. Allocation-free while nothing is pending.</summary>
+        internal static void ShutBayDoorWhenAnswered(EntityRepository world, Entity station)
+        {
+            if (!world.IsComponentTypeRegistered<EqsSensor>()) return;
+            var child = EqsChildSensor.Find(world, station, BayDoorSite);
+            if (child.IsNull || !world.HasComponent<EqsCognitiveBuffer>(child)) return;
+            ref readonly var buffer = ref world.GetComponentRO<EqsCognitiveBuffer>(child);
+            if (!buffer.IsReady) return;
+            var door = buffer.Count > 0 && buffer.GetSpanRO()[0].EntityId > 0 ? new Entity((ulong)buffer.GetSpanRO()[0].EntityId) : Entity.Null;
+            EqsChildSensor.Destroy(world, child);
+            if (!door.IsNull && world.IsAlive(door) && world.Bus.IsRegistered<DoorCommandEvent>())
+                world.Bus.Publish(new DoorCommandEvent { Door = door, Verb = DoorVerb.Close, Actor = station });
         }
 
         private static void Remove(EntityRepository world, Entity e, string why)
@@ -617,7 +628,7 @@ namespace Hrot.AI.Behaviors.Brains
     public sealed class ShipToShoreSystem : IEcsModuleSystem
     {
         private readonly bool _gateOnAuthority;
-        private EntityQuery? _ships, _boats;
+        private EntityQuery? _ships, _boats, _stocks;
 
         public ShipToShoreSystem(bool gateOnAuthority = false) => _gateOnAuthority = gateOnAuthority;
 
@@ -639,6 +650,10 @@ namespace Hrot.AI.Behaviors.Brains
                 foreach (var boat in _boats)
                     if (ShipToShore.TryRecover(world, boat)) Recovered++;
             }
+            // ⭐ CE-2624 — a station's bay door shuts on the EQS answer to the ask its recovery made
+            _stocks ??= world.Query().With<DroneStock>().Build();
+            foreach (var hq in _stocks)
+                if (!_gateOnAuthority || world.HasAuthority<DroneStock>(hq)) ShipToShore.ShutBayDoorWhenAnswered(world, hq);
         }
     }
 }

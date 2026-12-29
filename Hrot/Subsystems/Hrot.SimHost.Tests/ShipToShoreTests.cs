@@ -512,6 +512,10 @@ namespace Hrot.SimHost.Tests
             _w.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
             _w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
             _w.Bus.Register<Fdp.Toolkit.Terrain.DoorCommandEvent>();
+            foreach (var reg in new System.Action[] {   // ⭐ CE-2624 — the bay-door ask is an EQS child sensor
+                () => _w.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>(), () => _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorOwnedPart>(),
+                () => _w.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(), () => _w.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>() })
+                try { reg(); } catch (System.InvalidOperationException) { }   // already registered by the fixture
             var doors = terrain.Doors.Select(def =>
             {
                 var d = _w.CreateEntity();
@@ -562,9 +566,35 @@ namespace Hrot.SimHost.Tests
 
             Assert.Equal(2, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(station), VanType));
             Assert.All(crew.Append(back), e => Assert.True(!_w.IsAlive(e) || _w.GetLifecycleState(e) == EntityLifecycle.TearDown));
+            // ⭐ CE-2624 (R-2037) — the recovery ASKS which door shuts the bay; it never walks the brain's terrain
+            _w.Bus.SwapBuffers();
+            Assert.Empty(_w.Bus.Read<Fdp.Toolkit.Terrain.DoorCommandEvent>().ToArray());
+            var ask = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(_w, station, ShipToShore.BayDoorSite);
+            Assert.False(ask.IsNull);
+            var sensor = _w.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(ask);
+            Assert.Equal((Fdp.Toolkit.Spatial.Eqs.FindBayDoor.BlueprintId, station), (sensor.BlueprintId, sensor.ContextSlot0));
+            ShipToShore.AskBayDoor(_w, station);   // pending ⇒ not asked twice
+            Assert.Equal(ask, Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(_w, station, ShipToShore.BayDoorSite));
+
+            // the solver's side, here on the same world: the Garage door of the station's building nearest the bay — ⛔ not the main door
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> answer = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[1];
+            Assert.Equal(1, new Fdp.Toolkit.Spatial.Eqs.BayDoorGenerator().Generate(ask, ref sensor, _w, answer));
+            Assert.Equal((long)bayDoor.PackedValue, answer[0].EntityId);
+
+            // not answered yet ⇒ nothing; answered ⇒ Close to that door, the ask removed
+            ShipToShore.ShutBayDoorWhenAnswered(_w, station);
+            _w.Bus.SwapBuffers();
+            Assert.Empty(_w.Bus.Read<Fdp.Toolkit.Terrain.DoorCommandEvent>().ToArray());
+            ref var buffer = ref _w.GetComponentRW<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(ask);
+            buffer.GetSpanRW()[0] = answer[0];
+            buffer.Count = 1;
+            buffer.LastUpdateTick = 1;
+            ShipToShore.ShutBayDoorWhenAnswered(_w, station);
             _w.Bus.SwapBuffers();
             var close = Assert.Single(_w.Bus.Read<Fdp.Toolkit.Terrain.DoorCommandEvent>().ToArray());
             Assert.Equal((bayDoor, Fdp.Toolkit.Terrain.DoorVerb.Close), (close.Door, close.Verb));
+            ((EntityCommandBuffer)((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetCommandBuffer()).Playback(_w);   // the ask's removal is deferred, as every child sensor's
+            Assert.True(Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(_w, station, ShipToShore.BayDoorSite).IsNull);
         }
 
         /// <summary>
