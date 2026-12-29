@@ -436,8 +436,24 @@ namespace Hrot.Core.Tkb
             if (expendable != null) t.AddDescriptor(expendable);   // ⭐ CE-2188 (§5.4c) — a flare / chaff: its decoy's life and sink
             // ⭐ CE-2186 (W2, R-2020) — what one round costs, relative: the weapon brain picks the CHEAPEST round that is enough
             if (Costs.TryGetValue(type, out float cost)) t.AddDescriptor(new MunitionCostDto { RelativeCost = cost });
+            // ⭐ CE-2628 — a munition that bursts with no launcher's report states its burst's carry itself (SoundEmissionSystem.MunitionBurstCarry)
+            if (OwnBurstCarries.TryGetValue(type, out float carry))
+                t.AddDescriptor(new SignaturesDto { Acoustic = new AcousticSignatureDto
+                    { DetonationAudibleRange = carry, DetonationClass = SoundSourceClass.Explosion, DetonationBand = SoundBand.Low } });
             tkb.Register(t);
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-2628</c> (Living City SD-2) — how far a CHARGE's burst is heard (m). A charge never fires, so no launcher's emitter carries its
+        /// burst (CE-3278 stamps a burst on its shooter — for a charge the carrier or whoever set it off, a man with no burst). ⚠ STARTER values,
+        /// no sound-ranging source: an 8 kg charge above an 81 mm mortar's burst (5 km), a 250 kg one as a 1 000 kg bomb (10 km, NedTkbCatalog).
+        /// </summary>
+        public static readonly System.Collections.Generic.IReadOnlyDictionary<long, float> OwnBurstCarries =
+            new System.Collections.Generic.Dictionary<long, float>
+            {
+                [TkbEntityTypes.Munition_ExplosiveCharge] = 6000f,
+                [TkbEntityTypes.Munition_SeaDroneCharge] = 10000f,
+            };
 
         /// <summary>
         /// ⭐ <c>CE-2186</c> (W2, R-2020; docs/designs/vehicle-tactics/DESIGN_Missiles_And_Ammo.md §2c) — each built-in munition's RELATIVE

@@ -36,7 +36,10 @@ namespace Fdp.Toolkit.Creatures
         public byte HasFrightFrom;
         /// <summary>1 when the last fright was the FLIGHT ZONE (a threat seen near), 0 when it was heard or felt.</summary>
         public byte Seen;
-        private byte _pad0, _pad1;
+        /// <summary>⭐ <c>CE-13312</c> — the class of the last HEARD fright (a <c>SoundSourceClass</c>), 0 = none / not heard. Written with
+        /// <see cref="HeardAt"/>.</summary>
+        public byte LastClass;
+        private byte _pad1;
     }
 
     /// <summary>
