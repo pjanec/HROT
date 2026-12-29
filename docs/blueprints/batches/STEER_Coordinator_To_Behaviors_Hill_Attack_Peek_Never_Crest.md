@@ -1,6 +1,8 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN
 updated: 2026-12-29
+superseded-by: docs/blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Hill_Attack_Whole.md
+known-conflict: WITHDRAWN AND REPLACED (rule 1a — this lane never merged it): the user wants ONE lane to do the whole hill attack — ridge, behaviour, smoke, compartment damage, tank ballistics; the three rows below are carried there, row 1 sharpened. Read the handoff, not this.
 current-answer: the whole note
 related-designs:
   - docs/designs/hill-attack/DESIGN.md — HA-2 (when the creep stops), the commander's slot assignment, the smoke hold (CE-2575)
