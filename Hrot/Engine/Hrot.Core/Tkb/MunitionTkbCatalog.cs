@@ -144,6 +144,9 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ M5 — the reference-library entries the new warheads are copied from (the nearest real one; the template's numbers win).</summary>
         public const string TankHeatLibraryName = "120mm HEAT", TankHeLibraryName = "125mm HE-frag";
 
+        /// <summary>⭐ <c>CE-13311</c> (Urban Incident §20.4, IR-6) — the explosive charge's ignition reach (m): a starter value, tuning starts here.</summary>
+        public const float ChargeIgnitesWithinM = 10f;
+
         /// <summary>Registers the munition types. ⚠ Once per database (<c>TkbDatabase.Register</c> throws on a duplicate).</summary>
         public static void RegisterAll(ITkbDatabase tkb)
         {
@@ -162,7 +165,8 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-3231 (B-9, §7.12 PI-3) — the pistol round: anti-personnel, ballistic; its calibre fields stay 0 (R-3011: never invented)
             Register(tkb, Pistol9mmName, TkbEntityTypes.Munition_Pistol9mm, BuiltInDisTypes.Of(TkbEntityTypes.Munition_Pistol9mm), penetrationMm: Pistol9mmPenetrationMm, damage: Pistol9mmDamage);
             // ⭐ CE-3233 (B-11b, §7.13 ST-8) — the charge: anti-personnel, its numbers the library's by name (calibre fields 0, R-3011)
-            Register(tkb, ExplosiveChargeName, TkbEntityTypes.Munition_ExplosiveCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_ExplosiveCharge));   // no entry: a demolition charge — battlefield support, no calibre
+            Register(tkb, ExplosiveChargeName, TkbEntityTypes.Munition_ExplosiveCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_ExplosiveCharge),   // no entry: a demolition charge — battlefield support, no calibre
+                     LibraryWarhead(ExplosiveChargeName) is { } charge ? charge with { IgnitesWithinM = ChargeIgnitesWithinM } : null);   // ⭐ CE-13311 (IR-6) — the vest / IED / car-bomb load lights rooms
             Register(tkb, SeaDroneChargeName, TkbEntityTypes.Munition_SeaDroneCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_SeaDroneCharge));   // ⭐ CE-19037 — as the charge: its warhead is the library's by name
             Register(tkb, He88Name, TkbEntityTypes.Munition_88mmHe, BuiltInDisTypes.Of(TkbEntityTypes.Munition_88mmHe));   // ⭐ CE-19040
             Register(tkb, Ap88Name, TkbEntityTypes.Munition_88mmAp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_88mmAp), penetrationMm: LibraryPenetration(Ap88Name), damage: LibraryDamage(Ap88Name));

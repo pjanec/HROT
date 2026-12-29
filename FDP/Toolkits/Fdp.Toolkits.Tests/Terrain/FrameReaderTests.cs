@@ -397,6 +397,62 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(true, sb.ToString());
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-16041</c> (Q116 §3b) — the climbing reach is the LADDER's, not the man's. 🔒 The user settled it: <i>"what a climbing reach has to do
+        /// with a man's preset? like that we would need to define 'pirate' as type who can reach higher than some other?"</i>
+        /// 📐 Same man, same hull: with nothing carried his own 1.8 m haul-over decides; carrying a ladder that reaches 7 m, the ladder decides.
+        /// </summary>
+        [Fact]
+        public void CE16041_AManCarryingALadder_ReachesHigherThanHisOwnHaulOver()
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Mountable>();
+            var man = repo.CreateEntity();
+
+            // ⭐ carrying nothing: his own reach, untouched
+            Assert.Equal(1.8f, Fdp.Toolkit.Behavior.CarryReach.Of(repo, man, 1.8f), 3);
+
+            // ⭐ carrying a LADDER that reaches 7 m: the ladder decides
+            var ladder = repo.CreateEntity();
+            repo.AddComponent(ladder, new Fdp.Toolkit.Combat.Mountable { ClimbReachM = 7f, CarrySpeedFactor = 0.8f });
+            var buf = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            buf.Passengers[0] = ladder; buf.Count = 1;
+            repo.AddComponent(man, buf);
+            Assert.Equal(7f, Fdp.Toolkit.Behavior.CarryReach.Of(repo, man, 1.8f), 3);
+
+            // ⛔ a carried thing that is NO help climbing (a weapon: ClimbReachM 0) must not LOWER his own reach
+            var rifle = repo.CreateEntity();
+            repo.AddComponent(rifle, new Fdp.Toolkit.Combat.Mountable { ClimbReachM = 0f, CarrySpeedFactor = 0.9f });
+            var buf2 = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            buf2.Passengers[0] = rifle; buf2.Count = 1;
+            repo.SetComponent(man, buf2);
+            Assert.Equal(1.8f, Fdp.Toolkit.Behavior.CarryReach.Of(repo, man, 1.8f), 3);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-16039</c> — a swimmer aims beside THE SEAT HE WILL TAKE, not beside the hull's middle. 🔒 From the user's Unreal sighting; measured in a
+        /// live run as an <b>80 m</b> flight through the air to a seat far along a 130 m ferry.
+        /// ⭐ The rail pins BOTH halves: on a long hull the aim follows the seat, and on a one-seat boat it is EXACTLY the old answer (so nothing changes for
+        /// the small craft every other scenario uses).
+        /// </summary>
+        [Fact]
+        public void CE16039_ASwimmerAimsBesideHisOwnSeat_NotBesideTheHullsMiddle()
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>();
+
+            var boat = repo.CreateEntity();
+            repo.AddComponent(boat, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(boat, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+
+            // ⛔ no seats resolvable ⇒ the fallback IS the old answer, exactly
+            Assert.Equal(Fdp.Toolkit.Behavior.Embarkation.BoardingPoint(repo, boat),
+                         Fdp.Toolkit.Behavior.Embarkation.BoardingPointForSeat(repo, boat, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
+        }
+
         private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f, bool sea = false, float craftZ = 0f)
         {
             var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"

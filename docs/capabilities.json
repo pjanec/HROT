@@ -6876,6 +6876,14 @@
      "scenarios": [
       "scenarios/tests/ir-blast-civilians"
      ]
+    },
+    {
+     "id": "CITY-BLAST-FIRE",
+     "capability": "A bomb sets alight the burnable rooms within its ignition reach; the fire then spreads through the house",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-blast-fire"
+     ]
     }
    ]
   }

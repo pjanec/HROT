@@ -268,7 +268,7 @@ first item that needs nothing from anyone; the scenarios come last, once the ter
 | **SD-13** | patrol (IR-26): a police car's district = `PatrolRadiusMetres` 400 m round its station (the whole of `living-town`); each leg's road target from an EQS query solved on the SimHost (a road point in the district, not the last one), driven `InTraffic` (SD-8 gets it onto the road); the HQ sends the nearest FREE patrol car if it reaches the scene within `PatrolAnswerSeconds` 240 s, else the police station launches one | IR-26; R-3151 |
 | **SD-14** | every S3 scenario on `living-town`; the attack and the call come from the LC-2 macros or Trigger entities — ⛔ never a timed `do` row (CE-2618); judged by realism rows first (R-3130) | R-4277, R-3130 |
 
-## 8. S4 / S5 pieces built IN PARALLEL with S3 — drone and ship *(2026-12-29; R-4456; user: "we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to give it to drone lane or ship lane")*
+## 8. S4 / S5 pieces built IN PARALLEL with S3 — drone and aero (the cordon re-dispatched from ship, user `2026-12-29`) *(2026-12-29; R-4456; user: "we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to give it to drone lane or ship lane")*
 
 ⭐ Each is a library behaviour that does NOT wait on S3's dispatch HQ: it is started by a Trigger entity / mission plan in its own scenario now, and the HQ
 (CE-13315) orders it later through the same entry. ⛔ No timed `do` row carries the story (CE-2618).
@@ -282,3 +282,17 @@ first item that needs nothing from anyone; the scenarios come last, once the ter
 | **PD-5** | **inside the cordon**: SUMO closes every edge inside the outer ring through `IRoadClosureSource` (`Hrot.Traffic/IRoadClosureSource.cs`, CE-13298 — ⛔ never a second closure writer); a policeman WARNS anyone entering (the spoken warning escalation already speaks); a civilian who hears it disperses himself; a SUMO walker crossing the outer ring becomes our civilian with the SAME id (AQ93's path) and is warned | IR-38, §3.3; AQ93 l.614 |
 | **PD-6** | **reporting**: when every post is held, the police group reports `scene secure` to its superior through the ordinary report path (`ReportInjection`, direct superior) — the HQ reads it once CE-13315 lands; with no superior, the report is logged | IR-24; §18 |
 | **PD-7** | the scenarios on `living-town`; the scene point is a marker (`@Scene`); hazards and casualties are authored there (a burning room, lying civilians) until S3's blast makes them | SD-14 |
+
+## 9. S4's scene-plan queries — backend, ahead of behaviors' planner *(2026-12-29; R-4456; user: "Backend seems finished, what next")*
+
+⭐ The queries Urban Incident §9 names, built now so behaviors' planner (S4, after the HQ CE-13315) only composes them. Each returns POINTS; the planner turns
+them into marker entities (IR-37). Every place is found from the incident point, the road net, the buildings, the people and the fires — never authored.
+
+| # | default | basis |
+|---|---|---|
+| **SP-1** | ⛔ REUSE, never a second copy: aero's `RoadCrossingsGenerator` / `FindRoadCrossings` (CE-13319, `Spatial/Eqs/RoadCrossings.cs`), `OpenGroundTest`, `FindLandingZone` (`OpenGroundTest.cs:64`), `HullFitsTest`, `SpotClearTest` (`Runways.cs:216`), `StreamLandsInsideTest` / `FindHoseStand` (`HoseStand.cs`) | §9 classDiagram; CLAUDE.md "shared, never duplicated" |
+| **SP-2** | NEW pieces: `RoadPointsGenerator` (points on road segments within a radius, every 10 m); `PeopleClearTest` (no person standing or lying within 3 m — `SpotClearTest`'s people half, shared, not copied); `OffLaneTest` (not within 4 m of the access → CCS → exit lane); `HazardTest` (outside the hazard radius and 15 m clear of every burning building) | §9 |
+| **SP-3** | NEW templates: `FindRendezvous` (road points ≥ 50 m outside the outer ring, scored toward the nearest station, upwind, `HullFitsTest` for 3 vehicles) · `FindCasualtyClearingStation` (open ground inside the outer ring, outside the hazard, a road point within 30 m, people-clear, scored near the casualties' centre, upwind) · `FindVehicleStand(role)` (road points inside the outer ring, outside the hazard, hull fits, people-clear, off-lane) · `FindEngineStand` (= a vehicle stand + `StreamLandsInsideTest` at the monitor's reach) · `FindLandingZone` + `PeopleClearTest`, within 1 km, outside the outer ring when possible (closes CE-7016's "no people check") | §9 table |
+| **SP-4** | the hazard radius: the charge's size from the warhead's TKB entry; the SECONDARY-device standoff as SOP params on the police type — person-borne 100 m, vehicle-borne 200 m, unknown 400 m; every fire + 15 m | §9; IR-23 |
+| **SP-5** | wind: "upwind" reads the weather's wind (the existing weather state); no wind ⇒ the score term is 0, never a guess | §9 |
+| **SP-6** | every new template gets its golden EQS scenario (the `EqsFlatTerrainGoldenTests` harness: `RegisteredTemplates_AllHaveAGoldenScenario`) | the harness |

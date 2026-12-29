@@ -8,14 +8,14 @@ related-designs:
   - docs/DESIGN_Ground_Patches_And_Road_Blockage.md — §10 the one closed-road set (CE-13298) the cordon writes through
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md — the dispatch HQ (CE-13315) that orders the cordon later and reads its report
 -->
-# HANDOFF — coordinator → ship: Living City S4's police cordon, in parallel with S3 (`2026-12-29`, R-4456)
+# HANDOFF — coordinator → aero: Living City S4's police cordon, in parallel with S3 (`2026-12-29`, R-4456)
 
-Dispatched at `0ef05c3afd`. 🔒 User, `2026-12-29`: *"we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to
+Dispatched at `231320c30b` — ⚠ RE-DISPATCHED to aero (rule 1a: ship had not started it, `0ef05c3afd` was not in `origin/ship`); 🔒 user, `2026-12-29`: *"please retarget the ship handoff to aero"*. Was: ship at `0ef05c3afd`. 🔒 User, `2026-12-29`: *"we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to
 give it to drone lane or ship lane"*.
 
 **What it is:** the police cordon round an incident — computed from the scene, posts on every road in, warnings, SUMO kept out, and `scene secure` reported up —
 as a library behaviour (`SecureScene`) started by a Trigger / mission plan now; the dispatch HQ (behaviors' S3 CE-13315) orders it later through the same entry.
-⚠ Your own open rows (CE-16038, CE-16039) stay yours — finish or park them by your own judgement first and say which in your status.
+⚠ Your own open work (the chase red proof) stays yours — finish or park it by your own judgement first and say which in your status.
 
 ## How to run it *(read once, before row 1)*
 

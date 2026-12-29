@@ -1,0 +1,97 @@
+{
+ "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a723.3 (CE-13317) - the police and news helicopters' watch orbit over an incident.",
+ "runFor": 180,
+ "golden": false,
+ "do": [],
+ "expect": [
+  {
+   "name": "the police helicopter reaches its watch ring (not over the middle, not outside the band)",
+   "on": "close",
+   "who": "Police heli",
+   "point": [
+    146.0,
+    161.0
+   ],
+   "m": 145,
+   "for": 60,
+   "after": 100.0
+  },
+  {
+   "name": "it is never over the scene itself - it watches from a standoff",
+   "on": "far",
+   "who": "Police heli",
+   "point": [
+    146.0,
+    161.0
+   ],
+   "m": 70,
+   "for": 60,
+   "after": 100.0
+  },
+  {
+   "name": "it CIRCLES: it is seen east of the scene",
+   "on": "close",
+   "who": "Police heli",
+   "point": [
+    256.0,
+    161.0
+   ],
+   "m": 70,
+   "after": 100.0,
+   "before": 180.0
+  },
+  {
+   "name": "it CIRCLES: and on the far side too, west of the scene",
+   "on": "close",
+   "who": "Police heli",
+   "point": [
+    36.0,
+    161.0
+   ],
+   "m": 70,
+   "after": 100.0,
+   "before": 180.0
+  },
+  {
+   "name": "the news helicopter takes its own, wider ring",
+   "on": "close",
+   "who": "News heli",
+   "point": [
+    146.0,
+    161.0
+   ],
+   "m": 240,
+   "for": 40,
+   "after": 120.0
+  },
+  {
+   "name": "PD-1: the two never share a circle - the news machine stays clear of the police machine",
+   "on": "far",
+   "who": "News heli",
+   "from": "Police heli",
+   "m": 40,
+   "for": 60,
+   "after": 120.0
+  },
+  {
+   "name": "neither comes down into the street - watching is all they do",
+   "on": "field",
+   "who": "Police heli",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 40.0,
+   "after": 100.0,
+   "before": 180.0
+  },
+  {
+   "name": "the news machine stays higher than the police machine",
+   "on": "field",
+   "who": "News heli",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 90.0,
+   "after": 120.0,
+   "before": 180.0
+  }
+ ]
+}

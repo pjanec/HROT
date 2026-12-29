@@ -77,6 +77,7 @@ namespace Fdp.Toolkit.Combat.Systems
                 var (warhead, source, _) = ParameterResolver.Warhead(db, evt.Ammo);
                 if (warhead == null) continue;
                 if (warhead.HasCloud) RequestCloud(repo, in evt, warhead);   // ⭐ CE-3219 part 3 — tear gas / smoke: a cloud that drifts
+                if (warhead.IgnitesWithinM > 0f) IgniteRooms(repo, in evt, warhead);   // ⭐ CE-13311 (IR-6)
                 if (!warhead.HasAreaEffect) continue;
                 if (!built)
                 {
@@ -91,6 +92,14 @@ namespace Fdp.Toolkit.Combat.Systems
                 Assess(repo, view.GetCommandBuffer(), in evt, warhead, source, world, terrain, doors);
                 Assessed++;
             }
+        }
+
+        /// <summary>⭐ <c>CE-13311</c> (Urban Incident §20.4) — a warhead with an ignition reach lights the burnable rooms near its burst (the one house-fire rule;
+        /// the record's writer, <c>BuildingDamageSystem</c>, runs after this in the same module).</summary>
+        private static void IgniteRooms(EntityRepository repo, in DetonationNotification evt, Tkb.Domain.WarheadDto w)
+        {
+            if (!repo.Bus.IsRegistered<BuildingFireEvent>() || !repo.HasSingletonManaged<TerrainWorld>() || repo.GetSingletonManaged<TerrainWorld>() is not { } terrain) return;
+            BuildingFires.IgniteWithin(terrain, new Vector3(evt.HitX, evt.HitY, evt.HitZ), w.IgnitesWithinM, Fdp.Toolkit.Time.SimClock.Of(repo).TotalTime, repo.Bus);
         }
 
         /// <summary>

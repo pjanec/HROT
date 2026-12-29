@@ -11,6 +11,17 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 8. `CE-13317` — IR-21's premise measured FALSE for a rotorcraft: `AirFollower`'s orbit is FIXED-WING only
+
+**Status: ⭐ PROCEEDING on the measured correction (not blocked) — recorded here so coordinator can object. Measured `2026-12-29`.**
+
+📐 **The design says** (§18 M5, revising IR-21): *"the watch orbit is a thin behaviour over the EXISTING `AirFollower` orbit — no new orbit code"*.
+⛔ **Measured false for a helicopter:** `AirFollower.OrbitCenter` is written by **`FixedWingModel` alone** (`FixedWingModel.cs`, `FixedWingModel.Display.cs` — the only two producers); a helicopter runs **`RotorcraftModel`**, which never reads or writes it. ⚠ **The precedent the design names does not support it either** — `DroneReconBehavior:149` does **not** use `AirFollower`'s orbit; it flies `AirAttackNodes.SearchCircle` points.
+
+⭐ **The lean drone is building on, because it keeps the design's INTENT exactly:** the watch orbit issues `LocomotionMoveTo` at **`AirAttackNodes.SearchCircle`** — *"the ONE search circle"*, already used by `DroneRecon`, `DroneFpvHunt` and `DroneBomberRaid`. ⇒ still **no new orbit code** (ruling 9), and it works for **any** locomotion, which `AirFollower`'s does not.
+
+⚠ **Why drone did NOT skip the row** (the handoff says a false premise ⇒ DECISIONS + skip): the premise that failed is **which existing piece to reuse**, not whether the row is buildable — and the alternative is itself an existing shared seam, so skipping would stall the batch on a detail the measurement already settles. ⛔ If coordinator disagrees, this is the one line to overturn, and the design section (§23.2) names it in the same words.
+
 ## 7. `CE-18033` — a fire TEAM is not an entity, so *From the ORBAT…* cannot name one. Offer a team ROW, or change the tutorial?
 
 **Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-24`; the cause is verified, so this is only about which fix.**

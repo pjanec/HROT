@@ -521,3 +521,39 @@ seat were each handed a crossing they fly. ⇒ **the user's "way too far" is rea
 | ⛔ **§6b's scenario line is WITHDRAWN**: `CE-16032` is **rail-proved only** (`FrameReaderTests`, red-proved) | ⭐ the rails were always the real evidence; the scenario added confidence it had not earned |
 | ⭐ **a scenario that means to prove the SIDE climb must distinguish the mechanism** — the kind alone cannot | ⚠ unsolved: the grammar has no cue for *which* code began a crossing. ⭐ The cheapest honest route is a vessel with **no ramp and no seat**, so only the side climb can serve |
 | ⭐ `CE-16032`'s proximity fix (`CE-16039`'s shape, applied to the side climb) is kept | it prevents the same defect in the new path, whatever is decided for `CE-3737` |
+
+### ✅ `CE-16040` — **the climb is STEEP now; the "ramp at 45 degrees" is gone** *(user, `2026-12-28`)*
+
+🔒 **User, verbatim, watching the Unreal render:** *"i saw this 'ramp walk to the seat' also if man was on board and walked to the gunner seat which was higher
+than the ship board, so it seems to be same; man was float-walking. much steeper climb would be apreaciated in both cases as there is no visual ramp."*
+
+⭐⭐ **The second sighting is what identified the bug**: the same float-walk **aboard**, with no water anywhere, proved it was the CROSSING'S PATH and not
+anything about boarding from the sea. ⇒ one shape, in `LinkTraversals.At`, serving both.
+
+| 📐 the defect, measured by the red-proof | he moves this far across **while rising 2 m** |
+|---|---|
+| 1 m span (at the hull) | 0.25 m — ⚠ **fine, and this is why it went unnoticed for so long** |
+| **4 m span — the GUNNER SEAT the user saw** | 🔴 **1.00 m** |
+| 16 m span (from the water) | 🔴 **4.00 m** — the *"45 degree ramp"* |
+
+⛔ **The cause: the rise was a SHARE of the span** (`0.25f * (t / Rise)`), so **the longer the crossing the shallower the ramp.**
+⭐ **The fix: a fixed short distance in metres** — `LinkTraversals.ClimbSpanM` (0.35 m): he goes up **where he is**, then walks. ⭐ Steep at any span, and it is
+the shape the **LADDER** arm already had (mount, straight up the rungs, dismount) — ⛔ the `OverSide` arm was the odd one out.
+
+⚠ **`CE-16039` (the 16 m and 80 m crossings themselves) is NOT fixed by this** — a steep climb followed by an 80 m glide is still wrong. ⭐ But the two are now
+separable: this one is the LOOK, that one is the DISTANCE, and the distance one cannot be fixed by a bound alone (see its row).
+
+### ✅ `CE-16042` — **the climb starts AT HER SIDE** *(user, `2026-12-29`)*
+
+🔒 **User:** *"they need to start climbing when at the side of the boat."*
+
+📐 **The log and the camera agreed to the centimetre:** instrumenting the moment the crossing begins gave **`to-hull-side 0.98 m`** — exactly the *"at least 1 meter"* the user had reported from the Unreal render a day earlier.
+
+| | |
+|---|---|
+| ⛔ **cause** | he is seated when within boarding range of her **ORIGIN** (`4.98 m` there), so he stops swimming ~1 m short and climbs from open water |
+| ⚠ **and `CE-16040` sharpened it** | a steep rise starts **where he is** ⇒ a start in open water now shows plainly, where the old shallow ramp hid it. ⭐ **A fix can make the next defect visible — that is the system working, not a regression** |
+| ⭐ **fix** | the crossing starts from her **boarding point**, within `CarrySystem.StartSnapM` (2.0 m) and only when it is nearer. ⛔ It corrects a START, never a carry across unswum water |
+| ✅ **measured after** | `0.98 m → 0.00 m`, and he still boards (`pc-side-climb` 4/4) |
+
+⚠ **Two defects looked like one on camera** — ⭐ **where the climb STARTS** (`CE-16042`, fixed) and **where it ENDS** (`CE-16039`, the 16 m / 80 m run to a seat far along a hull, **still open**).
