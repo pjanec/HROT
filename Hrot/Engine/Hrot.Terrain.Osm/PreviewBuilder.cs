@@ -53,6 +53,8 @@ internal sealed class AreaAnalysis
     /// <summary>⭐ CE-13152 — the <c>aeroway=runway</c> lines (<see cref="RunwayRules"/>).</summary>
     public List<GroundFeature> Runways { get; init; } = new();
     public required List<RoadLine> Roads { get; init; }
+    /// <summary>⭐ CE-13304 — the points of interest (<see cref="PoiRules"/>).</summary>
+    public List<PoiFeature> Pois { get; init; } = new();
     public int FilledHoles { get; init; }
 }
 
@@ -113,7 +115,7 @@ public static class PreviewBuilder
             double[]? box = kind != null && b.NoteBoxes.TryGetValue(kind, out var x) ? new[] { x.X0, x.Y0, x.X1, x.Y1 } : null;
             w.Add(new PreviewNote(string.Create(CultureInfo.InvariantCulture, $"{n} {text}"), severity, box));
         }
-        Add(b.Solid, "buildings are SOLID, not enterable (garages, sheds, huts, kiosks, ruins, anything under 25 m²) — counted apart from the enterable budget", NoteSeverity.Info, NoteKinds.Solid);
+        Add(b.Solid, "buildings are SOLID, not enterable (garage rows, sheds, huts, kiosks, ruins, anything under 25 m²) — counted apart from the enterable budget", NoteSeverity.Info, NoteKinds.Solid);
         Add(b.HeightsInferred, "building heights inferred (no levels or height tagged) from the building type or the default storeys", NoteSeverity.Info, NoteKinds.HeightsInferred);
         Add(b.SplitCourtyards, "buildings with courtyards split into hole-free parts", NoteSeverity.Info, NoteKinds.SplitCourtyards);
         Add(b.SharedWallsById + b.SharedWallsByDistance, "shared walls (terraced / semi-detached) get no doors or windows", NoteSeverity.Info, NoteKinds.SharedWalls);
@@ -125,6 +127,7 @@ public static class PreviewBuilder
         Add(b.PartsIgnored, "building parts ignored (an overhang above ground level)", NoteSeverity.Info, NoteKinds.PartsIgnored);
         Add(b.PartsMerged, "building parts merged into their building's outline", NoteSeverity.Info, NoteKinds.PartsMerged);
         Add(b.NoFreeWall, "buildings have no free wall for a door", NoteSeverity.Warning, NoteKinds.NoFreeWall);
+        Add(b.NarrowGarages, "garage narrower than a vehicle door", NoteSeverity.Info, NoteKinds.NarrowGarage);
         Add(b.BrokenRings + a.Vegetation.FilledHoles + a.FilledHoles, "shapes the rules could not make valid were dropped or simplified (unclosed rings, concave holes)", NoteSeverity.Warning, null);
         return w;
     }

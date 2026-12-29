@@ -214,8 +214,15 @@ public sealed partial class TerrainImporter : ITerrainImporter
             Stage("vegetation");
             ct.ThrowIfCancellationRequested();
 
+            // ⭐ CE-13304 (§16) — the points of interest, terrain-local (input − the south-west corner, as the piers)
+            var pois = set.ReadPois().Select(p => p with
+            {
+                X = Math.Round(p.X - swX, 3), Y = Math.Round(p.Y - swY, 3),
+                Entrance = p.Entrance is { } e ? (Math.Round(e.X - swX, 3), Math.Round(e.Y - swY, 3)) : null,
+            }).ToList();
+
             string worldFile = name + ".world.geojson";
-            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp, sand, scrub);
+            TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp, sand, scrub, pois);
             TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");

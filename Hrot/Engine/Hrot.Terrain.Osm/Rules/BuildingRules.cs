@@ -6,14 +6,15 @@ namespace Hrot.Terrain.Osm;
 
 /// <summary>
 /// ⭐ Terrain From OSM §5.5 + F-4 / F-6 + R-4193 (E-9: a PURE function of the model). Footprints, types, storeys, roofs, party walls
-/// (shared edges), doors and windows; garages, sheds and anything under 25 m² are SOLID (not enterable) and counted apart.
+/// (shared edges), doors and windows; garage ROWS (<c>garages</c>), sheds and anything under 25 m² are SOLID (not enterable) and counted apart.
+/// ⭐ CE-13304 (§16, R-4453): a <c>building=garage</c> is one enterable flat storey with a 4.8 m Garage door on its road-facing wall.
 /// </summary>
 public static class BuildingRules
 {
     public const double MinArea = 12, MinWidth = 2.5, SolidBelowArea = 25, BackDoorAbove = 150;
     public const double PartyTolerance = 0.3, WindowSpacing = 2.75, Margin = 1.0, DoorClearance = 1.0;
 
-    private static readonly HashSet<string> SolidTypes = new() { "garage", "garages", "shed", "hut", "kiosk", "service", "transformer_tower" };
+    private static readonly HashSet<string> SolidTypes = new() { "garages", "shed", "hut", "kiosk", "service", "transformer_tower" };
     private static readonly HashSet<string> NoWallTypes = new() { "roof", "carport" };
     private static readonly HashSet<string> LowPrisms = new() { "ruins", "construction" };
     private static readonly HashSet<string> TallTypes = new() { "industrial", "warehouse", "church", "cathedral", "chapel", "hangar", "barn", "stable", "cowshed" };
@@ -87,6 +88,7 @@ public static class BuildingRules
             if (b.SharedWith.Count > 0) res.Touch(NoteKinds.SharedWalls, b.Ring);
             if (!b.Enterable) { res.Touch(NoteKinds.Solid, b.Ring); continue; }
             if (!PlaceDoors(b, roads, entrances)) { res.NoFreeWall++; res.Touch(NoteKinds.NoFreeWall, b.Ring); }
+            else if (b.DoorRule == NarrowGarageRule) { res.NarrowGarages++; res.Touch(NoteKinds.NarrowGarage, b.Ring); }
             PlaceWindows(b);
             res.Doors += b.Doors;
             res.Windows += b.Windows;
@@ -176,6 +178,7 @@ public static class BuildingRules
             d.Height = d.Storeys * sh;
         }
         if (c.Type == "greenhouse") { d.Storeys = 1; d.Height = Math.Min(d.Height, sh); }
+        if (c.Type == "garage" && d.Enterable) { d.Storeys = 1; d.Height = Math.Min(d.Height, sh); d.Roof = "flat"; d.RoofSource = "from type"; return d; }
         (d.Roof, d.RoofSource) = RoofOf(t, c.Type, d.Storeys);
         if (d.RoofSource == "tagged") d.RoofShape = t["roof:shape"];
         if (d.Roof == "pitched")
@@ -419,6 +422,8 @@ public static class BuildingRules
         var (x0, y0, x1, y1) = Polygons.Bbox(b.Ring);
         const double cell = 25, reach = 0.6;
         var used = new List<(double X, double Y)>();
+        bool garage = b.Type == "garage";   // a vehicle door on the road, never where a walker's entrance node is
+        if (!garage)
         for (int cx = (int)Math.Floor((x0 - 1) / cell); cx <= (int)Math.Floor((x1 + 1) / cell); cx++)
             for (int cy = (int)Math.Floor((y0 - 1) / cell); cy <= (int)Math.Floor((y1 + 1) / cell); cy++)
             {
@@ -460,6 +465,7 @@ public static class BuildingRules
             if (score > bestScore) { bestScore = score; front = w; }
         }
         if (front == null) { b.DoorRule = "none"; return false; }
+        if (garage) { AddGarageDoor(b, front); return true; }
         AddDoor(b, front);
         b.DoorRule = haveRoad ? "road-facing" : "longest wall";
         if (b.Area > BackDoorAbove && haveRoad)
@@ -482,6 +488,33 @@ public static class BuildingRules
         var (x, y) = w.At(c);
         b.Openings.Add(new DraftOpening("door", x, y, w.Heading, 0, 0));
         w.DoorAt.Add(c);
+    }
+
+    private const string NarrowGarageRule = "garage (narrow)";
+
+    // ⭐ CE-13304 (§16) — a Garage door centred on the longest free stretch of ONE edge of the front wall (the importer places openings per footprint edge); too short ⇒ a normal door
+    private static void AddGarageDoor(BuildingDraft b, Wall w)
+    {
+        double bestLen = 0, bestMid = 0;
+        for (int e = 0; e < b.Ring.Count; e++)
+        {
+            var p = b.Ring[e]; var q = b.Ring[(e + 1) % b.Ring.Count];
+            double t0 = (p.x - w.Ax) * w.Dx + (p.y - w.Ay) * w.Dy, t1 = (q.x - w.Ax) * w.Dx + (q.y - w.Ay) * w.Dy;
+            if (Math.Abs((p.x - w.Ax) * w.Nx + (p.y - w.Ay) * w.Ny) > 0.1 || Math.Abs((q.x - w.Ax) * w.Nx + (q.y - w.Ay) * w.Ny) > 0.1 || t1 <= t0) continue;
+            double from = Math.Max(0, t0), end = Math.Min(w.Length, t1);
+            foreach (var (s0, s1) in Merge(new List<(double, double)>(w.Party)).Append((w.Length, w.Length)))
+            {
+                double len = Math.Min(s0, end) - from;
+                if (len > bestLen) { bestLen = len; bestMid = from + len / 2; }
+                from = Math.Max(from, s1);
+                if (from >= end) break;
+            }
+        }
+        if (bestLen + 1e-6 < GarageDoor.Width + 2 * GarageDoor.Jamb) { AddDoor(b, w); b.DoorRule = NarrowGarageRule; return; }
+        var (x, y) = w.At(bestMid);
+        b.Openings.Add(new DraftOpening("door", x, y, w.Heading, 0, 0, GarageDoor.Kind, GarageDoor.Width));
+        w.DoorAt.Add(bestMid);
+        b.DoorRule = "garage door";
     }
 
     private static void PlaceWindows(BuildingDraft b)
@@ -531,7 +564,7 @@ public static class BuildingRules
         foreach (var p in d.Ring) foot.Add((R2(p.x), R2(p.y)));
         foot.Add(foot[0]);
         var openings = new List<Opening>(d.Openings.Count);
-        foreach (var o in d.Openings) openings.Add(new Opening(o.Type, R2(o.X), R2(o.Y), R2(baseZ + o.Storey * d.StoreyHeight + o.Dz), o.Heading, o.Storey));
+        foreach (var o in d.Openings) openings.Add(new Opening(o.Type, R2(o.X), R2(o.Y), R2(baseZ + o.Storey * d.StoreyHeight + o.Dz), o.Heading, o.Storey, o.DoorKind, o.Width));
         double height = R2(d.Height);
         bool pitched = d.Roof == "pitched";
         return new Building(d.Id, foot, baseZ, height, d.Roof, pitched ? R2(baseZ + height + Math.Max(0.5, d.RidgeRise)) : null, storeyZ, openings, d.Material, d.Enterable);

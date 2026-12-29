@@ -1186,4 +1186,49 @@ public class ImporterTests : IDisposable
         Assert.Contains("pc-defend-dry", used);
     }
 
+
+    /// <summary>⭐ <c>CE-13304</c> (DESIGN_Terrain_From_OSM §16) — the input set's points of interest reach the world terrain-local and load through the real parser; a set
+    /// without the file still loads with none. 🔴 Red-proofs: <c>ReadPois</c> not carried to <c>WriteWorld</c>; no south-west shift.</summary>
+    [Fact]
+    public async Task CE13304_PointsOfInterest_ReachTheWorld_TerrainLocal()
+    {
+        var mini = new MiniSet();
+        var dir = mini.Write(Path.Combine(_env.Root, "set-pois"));
+        GeoJsonWriter.WritePois(Path.Combine(dir, InputSetLayout.Pois), new[]
+        {
+            new PoiFeature("Venue", -20, 10, "amenity=cafe", "Kavarna", (-18, 10)),
+            new PoiFeature("DwellSpot", 0, 0, "amenity=bench", null, null),
+        });
+        var imp = _env.Importer();
+        string folder = await imp.ImportAsync(dir, "pois", false, null, default);
+        var w = Env.Load(folder, "pois");
+        Assert.Equal(2, w.Pois.Count);
+        var cafe = w.Pois[0];
+        Assert.Equal(("Venue", "amenity=cafe", "Kavarna"), (cafe.Kind, cafe.Tag, cafe.Name));
+        Assert.Equal(new System.Numerics.Vector2(80, 110), cafe.At);                       // the set's south-west corner is (-100, -100)
+        Assert.Equal(new System.Numerics.Vector2(82, 110), cafe.Entrance);
+        Assert.Null(w.Pois[1].Entrance); Assert.Null(w.Pois[1].Name);
+        Assert.Empty(Env.Load(await imp.ImportAsync(new MiniSet().Write(Path.Combine(_env.Root, "set-none")), "none", false, null, default), "none").Pois);
+    }
+
+    /// <summary>⭐ <c>CE-13304</c> — a Garage door reaches the generated template with its kind, width and head, and the terrain still loads and bakes.
+    /// 🔴 Red-proofs: <c>OpeningPlacer</c> ignoring <c>Width</c>; no <c>doorKind</c> written.</summary>
+    [Fact]
+    public async Task CE13304_AGarageDoor_ReachesTheTemplate_AndBakes()
+    {
+        var mini = new MiniSet();
+        var door = new Opening("door", -26.5, -30, 10, 180, 0, GarageDoor.Kind, GarageDoor.Width);
+        mini.Buildings.Add(MiniSet.Rect("garage", -30, -30, -23, -23, openings: new[] { door }));
+        var imp = new TerrainImporter(_env.Terrains, _env.Scenarios) { NavmeshPrefill = new NavmeshPrefill() };
+        string folder = await imp.ImportAsync(mini.Write(Path.Combine(_env.Root, "set-garage")), "garage", false, null, default);
+        var template = Directory.EnumerateFiles(folder, "*.json", SearchOption.AllDirectories).Select(File.ReadAllText).Single(t => t.Contains("\"footprint\""));
+        Assert.Contains("\"width\":4.8,\"doorKind\":\"Garage\",\"headZ\":2.4", template);
+        var w = Env.Load(folder, "garage");
+        var built = Assert.Single(w.Doors);
+        var opening = w.Panels[built.Panel].Openings[built.Opening];
+        Assert.Equal(4.8f, opening.Width, 0.01f);
+        Assert.Equal(2.4f, opening.HeadZ - opening.SillZ, 0.01f);
+        Assert.True(imp.LastReport!.NavmeshTiles > 0);
+    }
+
 }

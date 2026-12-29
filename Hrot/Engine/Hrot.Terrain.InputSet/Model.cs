@@ -7,7 +7,19 @@ namespace Hrot.Terrain.InputSet;
 public readonly record struct UtmFrame(int Zone, bool South, double E0, double N0);
 
 /// <summary>A door or a window: its reference point, the outward compass heading and its storey (0-based).</summary>
-public sealed record Opening(string Type, double X, double Y, double Z, double Heading, int Storey);
+/// <remarks>⭐ CE-13304 (DESIGN_Terrain_From_OSM §16) — <paramref name="DoorKind"/> (<c>"Garage"</c>) and <paramref name="Width"/> (m) of a door that is not the default one.</remarks>
+public sealed record Opening(string Type, double X, double Y, double Z, double Heading, int Storey, string? DoorKind = null, double? Width = null);
+
+/// <summary>⭐ CE-13304 (§16, D-6) — the Garage door: its kind, width and head (m), and the jamb a wall needs each side of it.</summary>
+public static class GarageDoor
+{
+    public const string Kind = "Garage";
+    public const double Width = 4.8, Head = 2.4, Jamb = 0.3;
+}
+
+/// <summary>⭐ CE-13304 (§16) — one point of interest (<c>pois/pois.geojson</c>): its kind (a SumoSharp <c>PedPoiKind</c> name, or <c>Helipad</c>), position, the deciding OSM
+/// <c>key=value</c>, name and entrance.</summary>
+public sealed record PoiFeature(string Kind, double X, double Y, string Tag, string? Name, (double X, double Y)? Entrance);
 
 /// <summary>One building (R-4191: every building its own exact template): a closed counter-clockwise footprint (first == last).</summary>
 public sealed record Building(

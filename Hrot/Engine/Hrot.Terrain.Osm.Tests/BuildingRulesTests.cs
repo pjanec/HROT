@@ -52,7 +52,8 @@ public class BuildingRulesTests
     }
 
     [Theory]
-    [InlineData("garage")] [InlineData("garages")] [InlineData("shed")] [InlineData("hut")] [InlineData("kiosk")] [InlineData("service")] [InlineData("transformer_tower")]
+    [InlineData("garages")]   // ⭐ CE-13304 — a single garage is enterable now (its own rails below)
+     [InlineData("shed")] [InlineData("hut")] [InlineData("kiosk")] [InlineData("service")] [InlineData("transformer_tower")]
     public void EverySolidType_IsSolid_EvenWhenLarge(string type)
     {
         var mb = new ModelBuilder();
@@ -316,4 +317,55 @@ public class BuildingRulesTests
         Assert.Equal(f.BaseZ, f.StoreyZ[0], 6);
         Assert.Equal(f.BaseZ, f.Openings.First(o => o.Type == "door").Z, 2);
     }
+
+    // ── ⭐ CE-13304 (DESIGN_Terrain_From_OSM §16, D-6) — garages ──
+
+    private static BuildingDraft Garage(double width, string type = "garage")
+    {
+        var mb = new ModelBuilder();
+        mb.Road(-50, -20, 50, -20);                                     // the road to the south
+        mb.Rect(0, 0, width, 7, ("building", type));
+        var r = Run(mb);
+        return Assert.Single(r.Buildings);
+    }
+
+    /// <summary>A 7 m garage: enterable, one flat storey, ONE 4.8 m Garage door on its road-facing wall, no windows. 🔴 Red-proofs: <c>garage</c> back in SolidTypes; no Garage door.</summary>
+    [Fact]
+    public void AWideGarage_GetsAGarageDoorOnItsRoadWall()
+    {
+        var g = Garage(7);
+        Assert.True(g.Enterable);
+        Assert.Equal((1, "flat"), (g.Storeys, g.Roof));
+        var door = Assert.Single(g.Openings);
+        Assert.Equal(("door", GarageDoor.Kind, (double?)GarageDoor.Width, 180.0), (door.Type, door.DoorKind, door.Width, door.Heading));
+        Assert.Equal(3.5, door.X, 0.01); Assert.Equal(0, door.Y, 0.01);
+        Assert.Equal("garage door", g.DoorRule);
+        var built = BuildingRules.Finish(g, null);
+        Assert.Equal((GarageDoor.Kind, (double?)4.8), (built.Openings[0].DoorKind, built.Openings[0].Width));
+    }
+
+    /// <summary>A 4 m garage is narrower than a vehicle door: a normal door and the note. 🔴 Red-proof: the width test dropped.</summary>
+    [Fact]
+    public void ANarrowGarage_GetsANormalDoor_AndTheNote()
+    {
+        var mb = new ModelBuilder();
+        mb.Road(-50, -20, 50, -20);
+        mb.Rect(0, 0, 4, 7, ("building", "garage"));
+        var r = Run(mb);
+        var g = Assert.Single(r.Buildings);
+        var door = Assert.Single(g.Openings);
+        Assert.Null(door.DoorKind); Assert.Null(door.Width);
+        Assert.Equal(1, r.NarrowGarages);
+        Assert.True(r.NoteBoxes.ContainsKey(NoteKinds.NarrowGarage));
+    }
+
+    /// <summary>A garage ROW (<c>garages</c>) stays solid. 🔴 Red-proof: <c>garages</c> out of SolidTypes.</summary>
+    [Fact]
+    public void AGarageRow_StaysSolid()
+    {
+        var g = Garage(12, "garages");
+        Assert.False(g.Enterable);
+        Assert.Empty(g.Openings);
+    }
+
 }

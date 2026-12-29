@@ -89,7 +89,8 @@ public sealed class InputSetReader
             if (p.TryGetProperty("openings", out var os))
                 foreach (var o in os.EnumerateArray())
                     openings.Add(new Opening(o.GetProperty("type").GetString() ?? "", o.GetProperty("x").GetDouble(), o.GetProperty("y").GetDouble(),
-                                             o.GetProperty("z").GetDouble(), o.GetProperty("heading").GetDouble(), o.GetProperty("storey").GetInt32()));
+                                             o.GetProperty("z").GetDouble(), o.GetProperty("heading").GetDouble(), o.GetProperty("storey").GetInt32(),
+                                             Str(o, "doorKind"), Num(o, "width")));
             list.Add(new Building(Str(p, "id") ?? "", ring, p.GetProperty("baseZ").GetDouble(), p.GetProperty("height").GetDouble(),
                                   Str(p, "roof") ?? "flat", p.TryGetProperty("ridgeZ", out var rz) ? rz.GetDouble() : null, storeys, openings,
                                   Str(p, "material"), !(p.TryGetProperty("enterable", out var en) && en.ValueKind == JsonValueKind.False)));
@@ -179,6 +180,21 @@ public sealed class InputSetReader
             }
             int? count = p.TryGetProperty("piers", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt32() : null;
             list.Add(new PierFeature(at, Str(p, "bridge"), count, Num(p, "across"), Num(p, "along"), Num(p, "headingDeg")));
+        }
+        return list;
+    }
+
+    /// <summary>⭐ CE-13304 — the points of interest (<see cref="InputSetLayout.Pois"/>); empty when the optional file is absent.</summary>
+    public List<PoiFeature> ReadPois()
+    {
+        var list = new List<PoiFeature>();
+        if (!Has(InputSetLayout.Pois)) return list;
+        foreach (var f in Features(InputSetLayout.Pois))
+        {
+            var c = f.GetProperty("geometry").GetProperty("coordinates");
+            var p = f.GetProperty("properties");
+            (double, double)? entrance = p.TryGetProperty("entrance", out var e) && e.ValueKind == JsonValueKind.Array ? (e[0].GetDouble(), e[1].GetDouble()) : null;
+            list.Add(new PoiFeature(Str(p, "poiKind") ?? "", c[0].GetDouble(), c[1].GetDouble(), Str(p, "tag") ?? "", Str(p, "name"), entrance));
         }
         return list;
     }
