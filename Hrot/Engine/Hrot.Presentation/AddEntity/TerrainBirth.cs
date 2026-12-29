@@ -21,6 +21,10 @@ public static class TerrainBirth
     public static string PlacementJson(string spec)
         => JsonSerializer.Serialize(new Dictionary<string, string> { [Key] = spec }, FdpJsonOptionsRegistry.DefaultRelaxed);
 
+    /// <summary>⭐ CE-13305 — a STATION pick's placement JSON: the spec and the side its station post is born with.</summary>
+    public static string PlacementJson(TerrainPick pick, Hrot.Core.Mission.eForceIdentifier side)
+        => JsonSerializer.Serialize(new Dictionary<string, string> { [Key] = pick.Spec, ["Affiliation"] = side.ToString() }, FdpJsonOptionsRegistry.DefaultRelaxed);
+
     public static string PlacementJson(TerrainPick pick)
         => JsonSerializer.Serialize(new Dictionary<string, string> { [Key] = pick.Spec }, FdpJsonOptionsRegistry.DefaultRelaxed);
 
@@ -43,6 +47,7 @@ public static class TerrainBirth
         if (spec is null) return null;
         if (spec.StartsWith("block:", StringComparison.Ordinal) && spec.Length > 6) return (TerrainPickKind.Block, spec.Substring(6));
         if (spec.StartsWith("house:", StringComparison.Ordinal) && spec.Length > 6) return (TerrainPickKind.House, spec.Substring(6));
+        if (spec.StartsWith("station:", StringComparison.Ordinal) && spec.Length > 8) return (TerrainPickKind.Station, spec.Substring(8));
         if (spec.StartsWith("feature:", StringComparison.Ordinal) && FeatureOf(spec) != null) return (TerrainPickKind.Feature, spec.Substring(8));
         return null;
     }
@@ -138,7 +143,7 @@ public static class TerrainBirth
         if (tkbType == TkbEntityTypes.TerrainFeature) CloseRing(spec, components);
         if (p.Kind == TerrainPickKind.Block && tkbType == TkbEntityTypes.TerrainBlock && !components.Exists(c => c is TerrainBlock))
             components.Add(new TerrainBlock { Recipe = new FixedString32(p.Id), Seed = seed ?? NewSeed(), HeadingDeg = (HeadingOf(rotation) + extraHeadingDeg) % 360f, Fit = TerrainBlock.FitAll });
-        else if (p.Kind == TerrainPickKind.House && tkbType == TkbEntityTypes.TerrainFeature && !components.Exists(c => c is TerrainFeature))
+        else if (p.Kind is TerrainPickKind.House or TerrainPickKind.Station && tkbType == TkbEntityTypes.TerrainFeature && !components.Exists(c => c is TerrainFeature))
             components.Add(new TerrainFeature { Kind = TerrainFeature.House, Template = new FixedString32(p.Id), HeadingDeg = (HeadingOf(rotation) + extraHeadingDeg) % 360f });
         else if (p.Kind == TerrainPickKind.Feature && tkbType == TkbEntityTypes.TerrainFeature && FeatureOf(spec) is { } g && g.Kind == TerrainFeature.Ground && !components.Exists(c => c is TerrainFeature))
             components.Add(GroundShape(g.Template, components) with { HeadingDeg = g.Shape == TerrainShape.Point ? (HeadingOf(rotation) + extraHeadingDeg) % 360f : 0f });   // ⭐ CE-4592 (P-5) — its value and its draw order; a foxhole its heading

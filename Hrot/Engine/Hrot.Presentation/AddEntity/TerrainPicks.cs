@@ -5,7 +5,7 @@ using Fdp.Toolkit.Terrain;
 namespace Hrot.UI.Common.AddEntity;
 
 /// <summary>What a terrain pick places: a <see cref="Fdp.Toolkit.Terrain.TerrainBlock"/> (a recipe) or one <see cref="Fdp.Toolkit.Terrain.TerrainFeature"/> (a house).</summary>
-public enum TerrainPickKind { Block, House, Feature }
+public enum TerrainPickKind { Block, House, Feature, Station }
 
 /// <summary>How a feature is drawn: one click (a tree, a clutter item), a line (a wall, a bridge: ≥ 2 points), or an area (a wood, a lake: ≥ 3).</summary>
 public enum TerrainShape { Point, Line, Area }
@@ -58,6 +58,7 @@ public sealed record TerrainPick(TerrainPickKind Kind, string Id, string Name, s
     {
         TerrainPickKind.Block => "block:" + Id,
         TerrainPickKind.House => "house:" + Id,
+        TerrainPickKind.Station => "station:" + Id,
         _ => $"feature:{FeatureKind}:{Template}:{Shape}",
     };
 }
@@ -74,9 +75,16 @@ public static class TerrainPickCatalog
 
     /// <summary>⭐ CE-4592 (P-5; mockup <c>docs/UX/ground-shaping-and-ditches.svg</c> panel A) — the 7th group: ground shapes and ditches.</summary>
     public const string Earthworks = "Earthworks";
+    /// <summary>⭐ CE-13305 — the stations group.</summary>
+    public const string Stations = "Stations";
 
     /// <summary>The seven terrain groups, in sidebar order (B-5; ⭐ P-5 adds Earthworks last).</summary>
-    public static readonly IReadOnlyList<string> Groups = new[] { Blocks, Buildings, Vegetation, Walls, Clutter, Water, Earthworks };
+    public static readonly IReadOnlyList<string> Groups = new[] { Blocks, Buildings, Stations, Vegetation, Walls, Clutter, Water, Earthworks };
+
+    /// <summary>⭐ CE-13305 — the four STATIONS (a building and its station post in one click, <see cref="StationBirth"/>).</summary>
+    public static IReadOnlyList<TerrainPick> StationPicks()
+        => StationBirth.All.Select(s => new TerrainPick(TerrainPickKind.Station, s.Template, s.Name, Stations, null, s.Line,
+               new[] { ("Places", "building + station post"), ("Building", "house:" + s.Template), ("Undo", "one step") })).ToList();
 
     /// <summary>The chips of the Blocks group, in the mockup's order.</summary>
     public static readonly IReadOnlyList<string> BlockChips = new[] { "Rural", "Urban", "Military", "Nature" };
@@ -162,7 +170,7 @@ public static class TerrainPickCatalog
 
     /// <summary>The terrain group a name belongs to; false for any other group.</summary>
     /// <summary>⭐ CE-6521 — the atlas stem of a block / house pick's picture: <c>terrain-block-&lt;id&gt;</c> / <c>terrain-house-&lt;id&gt;</c> (<c>scripts/thumbnails.py --terrain-picks</c> writes the same).</summary>
-    public static string AtlasStem(TerrainPick p) => "terrain-" + (p.Kind == TerrainPickKind.Block ? "block" : "house") + "-" + p.Id;
+    public static string AtlasStem(TerrainPick p) => "terrain-" + (p.Kind == TerrainPickKind.Block ? "block" : "house") + "-" + p.Id;   // a station's tile is its building's
 
     public static bool IsTerrainGroup(string group) { foreach (var g in Groups) if (g == group) return true; return false; }
 
@@ -206,6 +214,7 @@ public static class TerrainPickCatalog
             }
         }
         list.AddRange(FeaturePicks());
+        list.AddRange(StationPicks());
         // ⭐ the area scatter is placeable as soon as ONE shipped recipe carries a `scatter` section (backend's T-3): its pick is then lit and starts on that recipe; until then it stays greyed with its reason
         if (scatter.Count > 0)
             for (int i = 0; i < list.Count; i++)

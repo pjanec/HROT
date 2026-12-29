@@ -43,7 +43,7 @@ public static class TerrainThumbnails
             string path = Path.Combine(cacheDir, $"{(pick.Kind == TerrainPickKind.Block ? "b" : "h")}-{pick.Id}-{stamp}.png");
             if (File.Exists(path)) return path;
             Directory.CreateDirectory(cacheDir);
-            var png = Png(Render(houses, woods, pick.Kind == TerrainPickKind.House));
+            var png = Png(Render(houses, woods, pick.Kind != TerrainPickKind.Block));
             string tmp = path + "." + Environment.ProcessId + ".tmp";
             File.WriteAllBytes(tmp, png);
             File.Move(tmp, path, overwrite: true);

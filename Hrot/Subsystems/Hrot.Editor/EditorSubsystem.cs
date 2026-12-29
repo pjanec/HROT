@@ -4129,6 +4129,7 @@ namespace Hrot.Editor
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.EntityPlayableViewDescriptor.For(() => _world));
             // ⭐ Terrain authoring U-3 — the BLOCK tab of Details for a placed terrain block (recipe, seed, fit to the site, contents)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.TerrainBlockDetailsViewDescriptor.For(() => _world, Hrot.UI.Common.AddEntity.TerrainPickCatalog.Shipped));
+            _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.StationDetailsViewDescriptor.For(() => _world));   // ⭐ CE-13305 — a station's service, stock and beds
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AnimalAreaDetailsViewDescriptor.For(() => _world));   // ⭐ CE-4623 AU-7 — the animal area's form (species, count, seed, Enclosed)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.MinefieldDetailsViewDescriptor.For(() => _world, field => { if (_world is { } w) _spawnAdapter?.StartLaneAuthoringMode(w, field); }));   // ⭐ CE-4624 MS-U3 — the minefield's form (type, spacing, orientation, seed, anti-handling, known at start, the derived counts, the lanes + Add lane = the area tool in line mode)
             _scenarioWorkspace.DetailsViews.Add(Hrot.Editor.AiShared.Shell.AirArenaDetailsViewDescriptor.For(() => _world));
