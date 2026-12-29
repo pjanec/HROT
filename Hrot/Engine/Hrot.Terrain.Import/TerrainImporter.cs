@@ -28,7 +28,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
         return new Fdp.Toolkit.Terrain.OverlayBridge(d.Id, true, segs.ToArray(), edges);
     }
 
-    public const int Revision = 16;   // ⭐ CE-5521 (terrain) — 16: a deck at a bridged chain's end starts on the bank road beyond its line (Štěchovice's old town cut off); an existing import must re-import · was 15: ⭐ CE-5108 (bumped by backend, CE-3854) — 15: a stream's bed and banks are 1 : 5; an existing import (1 : 3 brooks) must re-import
+    public const int Revision = 17;   // ⭐ CE-5523 (terrain) — 17: a junction on a slope is a tilted plane (G-21b); an existing import must re-import · was 16: ⭐ CE-5521 (terrain) — 16: a deck at a bridged chain's end starts on the bank road beyond its line (Štěchovice's old town cut off); an existing import must re-import · was 15: ⭐ CE-5108 (bumped by backend, CE-3854) — 15: a stream's bed and banks are 1 : 5; an existing import (1 : 3 brooks) must re-import
     // ⭐ CE-5098 — 14: a sparse terrain writes hrot.outer.seaLevel (the sea round the insets)
     // ⭐ CE-5104 — 13: a sea keeps its islands and bathymetry (only the surface posts are carved; an island is cut out of the polygon)
     // 12: ⭐ CE-5095 — 12: a sparse terrain's steepest-slope store (<name>.outer.steep, hrot.outer.steep)

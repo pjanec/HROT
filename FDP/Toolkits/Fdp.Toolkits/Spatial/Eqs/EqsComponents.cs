@@ -233,6 +233,10 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// <summary>⭐ <c>CE-3063</c> — which context slots carry a point (bit = 1 &lt;&lt; slot; only slot 1 has one).</summary>
         public byte ContextPointMask;
 
+        /// <summary>⭐ <c>CE-13321</c> (SP-4) — the HAZARD: a second radius round the scene nothing may be placed inside (<c>HazardTest</c>);
+        /// <see cref="SearchRadius"/> is the ring the query searches. 0 = no hazard.</summary>
+        public float KeepOutRadius;
+
         /// <summary>The <see cref="ContextPointMask"/> bit of <see cref="ContextPoint1"/>.</summary>
         public const byte Point1Bit = 1 << 1;
     }

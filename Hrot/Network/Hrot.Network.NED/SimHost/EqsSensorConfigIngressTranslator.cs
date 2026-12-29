@@ -486,6 +486,7 @@ namespace Hrot.Network.NED.SimHost
             BlueprintId         = data.BlueprintId,
             Epoch               = data.Epoch,
             SearchRadius        = data.SearchRadius,
+            KeepOutRadius       = data.KeepOutRadius,
             FactionFilter       = data.FactionFilter,
             ThreatThreshold     = data.ThreatThreshold,
             PublishPolicy       = data.PublishPolicy,

@@ -489,3 +489,13 @@ Swimmers R3). The fine mesh answers the same (a road ford's kept posts are stamp
 | ⭐ lean | keep the rule (it keeps SUMO's cost off every scenario that does not ask for traffic). ⇒ **the scenario authors its traffic**: `lc-beacon` gains a `TrafficDemand` (a living city has traffic — and cars pulling aside is what a beacon is for). ⭐ Plus one cold diagnostic: a `Traffic`-mode intent on a net with no session logs ONCE *"no traffic session (no TrafficDemand): the drive goes on our own path"* — so the next scenario author is not left reading an 8 s hold |
 | ⛔ rejected | a handover alone starting SUMO with zero cars — it changes AQ93's rule for every scenario that orders `InTraffic*` on a net, a design call for the user, not for this handoff |
 | status | step 2 of the handoff (the engine fix) STOPPED here; steps 3–4 (the scenario on SUMO, a machine row, the other `lc-*`, smoke) go ahead on the lean |
+
+## CE-13322 (`2026-12-29`) — the engine's stand: SP-4's 15 m fire margin and the monitor's reach leave no place on living-town
+
+| | |
+|---|---|
+| premise | SP-3 / SP-4: `FindEngineStand` = a vehicle stand (outside the hazard, 15 m clear of every fire) + the monitor's stream landing inside the room |
+| measured | a burning room's fire spots on living-town are r = 6.9 m, so the margin keeps the engine >= 21.9 m away; with the hazard test off the template answers two places, (93,150) and (112,150), 17-19 m from the fire at (106,166); with it on, none. The monitor (32 m/s, flat arc) passes through a ground-floor window only from about that close; from 45-75 m the arc hits the wall above it |
+| built | the template AS SPECIFIED (margin 15 m); the scenario's engine rows are LEFT OUT (the skipped part); the flat golden proves the template answers where the margin allows |
+| lean | the engine stand alone uses the pipeline's own fire keep-out (2 m, `FireZones.KeepOutM`) instead of 15 m: it is the one vehicle that goes to the fire. One property on one line (`new HazardTest { FireMarginMetres = 0f }` in `FindEngineStand`); the blast / secondary radius still applies |
+| rejected | a longer monitor or a higher arc: weapon data, not a query default |

@@ -1,0 +1,40 @@
+{
+  "Name": "FindFightingPosition",
+  "BlueprintId": 2652876302,
+  "Count": 4,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 6,
+      "PositionY": -2,
+      "Score": 1.7891815,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 12,
+      "PositionY": -20,
+      "Score": 1.2225398,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -25,
+      "PositionY": 8,
+      "Score": 1.1250397,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 18,
+      "PositionY": -20,
+      "Score": 1.1030917,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}
