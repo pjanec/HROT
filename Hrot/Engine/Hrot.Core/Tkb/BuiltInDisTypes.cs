@@ -157,6 +157,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.WeaponSystem_PickUpRifle] = D(1, 1, 0, 42, 6, 0, 0),   // Rifle (pick-up) — HROT Fixed gun · 6 pick-up rifle
             [TkbEntityTypes.WeaponSystem_PickUpPistol] = D(1, 1, 0, 42, 7, 0, 0),   // Pistol (pick-up) — HROT Fixed gun · 7 pick-up pistol
             [TkbEntityTypes.WeaponSystem_ExplosiveCharge] = D(1, 1, 0, 43, 4, 0, 0),   // Explosive charge — HROT Fixed launcher · 4 explosive charge
+            // ⭐ CE-13349 — the incendiary device, placed as the charge is (R-1067: every built-in physical type carries a DIS row)
+            [TkbEntityTypes.WeaponSystem_IncendiaryDevice] = D(1, 1, 0, 43, 4, 0, 7),   // Incendiary device — the charge's row with its own EXTRA (7): R-1067, no two built-in types may share a DIS
             [TkbEntityTypes.WeaponSystem_SeaDroneCharge] = D(1, 1, 0, 43, 4, 1, 0),   // Sea drone charge — HROT … explosive charge · specific 1 (CE-19037)
             [TkbEntityTypes.WeaponSystem_Flak88] = D(1, 1, 78, 42, 200, 0, 0),   // 88 mm Flak 18/36 — Germany Fixed gun · HROT 200 (CE-19040)
             [TkbEntityTypes.WeaponSystem_HowitzerM10] = D(1, 1, 222, 5, 200, 0, 0),   // 152 mm M-10 — Russia towed artillery · HROT 200 (CE-19040)
@@ -285,6 +287,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Munition_SmokeGrenade] = D(2, 9, 225, 2, 85, 11, 0),   // smoke grenade — SISO Smoke AN-M8HC
             [TkbEntityTypes.Munition_Pistol9mm] = D(2, 8, 225, 2, 3, 0, 0),   // 9x19 ball — SISO 9.0 mm (was 2.0 = ballistic generic)
             [TkbEntityTypes.Munition_ExplosiveCharge] = D(2, 9, 225, 3, 3, 1, 0),   // 8 kg demolition charge — SISO COMP C-4 M112 (8 kg demolition charge)
+            // ⭐ CE-13349 — the incendiary's load: the charge's munition row, its calibre fields left as the charge's (R-3011: never invented)
+            [TkbEntityTypes.Munition_IncendiaryDevice] = D(2, 9, 225, 3, 3, 1, 7),   // small incendiary charge — the demolition charge's row with its own EXTRA (7), R-1067
             [TkbEntityTypes.Munition_SeaDroneCharge] = D(2, 9, 0, 3, 200, 0, 0),   // 250 kg sea drone charge — HROT battlefield support, fixed · 200 (CE-19037; SISO has none)
             [TkbEntityTypes.Munition_88mmHe] = D(2, 9, 78, 2, 200, 0, 0),   // 88mm HE — HROT (CE-19040)
             [TkbEntityTypes.Munition_88mmAp] = D(2, 2, 78, 2, 200, 0, 0),   // 88mm AP — HROT (CE-19040)
