@@ -125,6 +125,80 @@ namespace Fdp.Toolkit.Navigation.Tests
             pool.Dispose();
         }
 
+        // ── CE-5074 (R-5087): leaving a moving building for a goal outside it ──────────────────────────
+
+        private (Fdp.Toolkit.Terrain.TerrainWorld World, Fdp.Toolkit.Terrain.FramePieces House, INavmeshProvider Nav) LeaveFrameSetup(Vector3 at, Vector3? velocity)
+        {
+            var assets = Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(System.IO.Path.Combine(
+                Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"));
+            var t = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[160,60,250,150],"groundZ":0},"features":[]}""", "e4", assets);
+            var frame = FrameOn(t, at, 0f);
+            if (velocity is { } v)
+            {
+                _world.RegisterComponent<SimVelocity>();
+                _world.AddComponent(frame, new SimVelocity { Linear = v });
+            }
+            var nav = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = null, Layers = NavLayerMask.Infantry }.Build(t)!;
+            return (t, Fdp.Toolkit.Terrain.FramePieces.Of(assets, "house-2f"), nav);
+        }
+
+        private PathResult LeaveFrame(Vector3 at, Vector3? velocity, Vector3 goalLocal, out TrajectoryPoolManager pool, out Fdp.Toolkit.Terrain.FramePieces house)
+        {
+            var (_, h, nav) = LeaveFrameSetup(at, velocity);
+            house = h;
+            pool = new TrajectoryPoolManager();
+            var solver = new PathfindingSolverSystem(default(RoadNetworkBlob), pool, nav) { FrameNavmeshes = new Fdp.Toolkit.Navigation.Recast.RecastFrameNavmeshes() };
+            long id = PathfindingBatchHelper.RequestPath(_world, entityIndex: 1, from: at + new Vector3(2f, 2f, 0.3f), to: at + goalLocal,
+                navLayerMask: (int)((uint)NavLayerMask.Infantry | NavLayerSelection.LadderModifier));   // a man on the ground floor
+            return RunSolverPipeline(solver, id);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5074</c> (R-5087; design §7.6c) — a man on the ground floor of a STOPPED moving building (`house-2f` carried as a frame) sent to a goal 12 m outside it
+        /// beyond its shut FRONT door: one WORLD path that leaves by the OPEN back door — every leg that crosses the house's outline crosses it within a doorway of an open
+        /// door. 🔴 Red-proof: the exit step dropped ⇒ the world plans straight through the walls (a crossing far from any open door).
+        /// </summary>
+        [Fact]
+        public void CE5074_AManInAStoppedMovingBuilding_LeavesByAnOpenDoor_ForAGoalOutside()
+        {
+            var at = new Vector3(200f, 100f, 0f);
+            var r = LeaveFrame(at, null, new Vector3(5f, -12f, 0f), out var pool, out var house);
+            Assert.True(r.IsReachable, "a way out of the stopped building");
+            Assert.False(pool.IsFrameTrajectory(r.RouteHandle, out _), "a world path: the frame is still, its leg posed once");
+            Assert.True(pool.TryGetTrajectory(r.RouteHandle, out var traj));
+            var doors = house.Local.Doors; int crossings = 0;
+            for (int i = 0; i + 1 < traj.Waypoints.Length; i++)
+            {
+                var a = traj.Waypoints[i].Position - at; var b = traj.Waypoints[i + 1].Position - at;
+                for (int k = 0; k <= 50; k++)
+                {
+                    var p = Vector3.Lerp(a, b, k / 50f); var q = Vector3.Lerp(a, b, (k + 1) / 50f);
+                    if (Inside(p) == Inside(q) || k == 50) continue;
+                    crossings++;
+                    float near = float.MaxValue;
+                    for (int d = 0; d < doors.Count; d++)
+                        if (doors[d].Initial == Fdp.Toolkit.Terrain.TerrainDoorState.Open)
+                            near = MathF.Min(near, Vector2.Distance(doors[d].Center, new Vector2(p.X, p.Y)));
+                    Assert.True(near < 1.2f, $"leg {i} crosses the house's wall {near:0.00} m from the nearest OPEN door");
+                }
+            }
+            Assert.True(crossings >= 1, "the path leaves the house");
+            pool.Dispose();
+
+            bool Inside(Vector3 l) => l.X > house.Min.X + 0.05f && l.X < house.Max.X - 0.05f && l.Y > house.Min.Y + 0.05f && l.Y < house.Max.Y - 0.05f;
+        }
+
+        /// <summary>⭐ <c>CE-5074</c> (R-5087) — the same building MOVING (2 m/s): no way out is planned — unreachable, the man stays aboard.
+        /// 🔴 Red-proof: the stopped test dropped ⇒ reachable.</summary>
+        [Fact]
+        public void CE5074_AManInAMovingBuilding_DoesNotLeaveIt()
+        {
+            var at = new Vector3(200f, 100f, 0f);
+            var r = LeaveFrame(at, new Vector3(2f, 0f, 0f), new Vector3(5f, -12f, 0f), out var pool, out _);
+            Assert.False(r.IsReachable, "no leaving a moving building");
+            pool.Dispose();
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-16000</c> (📄 docs/designs/naval/DESIGN_Fighting_Aboard.md §11e B) — a goal IN A VEHICLE's frame: ① <c>NavigationDestination</c> puts it at the vehicle's pose NOW (it moved 8 m and turned
         /// 90° since the order); ② the request carries both ends LOCAL, so a path planned after the vehicle moved on is still planned inside it and is a frame path; ③ an end outside the template's box
