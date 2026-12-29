@@ -478,3 +478,16 @@ sequenceDiagram
 | WC-5 | the LC-2 attack macros gain `call: auto \| none` (default `auto`, as built); `none` leaves the call to the witnesses — ⛔ never a second macro |
 
 ⚠ **WC-3's dedupe (one incident for many calls) is behaviors' CE-13315 slice B** — this design does not build it; the scenario's five-caller row waits on it.
+
+### 9.4 As-built *(drone, `2026-12-29`; CE-13333 — `build-state: BUILT` for the behaviour half)*
+
+| the design said | ⭐ as built |
+|---|---|
+| ONE new state in the existing machine | ⭐ exactly that: `Calling` + `CallState` + the `WitnessDue` / `Called` guards + `EmergencyDispatch`. No new call mechanism — the report goes through `ReportInjection.InjectTo`, the one `RaiseRequest` uses |
+| he calls from his alarm, his cower or his watching | ⚠ **AND FROM SHELTER — a correction measured while building:** a man 20 m from a blast PANICS and runs first, so with only those three **nobody phones in a bombed street at all**. The states he calls from are the ones where he has STOPPED: Alarmed · Cower · Watch · Shelter. ⛔ Still never from Panic (running), Casualty (down), Surrender or Riot |
+| the HQ | ⭐ RECOGNISED, not linked: the LC-1 macro gives its HQ the `SupportCommand` SOP, so an entity running that behaviour IS a dispatch HQ; the nearest wins. ⚠ Scanned per CALL (once in a man's life), never per frame; the query is per thread |
+| the gesture | `GestureKind.PhoneCall = 13`, appended after `Treating`; `wire-id-check` OK. ⏭ a NOTE to unreal-ig for the clip |
+| the rails | 5 in `CivilianHsmTests` (the feature's own suite), red-proved by 3 COMPILING mutations: drop the down-man rule · ignore the radius · let him call twice — each reds exactly its own rail. Suite 46/46, and 46/46 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` |
+| ⚠ **a weak rail caught and replaced** | the first *"an incapacitated man never calls"* rail drove the whole machine — and **passed with the rule deleted**, because the machine takes a downed man to `Casualty` anyway. It now asserts `WitnessDue` DIRECTLY, and the mutation reds it |
+| ⛔ **not built here** | `CivilianReact` (a civilian under orders) gets no call: his reaction ends when he is calm and his task restarts, so a call there needs its own decision about interrupting an order. Named, not silently skipped |
+
