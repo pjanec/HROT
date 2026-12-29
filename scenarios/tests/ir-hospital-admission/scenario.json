@@ -1,0 +1,127 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: on living-town, an ambulance stands at the crossroads with a P1 (incapacitated) casualty aboard. Its scene legs are where it already stands, so it passes them and drives its HOME leg to the town hospital carrying him. Judge: he is aboard at the start; the ambulance runs the one shared EmergencyRun; the hospital ADMITS him \u2014 he leaves the scene entirely \u2014 and the hospital's P1 beds fall by one (4 to 3). CE-13348 (\u00a710 admission, \u00a716c): the ONE step every carrier ends with. \u2b50 A hospital counts its beds the way every other station counts its vehicles \u2014 an ordinary DroneStock keyed by priority, NOT a component of its own (user, 2026-12-29: we need to save component IDs)."
+ },
+ "entities": {
+  "956b12da-59b9-4fd7-b33e-bd566d1c0035": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     55.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Town Hospital",
+    "ForceId": "Friend"
+   }
+  },
+  "dc912875-a658-4dfc-8783-e0c8931c31e2": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Casualty P2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 45,
+    "Max": 100
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0
+   },
+   "IsEmbarkedTag": {
+    "VehicleEntity": "bf919451-4722-422c-972a-a778120ed395",
+    "Seat": 0
+   }
+  },
+  "bf919451-4722-422c-972a-a778120ed395": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance 1",
+    "ForceId": "Friend"
+   },
+   "PassengerBuffer": {
+    "Passengers": [
+     "dc912875-a658-4dfc-8783-e0c8931c31e2"
+    ],
+    "Count": 1
+   },
+   "Behavior": {
+    "Name": "EmergencyRun",
+    "Origin": "Superior",
+    "Params": {
+     "Rvp": [
+      150.0,
+      150.0,
+      0
+     ],
+     "Stand": [
+      150.0,
+      150.0,
+      0
+     ],
+     "ExitRoad": [
+      150.0,
+      150.0,
+      0
+     ],
+     "Home": [
+      55.0,
+      55.0,
+      0
+     ],
+     "CalledIn": 1,
+     "Speed": 10
+    }
+   }
+  }
+ }
+}

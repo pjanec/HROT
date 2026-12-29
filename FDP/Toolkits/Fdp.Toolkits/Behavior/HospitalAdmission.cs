@@ -65,10 +65,23 @@ namespace Fdp.Toolkit.Behavior
             if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(carrier)) return 0;
             if (!world.IsComponentTypeRegistered<DroneStock>()) return 0;
 
-            // ⭐ its beds: the stock it carries, or the one its type says it starts with (given to it on the first admission)
+            // ⭐⭐ ONE STOCK PER STATION, holding BOTH its vehicles and its beds. 📌 MEASURED on ir-hospital-admission: a hospital is a STATION, so it
+            //   already carries a DroneStock — ITS AMBULANCES (slot 0 held 4). A first build only seeded beds when the entity had NO stock, so the bed
+            //   keys were never in it, TryTake failed and nobody was ever admitted. ⭐ The beds are now SEEDED INTO the stock it has.
             bool had = world.HasComponent<DroneStock>(hospital);
-            var beds = had ? world.GetComponentRO<DroneStock>(hospital) : BedsOf(world, hospital) ?? default;
-            if (!had && BedsOf(world, hospital) is null) return 0;              // not a hospital at all
+            if (BedsOf(world, hospital) is not { } fromType) return 0;          // not a hospital at all
+            var beds = had ? world.GetComponentRO<DroneStock>(hospital) : default;
+            if (DroneStocks.SlotOf(in beds, BedKeyP1) < 0 && DroneStocks.SlotOf(in beds, BedKeyP2) < 0 && DroneStocks.SlotOf(in beds, BedKeyP3) < 0)
+            {
+                // ⭐ seed each bed class beside whatever vehicles the station already holds — different keys, one map (the user's model)
+                for (int k = 0; k < DroneStock.Slots; k++)
+                {
+                    long key = fromType.TypeAt(k);
+                    if (key == 0) continue;
+                    for (int n = 0; n < fromType.CountAt(k); n++) DroneStocks.Put(ref beds, key, recovered: false);
+                }
+                had = true;                                                     // it now has one either way
+            }
 
             int admitted = 0;
             for (int i = 0; i < PassengerBuffer.Capacity; i++)
