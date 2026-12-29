@@ -478,3 +478,14 @@ Swimmers R3). The fine mesh answers the same (a road ford's kept posts are stamp
 | measured | no behaviour params preset exists: `search_graph(".*Preset.*", Class)` = 23 (scenario run presets, seat presets, gizmo / dock / vehicle presets), grep for "params preset" finds only §19.7 itself |
 | built | the `Preset` field is stored and saved; a named one is logged and ignored; the behaviour runs on its defaults. Everything else of CE-13300 is built |
 | lean | keep it defaults-only until a scenario needs other params; then give the area a params JSON (a managed, authored-only companion component) rather than invent a preset catalogue |
+
+## 2026-12-29 — CE-5524: `lc-beacon`'s priority drive never reaches SUMO — the cause is a DESIGN rule, not a bug
+
+| | |
+|---|---|
+| measured | `lc-beacon.log` (editor `--verify`, `living-town` with its net): the net loads, `TrafficBodyFeedSystem` tells SUMO the bodies, but the session NEVER STEPS — no `SUMO holds … lane obstacles` line (the first step always logs it, `TrafficSession.cs:~300`), so `ApplyHandovers` (`:228`, run only inside `StepTo`) never runs ⇒ neither "took" nor "refused" |
+| why | `TrafficModules.cs:192` requests a session only `if (TryServedDemand(world, …))` — a world with no `TrafficDemand` (TKB 8850) gets `_runtime.Request(null)`. `lc-beacon` has none; `cv-red-lights` / `cv-mode-1-to-2` (the scenarios that DO prove a priority drive on SUMO) each carry one |
+| the design | AQ93 §12.1: *"SUMO starts only when the node holds the settings AND the terrain's net"* — a scenario with no traffic demand leaves traffic idle, by design |
+| ⭐ lean | keep the rule (it keeps SUMO's cost off every scenario that does not ask for traffic). ⇒ **the scenario authors its traffic**: `lc-beacon` gains a `TrafficDemand` (a living city has traffic — and cars pulling aside is what a beacon is for). ⭐ Plus one cold diagnostic: a `Traffic`-mode intent on a net with no session logs ONCE *"no traffic session (no TrafficDemand): the drive goes on our own path"* — so the next scenario author is not left reading an 8 s hold |
+| ⛔ rejected | a handover alone starting SUMO with zero cars — it changes AQ93's rule for every scenario that orders `InTraffic*` on a net, a design call for the user, not for this handoff |
+| status | step 2 of the handoff (the engine fix) STOPPED here; steps 3–4 (the scenario on SUMO, a machine row, the other `lc-*`, smoke) go ahead on the lean |
