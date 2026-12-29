@@ -803,15 +803,30 @@ stock, and the scene commanders are roles given to whoever arrives first, never 
 | **IR-40** | the HQ's roster | stations place themselves under the HQ of their area at run start | an authored roster — ties the macro to one map |
 | **IR-41** | scene commanders | a role the HQ gives to the first arriving group's leader of each service | separate commander entities — nothing for them to be before anyone arrives |
 
+### 19.1 S1 — the station types, the new vehicles and the launch, measured *(behaviors lane on backend's handoff, `2026-12-28`; R-4453; CE-13294…CE-13296; build-state: READY-TO-BUILD citing R-4453)*
 
-### 19.1 S1 build — station types, launch and recovery *(backend, `2026-12-29`; CE-13294 / CE-13295 / CE-13296; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.1 / §6.4 D-1…D-3, D-15…D-18, D-25)*
+⭐ **Reuse, measured:** the stock is ALREADY any-type (`DroneStock`, 8 slots — a ship's boats, CE-13109); the launch path is ONE (`DroneStrikeGroups.Launch`: the carrier's
+stock, the group unit, its play — the ship's boat waves already use it, `ShipToShore.cs:125-150`); a vehicle created with SEAT PRESETS gets its crew in the same request
+(WS-4, `CreateEntityRequestSystem.cs:466`). ⇒ a station launch = `Launch` with one vehicle type whose seats carry presets; ⛔ nothing new for the crew.
+
+| # | decision |
+|---|---|
+| ids (D-18, measured free on every lane `2026-12-28`) | **176** ambulance · **177** news van (beside the cars 150–175; 176–199 free) · **427** air ambulance · **428** police helicopter · **429** news helicopter (helicopters are the 400s; 427+ free) · **660** hospital station · **661** fire station · **662** police station · **663** news station (653–699 free, after the devices) |
+| station types (D-2) | a small static entity type per service carrying `StationDto` {Service, Bay (local point), Pad? (local point + height)} + `DroneStockDto` (what it holds) + `DroneHqDto` (launch offsets) + for 660 `HospitalDto` {beds by priority}; `StationDto` and `HospitalDto` are new DESCRIPTORS, ⛔ no new component (D-17) |
+| the link (D-3) | the station entity's `@Key` = the building placement's `label` — resolved by the terrain building index (`TerrainBuilding.Label`) |
+| crews | ambulance: driver + paramedic (2 × `Civilian_AdultMale` 1101 until a paramedic type exists — say so in the type's comment) · fire engine 170 keeps its carrier · police car 166 / helicopters: their existing seats; a preset per crew seat |
+| `EmergencyServiceDto` (D-15) | a descriptor {Service: Police / Fire / Ambulance / News} on 166, 170, 176, 177, 427, 428, 429 — what the HQ (S3) and the beacon (CE-13297) read |
+| SUMO (IR-22, IR-30) | `TrafficVehicleDto { Weight: 0, VClass: "emergency" }` on 166, 170, 176 — in SUMO's type list, never in its random demand |
+| DIS | each new type a `BuiltInDisTypes` row beside the fire engine's (country 0, kind 1 / 4 domain, HROT category) |
+
+### 19.2 S1 — the launch and the return, drawn *(backend, `2026-12-29`; the diagrams for §19.1 (behaviors' measured decisions, which win where the two differ); CE-13294 / CE-13295 / CE-13296; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.1 / §6.4 D-1…D-3, D-15…D-18, D-25)*
 
 ⭐ The station is the drone post's twin. Every box below except `StationDto` and `StationLaunch` exists; the stock and the launch are generalised IN PLACE (D-16: no persisted name changes).
 
 ```mermaid
 classDiagram
-  class StationType { <<TKB 8829 hospital · 8831 fire · 8832 police · 8833 news>> }
-  class StationDto { <<NEW TKB descriptor>> Service · PadForwardM · PadSideM · PadHeightM (0 = no pad) }
+  class StationType { <<TKB 660 hospital · 661 fire · 662 police · 663 news>> }
+  class StationDto { <<NEW TKB descriptor>> Service · Bay (local point) · Pad? (local point + height) }
   class DroneHqDto { <<existing>> LaunchForwardM · LaunchSideM = the BAY point }
   class DroneStockDto { <<existing>> type to count }
   class DroneStock { <<existing component, recorded>> Count0..n · Launched }
@@ -836,7 +851,7 @@ the drone post's, with "home" decided per kind.*
 | | ⭐ rule |
 |---|---|
 | the link | the station entity's scenario `@Key` = the building placement's `label` (D-3); a rail resolves the building from the station |
-| launch | the operator orders the station (`do` row with `$doOrdersAreOperatorInputs`, D-25); `StationLaunch` asks `DroneStrikeGroups.Request` for the type × count; the vehicle is created WITH its crew aboard in ONE request (the ShipToShore `extras` precedent — runtime creation returns no ids); a vehicle at the bay point, an aircraft at the pad (`PadHeightM` above the station's ground); the group is subordinated to the STATION and runs the order's play (S1: the scenario's authored mission plan) |
+| launch | the operator orders the station (`do` row with `$doOrdersAreOperatorInputs`, D-25); `StationLaunch` asks `DroneStrikeGroups.Request` for the type × count; the vehicle is created WITH its crew aboard in ONE request — its seats carry presets (WS-4, `CreateEntityRequestSystem.cs:466`; runtime creation returns no ids); a vehicle at the bay point, an aircraft at the pad (`PadHeightM` above the station's ground); the group is subordinated to the STATION and runs the order's play (S1: the scenario's authored mission plan) |
 | the bay door | nothing new: the vehicle's path leaves through the bay's closed Garage door, which `DoorPassageSystem` opens (CE-13292) |
 | home | a DRONE: unchanged (landed, unflown, near the launch point) · a GROUND VEHICLE: idle within the recovery radius of the bay point AND the bay's Garage door shut · an AIRCRAFT: landed within the radius of the pad; then the stock +1 and the vehicle AND every man aboard removed |
 | parallel | the request and every stock change run as a follow-up after the phase (`ParallelReadCheck.CurrentBatch.Later`, R-4212) |

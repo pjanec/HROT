@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-10 (§5.8 parallel solving P-1, CE-3427 — DESIGN, leans to the user, backend) · 2026-10-25 (§5.4 the alerted exception to forgetting, CE-2371) · 2026-10-19 (§5.7 acquisition time by exposure, CE-3260)
+updated: 2026-12-28 (AQ-5: the lost threshold is SIM TIME, CE-2620, behaviors) · 2026-11-10 (§5.8 parallel solving P-1, CE-3427 — DESIGN, leans to the user, backend) · 2026-10-25 (§5.4 the alerted exception to forgetting, CE-2371) · 2026-10-19 (§5.7 acquisition time by exposure, CE-3260)
 build-state: BUILDING — S0 (§9.1), S3 (§9.2), S4 (§9.3) and S5 (§9.4) BUILT; §7.6b (CE-1023) BUILT; the rest READY-TO-BUILD (decisions R-185 … R-189).
 current-answer: the whole file — §5.7 acquisition time by exposure (CE-3260, BR-7) · §1 rulings, §4 as-built class diagram (S3), §3 module diagram, §4–§5 sensors, §6–§7 doctrine and origin (§7.3 reacting to sensors, §7.4 replacing a doctrine, §7.5 authoring a unit's AI in the scenario), §9 build plan (with the MEASURED checks V1–V7), §10 what is still open, §11 the critical review (defects + game-AI gaps).
 stale-below: nothing — new document.
@@ -483,7 +483,7 @@ sequenceDiagram
   participant H as ContactHysteresis.Apply
   T->>T: VisiblePoints(unit, target) ⇒ 2 of 3 clear ⇒ Flags 8-14
   M->>M: range, exposure 2/3, observer proficiency ⇒ AcquireAfter (s)
-  M->>L: UpdateSighting: a NEW run (unseen > the lost threshold) ⇒ VisibleSince = now
+  M->>L: UpdateSighting: a NEW run (unseen > TrackLostSeconds, sim time) ⇒ VisibleSince = now
   M->>H: Apply(list, tick, now)
   H->>H: Pending seen now AND now − VisibleSince ≥ AcquireAfter ⇒ Acquired
 ```
@@ -494,7 +494,7 @@ sequenceDiagram
 | **AQ-2** | `delay = 2 s × (max(0, range − 100 m) / 400 m + (1 − exposure)) × observer factor`; exposure = clear body points / the stance's points; factor = Untrained 1.8 · Militia 1.4 · Regular 1.0 · Veteran 0.85 · Elite 0.7 (through `ProficiencyOf.Value` + `ProficiencyOf.Lerp`) | 0 for a fully exposed man within 100 m (DA-3); one of three points at 300 m ≈ 2.3 s, fully exposed at 300 m 1 s, at 500 m 2 s | an area-of-silhouette model (DA-3's own rejected) · a new method in behaviors' `ProficiencyOf` (its public `Lerp` already serves a table) |
 | **AQ-3** | the exposure rides the result: `Flags` bits 8–11 the clear points, 12–14 the stance's, `FlagsMeaningful` set (`Acquisition.Encode/Decode`) | the sight test already walks the points; no second pass; vision's `Flags` are free | a second LOS pass in the memory stage (doubles the sight cost) |
 | **AQ-4** | `ILosStrategy.VisiblePoints` — a DEFAULT interface method (`IsVisible ? 1 : 0` of 1), overridden by `TerrainWorldLosStrategy` (every point, not the first clear) | the planar strategy and test doubles keep working; a 3-point walk where the first clear point used to stop | a second interface (every host's composition would change) |
-| **AQ-5** | the run resets when the man is unseen longer than the lost threshold (`TrackLostThresholdTicks`) — "the delay resets when he hides" | the one existing notion of "gone"; a one-tick flicker at a window edge does not restart it | resetting on any unseen tick (the 10 Hz solver would never let a long dwell finish behind a flickering edge) |
+| **AQ-5** | the run resets when the man is unseen longer than the lost threshold — ⭐ **SIM TIME, `TrackLostSeconds` = 1/3 s (three 10 Hz solves), kept per slot as `SensorContactList.LastSeenAt`; the same threshold turns an acquired contact `Lost`** (CE-2620, user `2026-12-28`: *"of course we can never count steps when we actually need time"*) — "the delay resets when he hides" | the one existing notion of "gone"; a one-solve flicker at a window edge does not restart it | resetting on any unseen tick (the 10 Hz solver would never let a long dwell finish behind a flickering edge) · ⛔ **a count of STEPS** (was `TrackLostThresholdTicks` = 20): since the clock became the live step (CE-3292) a 10 Hz solve spans ~21 steps at ~200 steps/s headless ⇒ every sighting restarted the run, no dwell ever completed (📐 `ua-hill-attack`: the M1 saw both T-72s 12 s, acquired none), and one missed solve lost a contact |
 | **AQ-6** | ⭐ ONLY a sight-tested result waits (it carries the exposure: vision, and thermal, which shares `StrategySightTest`); any other sensor's contact (a radar, a host's own template) is acquired the tick it is seen, as before (`Acquisition.DwellOf`) | the frame names SIGHT; a radar's range term would be a behaviour change no one asked for | the range term for every sensor (the first draft: a 300 m radar contact would wait 1 s) |
 
 #### 5.7a AS-BUILT correction — the dwell's clock on a module snapshot *(backend, `CE-3267`, `2026-10-19`)*

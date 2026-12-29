@@ -1845,6 +1845,34 @@ sequenceDiagram
 *What the picture shows: a vehicle uses the doors exactly as a man does; the only new decision is the filter's kind check. The mesh is baked with every
 door open (D-8, verified before building); a Single or Double door is a wall to a vehicle by the filter, not by the bake.*
 
+### 3m.B ⚠ The door rule N2 CHANGES — a vehicle passes a GARAGE door *(CE-13292, D-7…D-9; ⭐ as built `2026-12-28` by the BEHAVIORS lane — the two lanes started this handoff in the same minute; behaviors yielded rows 1–2 to backend and keeps row 3's path, ported onto `TerrainWorld.DoorKindOf`)*
+
+⛔ **Was (N2, §3j):** *"a vehicle never uses a doorway"* — every doorway polygon refused to the vehicle filter. ⭐ **Now:** a vehicle uses ONLY a `Garage` door:
+**Open** passes · **Closed** passes at the closed-door cost (`ClosedDoorPenaltyMetres`, every layer) and `DoorPassageSystem` opens it on arrival · **Locked** is a wall.
+A Single or Double door — however wide — stays closed to vehicles.
+
+```mermaid
+sequenceDiagram
+    participant B as bake (DoorAwareLayers / the hull carve)
+    participant F as DoorAwareQueryFilter (vehicle layer)
+    participant P as planner (PlanPath)
+    participant D as DoorPassageSystem
+    participant C as DoorCommandSystem (the door's owner)
+    B->>F: GarageDoors = NavDoorways.GarageDoors(world) — DoorKindOf per door, once per bake
+    P->>F: PassFilter(door poly)
+    F-->>P: Garage and not Locked ⇒ pass (Closed + its cost)
+    P-->>D: the path marks the doorway (TraversalKind.Door)
+    D->>D: within ReachOf(vehicle) = half its length + 1 m of the door
+    D->>C: DoorCommandEvent Open (Closed door) — holds the vehicle until Open
+```
+*What the picture shows: the vehicle reuses the people's whole door chain — mark, hold, command, release; only the filter's gate and the reach differ.*
+
+| measured | |
+|---|---|
+| D-8 (no re-bake) | ✅ the mesh is baked with every door open (a door opening is a gap in the panel; the state is read at query time) — the rail's CLOSED garage door has a vehicle path |
+| the doorway on the vehicle layer | ✅ doorway volumes mark every layer (`Volume.Layers = 0`): a 5 m door bakes into door polygons on the vehicle layer (`DoorPolyCount(Vehicle) > 0`) |
+| rail | `RecastNavmeshFactoryTests.CE13292_AVehicle_PassesOnlyAGarageDoor_NotLocked` (open ✓ with a Door mark · closed ✓ · locked ✗ · a 5 m Single ✗ · a man through the Single ✓); red-proved with N2 as it was |
+
 ## 4. Change map — what each consumer must do
 
 ```mermaid
