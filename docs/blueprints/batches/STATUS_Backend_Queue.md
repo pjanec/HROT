@@ -419,14 +419,17 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - Lane notes read: Tr_Start hang = CE-6686 (done), respawn descriptor = CE-6677 (done), 8× SimVelocity = CE-3913 (open), fire truck + ships = CE-3908 (done), aero CE-3905 ack (FYI).
 - **SMOKE after CE-3915: 75/75 + 2/2 windowed, 0 VOID** (`artifacts/scenario-regression/20261228-090731`).
 
-## 2026-12-28 night — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — IN PROGRESS
+## 2026-12-29 — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — IN PROGRESS; split with behaviors (their NOTE_Behaviors_To_Backend_Living_City_S1_Split)
 
-| # | row | state |
-|---|---|---|
-| 1 | CE-13291 door kinds | ✅ `f068284d66` (note to terrain + unreal-ig) |
-| 2 | CE-13293 vehicle ramps | ✅ `2462cfc69d` (D-12: a wide stairs already bakes on the vehicle layer; vehicleRamps = the validated name) |
-| 4 | CE-13290 S0 grammar | ⏳ IN PROGRESS (design §25 `67133d6faf`) |
-| 3 | CE-13292 vehicles through a Garage door | next — premises measured: doorways marked on every layer, baked open (`NavDoorways.cs:638`), the gate `:937` |
-| 5–12 | stations, stock, types, beacon, closures, roof landing, population, --macro | queued; ids measured free on every lane: vehicles 176–177, helicopters 427–429, stations 8829 / 8831–8833 |
+| # | row | owner | state |
+|---|---|---|---|
+| 1 | CE-13291 door kinds | backend | ✅ `f068284d66` |
+| 2 | CE-13293 vehicle ramps | backend | ✅ `2462cfc69d` (a wide stairs already bakes on the vehicle layer) |
+| 4 | CE-13290 S0 grammar | backend | ✅ `34c5779050` + `ad7be60bd8` (an unresolved door / building / edge fails, never passes vacuously) |
+| 3 | CE-13292 vehicles through a Garage door | behaviors | ✅ `e13789873b` (merged `4143888f5b`) |
+| 12 | CE-13301 `--macro` tier | behaviors | ✅ `8783d57a10` |
+| 5 + 7 | CE-13294 station types · CE-13296 new types | backend | ⏳ IN PROGRESS — ids 176, 177, 427–429, 660–663 (§19.1) |
+| 6 | CE-13295 launch and recovery | behaviors | after 5 + 7 |
+| 8–11 | beacon · closures · roof landing · population | backend | queued |
 
-Scenarios wait for terrain's `living-town` (CE-13302).
+Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).
