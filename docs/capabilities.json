@@ -6851,6 +6851,14 @@
      "scenarios": [
       "scenarios/tests/lc-station-launch"
      ]
+    },
+    {
+     "id": "CITY-STATION-PAD-AIRCRAFT",
+     "capability": "A station launches its aircraft from the roof pad and takes it back when it has landed there",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-station-heli-launch"
+     ]
     }
    ]
   }

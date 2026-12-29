@@ -427,6 +427,54 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3921</c> (Urban Incident §19.2) — a station's AIRCRAFT is home LANDED AT ITS PAD: taken back (stock + 1, no door command); one landed at the bay,
+        /// or still airborne over the pad, is not. 🔴 Red-proof (compiles): home = the bay for an aircraft too ⇒ the one on the pad stays.
+        /// </summary>
+        [Fact]
+        public void CE3921_AStationsAircraftLandedOnItsPad_GoesIntoTheStock()
+        {
+            const long StationType = 7603, HeliType = 7604;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!;
+            var stationTkb = new Fdp.Interfaces.TkbTemplate("TestPadStation", StationType);
+            stationTkb.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { BayForwardM = 3.5f, Pad = new() { ForwardM = 0f, LeftM = -10f, HeightM = 10f } });
+            stationTkb.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 3.5f });
+            db.Register(stationTkb);
+            db.Register(new Fdp.Interfaces.TkbTemplate("TestHeli", HeliType));
+            if (!_w.IsComponentTypeRegistered<FlightState>()) _w.RegisterComponent<FlightState>();
+            if (!_w.Bus.IsRegistered<Fdp.Toolkit.Terrain.DoorCommandEvent>()) _w.Bus.Register<Fdp.Toolkit.Terrain.DoorCommandEvent>();
+
+            var station = _w.CreateEntity();
+            _w.AddComponent(station, new SimTransform { Position = new Vector3(106f, 108f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(station, new TkbIdentity { TkbType = new TkbTypeId(StationType) });
+            _w.AddComponent(station, new NetworkIdentity { Value = 8301 });
+            _w.AddComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = HeliType, Count = 1 } } }));
+            var pad = new Vector3(106f, 98f, 10f);    // 10 m to its right, on the roof
+            var bay = new Vector3(109.5f, 108f, 0f);
+
+            Entity Heli(Vector3 at, byte airborne)
+            {
+                var h = _w.CreateEntity();
+                _w.AddComponent(h, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                _w.AddComponent(h, new TkbIdentity { TkbType = new TkbTypeId(HeliType) });
+                _w.AddComponent(h, new Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+                _w.AddComponent(h, new FlightState { Airborne = airborne });
+                _w.AddComponent(h, new DroneHqLink { Hq = new EntityLink(new EntityRef(8301)) });
+                _w.AddComponent(h, new NavigationIntent { FinalDestination = at });
+                _w.AddComponent(h, new NavigationStatus());
+                return h;
+            }
+            var atBay = Heli(bay, 0);
+            var hovering = Heli(pad, 1);
+            var back = Heli(pad, 0);
+            Assert.False(ShipToShore.TryRecover(_w, atBay));
+            Assert.False(ShipToShore.TryRecover(_w, hovering));
+            Assert.True(ShipToShore.TryRecover(_w, back));
+            Assert.Equal(2, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(station), HeliType));
+            _w.Bus.SwapBuffers();
+            Assert.Empty(_w.Bus.Read<Fdp.Toolkit.Terrain.DoorCommandEvent>().ToArray());
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13295</c> (Urban Incident §19.3) — a STATION's ambulance back at its bay (destination there, at rest, only its seat-preset crew — the paramedic in a
         /// passenger seat) goes into the stock, is removed with its crew, and the bay's Garage door is told to close. Not: 10 m out, still moving, or with a
         /// patient in the back. 🔴 Red-proof (compiles): <c>StationRecoverMetres</c> = the boats' 60 m ⇒ the one 10 m out is taken back.
