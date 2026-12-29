@@ -17,36 +17,41 @@ def note(x, y, lines):
 s.text(20, 72, "A · Add Entity ▸ Friendly… ▸ Stations, then the hospital's ghost on the map", "#E8E8EE", 13)
 x, y, w, h = 20, 84, 860, 470
 s.window(x, y, w, h, "Add Friendly Entity")
-s.field(x + 8, y + 26, w - 130, "search…", hint=True); s.button(x + w - 114, y + 25, 50, "List"); s.button(x + w - 60, y + 25, 52, "Tiles", fill=C.BTNSEL)
-groups = [("Soldiers", FA.PERSON_RIFLE, C.SUB), ("Civilians", FA.USERS, C.TEAL), ("Ground vehicles", FA.VAN, C.ORANGE), ("Aircraft", FA.PLANE, C.BLUE),
-          ("Stations", FA.HOUSE, C.GREEN), ("Units", FA.SITEMAP, C.BLUE), ("Areas & routes", FA.POLYGON, C.VIOLET), ("Props", FA.CUBES, C.GREY)]
-for i, (g, gl, gc) in enumerate(groups):
-    gy = y + 52 + i * 24
-    if g == "Stations": s.rect(x + 6, gy, 150, 22, C.NEUTRALSEL, rx=3)
-    s.glyph(gl, x + 12, gy + 4, gc, 12.5); s.text(x + 32, gy + 15, g)
-    if g == "Stations": s.text(x + 150, gy + 15, "4", C.DIS, 12, "end")
-green(x + 4, y + 52 + 4 * 24 - 2, 154, 26)
-tiles = [("Hospital", "beds · air amb.", C.RED), ("Fire station", "fire engines", C.ORANGE), ("Police station", "patrol · heli", C.BLUE), ("News station", "van · heli", C.VIOLET)]
+s.field(x + 8, y + 26, w - 130, ""); s.button(x + w - 114, y + 25, 34, "List"); s.button(x + w - 78, y + 25, 72, "Thumbnails", fill=C.BTNSEL)
+# the group list as captured from the real gallery (context; counts as captured), Stations added
+groups = [("All", None, C.SUB, "283"), ("Recent & favourites", FA.STAR, C.AMBER, "16"), ("Soldiers", FA.PERSON_RIFLE, C.BLUE, "40"), ("Ground vehicles", FA.VAN, C.BLUE, "55"),
+          ("Aircraft", FA.PLANE, C.BLUE, "27"), ("Units", FA.USERS, C.BLUE, "7"), ("Civilians", FA.USERS, C.SUB, "18"), ("Animals", None, C.SUB, "16"),
+          ("Areas & routes", FA.POLYGON, C.DIS, "0"), ("Buildings", FA.HOUSE, C.ORANGE, "16"), ("Stations", FA.HOUSE, C.GREEN, "4"), ("Earthworks", FA.MOUNTAIN, C.ORANGE, "17")]
+for i, (g, gl, gc, n) in enumerate(groups):
+    gy = y + 52 + i * 22
+    if g == "Stations": s.rect(x + 6, gy, 154, 21, C.NEUTRALSEL, rx=3)
+    if gl: s.glyph(gl, x + 12, gy + 4, gc, 12)
+    s.text(x + 32, gy + 15, g, C.DIS if n == "0" else C.TXT, 12); s.text(x + 160, gy + 15, n, C.DIS, 10.5, "end")
+green(x + 4, y + 52 + 10 * 22 - 2, 158, 25)
+tiles = [("Hospital", "beds, air ambulance", C.RED), ("Fire station", "fire engines", C.ORANGE), ("Police station", "patrol, helicopter", C.BLUE), ("News station", "van, helicopter", C.VIOLET)]
 for i, (n, line, gc) in enumerate(tiles):
     tx = x + 170 + i * 112; ty = y + 56
-    s.rect(tx, ty, 104, 108, C.NEUTRALSEL if i == 0 else C.NEUTRAL, stroke="#C8C8D4" if i == 0 else "#56627A", rx=4)
-    s.glyph(FA.HOUSE, tx + 39, ty + 22, gc, 26)
-    s.text(tx + 52, ty + 78, n, anchor="middle", sz=12); s.text(tx + 52, ty + 96, line, C.DIS, 10, "middle")
-green(x + 166, y + 52, 452, 116)
+    s.rect(tx, ty, 104, 116, C.NEUTRALSEL if i == 0 else C.BG, stroke="#C8C8D4" if i == 0 else None, rx=4)
+    s.rect(tx + 4, ty + 4, 96, 70, "#3F4A38"); s.glyph(FA.HOUSE, tx + 38, ty + 24, gc, 28)
+    s.text(tx + 6, ty + 90, n, sz=12); s.text(tx + 6, ty + 106, line, C.DIS, 10)
+green(x + 166, y + 52, 452, 124)
 px = x + 630; py = y + 56
-s.line(px - 8, y + 50, px - 8, y + h - 44)
-s.text(px, py + 14, "Hospital", "#E8E8EE", 13.5, weight="bold")
-for i, (k, v) in enumerate([("Placed as", "Friendly"), ("Building", "house:hospital"), ("Places", "building + station"), ("Stock", "ambulance 3 · helicopter 1")]):
-    s.text(px, py + 40 + i * 20, k, C.DIS, 12); s.text(px + 72, py + 40 + i * 20, v, sz=12)
-s.text(px, py + 130, "One click, one undo step.", C.DIS, 12)
+s.line(px - 8, y + 50, px - 8, y + h - 70)
+s.rect(px, py, 96, 70, "#3F4A38"); s.glyph(FA.HOUSE, px + 33, py + 20, C.RED, 30)
+s.text(px, py + 92, "Hospital", "#E8E8EE", 13.5); s.text(px, py + 110, "Stations", C.DIS, 12)
+s.line(px, py + 120, x + w - 8, py + 120)
+for i, (k, v) in enumerate([("Placed as", "Friendly"), ("Places", "building + station"), ("Building", "house:hospital"), ("Stock", "ambulance 3, helicopter 1")]):
+    s.text(px, py + 140 + i * 20, k, C.DIS, 12); s.text(px + 68, py + 140 + i * 20, v, sz=12)
+s.text(px, py + 232, "One click, one undo step.", C.DIS, 12)
 # Population area tile lives in Areas & routes
-s.text(x + 170, y + 208, "Areas & routes (the existing group)", C.NOTE, 11.5)
+s.text(x + 170, y + 214, "In the existing Areas & routes group (shown here for the new tile)", C.NOTE, 11.5)
 for i, (n, gl) in enumerate([("Area", FA.POLYGON), ("Route", FA.ROUTE), ("Population area", FA.USERS)]):
-    tx = x + 170 + i * 112; ty = y + 216
-    s.rect(tx, ty, 104, 96, C.NEUTRAL, stroke="#56627A", rx=4); s.glyph(gl, tx + 39, ty + 20, C.VIOLET if i < 2 else C.GREEN, 26)
+    tx = x + 170 + i * 112; ty = y + 222
+    s.rect(tx, ty, 104, 96, C.BG, stroke="#56627A", rx=4); s.glyph(gl, tx + 39, ty + 20, C.TEAL if i < 2 else C.GREEN, 26)
     s.text(tx + 52, ty + 76, n, anchor="middle", sz=12)
-green(x + 170 + 2 * 112 - 4, y + 212, 112, 104)
-s.button(x + w - 140, y + h - 34, 126, "Place on map"); s.button(x + w - 220, y + h - 34, 70, "Cancel")
+green(x + 170 + 2 * 112 - 4, y + 218, 112, 104)
+# footer as captured: bottom left
+s.button(x + 8, y + h - 30, 96, "Place on map"); s.button(x + 110, y + h - 30, 56, "Cancel")
 
 # the map with the ghost
 mx, my, mw, mh = 900, 84, 580, 470

@@ -52,7 +52,7 @@ public static class TerrainGhost
         string heading = $"heading {System.Math.Round(headingDeg)}° · R to rotate";
         try
         {
-            if (kind == TerrainPickKind.House)
+            if (kind is TerrainPickKind.House or TerrainPickKind.Station)
             {
                 var foot = FeatureExpander.HouseFootprint(ctx.Assets, id, at, headingDeg);
                 return new TerrainGhostShape { Outline = Hull(foot), Houses = new[] { foot }, HousesPlaced = 1, Line1 = heading, Line2 = "one house, set on the ground here" };

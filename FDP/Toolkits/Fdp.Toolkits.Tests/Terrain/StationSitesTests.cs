@@ -36,5 +36,18 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(-1, b);
             Assert.False(StationSites.TryBuildingOf(repo, unkeyed, out _));
         }
+
+        /// <summary>⭐ <c>CE-13305</c> — a PLACED house whose <see cref="TerrainFeature.Target"/> is set expands to a building LABELLED by it (the station's key); without one the label is
+        /// <c>&lt;key&gt;/0</c> as before. 🔴 Red-proof (compiles): <c>OfKind</c> not passing the target to <c>House</c> ⇒ red.</summary>
+        [Fact]
+        public void CE13305_APlacedHouseWithATarget_IsLabelledByIt()
+        {
+            var flat = new TerrainWorld { Name = "f", BoundsMin = new System.Numerics.Vector2(-50f), BoundsMax = new System.Numerics.Vector2(50f), Height = new TerrainHeightGrid(new System.Numerics.Vector2(-50f), 1f, 101, 101, new float[101 * 101]) };
+            string Label(string target) => OverlayExpansion.Label(FeatureExpander.OfKind(TerrainFeature.House, "g", "hospital", 0f, 0f, 1, System.Numerics.Vector2.Zero, System.Array.Empty<System.Numerics.Vector2>(),
+                flat, BuriedTestWorld.Assets(), System.Array.Empty<string?>(), target)[0]);
+
+            Assert.Equal("hospital-1", Label("hospital-1"));
+            Assert.Equal("g/0", Label(""));
+        }
     }
 }

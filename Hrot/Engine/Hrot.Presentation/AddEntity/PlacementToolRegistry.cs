@@ -132,7 +132,7 @@ public static class PlacementToolRegistry
     /// ⭐ Terrain authoring U-2 — arms the ordinary point tool for a terrain block / house: the block (8817) or feature (8818) type with the pick's spec riding in the placement JSON
     /// (<see cref="TerrainBirth"/> reads it at the tool's commit, in the ONE adapter every host's point commit passes, and gives the new entity its <c>TerrainBlock</c> / <c>TerrainFeature</c>).
     /// </summary>
-    public static bool ArmTerrain(ISpawnController spawn, TerrainPick pick)
+    public static bool ArmTerrain(ISpawnController spawn, TerrainPick pick, eForceIdentifier side = eForceIdentifier.FORCE_NEUTRAL)
     {
         ArgumentNullException.ThrowIfNull(spawn);
         ArgumentNullException.ThrowIfNull(pick);
@@ -144,7 +144,8 @@ public static class PlacementToolRegistry
             spawn.NameArmedTool(pick.Name);   // ⭐ CE-1977 — the cursor label says "Ditch", not "Draw Area"
             return true;
         }
-        spawn.StartPlacementMode(pick.Kind == TerrainPickKind.Block ? TkbEntityTypes.TerrainBlock : TkbEntityTypes.TerrainFeature, TerrainBirth.PlacementJson(pick));
+        spawn.StartPlacementMode(pick.Kind == TerrainPickKind.Block ? TkbEntityTypes.TerrainBlock : TkbEntityTypes.TerrainFeature,
+            pick.Kind == TerrainPickKind.Station ? TerrainBirth.PlacementJson(pick, side) : TerrainBirth.PlacementJson(pick));   // ⭐ CE-13305 — only a station has a side
         spawn.NameArmedTool(pick.Name);
         return true;
     }

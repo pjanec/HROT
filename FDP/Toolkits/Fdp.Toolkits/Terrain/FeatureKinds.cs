@@ -31,7 +31,7 @@ namespace Fdp.Toolkit.Terrain
             switch (kind)
             {
                 case TerrainFeature.House:
-                    return new[] { House(baseWorld, assets, template, at, headingDeg, pad, key) };
+                    return new[] { House(baseWorld, assets, template, at, headingDeg, pad, key, target) };   // ⭐ CE-13305 — a Target on a house NAMES its building (a station's @Key)
                 case TerrainFeature.Wall:
                 {
                     string material = template.Length > 0 ? template : TerrainMaterialLibrary.DefaultMaterial;
