@@ -40,12 +40,12 @@
       "after": "t1fires"
     },
     {
-      "name": "(R) Tank 1 fires within 12 s of first seeing a T-72 (turret down → hull down → the gunner's lay → the round; CE-2635: a step re-lays from scratch)",
-      "if": "t1sees",
+      "name": "(R) Tank 1's round goes within 4 s of its first sight of a T-72 (the lay starts at turret down, the hull creeps to hull down meanwhile — CE-2635; judged when it fires: a tank whose target died and that sees no other backs off unfired)",
+      "if": "t1fires",
       "on": "shot",
       "by": "Tank 1",
       "after": "t1sees",
-      "before": "t1sees+12"
+      "before": "t1sees+4"
     },
     {
       "name": "(R) Tank 2 goes no further than hull down: never more than 10 m past where it first sees a T-72",
@@ -78,12 +78,12 @@
       "after": "t2fires"
     },
     {
-      "name": "(R) Tank 2 fires within 12 s of first seeing a T-72 (turret down → hull down → the gunner's lay → the round; CE-2635: a step re-lays from scratch)",
-      "if": "t2sees",
+      "name": "(R) Tank 2's round goes within 4 s of its first sight of a T-72 (the lay starts at turret down, the hull creeps to hull down meanwhile — CE-2635; judged when it fires: a tank whose target died and that sees no other backs off unfired)",
+      "if": "t2fires",
       "on": "shot",
       "by": "Tank 2",
       "after": "t2sees",
-      "before": "t2sees+12"
+      "before": "t2sees+4"
     },
     {
       "name": "(R) Tank 3 goes no further than hull down: never more than 10 m past where it first sees a T-72",
@@ -116,12 +116,12 @@
       "after": "t3fires"
     },
     {
-      "name": "(R) Tank 3 fires within 12 s of first seeing a T-72 (turret down → hull down → the gunner's lay → the round; CE-2635: a step re-lays from scratch)",
-      "if": "t3sees",
+      "name": "(R) Tank 3's round goes within 4 s of its first sight of a T-72 (the lay starts at turret down, the hull creeps to hull down meanwhile — CE-2635; judged when it fires: a tank whose target died and that sees no other backs off unfired)",
+      "if": "t3fires",
       "on": "shot",
       "by": "Tank 3",
       "after": "t3sees",
-      "before": "t3sees+12"
+      "before": "t3sees+4"
     },
     {
       "name": "(R) Tank 4 goes no further than hull down: never more than 10 m past where it first sees a T-72",
@@ -154,12 +154,12 @@
       "after": "t4fires"
     },
     {
-      "name": "(R) Tank 4 fires within 12 s of first seeing a T-72 (turret down → hull down → the gunner's lay → the round; CE-2635: a step re-lays from scratch)",
-      "if": "t4sees",
+      "name": "(R) Tank 4's round goes within 4 s of its first sight of a T-72 (the lay starts at turret down, the hull creeps to hull down meanwhile — CE-2635; judged when it fires: a tank whose target died and that sees no other backs off unfired)",
+      "if": "t4fires",
       "on": "shot",
       "by": "Tank 4",
       "after": "t4sees",
-      "before": "t4sees+12"
+      "before": "t4sees+4"
     },
     {
       "name": "(R) Tank 1 and Tank 2 are never closer than 8 m",
