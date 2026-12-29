@@ -1760,6 +1760,119 @@ Measured on `wide-corridor` (a 30 m open corridor between detached houses, `scri
 not protected. ⏭ stays with the penetration tables (a tuning decision); the street fight's `cover` checks therefore count a fence as cover too.
 Rails: `CorridorCoverTests` (Fdp.Toolkits.Tests).
 
+## 3m. Living City S1 — door kinds, vehicle ramps, vehicles through a Garage door *(backend, `2026-12-28`; `CE-13291` / `CE-13293` / `CE-13292`; build-state: READY-TO-BUILD — R-4453, the defaults D-5…D-13 of [PLAN_Living_City §6](designs/city-life/PLAN_Living_City.md))*
+
+⭐ One door model, three kinds. A kind changes the door's WIDTH warnings, its DRAWING and (for vehicles only) whether the vehicle layer may pass it.
+⛔ The template key is `doorKind`, never `kind` (an opening's `kind` is already `door / window / gap`, D-5).
+
+```mermaid
+classDiagram
+  class TerrainBuildingExpander {
+    +ReadOpenings() reads doorKind (absent = Single)
+    +ReadStairs() existing: from / to / width / toStorey / fromRise / toRise
+    +ReadVehicleRamps() NEW: the stairs' exact shape, validated
+  }
+  class TerrainOpening {
+    Kind : door / window / gap
+    Width, SillZ, HeadZ, DoorKey, Glazed
+    +DoorKind : Single / Double / Garage  (init, default Single)
+  }
+  class TerrainWorld { +DoorKindOf(door) reads the door's opening }
+  class TerrainDoorKind { <<enum>> Single=0 Double=1 Garage=2 }
+  class BuildingPanelDump { +Write() adds "doorKind" beside doorKey (D-11) }
+  class DoorLeaf3D { +Box(leaf, angle, kind, part) · +PartCount(kind) · +Enclosing(leaf, angle, kind) }
+  class DoorLeafGizmo { +OpenLine(hinge, tip, kind, part), DoorPickGizmo picks the same lines }
+  class NavDoorways { door filter: doorKey to kind map; vehicle passes Garage only (CE-13292) }
+  class DoorPassageSystem { opens a closed door for a mover with NavState; a vehicle's reach = length/2 + 1 m }
+  TerrainBuildingExpander --> TerrainOpening : makes
+  TerrainOpening --> TerrainDoorKind
+  BuildingPanelDump ..> TerrainOpening : exports
+  DoorLeaf3D ..> TerrainDoorKind
+  DoorLeafGizmo ..> TerrainWorld : DoorKindOf
+  DoorLeaf3D ..> TerrainWorld : DoorKindOf
+  NavDoorways ..> TerrainDoorKind
+  NavDoorways ..> DoorPassageSystem : a Closed Garage door costs, then is opened
+```
+*What the picture shows: the kind is one new field on the opening every consumer already reads. Nothing new is stored on the door entity: the drawing and
+the vehicle filter look the kind up from the opening by its door key.*
+
+**As built, door kinds (`CE-13291`, `2026-12-28`)**
+
+| | |
+|---|---|
+| parse | `TerrainBuildingExpander.AddPanel` (`ParseDoorKind`); constants `DoubleDoorMinWidth` 1.6, `GarageDoorMinWidth` 4.8, `GarageDoorMinHead` 2.4 (head − sill) |
+| the one source | `TerrainOpening.DoorKind`; `TerrainWorld.DoorKindOf(door)` reads it through `TerrainDoorDef.Panel / Opening` — no parallel list |
+| export | `OpeningRecord.DoorKind` (`BuildingRecords`), written as `doorKind` beside `doorKey` / `doorId` (`BuildingPanelDump`); `Format` stays 1 |
+| 3-D | `DoorLeaf3D.Box(leaf, angle, kind, part)`; an open Garage is a 0.15 m strip (`RolledHeight`) under the head; `Enclosing` gives the one box a click picks. Callers: `EntityBodyLayer3D`, `FrameInteriorLayer3D` |
+| 2-D | open Double: two half lines; open Garage: a 0.3 m tick at each jamb (the pick also keeps the doorway line, so it stays clickable) |
+| rails | `GlassPaneTests.ADoorsKind_*` / `AnUnknownDoorKind_*`, `BuildingPanelDumpTests.ADoorsKind_IsExported`, `Map3DTests.CE13291_*` |
+
+| kind | width warning (the expander warns, never refuses — as CE-3700) | drawn | vehicle layer (CE-13292) |
+|---|---|---|---|
+| `Single` (default) | — | one leaf, swings 90° | a wall |
+| `Double` | < 1.6 m | two half leaves, each swings 90° from its own jamb | a wall |
+| `Garage` | < 4.8 m wide or head < 2.4 m (D-6: vehicle layer radius 1.8 m, height 2.0 m) | one panel that rolls UP into the head | Open passes · Closed passes at a cost, opened on arrival · Locked = wall (D-7) |
+
+**`vehicleRamps` (D-12 / D-13).** A storey-level array with the stairs' exact shape (`from`, `to`, `width`, `toStorey`?, `fromRise`?, `toRise`?), made into
+the same `Ramp` walkable. Validation, refused with the field's path: width ≥ 4.5 m · slope ≤ 12° · headroom ≥ 2.4 m over its length. The hole in the
+deck above is authored as floor rings (as `underground-post`). ⭐ If a wide stairs entry already bakes on the vehicle layer (D-12, measured first),
+`vehicleRamps` is only the validated name for it, nothing else changes.
+
+**As built, vehicle ramps (`CE-13293`, `2026-12-28`)**
+
+| | |
+|---|---|
+| D-12, measured | ✅ YES: a plain `stairs` entry 5 m wide at 10° already bakes on the vehicle layer (path from the ground to the upper deck complete, end at z 3.0). ⇒ the bake and the walkable are unchanged |
+| parse | `TerrainBuildingExpander.ReadRamp` reads one flight for BOTH `stairs` and `vehicleRamps` |
+| refused | `…vehicleRamps[j].width` < 4.5 · `…vehicleRamps[j].to` slope > 12° (rise / horizontal run) · headroom < 2.4 m (`CheckHeadroom`) |
+| headroom | measured, not the storey-height approximation: every other walkable of the building (deck, roof, another ramp) over the ramp, sampled every 0.5 m along the middle and both edges. A wall or a ladder over the ramp is not checked |
+| rails | `RecastNavmeshFactoryTests.CE13293_*` |
+
+```mermaid
+sequenceDiagram
+  participant V as vehicle (NavState)
+  participant P as planner (vehicle layer)
+  participant F as NavDoorways filter
+  participant D as DoorPassageSystem
+  participant W as door entity (Door.State)
+  V->>P: path to a point inside the garage
+  P->>F: may I pass poly of door K?
+  F-->>P: K is Garage: Open yes · Closed yes, with cost · Locked no
+  V->>D: within length/2 + 1 m of a Closed door on its path
+  D->>W: open request (the people's path, unchanged)
+  W-->>V: Open: the vehicle drives through
+```
+*What the picture shows: a vehicle uses the doors exactly as a man does; the only new decision is the filter's kind check. The mesh is baked with every
+door open (D-8, verified before building); a Single or Double door is a wall to a vehicle by the filter, not by the bake.*
+
+### 3m.B ⚠ The door rule N2 CHANGES — a vehicle passes a GARAGE door *(CE-13292, D-7…D-9; ⭐ as built `2026-12-28` by the BEHAVIORS lane — the two lanes started this handoff in the same minute; behaviors yielded rows 1–2 to backend and keeps row 3's path, ported onto `TerrainWorld.DoorKindOf`)*
+
+⛔ **Was (N2, §3j):** *"a vehicle never uses a doorway"* — every doorway polygon refused to the vehicle filter. ⭐ **Now:** a vehicle uses ONLY a `Garage` door:
+**Open** passes · **Closed** passes at the closed-door cost (`ClosedDoorPenaltyMetres`, every layer) and `DoorPassageSystem` opens it on arrival · **Locked** is a wall.
+A Single or Double door — however wide — stays closed to vehicles.
+
+```mermaid
+sequenceDiagram
+    participant B as bake (DoorAwareLayers / the hull carve)
+    participant F as DoorAwareQueryFilter (vehicle layer)
+    participant P as planner (PlanPath)
+    participant D as DoorPassageSystem
+    participant C as DoorCommandSystem (the door's owner)
+    B->>F: GarageDoors = NavDoorways.GarageDoors(world) — DoorKindOf per door, once per bake
+    P->>F: PassFilter(door poly)
+    F-->>P: Garage and not Locked ⇒ pass (Closed + its cost)
+    P-->>D: the path marks the doorway (TraversalKind.Door)
+    D->>D: within ReachOf(vehicle) = half its length + 1 m of the door
+    D->>C: DoorCommandEvent Open (Closed door) — holds the vehicle until Open
+```
+*What the picture shows: the vehicle reuses the people's whole door chain — mark, hold, command, release; only the filter's gate and the reach differ.*
+
+| measured | |
+|---|---|
+| D-8 (no re-bake) | ✅ the mesh is baked with every door open (a door opening is a gap in the panel; the state is read at query time) — the rail's CLOSED garage door has a vehicle path |
+| the doorway on the vehicle layer | ✅ doorway volumes mark every layer (`Volume.Layers = 0`): a 5 m door bakes into door polygons on the vehicle layer (`DoorPolyCount(Vehicle) > 0`) |
+| rail | `RecastNavmeshFactoryTests.CE13292_AVehicle_PassesOnlyAGarageDoor_NotLocked` (open ✓ with a Door mark · closed ✓ · locked ✗ · a 5 m Single ✗ · a man through the Single ✓); red-proved with N2 as it was |
+
 ## 4. Change map — what each consumer must do
 
 ```mermaid

@@ -201,6 +201,8 @@ internal static class BuildingTemplateGenerator
                             w.WriteString("kind", op.Kind);
                             w.WriteNumber("at", op.At);
                             w.WriteNumber("width", op.Width);
+                            if (op.DoorKind != null) w.WriteString("doorKind", op.DoorKind);   // ⭐ CE-13304 — backend's expander parses it (unknown keys are ignored today)
+                            if (op.DoorKind == GarageDoor.Kind) w.WriteNumber("headZ", Math.Min(GarageDoor.Head, d.Heights[k]));
                             if (op.DoorId != null) { w.WriteString("doorId", op.DoorId); w.WriteString("initial", "closed"); }
                             w.WriteEndObject();
                         }

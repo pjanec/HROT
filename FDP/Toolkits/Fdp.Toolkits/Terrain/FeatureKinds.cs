@@ -71,6 +71,8 @@ namespace Fdp.Toolkit.Terrain
                     return SideDugout(key, at, headingDeg, baseWorld, where);   // ⭐ CE-3602 (B2) — the side dugout: stepped buried boxes and a room (UndergroundFeatures.cs); ⛔ SUPERSEDES CE-3590's carve + thin roof
                 case TerrainFeature.Ground when template == UndergroundPostTemplate || template == UndergroundPostZigzag:
                     return UndergroundPost(key, template, pad, at, headingDeg, baseWorld, assets, where);   // ⭐ CE-3603 (B3) — two buried storeys + a shaft and a stair hut on the surface
+                case TerrainFeature.Ground when template == UndergroundGarageTemplate:
+                    return UndergroundGarage(key, pad, at, headingDeg, baseWorld, assets, where);   // ⭐ CE-13303 — a buried deck + an open vehicle-ramp shaft
                 case TerrainFeature.Ground when template.StartsWith(TunnelPrefix, StringComparison.Ordinal):
                     return Tunnel(key, template, points, pad, baseWorld, where, trenches);   // ⭐ CE-3601 (B1) — a corridor of buried boxes along a line
                 case TerrainFeature.Ground when template == DitchPresets.BuriedRoom:

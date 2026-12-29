@@ -1644,7 +1644,7 @@ population system — never a second scatter inside the expander.*
 | **ML-G1f** | unchanged: the instance saves, never the copies; a `NoReplay` holder keeps `Repeat` / `Vary` for the editor | — |
 | **ML-G3** *(new)* | a macro child may say `WithMembers`; the expander adds the men with `MacroOrigin` in the same batch | — |
 | **ML-G4** *(new)* | crowds are a POPULATION AREA — `AnimalArea` generalised to civilians (types, count, brain + params, seed); LC-3 and LC-4 use it | `Repeat` + `Scatter` |
-| **ML-G5** *(new)* | `scenario-regression.sh --macro <name>` runs every user of a macro; required on any macro edit | — |
+| **ML-G5** *(new)* | `scenario-regression.sh --macro <name>` runs every user of a macro; required on any macro edit. ✅ **BUILT `2026-12-28`** (CE-13301): `scripts/scenario-regression.sh --macro forces/red-qrf` (Scenario_Regression §23) | — |
 
 ### 19.6 ⛔ `Repeat` DROPPED *(🔒 user, `2026-12-28`: "ok, so do we need the repeat at all?" → "yes, drop repeat")*
 

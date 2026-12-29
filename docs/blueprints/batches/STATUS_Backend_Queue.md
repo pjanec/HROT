@@ -418,3 +418,15 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - CE-3916: `bodies.json` `FixedWingUav` for Orion-E (420) and Chaklun (421), on the Jet kit (ui's CE-6680 ask); note to ui.
 - Lane notes read: Tr_Start hang = CE-6686 (done), respawn descriptor = CE-6677 (done), 8× SimVelocity = CE-3913 (open), fire truck + ships = CE-3908 (done), aero CE-3905 ack (FYI).
 - **SMOKE after CE-3915: 75/75 + 2/2 windowed, 0 VOID** (`artifacts/scenario-regression/20261228-090731`).
+
+## 2026-12-28 night — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — IN PROGRESS
+
+| # | row | state |
+|---|---|---|
+| 1 | CE-13291 door kinds | ✅ `f068284d66` (note to terrain + unreal-ig) |
+| 2 | CE-13293 vehicle ramps | ✅ `2462cfc69d` (D-12: a wide stairs already bakes on the vehicle layer; vehicleRamps = the validated name) |
+| 4 | CE-13290 S0 grammar | ⏳ IN PROGRESS (design §25 `67133d6faf`) |
+| 3 | CE-13292 vehicles through a Garage door | next — premises measured: doorways marked on every layer, baked open (`NavDoorways.cs:638`), the gate `:937` |
+| 5–12 | stations, stock, types, beacon, closures, roof landing, population, --macro | queued; ids measured free on every lane: vehicles 176–177, helicopters 427–429, stations 8829 / 8831–8833 |
+
+Scenarios wait for terrain's `living-town` (CE-13302).

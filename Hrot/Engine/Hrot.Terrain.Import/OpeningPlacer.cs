@@ -1,7 +1,7 @@
 namespace Hrot.Terrain.Import;
 
 /// <summary>A door or window mapped onto a wall of a template: <see cref="At"/> is the opening's START along the wall.</summary>
-internal sealed record PlacedOpening(string Kind, int Edge, int Storey, double At, double Width, string? DoorId);
+internal sealed record PlacedOpening(string Kind, int Edge, int Storey, double At, double Width, string? DoorId, string? DoorKind = null);
 
 /// <summary>
 /// ⭐ I-e: each input point → the nearest footprint edge within <see cref="Reach"/> (ground-floor doors <see cref="GroundDoorReach"/>, recessed entrances) (0.6 m — the real noise is ≤ 0.3 m off-wall; the heading is
@@ -51,11 +51,11 @@ internal static class OpeningPlacer
             if (party.IsShared(buildingId, best)) { onParty++; continue; }
             var p = ring[best]; var q = ring[(best + 1) % n];
             double len = Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Y - p.Y) * (q.Y - p.Y));
-            double width = o.Type == "door" ? DoorWidth : WindowWidth;
+            double width = o.Width ?? (o.Type == "door" ? DoorWidth : WindowWidth);   // ⭐ CE-13304 — a Garage door says its own
             if (len < width + 0.1) { other++; continue; }
             double at = Math.Clamp(bestT - width / 2, 0.05, len - width - 0.05);
             if (placed.Any(x => x.Edge == best && x.Storey == o.Storey && at < x.At + x.Width + 1e-3 && x.At < at + width + 1e-3)) { overlap++; continue; }
-            placed.Add(new PlacedOpening(o.Type, best, o.Storey, Math.Round(at, 3), width, o.Type == "door" ? "d" + doors++ : null));
+            placed.Add(new PlacedOpening(o.Type, best, o.Storey, Math.Round(at, 3), width, o.Type == "door" ? "d" + doors++ : null, o.DoorKind));
         }
         bool added = false, doorless = false;
         if (storeys > 0 && !placed.Any(x => x.Kind == "door" && x.Storey == 0))

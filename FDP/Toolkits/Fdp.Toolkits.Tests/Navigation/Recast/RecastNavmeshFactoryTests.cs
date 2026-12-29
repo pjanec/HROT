@@ -1151,4 +1151,88 @@ public sealed class RecastNavmeshFactoryTests
         Assert.Equal(nb, ns);
         for (int i = 0; i < nb; i++) { Assert.Equal(baseline[i].Position.X, wps[i].Position.X, 0.05f); Assert.Equal(baseline[i].Position.Y, wps[i].Position.Y, 0.05f); }
     }
+
+    // ⭐ CE-13292 (Living City S1, D-7; 📄 docs/DESIGN_Building_Interiors.md §3m.5) — a 12 × 10 m garage at (30,30), a 5 m door in its south wall (head 2.6 m)
+    private static string Garage(string doorKind, string initial) => $$$"""
+        {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,80,80],"groundZ":0},"features":[
+          {"type":"Feature","properties":{"kind":"building","label":"G","building":{
+             "footprint":[[0,0],[12,0],[12,10],[0,10]],
+             "storeys":[ {"height":3,"walls":[
+                  {"from":[0,0],"to":[12,0],"openings":[{"kind":"door","at":3.5,"width":5,"headZ":2.6,"doorId":"bay","doorKind":"{{{doorKind}}}","initial":"{{{initial}}}"}]},
+                  {"from":[12,0],"to":[12,10]},{"from":[12,10],"to":[0,10]},{"from":[0,10],"to":[0,0]}]} ]}},
+           "geometry":{"type":"Point","coordinates":[30,30]}}]}
+        """;
+
+    private static readonly Vector3 OutsideTheGarage = new(36f, 18f, 0f), InsideTheGarage = new(36f, 36f, 0f);
+
+    private static DotRecastNavmeshProvider BakeGarage(string doorKind, string initial)
+        => (DotRecastNavmeshProvider)new RecastNavmeshFactory { Layers = NavLayerMask.Infantry | NavLayerMask.Vehicle }.Build(TerrainWorldParser.Parse(Garage(doorKind, initial), "lc"))!;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13292</c> — a VEHICLE drives through an open GARAGE door (its path marks the door), and through a CLOSED one too (at its cost; <c>DoorPassageSystem</c>
+    /// opens it); a Locked garage door is a wall, and a door of any other kind — the same 5 m opening as a Single door — is never a vehicle's (N2 for every other kind).
+    /// 🔴 Red-proof: N2 left as it was (a vehicle never uses a doorway) ⇒ no vehicle path into the garage.
+    /// </summary>
+    [Fact]
+    public void CE13292_AVehicle_PassesOnlyAGarageDoor_NotLocked()
+    {
+        Span<NavWaypoint> wps = stackalloc NavWaypoint[64];
+        uint veh = (uint)NavLayerMask.Vehicle;
+
+        var open = BakeGarage("Garage", "open");
+        Assert.True(open.DoorPolyCount(NavLayerMask.Vehicle) > 0, "the 5 m doorway bakes into door polygons on the vehicle layer too");
+        Assert.True(open.PathExists(OutsideTheGarage, InsideTheGarage, veh), "a vehicle drives through an OPEN garage door");
+        int n = open.PlanPath(OutsideTheGarage, InsideTheGarage, wps, veh);
+        bool door = false;
+        for (int i = 0; i < n; i++) door |= wps[i].Traversal == TraversalKind.Door;
+        Assert.True(door, "the vehicle's path marks the doorway (DoorPassageSystem opens a closed one there)");
+
+        Assert.True(BakeGarage("Garage", "closed").PathExists(OutsideTheGarage, InsideTheGarage, veh), "a CLOSED garage door passes at its cost (the mover opens it)");
+        Assert.False(BakeGarage("Garage", "locked").PathExists(OutsideTheGarage, InsideTheGarage, veh), "a LOCKED garage door is a wall");
+        Assert.False(BakeGarage("Single", "open").PathExists(OutsideTheGarage, InsideTheGarage, veh), "a Single door, however wide, is never a vehicle's");
+        Assert.True(BakeGarage("Single", "open").PathExists(OutsideTheGarage, InsideTheGarage, (uint)NavLayerMask.Infantry), "a man walks through it");
+    }
+
+    // ── ⭐ CE-13293 — vehicle ramps (docs/DESIGN_Building_Interiors.md §3m, D-12 / D-13) ──────────────────
+
+    // An open two-storey car park (30 x 20 m at (20,20)): a 5 m wide ramp (5,5)→(22,5), rise 3 m over 17 m (10°), the upper deck in floor rings round the hole.
+    private static string CarPark(string ramps) => $$$$"""
+        {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,70,60],"groundZ":0},"features":[
+          {"type":"Feature","properties":{"kind":"building","label":"P","building":{
+             "footprint":[[0,0],[30,0],[30,20],[0,20]], "roof":"none",
+             "storeys":[
+               {"height":3, {{{{ramps}}}} },
+               {"height":3,"floor":[ [[0,0],[30,0],[30,2.5],[0,2.5]], [[0,7.5],[30,7.5],[30,20],[0,20]],
+                                     [[22,2.5],[30,2.5],[30,7.5],[22,7.5]], [[0,2.5],[5,2.5],[5,7.5],[0,7.5]] ]}]}},
+           "geometry":{"type":"Point","coordinates":[20,20]}}]}
+        """;
+
+    private const string Ramp = "\"vehicleRamps\":[{\"from\":[5,5],\"to\":[22,5],\"width\":5}]";
+
+    /// <summary>⭐⭐ <c>CE-13293</c> — the vehicle layer climbs a <c>vehicleRamps</c> ramp from the ground to the upper deck of an open car park. 🔴 Red-proof: the expander ignores
+    /// <c>vehicleRamps</c> ⇒ no path to the deck.</summary>
+    [Fact]
+    public void CE13293_TheVehicleLayer_ClimbsAVehicleRamp_ToTheUpperDeck()
+    {
+        var nav = new RecastNavmeshFactory { Layers = NavLayerMask.Vehicle }.Build(TerrainWorldParser.Parse(CarPark(Ramp)))!;
+        var wps = new NavWaypoint[128];
+        var from = new Vector3(12, 25, 0); var deck = new Vector3(35, 35, 3);
+        int n = nav.PlanPath(from, deck, wps, (uint)NavLayerMask.Vehicle);
+        Assert.True(n >= 2 && nav.PathExists(from, deck, (uint)NavLayerMask.Vehicle), $"no vehicle path to the upper deck ({n} waypoints)");
+        Assert.InRange(wps[n - 1].Position.Z, 2.7f, 3.4f);
+        Assert.InRange(Vector2.Distance(new Vector2(wps[n - 1].Position.X, wps[n - 1].Position.Y), new Vector2(35, 35)), 0f, 1f);
+    }
+
+    /// <summary>⭐ <c>CE-13293</c> (D-13) — a vehicle ramp is refused, naming the field: too narrow, too steep, or a deck with no hole over it (headroom).</summary>
+    [Theory]
+    [InlineData("\"vehicleRamps\":[{\"from\":[5,5],\"to\":[22,5],\"width\":4.4}]", "vehicleRamps[0].width")]
+    [InlineData("\"vehicleRamps\":[{\"from\":[9,5],\"to\":[22,5],\"width\":5}]", "vehicleRamps[0].to")]          // 3 m over 13 m = 13°
+    [InlineData("\"vehicleRamps\":[{\"from\":[0,12],\"to\":[17,12],\"width\":5}]", "headroom")]                  // under the solid north deck
+    [InlineData("\"vehicleRamps\":[{\"from\":[5,5],\"width\":5}]", "vehicleRamps[0].to")]
+    public void CE13293_AVehicleRamp_IsRefused_NamingTheField(string ramps, string expected)
+    {
+        var error = Assert.Throws<ArgumentException>(() => TerrainWorldParser.Parse(CarPark(ramps)));
+        Assert.Contains(expected, error.Message);
+    }
 }
+

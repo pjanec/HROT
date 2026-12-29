@@ -501,6 +501,9 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ <c>CE-13133</c> (AF-16) — the RUNWAY TABLE: every runway of the base and of the scenario's overlay, by label (<see cref="TerrainRunway"/>). Terrain data: the muscle and the EQS solver read it; the brain asks EQS (AF-17, R-4405).</summary>
         public IReadOnlyList<TerrainRunway> Runways { get; init; } = Array.Empty<TerrainRunway>();
 
+        /// <summary>⭐ <c>CE-13304</c> (R-4453) — the terrain's points of interest (the <c>poi</c> features).</summary>
+        public IReadOnlyList<TerrainPoi> Pois { get; init; } = Array.Empty<TerrainPoi>();
+
         /// <summary>⭐ <c>CE-4592</c> (P-5, G-24) — the base's road corridors an overlay's ground change touches (its <c>corridor</c> parts): re-levelled where the world is merged, after the shapes and the pads.</summary>
         public IReadOnlyList<RoadCorridor> RoadCorridors { get; init; } = Array.Empty<RoadCorridor>();
 
@@ -692,6 +695,9 @@ namespace Fdp.Toolkit.Terrain
             for (int i = 0; i < Prisms.Count; i++) m = Math.Max(m, Prisms[i].Footprint.Length);
             return m;
         }
+
+        /// <summary>⭐ <c>CE-13291</c> — door <paramref name="door"/>'s kind, read from its opening (the one source).</summary>
+        public TerrainDoorKind DoorKindOf(int door) => Panels[Doors[door].Panel].Openings[Doors[door].Opening].DoorKind;
 
         /// <summary>The index of the door whose terrain-object key is <paramref name="key"/>, or −1.</summary>
         public int DoorIndexOf(string key) => _doorIndex.Value.TryGetValue(key, out int i) ? i : -1;

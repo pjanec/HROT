@@ -2,7 +2,7 @@
 state: LIVE
 build-state: BUILT (slice 1, 2026-10-22, §8) — the ENGINE verifier (§2, §8): a Verify mode of the film director's runner, /director/verify routes, and --verify on the command line. ⛔ The Python proof of concept is SUPERSEDED (user, 2026-10-22: "not as a Python … supported by the engine")
 updated: 2026-12-28 (§3 a scenario's story never lives in `do` orders — the Trigger + the catalogue rail, CE-2618) · 2026-12-28 (§24 a dry run's exit is a counted world reset, CE-6686) · 2026-12-26 (§24 the run's time across a mid-run world load, CE-6655) · 2026-12-25 (§23 regression at scale — smoke canaries, mechanism groups, bisection, history; R-4441) · 2026-12-25 (a terrain import inside a run is progress; a void run is reported VOID — CE-3876) · 2026-12-23 (a flaky row is judged on the CLUSTER tier — repeating the bit-deterministic editor tier is ONE sample; drone, CE-2341) · 2026-12-05 (§3 the scripted aim looks from the weapon sight head for a WeaponSight console, CE-8333) · 2026-12-03 (§10-3b an episode run under H5 — RuleEdit recorded, the trainee's identity derived, every verify child staged privately; CE-4792, CE-4819) · 2026-11-29 (§13 the training grammar part 1 — check-in, clock, the training cue; CE-4723) · 2026-11-29 (§12 stations 2…N in the editor tier — FS-G5, CE-4724) · 2026-10-27 (§10-3a / §10-4 re-run after backend's fixes — H5 and H1b green on ua-civ-melee) · 2026-10-27 (§7 the run after the 10-25/26 merges — a layout change at t = 0 hides later drift) · 2026-10-26 (§10-3a H5 built and measured live — the review shows the live run; CE-4056, CE-4057 found) · 2026-10-26 (§4 a per-run request id by meaning — CE-3334, R-4090) · 2026-10-26 (§10-2 the harness after DAR — RH-3 superseded, H1b on the sim axis after P1, H5 the review phase, H2 the wire — R-4086) · 2026-10-26 (§10-1 H1 split: H1a the recording's data now, H1b the control after CE-4051…4053 — R-4085) · 2026-10-26 (§10-0 step 0 measured: RH-3's premise false — CE-4051…CE-4054; H1 stopped pending the user) · 2026-10-26 (§10 approved, R-4084) · 2026-10-26 (§10 — the replay harness H1–H4, CE-4045: the product's replay through the master, a stepped LIVE run as the reference, leans RH-1…RH-10) · 2026-10-25 (§9 approved, R-4077: the gaps land in the shared predicate model) · 2026-10-22 (second pass — the engine owns it: Verify mode, HTTP, command line; R-4066) · 2026-10-22 (first version, coordinator, CE-4042, R-4065)
-current-answer: ⭐ §24 the run's time across a mid-run load (CE-6655, BUILT) · ⭐ §23 regression at scale (R-4441, DESIGN) · ⭐ §7a is a verdict repeatable (CE-4853, measured) · ⭐ §19 the gunner's handles in a scripted station (CE-4777, READY-TO-BUILD) · ⭐ §18 the episode do-row and cue (CE-4767, READY-TO-BUILD) · ⭐ §17 the heading cue + the after-the-end refusal (CE-4774/4775, READY-TO-BUILD) · ⭐ §16 a body-less station operates its own station's devices (cabins, READY-TO-BUILD) · ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
+current-answer: ⭐ §25 Living City S0 cues (CE-13290, READY-TO-BUILD) · ⭐ §24 the run's time across a mid-run load (CE-6655, BUILT) · ⭐ §23 regression at scale (R-4441, DESIGN) · ⭐ §7a is a verdict repeatable (CE-4853, measured) · ⭐ §19 the gunner's handles in a scripted station (CE-4777, READY-TO-BUILD) · ⭐ §18 the episode do-row and cue (CE-4767, READY-TO-BUILD) · ⭐ §17 the heading cue + the after-the-end refusal (CE-4774/4775, READY-TO-BUILD) · ⭐ §16 a body-less station operates its own station's devices (cabins, READY-TO-BUILD) · ⭐ §15 `"live": true` (CE-4759, READY-TO-BUILD) · ⭐ §14 the fake-replica do-row (FS-G6, BUILT — see its AS BUILT) · ⭐ §13 the training grammar part 1 (CE-4723, BUILT — see its AS BUILT) · ⭐ §12 stations 2…N (FS-G5, CE-4724, BUILT — see its AS BUILT) · ⭐ §11 the two-tier suite (BUILT §11.5; RT-7 partial → CE-3466) · §0 the user's rulings · §1 the picture · §2 classes · §2a one run · §3 the checks grammar · §4 the golden · §5 which scenarios get what · §6 inventory · §7 measured · §8 the build · §9 the grammar's gaps (approved) · §10 the replay harness H1–H4 (APPROVED R-4084, building) · ⭐ §10-2 the re-cut after DAR (R-4086) — read it before §10's RH rows
 stale-below: none
 known-rot: §10 RH-3 (replay seconds = sim seconds) — SUPERSEDED by R-3056 / R-4086 (the replay clock stays wall; a sim seek is atSimSeconds) · §10-1 "H1b after CE-4051…4053" — those are fixed / ruled; H1b now waits for DAR P1 (§10-2) · §10 RH-1's "EnterReplay through Idle" is no longer the only product path — a REVIEW replays the run in place (H5, §10-2)
 known-conflict: blueprints/DESIGN_Smoke_Suite.md says "do not build a DSL" — written for a different shape (one entity, one behaviour, panel checks; the JSON TestScript kept for cluster/DDS/replay). checks.json EXTENDS the film takes' anchor grammar, which is already built and read by the engine (AnchorBook); it is not a new language. Not reconciled with the Smoke Suite's author — named here so a reader sees both.
@@ -1721,6 +1721,12 @@ stops). The report's gate table carries a SMOKE row (CLAUDE.md gate contract row
 
 ⭐ **CI (`2026-12-26`, user: *"run the small set (canaries) and not those more than 700 scenarios"*):** `.github/workflows/scenario-regression.yml`'s NIGHTLY run is the smoke list, editor tier only, on `coordinator`; the full set (`scenarios=all`), a group (`group:FEATURE`) and the cluster tier run only on a manual dispatch. ⚠ A schedule runs the DEFAULT branch's copy of the file (`main`).
 
+⭐ **`--macro <name>…` (ML-G5, CE-13301, built `2026-12-28`) — run it after editing a macro.**
+
+| tier | when | selects |
+|---|---|---|
+| `scripts/scenario-regression.sh --macro forces/red-qrf` | on any macro edit | every checked `scenario.json` that names the macro (a `Macro` / `macro` key: an instance or an `InsertMacro` step), directly or through a macro under `macros/` that contains it; no user ⇒ exit 2. ⚠ a macro named only by a `checks.json` row (the `course` of an episode) is not selected |
+
 ### 23.6 Tasks *(to file when the user names the lane)*
 
 | # | task | done when |
@@ -1776,3 +1782,41 @@ increments `ScenarioLoads` in its `DryRunExitAccepted` hook, so the same rebase 
 
 ⭐ **CE-6686 backstop (ui, `2026-12-28`):** whatever the cause, a director whose asked steps stay untaken (`masterBehind`) with none retired for `DirectorRunner.StepStallSeconds` (60 wall s)
 fails the item by name (*"the master took no step for 60 s: N asked, M taken…"*); a pause or a taken step restarts the count. Rail `DirectorRunnerTests.CE6686_AMasterThatStopsSteppingFailsTheItemByName`.
+
+## 25. Living City S0 — the new cues *(backend, `2026-12-28`; CE-13290; build-state: READY-TO-BUILD — R-4453, [PLAN_Living_City §2 S0](designs/city-life/PLAN_Living_City.md))*
+
+⭐ Measured first (graph + grep over `ScenarioChecks` / `ScenarioVerification`, `2026-12-28`): three of the eight asked-for sentences can already be said, five need a cue.
+Every new cue is an EDITOR-tier cue judged by `ConditionBook` (`ScenarioVerification.cs`), parsed in `ScenarioChecks.cs` beside its nearest sibling.
+
+| sentence | already says it? | the row |
+|---|---|---|
+| near a NAMED entity | ⛔ a cue's `point` is a number pair only | ⭐ **`"@Key"` wherever a point is taken** (`point`, `from`, `of`): resolved through the entity's `RefKey` (as the training deploy row does) to its position each sample; an unknown key is a load problem |
+| a SHARE of units within R of a point / `@Key` | ⛔ `share` is a share of TIME; `close` / `far` ignore `quantifier` | ⭐ **`close` / `far` honour `quantifier`** (`any` default · `all` · `atLeast:N` · ⭐ new `atLeast:P%`), counted per unit like `land` |
+| a distance GROWING between two times | ⛔ | ⭐ **`{"on":"grows","who":X,"from":P|"@Key"|unit,"since":"<time>","by":d}`** — the distance now minus the distance captured at `since` ≥ `d` (the `heading` + `since` capture pattern) |
+| INSIDE a building | ⛔ (`building` is a window / solid key) | ⭐ **`{"on":"indoors","who":X,"building":"<label>"?}`** — `BuildingLayout.BuildingAt`; no `building` ⇒ any |
+| FACING AWAY from a point | ✅ from a unit / named entity (`bearing`, `min` 90…180) | ⭐ `bearing` also takes `point` (a pair or `"@Key"`) |
+| a SUMO EDGE's state | ⛔ | ⭐ **`{"on":"edge","edge":"<sumo edge id>","is":"closed"|"open"}`** — the closed set `TrafficRuntime.ClosedEdges`, read through a new `IVerifyWorld` member. ⛔ "has vehicles" is not offered: a car's pose carries no edge id |
+| an ORDERING ("all A before any B") | ✅ composable — row A a state cue with `quantifier: "all"`, row B `never` with `before: "A"` | ⭐ no new cue; a rail proves the pattern and the grammar table says it |
+| a DOOR's state | ⛔ (door entities carry no unit name) | ⭐ **`{"on":"door","building":"<label>","door":"<doorId>","is":"Open"|"Closed"|"Locked"|"Destroyed"}`** — `TerrainObjects.Find` on the door key, `DoorState.State` |
+
+```mermaid
+classDiagram
+  class ScenarioChecks { +Kinds += grows, indoors, edge, door  +ParseAnchor accepts "@Key" }
+  class ConditionBook { +DistanceHolds per unit then Quantified  +GrowsHolds  +IndoorsHolds  +EdgeHolds  +DoorHolds  +BearingHolds point branch }
+  class IVerifyWorld { +PositionOfKey(key)  +ClosedEdges() NEW }
+  class RefKey { scenario @Key }
+  class BuildingLayout { +BuildingAt(world, p, z) }
+  class TrafficRuntime { +ClosedEdges }
+  class TerrainObjects { +Find(repo, key) }
+  ScenarioChecks --> ConditionBook : rows
+  ConditionBook --> IVerifyWorld
+  IVerifyWorld ..> RefKey
+  IVerifyWorld ..> TrafficRuntime
+  ConditionBook ..> BuildingLayout
+  ConditionBook ..> TerrainObjects
+```
+*What the picture shows: every new cue is a judge method on the one `ConditionBook`, fed through the one `IVerifyWorld` seam — no second verifier. The two new
+world reads are a key's position and the closed-edge set.*
+
+Rejected: a dedicated `order` cue — rows already name each other's times (`after` / `before`), and a state set's "all" says when A is done; a share-of-units
+`share` variant — `share` keeps one meaning (time), the count lives in the quantifier every distance cue already parses.

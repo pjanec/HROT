@@ -35,11 +35,24 @@ public sealed class DoorPickGizmo : IStatelessGizmo
         if (fp.Length < 4) return;
         var state = view.GetComponentRO<DoorState>(entity).State;
         var (hinge, closedTip) = DoorLeafGizmo.Leaf(fp);
-        var tip = state == TerrainDoorState.Open ? DoorLeafGizmo.OpenTip(hinge, closedTip) : closedTip;
-        _leaf[0] = hinge; _leaf[1] = tip;
         float z = terrain.DoorLeaves[i].BaseZ;
         bool selected = view.HasComponent<SelectionState>(entity) && view.GetComponentRO<SelectionState>(entity).IsSelected;
-        if (selected) draw.DrawLine(new Vector3(hinge, z), new Vector3(tip, z), SelectedColour, 4.5f, layer: DebugTraceLayers.Doors);
+        var kind = terrain.DoorKindOf(i);
+        // ⭐ CE-13291 — the drawn lines are the pick lines: a shut door's doorway, an open one's leaves (a Double's two, a Garage's jamb ticks plus the doorway, so it stays clickable)
+        bool open = state == TerrainDoorState.Open;
+        int lines = open ? DoorLeafGizmo.OpenLineCount(kind) : 1;
+        for (int part = 0; part < lines; part++)
+        {
+            var (from, to) = open ? DoorLeafGizmo.OpenLine(hinge, closedTip, kind, part) : (hinge, closedTip);
+            Pick(view, entity, draw, from, to, z, selected);
+        }
+        if (open && kind == TerrainDoorKind.Garage) Pick(view, entity, draw, hinge, closedTip, z, selected);
+    }
+
+    private void Pick(ISimulationView view, Entity entity, IDebugDrawBuilder draw, Vector2 from, Vector2 to, float z, bool selected)
+    {
+        _leaf[0] = from; _leaf[1] = to;
+        if (selected) draw.DrawLine(new Vector3(from, z), new Vector3(to, z), SelectedColour, 4.5f, layer: DebugTraceLayers.Doors);
         EntityPresentationGizmoShared.EmitPickSegments(draw, view, entity, _leaf, Vector2.Zero, isClosed: false, layer: DebugTraceLayers.Doors);
     }
 }

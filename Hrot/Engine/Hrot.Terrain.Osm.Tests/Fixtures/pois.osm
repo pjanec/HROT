@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC (CE-13304): one of every mapped point of interest, plus unmapped and out-of-bounds ones; invented coordinates round zone 33 N e0 500000 n0 5430000. -->
+<osm version="0.6" generator="synthetic-fixture">
+  <node id="101" lat="49.022886770" lon="15.000000000" version="1"><tag k="amenity" v="bench"/></node>
+  <node id="102" lat="49.023066636" lon="15.000274010" version="1"></node>
+  <node id="103" lat="49.023066636" lon="15.000548020" version="1"></node>
+  <node id="104" lat="49.023066636" lon="15.000274010" version="1"></node>
+  <node id="105" lat="49.023066636" lon="15.000548020" version="1"></node>
+  <node id="106" lat="49.023246502" lon="15.000548020" version="1"></node>
+  <node id="107" lat="49.023246502" lon="15.000274010" version="1"></node>
+  <node id="108" lat="49.023066636" lon="15.000411015" version="1"><tag k="entrance" v="main"/></node>
+  <node id="109" lat="49.023156569" lon="15.000411015" version="1"><tag k="amenity" v="cafe"/><tag k="name" v="Kavarna"/></node>
+  <node id="110" lat="49.022886770" lon="14.999314975" version="1"><tag k="shop" v="bakery"/></node>
+  <node id="111" lat="49.022886770" lon="14.999177970" version="1"><tag k="highway" v="bus_stop"/></node>
+  <node id="112" lat="49.022886770" lon="14.999040965" version="1"><tag k="aeroway" v="helipad"/></node>
+  <node id="113" lat="49.022886770" lon="14.998903959" version="1"><tag k="amenity" v="parking_entrance"/></node>
+  <node id="114" lat="49.022527038" lon="15.000685025" version="1"></node>
+  <node id="115" lat="49.022527038" lon="15.001233046" version="1"></node>
+  <node id="116" lat="49.022527038" lon="15.000685025" version="1"></node>
+  <node id="117" lat="49.022527038" lon="15.001233046" version="1"></node>
+  <node id="118" lat="49.022796837" lon="15.001233046" version="1"></node>
+  <node id="119" lat="49.022796837" lon="15.000685025" version="1"></node>
+  <node id="120" lat="49.022527038" lon="15.000959035" version="1"><tag k="entrance" v="yes"/></node>
+  <node id="121" lat="49.023246502" lon="14.998629949" version="1"></node>
+  <node id="122" lat="49.023246502" lon="14.999177970" version="1"></node>
+  <node id="123" lat="49.023246502" lon="14.998629949" version="1"></node>
+  <node id="124" lat="49.023246502" lon="14.999177970" version="1"></node>
+  <node id="125" lat="49.023426367" lon="14.999177970" version="1"></node>
+  <node id="126" lat="49.023426367" lon="14.998629949" version="1"></node>
+  <node id="127" lat="49.023246502" lon="14.999588985" version="1"></node>
+  <node id="128" lat="49.023246502" lon="14.999725990" version="1"></node>
+  <node id="129" lat="49.023246502" lon="14.999588985" version="1"></node>
+  <node id="130" lat="49.023246502" lon="14.999725990" version="1"></node>
+  <node id="131" lat="49.023336435" lon="14.999725990" version="1"></node>
+  <node id="132" lat="49.023336435" lon="14.999588985" version="1"></node>
+  <node id="133" lat="49.022886770" lon="15.001370051" version="1"><tag k="amenity" v="bank"/></node>
+  <node id="134" lat="49.022886770" lon="15.001507056" version="1"><tag k="shop" v="no"/></node>
+  <node id="135" lat="49.022886770" lon="15.005480203" version="1"><tag k="amenity" v="bench"/></node>
+  <way id="1000" version="1"><nd ref="104"/><nd ref="108"/><nd ref="105"/><nd ref="106"/><nd ref="107"/><nd ref="104"/><tag k="building" v="yes"/></way>
+  <way id="1001" version="1"><nd ref="116"/><nd ref="120"/><nd ref="117"/><nd ref="118"/><nd ref="119"/><nd ref="116"/><tag k="building" v="yes"/><tag k="amenity" v="hospital"/><tag k="name" v="City Hospital"/></way>
+  <way id="1002" version="1"><nd ref="123"/><nd ref="124"/><nd ref="125"/><nd ref="126"/><nd ref="123"/><tag k="amenity" v="parking"/></way>
+  <way id="1003" version="1"><nd ref="129"/><nd ref="130"/><nd ref="131"/><nd ref="132"/><nd ref="129"/><tag k="public_transport" v="platform"/></way>
+</osm>

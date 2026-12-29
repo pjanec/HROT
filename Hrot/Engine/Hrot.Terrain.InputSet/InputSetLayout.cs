@@ -33,6 +33,8 @@ public static class InputSetLayout
     /// stands on; <c>across</c> / <c>along</c> / <c>headingDeg</c> optional), or a feature with no geometry <c>{"bridge": "osm-bridge/&lt;edge&gt;", "piers": N}</c> (a count).
     /// A deck it names nothing for takes the shared default by its length (<c>PierDefaults</c>).</summary>
     public const string Piers = "bridges/piers.geojson";
+    /// <summary>⭐ CE-13304 — points of interest (optional).</summary>
+    public const string Pois = "pois/pois.geojson";
 
     public static readonly string[] Required = { Manifest, HeightsF32, HeightsHdr, HeightsJson, Buildings, Unassigned, Trees, Walls };
     public static readonly string[] Optional = { RoadsNet, Water, Scrub, Woods, Ground, Sand };

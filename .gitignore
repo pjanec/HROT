@@ -76,6 +76,7 @@ assets/terrain/scale-*/
 #   committed demos below; a new one (generated, imported, baked by "Save terrain as") lives on the NAS / content root. Add a new DEMO here on purpose.
 assets/terrain/*
 !assets/terrain/basic-desert/
+!assets/terrain/living-town/
 !assets/terrain/berlin/
 !assets/terrain/bt-range/
 !assets/terrain/cqb-village/

@@ -93,10 +93,15 @@ public sealed class FrameInteriorLayer3D : ISceneLayer, IDisposable
         {
             var state = pose.Doors is { } doors && d < doors.Count ? doors[d] : local.Doors[d].Initial;
             if (leaves[d].Footprint.Length < 4 || DoorLeaf3D.TargetAngle(state) is not { } target) continue;
-            var (centre, rotation, half) = DoorLeaf3D.Box(leaves[d], _swing.Angle(pose.Entity, target, simTime, d));
-            var model = Matrix4x4.CreateScale(half * 2f) * Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(centre) * body;
-            DrawLeaf(DoorLeaf3D.ColourOf(state), HrotToRaylib.ModelFromHrot(model));
-            LeavesDrawn++;
+            float angle = _swing.Angle(pose.Entity, target, simTime, d);
+            var kind = local.DoorKindOf(d);   // ⭐ CE-13291 — one or two leaves, or a roll-up panel
+            for (int part = 0; part < DoorLeaf3D.PartCount(kind); part++)
+            {
+                var (centre, rotation, half) = DoorLeaf3D.Box(leaves[d], angle, kind, part);
+                var model = Matrix4x4.CreateScale(half * 2f) * Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(centre) * body;
+                DrawLeaf(DoorLeaf3D.ColourOf(state), HrotToRaylib.ModelFromHrot(model));
+                LeavesDrawn++;
+            }
         }
     }
 

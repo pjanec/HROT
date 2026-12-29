@@ -360,6 +360,72 @@ namespace Fdp.Toolkit.Terrain
             return parts;
         }
 
+        /// <summary>⭐ CE-13303 — the underground garage's Ground template (and its buried deck's building template).</summary>
+        public const string UndergroundGarageTemplate = "underground-garage";
+
+        /// <summary>⭐ CE-13303 — the ramp shaft's measures: its outer width (the deck's gap), the ramp's width, the landing at its foot, its slope (°; the vehicle layer climbs under 12).</summary>
+        public const float GarageShaftWidth = 6f, GarageRampWidth = 5f, GarageFootLanding = 1f, GarageRampSlopeDeg = 10f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13303</c> (Living City S1; 📄 docs/designs/city-life/DESIGN_Living_Town.md §2) — the UNDERGROUND GARAGE centred on <paramref name="at"/>, its entrance toward <paramref name="headingDeg"/>: ① the
+        /// <see cref="UndergroundGarageTemplate"/> deck (one buried storey), its ceiling <paramref name="pad"/> (default <see cref="TerrainBuildingExpander.MinEarthCover"/>) under the lowest ground over it; ② the RAMP
+        /// SHAFT against its +x wall's gap: two side walls, open at the top, a vehicle ramp from the deck's floor up to the ground. It is a buried placement whose volume reaches just over the ground, so the
+        /// ground over it is AIR (the open cut); its whole footprint is a mouth (no earth is demanded over an open shaft).
+        /// </summary>
+        private static IReadOnlyList<JsonObject> UndergroundGarage(string key, float pad, Vector2 at, float headingDeg, TerrainWorld baseWorld, TerrainAssets assets, string where)
+        {
+            var template = assets.LoadTemplate(UndergroundGarageTemplate, where);
+            var local = TerrainBuildingExpander.LocalFootprint(template, $"template '{UndergroundGarageTemplate}'");
+            var lmin = new Vector2(float.MaxValue); var lmax = new Vector2(float.MinValue);
+            foreach (var q in local) { lmin = Vector2.Min(lmin, q); lmax = Vector2.Max(lmax, q); }
+            var mid = (lmin + lmax) * 0.5f;
+            float hd = headingDeg * MathF.PI / 180f;
+            var dir = new Vector2(MathF.Sin(hd), MathF.Cos(hd)); var perp = new Vector2(-dir.Y, dir.X);
+            float rot = MathF.Atan2(dir.Y, dir.X) * 180f / MathF.PI;   // the template's +x (its gap) along the heading
+            float c = MathF.Cos(rot * MathF.PI / 180f), s = MathF.Sin(rot * MathF.PI / 180f);
+            Vector2 R(Vector2 q) => new(q.X * c - q.Y * s, q.X * s + q.Y * c);
+            var origin = at - R(mid);
+            var footprint = new Vector2[local.Length];
+            for (int i = 0; i < local.Length; i++) footprint[i] = origin + R(local[i]);
+            float height = template["storeys"] is JsonArray sts && sts.Count > 0 ? sts[0]?["height"]?.GetValue<float>() ?? 3f : 3f;
+            float lowest = baseWorld.LowestGroundUnder(footprint);
+            float floor = Round(lowest - (pad > 0f ? pad : TerrainBuildingExpander.MinEarthCover) - height);
+
+            // ── the SHAFT: local x from the deck's +x wall outward, y across (the gap is centred on the deck's centreline) ──
+            float W = GarageShaftWidth, ym = W * 0.5f, tan = MathF.Tan(GarageRampSlopeDeg * MathF.PI / 180f), F = GarageFootLanding;
+            var eo = at + dir * (lmax.X - mid.X) - perp * ym;
+            float top = lowest, run = 0f, len = 0f;
+            for (int pass = 0; pass < 3; pass++)   // the ramp's top meets the ground at its own far end, whose distance depends on the rise: settle it
+            {
+                run = (top - floor) / tan; len = F + run;
+                var end = eo + dir * len + perp * ym;
+                top = Round(baseWorld.GroundHeightAt(end.X, end.Y));
+            }
+            float ceiling = HighestUnder(baseWorld, eo, dir, perp, len, W) + 0.1f;   // just over the ground: the ground over the shaft is air
+            JsonArray P(float x, float y) => new(Round(x), Round(y));
+            JsonObject Wall(float x0, float y0, float x1, float y1) => new() { ["from"] = P(x0, y0), ["to"] = P(x1, y1), ["thickness"] = CorridorWallThickness };
+            var shaft = new JsonObject
+            {
+                ["name"] = key + "/ramp", ["material"] = CorridorMaterial, ["roof"] = "none",
+                ["footprint"] = new JsonArray(P(0, 0), P(len, 0), P(len, W), P(0, W)),
+                ["storeys"] = new JsonArray(new JsonObject
+                {
+                    ["height"] = Round(ceiling - floor),
+                    ["walls"] = new JsonArray(Wall(0, 0, len, 0), Wall(len, W, 0, W)),   // open toward the deck and at the top
+                    ["vehicleRamps"] = new JsonArray(new JsonObject { ["from"] = P(F, ym), ["to"] = P(len, ym), ["width"] = GarageRampWidth, ["toRise"] = Round(top - floor) }),
+                }),
+            };
+            var centre = eo + dir * (len * 0.5f) + perp * ym;
+            var mouths = new JsonArray(new JsonArray(Round(centre.X), Round(centre.Y), Round(MathF.Sqrt(len * len + W * W) * 0.5f)));
+            return new List<JsonObject>
+            {
+                Feature(new JsonObject { ["kind"] = "building", ["template"] = UndergroundGarageTemplate, ["rotation"] = Round(rot), ["label"] = key + "/garage", ["name"] = "", ["baseZ"] = floor, ["buried"] = true },
+                        new JsonObject { ["type"] = "Point", ["coordinates"] = new JsonArray(Round(origin.X), Round(origin.Y)) }),
+                Feature(new JsonObject { ["kind"] = "building", ["label"] = key + "/ramp", ["name"] = "", ["baseZ"] = floor, ["buried"] = true, ["rotation"] = Round(rot), ["mouths"] = mouths, ["building"] = shaft },
+                        new JsonObject { ["type"] = "Point", ["coordinates"] = new JsonArray(Round(eo.X), Round(eo.Y)) }),
+            };
+        }
+
         /// <summary>The highest natural ground under the box from <paramref name="o"/> along <paramref name="x"/> (<paramref name="len"/>) and <paramref name="y"/> (<paramref name="width"/>), sampled every 0.5 m and at its corners.</summary>
         private static float HighestUnder(TerrainWorld w, Vector2 o, Vector2 x, Vector2 y, float len, float width)
         {

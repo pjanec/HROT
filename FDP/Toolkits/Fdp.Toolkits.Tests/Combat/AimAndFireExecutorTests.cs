@@ -2652,7 +2652,7 @@ namespace Fdp.Toolkit.Combat.Tests
         /// target his memory places at <paramref name="remembered"/>, not seen now, on Auto.</summary>
         private unsafe (Entity Unit, Entity Grenade, WeaponChannel Channel, Entity Target) Grenadier(
             Vector3 remembered, float freshness = 500f, Fdp.Toolkit.Tkb.Domain.WeaponMountDto? primary = null,
-            Fdp.Toolkit.Tkb.Domain.GuidanceKind? missile = null)
+            Fdp.Toolkit.Tkb.Domain.GuidanceKind? missile = null, Fdp.Toolkit.Tkb.Domain.WeaponMountDto? thrown = null)
         {
             _world.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();
             _world.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
@@ -2672,7 +2672,7 @@ namespace Fdp.Toolkit.Combat.Tests
             type.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts =
             {
                 primary ?? new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { Range = 300f },
-                new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { MuzzleVelocity = 15f, Range = 25f, AmmoGuid = unchecked((ulong)M67) },
+                thrown ?? new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { MuzzleVelocity = 15f, Range = 25f, AmmoGuid = unchecked((ulong)M67) },
             } });
             db.Register(type);
             _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
@@ -2782,6 +2782,22 @@ namespace Fdp.Toolkit.Combat.Tests
 
         /// <summary>⭐ W-12e — the cases that must NOT throw: beyond the throw (30 m), a forgotten sighting, a friendly beside the
         /// target (inside the M67's lethal radius), the thrower's own spot, and a target that is SEEN (the rifle's business).</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-2619</c> — a vehicle's SMOKE DISCHARGERS are never the hidden-target throw: the same grenadier, his mount 1 the 902-style bank
+        /// (a self-protection mount, 30 m/s, 30 m), the target remembered 18 m off and not seen — no throw. 📐 ua-hill-attack: a T-72 that only heard
+        /// the M1s smoked at their last-known spot and the cloud blinded them for the whole run. 🔴 Red-proof: the category check removed ⇒ it throws.
+        /// </summary>
+        [Fact]
+        public void CE2619_SmokeDischargers_AreNeverThrownAtAHiddenTarget()
+        {
+            var bank = new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+            {
+                MuzzleVelocity = 30f, Range = 30f, AmmoGuid = unchecked((ulong)M67), Category = Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger,
+            };
+            var (unit, _, _, target) = Grenadier(new Vector3(0f, 18f, 0f), thrown: bank);
+            Assert.False(HiddenTargetThrow.TryThrow(_world, unit, target));   // the control: WL4_W12e_AHiddenTargetInReach_GetsOneGrenadeAtItsLastKnownSpot (an M67 throws)
+        }
+
         [Theory]
         [InlineData("too far")]
         [InlineData("stale")]

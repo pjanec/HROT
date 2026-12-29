@@ -3,6 +3,7 @@
 #
 #   ALL=1 scripts/scenario-regression.sh              # every scenario with a checks.json (⛔ overnight only — R-4443; no names = the tiers, below)
 #   scripts/scenario-regression.sh --smoke            # one canary per feature · --group <FEATURE>… every scenario of a feature
+#   scripts/scenario-regression.sh --macro <name>…    # every scenario that uses a macro (after editing it)
 #   scripts/scenario-regression.sh ua-tank-ammo       # one (or a,b,c)
 #   OUT=artifacts/regression NO_BUILD=1 scripts/scenario-regression.sh test-move
 #   TIER=cluster scripts/scenario-regression.sh farm-under-fire   # ⭐ RT-5: the CLUSTER tier (--mode all, no golden, replication sanity)
@@ -26,12 +27,14 @@ cd "$(dirname "$0")/.."
 #     scripts/scenario-regression.sh <a> [b …]          # the scenarios you ADDED or CHANGED (the R-4277 DONE proof)
 #     scripts/scenario-regression.sh --smoke            # once before handing back / merging: one canary per feature (docs/smoke.json, ~47 min)
 #     scripts/scenario-regression.sh --group <FEATURE>… # a red canary's feature, every scenario of it (docs/capabilities.json)
+#     scripts/scenario-regression.sh --macro <name>…    # after editing a macro: every scenario that uses it (ML-G5, CE-13301)
 #     ALL=1 JOBS=2 scripts/scenario-regression.sh       # the FULL set — overnight / weekly only, never after a change
 usage() { cat <<'U'
 the tiers (R-4443):
   scripts/scenario-regression.sh <a> [b …]          # the scenarios you ADDED or CHANGED (the R-4277 DONE proof)
   scripts/scenario-regression.sh --smoke            # once before handing back / merging: one canary per feature (~47 min)
   scripts/scenario-regression.sh --group <FEATURE>… # a red canary's feature: every scenario of it
+  scripts/scenario-regression.sh --macro <name>…    # after editing a macro: every scenario that uses it
   ALL=1 JOBS=2 scripts/scenario-regression.sh       # the FULL set: overnight / weekly only
 U
 }
@@ -42,6 +45,9 @@ elif [[ "$1" == "--smoke" ]]; then
 elif [[ "$1" == "--group" ]]; then
   shift; [[ $# -ge 1 ]] || { echo "⛔ --group needs a feature id (docs/CAPABILITY_CATALOGUE.md)"; exit 2; }
   WHAT="$(python3 "$(dirname "$0")/regression-select.py" --group "$@")" || exit 2
+elif [[ "$1" == "--macro" ]]; then
+  shift; [[ $# -ge 1 ]] || { echo "⛔ --macro needs a macro name (a folder under macros/, e.g. forces/red-qrf)"; exit 2; }
+  WHAT="$(python3 "$(dirname "$0")/regression-select.py" --macro "$@")" || exit 2
 elif [[ $# -gt 1 ]]; then WHAT="$(IFS=,; echo "$*")"
 elif [[ -z "$1" ]]; then echo "scenario regression: an empty list — nothing to run"; exit 0   # a CI shard with nothing assigned
 elif [[ "$1" == "all" && "${ALL:-0}" != "1" ]]; then echo "⛔ 'all' needs ALL=1 — the full set is overnight / weekly only (R-4443)"; exit 2

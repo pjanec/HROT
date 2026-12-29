@@ -151,7 +151,7 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.Equal(SensorContactState.Acquired, StateOf(far));
 
             // he hides longer than the lost threshold, then shows again: lost, and the dwell starts over
-            for (int i = 0; i <= (int)Fdp.Toolkit.Perception.Systems.ContactHysteresis.TrackLostThresholdTicks + 1; i++) See((near, 3));
+            for (int i = 0; i <= (int)MathF.Ceiling(Fdp.Toolkit.Perception.Systems.ContactHysteresis.TrackLostSeconds / 0.1f) + 1; i++) See((near, 3));   // ⭐ CE-2620 — sim seconds
             Assert.Equal(SensorContactState.Lost, StateOf(far));
             See((near, 3), (far, 1));
             Assert.NotEqual(SensorContactState.Acquired, StateOf(far));

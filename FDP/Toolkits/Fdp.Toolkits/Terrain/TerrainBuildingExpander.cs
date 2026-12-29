@@ -42,6 +42,82 @@ namespace Fdp.Toolkit.Terrain
         /// </summary>
         public const float PassableHeadroom = 2.1f;
 
+        /// <summary>⭐ <c>CE-13291</c> (D-6) — below these a Double / Garage door is WARNED at expansion, never refused (the vehicle navmesh layer is radius 1.8 m, height 2.0 m).</summary>
+        public const float DoubleDoorMinWidth = 1.6f, GarageDoorMinWidth = 4.8f, GarageDoorMinHead = 2.4f;
+
+        /// <summary>⭐ <c>CE-13293</c> (D-13; docs/DESIGN_Building_Interiors.md §3m) — a vehicle ramp's limits, refused at expansion: width, slope (below the vehicle layer's 20°) and headroom over it.</summary>
+        public const float VehicleRampMinWidth = 4.5f, VehicleRampMaxSlopeDegrees = 12f, VehicleRampMinHeadroom = 2.4f;
+
+        /// <summary>The plan shape of one stair / vehicle ramp: its two ends, its width and its heights (world).</summary>
+        private readonly record struct RampShape(Vector2 From, Vector2 To, float Width, float Z0, float Z1);
+
+        /// <summary>⭐ One flight, the shape <c>stairs</c> and <c>vehicleRamps</c> share: "from", "to", "width" (1 m), "toStorey" (the next), "fromRise" / "toRise" — as a Ramp walkable.</summary>
+        private static TerrainWalkable ReadRamp(JsonNode? node, string where, int storey, IReadOnlyList<float> storeyZ, Func<Vector2, Vector2> toWorld, out RampShape shape)
+        {
+            var st = node as JsonObject ?? throw new ArgumentException($"Terrain world {where} is not an object.");
+            int storeys = storeyZ.Count - 1;
+            float floor = storeyZ[storey];
+            var from = toWorld(ReadPoint(st["from"], where + ".from"));
+            var to = toWorld(ReadPoint(st["to"], where + ".to"));
+            float width = st["width"] is JsonNode wn ? ReadFloat(wn, where + ".width") : 1.0f;
+            int toStorey = st["toStorey"]?.GetValue<int>() ?? storey + 1;
+            if (toStorey <= storey || toStorey > storeys)
+                throw new ArgumentException($"Terrain world {where}: toStorey {toStorey} must be above storey {storey} and at most {storeys}.");
+            var dir = to - from;
+            if (dir.LengthSquared() < 1e-6f) throw new ArgumentException($"Terrain world {where}: from and to coincide.");
+            var n = Vector2.Normalize(new Vector2(-dir.Y, dir.X)) * (width / 2f);
+            // ⭐ CE-4379 — a flight of a SWITCH-BACK stair ends at a mid-height landing: optional "fromRise" / "toRise" (m above THIS
+            //   storey's floor) replace the default (the floor, the target storey's floor); absent = the straight flight, unchanged
+            float z0 = st["fromRise"] is JsonNode fr ? floor + ReadFloat(fr, where + ".fromRise") : floor;
+            float z1 = st["toRise"] is JsonNode tr ? floor + ReadFloat(tr, where + ".toRise") : storeyZ[toStorey];
+            shape = new RampShape(from, to, width, z0, z1);
+            return TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Ramp, new List<Vector3>
+            {
+                new(from.X - n.X, from.Y - n.Y, z0), new(to.X - n.X, to.Y - n.Y, z1),
+                new(to.X + n.X, to.Y + n.Y, z1), new(from.X + n.X, from.Y + n.Y, z0),
+            }, null, where);
+        }
+
+        /// <summary>⭐ <c>CE-13293</c> — nothing of the building (a deck with no hole, a roof, another ramp) is closer than <see cref="VehicleRampMinHeadroom"/> over the ramp: sampled every
+        /// 0.5 m along its middle and just inside both edges. Load time only.</summary>
+        private static void CheckHeadroom(TerrainWalkable ramp, RampShape shape, List<TerrainWalkable> walkables, int first, string where)
+        {
+            var dir = shape.To - shape.From;
+            var n = Vector2.Normalize(new Vector2(-dir.Y, dir.X)) * (shape.Width / 2f - 0.05f);
+            int steps = Math.Max(1, (int)MathF.Ceiling(dir.Length() / 0.5f));
+            for (int i = 0; i <= steps; i++)
+                for (int side = -1; side <= 1; side++)
+                {
+                    float t = (float)i / steps;
+                    var p = shape.From + dir * t + n * side;
+                    float surface = shape.Z0 + (shape.Z1 - shape.Z0) * t;
+                    for (int w = first; w < walkables.Count; w++)
+                    {
+                        var other = walkables[w];
+                        if (ReferenceEquals(other, ramp) || !TryHeightAt(other, p, out float z) || z <= surface + 0.1f) continue;
+                        if (z - surface < VehicleRampMinHeadroom - 1e-3f)
+                            throw new ArgumentException($"Terrain world {where}: only {F(z - surface)} m of headroom at ({F(p.X)}, {F(p.Y)}), a vehicle ramp needs {F(VehicleRampMinHeadroom)} m — cut a hole in the floor above (floor rings).");
+                    }
+                }
+        }
+
+        private static bool TryHeightAt(TerrainWalkable w, Vector2 p, out float z)
+        {
+            for (int t = 0; t + 2 < w.Triangles.Length; t += 3)
+            {
+                Vector3 a = w.Vertices[w.Triangles[t]], b = w.Vertices[w.Triangles[t + 1]], c = w.Vertices[w.Triangles[t + 2]];
+                float d = (b.Y - c.Y) * (a.X - c.X) + (c.X - b.X) * (a.Y - c.Y);
+                if (MathF.Abs(d) < 1e-9f) continue;
+                float u = ((b.Y - c.Y) * (p.X - c.X) + (c.X - b.X) * (p.Y - c.Y)) / d;
+                float v = ((c.Y - a.Y) * (p.X - c.X) + (a.X - c.X) * (p.Y - c.Y)) / d;
+                if (u < 0f || v < 0f || u + v > 1f) continue;
+                z = u * a.Z + v * b.Z + (1f - u - v) * c.Z;
+                return true;
+            }
+            z = 0f;
+            return false;
+        }
+
         /// <summary>The log category of the expander's warnings.</summary>
         internal sealed class Log { }
 
@@ -109,6 +185,8 @@ namespace Fdp.Toolkit.Terrain
                 storeyZ.Add(storeyZ[^1] + ReadFloat(so["height"], $"{where}.storeys[{i}].height"));
             }
 
+            var vehicleRampChecks = new List<(TerrainWalkable Ramp, RampShape Shape, string Where)>();
+            int firstWalkable = sink.Walkables.Count;
             for (int k = 0; k < storeys.Count; k++)
             {
                 var so = (JsonObject)storeys[k]!;
@@ -153,27 +231,21 @@ namespace Fdp.Toolkit.Terrain
                 // stairs → ramps from this storey's floor to the target storey's floor
                 if (so["stairs"] is JsonArray stairs)
                     for (int j = 0; j < stairs.Count; j++)
+                        sink.Walkables.Add(ReadRamp(stairs[j], $"{sw}.stairs[{j}]", k, storeyZ, W, out _));
+
+                // ⭐ CE-13293 (§3m D-13) — vehicle ramps: the stairs' exact shape, wide and gentle enough for a vehicle; headroom is checked once the whole building stands
+                if (so["vehicleRamps"] is JsonArray vehicleRamps)
+                    for (int j = 0; j < vehicleRamps.Count; j++)
                     {
-                        var st = stairs[j] as JsonObject ?? throw new ArgumentException($"Terrain world {sw}.stairs[{j}] is not an object.");
-                        string stw = $"{sw}.stairs[{j}]";
-                        var from = W(ReadPoint(st["from"], stw + ".from"));
-                        var to = W(ReadPoint(st["to"], stw + ".to"));
-                        float width = st["width"] is JsonNode wn ? ReadFloat(wn, stw + ".width") : 1.0f;
-                        int toStorey = st["toStorey"]?.GetValue<int>() ?? k + 1;
-                        if (toStorey <= k || toStorey > storeys.Count)
-                            throw new ArgumentException($"Terrain world {stw}: toStorey {toStorey} must be above storey {k} and at most {storeys.Count}.");
-                        var dir = to - from;
-                        if (dir.LengthSquared() < 1e-6f) throw new ArgumentException($"Terrain world {stw}: from and to coincide.");
-                        var n = Vector2.Normalize(new Vector2(-dir.Y, dir.X)) * (width / 2f);
-                        // ⭐ CE-4379 — a flight of a SWITCH-BACK stair ends at a mid-height landing: optional "fromRise" / "toRise" (m above THIS
-                        //   storey's floor) replace the default (the floor, the target storey's floor); absent = the straight flight, unchanged
-                        float z0 = st["fromRise"] is JsonNode fr ? floor + ReadFloat(fr, stw + ".fromRise") : floor;
-                        float z1 = st["toRise"] is JsonNode tr ? floor + ReadFloat(tr, stw + ".toRise") : storeyZ[toStorey];
-                        sink.Walkables.Add(TerrainWorldParser.MakeWalkableForExpander(TerrainWalkableKind.Ramp, new List<Vector3>
-                        {
-                            new(from.X - n.X, from.Y - n.Y, z0), new(to.X - n.X, to.Y - n.Y, z1),
-                            new(to.X + n.X, to.Y + n.Y, z1), new(from.X + n.X, from.Y + n.Y, z0),
-                        }, null, stw));
+                        string rw = $"{sw}.vehicleRamps[{j}]";
+                        var ramp = ReadRamp(vehicleRamps[j], rw, k, storeyZ, W, out var shape);
+                        if (shape.Width < VehicleRampMinWidth - 1e-3f)
+                            throw new ArgumentException($"Terrain world {rw}.width: {F(shape.Width)} m is narrower than the {F(VehicleRampMinWidth)} m a vehicle ramp needs.");
+                        float slope = MathF.Atan2(MathF.Abs(shape.Z1 - shape.Z0), Vector2.Distance(shape.From, shape.To)) * 180f / MathF.PI;
+                        if (slope > VehicleRampMaxSlopeDegrees + 1e-3f)
+                            throw new ArgumentException($"Terrain world {rw}.to: the slope {F(slope)}° is over the {F(VehicleRampMaxSlopeDegrees)}° a vehicle ramp allows (rise {F(MathF.Abs(shape.Z1 - shape.Z0))} m over {F(Vector2.Distance(shape.From, shape.To))} m).");
+                        sink.Walkables.Add(ramp);
+                        vehicleRampChecks.Add((ramp, shape, rw));
                     }
 
                 // ⭐ CE-4379 — landings: slabs at a height above this storey's floor, between the two flights of a switch-back stair
@@ -208,6 +280,9 @@ namespace Fdp.Toolkit.Terrain
                 else if (roof != "none" && !(roof == "flat" && at.Buried))
                     throw new ArgumentException($"Terrain world {where}: unknown roof '{roof}' (flat, none, or rings).");
             }
+
+            // ⭐ CE-13293 — headroom needs every slab of the building, the roof too
+            foreach (var (ramp, shape, rw) in vehicleRampChecks) CheckHeadroom(ramp, shape, sink.Walkables, firstWalkable, rw);
 
             // ⭐ CE-3721 (DESIGN_Link_Traversal LT-12 A) — the template's LADDERS: "ladders": [{ "at": [x, y] (on the wall line), "facing": deg (the way the climber faces:
             //   toward the wall from its foot), "from": storey (default 0), "to": storey or "roof" (default) }] — the foot 0.6 m out, the top 0.6 m in
@@ -309,6 +384,16 @@ namespace Fdp.Toolkit.Terrain
                     // ⭐ CE-3700 — a walk-through opening (a door, a gap from the floor) lower than PassableHeadroom passes the navmesh only at lucky heights: say so, by name
                     if (kind != TerrainOpeningKind.Window && sill < 0.4f && head - sill < PassableHeadroom - 1e-3f)
                         Fdp.Core.Logging.FdpLog<Log>.Warn($"Terrain world {ow}: a {kindText} {F(head - sill)} m high is below the {F(PassableHeadroom)} m the infantry navmesh needs to pass it at every height (CE-3700) - men may not path through it.");
+                    var doorKind = TerrainDoorKind.Single;   // ⭐ CE-13291 — "doorKind", never "kind" (§3m)
+                    if (o["doorKind"] is JsonNode dkn)
+                    {
+                        if (kind != TerrainOpeningKind.Door) throw new ArgumentException($"Terrain world {ow}.doorKind: only a door may carry a doorKind.");
+                        doorKind = ParseDoorKind((string?)dkn, ow);
+                        if (doorKind == TerrainDoorKind.Double && width < DoubleDoorMinWidth - 1e-3f)
+                            Fdp.Core.Logging.FdpLog<Log>.Warn($"Terrain world {ow}: a Double door {F(width)} m wide is narrower than {F(DoubleDoorMinWidth)} m.");
+                        if (doorKind == TerrainDoorKind.Garage && (width < GarageDoorMinWidth - 1e-3f || head - sill < GarageDoorMinHead - 1e-3f))
+                            Fdp.Core.Logging.FdpLog<Log>.Warn($"Terrain world {ow}: a Garage door {F(width)} m wide and {F(head - sill)} m high is below the {F(GarageDoorMinWidth)} × {F(GarageDoorMinHead)} m a vehicle needs (CE-13291, D-6) - a vehicle may not pass it.");
+                    }
                     string? doorId = (string?)o["doorId"];
                     if (doorId != null && kind != TerrainOpeningKind.Door)
                         throw new ArgumentException($"Terrain world {ow}: only a door may carry a doorId.");
@@ -326,7 +411,7 @@ namespace Fdp.Toolkit.Terrain
                     if (glazed && kind != TerrainOpeningKind.Window) throw new ArgumentException($"Terrain world {ow}: only a window may be glazed.");
                     openings.Add(new TerrainOpening
                     {
-                        Kind = kind, At = atAlong, Width = width, SillZ = floor + sill, HeadZ = floor + head, DoorKey = key, Glazed = glazed,
+                        Kind = kind, At = atAlong, Width = width, SillZ = floor + sill, HeadZ = floor + head, DoorKey = key, Glazed = glazed, DoorKind = doorKind,
                     });
                     if (doorId != null) doorIds.Add((openings.Count - 1, doorId, state, vehicleOpening));
                 }
@@ -364,6 +449,12 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>§3b K2 — <c>"&lt;terrain&gt;/&lt;building&gt;/&lt;doorId&gt;"</c>; a world built without a name drops the first part.</summary>
         public static string DoorKey(string? terrain, string? building, string doorId)
             => string.Join('/', new[] { terrain, building, doorId }.Where(p => !string.IsNullOrEmpty(p)));
+
+        private static TerrainDoorKind ParseDoorKind(string? text, string where) => text switch
+        {
+            "Single" => TerrainDoorKind.Single, "Double" => TerrainDoorKind.Double, "Garage" => TerrainDoorKind.Garage,
+            _ => throw new ArgumentException($"Terrain world {where}.doorKind: unknown door kind '{text}' (Single, Double, Garage)."),
+        };
 
         public static TerrainDoorState ParseDoorState(string? text, string where) => text switch
         {

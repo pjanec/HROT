@@ -57,13 +57,18 @@ public sealed class DoorLeafGizmo : IGlobalStatelessGizmo
             var fp = leaves[i].Footprint;
             if (fp.Length < 4) continue;
             var (hinge, closedTip) = Leaf(fp);
+            var kind = world.DoorKindOf(i);
             float z = leaves[i].BaseZ;
             var h3 = new Vector3(hinge, z);
             if (mapView != null && !mapView.Contains(h3)) continue;
             switch (states[i])
             {
                 case TerrainDoorState.Open:
-                    draw.DrawLine(h3, new Vector3(OpenTip(hinge, closedTip), z), OpenColor, 3f, layer: DebugTraceLayers.Doors);
+                    for (int part = 0; part < OpenLineCount(kind); part++)
+                    {
+                        var (from, to) = OpenLine(hinge, closedTip, kind, part);
+                        draw.DrawLine(new Vector3(from, z), new Vector3(to, z), OpenColor, 3f, layer: DebugTraceLayers.Doors);
+                    }
                     break;
                 case TerrainDoorState.Locked:
                     draw.DrawLine(h3, new Vector3(closedTip, z), LockedColor, 3f, layer: DebugTraceLayers.Doors);
@@ -82,6 +87,25 @@ public sealed class DoorLeafGizmo : IGlobalStatelessGizmo
 
     /// <summary>The hinge and the closed tip of a leaf footprint built as <c>{ p0−n, p1−n, p1+n, p0+n }</c> (<c>BuildDoorLeaves</c>).</summary>
     public static (Vector2 Hinge, Vector2 ClosedTip) Leaf(Vector2[] fp) => ((fp[0] + fp[3]) * 0.5f, (fp[1] + fp[2]) * 0.5f);
+
+    /// <summary>The length (m) of the tick an open Garage door leaves at each jamb: the panel is rolled up, so the doorway is clear in plan.</summary>
+    public const float GarageTick = 0.3f;
+
+    /// <summary>⭐ CE-13291 — how many lines an OPEN door of <paramref name="kind"/> draws.</summary>
+    public static int OpenLineCount(TerrainDoorKind kind) => kind == TerrainDoorKind.Single ? 1 : 2;
+
+    /// <summary>⭐ CE-13291 — line <paramref name="part"/> of an OPEN door in plan: a Single leaf swung from its hinge; a Double's two half leaves, each from its own jamb to the same side;
+    /// a Garage's two jamb ticks.</summary>
+    public static (Vector2 From, Vector2 To) OpenLine(Vector2 hinge, Vector2 closedTip, TerrainDoorKind kind, int part)
+    {
+        if (kind == TerrainDoorKind.Single) return (hinge, OpenTip(hinge, closedTip));
+        var d = closedTip - hinge;
+        var side = new Vector2(-d.Y, d.X);
+        var jamb = part == 0 ? hinge : closedTip;
+        if (kind == TerrainDoorKind.Double) return (jamb, jamb + side * 0.5f);
+        float width = d.Length();
+        return (jamb, jamb + (width > 0f ? side / width * GarageTick : Vector2.Zero));
+    }
 
     /// <summary>The tip of the leaf swung 90° on its hinge (to the footprint's +n side).</summary>
     public static Vector2 OpenTip(Vector2 hinge, Vector2 closedTip)
