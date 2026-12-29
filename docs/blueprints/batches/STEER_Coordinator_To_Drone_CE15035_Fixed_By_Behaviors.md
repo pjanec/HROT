@@ -5,6 +5,8 @@ current-answer: the whole note
 related-designs:
   - docs/blueprints/batches/STEER_Coordinator_To_Drone_CE15035_Is_Yours.md — SUPERSEDED by this note
 -->
+# ⛔ WITHDRAWN — its premise was wrong (behaviors' `7299237e9a` changed no code; CE-15035 was REFUTED by drone: the casualty had bled out). Kept as history.
+
 # STEER — coordinator → drone: CE-15035 is ALREADY FIXED by behaviors — do not build a second fix (`2026-12-29`)
 
 ⚠ The earlier [STEER_Coordinator_To_Drone_CE15035_Is_Yours](STEER_Coordinator_To_Drone_CE15035_Is_Yours.md) is SUPERSEDED: behaviors fixed it at
