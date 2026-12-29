@@ -10,7 +10,14 @@ related-designs:
 # STATUS — terrain, the queue
 
 ## 1. Now
-### ✅ CLOSED `2026-12-29` — idle, waiting for a handoff. HANDOFF_Coordinator_To_Terrain_Living_City_S5_Night (CE-13326 / CE-13327, dispatched `cc86b933b8`) — WITHDRAWN
+### ⭐ `2026-12-29` — STEER_Coordinator_To_Terrain_After_R5085 (own open rows; started after merging coordinator)
+| # | row | state |
+|---|---|---|
+| 1 | CE-5523 vehicles cannot take Štěchovice old town's south main road | ✅ `a1f7d1010f` + `ea3923d644` — flat junction plates squeezed an 11° road into 21°; G-21b / R-5086 (user: "Agreed") a junction is a tilted plane, capped 8°; Revision 17; rails CE5523 ×3 (red-proved); `osm-old-town-drive` 6/6 (new) · `osm-two-insets-drive` PASS |
+| 2 | the next own row needing no decision, nearest the Living City | 🔨 choosing |
+| ⭐ | `--smoke` (R-4443) | 🔨 in the background |
+
+### ✅ CLOSED `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Living_City_S5_Night (CE-13326 / CE-13327, dispatched `cc86b933b8`) — WITHDRAWN
 ⛔ Not built — user: *"Yes, Unreal can render it itself, HROT doesn't need to."* Nothing in the sim reads a local light ⇒ visual only ⇒ Unreal's (R-5085,
 DECISIONS_Terrain, NOTE_Terrain_To_UnrealIg_Night_Lights_Are_Yours). The draft design is parked on `terrain-wip-night-lights`.
 
