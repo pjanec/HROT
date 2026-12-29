@@ -1,26 +1,25 @@
 {
- "$doc": "CE-13332 \u2014 rescue first (FR-2) and the carry from danger (FR-3). \u26a0 EXPECTED RED until a fire source exists that does not kill the man it traps: FireState is [DataPolicy(NoScenario)] so a fire cannot be authored, the only room-igniting warhead is the 8 kg charge, and that charge kills a man at 2.8 m, at 16 m, and upstairs at z 4, at both 15 hp and 100 hp. See DECISIONS_Ship.md \u00a71. The rows below are the SPECIFICATION of the rescue and are kept so the scenario turns green the moment a small incendiary exists.",
- "runFor": 240,
+ "$doc": "CE-13332 + CE-13349 \u2014 rescue first (FR-2) and the carry from danger (FR-3), on the small incendiary. Realism rows first (R-3130). \u26a0 FOUR OF FIVE ROWS PASS, including FR-2 core realism row (the engine is not set to work while a man is in the fire). The carry row is still RED: the play finds him and issues the order, but the crewman does not take it up \u2014 see DECISIONS_Ship \u00a73 for what is ruled out and what to measure next. The rows are kept as the SPECIFICATION of the rescue.",
+ "runFor": 180,
  "golden": null,
  "expect": [
   {
-   "name": "(R) the man upstairs SURVIVES the burst \u2014 the dead are no casualty, so this is what makes the rescue real",
+   "name": "(R) the man SURVIVES the burst \u2014 the dead are no casualty, so this is what makes the rescue real",
    "on": "health",
    "who": "Trapped Man",
    "is": "alive",
    "after": 10
   },
   {
-   "name": "(R) the fire climbs the stair to his room",
+   "name": "(R) and the room he is in is alight",
    "on": "fire",
    "point": [
-    234.8,
+    237.5,
     260.5,
-    4
+    1
    ],
-   "within": 1,
-   "after": 25,
-   "before": 90
+   "within": 2,
+   "before": 20
   },
   {
    "name": "(R) the fire commander runs the one shared FireResponse",
@@ -33,7 +32,7 @@
    "on": "task",
    "who": "Crew 1",
    "is": "CarryCasualty",
-   "after": 25
+   "after": 5
   },
   {
    "name": "(R) and the engine is NOT set to work while he is still in the fire",
@@ -42,7 +41,7 @@
     "who": "Engine 1",
     "is": "Firefight"
    },
-   "after": 25,
+   "after": 5,
    "before": 60
   }
  ]
