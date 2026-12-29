@@ -539,7 +539,7 @@ namespace Hrot.Editor.Director
         public IEnumerable<string> Names() =>
             Anchors.Values.SelectMany(a => a.Names())
                 .Concat(Expect.SelectMany(e => e.Cue.Names()))
-                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null).Select(a => a.Who))
+                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null && a.DoorCommand == null).Select(a => a.Who))   // ⭐ Living City S1 — a door row names a door
                 .Concat(Do.Where(a => a.Ui?.Who != null).Select(a => a.Ui!.Who!))   // ⭐ CE-1996 — a ui menu row names its unit; the other ui rows name none   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
                 .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
                 .Select(n => SideRef.Is(n) ? SideRef.NamePart(n) : n)   // ⭐ CE-2524 — "side:<Force>[:<name>]" validates only the name it narrows by

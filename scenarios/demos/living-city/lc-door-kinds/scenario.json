@@ -1,0 +1,48 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: the three door kinds of Living City S1 (CE-13291, docs/DESIGN_Building_Interiors.md §3m) on the living-town terrain: a Single door ('front' of house-garage-1), a Double door ('main' of the hospital) and a Garage door ('bay' of house-garage-1). The operator opens each (2-4 s) and closes it again (8-10 s). The scenario saves the Single and Double doors closed (the templates leave them open; the Garage door's template closes it). Judge: each door is Closed at start, Open after the operator's command and not before, Closed after the second command. Check: scripts/scenario-regression.sh lc-door-kinds"
+ },
+ "entities": {
+  "1c000001-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     150,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Observer",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  }
+ },
+ "TerrainObjects": {
+  "living-town/house-garage-1/front": {
+   "door": "Closed"
+  },
+  "living-town/hospital/main": {
+   "door": "Closed"
+  }
+ }
+}

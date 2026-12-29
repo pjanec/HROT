@@ -1,0 +1,195 @@
+{
+ "$doc": "lc-door-kinds — the operator's door commands are the test.",
+ "runFor": 14,
+ "$doOrdersAreOperatorInputs": "the operator opening and closing a door is exactly what this scenario tests",
+ "golden": {
+  "every": 5
+ },
+ "do": [
+  {
+   "name": "open-Single",
+   "at": 2,
+   "door": {
+    "building": "house-garage-1",
+    "door": "front",
+    "verb": "Open"
+   }
+  },
+  {
+   "name": "close-Single",
+   "at": 8,
+   "door": {
+    "building": "house-garage-1",
+    "door": "front",
+    "verb": "Close"
+   }
+  },
+  {
+   "name": "open-Double",
+   "at": 3,
+   "door": {
+    "building": "hospital",
+    "door": "main",
+    "verb": "Open"
+   }
+  },
+  {
+   "name": "close-Double",
+   "at": 9,
+   "door": {
+    "building": "hospital",
+    "door": "main",
+    "verb": "Close"
+   }
+  },
+  {
+   "name": "open-Garage",
+   "at": 4,
+   "door": {
+    "building": "house-garage-1",
+    "door": "bay",
+    "verb": "Open"
+   }
+  },
+  {
+   "name": "close-Garage",
+   "at": 10,
+   "door": {
+    "building": "house-garage-1",
+    "door": "bay",
+    "verb": "Close"
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "the Single door starts closed",
+   "on": "door",
+   "building": "house-garage-1",
+   "door": "front",
+   "is": "Closed",
+   "before": 1.5
+  },
+  {
+   "name": "the Single door is never open before the operator's command",
+   "never": {
+    "on": "door",
+    "building": "house-garage-1",
+    "door": "front",
+    "is": "Open"
+   },
+   "before": "open-Single"
+  },
+  {
+   "name": "the Single door opens on the command",
+   "on": "door",
+   "building": "house-garage-1",
+   "door": "front",
+   "is": "Open",
+   "after": "open-Single",
+   "before": "close-Single"
+  },
+  {
+   "name": "the Single door closes on the second command",
+   "on": "door",
+   "building": "house-garage-1",
+   "door": "front",
+   "is": "Closed",
+   "after": "close-Single"
+  },
+  {
+   "name": "the Single door is closed at the end",
+   "on": "door",
+   "building": "house-garage-1",
+   "door": "front",
+   "is": "Closed",
+   "atEnd": true
+  },
+  {
+   "name": "the Double door starts closed",
+   "on": "door",
+   "building": "hospital",
+   "door": "main",
+   "is": "Closed",
+   "before": 1.5
+  },
+  {
+   "name": "the Double door is never open before the operator's command",
+   "never": {
+    "on": "door",
+    "building": "hospital",
+    "door": "main",
+    "is": "Open"
+   },
+   "before": "open-Double"
+  },
+  {
+   "name": "the Double door opens on the command",
+   "on": "door",
+   "building": "hospital",
+   "door": "main",
+   "is": "Open",
+   "after": "open-Double",
+   "before": "close-Double"
+  },
+  {
+   "name": "the Double door closes on the second command",
+   "on": "door",
+   "building": "hospital",
+   "door": "main",
+   "is": "Closed",
+   "after": "close-Double"
+  },
+  {
+   "name": "the Double door is closed at the end",
+   "on": "door",
+   "building": "hospital",
+   "door": "main",
+   "is": "Closed",
+   "atEnd": true
+  },
+  {
+   "name": "the Garage door starts closed",
+   "on": "door",
+   "building": "house-garage-1",
+   "door": "bay",
+   "is": "Closed",
+   "before": 1.5
+  },
+  {
+   "name": "the Garage door is never open before the operator's command",
+   "never": {
+    "on": "door",
+    "building": "house-garage-1",
+    "door": "bay",
+    "is": "Open"
+   },
+   "before": "open-Garage"
+  },
+  {
+   "name": "the Garage door opens on the command",
+   "on": "door",
+   "building": "house-garage-1",
+   "door": "bay",
+   "is": "Open",
+   "after": "open-Garage",
+   "before": "close-Garage"
+  },
+  {
+   "name": "the Garage door closes on the second command",
+   "on": "door",
+   "building": "house-garage-1",
+   "door": "bay",
+   "is": "Closed",
+   "after": "close-Garage"
+  },
+  {
+   "name": "the Garage door is closed at the end",
+   "on": "door",
+   "building": "house-garage-1",
+   "door": "bay",
+   "is": "Closed",
+   "atEnd": true
+  }
+ ]
+}

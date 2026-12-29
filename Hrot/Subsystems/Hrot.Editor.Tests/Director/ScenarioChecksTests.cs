@@ -358,6 +358,7 @@ public sealed class ScenarioChecksTests
         v.ApplyDue(2);
         v.ApplyDue(3);
         Assert.Equal(new[] { "door house/bay Open", "beacon 7 On" }, w.Calls);
+        Assert.DoesNotContain("", c.Names());   // a door row names no unit
         Assert.Equal(2, v.Book.TimeOf(new AtExpr(0, "opened")));
         Parse("""{"runFor":1,"do":[{"at":1,"door":{"building":"house","verb":"Open"}},{"at":1,"lights":{"who":"Tank","beacon":"Flash"}}]}""", out var bad);
         Assert.Contains(bad, p => p.Contains("door is {building, door, verb", StringComparison.Ordinal));
