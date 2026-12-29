@@ -89,6 +89,17 @@ public static class ActionSentence
             case "InsertMacro":
                 b.G("Bring in ").C(Last(b.Str("Macro"))).G(" at ").C(b.Point("At"));
                 break;
+            case "RaiseRequest":
+            {
+                string kind = b.Str("Kind");
+                b.G("Raise a ").C(kind.Length > 0 ? kind : "(no kind)").G(" call ");
+                int count = b.Int("Count");
+                if (count > 0) b.C("×" + count.ToString(CultureInfo.InvariantCulture)).G(" ");
+                b.G("to ").C(b.Link("To"));
+                string at = b.Link("At");
+                if (at != "(nobody)") b.G(" at ").C(at);
+                break;
+            }
             case "EndExercise":
             {
                 b.G("End the exercise");

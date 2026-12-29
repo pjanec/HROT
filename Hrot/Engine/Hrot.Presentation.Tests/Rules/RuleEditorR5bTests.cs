@@ -349,6 +349,7 @@ public sealed class RuleEditorR5bTests : IDisposable
         Assert.Equal("Bring in red-qrf at @Drop", ActionSentence.Of(Step("InsertMacro", """{"macro":"forces/red-qrf","at":"@Drop"}"""), null));
         Assert.Equal("End the exercise — Friend wins", ActionSentence.Of(Step("EndExercise", """{"reason":"held","winner":"Friend"}"""), null));
         Assert.Equal("End the exercise — a draw", ActionSentence.Of(Step("EndExercise", """{"winner":"Draw"}"""), null));
+        Assert.Equal("Raise a Casevac call ×4 to (nobody)", ActionSentence.Of(Step("RaiseRequest", """{"kind":"Casevac","count":4}"""), null));
         Assert.Equal("Take 1 from @Blue_tickets", ActionSentence.Of(Step("AddToCounter", """{"target":"@Blue_tickets","amount":-1}"""), null));
         Assert.Equal("Order @Alpha to (no order yet)", ActionSentence.Of(Step("Order", """{"target":"@Alpha"}"""), null));
         var segs = ActionSentence.Parts(Step("Message", """{"Text":"go"}"""), null);

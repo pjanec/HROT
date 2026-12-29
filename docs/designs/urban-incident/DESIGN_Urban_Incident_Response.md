@@ -1090,7 +1090,7 @@ the rear doors.
 
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
-### 21.2 Row 2 — the walking wounded (CE-13313, SD-5) *(build-state: READY-TO-BUILD — R-4456)*
+### 21.2 Row 2 — the walking wounded (CE-13313, SD-5) *(build-state: BUILT `08692efc6e` — R-4456; its scenario rows with row 1's `ir-blast-civilians`)*
 
 **INVENTORY** *(queries run)*: `search_graph name_pattern ".*(Marker|PointMarker|Waypoint|RefKey).*(Find|Nearest|Lookup|Index|Of).*" label Method` → no marker
 lookup · grep `TkbEntityTypes.Point` → editor-only readers (`NamedPointGizmo`, `CanvasMapPickAdapter`) · `EntitiesInRadiusGenerator` walks the collider grid
@@ -1136,6 +1136,21 @@ sequenceDiagram
 | the CCS is an EQS answer | a brain-side scan of every Point marker — a query per man in the parallel phase |
 | one activity, branching on `InjuryState` | a new HSM state — the `Wounded` guard, the reaction HSM and its edge rail would all have to learn it |
 | no CCS ⇒ walk clear of the blast (SD-3's 60 m), then wait | stand where he is — the scenario's "the Wounded walk away" row could never hold |
+
+⭐ **As built `08692efc6e` (CE-13313, the worker; reviewed).** `FindCollectionPoint` / `CollectionPointGenerator` (FDP `Spatial/Eqs/CollectionPoint.cs`);
+`CivilianBehavior.Casualty(p, ref WoundedState)` in both machines (child-sensor site `CollectionSite`, the ask through the existing `PostureNodes.Keep` /
+`Drop`, never a second sensor helper); `CivilianParams.WoundedWalkSpeed / CollectionSearchMetres / ClearOfBlastMetres` (0.8 / 300 / 60). Rails
+`CollectionPointGeneratorTests.CE13313_*`, `CivilianHsmTests.CE13313_*` (three), all red-proved; the template hash; Civilian classes 40/40 also under the
+parallel checks. Deviations from the diagrams above, all kept:
+
+| | as built |
+|---|---|
+| no answer in time | `WoundedState.Since`: after `ShelterWaitSeconds` with no answer he takes "none" — never waits for ever |
+| already clear | 60 m or more from the fright ⇒ he crouches where he is (no walk BACK to the 60 m point) |
+| replaced | `Deactivate_Casualty`: a new task drops the walk and the pending ask |
+| the way fails | he counts as arrived and crouches where he is |
+| ⏳ to measure | his real pace on a live node (`Injury.SpeedFactor` may slow the 0.8 m/s further) — in `ir-blast-civilians`, authored with row 1 |
+| rails changed | `CE2235_Wounded_HeLiesDown` and `CE2236_PanickedWithNoShelter`'s end now use health 20 (incapacitated): at 40 he is only wounded and walks. ⚠ the first rail's NAME still says "Wounded" (a cosmetic rename — Roslyn's, not done) |
 
 ### 21.3 Row 3 — the attack macros, and the `RaiseRequest` they need (CE-13314, LC-2, §3.9, SD-9) *(build-state: READY-TO-BUILD — R-4456)*
 
@@ -1193,3 +1208,48 @@ cluster run carries it exactly as a unit's own request.*
 | `RaiseRequest` built before the macros | macros with a hand-made call (an `Order` to a station) — IR-7: it skips the HQ's "first free asset" |
 | `Police` APPENDED to `RequestKind` | reuse `Reinforce` for police — `SupportCommandBehavior.KindOf` would hand a police call to infantry |
 | the attack by existing carriers | a new self-detonating charge — §3.9 says compose first |
+
+⭐ **As built `c0c1dc3a9b` (the `RaiseRequest` prerequisite, the worker; reviewed).** `ReportInjection.InjectTo` (`Inject` now ends in it — one publisher);
+`RequestKind.Police = 9` (appended; no `switch` over the enum anywhere, so no arm was needed); `Verbs/ServiceVerbs.cs` `RaiseRequest` (found by its
+`[SharedAiAction]`, checked through `IActionArgsCheck`); its sentence (`ActionSentence`) and a "Services ▸ Raise an emergency call when …" gallery entry.
+Rails `ScenarioRulesTests.CE13314_*` (three) + the sentence rail, red-proved; ScenarioRules / ReportInjection / ParallelBrainsDeterminism 235/235, the
+Rules classes 222/222 under `xvfb-run -a`. Deviations, kept: the verb is `VerbNoState` (Success at once ⇒ fires once, as every one-shot verb); the publish
+runs in the serial follow-up after the brains' phase (as `Malfunction`) — a failure found only there is the trigger's failure reason; a kind given as a
+number is refused.
+
+| ⚠ found for row 4 (CE-13315) | |
+|---|---|
+| the head count is not kept | `PendingRequest` has no count; `StaffSystems.Fold` keeps `Count` only for `FireSupport` (as `Rounds`) ⇒ "Casevac ×4" reaches the picture as ONE request. The number is on the report and in `SquadReportLog`. ⇒ row 4's `IncidentPicture` (SD-10) folds the count, or `PendingRequest` gains one |
+| requests can be pushed out | `CommandPicture` holds 4 requests, oldest dropped first; nothing answers `Police` yet ⇒ row 4's HQ must consume them |
+
+### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: READY-TO-BUILD — R-4456; waits on backend CE-13308 `PanicRun`, CE-13310 the shelter query)*
+
+**INVENTORY** *(queries run, beside §20's)*: `Fear` (`Creatures/CreatureComponents.cs:23`) keeps where / when the last fright came from, NOT its class — two
+padding bytes left · `CivilianFearSystem.cs:90` writes `FrightFrom` / `HeardAt` from the heard sound, which knows its `SoundSourceClass` · the HSM guards
+`Frightened` / `Panicked` / `BelowPanic` (`CivilianBehavior.cs:987, :1021, :1036`); the reaction HSM redraws the same edges and a rail holds them equal
+(`CE2322_TheReaction_HasTheHsmsFearEdges`) · row 2's `ClearOfBlast` (the point 60 m from the fright) is the SD-3 goal already built.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Routine
+  Routine --> Drop : a fresh Explosion-class fright (SD-2)
+  Alarmed --> Drop : a fresh Explosion-class fright
+  Drop --> Cower : after the seeded 2–4 s, Frozen (SD-1, 20 %, drawn once per man)
+  Drop --> Panic : after the seeded 2–4 s, Panicked and not Frozen
+  Drop --> Alarmed : after the seeded 2–4 s, below panic
+  Alarmed --> Panic : Panicked and not Frozen (CHANGED)
+  Alarmed --> Cower : Panicked and Frozen (NEW)
+  Panic --> Shelter : clear of the blast (SD-3) and a shelter answered away from it (SD-4, backend's query)
+  Panic --> Cower : no shelter
+```
+*What the picture shows that the prose hid: SD-1 and SD-2 are two small additions to the EXISTING machine — one state (`Drop`) and one guard term
+(`Frozen`) — never a second civilian machine; and the reaction HSM gets the same edges so the CE-2322 rail still holds.*
+
+| piece | ⭐ decision | rejected — one line |
+|---|---|---|
+| the fright's class | `Fear.LastClass` (a `SoundSourceClass` byte, in the padding — the size and the wire layout do not change), written beside `FrightFrom` | a second "blast" component — a per-civilian component for one byte |
+| `Drop` | prone for a seeded 2–4 s (`SimRng` by entity, `DropMinSeconds` / `DropMaxSeconds` params), entered when `LastClass == Explosion` and `LastFrightAt` is this tick's | crouch only (today's `Alarmed`) — §20: "no prone drop" |
+| `Frozen` | `SimRng(entity, salt) < FreezeShare` (0.2 param) — drawn the same every time for one man, so he freezes or flees consistently | a per-fright roll — the same man would flee one blast and freeze the next |
+| flee until clear | `Panic`'s run goal = row 2's `ClearOfBlast` (60 m from `FrightFrom`) when the fright was a blast; the fixed `FleeMetres` step otherwise | a new flee helper — `ClearOfBlast` exists |
+| shelter | the existing ask, with the blast point as the query's input (backend's CE-13310 decides the input's slot) | the brain filtering buildings — R-2037 / R-3151 |
+| `PanicRun` | the gesture while `Panic` moves (`GestureKind.PanicRun`, backend's CE-13308) | — |

@@ -1396,6 +1396,7 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
         [InlineData(typeof(FindRoofPosts))]
         [InlineData(typeof(FindCoverPosts))]
         [InlineData(typeof(FindBayDoor))]   // ⭐ CE-2624
+        [InlineData(typeof(FindCollectionPoint))]   // ⭐ CE-13313
         public void StarterTemplate_BlueprintIdIsTheHashOfItsAssetId(Type template)
         {
             string assetId = (string)template.GetField("AssetId")!.GetValue(null)!;
