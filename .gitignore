@@ -126,6 +126,8 @@ assets/terrain/archipelago/*
 !assets/terrain/city-battle/
 # CE-4672 / CE-4673 — the STREET-FIGHT ground (a 30 m open corridor between detached family houses), written by scripts/gen-wide-corridor.py — committed on purpose (~40 KB)
 !assets/terrain/wide-corridor/
+# CE-13342 (behaviors, R-4457) — the hill-attack RIDGE (basic-desert's with a 30 m flat top, scripts/basic-desert-height.py --name hill-attack-ridge …): ua-hill-attack's hull-down spot — committed on purpose
+!assets/terrain/hill-attack-ridge/
 # the authoring source kept inside a terrain (R-4201 — the source scenario + the ground base) and a scenario's compiled overlay (§18 C-1)
 assets/terrain/*/source/
 # ⭐ AQ112 A (R-4280): the old versions of a re-imported terrain (versions/<contentHash>/) live on disk and the content root, never in git — demos included

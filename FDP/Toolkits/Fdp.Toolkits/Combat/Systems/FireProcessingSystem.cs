@@ -178,7 +178,8 @@ namespace Fdp.Toolkit.Combat.Systems
                     //   the wall in front of the barrel (CE-2218) is REFUSED, not flown. ⭐ CE-2329 — judged on the line the round
                     //   FLIES (the aim just chosen). ⛔ SUPERSEDED: judged on the hidden middle first, so a man at a window whose line to
                     //   the enemy's middle clipped his own sill was refused though his aim at the part he saw cleared it.
-                    if (LineOfFire.MuzzleMasked(repo, shooter, evt.WeaponIndex, evt.AmmoGuid, targetPos))
+                    if (LineOfFire.MuzzleMasked(repo, shooter, evt.WeaponIndex, evt.AmmoGuid, targetPos)
+                        || (evt.Human == 0 && LineOfFire.CrestMasked(repo, shooter, evt.WeaponIndex, targetPos)))   // ⭐ CE-13337 — an AI gunner never fires into the crest
                     {
                         Refuse(repo, in evt, FireRefusal.Masked, now);
                         continue;

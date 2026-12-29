@@ -637,7 +637,12 @@ namespace Fdp.Toolkit.Combat.Executors
                 {
                     ReleaseTurrets(world, entity);
                     channel.Status = NodeStatus.Failure;
-                    Say(world, entity, status.Reason == WeaponTaskFailure.OutOfArc ? ActionReason.OutOfArc : ActionReason.Failed, p.Target);
+                    Say(world, entity, status.Reason switch
+                    {
+                        WeaponTaskFailure.OutOfArc => ActionReason.OutOfArc,
+                        WeaponTaskFailure.Masked => ActionReason.Masked,   // ⭐ CE-13337 — the muscle held the round: the crest masks the bore
+                        _ => ActionReason.Failed,
+                    }, p.Target);
                     return;
                 }
             }
