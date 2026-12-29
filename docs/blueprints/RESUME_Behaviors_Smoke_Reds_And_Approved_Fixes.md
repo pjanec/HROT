@@ -16,7 +16,7 @@ related-designs:
 
 ## §0 — THE LIVE QUEUE (`2026-12-27` evening; the hourly self-wake-up reads THIS first)
 
-⭐⭐⭐ **`2026-12-28` night — THE LANE BUILDS LIVING CITY S1** (user: *"take the living city handoff. work autonomously overnight"*). ⇒ the hourly self-wake-up works from **[STATUS_Behaviors_Living_City_S1](batches/STATUS_Behaviors_Living_City_S1.md)** first; the table below is parked until that queue is done. ⭐ **`2026-12-29` 02:50 — that queue is DONE** (rows 3, 6, 12 ✅; CE-13292 `lc-garage-drive` 5/5). In flight: the hand-back SMOKE run at `b8b779b93f` (`OUT=artifacts/smoke-b8b779 scripts/smoke-run.sh`, resumable — re-run the same command if it was killed). Its result goes into the status file's table; then this table below resumes.
+⭐⭐⭐ **`2026-12-28` night — THE LANE BUILDS LIVING CITY S1** (user: *"take the living city handoff. work autonomously overnight"*). ⇒ the hourly self-wake-up works from **[STATUS_Behaviors_Living_City_S1](batches/STATUS_Behaviors_Living_City_S1.md)** first; the table below is parked until that queue is done. ⭐ **`2026-12-29` 02:50 — that queue is DONE** (rows 3, 6, 12 ✅; CE-13292 `lc-garage-drive` 5/5). Hand-back SMOKE ✅ 78/78 at `b33aa86f81`. ⇒ the table below RESUMES (Living City S2 is not dispatched to behaviors yet). ⭐ **`2026-12-29` 03:40 — idle — waiting for a handoff:** row 6 (CE-2613) closed not-reproduced; left are row 4 (CE-2611, stopped with a lean — the user's call) and 2e (outcome reds, never blocking, R-3130).
 
 🔒 User, `2026-12-27` evening: *"fix (A). enable hourly wakeup"*. The old wake-up `trig_015daaem4DjxRfaxPRdophn4` was gone (deleted in the app); a new one was created for this session.
 
@@ -34,7 +34,7 @@ related-designs:
 | ✅ **3** | CE-13206 — two men in ONE bay (entities 29 / 21 at 0.1 m) | ⚪ NOT REPRODUCED `2026-12-28` at `4d813e5085`: a live `front-trench-exit` probe sampled all 11 men every ~5 s for 200 s (38 samples) — no two men ever within 0.6 m (a held 0.1 m pair would show). Likely gone with the bay hand-out fix `d93b24116` and the exit changes since; not bisected |
 | **4** | **CE-2611** the gunboat aground at the cove's mouth | ⛔ `2026-12-28` the approved TURN-WATER lean built + measured — STOPPED (R-106), reverted: turn water answers and gives 2 clean passes (to 155 s), then the square turn-out off A heads into shallows ~30 m south (aground 265 s; a 3 m/s turn-out: same, 270 s). ⏳ lean in the tracker row: turn inside the end's clear circle (turn-out 10 m, an 8-direction clear test) or ask the turn-out point from the EQS |
 | ✅ **5** | `ua-hill-attack` — **CE-2619** | ✅ DONE `2026-12-29`: PASSES 4/4 — the chain was smoke banks thrown at a hidden target · a hide on a friend's spot · CE-2620 (the lost threshold in sim seconds) · a gun refusing OutOfArc on the climb read as done (now it creeps on 3 m). ⏳ left: Tank 1 at health 0 at 52 s in one A/B run (never re-seen) |
-| **6** | CE-2613 the 0.1 s CoverSearch re-issue churn | open, low |
+| ⚪ **6** | CE-2613 the 0.1 s CoverSearch re-issue churn | ⚪ NOT REPRODUCED `2026-12-29` at `b33aa86f81` (probe: 18 issues in 200 s, each a new answer; the move-failed branch never taken) — closed |
 
 Closed today: CE-3891 (① built; ② withdrawn — the two Berlin tests RETIRED), CE-18071, CE-18059 (behaviors half), CE-2612. ⛔ CE-2611's button-hook (3 forms) and CE-13206's HoldTheArrived exemption were tried and NOT committed — the tracker rows carry the measurements.
 
