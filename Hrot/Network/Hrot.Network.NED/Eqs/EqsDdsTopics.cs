@@ -91,6 +91,9 @@ namespace Fdp.Toolkit.Spatial.Eqs.Topics
 
         /// <summary>⭐ <c>CE-3272</c> (Q94 B) — the sensor's <see cref="EqsContextPoints"/>, in slot order (empty = none).</summary>
         [DdsManaged] public List<EqsContextPointWire> ContextPoints;
+
+        /// <summary>⭐ <c>CE-13321</c> — <see cref="EqsSensor.KeepOutRadius"/> (the hazard; appended).</summary>
+        public float KeepOutRadius;
     }
 
     // ── Muscle to Brain: ranked results ──────────────────────────────────────────

@@ -58,6 +58,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
     /// <summary>
     /// ⭐⭐ <c>CE-7016</c> (City Battle §11 S-3; handoff default) — FIND A LANDING ZONE for an air assault: rings round the OBJECTIVE (context point,
     /// slot 1) from 300 to 800 m (the sensor's search radius 800, inner fraction 0.375), kept only on OPEN ground (<see cref="OpenGroundTest"/>),
+    /// nobody on it (<see cref="PeopleClearTest"/>),
     /// scored by staying beyond the reach of the threats the aircraft knows (<see cref="BeyondThreatRangeTest"/>) and by being near it.
     /// </summary>
     [EqsTemplate(AssetId)]
@@ -72,7 +73,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
         {
             BlueprintId     = BlueprintId,
             Generator       = new DonutGenerator { AnchorSlot = 1, Rings = 4, PointsPerRing = 16, InnerFraction = InnerMetres / OuterMetres },
-            FilterExpensive = new IEqsTest[] { new OpenGroundTest() },
+            FilterExpensive = new IEqsTest[] { new OpenGroundTest(), new PeopleClearTest { ClearMetres = 25f } },   // ⭐ CE-13322 (SP-3, closes CE-7016) — nobody on the zone
             ScoreCheap      = new IEqsTest[] { new DistanceScoreTest() },
             ScoreExpensive  = new IEqsTest[] { new BeyondThreatRangeTest { Weight = 2f } },
             MaxCandidates   = 64,

@@ -73,6 +73,14 @@ need decision, record that, skip that item and go to the next one. Enable the us
 ⭐ `2026-11-23` (user: *"do the CE-3494 follow-ups next"*): ✅ **F1** `8c602982e` (the order form says the order holds the plan; edit-mode orders author the intent; a planned unit is refused `DrivenByPlan`) · ✅ **F2** `36d6c7a8b` (Brain tab: *Next* + the staged-edit-lost warning, frame rail) · ✅ **F3** `29ecdccd5`…`f77250b7a` (checks `do` takes `order` / `resume`; `scenarios/tests/intent-order-while-paused` and `plan-held-by-order` PASS with goldens; `ScenarioChecksTests` 29/29, red-proved). ⚠ The map menu's edit-mode grey-out was not built — orders are Running-only (D15).
 NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-2440**. ⭐ `2026-11-18`: ui's `Hrot.Look` EXISTS (NOTE_Ui_To_Backend_Hrot_Look_Exists) ⇒ VA-S1 ✅, CE-2450 ✅, then CE-2440 (not reproduced, `2026-11-19`), then **CE-3445**, CE-2448, CE-3449, then (user `2026-11-19`) VA-S4 / VA-S5 / VA-S6 and CE-4674, then CE-3425 / CE-4395 / CE-3460 / CE-167. ⭐ (user `2026-11-19`) after CE-3425, before CE-4395 / CE-3445: CE-4665 (not reproduced) and the flame design (approved, FL-0 built) ⇒ **FL-1**, then CE-4395, CE-3445.
 
+## S4 — Living City scene queries *(`2026-12-29`; [handoff](HANDOFF_Coordinator_To_Backend_Living_City_S4_Scene_Queries.md), dispatched `7efbd178bf`)*
+
+| row | state |
+|---|---|
+| CE-13321 the new EQS pieces | ✅ rails `SceneQueryTests` 9 / 9, each red-proved; `KeepOutRadius` replicated; the road graph now in the solver's snapshot (CE-3927) |
+| CE-13322 the templates | ✅ 4 templates + `FindLandingZone` people-clear; `scenarios/tests/ir-scene-queries` PASS 13 rows (red-proved by dropping the stand filters) · ⚠ the engine stand answers nothing on living-town ([DECISIONS_Backend](DECISIONS_Backend.md)) |
+| CE-13323 the golden reds | ✅ both reds are CE-5048's deliberate change (re-captured); 16 goldens added (12 missing + 4 new); `EqsFlatTerrainGoldenTests` 39 / 39 (before: 20 / 23, 12 templates without one) |
+
 ## 2. The queue (in order)
 | row | state | sha | rail | scenario |
 |---|---|---|---|---|

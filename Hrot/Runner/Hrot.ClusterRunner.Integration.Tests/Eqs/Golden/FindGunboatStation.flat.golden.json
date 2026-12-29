@@ -1,0 +1,136 @@
+{
+  "Name": "FindGunboatStation",
+  "BlueprintId": 319953674,
+  "Count": 16,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": -1.3113417E-05,
+      "PositionY": 270,
+      "Score": 0.73,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 77.64568,
+      "PositionY": 259.77777,
+      "Score": 0.7288666,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -77.64575,
+      "PositionY": 259.77774,
+      "Score": 0.7288666,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 149.99998,
+      "PositionY": 229.80765,
+      "Score": 0.7255705,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -150.00002,
+      "PositionY": 229.80762,
+      "Score": 0.7255705,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 212.13203,
+      "PositionY": 182.13203,
+      "Score": 0.72040725,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -212.13203,
+      "PositionY": 182.13203,
+      "Score": 0.72040725,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -259.80765,
+      "PositionY": 119.99994,
+      "Score": 0.71381825,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 259.80762,
+      "PositionY": 120,
+      "Score": 0.71381825,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 289.77774,
+      "PositionY": 47.645714,
+      "Score": 0.7063314,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -289.77777,
+      "PositionY": 47.645676,
+      "Score": 0.7063314,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -300,
+      "PositionY": -30.000027,
+      "Score": 0.69850373,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 300,
+      "PositionY": -30,
+      "Score": 0.69850373,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -289.77774,
+      "PositionY": -107.64572,
+      "Score": 0.6908742,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 289.77774,
+      "PositionY": -107.64578,
+      "Score": 0.6908742,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -259.8076,
+      "PositionY": -180.00006,
+      "Score": 0.6839304,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

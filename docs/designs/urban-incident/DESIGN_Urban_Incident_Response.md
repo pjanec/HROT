@@ -362,6 +362,82 @@ rarely by its owner's own brain); every place in it comes from an EQS template, 
 ⭐ The incident can happen anywhere because no row above names a place — each needs only the incident point, the road net, the buildings, the people and the
 fires, all of which every terrain has. ⚠ A road net with no crossing of the outer circle (a pedestrian zone) ⇒ posts from `CoveragePosts` alone.
 
+### 9.1 S4 — the queries, built ahead of the planner *(backend, `2026-12-29`; CE-13321 / CE-13322; build-state: BUILT (R-4456) `2026-12-29`; PLAN_Living_City §9 SP-1…SP-6)*
+
+```mermaid
+classDiagram
+  class EqsSensor { <<existing>> SearchRadius (= outer ring) · ContextSlot0 asker · ContextSlot1 / ContextPoint1 scene (or the burning room) · ContextSlot2 preferred place · KeepOutRadius NEW float (the hazard) }
+  class EqsContextPoints { <<existing, Spatial/Eqs/EqsContextPoints.cs>> reused as the access → CCS → exit LANE }
+  class RoadCrossingsGenerator { <<existing, Spatial/Eqs/RoadCrossings.cs>> posts, unchanged }
+  class OpenGroundTest { <<existing, OpenGroundTest.cs>> ClearMetres set 5 for the CCS }
+  class SpotClearTest { <<existing, Runways.cs>> body loop moves to BodiesNear }
+  class BodiesNear { <<NEW shared static>> grid bodies within r; peopleOnly = People.IsPersonBody (Behavior/People.cs) }
+  class PeopleClearTest { <<NEW EQS test>> no person, standing or lying, within r (or half the asker's hull + 1) }
+  class RoadWalk { <<NEW shared static>> sample road segments every N m (RoadNetworkHolder lease) }
+  class RoadPointsGenerator { <<NEW generator>> points every 10 m in a band round the scene; optionally only where the asker's hull fits ALONG the road }
+  class VehicleFootprint { <<existing, VehicleFootprint.cs>> FitsArriving: the one hull check, also HullFitsTest's }
+  class RoadNearTest { <<NEW EQS test>> a road within m }
+  class OffLaneTest { <<NEW EQS test>> not within 4 m of the lane polyline }
+  class HazardTest { <<NEW EQS test>> outside KeepOutRadius of the scene and 15 m clear of every fire }
+  class FireZones { <<existing, Combat/FireZones.cs>> Collect / Inside }
+  class UpwindScoreTest { <<NEW EQS score>> the side the wind comes FROM; no wind = 0 }
+  class NearCasualtiesScoreTest { <<NEW EQS score>> near the centre of the people down inside the ring }
+  class WeatherField { <<existing>> WindAt }
+  class DotProductTest { <<existing>> toward the preferred place (slot 2) from the scene }
+  class DistanceScoreTest { <<existing>> gains ScaleMetres (an absolute falloff) }
+  class StreamLandsInsideTest { <<existing, HoseStand.cs>> the roof monitor's speed and height }
+  class SecondaryStandOffDto { <<NEW TKB descriptor on police types>> person-borne 100 · vehicle-borne 200 · unknown 400 · fire margin 15 }
+  class SceneHazard { <<NEW pure>> RadiusM(charge warhead, device kind, standoff) = max(blast, standoff) — the planner's, S4 }
+
+  SpotClearTest ..> BodiesNear
+  PeopleClearTest ..> BodiesNear
+  RoadPointsGenerator ..> RoadWalk
+  RoadNearTest ..> RoadWalk
+  RoadPointsGenerator ..> VehicleFootprint
+  HazardTest ..> FireZones
+  HazardTest ..> EqsSensor
+  OffLaneTest ..> EqsContextPoints
+  UpwindScoreTest ..> WeatherField
+  SceneHazard ..> SecondaryStandOffDto
+```
+*What the picture shows: every filter that already exists stays the one copy — the new pieces call it (the body loop, the hull check, the fire circles); only the
+road walk, the lane, the hazard ring and two scores are new code.*
+
+```mermaid
+sequenceDiagram
+  participant P as planner (S4, or the verify probe)
+  participant S as EqsSensor carrier (slot0 asker · point1 scene · slot2 preferred · KeepOut · lane points)
+  participant E as EqsSolverSystem (SimHost)
+  P->>S: template id + context
+  E->>E: generate (road points / donut)
+  E->>E: filter (hazard+fire · people · lane · open ground · road near · stream lands)
+  E->>E: score (toward slot 2 · upwind · near casualties / the fire)
+  E-->>P: ranked points (the planner turns them into marker entities, IR-37)
+```
+
+| template | radius / context | generator | filters | scores |
+|---|---|---|---|---|
+| `FindRendezvous` | R = outer ring · slot 2 = the responders' station | road points in [R+50, R+200], hull × 3 vehicles | hazard | toward slot 2 · upwind · near the ring |
+| `FindCasualtyClearingStation` | R = outer ring · KeepOut = hazard | donut inside R | open ground 5 m · hazard + fire · people · road ≤ 30 m | near casualties · upwind |
+| `FindVehicleStand(role)` | R = outer ring · KeepOut · slot 2 = the role's place (loading point; the crossing for a police car) · lane points | road points inside R, hull fits along the road | hazard + fire · people (hull-sized) · off lane | near slot 2 |
+| `FindEngineStand` | point 1 = the burning room · R = the monitor's reach · KeepOut | road points inside R, hull fits | as a vehicle stand, plus the monitor's stream lands inside the room | near the fire |
+| `FindLandingZone` (existing) | unchanged | unchanged | + people (25 m, the open-ground radius) | unchanged |
+
+⭐ Why a second radius on the sensor: the CCS and the stands need the outer ring (the generator) AND the hazard (the filter); §18.2 M1's "one radius" cannot
+carry both. `KeepOutRadius` is replicated with the sensor (`EqsDdsTopics`). The role of a vehicle stand is WHICH PLACE is in slot 2 — one template, not three.
+
+**As built** *(where it differs from the diagrams above, this wins)*:
+- ⛔ SUPERSEDED premise "the road graph is there for the solver": the solver's background snapshot did NOT carry `RoadNetworkHolder`, so every road query —
+  aero's `FindRoadCrossings` (CE-13319) included — answered NOTHING on a live node. Fixed in ONE place: `EntityRepository.SyncFrom` borrows it (read under a lease), CE-3927.
+- the road generator judges the hull itself (`HullLengths`, `VehicleFootprint.FitsArriving` ALONG the road — the direction only the generator knows), so `HullFitsTest`
+  is not in these templates; the hull check is still the one function.
+- `FindRendezvous`'s "near the ring" score is `DistanceScoreTest { ScaleMetres = 500 }`; `FindLandingZone`'s people radius is 25 m (the open-ground radius), not 3 m.
+- `SecondaryStandOffDto` sits on the police station, the police car and the cruiser (no police officer type exists, §19.1); `SceneHazard.RadiusM` is the planner's to call.
+- ⚠ `FindEngineStand` is built as specified (15 m clear of every fire, plus the fire spot's radius) and on living-town it answers NOTHING: a burning room's spot is
+  ~7 m, so the engine must stand ≥ 22 m off, while the monitor's flat arc (32 m/s) enters a ground-floor window only from closer. Open: [DECISIONS_Backend](../../blueprints/batches/DECISIONS_Backend.md).
+- proof: `scenarios/tests/ir-scene-queries` — `checks.json`'s new `ask` do-row puts each query's answers on named markers (what the planner will do, IR-37); rails
+  `SceneQueryTests`; goldens in `EqsFlatTerrainGoldenTests`.
+
 ## 10. Hospitals and helipads
 
 | ⭐ lean | why |
