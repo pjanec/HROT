@@ -1529,10 +1529,17 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	HrotDpsPeople::FIn& P = E.Person;
 	P.Stance = uint8(D.Stance); P.TargetStance = uint8(D.TargetStance); P.StanceFrom = uint8(D.StanceFrom);
 	P.StanceChangedAt = D.StanceChangedAt; P.StanceSeconds = D.StanceSeconds;
-	if (uint8(D.Injury) == HrotDpsPeople::InjuryIncapacitated && P.Injury != HrotDpsPeople::InjuryIncapacitated) P.DownSince = D.SimTime;   // U-69: when he went down
+	if (uint8(D.Injury) == HrotDpsPeople::InjuryIncapacitated && P.Injury != HrotDpsPeople::InjuryIncapacitated)   // U-69: when he went down; U-70: how
+	{
+		P.DownSince = D.SimTime;
+		P.bDownMoving = E.Person.Speed > 0.5f;   // walking or faster P.bDownProne = uint8(D.Stance) == HrotDpsPeople::Prone;
+		P.bDownCasualty = uint8(D.CivilianMode) == HrotDpsPeople::CivCasualty;
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("person %d down: moving %d (%.1f m/s) prone %d casualty %d"), D.EntityId, int32(P.bDownMoving), E.Person.Speed, int32(P.bDownProne), int32(P.bDownCasualty));
+	}
 	else if (uint8(D.Injury) != HrotDpsPeople::InjuryIncapacitated) P.DownSince = 0;
 	if (uint8(D.CarryMode) != P.CarryMode) UE_LOG(LogHrotDpsWorld, Display, TEXT("person %d: carry mode %d (other %d)"), D.EntityId, int32(D.CarryMode), D.CarryOtherId);
 	P.CarryMode = uint8(D.CarryMode); P.EntityId = D.EntityId;   // U-69
+	P.CivilianMode = uint8(D.CivilianMode);   // U-70
 	P.Posture = uint8(D.Posture); P.Held = uint8(D.Held); P.Injury = uint8(D.Injury); P.Gesture = uint8(D.Gesture);
 	P.bInSeat = D.SeatVehicleId != 0; P.bSeatExposed = D.SeatExposed && !E.bNoDrawnSeat;   // live 2026-12-11: no drawn seat for him ⇒ inside (UpdateRiding)
 	if (D.Swimming != P.bSwimming) { Count(D.Swimming ? TEXT("swimming: in") : TEXT("swimming: out")); UE_LOG(LogHrotDpsWorld, Display, TEXT("swimming: person %d %s"), D.EntityId, D.Swimming ? TEXT("in the water") : TEXT("out of it")); }
@@ -1960,6 +1967,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 			A->SetActorRotation(R);
 		}
 	}
+	else if (L.bReverse && St->BaseAnim && E.Person.DownSince > 0)   // U-70: played backwards once from when he went down, then held at its start
+		St->BaseTimeForced = FMath::Max(0.f, float(St->BaseAnim->GetPlayLength() - (SimNow - E.Person.DownSince)));
 	else if (!bClimb) St->BaseTimeForced = -1.f;
 	// ⚠ measured live: moving the LEADER mesh alone left the body in the air - the soldier's outfit parts copy its pose but keep their own
 	// place - so the drop goes onto the whole actor, in Place() (E.CrossDrop), measured here from the posed bones
@@ -1967,7 +1976,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// U-69: a LYING wounded man (the user's Mixamo set): those clips are authored with the body well off the clip's origin - sideways and up
 	// (measured in the lab: ~2 m off, ~0.5 m in the air) - so his PELVIS is put over HROT's point and his lowest bone on HROT's ground
 	// (or the stretcher's deck: HROT's z), eased like a climb's drop
-	const bool bLie = L.Base.ToString().StartsWith(TEXT("Wounded."));
+	const bool bLie = (L.Base.ToString().StartsWith(TEXT("Wounded.")) && L.Base != FName(TEXT("Wounded.Walk")))
+		|| L.Base == FName(TEXT("Fall.Trip")) || L.Base == FName(TEXT("Transition.LieDown"));   // U-70: the Mixamo falls are offset the same way
 	const bool bKneel = L.Base == FName(TEXT("Medic.Treat"));   // U-69: the kneeling medic - only his lowest bone onto the ground (measured: the doctor's kneel ~15 cm up)
 	if (!bLie && E.bLieShift) { E.CrossShift = FVector::ZeroVector; E.bLieShift = false; }
 	if (USkeletalMeshComponent* Lead = (bClimb || bOver || bSwim || bLie || bKneel || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb / a swim (no per-frame churn otherwise)
