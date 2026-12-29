@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: Living City S5's helicopters, in parallel with S3 (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to
+Dispatched at `0ef05c3afd`. 🔒 User, `2026-12-29`: *"we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to
 give it to drone lane or ship lane"*.
 
 **What it is:** the police and news helicopters circling an incident, and the air ambulance flying a casualty to the hospital roof — built as library behaviours

@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: Living City S4's police cordon, in parallel with S3 (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to
+Dispatched at `0ef05c3afd`. 🔒 User, `2026-12-29`: *"we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to
 give it to drone lane or ship lane"*.
 
 **What it is:** the police cordon round an incident — computed from the scene, posts on every road in, warnings, SUMO kept out, and `scene secure` reported up —
