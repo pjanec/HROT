@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: trench fighting stage 1 — the two pieces the trench assault waits for (`2026-12-29`, R-4412…R-4415)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `bbf9d12167`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 🔒 User, `2026-12-29`: *"I cannot find the trench clearing scenario. Is there any?"* → *"yes, give trench assault to behaviors"*. ⭐ The design's stage 2
 (behaviors' `TrenchClear`, CE-13049) needs exactly these two first (Trench Fighting §12: *"Stage 1 is small and is the only thing behaviors waits for"*).

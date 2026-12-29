@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → behaviors: the trench assault — `TrenchClear` (`2026-12-29`, R-4412…R-4415)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `bbf9d12167`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 🔒 User, `2026-12-29`: *"I cannot find the trench clearing scenario. Is there any?"* → *"yes, give trench assault to behaviors"*. ⭐ `front-trench-assault`
 exists and is red by design (written before the feature, R-4402); this builds the drill.
