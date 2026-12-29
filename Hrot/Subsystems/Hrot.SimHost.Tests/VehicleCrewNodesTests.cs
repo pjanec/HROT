@@ -215,6 +215,7 @@ namespace Hrot.SimHost.Tests
             _w.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponState>();
             _w.RegisterComponent<Fdp.Toolkit.Combat.Components.WeaponMountInfo>();
             _w.RegisterComponent<Fdp.Toolkit.Combat.Components.MissileWarning>();
+            _w.RegisterComponent<Fdp.Toolkit.Combat.Components.UnderFire>();
             _w.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();
             _w.RegisterComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>();
             _w.RegisterComponent<SimTransform>();
@@ -255,6 +256,14 @@ namespace Hrot.SimHost.Tests
             if (_w.HasComponent<Fdp.Toolkit.Combat.Components.MissileWarning>(tank)) _w.GetComponentRW<Fdp.Toolkit.Combat.Components.MissileWarning>(tank) = w;
             else _w.AddComponent(tank, w);
             _w.GetComponentRW<RecentSenses>(tank).Record(SensorChange.MissileWarning, t);
+        }
+
+        /// <summary>A round hits the hull: the Muscle stamps it UnderFire and the brain senses the Hit (a bump does only the latter).</summary>
+        private void ShotHit(Entity tank, double t)
+        {
+            At(t);
+            Fdp.Toolkit.Combat.HitModel.StampUnderFire(_w, tank, t);
+            _w.GetComponentRW<RecentSenses>(tank).Record(SensorChange.Hit, t);
         }
 
         private Fdp.Toolkit.Combat.Events.WeaponFireIntent[] Salvos()
@@ -310,7 +319,7 @@ namespace Hrot.SimHost.Tests
             Fdp.Toolkit.Perception.Components.TargetMemory.AddOrUpdateTarget(ref mem, -1, 800f, 0f, 10f, 1);   // the threat, heard at (800, 0)
             mem.Anonymous[0] = 1;
             _w.AddComponent(tank, mem);
-            void Hit(double t) { At(t); _w.GetComponentRW<RecentSenses>(tank).Record(SensorChange.Hit, t); }
+            void Hit(double t) => ShotHit(tank, t);
 
             UnitMemory.Ref<Fdp.Toolkit.Combat.FiringPositionMemory>(_w, tank).NoHide = 1;   // standing and fighting: nowhere to back out
             var p = new CrewSmokeParams();
@@ -346,7 +355,7 @@ namespace Hrot.SimHost.Tests
             Fdp.Toolkit.Perception.Components.TargetMemory.AddOrUpdateTarget(ref mem, -1, 800f, 0f, 10f, 1);
             mem.Anonymous[0] = 1;
             _w.AddComponent(tank, mem);
-            void Hit(double t) { At(t); _w.GetComponentRW<RecentSenses>(tank).Record(SensorChange.Hit, t); }
+            void Hit(double t) => ShotHit(tank, t);
 
             UnitMemory.Ref<Fdp.Toolkit.Combat.FiringPositionMemory>(_w, tank).HoldSmoke = 1;   // the hill attack's run holds it
             var p = new CrewSmokeParams();
@@ -366,6 +375,34 @@ namespace Hrot.SimHost.Tests
             var cfg = new HullDownRunConfig();
             HillAttackTankNodes.ResolveHullDownAttackRun(new HullDownAttackParams(), ref cfg, _w, tank);
             Assert.Equal((byte)1, cfg.fight.HoldSmoke);                                  // the run sets it
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13339</c> — a hull that bumps another loses health and senses a Hit, but nothing fired at it: no smoke. A stale fire stamp (an earlier
+        /// fight) does not make a bump a hit either. 🔒 User: <i>"When tanks bump to another tank, it doesn't fire smoke, does it?"</i>
+        /// 🔴 Red-proof: the reflex's FromFire condition removed ⇒ the bump smokes ⇒ red.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13339_ABumpThatOnlyHurts_FiresNoSmoke()
+        {
+            var tank = SmokeTank(salvos: 3);
+            Fdp.Toolkit.Blueprints.Partitioning.BlueprintTierTable.RegisterAll(_w);
+            _w.RegisterComponent<Fdp.Toolkit.Perception.Components.TargetMemory>();
+            var mem = new Fdp.Toolkit.Perception.Components.TargetMemory();
+            Fdp.Toolkit.Perception.Components.TargetMemory.AddOrUpdateTarget(ref mem, -1, 800f, 0f, 10f, 1);
+            mem.Anonymous[0] = 1;
+            _w.AddComponent(tank, mem);
+            void Bump(double t) { At(t); _w.GetComponentRW<RecentSenses>(tank).Record(SensorChange.Hit, t); }
+
+            var p = new CrewSmokeParams();
+            Bump(10);
+            VehicleCrewNodes.SmokeByThreat(ref p, tank, _w);
+            Assert.Empty(Salvos());                                                    // never fired at
+
+            Fdp.Toolkit.Combat.HitModel.StampUnderFire(_w, tank, 20);
+            Bump(50);
+            VehicleCrewNodes.SmokeByThreat(ref p, tank, _w);
+            Assert.Empty(Salvos());                                                    // fired at long ago: this hit is not it
         }
 
         /// <summary>A vehicle with no dischargers, or with none left, pops nothing (and the gun's mount 0 is never fired).</summary>
