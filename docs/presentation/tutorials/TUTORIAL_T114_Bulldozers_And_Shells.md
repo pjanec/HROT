@@ -30,6 +30,38 @@ is a TERRAIN toolkit concern with its own suite** — ⛔ not a combat-damage on
 ⚠ `label:"Class"` cannot see the threshold itself; after T105 and T26 the prior is that **6.6 kg and 100 m² are DATA**, ⛔ not named types — and the
 walk should say which.
 
+### ✅ Models — **2 of 2, 11 rows**
+
+| | |
+|---|---|
+| ✅ `sc-dozer-sheds` **6/6** | ⭐ D1…D5 collapse at **7.5 · 13 · 18.5 · 24 · 29.75 s** — ⭐⭐ evenly spaced, so the blade really is *walking the row*, not flattening it at once — and the dozer ends past it at 33.25 s |
+| ✅ `sc-garage-shelled` **5/5** | the gun fires (1.47 s) → the round bursts (2 s) → **Garage 1 collapses at 2.25 s** · Shed 1 at 32.25 s · ⛔ **Solid House 1 never collapses** |
+
+⇒ ⭐⭐⭐ **The arithmetic below is CONFIRMED by the run:** the same 6.6 kg round flattens an 18 m² garage a quarter-second after bursting and leaves
+the 100 m² house standing for the whole scenario — ⭐ `7.0 kg` needed, `6.6` delivered.
+
+### ⭐⭐⭐ The arithmetic behind the lesson — **measured, and it is exact**
+
+⭐ **T-1 first** (`BuildingCollapseTests`, then `SolidCollapseTests`), and it saved me from writing something false:
+
+| path | the rule | where |
+|---|---|---|
+| ⛔ **ordinary buildings** | `explosiveKg >= collapseMinKg` **(80 kg)** and within `collapseZ · ∛kg` — ⭐⭐ **the footprint's AREA never enters** | `BreachRule.Collapses`, `breaches.json` |
+| ⭐⭐⭐ **SOLID buildings — garages, sheds, this scenario's prisms** | **`max(minKg, kgPerSquareMetre × area)`** = **`max(1.5, 0.07 × m²)`**, burst inside or within `reachZ · ∛kg` | `SolidBuildings`, **`solids.json`** |
+
+⇒ ⭐⭐⭐ **The model's parenthetical is EXACTLY right, and now it can be checked by hand:**
+
+| building | area | charge needed | the 6.6 kg round |
+|---|---|---|---|
+| Shed | ~5 m² | `max(1.5, 0.35)` = **1.5 kg** | ✅ collapses |
+| Garage | ~18 m² | `max(1.5, 1.26)` = **1.5 kg** | ✅ collapses |
+| ⛔ **Solid House** | **100 m²** | `max(1.5, **7.0**)` = **7.0 kg** | ⛔ **survives — 6.6 < 7.0** |
+
+⚠ **The near-miss worth recording:** reading `BreachRule.Collapses` alone, I concluded *"area never enters the rule"* and nearly wrote that into this
+design — ⛔ **true of that path, and the wrong path.** ⭐ `solid-yard`'s own description *("solid-collapse test ground", CE-11116)* is what sent me to
+`SolidCollapseTests` and the second table. ⇒ 🔒 **when a measurement contradicts a check that passes, the check is usually right and I am reading the
+wrong code.**
+
 ## 3 · Takes — ⏳ to be walked
 
 ⭐ Both models are on **`solid-yard`** — a small, purpose-built terrain *(develop on minimal data)*, ⛔ not a city.
