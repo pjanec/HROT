@@ -2193,7 +2193,7 @@ R-4437 | docs/blueprints/batches/DECISIONS_Ui.md | sends the men over the lip ON
 R-4438 | docs/blueprints/batches/HANDOFF_Coordinator_To_Drone_Bank_Cut.md | Clip the ground cell at the water polygon exactly
 R-4439 | docs/presentation/PLAN_Tutorials.md | Only the two walkers get tutorials
 R-4440 | docs/blueprints/batches/HANDOFF_Coordinator_To_Drone_Squad_Put_Aboard.md | on a UNIT embarks its **soldiers**
-R-18000 | docs/blueprints/batches/STATUS_Tutorial_Queue.md | and implement it if you find something like that
+R-18000 | docs/presentation/PLAN_Tutorials.md | and implement it if you find something like that
 R-18001 | docs/blueprints/batches/DECISIONS_Tutorial.md | ok go ahead autonomously overnight
 R-4432 | docs/designs/airborne/DESIGN_Airborne_Insertion.md | maneuvers that the muscle will do
 R-4431 | docs/designs/air-attack/DESIGN_Airfields_And_Runways.md | Keep the runway a terrain feature and have the brain find runways and spots via EQS
