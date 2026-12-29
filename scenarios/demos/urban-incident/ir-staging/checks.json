@@ -1,0 +1,71 @@
+{
+ "$doc": "CE-13324 \u2014 the staging wait. Realism rows first (R-3130): a vehicle that has not been called in does not enter the cordon.",
+ "runFor": 180,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) each one really runs the shared EmergencyRun",
+   "on": "task",
+   "who": "Ambulance 1",
+   "is": "EmergencyRun"
+  },
+  {
+   "name": "(R) it closes on the rendezvous on the open side",
+   "on": "close",
+   "who": "Ambulance 1",
+   "point": [
+    245,
+    245
+   ],
+   "m": 25,
+   "after": 20
+  },
+  {
+   "name": "(R) and it WAITS there \u2014 it never reaches the stand inside the cordon",
+   "never": {
+    "on": "close",
+    "who": "Ambulance 1",
+    "point": [
+     268,
+     268
+    ],
+    "m": 12
+   }
+  },
+  {
+   "name": "(R) nor does the second",
+   "never": {
+    "on": "close",
+    "who": "Ambulance 2",
+    "point": [
+     268,
+     268
+    ],
+    "m": 12
+   }
+  },
+  {
+   "name": "(R) nor the third",
+   "never": {
+    "on": "close",
+    "who": "Ambulance 3",
+    "point": [
+     268,
+     268
+    ],
+    "m": 12
+   }
+  },
+  {
+   "name": "(C) it is still staged at the RVP at the end",
+   "on": "close",
+   "who": "Ambulance 1",
+   "point": [
+    245,
+    245
+   ],
+   "m": 25,
+   "atEnd": true
+  }
+ ]
+}
