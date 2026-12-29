@@ -296,3 +296,15 @@ them into marker entities (IR-37). Every place is found from the incident point,
 | **SP-4** | the hazard radius: the charge's size from the warhead's TKB entry; the SECONDARY-device standoff as SOP params on the police type — person-borne 100 m, vehicle-borne 200 m, unknown 400 m; every fire + 15 m | §9; IR-23 |
 | **SP-5** | wind: "upwind" reads the weather's wind (the existing weather state); no wind ⇒ the score term is 0, never a guess | §9 |
 | **SP-6** | every new template gets its golden EQS scenario (the `EqsFlatTerrainGoldenTests` harness: `RegisteredTemplates_AllHaveAGoldenScenario`) | the harness |
+
+## 10. Two more parallel pieces — ship and terrain *(2026-12-29; R-4456; user: "Ship lane and terrain lane are gree they could help with something")*
+
+| # | default | basis |
+|---|---|---|
+| **ER-1** | **the emergency run** (IR-28 as revised §18.2): ONE shared `EmergencyRun` for ambulance, police car and fire engine — `InTrafficPriority` to the RVP (G1, CE-13309, gets it onto the road from its bay), WAIT at the RVP until called in (the HQ's order later; a Trigger now), our own path inside the cordon to its stand (a marker now; S4's `FindVehicleStand` later), its crew's work, our own path back to the exit crossing's road point, then home | IR-28; §16 |
+| **ER-2** | priority home ONLY while carrying a P1 / P2: a passenger `Incapacitated` = P1, `Wounded` = P2 (`InjuryState`, IR-8: no colour tags) ⇒ `InTrafficPriority` to its hospital, beacon and siren on; else `InTraffic`, beacon OFF (CE-3918's priority rule) | IR-28 as revised |
+| **ER-3** | the end of a run: into its own bay behind the door (the station recovery, CE-13295 — ⛔ never a second recovery); at a hospital, the casualty is unloaded at the hospital's bay (admission by message is the medics' row) | IR-29 |
+| **ER-4** | ⛔ no right of way outside SUMO (rejected in IR-28): inside the cordon SUMO is closed (aero's CE-13320), so our own path meets no traffic | IR-28 |
+| **NL-1** | **street lights** (PL-9): poles derived AT LOAD from the road net — every 30 m along a road, alternating sides, ⛔ none on a motorway link or a track; a light source in the ONE per-frame `SceneLights` list (Sensor_View §9, L-1 / L-3), radius 12 m, warm white, ON while the sun is below −4° (the weather's sun) | Sensor_View §9; Weather_And_Time |
+| **NL-2** | **lit windows**: per building, a seeded share of its windows lit by hour — residential 18:00–23:00 rising to 60 %, then falling to 10 % by 02:00; shops and offices lit in their opening hours; emissive only (⛔ not 16 lights per building — L-3's budget), seen in every view (L-2) | PL-9; Sensor_View L-2 / L-3 |
+| **NL-3** | the IG: both exported (pole positions + the lit-window schedule per building) with a NOTE to unreal-ig; ⛔ perception is unchanged in this row (local light does not yet change who sees whom — say so in the design) | PL-9 |

@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-29` — two more parallel pieces** (user: "Ship lane and terrain lane are gree"): ship → [the emergency run](HANDOFF_Coordinator_To_Ship_Living_City_S4_Emergency_Run.md) (CE-13324 / CE-13325, IR-28); terrain → [night](HANDOFF_Coordinator_To_Terrain_Living_City_S5_Night.md) (CE-13326 / CE-13327, PL-9, through Sensor_View §9's one `SceneLights` list). Defaults PLAN §10.
+
 ⭐ **`2026-12-29` — aero's blocker CE-14040 answered** ([STEER](STEER_Coordinator_To_Aero_CE14040_The_Snapshot_Allowlist.md)): the EQS solver's snapshot copies an allowlist of singletons (`EntityRepository.Sync.cs:203-233`) and `RoadNetworkHolder` is not on it, while `ICoverProvider` is. Aero adds the one line (a cross-lane edit into `Fdp.Core`, named) with a rail, then finishes the cordon; backend's `RoadPointsGenerator` reuses it.
 
 ⭐ **`2026-12-29` — drone's S5 rows done** (CE-13317 watch orbit BUILT, `ir-helicopters`; CE-13318 the air ambulance's flying half, `ir-air-ambulance` 6/6, as a route with two holds — no new flying code). Its stretcher half is BLOCKED on **CE-15035** (a carry ordered from a trigger never picks the man up; `CarryCasualty` too), which also blocks S4's medics → [STEER](STEER_Coordinator_To_Drone_CE15035_Before_The_Flight_Reds.md): after D-1 (GCAS, CE-15036), CE-15035 before the rest of the flight reds.
