@@ -794,6 +794,8 @@ written (`R-4212`).*
 | `CE-13324` | `ir-priority-run` (out), `ir-staging` | it waits at `@RVP` until called in · none drives into the cordon before its call · each goes in on its own call |
 | `CE-13325` | `ir-priority-run` (home) | with a P1 aboard it runs to the hospital with priority; empty, it drives home **in traffic, beacon off** · it ends behind its own bay door |
 
+⭐ **As-built, the priority leg stuck in traffic** *(CE-2633, backend `2026-12-29`)* — the cars abandoned at the burst block SUMO's one lane each way and everything queues behind them. A priority vehicle whose shadow stands 10 s leaves the traffic and drives on by its own planner, beacon and siren on ([Q93 §14](../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md), `TrafficShadowFollowSystem.PriorityStallSeconds`). Applies to `ToRvp` and `HomePriority` alike; `ToStand` is already our own path.
+
 ## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`)*
 
 <!-- build-state: READY-TO-BUILD (R-4456) -->

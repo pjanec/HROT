@@ -136,6 +136,18 @@ namespace Fdp.Toolkit.Tkb.Tests.Domain
             Assert.Equal(w, JsonSerializer.Deserialize<WarheadDto>(JsonSerializer.Serialize(w, o), o));
         }
 
+        /// <summary>⭐ <c>CE-3926</c> — a flamethrower warhead keeps its jet REACH through JSON (a stray <c>[JsonIgnore]</c> dropped it), and the derived
+        /// <c>HasAreaEffect</c> is never written. 🔴 Red-proof: the attribute back on <c>FlameRangeM</c> ⇒ the reach reads 0.</summary>
+        [Fact]
+        public void CE3926_AFlameWarhead_KeepsItsJetReach_ThroughJson()
+        {
+            var o = FdpJsonOptionsRegistry.DefaultRelaxed;
+            var w = new WarheadDto { Kind = WarheadKind.Incendiary, FlameRangeM = 40f, FlameHalfAngleDeg = 8f, BlastInjuryRadiusM = 2f };
+            string json = JsonSerializer.Serialize(w, o);
+            Assert.Equal(40f, JsonSerializer.Deserialize<WarheadDto>(json, o)!.FlameRangeM);
+            Assert.DoesNotContain("HasAreaEffect", json, StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>⭐ Weapon systems WS-1 (R-2016, DESIGN_Weapon_Systems §5) — <c>Gen.WeaponSystem</c> and the station seat's fields (with
         /// W-I's <c>StartWith</c>) round-trip through JSON; a plain seat keeps its old meaning (no station fields, operated by the host).</summary>
         [Fact]
