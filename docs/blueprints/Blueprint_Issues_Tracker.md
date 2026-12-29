@@ -6442,7 +6442,17 @@ collides with work in flight.
     passenger 10  from (420.00, 987.02)  to (340.00, 985.10, 2.13)   dist = 80.05 m
     ```
   - 🔴 **THE CAUSE: `BoardFromWaterM` is a MINIMUM, and there is no maximum.** `CarrySystem.cs:147` — `Vector3.Distance(here, pos) > BoardFromWaterM ⇒ StartOverSide(...)`, and its own doc says *"a man … in the water **farther than this** (m) from his seat climbs over the side to it"* (`:179`, **1.0 m**). ⇒ ⛔ **any** distance over 1 m qualifies, so a man seated while 80 m out is handed a crossing he traverses through the air.
-  - ⭐ **The shape of the fix** (a decision, not a patch — it changes boarding broadly): an UPPER bound, so the crossing begins only when he is **at her side**. ⭐ The constant already exists and the ramp climb already uses it for exactly this — **`LinkTraversals.StartReachM` (0.6 m)**, *"from in FRONT of the lip"* (`CarKinematicsSystem:1274`). ⚠ Beyond the bound he should SWIM to her first, then climb.
+  - ⛔⛔ **THE ORIGINAL FRAMING WAS WRONG — he IS at her side.** 📐 Measured `2026-12-29`: his position was `(420, 987)` and the **High Ship's origin `(420, 992)`** — **5 m away**. 🔴 It is his **SEAT** that is 80 m away, at `(340, 985)`, far along a **130 m** hull. ⇒ ⛔ *"swim him to her side first"* fixes nothing: he already did.
+  - ⭐ **The real mismatch, in three measured parts:** ① `Embarkation.BoardingPoint` = `DismountPoint(vehicle, 0, 1)` — a point beside the **COLLIDER**, i.e. **amidships**; ② `EmbarkExecutor:100` gates on distance to the hull's **ORIGIN**; ③ the seat he is then given may be anywhere along her. ⭐ On a small boat all three coincide — **which is why this never showed until a 130 m ferry**.
+  - ⛔⛔ **TWO FIXES TRIED, BOTH REVERTED — the tree is green and this is NOT built** *(`2026-12-29`)*:
+    | attempt | measured result |
+    |---|---|
+    | **A** — he AIMS beside the seat he will take (`BoardingPointForSeat`, new) | ⚠ the **16 m** flight disappeared; 🔴 the **81 m** one did not — he is seated by ② before he gets there |
+    | **B** — A, plus `EmbarkExecutor`'s gate using the same point | ✅ **every flight gone** — ⛔ **but he never boards at all** |
+    | **A alone, re-checked** | 🔴 it also broke the **low craft's** boarding (the scenario's own `(F)` rows) |
+  - 🔒 **What that establishes, and it is the useful part:** ⛔ **a swimmer cannot reach an arbitrary point beside a long hull.** ⇒ ⭐ the next thing to MEASURE is why — the water polygon, the swim navmesh, or `TryInterceptAim` (`CE-3866`) — ⛔ not another aim-point variant.
+  - ⭐ **Kept, deliberately, with its rail and unwired:** `Embarkation.BoardingPointForSeat` + `FrameReaderTests.CE16039_…` — ⚠ it has **no production caller**; it is the measured seam the next attempt starts from, and this row is its design record (the *"unreferenced is not unintentional"* rule, satisfied on purpose rather than by accident).
+  - ⚠ **`CE-16040` (the steep climb) already fixed what the user SEES most** — the 45° float-walk, at every span and in both his sightings. ⇒ this row is now about the DISTANCE alone.
   - ⚠ **Even inside the bound the LOOK may still be wrong:** the crossing runs straight from his point in the water to the seat **inboard**, so he rises diagonally from clear water — the *"45 degree ramp"* the user described. ⭐ A real climb starts AT the hull; the path may want a waypoint at her side.
   - 📌 **And it exposed that `pc-side-climb` was proving the WRONG MECHANISM** — see `CE-16032`'s note: a row on `LinkTraversal.Kind == "OverSide"` cannot tell four different climbs apart.
 
