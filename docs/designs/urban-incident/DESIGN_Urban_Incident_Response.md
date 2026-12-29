@@ -3,7 +3,7 @@ state: LIVE
 updated: 2026-12-29 (§20.4 S3 row 4, CE-13311) · 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
 build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
 current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ · ⭐ §19 the station as a terrain building + station entity, the HQ macro, scene commanders; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
-stale-below: §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
+stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERSEDED by §16a, ship 2026-12-29, R-4456); §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
@@ -362,6 +362,82 @@ rarely by its owner's own brain); every place in it comes from an EQS template, 
 ⭐ The incident can happen anywhere because no row above names a place — each needs only the incident point, the road net, the buildings, the people and the
 fires, all of which every terrain has. ⚠ A road net with no crossing of the outer circle (a pedestrian zone) ⇒ posts from `CoveragePosts` alone.
 
+### 9.1 S4 — the queries, built ahead of the planner *(backend, `2026-12-29`; CE-13321 / CE-13322; build-state: BUILT (R-4456) `2026-12-29`; PLAN_Living_City §9 SP-1…SP-6)*
+
+```mermaid
+classDiagram
+  class EqsSensor { <<existing>> SearchRadius (= outer ring) · ContextSlot0 asker · ContextSlot1 / ContextPoint1 scene (or the burning room) · ContextSlot2 preferred place · KeepOutRadius NEW float (the hazard) }
+  class EqsContextPoints { <<existing, Spatial/Eqs/EqsContextPoints.cs>> reused as the access → CCS → exit LANE }
+  class RoadCrossingsGenerator { <<existing, Spatial/Eqs/RoadCrossings.cs>> posts, unchanged }
+  class OpenGroundTest { <<existing, OpenGroundTest.cs>> ClearMetres set 5 for the CCS }
+  class SpotClearTest { <<existing, Runways.cs>> body loop moves to BodiesNear }
+  class BodiesNear { <<NEW shared static>> grid bodies within r; peopleOnly = People.IsPersonBody (Behavior/People.cs) }
+  class PeopleClearTest { <<NEW EQS test>> no person, standing or lying, within r (or half the asker's hull + 1) }
+  class RoadWalk { <<NEW shared static>> sample road segments every N m (RoadNetworkHolder lease) }
+  class RoadPointsGenerator { <<NEW generator>> points every 10 m in a band round the scene; optionally only where the asker's hull fits ALONG the road }
+  class VehicleFootprint { <<existing, VehicleFootprint.cs>> FitsArriving: the one hull check, also HullFitsTest's }
+  class RoadNearTest { <<NEW EQS test>> a road within m }
+  class OffLaneTest { <<NEW EQS test>> not within 4 m of the lane polyline }
+  class HazardTest { <<NEW EQS test>> outside KeepOutRadius of the scene and 15 m clear of every fire }
+  class FireZones { <<existing, Combat/FireZones.cs>> Collect / Inside }
+  class UpwindScoreTest { <<NEW EQS score>> the side the wind comes FROM; no wind = 0 }
+  class NearCasualtiesScoreTest { <<NEW EQS score>> near the centre of the people down inside the ring }
+  class WeatherField { <<existing>> WindAt }
+  class DotProductTest { <<existing>> toward the preferred place (slot 2) from the scene }
+  class DistanceScoreTest { <<existing>> gains ScaleMetres (an absolute falloff) }
+  class StreamLandsInsideTest { <<existing, HoseStand.cs>> the roof monitor's speed and height }
+  class SecondaryStandOffDto { <<NEW TKB descriptor on police types>> person-borne 100 · vehicle-borne 200 · unknown 400 · fire margin 15 }
+  class SceneHazard { <<NEW pure>> RadiusM(charge warhead, device kind, standoff) = max(blast, standoff) — the planner's, S4 }
+
+  SpotClearTest ..> BodiesNear
+  PeopleClearTest ..> BodiesNear
+  RoadPointsGenerator ..> RoadWalk
+  RoadNearTest ..> RoadWalk
+  RoadPointsGenerator ..> VehicleFootprint
+  HazardTest ..> FireZones
+  HazardTest ..> EqsSensor
+  OffLaneTest ..> EqsContextPoints
+  UpwindScoreTest ..> WeatherField
+  SceneHazard ..> SecondaryStandOffDto
+```
+*What the picture shows: every filter that already exists stays the one copy — the new pieces call it (the body loop, the hull check, the fire circles); only the
+road walk, the lane, the hazard ring and two scores are new code.*
+
+```mermaid
+sequenceDiagram
+  participant P as planner (S4, or the verify probe)
+  participant S as EqsSensor carrier (slot0 asker · point1 scene · slot2 preferred · KeepOut · lane points)
+  participant E as EqsSolverSystem (SimHost)
+  P->>S: template id + context
+  E->>E: generate (road points / donut)
+  E->>E: filter (hazard+fire · people · lane · open ground · road near · stream lands)
+  E->>E: score (toward slot 2 · upwind · near casualties / the fire)
+  E-->>P: ranked points (the planner turns them into marker entities, IR-37)
+```
+
+| template | radius / context | generator | filters | scores |
+|---|---|---|---|---|
+| `FindRendezvous` | R = outer ring · slot 2 = the responders' station | road points in [R+50, R+200], hull × 3 vehicles | hazard | toward slot 2 · upwind · near the ring |
+| `FindCasualtyClearingStation` | R = outer ring · KeepOut = hazard | donut inside R | open ground 5 m · hazard + fire · people · road ≤ 30 m | near casualties · upwind |
+| `FindVehicleStand(role)` | R = outer ring · KeepOut · slot 2 = the role's place (loading point; the crossing for a police car) · lane points | road points inside R, hull fits along the road | hazard + fire · people (hull-sized) · off lane | near slot 2 |
+| `FindEngineStand` | point 1 = the burning room · R = the monitor's reach · KeepOut | road points inside R, hull fits | as a vehicle stand, plus the monitor's stream lands inside the room | near the fire |
+| `FindLandingZone` (existing) | unchanged | unchanged | + people (25 m, the open-ground radius) | unchanged |
+
+⭐ Why a second radius on the sensor: the CCS and the stands need the outer ring (the generator) AND the hazard (the filter); §18.2 M1's "one radius" cannot
+carry both. `KeepOutRadius` is replicated with the sensor (`EqsDdsTopics`). The role of a vehicle stand is WHICH PLACE is in slot 2 — one template, not three.
+
+**As built** *(where it differs from the diagrams above, this wins)*:
+- ⛔ SUPERSEDED premise "the road graph is there for the solver": the solver's background snapshot did NOT carry `RoadNetworkHolder`, so every road query —
+  aero's `FindRoadCrossings` (CE-13319) included — answered NOTHING on a live node. Fixed in ONE place: `EntityRepository.SyncFrom` borrows it (read under a lease), CE-3927.
+- the road generator judges the hull itself (`HullLengths`, `VehicleFootprint.FitsArriving` ALONG the road — the direction only the generator knows), so `HullFitsTest`
+  is not in these templates; the hull check is still the one function.
+- `FindRendezvous`'s "near the ring" score is `DistanceScoreTest { ScaleMetres = 500 }`; `FindLandingZone`'s people radius is 25 m (the open-ground radius), not 3 m.
+- `SecondaryStandOffDto` sits on the police station, the police car and the cruiser (no police officer type exists, §19.1); `SceneHazard.RadiusM` is the planner's to call.
+- ⚠ `FindEngineStand` is built as specified (15 m clear of every fire, plus the fire spot's radius) and on living-town it answers NOTHING: a burning room's spot is
+  ~7 m, so the engine must stand ≥ 22 m off, while the monitor's flat arc (32 m/s) enters a ground-floor window only from closer. Open: [DECISIONS_Backend](../../blueprints/batches/DECISIONS_Backend.md).
+- proof: `scenarios/tests/ir-scene-queries` — `checks.json`'s new `ask` do-row puts each query's answers on named markers (what the planner will do, IR-37); rails
+  `SceneQueryTests`; goldens in `EqsFlatTerrainGoldenTests`.
+
 ## 10. Hospitals and helipads
 
 | ⭐ lean | why |
@@ -591,6 +667,10 @@ sequenceDiagram
   A->>H: our own path to the bay, unload, admit
   H->>H: back at the bay and idle: stock + 1, entity removed
 ```
+⛔⛔ **SUPERSEDED for the TRIP by [§16a](#16a-emergencyrun--the-trip-as-182-revised-it-ship-2026-12-29-r-4456)** *(ship, `2026-12-29`)* — this sequence has **no RVP wait** and runs **priority
+BOTH ways**; §18.2's revised `IR-28` has the vehicle **wait at the RVP until called in** and take priority home **only with a P1 / P2 aboard**. ⭐ What stays
+true here: the stock, the one-request launch with the crew aboard, and the return to stock.
+
 *What the picture shows: the SUMO legs and the HROT legs meet at the cordon's ACCESS POINT — the cordon closes SUMO inside it (IR-5), so a vehicle's SUMO
 route naturally ends there and our own driving takes over exactly where the scene begins. The missing piece "an HROT vehicle gets no bluelight right of way"
 never bites: its only HROT legs are inside the closed cordon, or the last metres to a bay.*
@@ -609,6 +689,199 @@ fire station, police station and news station types; the traffic entries; the ma
 `EmergencyRun`. **D** (behaviors) — `CityPatrol`. **Scenarios:** `ir-station-launch` (an ambulance created at the hospital bay with its crew, the stock falls,
 it returns and the stock rises) · `ir-patrol-answers` (the nearest patrol car is sent, not a new one) · `ir-priority-run` (the ambulance runs a red light on
 the way and leaves SUMO at the access point) · `ir-heli-from-roof` (the medical helicopter takes off from the hospital roof and lands there again).
+
+## 16a. `EmergencyRun` — the trip, as §18.2 revised it *(ship, `2026-12-29`, `R-4456`; `CE-13324` / `CE-13325`)*
+
+<!-- build-state: READY-TO-BUILD (R-4456) -->
+
+⛔⛔ **§16's own sequence diagram above is SUPERSEDED for the trip** — it has **no RVP** and runs **priority both ways**. ⭐ §18.2's revised `IR-28` is the live
+lean: *"SUMO legs to the RVP / from the exit crossing, on the open side; **priority only while carrying a P1 / P2**"*. ⭐ This section draws THAT.
+
+### INVENTORY — the queries actually run *(`2026-12-29`)*
+
+| query | what it settled |
+|---|---|
+| `scripts/cbm.sh search_graph '{"name_pattern":".*(Emergency\|Rendezvous\|Dispatch\|Hospital).*","label":"Class"}'` | ⛔ **no `EmergencyRun` exists** — it is genuinely new (`search_code` coverage could not be checked: `check_index_coverage` is not in the CLI) |
+| `scripts/find.sh InTrafficPriority --glob '*.cs'` — **graph 10 files / grep 11** | ✅ `RoadUse.InTrafficPriority = 6` (`NavigationComponents.cs:239`): SUMO drives it **with beacon and siren**, cars give way, reds ignored at the front |
+| `grep -rln "RoadUse\." Brains/` | ✅ **3** brains drive in traffic; `PlatformConvoyBehavior` is the model — a params struct + a state struct + `LocomotionMoveTo.Issue` + `LocomotionChannel.Status`, one leg at a time |
+| `grep "\[Behavior(" PlatformConvoyBehavior.cs` | ✅ registration is the **`[Behavior]` attribute** (`BehaviorNames.*`, `Params =`, `Fulfils =`, `Categories =`) — ⛔ no registration list to edit |
+| `grep CE-13297 / CE-13309 / CE-13295` | ✅ the beacon + speed-gated siren (`VehicleLights`, `LightRuleSystem`), the road net (`TerrainWorld.RoadNet`), the station's building (`StationSites`) are **all built** |
+
+### The legs
+
+```mermaid
+stateDiagram-v2
+  [*] --> OutOfBay
+  OutOfBay: our own short path, bay to its road point
+  OutOfBay --> ToRvp: on the road
+  ToRvp: MoveTo InTrafficPriority (beacon + siren)
+  ToRvp --> AtRvp: SUMO route ends
+  AtRvp: WAIT - staged, engine running, not called in
+  AtRvp --> ToStand: called in
+  ToStand: our own path (SUMO is closed inside the cordon)
+  ToStand --> Working: on its stand
+  Working: the crew works (another row)
+  Working --> ToExitRoad: released
+  ToExitRoad: our own path back, within 10 m of a lane
+  ToExitRoad --> HomePriority: a P1 or P2 aboard
+  ToExitRoad --> HomeInTraffic: nobody, or walking wounded
+  HomePriority: MoveTo InTrafficPriority to its HOSPITAL
+  HomeInTraffic: MoveTo InTraffic, beacon OFF
+  HomePriority --> IntoBay
+  HomeInTraffic --> IntoBay
+  IntoBay: our own path behind its own bay door
+  IntoBay --> [*]: idle - stock + 1, entity removed (IR-29)
+```
+*What the picture shows that the prose hid: the run is **not symmetric**. Out is always priority; home has **two** legs and the choice is made at ONE place —
+leaving the scene — from what is aboard. ⭐ And `AtRvp` is a WAIT state, not a waypoint: the vehicle is staged and idle there, which is exactly what
+`ir-staging` asserts and what §16's diagram could not express.*
+
+### What is new, beside what already exists
+
+```mermaid
+classDiagram
+  class EmergencyRun { <<NEW - this row>> Leg · Rvp · Stand · ExitRoad · Home · Priority }
+  class LocomotionMoveTo { <<existing, Brains/LocomotionMoveTo.cs>> Issue(RoadUse) · Status · Stop }
+  class RoadUse { <<existing, NavigationComponents.cs:239>> InTraffic=5 · InTrafficPriority=6 }
+  class VehicleLights { <<existing, CE-13297>> BeaconBit · SirenBit }
+  class LightRuleSystem { <<existing, CE-13297>> siren only above a speed }
+  class InjuryState { <<existing, IR-8>> Incapacitated=P1 · Wounded=P2 }
+  class PassengerBuffer { <<existing>> who is aboard }
+  class StationSites { <<existing, CE-13295>> which building is the station }
+  class StockRecovery { <<existing, IR-29>> home + idle -> stock+1, removed }
+  EmergencyRun ..> LocomotionMoveTo : one leg at a time
+  LocomotionMoveTo ..> RoadUse : InTrafficPriority out, chosen home
+  EmergencyRun ..> VehicleLights : beacon off on an ordinary drive home
+  LightRuleSystem ..> VehicleLights : siren gated on speed
+  EmergencyRun ..> PassengerBuffer : who is aboard
+  PassengerBuffer ..> InjuryState : P1 / P2 decides the home leg
+  EmergencyRun ..> StationSites : its own bay
+  EmergencyRun ..> StockRecovery : parked and idle
+```
+*What the picture shows: **one new box.** Everything the run needs — the priority drive, the beacon, the speed-gated siren, who is aboard, how hurt they are,
+which building is home, and the return to stock — already exists. ⛔ The row is a LEG MACHINE over built parts, not new machinery.*
+
+### Who calls it each frame
+
+```mermaid
+graph TD
+  A["[Behavior] attribute<br/>BehaviorNames.EmergencyRun"] --> B[the behaviour catalogue]
+  B --> C[the brain's decision slot]
+  C --> D["EmergencyRun.Tick<br/>per entity, parallel phase"]
+  D --> E["LocomotionMoveTo.Issue<br/>writes THIS entity only"]
+  E --> F["MoveToExecutor<br/>NavigationMode.Traffic"]
+  F --> G["TrafficHandover<br/>the shadow car"]
+  G --> H[SUMO]
+  D -.->|reads, never writes| I["PassengerBuffer + InjuryState<br/>of its own passengers"]
+  style I stroke-dasharray: 5 5
+```
+*What the picture shows that neither other diagram could: there is **no new system and no registration list** — the `[Behavior]` attribute is the whole wiring,
+so the run cannot be "built but never ticked" (the failure mode `①a` exists for). ⚠ The **dashed** edge is the parallel-rule risk: reading a PASSENGER's
+`InjuryState` is a cross-entity read, so it is **declared** and served from the tick-start view — ⛔ never a live read, and ⛔ nothing of the passenger's is
+written (`R-4212`).*
+
+### Why, where the pictures cannot say it
+
+| | |
+|---|---|
+| **the home choice is made ONCE, on leaving** | ⛔ not re-evaluated per frame: a casualty who dies on the way does not cancel the priority run mid-street — real crews do not stand down in traffic, and a flapping beacon is the realism defect `R-3130` would catch |
+| **the beacon is OFF on the ordinary drive home**, not merely "not priority" | ⭐ `IR-28` revised says priority only with a P1/P2; an empty ambulance with its beacon lit is the thing a viewer notices first |
+| **`AtRvp` waits on being CALLED IN, not on a timer** | ⭐ a Trigger supplies the call now; behaviors' dispatch HQ (`CE-13315`) will order it through the same entry — ⛔ so the wait must not be a sleep that the HQ would have to race |
+| **the exit leg must end within 10 m of a lane** | 📐 measured in `IR-28`: SUMO refuses a handover farther out, and the vehicle would strand |
+
+| row | scenarios | the realism rows they turn on |
+|---|---|---|
+| `CE-13324` | `ir-priority-run` (out), `ir-staging` | it waits at `@RVP` until called in · none drives into the cordon before its call · each goes in on its own call |
+| `CE-13325` | `ir-priority-run` (home) | with a P1 aboard it runs to the hospital with priority; empty, it drives home **in traffic, beacon off** · it ends behind its own bay door |
+
+## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`)*
+
+<!-- build-state: READY-TO-BUILD (R-4456) -->
+
+🔒 **`FR-5` is the whole shape of this row:** *"⛔ never a second firefight or extinguish behaviour — this play ORDERS the existing ones."*
+
+### INVENTORY — the queries actually run *(`2026-12-29`)*
+
+| query | what it settled |
+|---|---|
+| `search_graph '.*(Firefight\|Extinguish\|FireResponse\|EngineStand).*'` + grep | ⛔ **no `FireResponse` exists**; ✅ `FirefightBehavior` and `ExtinguishBehavior` do (coverage uncheckable — `check_index_coverage` is not in the CLI) |
+| `grep "\[Behavior(" FirefightBehavior.cs ExtinguishBehavior.cs` | ✅ `BehaviorNames.Firefight` (engine up, crews out, monitor) · `BehaviorNames.Extinguish` (room by room) — **the two this play orders** |
+| `grep "CommandOrders.Assign"` → `CommandNodes.cs:146` | ✅ **the order seam**: `Assign(world, commander, member, behaviour, json, newOrder)` and `Gave(…)` for idempotency — ⭐ exactly how `FirefightBehavior:113` already orders `Disembark` |
+| `scripts/find.sh HazardTest` | ✅ **BUILT and already wired** into `SceneTemplates`' `FilterCheap` for `FindEngineStand` — *"outside the hazard radius and 15 m clear of every burning building"* |
+| `grep BehaviorNames.CarryCasualty` | ✅ the carry exists (`:172`) |
+| `grep FireZones` | ✅ `FireZones.KeepOutM = 2 m`, and `FireZones.Collect` is the ONE fire-spot formula the `fire` scenario cue already reads |
+
+⚠ **ON `CE-15035`, AND I OVERSTATED THIS FIRST TIME.** The handoff says *"the carry, now trigger-orderable — CE-15035 fixed by behaviors"*, and I wrote that
+the premise *"measures false"* because the tracker row reads **REFUTED AND CLOSED** (drone): *"there is no defect: the casualty had bled out."*
+⭐ **Both sources agree on the operative fact, which is the only one this row needs: a Trigger-ordered `CarryCasualty` WORKS** — behaviors built the minimal
+repro that shows it ([their NOTE](../../blueprints/batches/NOTE_Behaviors_To_Drone_Trigger_Ordered_Carry_Works.md)), and the coordinator's status summarises
+that as *"FIXED"*. ⇒ ⛔ **the handoff is not wrong about anything that matters here**; the difference is whether the work was a repair or a refutation, and
+nothing in this row turns on it. ⭐ What stands: **the carry is orderable and needs nothing from me.**
+
+### ⭐⭐ `CE-2633` — **this design sidesteps the open stall BY CONSTRUCTION, and must keep doing so**
+
+🔴 Open on **backend** (not this lane, ⛔ never rebuilt here): *"a priority drive to an OFF-ROAD point stalls at the road's end"* — the coordinator marks it
+**critical path for the emergency run**. 📐 It did not bite `ir-priority-run`, and the reason is a design choice, not luck: **§16a gives every leg inside the
+cordon `RoadUse.Never`** — our own path — so a SUMO route is never asked to end at an off-road point. ⇒ ⚠ **a later change that lets a traffic leg target the
+stand would walk straight into `CE-2633`.** The stand, the exit road and the bay stay our own path.
+
+### What the play does, and what it never does
+
+```mermaid
+sequenceDiagram
+  participant T as Trigger (the HQ later)
+  participant FC as fire commander
+  participant E as engine
+  participant C as fire crew
+  participant F as the fire
+  T->>FC: FireResponse (the scene)
+  FC->>FC: FindEngineStand (its EQS, HazardTest already in the filter)
+  FC->>E: EmergencyRun to the stand
+  Note over FC,C: FR-2 RESCUE FIRST - the one exception to C1
+  FC->>C: CarryCasualty, for a casualty INSIDE the burning building
+  C->>F: in before the scene is Working
+  C-->>FC: he is out, at the CCS
+  FC->>E: Firefight (crews out, the monitor)
+  FC->>C: Extinguish, room by room in the FR-4 order
+  Note over FC,F: FR-4 nearest a casualty, then a spread path toward people, then the rest
+```
+*What the picture shows that prose hid: **every arrow out of the commander is an ORDER of a behaviour that already exists.** The play owns the CHOOSING —
+which casualty, which room, in what order — and owns no firefighting of its own (`FR-5`).*
+
+```mermaid
+classDiagram
+  class FireResponse { <<NEW - this row>> Phase · Scene · chooses who and which room }
+  class CommandOrders { <<existing, CommandNodes.cs:146>> Assign · Gave }
+  class FirefightBehavior { <<existing, CE-2615>> engine up, crews out, monitor }
+  class ExtinguishBehavior { <<existing, CE-2615>> room by room }
+  class CarryCasualty { <<existing>> the carry }
+  class EmergencyRun { <<existing, section 16a, CE-13324>> gets the engine there }
+  class FindEngineStand { <<existing, backend CE-13322>> where the engine stands }
+  class HazardTest { <<existing, SP-2>> 15 m clear of every burning building }
+  class FireZones { <<existing>> the ONE fire-spot formula }
+  FireResponse ..> CommandOrders : every order goes through this
+  CommandOrders ..> FirefightBehavior
+  CommandOrders ..> ExtinguishBehavior
+  CommandOrders ..> CarryCasualty
+  FireResponse ..> EmergencyRun : the engine's trip
+  FireResponse ..> FindEngineStand : the stand
+  FindEngineStand ..> HazardTest : already in its FilterCheap
+  FireResponse ..> FireZones : which room is burning, who is in danger
+```
+*What the picture shows: **one new box again.** ⛔ No new firefighting, no second carry, no second stand chooser, and no second fire formula — the row is a
+CHOOSER that drives built parts through one order seam.*
+
+| # | the decision | ⭐ why, where the diagram cannot say it |
+|---|---|---|
+| **FR-2** | a crew goes in **before** the scene is `Working` | ⭐ the ONE exception to `C1`, and it is a realism rule: real crews do not wait for a scene declaration while someone is inside |
+| **FR-3** | a casualty within a fire's danger radius is carried out **by firefighters** | ⚠ *"medics never enter"* is **already MD-2's**, through SP-2's `HazardTest` — ⛔ this row does not re-implement it, and must not |
+| **FR-4** | water: nearest a casualty → a spread path toward people → the rest | ⭐ the order is the realism; an engine that soaks the easiest room first is what a viewer calls wrong |
+| **FR-5** | every action is an ORDER through `CommandOrders` | ⛔ a second firefight behaviour would be the duplicate ruling 9 forbids |
+
+| row | scenario | the realism rows |
+|---|---|---|
+| `CE-13331` | `ir-blast-fire` (response half) | the engine stops on its stand, never over a lying man or on the ambulance lane · water goes first on the room nearest a casualty · the fire is out room by room |
+| `CE-13332` | `ir-fire-rescue` | a crew goes in **before** Working and carries him to the CCS · no medic enters the danger radius · a casualty within 15 m of a fire is carried out by firefighters |
 
 ## 17. Station buildings from the catalogue, the garage bay, and door kinds *(2026-12-28)*
 
@@ -1046,7 +1319,7 @@ Unconscious); `CarryMode.Stretcher` shows `Wounded.Stretcher`; `Medic.Treat` wai
 on HROT's `LightKind`. ⇒ HROT owes: the `Treating` gesture, the stretcher's position for a carried man, the ambulance openings, and triage kinds if the
 look should differ by category (IR-8 says no colour tags yet).
 
-### 20.1 The treating posture — ONE shared step, planned for S4 *(coordinator, `2026-12-29`; R-4456)*
+### 20.1 The treating posture — ONE shared step *(coordinator, `2026-12-29`; DESIGNED by aero `2026-12-29` for CE-13328; build-state: READY-TO-BUILD — R-4456)*
 
 > 🔒 **User, `2026-12-29`:** *"unreal added another medic-kneeling-trating-wounded-laying-man animation, do you plan HROT sending the treatment animations?"* ·
 > *"no need for rush now … i just wanted to be sure you count with tha treating posture and plan behaviors that use it"*
@@ -1057,6 +1330,89 @@ look should differ by category (IR-8 says no colour tags yet).
 | ⭐ the step (S4) | `TreatCasualty`, ONE node: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time (an SOP param, IR-23) · then the Stabilise interaction to his Health owner (the revive path, Injury §9) · gesture cleared |
 | ⭐ its users | the civil medic `MedicalResponse` (S4, §3.2) AND the squad medic `CasualtyCare` (treat before the carry) — ⛔ never two treatment steps |
 | ⭐ the look | HROT sends ONE `Treating` byte; Unreal picks among its kneel-and-treat clips per medic (seeded by id, as `Wounded.Lying.<id % 6>`), so each clip unreal-ig adds works with no HROT change. Treatment-specific clips (CPR / bandage) later = appended gesture values, only if wanted |
+
+#### 20.1a `TreatCasualty` — designed, and what STABILISED has to mean *(aero, `2026-12-29`; CE-13328)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI, so "missing" is "not found by these")*:
+`GestureKind.Treating = 12` ✅ exists (`Combat/Gestures.cs:37`, backend's CE-13308) · `CombatLife.Revive` ✅ one body (`CombatLife.cs:136`), reached from a
+non-owner by the `$revive` patch (`ReviveEdits`, Injury §9 RV-4) · `CasualtyCareBehavior` ✅ the squad medic — covers, runs, carries, ⛔ **no treatment phase**
+· `BleedOutSystem` ✅ the one bleed model · `search_graph ".*(Treat|Triage|Stabilis|Revive|Medic).*" label Class` → **nothing that treats or stabilises**.
+
+⛔⛔ **"Stabilised" has NO representation today, and the obvious two candidates are both wrong:**
+
+| candidate | measured | verdict |
+|---|---|---|
+| an `InjuryState` value | ⛔ `InjuryState` is **DERIVED from Health and never stored** (`Injury.cs:17`) — *"never sent, so every node reads the same state"* | ⛔ impossible by construction |
+| removing `BleedOut` | ⛔ `BleedOut` is only the ACCUMULATOR: `BleedOutSystem.cs:42-46` re-adds it next frame, because bleeding is `InjuryState == Incapacitated` and the type's `BleedPerSecond` | ⛔ removing it stops nothing |
+| ⭐ **calling `Revive`** | it sets **Health = Max** (RV-1) | ⛔ **it heals, it does not stabilise** — and it would empty row 3: a fully-healed man walks away, so nobody is left to stretcher to the ambulance. ⚠ The three rows only cohere if treatment STOPS HIM DYING and leaves him needing evacuation |
+
+⭐⭐ **The decision: `EffectState.Stabilised`, an APPENDED byte** — the exact precedent of `BurningUntil` (CE-4635, *"appended; the layout and the wire grow at
+the end"*), so no new component, no new id, and it reaches every node on `dtEffectState` as the body's other effects already do. `BleedOutSystem` honours it in
+its existing `bleeding &=` chain: a stabilised man is still Incapacitated, still needs a stretcher, and **no longer bleeds toward death**.
+
+⭐ **It is written through the HEALTH OWNER**, like a revive: a `$stabilise` patch beside `$revive` in `ReviveEdits`' shape, one body
+`CombatLife.Stabilise`. ⛔ Never a medic writing another man's component (the parallel rule), and ⛔ never a second verb vocabulary.
+
+```mermaid
+sequenceDiagram
+  participant M as the medic (TreatCasualty)
+  participant C as the casualty
+  participant O as his Health owner
+  M->>M: walk to his side, face him
+  M->>M: Crouched + GestureKind.Treating (Unreal picks a kneel-and-treat clip)
+  Note over M: the treatment time, an SOP param (IR-23)
+  M->>O: $stabilise (the $revive path, RV-4)
+  O->>C: EffectState.Stabilised = 1
+  Note over C: still Incapacitated, still needs a stretcher — but no longer bleeding out
+  M->>M: gesture cleared
+```
+*What the picture shows that the prose hid: the medic never touches the casualty's components — the owner does, on the verb the medic sends. And the casualty
+is NOT healed, which is what leaves row 3 (the stretcher to the ambulance) something to do.*
+
+```mermaid
+graph TD
+  TC[TreatCasualty: ONE node] --> MR["MedicalResponse (CE-13329, the civil medic)"]
+  TC --> CC["CasualtyCare (the squad medic: treat BEFORE the carry)"]
+  BO[BleedOutSystem] -->|reads| ES["EffectState.Stabilised (appended byte)"]
+  TC -->|$stabilise, via the owner| ES
+  style TC fill:#cfc
+```
+*What the picture shows that the prose hid: ⛔ there is ONE treatment step with TWO users — the civil medic and the squad medic — never two treatment steps
+(§20.1's own rule), and the only thing the bleed model learns is one flag.*
+
+| ⚠ to settle in the build | |
+|---|---|
+| the treatment time | an SOP param with a PLAN §11 default (MD-1); the scenario's realism row is the CROUCH + `Treating` for that time, not the number |
+| does a stabilised man ever bleed again? | ⭐ lean: no, until something wounds him afresh — `Revive` already clears `EffectState` wholesale, so a later revive resets it for free |
+
+#### 20.1b As built *(aero, `2026-12-29`; CE-13328 — the TREATMENT STEP built, the squad-medic wiring still open)*
+
+| built | where |
+|---|---|
+| ⭐ `EffectState.Stabilised`, the appended byte | `Combat/Effects.cs`; the wire grew at the end too (`EntityEffectState.Stabilised`, both translators) — the `BurningUntil` precedent exactly |
+| ⭐ the bleed model honours it | `BleedOutSystem` — one clause in its existing `bleeding &=` chain |
+| ⭐ the ONE body `CombatLife.Stabilise` | beside `Revive`; refuses the dead and says why; ⛔ adds `EffectState` WITH its final value (the parallel rule) |
+| ⭐ the `$stabilise` patch | `StabiliseEdits`, intercepted beside `$revive` in `UpdateEntityAttributeRequestSystem` — no new wire type, no new verb vocabulary |
+| ⭐ `TreatCasualtyNodes.Treat` | walks to his side · `LookRequest.AtEntity` to face him · `Crouched` + `Treating` for the treatment time · stabilises · clears the gesture. ⛔ The dead are passed by |
+| ⭐ the write is a FOLLOW-UP | the casualty is ANOTHER entity, so inside the parallel phase it is queued on the batch (`BatchContext.Later`) and played serially — the `ReturnToBase` rearm precedent |
+
+⭐ **Rails `TreatCasualtyTests` 6/6**, four of them red-proved by their own compiling mutation: the treatment time removed · `Revive` in place of `Stabilise`
+(⭐ which reddens the *"still needs a stretcher"* row — the proof that heal ≠ stabilise is not a matter of opinion) · the `Stabilised` clause dropped from the
+bleed model · the dead no longer passed by.
+
+⭐⭐ **MD-3 BUILT — the squad medic treats BEFORE he carries, and ⛔ NOT by adding a phase.** 📐 The first reading was that it needed a `PhaseTreat` before
+`PhaseGo` in `CasualtyCareManeuver`'s transition table. ⭐ Measuring `CarryCasualtyBehavior` showed a better home: it is a curated
+`Sequence(PickUp → Bring → PutDown)`, so **the treatment is simply the FIRST step of that sequence** — the man who carries is the man who treats, the play
+needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (the civil medic of CE-13329 included) gets it by construction.
+
+| | |
+|---|---|
+| ⭐ the step | `TreatCasualtyNodes.TreatStep`, bound by `CarryCasualty`'s tree before `PickUp` |
+| ⭐⭐ **off by DEFAULT** | `CarryCasualtyParamsJsonDto.TreatSeconds` = 0 ⇒ Success at once. ⛔ A soldier dragging a man out of fire must NOT kneel for ten seconds in the open; only a play that means it asks |
+| ⭐ who asks | `MemberOrder.TreatSeconds`, set by the squad medic's own order (`SquadCasualtyCarePlay.OrderFor` at `PhaseGo`) and threaded through `SquadManeuverRunner.Carry` |
+| ⭐ a body is still brought in | `TreatStep` turns the step's Failure (nobody to treat, or he is dead) into Success — the carry goes on, the medic simply does not kneel |
+
+
 
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
@@ -1619,7 +1975,7 @@ of row 1; everything else in §22.1's class diagram already existed. Rails: `Roa
 
 | the diagram said | as built — unchanged unless the row says otherwise |
 |---|---|
-| `RoadCrossingsGenerator --> RoadGraphIndex : reads the roads ON THE SIMHOST` | ⚠ **deviation, kept:** it reads the `RoadNetworkHolder` singleton and LEASES the blob, walking `Segments` directly. `RoadGraphIndex` is a per-node *adjacency* index (CSR of incident segments, junction radii) — it answers *"what meets at this node"*, and a ring crossing is a *segment* question, so the index adds nothing to walk. The SimHost half of the claim stands: the holder is the node's graph, read in the solver, never in the brain (R-3151) |
+| `RoadCrossingsGenerator --> RoadGraphIndex : reads the roads ON THE SIMHOST` | ⚠ **deviation, kept:** it walks `Segments` directly. `RoadGraphIndex` is a per-node *adjacency* index (CSR of incident segments, junction radii) — it answers *"what meets at this node"*, and a ring crossing is a *segment* question. The SimHost half of the claim stands: the graph is read in the solver, never in the brain (R-3151). ⚠⚠ **CORRECTED `2026-12-29` after the first live run** — see §22.1e: the graph comes from the **`ZoneEnvironmentData` ECS singleton**, with `RoadNetworkHolder` only as a fallback. Reading the holder first answered ZERO crossings in the editor |
 | `..> CoverPointsGenerator : same shape` | ✅ `IEqsGenerator` implemented directly, candidates written into the solver's span, zero allocation, no LINQ |
 | the ask is ONCE | ✅ the template is anchored on **slot 1** (the scene — an entity or the ask's `ContextPoint1`), `SearchRadius` = the outer ring; no scene ⇒ **−1**, not 0, so the solver publishes nothing rather than "no roads" |
 
@@ -1635,6 +1991,24 @@ of row 1; everything else in §22.1's class diagram already existed. Rails: `Roa
 roofs, frames, set-back, hunters, shoot-and-move, a 900-line staged ask machine. The cordon's rule is "one post per road in, facing out", so `SecureScene` reuses
 `HoldTheLineBehavior` and `CoveragePosts` as §22.1 draws it, and takes nothing from `DefencePosts`. ⚠ If the cordon ever needs men ASSIGNED to posts by coverage,
 `DefencePlan.PickAll`'s nearest-free assignment is the piece to lift — not the table.
+
+#### 22.2a Inside the cordon, as built — THREE existing mechanisms, no new ones *(aero, `2026-12-29`; CE-13320)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI, so "missing" is "not found by these")*:
+`search_graph ".*(Warn|Disperse|Cordon).*" label Class` → nothing that warns a civilian · `scripts/find.sh Dispersing` → **2 hits, and the second is the
+declaration**: `CivilianMode.Dispersing = 10` exists and `CrowdSystem.cs:94` READS it — ⛔ **nothing in production ever SETS it** (a mode designed in and
+never driven, the `R-129` shape) · `CivilianState.SetMode` is a **self-write** seam, so a cordon may not push a civilian into it (the parallel rule) ·
+⭐⭐ **`TrafficPanicSystem` (`TrafficPanic.cs`, AQ93 §15 K4/K5) already turns a SUMO pedestrian inside an incident's radius into OUR civilian KEEPING HIS
+NETWORK ID**, born aware of the incident.
+
+| row 2's piece | as built | why nothing new |
+|---|---|---|
+| ⭐ **SUMO closed inside the ring** | `CordonClosureSource` + `CordonRefreshSystem` (`Hrot.Traffic`), in `TrafficPack`'s source list — which was EMPTY before | `BridgeClosureSystem` stays the ONE writer (CE-13298); the source only ADDS edges |
+| ⭐⭐ **a SUMO walker crossing the ring becomes our civilian, same id, and is warned** | a live cordon is now an **INCIDENT** for `TrafficPanicSystem`: its ring is added to the frame's incidents beside the shots and blasts | ⛔ no second converter and no second civilian machine — the existing path already keeps the id and gives him the scene as his fright |
+| ⏳ **an explicit warning ⇒ `Dispersing`** | NOT built | the mode exists and has a reader; what it needs is a DRIVER on the civilian's own side (he decides — `SetMode` is a self-write), reading the cordon he stands in |
+
+⭐ **The cordon's geometry is `CordonState.Scene` / `.Outer`, seeded when the behaviour starts**, so the roads close and the walkers are taken while the
+constables are still walking to their posts — which is what a real cordon does.
 
 #### 22.1a-bis ⚠ A PREMISE OF §22.1 MEASURES FALSE — `IncidentPicture` is NOT built *(aero, `2026-12-29`; R-106)*
 
@@ -1709,11 +2083,91 @@ whatever else it gets right.*
 ⭐ **Still to decide when built, and small:** the outward arc's half-width, and whether `Hold` (how far he may be drawn off, default 3 m) wants a cordon value.
 Both are SOP params with a PLAN §7 default, per the handoff.
 
+#### 22.1c The GAP FILL is geometric — ⛔ not `CoveragePosts` *(aero, `2026-12-29`; a measured deviation from §22.1's class diagram)*
+
+📐 **Measured:** `CoveragePosts` (CE-2373) has ONE production driver — `DefencePlan.cs:827`, which builds a `WorldSurveyRequest.Fan` of 16 rays per candidate and
+reads the answer back. Its question is *"which of these posts SEE the defended area"*, and it costs a **survey round trip** on top of the crossings ask.
+
+⭐ **The cordon's cue is a different question.** `ir-police-cordon`'s row is *"no gap > 60 m without a post"* — about the RING, not about what can be seen. So the
+fill is geometric: the posts' bearings round the scene are sorted, and any stretch longer than the SOP's `MaxGap` gets evenly spaced posts on the ring until none
+is. With no road at all the whole ring is posted by the same rule, so a cordon in open ground is never empty.
+
+| | |
+|---|---|
+| ⭐ kept | one ask, not two; the answer is deterministic and needs no visibility data; the expect row is satisfied by construction |
+| ⚠ given up | a filled post may stand where it sees little. **If the scenario shows that, `CoveragePosts` is the right tool and this becomes a second pass over the FILLED posts only** — the roads' posts are never negotiable, they block the roads |
+| ⛔ not done | a second copy of either mechanism. `CoveragePosts` is untouched |
+
+#### 22.1d `CordonState` — the cordon as DATA, so the scene-secure row is machine-checkable *(aero, `2026-12-29`)*
+
+⚠ §22.1a-bis leaves `Secure` in the commander's blackboard. ⛔ **A blackboard is not in the entity dump, so no `checks.json` row can read it** — and R-4277 says a
+feature is done when the MACHINE judges it. ⛔ It is also unreadable from another node, and §18.1 puts the picture on the dispatch HQ.
+
+⇒ ⭐ the cordon's result is a small **unmanaged** component on the commander (the NEW COMPONENTS rule: fixed-size fields, no managed members; written only by its
+own entity's brain, so the parallel rule holds by construction), carrying how many posts the plan has, how many are held, and whether the scene is secure.
+⭐ A scenario then reads `{"on": "field", "who": "<commander>", "path": "CordonState.Secure", "op": "==", "value": 1}`, and behaviors' HQ reads the same component
+when CE-13315 lands — ⛔ **one producer, one piece of state**, which is exactly why no `IncidentPicture` is built here.
+
+#### 22.1e What `ir-police-cordon` found that every unit rail missed *(aero, `2026-12-29`)*
+
+🔴 **The defect: an EQS answer's span is the buffer's CAPACITY (16), never its `Count`.** `EqsCognitiveBuffer.GetSpanRO()` returns 16 results whatever the
+solver wrote, so four crossings come back as **four results and twelve ZEROED ones**. `Plan` looped the span's `Length` ⇒ twelve posts at the ORIGIN, a plan of
+16 for a unit of 8, "secure" that could never be reached, and constables walking to (0, 0).
+
+| ⚠ why no rail saw it | ⭐ what now pins it |
+|---|---|
+| all eight unit rails built the plan DIRECTLY (a `Planned(...)` helper), so none ever passed a real `EqsCognitiveBuffer` through `Plan` — the one seam where the trap lives | `CE13319_ThePlan_ReadsTheAnswersCount_NotItsSpanCapacity` builds a buffer with `Count = 4` and asserts the plan is 8 and **no post is at the origin**; red-proved by restoring the `found.Length` loop |
+
+⭐ **And one of my own expect rows was a FALSE PASS**: *"a constable stands on the south road crossing"* passed at **t 0 s** because the squad formed up 5 m from
+that crossing — the once-row trap (`DESIGN_Scenario_Regression` §3a) this lane had already been bitten by. The form-up line moved to y 80, clear of every
+crossing, so no row can pass before anyone moves.
+
+🔴 **The SECOND defect the same run found, and it is the bigger one: the generator read the WRONG SOURCE for the road graph.** It asked the
+`RoadNetworkHolder` managed singleton; in a live editor run that answered **zero crossings**, so the cordon fell back to ringing the circle geometrically —
+**6 posts and not one road posted**, while every unit rail (which sets the holder itself) stayed green.
+
+📐 **Measured:** the in-world readers of the graph — `CarKinematicsSystem.cs:68`, `PathfindingSolverSystem.cs:142`, `GroundSurfaces.cs:28` — all read the
+**`ZoneEnvironmentData` ECS singleton**, and `TerrainResidency.cs:444-446` publishes BOTH from the same staged network. The holder's own header says what it is:
+*"a thread-safe projection ... for consumers that cannot reach the `ZoneEnvironmentData` ECS singleton"* — ⇒ **the singleton is the source; the holder is for
+background readers**, and the solver's view need not carry a managed singleton at all. ⭐ Fixed: the singleton first, the holder (leased) as the fallback;
+railed on the singleton path with NO holder present, red-proved.
+
+📌 **The lesson, in one line:** a feature whose rails all bypass one seam has no cover on that seam, and the scenario is what finds it — exactly what R-4277
+exists for. ⚠ Here the rails did worse than bypass it: by providing the holder themselves they made the WRONG source look right.
+
+✅ **`CE-14040` RESOLVED `2026-12-29` by coordinator's [STEER](../../blueprints/batches/STEER_Coordinator_To_Aero_CE14040_The_Snapshot_Allowlist.md), and aero's own inference about it was WRONG.** The EQS solver reads a **SoD SNAPSHOT that copies only an ALLOWLIST of singletons** (`FDP/Engine/Fdp.Core/EntityRepository.Sync.cs`, its own comment: *"Only the EQS solver reads singletons from a SoD snapshot … Syncing all singletons would expose live-world state"*). `ICoverProvider` is on that list — **which is the whole reason cover answered and the roads did not** — and the road graph was not. ⭐ The fix is ONE line, `SyncSingletonById(source, GlobalComponentIds.RoadNetworkHolder)`, taken by aero as a named cross-lane edit; railed on a real snapshot (`CE14040_TheRoadGraph_IsOnTheSolverSnapshotsSingletonAllowlist`), red-proved by deleting the line.
+
+⚠⚠ **The correction aero owes:** §22.1e previously called *"the generator read the WRONG SOURCE"* a finding and moved the read to `ZoneEnvironmentData`. **The source was never the problem.** The holder is the right one — it is the background reader's, and its LEASE survives a terrain republish mid-solve (CE-3128) — and `ZoneEnvironmentData` must NOT be synced (it is the in-world readers' copy, `NodeLocal`). The read is back on the holder and the superseded rail is marked. 📌 **The lesson: "cover works from this view and my thing does not" pointed at a difference between the two READS; the real difference was a LIST neither read could see.** A difference between two callers is not evidence about the callers.
+
+⛔ **HISTORY — the finding as aero first wrote it:** the EQS solver's view carries no road graph at all. With the source corrected, a live run still answers
+*"no graph"* on every tick of 180 s, while COVER answers from the same view. The terrain log says the graph WAS published, `TerrainResidency` sets
+`ZoneEnvironmentData` (`:445`), the holder (`:1052`) and `ICoverProvider` (`:432`) on the same world, and `MirrorTerrain` copies all three. The view IS an
+`EntityRepository` — the generator's own flag travels back through the solver, which is how this was measured. ⇒ **the gap is where the solver's world comes
+from, not the generator**, and it is backend's seam: [NOTE](../../blueprints/batches/NOTE_Aero_To_Backend_Eqs_View_Has_No_Road_Graph.md),
+[DECISIONS_Aero §2](../../blueprints/batches/DECISIONS_Aero.md).
+
+⭐ **What was built so the fix is visible the moment it lands:** the generator distinguishes *"this node has NO road graph"* (one answer at the anchor carrying
+`FlagNoRoadGraph`) from *"no road crosses the ring"* (open ground, a real answer), and `SecureScene` treats the first as **ignorance** — it plans nothing and
+asks again rather than ringing the circle. ⛔ Latching it was a defect of its own: the first ask ran before the terrain was committed, and the cordon held that
+answer for the whole run. `ir-police-cordon` is committed **RED** on exactly the blocked rows; ⛔ they are not weakened, because they are the feature.
+
 ### 22.2 Row 2 — inside the cordon (CE-13320, PD-5) *(build-state: READY-TO-BUILD — R-4456)*
 
 ⭐ **The one writer**: the cordon implements **`IRoadClosureSource`** and is handed to `BridgeClosureSystem` through its existing `sources` list
 (`BridgeClosureSystem.cs:146`) — 📌 the seam's own test already names a `cordon`. ⛔ **Never a second closure writer** (CE-13298, `Ground_Patches §10`).
 ⭐ A warned civilian disperses through the civilian machine S3 extends (§20) — ⛔ **never a second civilian machine**.
+
+**Measured `2026-12-29` (aero), so the build starts from facts:**
+
+| | |
+|---|---|
+| the seam | `IRoadClosureSource` is two members — `int Version` (compared each frame, allocation-free) and `void AddClosedEdges(repo, TrafficNetCache? net, List<string> into)`. It ADDS edge ids; the writer drops duplicates and owns removal |
+| where it is composed | ⭐ **`TrafficPack.cs:103`** — `new BridgeClosureSystem(Runtime, () => TrajectoryPool, Array.Empty<IRoadClosureSource>())`. ⇒ there are **no sources today**, and row 2 is one entry in that array, not a new system |
+| what the source reads | ⭐⭐ **`CordonState`** (§22.1d) — it already carries `Scene` and `Outer`, so "the edges inside the outer ring" is a pure function of the component, with no second copy of the cordon's geometry and no coupling to the behaviour. `Version` is a cheap hash of the live cordons' (scene, radius, secure) |
+| the cue | `{"on": "edge", "edge": "<sumo edge id>", "is": "closed"}` (CE-13290) already exists ⇒ `ir-no-run-over`'s rows need no new grammar |
+
+⭐ **Why this is small:** §22.1d's component was chosen for the scenario's sake, and it turns out to be what makes the closure a pure read as well — ⛔ the
+closure source never talks to the behaviour, so neither can drift from the other.
 
 | **where they come from (IR-27, PD-2)** | its pad (`DroneStrikeGroups` CE-3921's launch point) · a news station for 429 · else the nearest map edge |
 | **the news helicopter keeps clear** | its orbit centre is offset ≥ 300 m from the police orbit's and it flies higher — a param, not a new rule |
@@ -1832,3 +2286,40 @@ graph TD
 | ✅ **the scenario** | `scenarios/demos/living-city/ir-helicopters` on `living-town` — **8/8 expect rows**, red-proved at the scenario level too (the police machine given a 3 m radius ⇒ the standoff row and BOTH circling rows red). ⚠ **Its radii are SMALLER than the design's defaults**: the built town measures only ~170 × 190 m (x 62→230, y 66.5→256.5 in its world geojson), so a 400 m orbit and a 300 m standoff would leave it entirely — the scenario flies 110 m / 80 m up (police) and 170 m / 130 m up with a 50 m standoff (news). ⭐ The DEFAULTS are unchanged; the scenario passes its own |
 | ⭐ **how "it circles" is machine-checked** | the grammar has no orbit cue, and one was NOT invented: an annulus (`close` within the band `for` 60 s + `far` beyond the middle `for` 60 s) plus **two opposite-side rows** — east and west of the scene. A hovering machine holds one side only; 📐 measured, the real run holds east at t 106.75 s and west at t 123.5 s, ~17 s apart, which is one half-lap at 110 m |
 | ⭐ **IR-27, as exercised** | both enter from the map edge (no station of theirs is on this terrain) and the behaviour takes its home from where it starts |
+
+### 23.4 Row 2 — the air ambulance run (CE-13318, PD-3, IR-27) *(build-state: BUILT — R-4456; `ir-air-ambulance` 8/8, the stretcher load included)*
+
+⭐⭐ **The finding that shaped this row: the run needs NO new flying code.** 📐 Measured `2026-12-29` — `AirHolds.ShouldRelease` already ends a
+**Pickup** hold when the named unit is all aboard and an **Unload** hold when nobody live is left, and it is wired into the `FollowRoute` channel
+write itself (`CgfNodes.cs:511`), so **every** entity flying a route gets it. ⇒ the whole run is a ROUTE with two holds.
+
+```mermaid
+sequenceDiagram
+    participant R as the route (RoutePlan)
+    participant H as the air ambulance (FollowRoute)
+    participant A as AirHolds.ShouldRelease
+    participant P as the party
+    H->>R: leg 1 — the hospital roof pad → the HLS
+    H->>H: Ground waypoint ⇒ it lands at the site
+    loop while the Pickup hold stands
+        A-->>H: AllAboard(party)? no ⇒ hold
+    end
+    P->>H: the party boards
+    A-->>H: yes ⇒ ReleaseHold
+    H->>R: leg 2 — back to the roof pad
+    H->>H: Ground waypoint ⇒ it lands on the roof
+    loop while the Unload hold stands
+        A-->>H: anyone live aboard? yes ⇒ hold
+    end
+```
+*What the picture shows that prose hid: there is no ambulance behaviour at all — the only authored things are a route and the party it names.*
+
+| | |
+|---|---|
+| ✅ **the scenario** | `scenarios/demos/living-city/ir-air-ambulance` — **6/6**, red-proved (take the party's boarding order away ⇒ the machine never leaves the site and all three return rows red) |
+| ⭐ **what it proves** | lands AT the HLS and on the ground, does NOT leave before the party is aboard, then home and down on the ROOF (7 m), not the street |
+| ⭐ **`StretcherToVehicle`** (new, small) | a library behaviour sequencing THREE EXISTING nodes — `CarryNodes.PickUp` + `CarryNodes.LoadCasualty` + `EmbarkNodes.Embark`. ⚠ It exists because neither half could be ordered alone: `LoadCasualty`'s node returns *Success at once* to a bearer carrying nobody, and `CarryCasualty` ends by putting the man DOWN. 5 rails, red-proved |
+| ✅ **the stretcher load, proved** | the bearer lifts the casualty (45.25 s), carries him aboard (55 s) and boards with him; the Pickup hold then releases and it flies home. ⛔ **`CE-15035` is REFUTED — there was no engine defect:** the casualty was authored at **8 of 100 HP** and BLED OUT before the trigger sent the bearer in, and `CarryNodes.PickUp` rightly refuses a dead man. At 20 HP it works. 📐 Unpicked against behaviors' minimal repro by varying ONE thing at a time — the `@key` form, the new behaviour, the roster and a LATE (t=45 s) order are each green on their own (`scenarios/tests/ce15035-*`). 📄 [the correction](../../blueprints/batches/NOTE_Drone_To_Behaviors_CE15035_Refuted.md) |
+| ⚠ **three preconditions worth knowing** (each cost real time) | a casualty needs `Health.Max` **and** `InjuryThresholds` or `Injury.StateOf` reads him **Ok** — `Current` alone is not a casualty; the person-carrier profile is **declared only on soldier types**, so a civilian paramedic (1101) cannot lift anyone today; and a casualty must still be ALIVE when the carry is ordered — a wound survivable at t=0 may not be at t=45 |
+
+| ⚠ seats | the 427 has **two** PASSENGER seats (its pilot and crewman sit in Crew seats, which no hold counts). A casualty and his bearer fill it ⇒ a third man cannot board, and a Pickup hold naming a party of three never releases. 📌 That is why this scenario sends ONE bearer |

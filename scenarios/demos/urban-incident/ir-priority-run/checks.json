@@ -1,0 +1,45 @@
+{
+ "$doc": "CE-13324 (out) + CE-13325 (home). Realism rows first (R-3130). \u26a0 The home row's `after` is 150 s ON PURPOSE: the ambulance SPAWNS 25 m from its station, so a looser window let it 'come home' at t 60 s \u2014 before it had even reached the incident at t 91.5 s. A row that holds at t 0 proves nothing (DESIGN_Scenario_Regression \u00a73a).",
+ "runFor": 420,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) it runs the shared EmergencyRun",
+   "on": "task",
+   "who": "Ambulance 1",
+   "is": "EmergencyRun"
+  },
+  {
+   "name": "(R) called in, it reaches its stand at the incident",
+   "on": "close",
+   "who": "Ambulance 1",
+   "point": [
+    268,
+    268
+   ],
+   "m": 20
+  },
+  {
+   "name": "(R) it comes home to its own station \u2014 AFTER the stand, so this cannot hold at the start",
+   "on": "close",
+   "who": "Ambulance 1",
+   "point": [
+    150,
+    55
+   ],
+   "m": 15,
+   "after": 150
+  },
+  {
+   "name": "(C) it really left its station first",
+   "on": "close",
+   "who": "Ambulance 1",
+   "point": [
+    245,
+    245
+   ],
+   "m": 30,
+   "after": 15
+  }
+ ]
+}

@@ -1799,5 +1799,12 @@ namespace Fdp.Core
         public const int BpManagedCollectionDemo = 190;   // Hrot.AI.Behaviors demo
         public const int BpFixedListDemo = 191;   // Hrot.AI.Behaviors demo
         public const int BpGenListDemo = 192;   // Hrot.AI.Behaviors demo
+
+        /// <summary>⭐ <c>CE-13319</c> (aero, <c>2026-12-29</c>; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.1d) —
+        /// <c>CordonState</c>: a police cordon's result on its COMMANDER — how many posts the plan has, how many are held, and whether the
+        /// scene is secure. ⭐ Id 393 was MEASURED free the same day by <c>ComponentIdCatalogueTests</c> (46 free in 0–495); aero has no id
+        /// block, and 450–459 / 460–475 / 476–495 belong to traffic / ui / the coordinator. ⭐ It is the ONE producer of "scene secure":
+        /// behaviors' <c>IncidentPicture</c> (CE-13315) reads it rather than a second copy being written here.</summary>
+        public const int CordonState = 393;
     }
 }

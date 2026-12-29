@@ -51,6 +51,10 @@ namespace Hrot.AI.Behaviors.Orders
         LayBridge = 17,
         /// <summary>⭐ <c>CE-4693</c> — take a laid bridge back on board (<see cref="RecoverBridgeOrder"/>).</summary>
         RecoverBridge = 18,
+        /// <summary>⭐ <c>CE-13324</c> (`R-4456`; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §16a, ER-1…ER-4) — an emergency service's
+        /// RUN to an incident and home: out of its bay, SUMO with beacon and siren to the rendezvous, WAIT there until called in, its own path to its stand
+        /// inside the cordon, then home — priority ONLY while carrying a P1 / P2 (<see cref="EmergencyRunOrder"/>, <c>EmergencyRun</c>).</summary>
+        EmergencyRun = 19,
     }
 
     /// <summary>

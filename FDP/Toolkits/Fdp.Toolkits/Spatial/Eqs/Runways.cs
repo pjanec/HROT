@@ -253,22 +253,12 @@ namespace Fdp.Toolkit.Spatial.Eqs
             if (!repo.HasSingletonUnmanaged<SpatialGridData>()) return;
             var self = EqsContext.Self(view, observer, sensor);
             ref readonly var grid = ref repo.GetSingletonUnmanagedRO<SpatialGridData>();
-            Span<(Entity entity, Vector2 pos)> near = stackalloc (Entity, Vector2)[32];
             for (int i = 0; i < candidates.Length; i++)
             {
                 ref var c = ref candidates[i];
                 if (c.EntityId == -1L) continue;
-                int n = grid.Grid.QueryNeighbors(new Vector2(c.PositionX, c.PositionY), BodyMetres, near);
-                for (int k = 0; k < n; k++)
-                {
-                    var e = near[k].entity;
-                    if (e == self || e == observer || !repo.HasComponent<SimTransform>(e)) continue;
-                    var at = repo.GetComponentRO<SimTransform>(e).Position;
-                    if (at.Z > c.PositionZ + OverheadMetres) continue;
-                    float dx = at.X - c.PositionX, dy = at.Y - c.PositionY;
-                    if (dx * dx + dy * dy > BodyMetres * BodyMetres) continue;
-                    c.EntityId = -1; break;
-                }
+                // ⭐ CE-13321 — the body loop is BodiesNear's, shared with PeopleClearTest
+                if (BodiesNear.Any(repo, grid, new Vector3(c.PositionX, c.PositionY, c.PositionZ), BodyMetres, OverheadMetres, self, observer, peopleOnly: false)) c.EntityId = -1;
             }
         }
 

@@ -9,17 +9,19 @@ namespace Hrot.Terrain.Import;
 /// <summary>
 /// ⭐⭐ <c>CE-4403</c> (P-1 part 2; 📄 docs/DESIGN_Ground_Patches_And_Road_Blockage.md §4b G-21…G-25) — the importer's road corridors: every non-internal EDGE of the
 /// SUMO net becomes a <see cref="RoadCorridor"/> (its reference line — the mean of its outer lanes' shapes, else its first lane —, half its lanes' width + the
-/// shoulder, its junctions' ground heights at both ends), every junction outline a flat junction; <see cref="RoadCorridors.Level"/> levels them into the posts.
+/// shoulder, its junctions' ground heights at both ends), every junction outline a tilted plane (G-21b); <see cref="RoadCorridors.Level"/> levels them into the posts.
 /// Terrain-local = net − anchor.
 /// </summary>
 internal static class Corridors
 {
     public static bool[] Apply(PostGrid posts, string netPath, double ax, double ay, IReadOnlyList<BuiltBuilding> built, ImportReport rep)
     {
-        // every read is done before Level changes the posts: the junction heights are the natural ground there
+        // every read is done before Level changes the posts: the junction planes are fitted to the natural ground
         float Ground(Vector2 p) => posts.Nearest(p.X, p.Y);
         var (edges, junctions) = Read(netPath, ax, ay);
         var junctionAt = junctions.ToDictionary(j => j.Id, j => j.At);
+        // ⭐ CE-5523 (G-21b) — a junction is a plane fitted to the natural ground inside its outline; its roads are pinned to that plane where they meet it
+        var plates = junctions.Where(j => j.Shape.Length >= 3).ToDictionary(j => j.Id, j => Plate(posts, j));
         var corridors = new List<RoadCorridor>(edges.Count);
         int offGround = 0;
         // ⭐⭐ CE-4694 ② — a TWO-WAY road is two SUMO edges (one per direction, between the same junctions): they become ONE corridor along their midline, so one profile
@@ -38,14 +40,13 @@ internal static class Corridors
                 if (other == null) continue;   // the second edge of a pair: the first one's corridor covers it
                 (line, half) = Merged(e, other);
             }
-            float z0 = Ground(junctionAt.TryGetValue(e.From, out var a) ? a : line[0]);
-            float z1 = Ground(junctionAt.TryGetValue(e.To, out var b) ? b : line[^1]);
+            float z0 = plates.TryGetValue(e.From, out var p0) ? p0.HeightAt(line[0]) : Ground(junctionAt.TryGetValue(e.From, out var a) ? a : line[0]);
+            float z1 = plates.TryGetValue(e.To, out var p1) ? p1.HeightAt(line[^1]) : Ground(junctionAt.TryGetValue(e.To, out var b) ? b : line[^1]);
             corridors.Add(new RoadCorridor(line, half, z0, z1));
         }
-        var flat = junctions.Where(j => j.Shape.Length >= 3).Select(j => (j.Shape, Ground(j.At))).ToList();
         var houses = built.Where(b => b.Ring.Count >= 3).Select(b => b.Ring.Select(p => new Vector2((float)p.X, (float)p.Y)).ToArray()).ToList();
         var cr = new CorridorReport();
-        var locked = RoadCorridors.Level(posts.Z, posts.Cols, posts.Rows, posts.Origin, posts.CellSize, corridors, flat, houses, cr);
+        var locked = RoadCorridors.Level(posts.Z, posts.Cols, posts.Rows, posts.Origin, posts.CellSize, corridors, plates.Values.ToList(), houses, cr);
         rep.RoadCorridors = cr.Corridors; rep.RoadJunctions = cr.Junctions; rep.RoadPostsLevelled = cr.PostsLevelled;
         rep.RoadPostsKeptNatural = cr.PostsKeptNatural; rep.RoadPostsUnderHouses = cr.PostsUnderHouses;
         if (offGround > 0)
@@ -53,6 +54,25 @@ internal static class Corridors
         if (cr.PostsUnderHouses > 0)
             rep.Warnings.Add($"{cr.PostsUnderHouses} road posts lie inside a house footprint — the road keeps its natural cross-slope there (information, D-3)");
         return locked;
+    }
+
+    /// <summary>⭐ <c>CE-5523</c> — the junction's plate over the posts inside its outline (read before <see cref="RoadCorridors.Level"/> changes them).</summary>
+    private static RoadCorridors.JunctionPlate Plate(PostGrid posts, Junction j)
+    {
+        Vector2 min = j.Shape[0], max = j.Shape[0];
+        foreach (var q in j.Shape) { min = Vector2.Min(min, q); max = Vector2.Max(max, q); }
+        var o = posts.Origin; float cell = posts.CellSize;
+        int c0 = Math.Max(0, (int)MathF.Ceiling((min.X - o.X) / cell)), c1 = Math.Min(posts.Cols - 1, (int)MathF.Floor((max.X - o.X) / cell));
+        int r0 = Math.Max(0, (int)MathF.Ceiling((min.Y - o.Y) / cell)), r1 = Math.Min(posts.Rows - 1, (int)MathF.Floor((max.Y - o.Y) / cell));
+        var samples = new List<Vector3>();
+        for (int r = r0; r <= r1; r++)
+            for (int c = c0; c <= c1; c++)
+            {
+                var p = new Vector2(o.X + c * cell, o.Y + r * cell);
+                if (PolygonMath.Contains(j.Shape, p)) samples.Add(new Vector3(p.X, p.Y, posts.Z[(long)r * posts.Cols + c]));
+            }
+        float z = posts.Nearest(j.At.X, j.At.Y);
+        return new RoadCorridors.JunctionPlate(j.Shape, j.At, z, RoadCorridors.FitTilt(samples, j.At, z));
     }
 
     /// <summary>

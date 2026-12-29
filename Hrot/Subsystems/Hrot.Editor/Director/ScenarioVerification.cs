@@ -2697,6 +2697,7 @@ namespace Hrot.Editor.Director
             _frame++;
             _book.TrackFrame();   // ⭐ CE-13146 — throughwall is tracked every frame, not only at the samples
             LandFrameRelativeActions(rel);
+            if (_asks.Count > 0) AnswerAsks(rel);   // ⭐ CE-13322 — an answered probe moves its markers before this frame is sampled
             bool paused = _pauseLeft > 0 && PauseHeld;   // ⭐ CE-3536 — a live host counts paused frames only once its clock really stands
             if (paused)
             {
@@ -2798,9 +2799,87 @@ namespace Hrot.Editor.Director
             return o;
         }
 
+        // ⭐ CE-13322 — the EQS probes waiting for their answer: the sensor entity, the do-row that asked
+        private readonly List<(Entity Sensor, CheckAction Row)> _asks = new();
+
+        /// <summary>⭐ CE-13322 — the unit of this name in the simulation world (the first), or <see cref="Entity.Null"/>.</summary>
+        private static Entity ByName(EntityRepository world, string name)
+        {
+            foreach (var e in world.Query().With<EntityInfo>().With<SimTransform>().Build())
+                if (world.GetComponentRO<EntityInfo>(e).Name.ToString() == name) return e;
+            return Entity.Null;
+        }
+
+        /// <summary>⭐ CE-13322 — asks the production EQS solver: a sensor entity in the simulation world, answered by the host's own solve and result systems.</summary>
+        private void ApplyAsk(CheckAction a, AskAction q, double rel)
+        {
+            string row = $"do at {rel:0.###} s: ask {q.Template}";
+            var world = _w.SimWorld ?? _w.World;
+            var registry = world is { } r && r.HasSingletonManaged<Fdp.Toolkit.Spatial.Eqs.IEqsTemplateRegistry>()
+                ? r.GetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.IEqsTemplateRegistry>() as Fdp.Toolkit.Spatial.Eqs.EqsTemplateRegistry : null;
+            if (world is null || registry is null) { ActionProblems.Add($"{row}: this host solves no EQS"); return; }
+            var entry = registry.Entries.FirstOrDefault(e => e.Name.EndsWith("." + q.Template, StringComparison.Ordinal));
+            if (entry.BlueprintId == 0) { ActionProblems.Add($"{row}: no EQS template of that name"); return; }
+            Entity Need(string? name, ref bool ok)
+            {
+                if (name is null) return Entity.Null;
+                var e = ByName(world, name);
+                if (e.IsNull) { ActionProblems.Add($"{row}: {NoMan(name, "unit")}"); ok = false; }
+                return e;
+            }
+            bool ok = true;
+            var asker = Need(q.Asker, ref ok);
+            var toward = Need(q.Toward, ref ok);
+            var lane = new Fdp.Toolkit.Spatial.Eqs.EqsContextPoints();
+            foreach (var name in q.Lane)
+            {
+                var at = Need(name, ref ok);
+                if (!at.IsNull && lane.Count < Fdp.Toolkit.Spatial.Eqs.EqsContextPoints.Capacity) { lane.Set(lane.Count, world.GetComponentRO<SimTransform>(at).Position); lane.Count++; }
+            }
+            foreach (var name in q.Mark) Need(name, ref ok);
+            if (!ok) return;
+            var sensor = world.CreateEntity();
+            world.AddComponent(sensor, new Fdp.Toolkit.Spatial.Eqs.EqsSensor
+            {
+                BlueprintId = entry.BlueprintId, Epoch = 1, SearchRadius = q.Radius, KeepOutRadius = q.KeepOut,
+                ContextSlot0 = asker, ContextSlot2 = toward, ContextPoint1 = q.Scene, ContextPointMask = Fdp.Toolkit.Spatial.Eqs.EqsSensor.Point1Bit,
+            });
+            if (lane.Count > 0) world.AddComponent(sensor, lane);
+            world.AddComponent(sensor, new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer());
+            _asks.Add((sensor, a));
+        }
+
+        /// <summary>⭐ CE-13322 — every answered probe: the i-th answer moves the i-th marker; the row is recorded then, and the sensor destroyed.</summary>
+        private void AnswerAsks(double rel)
+        {
+            var world = _w.SimWorld ?? _w.World;
+            if (world is null) return;
+            for (int k = _asks.Count - 1; k >= 0; k--)
+            {
+                var (sensor, a) = _asks[k];
+                if (!world.IsAlive(sensor)) { _asks.RemoveAt(k); continue; }
+                if (!world.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(sensor).IsReady) continue;
+                var buffer = world.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(sensor);
+                var found = buffer.GetSpanRO();
+                var q = a.Ask!;
+                if (buffer.Count == 0) ActionProblems.Add($"do at {rel:0.###} s: ask {q.Template}: no answer");
+                for (int i = 0; i < q.Mark.Count && i < buffer.Count; i++)
+                {
+                    var marker = ByName(world, q.Mark[i]);
+                    if (marker.IsNull) continue;
+                    ref var tf = ref world.GetComponentRW<SimTransform>(marker);
+                    tf.Position = new System.Numerics.Vector3(found[i].PositionX, found[i].PositionY, found[i].PositionZ);
+                }
+                world.DestroyEntity(sensor);
+                _asks.RemoveAt(k);
+                if (a.Name != null) _book.Record(a.Name, rel);
+            }
+        }
+
         private void Apply(CheckAction a, double rel)
         {
             {
+                if (a.Ask is { } ask) { ApplyAsk(a, ask, rel); return; }
                 if (a.Ui is { } ui) { ApplyUi(a, ui, rel); return; }   // ⭐ CE-1996 / TI-4
                 if (a.Station is { } st) { ApplyStation(a, st, rel); return; }
                 if (a.Training is { } tr) { ApplyTraining(a, tr, rel); return; }

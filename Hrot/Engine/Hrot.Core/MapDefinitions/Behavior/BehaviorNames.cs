@@ -202,6 +202,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-2173</c> slice 3 — a soldier carrying a casualty seats him in a vehicle, then boards it himself (Air Operations §9).</summary>
         public const string LoadCasualty = "LoadCasualty";
 
+        /// <summary>⭐ <c>CE-13318</c> (Living City S5 row 2, PD-3) — a bearer picks a man who is down UP and loads him into a vehicle: <c>PickUp</c> + <c>LoadCasualty</c>'s own two nodes. ⚠ <c>LoadCasualty</c> alone succeeds at once when the bearer carries nobody, so it cannot start a stretcher load.</summary>
+        public const string StretcherToVehicle = "StretcherToVehicle";
+
         /// <summary>⭐ <c>CE-2173</c> (B4, R-278) — MOVE for any aircraft: fly to the point at cruise height above the ground (Air Operations §7).</summary>
         public const string AirPlatformMove = "AirPlatformMove";
 
@@ -278,6 +281,10 @@ namespace Hrot.Map.Definitions.Behavior
         /// the line, fires at the nearest Hostile within <c>Reach</c> (his ROE's force level picks the weapon) and strikes with the baton
         /// within arm's reach. The security types run it by default.</summary>
         public const string HoldTheLine = "HoldTheLine";
+        /// <summary>⭐ <c>CE-13319</c> (PD-4; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.1) — the police cordon: the
+        /// commander plans an outer ring round the scene, puts one of his men on every road that crosses it facing OUT, fills a gap wider
+        /// than <c>MaxGap</c>, and reports the scene secure once EVERY post is held.</summary>
+        public const string SecureScene = "SecureScene";
         /// <summary>⭐ <c>CE-2238</c> part 4 (AW-11, AW-16; docs/DESIGN_Civilians_And_Crowd_Control.md §5h.7 CO-2) — put the carried weapon in a
         /// carry station: Hands (draw), Back (sling) or Hidden (conceal); hold still <c>Seconds</c>, then finish.</summary>
         public const string StationWeapon = "StationWeapon";
@@ -385,6 +392,9 @@ namespace Hrot.Map.Definitions.Behavior
         public const string PlatoonConvoy = "PlatoonConvoy";
         /// <summary>⭐ <c>CE-9004</c> (C-9, DESIGN_Road_Convoy) — a vehicle in a road convoy: the lead drives to the destination, the rest drive its path, never split.</summary>
         public const string PlatformConvoy = "PlatformConvoy";
+
+        /// <summary>⭐ <c>CE-13324</c> (`R-4456`, DESIGN_Urban_Incident_Response §16a) — an emergency service's run to an incident and home.</summary>
+        public const string EmergencyRun = "EmergencyRun";
         /// <summary>⭐ <c>CE-2284</c> (DA-17) — a platoon moves through town on foot along legs (Defend and Attack §11b).</summary>
         public const string UrbanMovement = "UrbanMovement";
         /// <summary>⭐ <c>CE-2284</c> U-2 (UM-12) — the platoon SOP's answer to fire from a building on the move: the attack play, preset 2.</summary>

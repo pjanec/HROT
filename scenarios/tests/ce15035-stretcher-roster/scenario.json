@@ -1,0 +1,146 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "PROBE CE-15035: the working trigger-ordered StretcherToVehicle with ONE change - the casualty COMMANDS a unit the bearer is a subordinate of (ir-air-ambulance's shape, where the Pickup hold names the party). Judge: if the bearer stops taking him, the unit relationship is what breaks the ordered carry."
+ },
+ "entities": {
+  "15035000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     100,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Bearer",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "15035000-0000-4000-8000-000000000002",
+    "Designation": "Bearer"
+   }
+  },
+  "15035000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     104,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 20,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Casualty",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "15035000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Send the bearer",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Send the bearer"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 0
+     },
+     "delay": 1,
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "15035000-0000-4000-8000-000000000001",
+        "behavior": "StretcherToVehicle",
+        "params": {
+         "casualty": "15035000-0000-4000-8000-000000000002",
+         "vehicle": "15035000-0000-4000-8000-000000000090",
+         "speed": 2.5
+        }
+       }
+      }
+     ],
+     "fireIfTrueWhenArmed": true
+    },
+    "Origin": "Superior"
+   }
+  },
+  "15035000-0000-4000-8000-000000000090": {
+   "SimTransform": {
+    "Position": [
+     112.0,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance",
+    "ForceId": "Neutral"
+   }
+  }
+ }
+}

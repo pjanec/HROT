@@ -205,6 +205,7 @@ namespace Hrot.Network.NED.SimHost
                     ContextPoint1Z        = sensor.ContextPoint1.Z,
                     ContextPointMask      = sensor.ContextPointMask,
                     ContextPoints         = PointsOf(view, entity),   // ⭐ CE-3272 (Q94 B)
+                    KeepOutRadius         = sensor.KeepOutRadius,     // ⭐ CE-13321
                 };
                 if (topic.SolverNodeId != 0 && !parent.IsNull && view is EntityRepository repo)
                     RecordSolver(repo, parent, (parentNetworkId, localChildIndex), topic.SolverNodeId);
@@ -433,6 +434,7 @@ namespace Hrot.Network.NED.SimHost
             && a.BlueprintId           == b.BlueprintId
             && a.Epoch                 == b.Epoch
             && a.SearchRadius.Equals(b.SearchRadius)
+            && a.KeepOutRadius.Equals(b.KeepOutRadius)
             && a.FactionFilter         == b.FactionFilter
             && a.ThreatThreshold.Equals(b.ThreatThreshold)
             && a.PublishPolicy         == b.PublishPolicy
