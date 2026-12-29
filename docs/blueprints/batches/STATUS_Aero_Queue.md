@@ -86,7 +86,11 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⭐ **The decisions the row owns, with leans in §21.8:** `Working` ends on the PASSENGER being aboard, never a timer · "the hospital" is the run's existing `Home` plus an unload, not a new concept · the casualty is the SAME triage answer, no second ranking.
 
-⏳ **Next:** BUILD CE-13330 against §21.8 and make `ir-triage-transport` pass
+⭐⭐ **CE-13330 step 1 BUILT — and the row shrank again on contact with the code.** ⭐⭐⭐ The load path exists AND is adopted: `BehaviorNames.LoadCasualty` is a whole behaviour and `SquadManeuverRunner` already publishes it for *"a soldier carrying a casualty"*. ⇒ ⛔ nothing new is needed to put a man into a vehicle. ⭐ **The row had exactly ONE genuine gap:** `EmergencyRunBehavior`'s `Working` leg **advanced on its first tick**, though its own comment said it holds — so an ambulance never waited for anybody. Built as `EmergencyRunOrder.WaitsForCasualty`: it holds its stand until `CarriesCasualty` is true, then drives to `Home`; ⛔ a fire engine (flag 0) is untouched. Rails in the feature's OWN suite (T-1): `EmergencyRunTests` **14/14**, red-proved — only the ambulance rail reddens, the fire-engine one stays green. ⭐ Cross-lane into ship's file, with a note to ship.
+
+⚠ **Caught myself in the fourth stale-binary trap**: after restoring the mutation I ran `--no-build` and read my own rail as RED. The source was clean; the binary was the mutant. Rebuilt ⇒ 26/26.
+
+⏳ **Next:** `ir-triage-transport` — author it with the existing pieces (CasualtyCare/Carry → `LoadCasualty` → `EmergencyRun` with `WaitsForCasualty`) and let the scenario say what is really missing, as it did for CE-13329
 
 ⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
 

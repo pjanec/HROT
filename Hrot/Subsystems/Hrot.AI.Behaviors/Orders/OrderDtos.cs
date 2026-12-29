@@ -119,6 +119,12 @@ namespace Hrot.AI.Behaviors.Orders
         [JsonPropertyName("CalledIn")]
         public int CalledIn;
 
+        /// <summary>⭐⭐ <c>CE-13330</c> (aero, 2026-12-29; MD-4, §21.8) — 1 ⇒ this run WAITS at its stand until a casualty is aboard
+        /// (<c>EmergencyRunBehavior.CarriesCasualty</c>), then drives to <see cref="Home"/>: an AMBULANCE. ⛔ 0 for a fire engine or any run
+        /// that loads nobody — it would otherwise hold its stand for ever. ⛔ Never a timer: the passenger IS the signal.</summary>
+        [JsonPropertyName("WaitsForCasualty")]
+        public byte WaitsForCasualty;
+
         /// <summary>Driving speed (m/s); 0 = the default.</summary>
         [JsonPropertyName("Speed")]
         public float Speed;
