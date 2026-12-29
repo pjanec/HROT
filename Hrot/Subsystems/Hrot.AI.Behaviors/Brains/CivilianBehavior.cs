@@ -68,6 +68,10 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-1) — the witness call: he must have heard the blast from within 150 m, and he phones after his own 20–90 s of shock.</summary>
         public const float DefaultWitnessHeardWithinM = 150f, DefaultCallAfterMinSeconds = 20f, DefaultCallAfterMaxSeconds = 90f;
+
+        /// <summary>⭐ <c>CE-13333</c> (WC-4) — how long he STANDS THERE TALKING (s). ⚠ Not cosmetic: the call was one tick long, so no map or IG ever saw the phone
+        /// — 📐 measured on `pl-witness`, the gesture row could not hold.</summary>
+        public const float CallSecondsDefault = 8f;
         /// <summary>⭐ <c>CE-13312</c> — a heard blast is fresh this long (s): the drop's entry window.</summary>
         public const double BlastFreshSeconds = 0.5;
         public const float CrouchSeconds = 0.4f;
@@ -215,6 +219,8 @@ namespace Hrot.AI.Behaviors.Brains
         {
             public SimInstant Due;
             public byte Called;
+            /// <summary>⭐ WC-4 — when he puts the phone down (0 = he has not picked it up).</summary>
+            public SimInstant Until;
         }
 
         public struct CivilianBlackboard
@@ -324,9 +330,11 @@ namespace Hrot.AI.Behaviors.Brains
             drop.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedPanicked).Polled();
             drop.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedAlarmed).Polled();
             // ⭐ CE-13333 (PL-8, WC-1) — a witness phones it in from wherever the blast left him: his alarm, his cower, or still watching.
-            //   ⭐ The states where he has STOPPED: Alarmed, Cower, Watch and Shelter (the cover he ran to — 📐 measured: a man 20 m from a blast
-            //   panics and runs first, so without Shelter nobody phones in a bombed street at all).
+            //   ⭐ The states where he is NOT running: Routine (he calmed down and walked on — 📐 measured on pl-witness: a civilian 10 m from a
+            //   blast is calm again by ~120 s and back in his routine, so WITHOUT this edge nobody ever phones), Alarmed, Cower, Watch and
+            //   Shelter (the cover he ran to — a man 20 m from a blast panics and runs first).
             //   ⛔ Never from Panic (he is running), Casualty (he is down), Surrender or Riot.
+            routine.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled();
             alarmed.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled();
             cower.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled();
             watch.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled();
@@ -1177,19 +1185,25 @@ namespace Hrot.AI.Behaviors.Brains
             CivilianMind.SetMode(world, self, CivilianMode.Alarmed);
             LocomotionMoveTo.Stop(world, self);                       // WC-4 — he stands still while he calls
             Gestures.Set(world, self, GestureKind.PhoneCall);
-            if (ws.Called != 0) return NodeStatus.Success;
+            if (ws.Called != 0) return world.SimulationTime >= (double)ws.Until ? NodeStatus.Success : NodeStatus.Running;
             ws.Called = 1;
+            ws.Until = (SimInstant)(world.SimulationTime + CallSecondsDefault);   // ⭐ WC-4 — he is on the phone long enough to be seen on it
             var hq = EmergencyDispatch.HqFor(world, self);
             if (hq.IsNull) return NodeStatus.Success;                  // nobody to call: he still stood and tried (a city with no HQ)
             var from = world.HasComponent<Fear>(self) ? (Vector3)world.GetComponentRO<Fear>(self).FrightFrom : default;
             byte wia = EmergencyDispatch.WoundedHeNoticed(world, self, from, p.WitnessHeardWithinM);
-            var report = new CommandReport
+            // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
+            //   (the CASEVAC). 📐 The LC-2 bomb macro's own scripted trigger raises exactly this pair; a witness is not more use than that.
+            var police = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Police, At = from, Count = 1 };
+            var casevac = wia > 0
+                ? new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Casevac, At = from, Count = 1, Wia = wia }
+                : default;
+            bool hurt = wia > 0;
+            Hrot.AI.Behaviors.Brains.Objectives.RuleAfterPhase.Run(world, self, w =>
             {
-                Kind = ReportKind.Request,
-                Subtype = (byte)(wia > 0 ? RequestKind.Casevac : RequestKind.Police),
-                At = from, Count = 1, Wia = wia,
-            };
-            Hrot.AI.Behaviors.Brains.Objectives.RuleAfterPhase.Run(world, self, w => ReportInjection.InjectTo(w, self, hq, report));
+                ReportInjection.InjectTo(w, self, hq, police);
+                if (hurt) ReportInjection.InjectTo(w, self, hq, casevac);
+            });
             return NodeStatus.Success;
         }
 
