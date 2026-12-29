@@ -55,9 +55,14 @@ namespace Fdp.Toolkit.Tests.Perception
         }
 
         // one solve of a 100 m ear at `ear`, with `source` in the grid; how many answers
-        private static int Solve(EntityRepository w, Vector3 ear, Entity? source = null)
+        private static int Solve(EntityRepository w, Vector3 ear, Entity? source = null, ForceId side = ForceId.Friend, bool civilian = false)
         {
-            var unit = Man(w, ear, ForceId.Friend);
+            var unit = Man(w, ear, side);
+            if (civilian)
+            {
+                if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) w.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+                w.AddComponent(unit, new Fdp.Toolkit.Civilians.CivilianState());
+            }
             var s = w.CreateEntity();
             var entry = new SensorEntryDto { Acoustic = new AcousticSensorDto { Range = 100f } };
             w.SetManagedComponent(s, new SensorCapability { Default = entry, Current = entry });
@@ -317,6 +322,25 @@ namespace Fdp.Toolkit.Tests.Perception
             if (!aMan)
                 w.AddComponent(walker, new Fdp.Toolkit.Animals.AnimalState { Flags = attacking ? Fdp.Toolkit.Animals.AnimalFlags.Dangerous : default });
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, viaRing ? null : walker));
+        }
+
+        /// <summary>⭐⭐ <c>CE-2629</c> (Living City SD-2) — a CIVILIAN hears his own side's LOUD sounds (a blast, a shot): violence frightens him whoever
+        /// makes it; his own side's steps stay no contact, and a SOLDIER still drops his own side's blast. The explainer gives the same verdict.
+        /// 🔴 Red-proof: drop the civilian clause from <c>AcousticPerception.HisOwnSide</c> ⇒ the Neutral crowd never hears the Neutral bomber's blast.</summary>
+        [Theory]
+        [InlineData(true,  SoundSourceClass.Explosion, true)]
+        [InlineData(true,  SoundSourceClass.SmallArms, true)]
+        [InlineData(true,  SoundSourceClass.Footsteps, false)]
+        [InlineData(false, SoundSourceClass.Explosion, false)]
+        public void CE2629_ACivilian_HearsHisOwnSidesBlast_ASoldierDoesNot(bool civilian, SoundSourceClass cls, bool heard)
+        {
+            using var w = World(house: false);
+            var at = new Vector3(20f, 0f, 0f);
+            var bomber = Man(w, at, ForceId.Neutral);
+            SoundEmissionRing.Of(w).Append(new SoundEmission { Source = bomber.PackedValue, Force = (byte)ForceId.Neutral,
+                Kind = (byte)SoundKind.Detonation, Class = (byte)cls, At = at, Carry = 60f });
+            Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, side: ForceId.Neutral, civilian: civilian));
+            Assert.Equal(!heard, AcousticPerception.HisOwnSide((byte)ForceId.Neutral, (byte)ForceId.Neutral, (byte)cls, animal: false, civilian: civilian));
         }
 
         /// <summary>⭐⭐ <c>CE-4871</c> — what a calm animal SAYS: its routine CALL (a moo — a quiet footsteps-class sound) is no contact to a man;

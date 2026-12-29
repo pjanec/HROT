@@ -149,6 +149,16 @@ namespace Fdp.Toolkit.Perception.Sensors
         public static bool IsLoud(byte sourceClass)
             => sourceClass is (byte)SoundSourceClass.HeavyWeapon or (byte)SoundSourceClass.Explosion or (byte)SoundSourceClass.SmallArms;
 
+        /// <summary>⭐⭐ <c>CE-2629</c> — THE own-side rule of the ring's sounds (the sensor and <c>HearingExplain</c> both ask it): a sound of the
+        /// listener's own force is no contact — ⭐ except to an ANIMAL (every force, CE-4623 AR-4) and, for a LOUD sound (<see cref="IsLoud"/>), to a
+        /// CIVILIAN: violence frightens him whoever makes it (📌 a Neutral bomber's blast was "his own side's" to the Neutral crowd, Living City SD-2).</summary>
+        public static bool HisOwnSide(byte force, byte ourForce, byte sourceClass, bool animal, bool civilian)
+            => force == ourForce && !animal && !(civilian && IsLoud(sourceClass));
+
+        /// <summary>⭐ <c>CE-2629</c> — the listener is a civilian (his brain's <see cref="Fdp.Toolkit.Civilians.CivilianState"/>, on the node that runs it).</summary>
+        public static bool IsCivilian(ISimulationView view, Entity unit)
+            => view is EntityRepository r && r.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>() && r.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(unit);
+
         /// <summary>
         /// ⭐⭐ <c>CE-4871</c> — THE rule "a calm animal's movement is no contact to <paramref name="listener"/>": a MOVEMENT sound (hooves, wings, steps)
         /// made by an animal that <see cref="Fdp.Toolkit.Animals.Animals.NotAContact"/> keeps out of his memory (CE-3453's sight rule, here for
@@ -359,11 +369,14 @@ namespace Fdp.Toolkit.Perception.Sensors
             byte ourForce = view.HasComponent<EntityInfo>(unit) ? (byte)view.GetComponentRO<EntityInfo>(unit).ForceId : (byte)0;
             // ⭐ CE-4623 AB-3 (AR-4) — an ANIMAL hears every force: a neutral cow hears the neutral farmer, the neutral car, another cow's alarm
             bool everyForce = Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit);
+            // ⭐ CE-2629 (Living City SD-2) — a CIVILIAN hears every side's LOUD sound (a shot, a heavy weapon, a blast): violence frightens him
+            //   whoever makes it. 🔴 Before: a Neutral bomber's blast was "his own side's" to the Neutral crowd round it — nobody heard it.
+            bool civilian = !everyForce && AcousticPerception.IsCivilian(view, unit);
             for (int i = 0; i < k; i++)
             {
                 ref readonly var e = ref sounds[i];
                 if (n == candidates.Length) { last = e.Serial - 1; break; }   // no room: this one and the rest wait for the next solve
-                if (e.Source == unit.PackedValue || (e.Force == ourForce && !everyForce)) continue;   // not his own sound, not his own side's (the broadphase's rule)
+                if (e.Source == unit.PackedValue || AcousticPerception.HisOwnSide(e.Force, ourForce, e.Class, everyForce, civilian)) continue;   // not his own sound, not his own side's (the broadphase's rule)
                 // ⭐ CE-4871 — the ring's MOVEMENT sounds too (AB-8: hooves and wings are appended here): a calm animal's are no contact to a man
                 if (!everyForce && AcousticPerception.IsCalmAnimalMovement(view, unit, e.Source, (SoundKind)e.Kind)) continue;
                 // ⭐ CE-3292 — the error's seed is the sound's place in THIS timeline: the ring's serial keeps counting across loads, so the

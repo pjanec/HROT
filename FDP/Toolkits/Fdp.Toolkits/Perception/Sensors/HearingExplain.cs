@@ -60,12 +60,13 @@ namespace Fdp.Toolkit.Perception.Sensors
             // the ring: every short sound made in the window (the sensor's own reading, without its cursor)
             if (SoundEmissionRing.In(view) is { } ring)
             {
+                bool animal = Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit), civilian = !animal && AcousticPerception.IsCivilian(view, unit);
                 Span<SoundEmission> sounds = stackalloc SoundEmission[AcousticSensorGenerator.MaxSoundsPerSolve];
                 int k = ring.ReadAfter(0, sounds, out _, notBefore: now - Math.Max(0d, seconds));
                 for (int i = 0; i < k; i++)
                 {
                     var e = sounds[i];
-                    bool own = e.Source == unit.PackedValue || (e.Force == ourForce && !Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit));   // ⭐ CE-4623 — an animal hears every force
+                    bool own = e.Source == unit.PackedValue || AcousticPerception.HisOwnSide(e.Force, ourForce, e.Class, animal, civilian);   // ⭐ CE-2629 — the sensor's one rule
                     Add(into, in ears, e.Source, (SoundKind)e.Kind, e.Class, false, e.At, e.Carry, now - e.Time, own,
                         calm: AcousticPerception.IsCalmAnimalMovement(view, unit, e.Source, (SoundKind)e.Kind));
                 }
