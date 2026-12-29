@@ -288,15 +288,62 @@ points, never wherever the car happens to stand. Each appearance and removal is 
 |---|---|---|---|
 | **G1** | ⛔ a car starting OFF the road (a garage, a deck) is handed to SUMO where it stands; SUMO refuses beyond its snap radius, the body holds 8 s (`TrafficShadowFollowSystem.RefusedHoldSeconds`) and then drives the WHOLE move on our own path — never in SUMO | the near-end mirror of `TryDriveOn` in `MoveToExecutor`: an in-traffic move whose start is off the net first drives our own path to the start's road point (`TrafficRoadPoint.Near` on the start), then hands over — generic, so a convoy leaving a yard gets it too | the trip brain issuing a separate first leg — every other in-traffic mover would still be refused |
 | **G2** | ⛔ the far-end road point is the road nearest the DESTINATION — for a bay on an upper deck that may be the wrong street, not the car park's entrance | a building with a vehicle entrance records it (the car-park / underground templates mark the ramp foot's road point; a house garage its driveway); a destination inside it snaps to that entrance | nearest road to the bay — measured wrong-side risk |
-| **G3** | ⛔ bays are not data (the car-park template has decks and ramps, no bay list) and nothing owns occupancy | ONE `BayRegistry` derived at load per car park / underground garage / house garage: bays with their approach point and axis; reserve / release; HROT cars use it. SUMO's own parking (PL-19) stays on ROAD-LEVEL `ParkingArea`s (street and surface lots) — SUMO does not model decks — so no bay has two owners | SUMO `ParkingArea`s on the decks too — two owners of one bay |
+| **G3** *(⛔ superseded by §8.2: only open lots get a bay table)* | ⛔ bays are not data (the car-park template has decks and ramps, no bay list) and nothing owns occupancy | ONE `BayRegistry` derived at load per car park / underground garage / house garage: bays with their approach point and axis; reserve / release; HROT cars use it. SUMO's own parking (PL-19) stays on ROAD-LEVEL `ParkingArea`s (street and surface lots) — SUMO does not model decks — so no bay has two owners | SUMO `ParkingArea`s on the decks too — two owners of one bay |
 | **G4** | ⛔ `NavigationIntent` has no final heading — a car "arrives" at a bay in any heading | the park move: path to the bay's approach point, then a straight leg along the bay axis (the `DeckApproach` shape, `Navigation/DeckApproach.cs`), reverse-in allowed by `ReverseAllowed`; the reverse is the same out | a free-form manoeuvre planner — not needed for straight bays |
 | **G5** | ⚠ only the station recovery shuts its bay door (`ShipToShore.CloseBayDoor`, `:296`) | that helper moves to one shared place; the trip brain and the station recovery both call it — a car that opened a Garage door shuts it behind | a second close-door rule for houses — duplicate |
-| **G6** | ⛔ no record of where a household's car is | an UNMANAGED component on the Home (recorded): state (home / out / parked), the car park and bay, since when; the trip brain reads and writes it | keep the parked car as an entity — a car park full of entities the trainee never sees |
-| **G7** | the driver at the mall | v1: removed with the car on the deck, made again with it for the return; a pedestrian at the car park's people exit only near the trainee (PL-12's radius) | always a walker — past the measured civilian ceiling |
+| **G6** *(⛔ superseded by §8.2 C-3: no per-car memory)* | ⛔ no record of where a household's car is | an UNMANAGED component on the Home (recorded): state (home / out / parked), the car park and bay, since when; the trip brain reads and writes it | keep the parked car as an entity — a car park full of entities the trainee never sees |
+| **G7** *(⛔ superseded by §8.2: the driver is removed with the car in a hidden place)* | the driver at the mall | v1: removed with the car on the deck, made again with it for the return; a pedestrian at the car park's people exit only near the trainee (PL-12's radius) | always a walker — past the measured civilian ceiling |
 
 ⭐ **The "special parking brain" is the CarTrip brain (behaviors) on an ordinary HROT car**, orchestrating the legs above with the existing MoveTo; the engine gains
 three generic pieces (backend: G1 drive-on, G2 entrance snap, G3 bay registry) and one shared helper (G5). ⚠ A scenario with no `TrafficDemand` still works: the
 whole trip is our own path (AQ93's rule), just without SUMO's traffic.
+
+### 8.2 Cars made on demand; only VISIBLE parking is allocated *(2026-12-29; the user's model — SUPERSEDES §8.1 G3, G6, G7)*
+
+> 🔒 **User, `2026-12-29`, verbatim:** *"cars for pattern of life especially those in garages should not stay there idle - that would increase the number of
+> invisible and uninteresting entities - they need to be created on demand and removed when back home or in invisible place like garage bay behind a garage door.
+> moreover the scenario is not defining all cars up front - they need to be added on demand depending on the rush hours etc. underground garages can be fake
+> unlimited capacity place for parking there - not seen from outside, good place to born/remove cars. what needs allocation is open city mall parking lots and
+> other open city parking places so that we do not plan a trip to an already occupied parking lot"*
+
+⛔ **Superseded:** my lean of the same day — every household car a permanent entity, a household record of where it is (G6), a bay table in every car park (G3).
+
+| place | seen from outside? | role | allocation |
+|---|---|---|---|
+| a house garage, behind its shut Garage door | no | ⭐ a car is BORN here for an outbound trip and REMOVED here after a home trip (door shut first) | none — at most one outbound car per garage at a time (the generator's own count) |
+| an underground garage; a covered car-park level | no | ⭐ FAKE UNLIMITED: born and removed at will | none |
+| an OPEN lot (a mall's surface lot, other open parking) and a car park's open roof deck | **yes** | a car that parks here STAYS as an entity (no brain running, its departure time on itself) until it leaves | ⭐ **a bay table — the only thing allocated** |
+| roadside parking | yes | SUMO's own (PL-19 `ParkingArea`) for SUMO's background cars | SUMO's own capacity — HROT cars never use it, so no place has two owners |
+
+```mermaid
+classDiagram
+  class TripGenerator { <<NEW, backend, serial pre-pass>> one per node · the SAME hourly profile as TrafficDemand (PL-5) · seeded · per-garage count of cars out · a cap on active trip cars }
+  class HiddenPlace { <<derived at load>> house garages, underground garages, covered levels · born and removed here }
+  class OpenLot { <<NEW entity linked to its terrain lot, the station pattern D-1>> bays derived at load · BayTable unmanaged, recorded }
+  class TripCar { <<an ordinary HROT car>> CarTrip brain · departure time while parked }
+  class CarTrip { <<NEW, behaviors>> legs: drive-on (G1), InTraffic to an entrance (G2), park move (G4), door behind (G5) }
+  class CreationPath { <<existing>> EntityCreationRequest · IsTransient · GUID from source and slot — as AnimalAreaSystem }
+  TripGenerator ..> HiddenPlace : origin or end
+  TripGenerator ..> OpenLot : reserve a bay by command
+  TripGenerator ..> CreationPath : car and driver
+  CreationPath --> TripCar
+  TripCar --> CarTrip
+  OpenLot ..> TripCar : grant next tick
+```
+*What the picture shows: cars exist only while they move or stand where someone can see them; every birth and removal is in a hidden place; the ONE allocated
+resource is a visible bay, owned by its lot.*
+
+| # | rule | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **C-1** | who makes trips | a `TripGenerator` per node, driven by the SAME hourly demand as SUMO's (PL-5): at each step it draws trips (origin hidden place or open lot → destination spot from PL-1) and asks for car + driver through the existing creation path (transient, seeded GUID) | the scenario lists the cars — the user: "the scenario is not defining all cars up front" · extending `AnimalArea` again — it fills an outline ONCE at load, a trip source is a rate over time |
+| **C-2** | where HROT trip cars are used | only for trips with an end near an observer (PL-12's near radius); every other trip stays SUMO's own background traffic | every trip an HROT car — past the vehicle budget, and SUMO already drives them |
+| **C-3** | the return | evening home trips are drawn from the profile, born in a hidden place near a destination (or the parked car leaves its open lot) — no per-car memory | remembering each morning car — invisible state for nothing |
+| **C-4** | allocation | the generator sends a reservation (command) to the OpenLot entity; the lot's own step grants bays in a fixed order (entity id), next tick; a full lot refuses ⇒ the next lot with free bays near the destination, else the nearest hidden place. The parked car releases its bay by command when it leaves. Same shape as a station's stock: only the owner writes it (`StationLaunchBehavior.cs:62`) | a car writing the bay table — breaks the parallel rule · bays in hidden places — the user: fake unlimited |
+| **C-5** | the generator's state | unmanaged, recorded, on one generator entity: its seed position, per-garage cars-out counts, active-trip count | static fields — breaks replay and the parallel rule |
+| **C-6** | a parked visible car | an entity with no brain running and its departure time on itself; at that time its CarTrip wakes and drives to a hidden place | removed and re-made — a lot would empty in front of the trainee |
+
+⚠ **Still measured first in the S2 handoff:** the per-node budget of active trip cars (a cap like R-3029's 300 civilians), and that SUMO's demand and the
+generator share ONE profile without counting a trip twice.
 
 **Scenarios added:** `pl-carpark-ramp` (a car drives up the inner ramp to an upper bay and is removed there — the rail test-town never had) ·
 `pl-underground` (a car created on an underground level drives out up the ramp) · `pl-house-garage` (at 07:40 a car leaves a house garage — the door opens,
