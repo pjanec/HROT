@@ -687,7 +687,7 @@ public static class NavDoorways
     {
         bool[]? map = null;
         for (int i = 0; i < world.Doors.Count; i++)
-            if (world.Doors[i].Kind == TerrainDoorKind.Garage) (map ??= new bool[world.Doors.Count])[i] = true;
+            if (world.DoorKindOf(i) == TerrainDoorKind.Garage) (map ??= new bool[world.Doors.Count])[i] = true;
         return map;
     }
 

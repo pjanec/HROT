@@ -85,11 +85,11 @@ namespace Fdp.Toolkit.Terrain
                         w.WriteNumber("sill", op.Sill);
                         w.WriteNumber("head", op.Head);
                         w.WriteBoolean("glazed", op.Glazed);
-                        if (op.DoorKind != null) w.WriteString("doorKind", op.DoorKind);   // ⭐ CE-13291 (D-11) — Single / Double / Garage, every door
                         if (op.DoorKey != null)
                         {
                             w.WriteString("doorKey", op.DoorKey);
                             w.WriteString("doorId", op.DoorId);
+                            w.WriteString("doorKind", op.DoorKind);   // ⭐ CE-13291 (D-11) — "Single" / "Double" / "Garage"
                         }
                         w.WriteEndObject();
                     }

@@ -10,8 +10,6 @@ namespace Hrot.UI.Common.Map3D;
 /// HINGE by the door's live state — closed and locked in the wall, open swung 90° to the side <c>DoorLeafGizmo</c> opens it to,
 /// destroyed gone. The door ENTITY (<see cref="TerrainObjectKey"/> + <see cref="DoorState"/>, DESIGN_Building_Interiors.md §3j) is
 /// what the map draws, picks and selects; its key finds the leaf.
-/// <para>⭐ CE-13291 D-10 (DESIGN_Building_Interiors.md §3m.6) — drawn by KIND (<see cref="Boxes"/>): Single one leaf, Double two half leaves on opposite jambs,
-/// Garage one up-and-over panel that ends flat under the opening's head.</para>
 /// </summary>
 public static class DoorLeaf3D
 {
@@ -48,10 +46,6 @@ public static class DoorLeaf3D
     /// The leaf of door entity <paramref name="e"/> and its live state: false when <paramref name="e"/> is not a door, or this host
     /// has no terrain that defines it (then there is nothing to draw — never an unknown box).
     /// </summary>
-    public static bool TryLeaf(EntityRepository world, Entity e, out TerrainPrism leaf, out TerrainDoorState state)
-        => TryLeaf(world, e, out leaf, out state, out _);
-
-    /// <summary>⭐ CE-13291 D-10 — as <see cref="TryLeaf(EntityRepository, Entity, out TerrainPrism, out TerrainDoorState)"/>, with the door's kind.</summary>
     public static bool TryLeaf(EntityRepository world, Entity e, out TerrainPrism leaf, out TerrainDoorState state, out TerrainDoorKind kind)
     {
         leaf = null!; state = TerrainDoorState.Closed; kind = TerrainDoorKind.Single;
@@ -61,7 +55,7 @@ public static class DoorLeaf3D
         int i = terrain.DoorIndexOf(world.GetComponent<TerrainObjectKey>(e).Key);
         if (i < 0 || i >= terrain.DoorLeaves.Count) return false;
         leaf = terrain.DoorLeaves[i];
-        if (i < terrain.Doors.Count) kind = terrain.Doors[i].Kind;
+        kind = terrain.DoorKindOf(i);
         state = world.GetComponentRO<DoorState>(e).State;
         return leaf.Footprint.Length >= 4;
     }
@@ -71,63 +65,68 @@ public static class DoorLeaf3D
         => world.IsComponentTypeRegistered<DoorState>() && world.HasComponent<DoorState>(e)
         && world.HasManagedComponent<TerrainObjectKey>(e);
 
+    /// <summary>The height (m) of the rolled-up strip an open Garage door leaves under its head.</summary>
+    public const float RolledHeight = 0.15f;
+
+    /// <summary>⭐ CE-13291 — how many boxes a door of <paramref name="kind"/> draws (a Double door has two half leaves).</summary>
+    public static int PartCount(TerrainDoorKind kind) => kind == TerrainDoorKind.Double ? 2 : 1;
+
     /// <summary>
-    /// The leaf's oriented box at swing <paramref name="angle"/> (radians, 0 = shut in the wall): it turns about the hinge's vertical
-    /// axis, toward the footprint's +n side. Centre, rotation (about Z) and half-extents (along the leaf, across it, up).
+    /// Part <paramref name="part"/> of the leaf's oriented box at swing <paramref name="angle"/> (radians, 0 = shut in the wall, <see cref="OpenAngle"/> = open): centre, rotation (about Z)
+    /// and half-extents (along the leaf, across it, up). ⭐ CE-13291 (docs/DESIGN_Building_Interiors.md §3m): a Single leaf turns about the hinge's vertical axis toward the footprint's +n side;
+    /// a Double door is two half leaves, each hinged at its own jamb and swinging to the same side; a Garage door is one panel that rolls UP into its head (0 = fills the doorway,
+    /// open = a <see cref="RolledHeight"/> strip under the head). Allocates nothing.
     /// </summary>
-    public static (Vector3 Centre, Quaternion Rotation, Vector3 Half) Box(TerrainPrism leaf, float angle)
+    public static (Vector3 Centre, Quaternion Rotation, Vector3 Half) Box(TerrainPrism leaf, float angle, TerrainDoorKind kind, int part = 0)
     {
         var fp = leaf.Footprint;
         var hinge = (fp[0] + fp[3]) * 0.5f;
         var along = (fp[1] + fp[2]) * 0.5f - hinge;
         float width = along.Length();
         float thickness = (fp[3] - fp[0]).Length();
-        float yaw = MathF.Atan2(along.Y, along.X) + angle;
-        var dir = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw));
-        var centre = hinge + dir * (width * 0.5f);
-        return (new Vector3(centre, (leaf.BaseZ + leaf.TopZ) * 0.5f), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw),
-                new Vector3(width * 0.5f, thickness * 0.5f, (leaf.TopZ - leaf.BaseZ) * 0.5f));
-    }
-
-    /// <summary>The most boxes <see cref="Boxes"/> writes.</summary>
-    public const int MaxBoxes = 2;
-
-    /// <summary>
-    /// ⭐ CE-13291 D-10 — the boxes a door of <paramref name="kind"/> is drawn (and picked) as at swing <paramref name="angle"/>, written into
-    /// <paramref name="into"/> (at least <see cref="MaxBoxes"/>); returns the count. Single: <see cref="Box"/>. Double: two half leaves hinged on the
-    /// opposite jambs, both swinging to +n. Garage: the whole panel tilting about the head line toward +n; at <see cref="OpenAngle"/> it lies flat,
-    /// its top at the head. ⛔ Hot path: no allocation.
-    /// </summary>
-    public static int Boxes(TerrainPrism leaf, TerrainDoorKind kind, float angle, Span<(Vector3 Centre, Quaternion Rotation, Vector3 Half)> into)
-    {
-        if (kind == TerrainDoorKind.Single) { into[0] = Box(leaf, angle); return 1; }
-        var shut = Box(leaf, 0f);
-        var fp = leaf.Footprint;
-        var hinge = (fp[0] + fp[3]) * 0.5f;
-        var tip = (fp[1] + fp[2]) * 0.5f;
-        var along = tip - hinge;
-        float yaw = MathF.Atan2(along.Y, along.X);
+        float baseZ = leaf.BaseZ, topZ = leaf.TopZ;
+        float wallYaw = MathF.Atan2(along.Y, along.X);
+        float yaw = wallYaw + angle;
         if (kind == TerrainDoorKind.Double)
         {
-            float quarter = shut.Half.X * 0.5f;
-            var half = new Vector3(quarter, shut.Half.Y, shut.Half.Z);
-            into[0] = Leaf(hinge, yaw + angle, quarter, shut.Centre.Z, half);
-            into[1] = Leaf(tip, yaw + MathF.PI - angle, quarter, shut.Centre.Z, half);   // mirrored: from the other jamb, turning the other way
-            return 2;
+            width *= 0.5f;
+            if (part == 1) { hinge += along; yaw = wallYaw + MathF.PI - angle; }   // the far jamb's leaf points back and swings to the same side
         }
-        float t = Math.Clamp(angle / OpenAngle, 0f, 1f);
-        var (sin, cos) = MathF.SinCos(t * OpenAngle);
-        var n = new Vector2(-along.Y, along.X);
-        n /= n.Length();
-        var inward = n * (sin * shut.Half.Z);
-        var centre = new Vector3(shut.Centre.X + inward.X, shut.Centre.Y + inward.Y, leaf.TopZ - cos * shut.Half.Z - t * shut.Half.Y);
-        var rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, t * OpenAngle);
-        into[0] = (centre, rotation, shut.Half);
-        return 1;
+        else if (kind == TerrainDoorKind.Garage)
+        {
+            float t = Math.Clamp(angle / OpenAngle, 0f, 1f);
+            float stub = MathF.Min(RolledHeight, topZ - baseZ);
+            baseZ += (topZ - stub - baseZ) * t;
+            yaw = wallYaw;
+        }
+        var dir = new Vector2(MathF.Cos(yaw), MathF.Sin(yaw));
+        var centre = hinge + dir * (width * 0.5f);
+        return (new Vector3(centre, (baseZ + topZ) * 0.5f), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw),
+                new Vector3(width * 0.5f, thickness * 0.5f, (topZ - baseZ) * 0.5f));
+    }
 
-        static (Vector3, Quaternion, Vector3) Leaf(Vector2 jamb, float leafYaw, float reach, float z, Vector3 half)
-            => (new Vector3(jamb + new Vector2(MathF.Cos(leafYaw), MathF.Sin(leafYaw)) * reach, z),
-                Quaternion.CreateFromAxisAngle(Vector3.UnitZ, leafYaw), half);
+    /// <summary>⭐ CE-13291 — ONE box round every part of the leaf, in the wall's own frame (what a click picks: a Double door's two leaves are one door). Allocates nothing.</summary>
+    public static (Vector3 Centre, Quaternion Rotation, Vector3 Half) Enclosing(TerrainPrism leaf, float angle, TerrainDoorKind kind)
+    {
+        if (PartCount(kind) == 1) return Box(leaf, angle, kind);
+        var fp = leaf.Footprint;
+        var along = (fp[1] + fp[2]) * 0.5f - (fp[0] + fp[3]) * 0.5f;
+        var wall = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(along.Y, along.X));
+        var inverse = Quaternion.Conjugate(wall);
+        var min = new Vector3(float.MaxValue);
+        var max = new Vector3(float.MinValue);
+        for (int p = 0; p < PartCount(kind); p++)
+        {
+            var (centre, rotation, half) = Box(leaf, angle, kind, p);
+            for (int c = 0; c < 8; c++)
+            {
+                var corner = new Vector3((c & 1) != 0 ? half.X : -half.X, (c & 2) != 0 ? half.Y : -half.Y, (c & 4) != 0 ? half.Z : -half.Z);
+                var v = Vector3.Transform(centre + Vector3.Transform(corner, rotation), inverse);
+                min = Vector3.Min(min, v);
+                max = Vector3.Max(max, v);
+            }
+        }
+        return (Vector3.Transform((min + max) * 0.5f, wall), wall, (max - min) * 0.5f);
     }
 }
 

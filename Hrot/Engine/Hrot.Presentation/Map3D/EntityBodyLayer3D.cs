@@ -2002,25 +2002,20 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     {
         if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state, out var kind) || DoorLeaf3D.TargetAngle(state) is not { } target) return;
         _drawn.Add(e);
-        Span<(Vector3 Centre, Quaternion Rotation, Vector3 Half)> boxes = stackalloc (Vector3, Quaternion, Vector3)[DoorLeaf3D.MaxBoxes];
-        int count = DoorLeaf3D.Boxes(leaf, kind, _doors.Angle(e, target, simTime), boxes);   // ⭐ CE-13291 D-10 — by kind
-        if (_recordPick)   // ⭐ CE-4558 — picked by its leaves as drawn (TryGetBox's rule: a 5 cm leaf stays clickable edge-on), shown or too small to draw
-        {
-            int net = NetOf(world, e);
-            var at = world.GetComponentRO<SimTransform>(e).Position;
-            for (int i = 0; i < count; i++)
-                _pick.Add(e, net, at, boxes[i].Centre, boxes[i].Rotation, Vector3.Max(boxes[i].Half, new Vector3(0.1f)));
-        }
+        float angle = _doors.Angle(e, target, simTime);
+        var (centre, rotation, half) = DoorLeaf3D.Enclosing(leaf, angle, kind);   // ⭐ CE-13291 — the whole door (both leaves of a Double one): picked, culled and outlined as one
+        if (_recordPick)   // ⭐ CE-4558 — picked by its leaf as drawn (TryGetBox's rule: a 5 cm leaf stays clickable edge-on), shown or too small to draw
+            _pick.Add(e, NetOf(world, e), world.GetComponentRO<SimTransform>(e).Position, centre, rotation, Vector3.Max(half, new Vector3(0.1f)));
         // ⭐ CE-4557 (§6ak D-3) — a door less than DoorHiddenBelowPx on screen is not drawn (unless selected); its swing keeps running
-        var opening = DoorLeaf3D.Box(leaf, 0f);   // the whole opening, whatever the kind
-        if (_scale.PixelsOf(opening.Centre, 2f * MathF.Max(opening.Half.X, MathF.Max(opening.Half.Y, opening.Half.Z))) < DoorHiddenBelowPx && !IsSelected(world, e, hasSelection))
+        if (_scale.PixelsOf(centre, 2f * MathF.Max(half.X, MathF.Max(half.Y, half.Z))) < DoorHiddenBelowPx && !IsSelected(world, e, hasSelection))
         {
             DoorsHidden++;
             return;
         }
-        for (int i = 0; i < count; i++)
+        for (int part = 0; part < DoorLeaf3D.PartCount(kind); part++)
         {
-            var model = Matrix4x4.CreateScale(boxes[i].Half * 2f) * Matrix4x4.CreateFromQuaternion(boxes[i].Rotation) * Matrix4x4.CreateTranslation(boxes[i].Centre);
+            var (partCentre, partRotation, partHalf) = DoorLeaf3D.Box(leaf, angle, kind, part);
+            var model = Matrix4x4.CreateScale(partHalf * 2f) * Matrix4x4.CreateFromQuaternion(partRotation) * Matrix4x4.CreateTranslation(partCentre);
             Submit(_cube, HrotToRaylib.ModelFromHrot(model), DoorLeaf3D.ColourOf(state), BodySurface.PlainData);   // ⭐ CE-1069 — locked tinted; ⭐ CE-4555 (D-3) batched
             PartsDrawn++;
         }
@@ -2030,8 +2025,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
             ref readonly var sel = ref world.GetComponentRO<Hrot.Map.Common.Components.SelectionState>(e);
             if (sel.IsSelected)
             {
-                for (int i = 0; i < count; i++)
-                    DrawWireBox(boxes[i].Centre, boxes[i].Rotation, boxes[i].Half * 1.06f, sel.IsPrimarySelection ? PrimarySelection : OtherSelection);
+                DrawWireBox(centre, rotation, half * 1.06f, sel.IsPrimarySelection ? PrimarySelection : OtherSelection);
                 SelectionBoxesDrawn++;
             }
         }
@@ -2625,26 +2619,6 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
     public bool TryGetBox(EntityRepository world, Entity e, out Vector3 centre, out Quaternion rotation, out Vector3 half)
         => TryGetBoxCore(world, e, _tkb(), out centre, out rotation, out half);
 
-    /// <summary>
-    /// ⭐ CE-13291 D-10 — every box <paramref name="e"/> is drawn as, for a picker to test each: a door's by its kind (a Double door has two), any
-    /// other entity's one <see cref="TryGetBox"/>. Returns the count (0 = nothing to pick); <paramref name="into"/> holds at least <see cref="DoorLeaf3D.MaxBoxes"/>.
-    /// </summary>
-    public int TryGetBoxes(EntityRepository world, Entity e, ITkbDatabase? tkb, Span<(Vector3 Centre, Quaternion Rotation, Vector3 Half)> into)
-    {
-        if (world.HasComponent<TkbIdentity>(e) && world.HasComponent<SimTransform>(e) && DoorLeaf3D.IsDoor(world, e)) return DoorBoxes(world, e, into);
-        if (!TryGetBoxCore(world, e, tkb, out var centre, out var rotation, out var half)) return 0;
-        into[0] = (centre, rotation, half);
-        return 1;
-    }
-
-    private int DoorBoxes(EntityRepository world, Entity e, Span<(Vector3 Centre, Quaternion Rotation, Vector3 Half)> into)
-    {
-        if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state, out var kind) || DoorLeaf3D.TargetAngle(state) is not { } target) return 0;
-        int count = DoorLeaf3D.Boxes(leaf, kind, _doors.Current(e, target), into);
-        for (int i = 0; i < count; i++) into[i].Half = Vector3.Max(into[i].Half, new Vector3(0.1f));   // a 5 cm leaf stays clickable edge-on
-        return count;
-    }
-
     private bool TryGetBoxCore(EntityRepository world, Entity e, ITkbDatabase? tkb, out Vector3 centre, out Quaternion rotation, out Vector3 half)
     {
         centre = default; rotation = Quaternion.Identity; half = default;
@@ -2666,9 +2640,9 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         // ⭐ CE-1068 — a door is picked and selected by its LEAF, where it is drawn (shut, open, or nothing when destroyed)
         if (DoorLeaf3D.IsDoor(world, e))
         {
-            Span<(Vector3 Centre, Quaternion Rotation, Vector3 Half)> boxes = stackalloc (Vector3, Quaternion, Vector3)[DoorLeaf3D.MaxBoxes];
-            if (DoorBoxes(world, e, boxes) == 0) return false;
-            (centre, rotation, half) = boxes[0];   // a Double door's second leaf: TryGetBoxes
+            if (!DoorLeaf3D.TryLeaf(world, e, out var leaf, out var state, out var kind) || DoorLeaf3D.TargetAngle(state) is not { } target) return false;
+            (centre, rotation, half) = DoorLeaf3D.Enclosing(leaf, _doors.Current(e, target), kind);
+            half = Vector3.Max(half, new Vector3(0.1f));   // a 5 cm leaf stays clickable edge-on
             return true;
         }
         var look = LookOf(world.GetComponentRO<TkbIdentity>(e).TkbType, tkb);

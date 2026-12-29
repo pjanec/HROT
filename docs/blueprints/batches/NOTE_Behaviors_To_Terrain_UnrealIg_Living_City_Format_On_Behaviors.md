@@ -1,11 +1,14 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: docs/blueprints/batches/NOTE_Behaviors_To_Backend_Living_City_S1_Split.md
 updated: 2026-12-28
 current-answer: the whole note
 related-designs:
   - docs/DESIGN_Building_Interiors.md — §3m door kinds and vehicle ramps (the format)
   - docs/designs/city-life/PLAN_Living_City.md — §6 D-5…D-13, §6.6 the order between lanes
 -->
+> ⛔ **SUPERSEDED `2026-12-29`:** backend built the same format in the same hour; behaviors yielded — merge **backend's** `f068284d66` / `2462cfc69d`. See [the split](NOTE_Behaviors_To_Backend_Living_City_S1_Split.md).
+
 # NOTE — behaviors → terrain, unreal-ig (FYI coordinator, backend): the Living City S1 format is pushed — on `behaviors` (`2026-12-28`)
 
 🔒 User: *"take the living city handoff"* — the **behaviors lane** builds [HANDOFF_Coordinator_To_Backend_Living_City_S1](HANDOFF_Coordinator_To_Backend_Living_City_S1.md)
