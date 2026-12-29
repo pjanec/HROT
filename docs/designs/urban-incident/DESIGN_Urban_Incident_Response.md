@@ -819,6 +819,23 @@ stock, the group unit, its play — the ship's boat waves already use it, `ShipT
 | SUMO (IR-22, IR-30) | `TrafficVehicleDto { Weight: 0, VClass: "emergency" }` on 166, 170, 176 — in SUMO's type list, never in its random demand |
 | DIS | each new type a `BuiltInDisTypes` row beside the fire engine's (country 0, kind 1 / 4 domain, HROT category) |
 
+⭐ **As built (rows 5 + 7, backend `2026-12-29`; CE-13294 / CE-13296):**
+
+| decision | as built |
+|---|---|
+| ids | as above — `TkbEntityTypes.cs` (`Truck_Ambulance` 176, `Car_NewsVan` 177, `Heli_AirAmbulance` / `Heli_Police` / `Heli_News` 427–429, `Station_*` 660–663), re-measured free on every origin branch |
+| descriptors | `Tkb/Domain/EmergencyServiceDtos.cs`: `Gen.Station` {Service, BayForwardM, BayLeftM, Pad {ForwardM, LeftM, HeightM}?}, `Gen.Hospital` {BedsP1..P3}, `Gen.EmergencyService` {Service}. ONE enum `EmergencyService` {Police, Fire, Ambulance, News} for both — a hospital station's service is `Ambulance` |
+| station types | `NedTkbCatalog.EmergencyServices`: a static 0.6 x 0.6 x 1.2 m post, faction 3, a brain. Bay 3.5 m ahead of the post = `Gen.DroneHq` launch offsets; pad (hospital, police) local (0, -10), 10 m high. Starter stocks: hospital 4 x 176 + 1 x 427 (beds 4 / 8 / 20) · fire 3 x 170 · police 4 x 166 + 1 x 428 · news 2 x 177 + 1 x 429. ⚠ all starter figures |
+| the link | `StationSites.TryBuildingOf` / `BuildingByLabel` (`Fdp.Toolkits/Terrain/StationSites.cs`); rail `StationSitesTests` |
+| crews | presets `Civilian_AdultMale` 1101 on 176 (driver, paramedic), 177 (driver, partner), 166 (driver, partner), 427–429 (pilot = Driver, crewman = Commander); 170 keeps its carrier, no preset |
+| DIS | vehicles `1.1.0.81.211/212`, helicopters `1.2.0.21.210/211/212`, stations `5.1.0.30.210–213` (`BuiltInDisTypes.cs`) |
+| SUMO | `VClass "emergency", Weight 0` on 166, 170, 176 |
+| look | stations: the class `StationPost` (`5.1.*.30.210-213`) and `VisualFamily.StationPost` (a sign on a pole); vehicles and helicopters take the car (van body) and helicopter families; nine picker photos in the atlas (size cap 2.05 -> 2.15 MB) |
+| rails | `NedTkbBuilderCombatTests.CE13294_CE13296_...` |
+
+⚠ **Open, for row 6 (behaviors):** a type carrying `Gen.DroneHq` also reads as a drone cell / drone HQ (`DroneTargets.IsDroneCell`, `SupportCommandBehavior.KindOf`) — a station does
+both today; those two sites need to leave out types with `Gen.Station`. The pad (aircraft) is data only until the launch reads it.
+
 ### 19.2 S1 — the launch and the return, drawn *(backend, `2026-12-29`; the diagrams for §19.1 (behaviors' measured decisions, which win where the two differ); CE-13294 / CE-13295 / CE-13296; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.1 / §6.4 D-1…D-3, D-15…D-18, D-25)*
 
 ⭐ The station is the drone post's twin. Every box below except `StationDto` and `StationLaunch` exists; the stock and the launch are generalised IN PLACE (D-16: no persisted name changes).
