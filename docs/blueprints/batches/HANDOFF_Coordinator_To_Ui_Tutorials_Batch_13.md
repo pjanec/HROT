@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: tutorial batch 13 — the Living City's first two tutorials, IN ORDER
 
-Dispatched at `<DISPATCH>` on `coordinator` by the hourly check: your batch 12 is walked (T106 8/8, T107 22/22) and its smoke is running.
+Dispatched at `1894a31a4e` on `coordinator` by the hourly check: your batch 12 is walked (T106 8/8, T107 22/22) and its smoke is running.
 🔒 User, `2026-12-29`: *"Chexk lanes some are idle"* — and the standing `2026-12-24`: *"propose tutorials now the ui and tutrial lanes will pick it
 using their hourly wakeups"*. ⭐ Merge `coordinator` first; start each row yourself, setting its PLAN §2e cell to 🔨 / ✅. Scope frozen at the
 dispatch sha. ⛔ R-4445: no FPV / bomber / swarm content.
