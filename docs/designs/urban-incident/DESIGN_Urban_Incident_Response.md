@@ -928,6 +928,7 @@ sequenceDiagram
 |---|---|---|
 | the recovery's home | ⭐ the BOAT rule, generalised in place: `ShipToShore.TryRecover` (already walks every `DroneHqLink` holder, already removes the seat-preset crew) also takes a GROUND vehicle whose HQ carries `StationDto` — home = the bay point (`DroneHqs.LaunchPointOf`), radius `StationRecoverMetres` = 6 m, its order's destination at home, at rest, undamaged | `DroneStrikeGroupSystem.TryRecover` (§19.2's box): drone-shaped (airborne, battery) and removes no crew — a second crew-removal would be the duplicate |
 | the shut door | the recovery CLOSES the bay's Garage door after the vehicle is removed (a `DoorCommandEvent` Close to the door of the station's building nearest the bay) | §19.2's "home = idle AND the door shut": nothing shuts it — circular |
+| the group under the station (D-25) | ✅ as built `2026-12-29` (CE-2622): where the group settles, a station's group is put under the station by the same `CmdAssignSubordinate` its vehicles get (Designation Support) | a second subordination path |
 | the play | S1: the launch carries NO play; the scenario's operator `do` rows order the vehicle out and back (D-25: nothing orders a station until the S3 HQ) | a mission plan authored for the vehicle: it does not exist at load — its name is made at launch (`DroneNameOf`) |
 
 ⭐ **As built `66b8e9f8cb` (row 6, `2026-12-29`; CE-13295).** `StationLaunch` (`Brains/StationLaunchBehavior.cs`, params {Type, Count}) asks `DroneStrikeGroups.Request` with no play;
