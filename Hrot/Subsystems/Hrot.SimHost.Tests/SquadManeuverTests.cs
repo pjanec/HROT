@@ -5743,6 +5743,135 @@ namespace Hrot.SimHost.Tests
             Assert.DoesNotContain(assigned, a => a.Subordinate == far || a.Subordinate == theirs || a.Subordinate == taken);
         }
 
+        // ── ⭐ CE-13315 slice B (§21.5) — the incident machine ──────────────────────────────────────────────────
+
+        private static readonly Vector3 Blast = new(0f, 1000f, 0f);
+
+        private static Fdp.Toolkit.Squad.Command.IncidentPicture Incident(Platoon p)
+            => p.S.Repo.GetComponentRO<Fdp.Toolkit.Squad.Command.IncidentPicture>(p.S.Commander);
+
+        /// <summary>A group of the HQ's with a vehicle of <paramref name="type"/> standing at <paramref name="at"/>: (group, vehicle).</summary>
+        private static (Entity Group, Entity Vehicle) Responder(Platoon p, long type, Vector3 at)
+        {
+            var vehicle = EmergencyGroup(p, type);
+            p.S.Repo.AddComponent(vehicle, new SimTransform { Position = at, Rotation = System.Numerics.Quaternion.Identity });
+            var roster = p.S.Repo.GetComponent<UnitRoster>(p.S.Commander);
+            return (roster.SubordinateEntities[roster.Count - 1], vehicle);
+        }
+
+        private static void Drive(Platoon p, Entity vehicle, Vector3 to)
+            => p.S.Repo.SetComponent(vehicle, new SimTransform { Position = to, Rotation = System.Numerics.Quaternion.Identity });
+
+        private static int NetId(Platoon p, Entity e) => Fdp.Toolkit.Squad.Command.CommandPictureOps.NetIdOf(p.S.Repo, e);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> §21.5 — Called (nothing to send yet) → Dispatched → Assessing when a responder is on scene (it leads) → Securing when police are
+        /// (the lead passes to them) → Working with Secure when their group reports ObjectiveSecure; never back when the police car is destroyed and the ambulance leaves.
+        /// 🔴 Red-proofs (compiling): the police priority in <c>Leads</c> dropped ⇒ the ambulance keeps the lead · <c>PoliceReportedSecure</c> false ⇒ no Secure ·
+        /// a "back to Assessing when the police leave" line ⇒ the last assertion.
+        /// </summary>
+        [Fact]
+        public void CE13315_TheIncident_GoesFromCalledToWorking_TheLeadPassesToThePolice_AndItNeverGoesBack()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            p.Ticks(4);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Called, Incident(p).State);   // nothing to order: still only called
+
+            var (ambulance, ambulanceCar) = Responder(p, CallAmbulance, new Vector3(0f, 500f, 0f));
+            p.Ticks(4);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Dispatched, Incident(p).State);
+            Assert.Equal(0, (int)Incident(p).HasLead);
+
+            Drive(p, ambulanceCar, Blast + new Vector3(0f, -SupportCommandBehavior.DefaultOnSceneMetres + 5f, 0f));
+            p.Ticks(4);
+            var i = Incident(p);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Assessing, i.State);
+            Assert.Equal((Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, NetId(p, ambulance), NetId(p, ambulance), 0), (i.LeadService, i.LeadNetId, i.AmbulanceLeadNetId, i.PoliceLeadNetId));
+
+            var (police, policeCar) = Responder(p, CallPoliceCar, new Vector3(0f, 1010f, 0f));
+            p.Ticks(4);
+            i = Incident(p);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Securing, i.State);
+            Assert.Equal((Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, NetId(p, police), NetId(p, police), NetId(p, ambulance)), (i.LeadService, i.LeadNetId, i.PoliceLeadNetId, i.AmbulanceLeadNetId));
+            Assert.Equal(0, (int)i.Secure);
+
+            p.Report(police, new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Progress, Subtype = (byte)Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure,
+            });
+            p.Ticks(4);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.Working, 1), (Incident(p).State, (int)Incident(p).Secure));
+
+            p.S.Repo.DestroyEntity(policeCar);   // no police any more
+            Drive(p, ambulanceCar, new Vector3(0f, 0f, 0f));
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> — a scene commander stays while his vehicle is there; when it is destroyed the next one of that service on scene takes over, the
+        /// lead with it. 🔴 Red-proof (compiles): the held lead kept without looking whether it is still there ⇒ the dead group leads on.
+        /// </summary>
+        [Fact]
+        public void CE13315_ADestroyedLead_IsReplacedByTheNextOnSceneOfItsService()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var (first, firstCar) = Responder(p, CallAmbulance, Blast);
+            var (second, _) = Responder(p, CallAmbulance, Blast + new Vector3(10f, 0f, 0f));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            p.Ticks(8);
+            Assert.Equal((NetId(p, first), NetId(p, first)), (Incident(p).LeadNetId, Incident(p).AmbulanceLeadNetId));
+
+            p.S.Repo.DestroyEntity(firstCar);
+            p.Ticks(4);
+            Assert.Equal((NetId(p, second), NetId(p, second), 1), (Incident(p).LeadNetId, Incident(p).AmbulanceLeadNetId, (int)Incident(p).HasLead));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> — with no police, work starts after <c>NoPoliceSeconds</c> (not at the shorter standoff). 🔴 Red-proof (compiles): the
+        /// standoff alone used ⇒ Working too early.
+        /// </summary>
+        [Fact]
+        public void CE13315_WithNoPolice_WorkStartsAfterTheNoPoliceTime()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Responder(p, CallAmbulance, Blast);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Assessing, Incident(p).State);
+            p.S.Pause(SupportCommandBehavior.DefaultNoPoliceSeconds - 10.0);
+            p.Ticks(4);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Assessing, Incident(p).State);
+            p.S.Pause(11.0);
+            p.Ticks(4);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.Working, 0), (Incident(p).State, (int)Incident(p).Secure));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> — police on scene that never report the cordon: work starts after <c>StandoffSeconds</c> of securing, without Secure.
+        /// 🔴 Red-proof (compiles): the Securing timeout dropped ⇒ still Securing.
+        /// </summary>
+        [Fact]
+        public void CE13315_PoliceThatNeverReport_WorkStartsAfterTheStandoff()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Responder(p, CallPoliceCar, Blast);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(8);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Securing, Incident(p).State);
+            p.S.Pause(SupportCommandBehavior.DefaultStandoffSeconds - 10.0);
+            p.Ticks(4);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Securing, Incident(p).State);
+            p.S.Pause(11.0);
+            p.Ticks(4);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.Working, 0), (Incident(p).State, (int)Incident(p).Secure));
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-5047</c> (Command Chain §8d, the Free/Busy gap; found on the Stechovice showcase) — an asset already on a FIRE MISSION it did
         /// not get from this HQ (the scenario's author gave the helicopter an attack) is not taken off it: the request goes to the battery. An asset

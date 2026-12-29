@@ -1118,7 +1118,10 @@ namespace Fdp.Core
         /// and behaviors 2026-10-15.</summary>
         public const int Decoy = 386;
 
-        // 387 — freed 2026-12-27 (CE-13274, R-4451)
+        /// <summary><c>IncidentPicture</c> — ⭐ CE-13315 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5): the dispatch HQ's picture of the
+        /// incident it answers; brain-local, NoScenario. A reclaimed id (CE-13274): behaviors' block 418–433 is full; 387 measured free on behaviors and
+        /// coordinator 2026-12-29 (393 is aero's CordonState).</summary>
+        public const int IncidentPicture = 387;
 
         /// <summary><c>MissileWarning</c> — ⭐ CE-2189 (§3c, AD4): the last missile launched at this aircraft, as its BRAIN was warned
         /// (bearing, seeker kind, time to impact). Written on the brain node; never saved.</summary>
