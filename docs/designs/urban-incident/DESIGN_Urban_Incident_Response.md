@@ -930,7 +930,7 @@ sequenceDiagram
 | the shut door | the recovery CLOSES the bay's Garage door after the vehicle is removed (a `DoorCommandEvent` Close to the door of the station's building nearest the bay) | §19.2's "home = idle AND the door shut": nothing shuts it — circular |
 | the play | S1: the launch carries NO play; the scenario's operator `do` rows order the vehicle out and back (D-25: nothing orders a station until the S3 HQ) | a mission plan authored for the vehicle: it does not exist at load — its name is made at launch (`DroneNameOf`) |
 
-⭐ **As built (row 6, `2026-12-29`; CE-13295).** `StationLaunch` (`Brains/StationLaunchBehavior.cs`, params {Type, Count}) asks `DroneStrikeGroups.Request` with no play;
+⭐ **As built `66b8e9f8cb` (row 6, `2026-12-29`; CE-13295).** `StationLaunch` (`Brains/StationLaunchBehavior.cs`, params {Type, Count}) asks `DroneStrikeGroups.Request` with no play;
 `ShipToShore.TryRecover` takes a station's vehicle (`StationRecoverMetres` 6, rest < 0.5 m/s, landed) and `CloseBayDoor` shuts the Garage door nearest the bay.
 Proof `scenarios/tests/lc-station-launch`, rails `DroneStrikeGroupsTests.CE13295_*` / `ShipToShoreTests.CE13295_*`. Deviations and findings:
 
