@@ -46,6 +46,8 @@ namespace Hrot.AI.Behaviors.Brains
             public float Speed;
             /// <summary>1 ⇒ called in at once (a Trigger now; the dispatch HQ later, through the same entry).</summary>
             public byte CalledIn;
+            /// <summary>⭐ <c>CE-13330</c> — 1 ⇒ hold the stand until a casualty is aboard (an ambulance); 0 ⇒ leave when the leg is reached.</summary>
+            public byte WaitsForCasualty;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -78,6 +80,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Rvp = (Vector3)order.Rvp, Stand = (Vector3)order.Stand, ExitRoad = (Vector3)order.ExitRoad, Home = (Vector3)order.Home,
                 Speed = order.Speed > 0f ? order.Speed : DefaultSpeed,
                 CalledIn = order.CalledIn != 0 ? (byte)1 : (byte)0,
+                WaitsForCasualty = order.WaitsForCasualty != 0 ? (byte)1 : (byte)0,
             };
         }
 
@@ -154,6 +157,14 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ Working is another row's; this run holds its stand until it is released (CalledIn cleared by the scene).
             if (leg == Leg.Working)
             {
+                // ⭐⭐ CE-13330 (aero, MD-4, §21.8) — AN AMBULANCE WAITS FOR ITS CASUALTY. The passenger IS the signal (⛔ never a timer, and
+                //   ⛔ never a blackboard the vehicle cannot see): the medics stretcher him aboard, CarriesCasualty turns true, and only then
+                //   does the run leave. ⛔ A fire engine (WaitsForCasualty 0) is untouched — it would otherwise hold its stand for ever.
+                if (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self))
+                {
+                    SetBeacon(world, self, BeaconOn(leg, false));
+                    return NodeStatus.Running;
+                }
                 // ⭐ CE-13325 — the home leg is decided ONCE, HERE, on leaving. ⛔ Never re-read per frame (R-3130: a casualty dying mid-street
                 //   must not stand the run down, and a flapping beacon is the realism defect).
                 s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;
