@@ -397,6 +397,39 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(true, sb.ToString());
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-16041</c> (Q116 §3b) — the climbing reach is the LADDER's, not the man's. 🔒 The user settled it: <i>"what a climbing reach has to do
+        /// with a man's preset? like that we would need to define 'pirate' as type who can reach higher than some other?"</i>
+        /// 📐 Same man, same hull: with nothing carried his own 1.8 m haul-over decides; carrying a ladder that reaches 7 m, the ladder decides.
+        /// </summary>
+        [Fact]
+        public void CE16041_AManCarryingALadder_ReachesHigherThanHisOwnHaulOver()
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            repo.RegisterComponent<Fdp.Toolkit.Combat.Mountable>();
+            var man = repo.CreateEntity();
+
+            // ⭐ carrying nothing: his own reach, untouched
+            Assert.Equal(1.8f, Fdp.Toolkit.Behavior.CarryReach.Of(repo, man, 1.8f), 3);
+
+            // ⭐ carrying a LADDER that reaches 7 m: the ladder decides
+            var ladder = repo.CreateEntity();
+            repo.AddComponent(ladder, new Fdp.Toolkit.Combat.Mountable { ClimbReachM = 7f, CarrySpeedFactor = 0.8f });
+            var buf = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            buf.Passengers[0] = ladder; buf.Count = 1;
+            repo.AddComponent(man, buf);
+            Assert.Equal(7f, Fdp.Toolkit.Behavior.CarryReach.Of(repo, man, 1.8f), 3);
+
+            // ⛔ a carried thing that is NO help climbing (a weapon: ClimbReachM 0) must not LOWER his own reach
+            var rifle = repo.CreateEntity();
+            repo.AddComponent(rifle, new Fdp.Toolkit.Combat.Mountable { ClimbReachM = 0f, CarrySpeedFactor = 0.9f });
+            var buf2 = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            buf2.Passengers[0] = rifle; buf2.Count = 1;
+            repo.SetComponent(man, buf2);
+            Assert.Equal(1.8f, Fdp.Toolkit.Behavior.CarryReach.Of(repo, man, 1.8f), 3);
+        }
+
         private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f, bool sea = false, float craftZ = 0f)
         {
             var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"

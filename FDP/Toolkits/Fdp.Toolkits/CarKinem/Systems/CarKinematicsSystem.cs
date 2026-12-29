@@ -1196,7 +1196,7 @@ namespace CarKinem.Systems
         /// <summary>⭐⭐ <c>CE-16032</c> (📄 docs/designs/naval/DESIGN_Piracy_And_Ship_Defence.md §6b) — how far above his feet a man can haul himself over a
         /// vessel's side unaided (m): a low gunwale, not a ship's freeboard. ⚠ A hooked boarding ladder's 6–9 m (§1) is the NEXT slice, which sources the
         /// reach from the boarder's kit; until then a real merchant's side refuses him, which is correct and is not yet the pirate scenario.</summary>
-        private const float BoardingReachM = 1.8f;
+        private const float OwnReachM = 1.8f;   // ⭐ CE-16041 (Q116 §3b) — a man's OWN haul-over; a carried ladder beats it (CarryReach.Of)
 
         /// <summary>⭐ <c>CE-16032</c> — how far above his feet the deck is LOOKED FOR (m), which must exceed any hull a scenario can float: an empty
         /// container ship's freeboard is 15 m+ (§1). ⛔ Never the reach — see <see cref="TryBeginSideClimb"/>; a probe bounded by the reach makes the
@@ -1213,7 +1213,7 @@ namespace CarKinem.Systems
         /// "no deck here" is told from "deck here".</para>
         /// <para>⛔⛔ <b>MUSCLE, NOT BRAIN</b> (user, 2026-12-27; <c>R-2037</c>, and the ramp climb's own rule): this takes NO decision to board. It fires only
         /// where the man's OWN TARGET — set by the brain — already lies on her deck. ⇒ a climb for a man whose target is not aboard would be a defect.</para>
-        /// <para>⭐ The two refusals ARE the design: under a step he wades up; over <see cref="BoardingReachM"/> her freeboard beats him (§6b, P2).</para>
+        /// <para>⭐ The two refusals ARE the design: under a step he wades up; over his reach (his own, or his LADDER's — CE-16041) her freeboard beats him (§6b, P2).</para>
         /// Own entity only; 0 B.
         /// </summary>
         private bool TryBeginSideClimb(EntityRepository repo, Entity entity, Vector3 at, Vector2 target)
@@ -1223,13 +1223,14 @@ namespace CarKinem.Systems
             if (!water.Contains(p) || at.Z > water.LevelAt(_terrainWorld!, p) + RampClimbDryM) return false;   // dry: his own step takes a side as it is
             if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && repo.HasComponent<Fdp.Toolkit.Terrain.Aboard>(entity)) return false;
             const float NoDeck = -Fdp.Toolkit.Terrain.FramePieces.GroundDepth * 0.5f;   // anything under this is the scratch ground, not a floor
+            float reach = Fdp.Toolkit.Behavior.CarryReach.Of(repo, entity, OwnReachM);   // ⭐ CE-16041 — his own haul-over, or his LADDER's; ⭐ ONCE, not per frame (R-2084)
             for (int i = 0; i < _frames!.Count; i++)
             {
                 ref readonly var f = ref _frames[i];
                 // ⭐⭐ the search box must be WIDER than the reach, or it — not the freeboard rule — would decide: a deck further above him
                 //   than this margin would be skipped before the reach is ever asked. 📌 Measured 2026-12-27: with a flat 2 m margin the
                 //   freeboard guard was UNREACHABLE and its rail passed for the wrong reason (the red-proof caught it).
-                if (!f.BoxHolds(at, BoardingReachM + 1f)) continue;
+                if (!f.BoxHolds(at, reach + 1f)) continue;
                 if (f.RampDown != 0 && f.RampSin >= 0.2f) continue;   // ⭐ a lowered ramp is the RAMP climb's case (CE-3801) — one mechanism per situation
                 var me = f.ToLocal(at);
                 // ⛔⛔ CE-16039 (user, 2026-12-28, watching the Unreal render: "they started their climb visually at least 1 meter
@@ -1243,7 +1244,7 @@ namespace CarKinem.Systems
                 float dy = MathF.Max(MathF.Max(f.Pieces.Min.Y - me.Y, me.Y - f.Pieces.Max.Y), 0f);
                 if (dx * dx + dy * dy > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM * Fdp.Toolkit.Navigation.LinkTraversals.StartReachM) continue;
                 var goal = f.ToLocal(new Vector3(target, at.Z));
-                // ⛔⛔ THE HINT MUST NOT BE THE REACH. 📌 Measured 2026-12-27 by the red-proof: with the hint at me.Z + BoardingReachM, a deck
+                // ⛔⛔ THE HINT MUST NOT BE THE REACH. 📌 Measured 2026-12-27 by the red-proof: with the hint at me.Z + the reach, a deck
                 //   ABOVE his reach is simply NOT FOUND (SurfaceZ answers the scratch ground), so the "no deck here" branch refused him and the
                 //   freeboard guard below was DEAD CODE — removing it changed nothing and the rail still passed. ⭐ Probe well above any hull, and
                 //   let the REACH decide, so the refusal is the freeboard rule the design states and not an accident of a probe hint.
@@ -1251,7 +1252,7 @@ namespace CarKinem.Systems
                 if (deck < NoDeck) continue;                          // ⛔ his way does not lead onto her: the BRAIN did not send him aboard
                 float rise = deck - me.Z;
                 if (rise <= Fdp.Toolkit.Terrain.TerrainWorld.StepHeight) return false;   // he wades up; no crossing
-                if (rise > BoardingReachM) continue;                  // ⛔ FREEBOARD refuses him (§6b, P2)
+                if (rise > reach) continue;                  // ⛔ FREEBOARD refuses him (§6b, P2)
                 var onto = new Vector3(goal.X, goal.Y, deck);
                 if (Fdp.Toolkit.Navigation.LinkTraversals.Begin(Fdp.Toolkit.Navigation.TraversalKind.OverSide, at, f.ToWorld(onto), 0, 0f) is not { } crossing) return false;
                 t_lastSubstep = true;
