@@ -17,6 +17,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The vehicle to board.</summary>
         [JsonPropertyName("vehicle")]
+        [MapPickableEntity("vehicles")]   // ⭐ CE-6700
         public EntityLink Vehicle;
 
         /// <summary>Walking speed to the vehicle (m/s); 0 ⇒ the node's default.</summary>
@@ -127,6 +128,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The vehicle to board.</summary>
         [JsonPropertyName("vehicle")]
+        [MapPickableEntity("vehicles")]   // ⭐ CE-6700
         public EntityLink Vehicle;
 
         /// <summary>Failure when somebody is still out after this long (s); 0 ⇒ 60.</summary>
@@ -154,6 +156,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The vehicle to load into and board.</summary>
         [JsonPropertyName("vehicle")]
+        [MapPickableEntity("vehicles")]   // ⭐ CE-6700
         public EntityLink Vehicle;
 
         /// <summary>Walking speed to the vehicle (m/s); 0 ⇒ the node's default.</summary>

@@ -177,6 +177,72 @@ namespace Hrot.SimHost.Tests
             Assert.True(Stabilised(w, casualty));
         }
 
+        /// <summary>
+        /// ⛔⛔ <c>CE-13329</c> — ONE EMPTY ANSWER MUST NEVER END HIS DAY. `AskTerrainAll` answers TRUE with an empty buffer both for "nothing
+        /// to ask" and for a genuinely clear scene, and at t≈0 the casualties may not be registered yet — so an empty answer early is noise,
+        /// not a verdict. 📌 This is CE-13319's latching bug in a second shape, and it cost the first `ir-medics-treat` run: every medic
+        /// finished at t≈0 and nobody was treated.
+        /// 🔴 Red-proof (compiles): set Done on the first empty answer ⇒ he is finished before he has walked a step.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13329_OneEmptyAnswerDoesNotEndHisDay()
+        {
+            using var w = new World();
+            // the child sensor the ask raises needs these; ⛔ nothing here RUNS the solver, so every ask stays unanswered — which is exactly
+            // the shape this rail is about: he must keep asking, not finish.
+            w.Repo.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorOwnedPart>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsSensor>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>();
+            var medic = w.Man(0f, Max);   // ⛔ no casualty in the world at all: every ask answers empty
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 1f, HasScene = 1 };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+
+            // the warm-up: empties here are not even counted
+            for (int i = 0; i < 6; i++)
+            {
+                Assert.Equal(NodeStatus.Running, MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo));
+                w.Advance(0.5f);
+            }
+            Assert.Equal(0, ws.Done);
+
+            // past the warm-up a single empty answer is still not a verdict
+            w.Advance(MedicalResponseBehavior.WarmUpSeconds + 1f);
+            Assert.Equal(NodeStatus.Running, MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo));
+            Assert.Equal(0, ws.Done);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13329</c> — THE MEDIC WORKS THE LIST, one man at a time: while he is treating somebody he asks for nobody else, and when
+        /// that man is done he lets him go so the next ask (which now skips the stabilised one) brings up the next casualty.
+        /// 🔴 Red-proof (compiles): leave <c>CasualtyPacked</c> set after the treatment ⇒ he kneels over the same man for ever and `Treated`
+        /// never passes 1.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13329_TheMedicTreatsOneManThenLetsHimGo()
+        {
+            using var w = new World();
+            var medic = w.Man(0f, Max);
+            var casualty = w.Man(1f, 20f);
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 1f, HasScene = 1 };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1;
+            ws.CasualtyPacked = (long)casualty.PackedValue;   // as an answer would have left it
+
+            Assert.Equal(NodeStatus.Running, MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo));
+            Assert.Equal((long)casualty.PackedValue, ws.CasualtyPacked);   // still his man
+            Assert.Equal(0, ws.Treated);
+
+            w.Advance(2f);
+            Assert.Equal(NodeStatus.Running, MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo));
+
+            Assert.True(Stabilised(w, casualty), "the man he had is stabilised");
+            Assert.Equal(1, ws.Treated);
+            Assert.Equal(0L, ws.CasualtyPacked);   // ⭐ let go, so the next ask brings up the next casualty
+        }
+
         /// <summary>⭐ A medic out of reach walks to the casualty first — he does not treat from across the street.</summary>
         [Fact]
         public void CE13328_OutOfReach_HeWalksToHimFirst()

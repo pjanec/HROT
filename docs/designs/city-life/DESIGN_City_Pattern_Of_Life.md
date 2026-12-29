@@ -489,5 +489,55 @@ sequenceDiagram
 | the gesture | `GestureKind.PhoneCall = 13`, appended after `Treating`; `wire-id-check` OK. ⏭ a NOTE to unreal-ig for the clip |
 | the rails | 5 in `CivilianHsmTests` (the feature's own suite), red-proved by 3 COMPILING mutations: drop the down-man rule · ignore the radius · let him call twice — each reds exactly its own rail. Suite 46/46, and 46/46 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` |
 | ⚠ **a weak rail caught and replaced** | the first *"an incapacitated man never calls"* rail drove the whole machine — and **passed with the rule deleted**, because the machine takes a downed man to `Casualty` anyway. It now asserts `WitnessDue` DIRECTLY, and the mutation reds it |
+| ⭐ **he is ON THE PHONE for 8 s** | 📐 the first build sent the call and returned Success on the SAME tick, so the gesture lived one frame and no map or IG could ever show it. `CallSecondsDefault = 8` |
+| ⭐ **ONE call, the two requests a bombing brings** | Police always, plus Casevac when he can see hurt people — 📐 the LC-2 bomb macro's own scripted trigger raises exactly that pair; a witness is not more use than that |
+| ⭐ **he calls from Routine too** | 📐 measured live: a civilian 10 m from a blast is calm again by ~120 s and back in his routine ⇒ without a Routine edge the capability can never fire for a man who simply calmed down |
 | ⛔ **not built here** | `CivilianReact` (a civilian under orders) gets no call: his reaction ends when he is calm and his task restarts, so a call there needs its own decision about interrupting an order. Named, not silently skipped |
+
+### 9.5 ⛔ HISTORY — what was not proved, and how it was found *(drone, `2026-12-29`; `CE-15037`, FIXED)*
+
+⛔⛔ **The rails pass and the live capability does NOT fire.** 📐 On `living-town`, with a real charge and three bystanders 65–75 m off: they hear it
+(`Fear.LastClass == 6`, `HasFrightFrom == 1`), they are alive and unhurt — and **not one reaches `Calling`**; no `Demeanour` is written for any of them.
+
+⚠⚠ **And the scenario meant to prove it would have been a FALSE GREEN.** Its *"the HQ receives a Request"* row **passes with the witness switched off**
+(`WitnessHeardWithinM = 0`): exactly two requests arrive either way, at the same instant, from the staff Casevac / the HQ's own sensing. ⇒ 🔒 **a bare
+`report` row cannot prove a witness call — the row must be pinned to a NAMED caller** (`report` `by`, or his phone gesture).
+
+⇒ `pl-witness` is **deliberately not committed**: a scenario that passes without the feature is worse than no scenario. 📄 `CE-15037` carries the next step
+(instrument which arm of the guard fails live), and the scenario is written and held beside it.
+
+### 9.6 ⭐⭐ THE DIAGNOSIS — why it cannot work from a guard *(drone, `2026-12-29`; `CE-15037`)*
+
+📐 **Instrumented live** (the guard printing every arm, every 30 s, on `living-town`): **five civilians DO hear the blast** — `class=6`, `hasFrom=1`,
+2–69 m away, none incapacitated, radius 150 — so **every input holds**, and the call still never fires.
+
+| ⛔ the two causes, both measured | |
+|---|---|
+| ⭐⭐⭐ **an HSM GUARD IS READ-ONLY** | its state is handed to it **by value**, so `ws.Due` / `ws.HasFrom` written in `WitnessDue` are thrown away — and a component **added** from a guard is dropped as well. ⇒ a witness can remember **nothing** from inside the guard. 📌 The telltale was `HASFROM=1` never once appearing in 854 instrumented lines |
+| ⭐⭐ **his FEAR FORGETS** | `Fear.LastClass` falls back to **0** as he calms, long before a 20–90 s shock is over, so the guard cannot re-read the fear later either. ⚠ `HeardAt` and `HasFrightFrom` DO survive — only the class is lost |
+
+⇒ ⭐ **The shape that must work:** an **ACTIVITY** captures the blast (activities' writes persist, as `CivilianMind.SetMode` already relies on) into a
+component; the guard only **reads** it. `GlobalComponentIds.WitnessCall = 487` is reserved for it.
+⚠ **A first attempt at exactly that broke five unrelated civilian rails and was reverted** — the behaviour is back at 47/47 green. The next round redoes
+the capture and must first check whether `WitnessCall` is readable by a `field` check at all (`[DataPolicy(NoScenario)]` may keep it out of the dump; if so
+the scenario observes the **phone gesture** instead).
+
+⭐ **Also learned, and kept:** the civilians nearest the bomb are killed or left incapacitated, and an incapacitated man never calls — so a witness scenario
+needs bystanders at a distance **by construction**.
+
+### 9.7 ✅ FIXED — the shape that works *(drone, `2026-12-29`; `CE-15037`; `pl-witness` 8/8)*
+
+| ⭐ the three pieces | |
+|---|---|
+| **an ACTIVITY remembers** | `RememberBlast`, called from `Drop` (the state a blast always puts him in), writes a `WitnessCall` component: WHERE he heard it and WHEN his shock ends. ⚠ It cannot be done in the guard — a guard is read-only (§9.6) |
+| **the guard only READS** | `WitnessDue` = he remembers a blast · he has not called · he is not down · his shock is over |
+| **ONE GLOBAL transition** | beside Casualty's, at `Priority(1)` (Casualty keeps 2, so a man who is DOWN still never phones): wherever he is, a due call is made. ⛔ Per-STATE edges never fire — 📐 he leaves every state that carries one long before 20–90 s are up |
+
+⭐ **Proved, not assumed:** `pl-witness` passes **8/8**, and with the witness switched off (`WitnessHeardWithinM: -1`) **six rows fail**, the two station rows included.
+📌 The stations now answer at **53.75 s — the exact moment the first bystander calls** (before the fix they answered at 48 s whatever the civilians did, which is what made the first scenario a false green).
+
+| ⚠ two traps worth keeping | |
+|---|---|
+| **the id** | `WitnessCall` first took **487** — which is `HeatSource`, declared `public const int HeatSource = 487, FireState = 488;` on ONE line, so a `= 487;` scan missed it and the collision only appeared at run time (*"Component ID collision"*). ⭐ Now **500**; 📐 the whole 476–495 block is exhausted |
+| **the one-frame phone** | the `Called` guard fired on the SAME tick the call was sent, so the machine left `Calling` at once and the gesture lasted one frame. ⭐ The hang-up time (`Until`) lives on the component, and the guard waits for it |
 

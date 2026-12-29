@@ -61,6 +61,38 @@ namespace Hrot.AI.Behaviors.Orders
     /// ⛔ with priority ONLY while carrying a P1 (<c>Incapacitated</c>) or P2 (<c>Wounded</c>); otherwise in ordinary traffic with the beacon OFF.
     /// Flat JSON, e.g. <c>{"Rvp":"@RVP","Stand":"@Stand","ExitRoad":"@Exit","Home":"@Station"}</c>.
     /// </summary>
+    /// <summary>
+    /// ⭐ <c>CE-13331</c> / <c>CE-13332</c> (`R-4456`; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §16b, `FR-1`…`FR-5`) — the FIRE
+    /// COMMANDER's play. ⛔ It fights no fire itself: it orders its engine <c>Firefight</c> and its crews <c>CarryCasualty</c>, through the one command seam.
+    /// ⭐ Rescue comes FIRST (`FR-2`, the one exception to `C1`) and a casualty inside a fire's danger radius is carried out by FIREFIGHTERS (`FR-3`) —
+    /// ⚠ *"medics never enter"* is MD-2's own rule (SP-2's `HazardTest`) and is NOT re-implemented here.
+    /// Flat JSON, e.g. <c>{"Scene":"@Scene","Ccs":"@CCS"}</c>.
+    /// </summary>
+    [Order(nameof(OrderKind.FireResponse))]
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FireResponseOrder
+    {
+        /// <summary>The burning building (its centre) — what the engine and the crews work on.</summary>
+        [Required]
+        [JsonPropertyName("Scene")]
+        public Fdp.Toolkit.Replication.PointLink Scene;
+
+        /// <summary>The casualty clearing station a rescued man is carried to.</summary>
+        [JsonPropertyName("Ccs")]
+        public Fdp.Toolkit.Replication.PointLink Ccs;
+
+        /// <summary>⭐ The FIRE ENGINE this commander sets to work. ⚠ Named explicitly rather than sniffed from the roster: a man and an engine are
+        /// told apart today only by muscle-written components (<c>StanceStatus</c>) or by the TKB class, and ⛔ a brain-side play must key on neither
+        /// (<c>R-2037</c>). ⭐ The Trigger that starts the play knows which engine it sent, and so will the dispatch HQ (<c>CE-13315</c>).
+        /// None ⇒ the play rescues only.</summary>
+        [JsonPropertyName("Engine")]
+        public Fdp.Toolkit.Replication.EntityLink Engine;
+
+        /// <summary>How far around the scene its fire and its casualties count (m); 0 = the default.</summary>
+        [JsonPropertyName("SearchMetres")]
+        public float SearchMetres;
+    }
+
     [Order(nameof(OrderKind.EmergencyRun))]
     [StructLayout(LayoutKind.Sequential)]
     public struct EmergencyRunOrder
@@ -86,6 +118,12 @@ namespace Hrot.AI.Behaviors.Orders
         /// same entry — ⛔ which is why the wait is on being CALLED IN and never on a timer.</summary>
         [JsonPropertyName("CalledIn")]
         public int CalledIn;
+
+        /// <summary>⭐⭐ <c>CE-13330</c> (aero, 2026-12-29; MD-4, §21.8) — 1 ⇒ this run WAITS at its stand until a casualty is aboard
+        /// (<c>EmergencyRunBehavior.CarriesCasualty</c>), then drives to <see cref="Home"/>: an AMBULANCE. ⛔ 0 for a fire engine or any run
+        /// that loads nobody — it would otherwise hold its stand for ever. ⛔ Never a timer: the passenger IS the signal.</summary>
+        [JsonPropertyName("WaitsForCasualty")]
+        public byte WaitsForCasualty;
 
         /// <summary>Driving speed (m/s); 0 = the default.</summary>
         [JsonPropertyName("Speed")]

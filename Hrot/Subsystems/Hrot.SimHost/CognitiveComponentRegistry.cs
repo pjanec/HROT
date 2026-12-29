@@ -45,6 +45,7 @@ namespace Hrot.SimHost
             world.RegisterManagedComponent<Fdp.Toolkit.Behavior.Components.PendingStrikeGroups>();   // ⭐ CE-13088 (Drone_War §14.10) — a drone HQ waiting for the strike groups it asked for
             world.RegisterComponent<Fdp.Toolkit.Squad.CalloutState>();   // ⭐ CE-2372 (AQ105) — a man's last squad call and the edges his calls watch
             world.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();   // ⭐ CE-2235 — a civilian's fear and mode (brain-local, never replicated)
+            world.RegisterComponent<Hrot.Map.Common.Components.WitnessCall>();   // ⭐ CE-13333 — what a witness remembers of a blast he will phone in (PL-8)
             world.RegisterComponent<Fdp.Toolkit.Civilians.Crowd>();           // ⭐ CE-2237 — a crowd of civilians (brain-local, never replicated)
             // ⭐ CE-4623 AB-10 — the animals' brain-local state. 📐 Measured: until now only the RAILS registered these, so in the product every
             //   'is it registered' guard was false — no fear, no herds, no areas populated (the silent-default pattern)

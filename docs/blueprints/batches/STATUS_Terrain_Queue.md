@@ -14,8 +14,11 @@ related-designs:
 | # | row | state |
 |---|---|---|
 | 1 | CE-5523 vehicles cannot take Štěchovice old town's south main road | ✅ `a1f7d1010f` + `ea3923d644` — flat junction plates squeezed an 11° road into 21°; G-21b / R-5086 (user: "Agreed") a junction is a tilted plane, capped 8°; Revision 17; rails CE5523 ×3 (red-proved); `osm-old-town-drive` 6/6 (new) · `osm-two-insets-drive` PASS |
-| 2 | the next own row needing no decision, nearest the Living City | 🔨 choosing |
-| ⭐ | `--smoke` (R-4443) | 🔨 in the background |
+| 2 | CE-5038 / CE-5037 | ✅ ticked — both already closed by ship's bug sweep (`636fb9c313`), rows never ticked |
+| 3 | CE-5059 an authored bridge on a base building gives no warning | ✅ `7f42c6fe55` — warns, naming the house and the Remove base edit; rails ×3 |
+| 4 | CE-5023 the mine trigger's zero-allocation rails flake | ✅ the runtime's per-thread counter books rare one-offs (fixed sizes, any section, no work, no GC) — `SteadyAllocation` (FDP/TestShared): warm once, smallest of 3 windows; class 0 / 30 red (was 2 / 20); red-proved. ⭐ Other zero-allocation rails can adopt it |
+| 5 | CE-5074 leaving a moving building for a world goal | ✅ R-5087 (user approved lean B) — the solver's exit step; `mb-train-leave` 4/4 neighbours PASS; §7.6c |
+| ⭐ | `--smoke` (R-4443) on `e09360e7d8` (Revision 17: every imported terrain re-imports) | ✅ **78 / 78 PASS**, 0 VOID, ~98 min (17:26 → 19:04, resumable runner) |
 
 ### ✅ CLOSED `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Living_City_S5_Night (CE-13326 / CE-13327, dispatched `cc86b933b8`) — WITHDRAWN
 ⛔ Not built — user: *"Yes, Unreal can render it itself, HROT doesn't need to."* Nothing in the sim reads a local light ⇒ visual only ⇒ Unreal's (R-5085,

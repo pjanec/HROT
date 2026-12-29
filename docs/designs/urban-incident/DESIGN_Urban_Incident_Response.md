@@ -794,6 +794,19 @@ written (`R-4212`).*
 | `CE-13324` | `ir-priority-run` (out), `ir-staging` | it waits at `@RVP` until called in · none drives into the cordon before its call · each goes in on its own call |
 | `CE-13325` | `ir-priority-run` (home) | with a P1 aboard it runs to the hospital with priority; empty, it drives home **in traffic, beacon off** · it ends behind its own bay door |
 
+⭐ **As-built, the priority leg stuck in traffic** *(CE-2633, backend `2026-12-29`)* — the cars abandoned at the burst block SUMO's one lane each way and everything queues behind them. A priority vehicle whose shadow stands 10 s leaves the traffic and drives on by its own planner, beacon and siren on ([Q93 §14](../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md), `TrafficShadowFollowSystem.PriorityStallSeconds`). Applies to `ToRvp` and `HomePriority` alike; `ToStand` is already our own path.
+
+### ✅ `CE-13315` slice C AS BUILT — **a leg already reached is PASSED** *(behaviors, cross-lane; ship's answer `2026-12-29`)*
+
+⛔ **The defect was mine.** `EmergencyRunBehavior.Resolve` starts `block = default`, so the dispatch HQ calling a STAGED vehicle in — a second order
+raising `CalledIn` — put it back on `Leg.OutOfBay`, whose goal is the RVP it already stands on. 📐 Measured on `ir-command-handover`: the traffic move to
+its own position **failed**, and the retry ran for ever; the ambulance never went in.
+
+⭐ **As built (behaviors):** before a leg's move is issued, a vehicle within `ArriveM` of that leg's goal **advances to the next leg** (and at `Done`,
+succeeds with the beacon out). ⭐ **Why this and not "keep the leg across a re-order"** (ship's decision): passing a reached leg is right for EVERY cause —
+a late order, a vehicle spawned at its RVP, a reload — and it makes the legs **positional rather than historical**. ⛔ Keeping the leg in `Resolve` would
+make the run's state depend on how the order arrived, judged by comparing an RVP "within a few metres": a second mechanism for one outcome.
+
 ## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`)*
 
 <!-- build-state: READY-TO-BUILD (R-4456) -->
@@ -877,6 +890,25 @@ CHOOSER that drives built parts through one order seam.*
 | **FR-3** | a casualty within a fire's danger radius is carried out **by firefighters** | ⚠ *"medics never enter"* is **already MD-2's**, through SP-2's `HazardTest` — ⛔ this row does not re-implement it, and must not |
 | **FR-4** | water: nearest a casualty → a spread path toward people → the rest | ⭐ the order is the realism; an engine that soaks the easiest room first is what a viewer calls wrong |
 | **FR-5** | every action is an ORDER through `CommandOrders` | ⛔ a second firefight behaviour would be the duplicate ruling 9 forbids |
+
+### ✅ `FR-4` AS BUILT — **the water order lives in the ROOM PICK, not in the play** *(ship, `2026-12-29`)*
+
+⛔ **This DEVIATES from the section above**, which put *"which room"* among the things the play chooses. 📐 The measurement that moved it:
+`FirefightBehavior:126` gives **every crewman the SAME order json** (the house), and each man then picks his own room in `ExtinguishBehavior` stage 0.
+⇒ ⭐ a rule placed in that pick is followed by **every firefighter whoever ordered him — and by the engine's monitor, which calls the same chooser** —
+⛔ whereas a play ordering each man a different room would be a **second order source for one man**, flapping against `Firefight`'s own loop each tick.
+
+| ⭐ as built | |
+|---|---|
+| `ExtinguishBehavior.PriorityFire(world, now, house, radius, from, out fire)` | the rank: ① a spot within `CasualtyReachM` (**15 m**, SP-2's danger radius) of a **casualty**, nearest first · ② else nearest any live **person** · ③ else nearest the man — ⭐ which is exactly the old `NearestFire`, so a house with nobody near behaves as before |
+| both callers moved to it | `ExtinguishBehavior` stage 0 **and** `FirefightBehavior`'s monitor — ⭐ one rule, both places, by construction |
+| ⭐ hot path (`R-2084`) | the people are collected **once** into a `[ThreadStatic]` buffer. ⚠ A first draft re-ran the ECS query **inside** the spot loop — O(spots × people) queries per man per tick — and was fixed before any rail was written |
+| ⚠ a passenger's injury is a **read** | `Injury.StateOf` (derived from `Health`), never a write (`R-4212`) |
+
+🔴 **And the rail for it was VACUOUS until a guard was added.** The staged casualty had `Health 5` but **no `InjuryThresholds`**, so `Injury.StateOf` read him
+**`Ok`** — an ordinary person — and rank ② picked the same spot: the row passed whether or not rank ① worked at all. ⭐ The guard
+(`Assert.True(Injury.StateOf(…) is Incapacitated or Wounded)`) **failed loudly**, the fixture now stages real thresholds, and a hale person stands by the
+rival spot so only rank ① can move the water. ⚠ **Third time today this shape appeared; first time it was caught before the commit.**
 
 | row | scenario | the realism rows |
 |---|---|---|
@@ -1589,6 +1621,114 @@ outvoted by a distance, and there are no float ties. 📌 Railed directly: *an i
 
 ⭐ **Rails `CasualtiesGeneratorTests` 6/6**, two red-proved: the tier dropped from the key (⇒ the near WOUNDED man is answered first) and the `Stabilised`
 test dropped (⇒ a treated man is offered again and the medics loop on him).
+
+### 21.7 `MedicalResponse` — the behaviour, and the latch bug it repeated *(aero, `2026-12-29`; CE-13329, build-state: BUILDING — the scenario does NOT pass yet)*
+
+⭐ **The loop:** ask (§21.6's triage) → take the top casualty → treat him with §20.1's ONE step → let him go → ask again. ⭐ He is stabilised now, so
+the next ask skips him and the next casualty comes up **by itself**. ⛔ No list is kept on the brain, so none can go stale.
+
+⛔⛔ **A LATCH BUG, REPEATED FROM CE-13319 IN A SECOND SHAPE** — worth recording because the first fix did not generalise. `AskTerrainAll` answers
+**true with an EMPTY buffer** both for *"there was nothing to ask"* and for *"the scene is clear"*, and at t≈0 the casualties may not be registered.
+📌 My first version set `Done` on the first empty answer ⇒ **every medic finished his day at t≈0** and nobody was treated. ⭐ Now an empty answer is
+ignored during a warm-up and must repeat `EmptyAsksBeforeDone` times; any casualty found resets the count. Railed
+(`CE13329_OneEmptyAnswerDoesNotEndHisDay`), red-proved.
+
+✅ **`ir-medics-treat` PASSES 8/8** *(`2026-12-29`)*: all four living casualties stabilised (Down 2 at 16.8 s, Down 1 at 29.5 s, Hurt 1 at 40.5 s,
+Hurt 2 at 54 s), **the incapacitated before the wounded**, the dead man passed by, nobody healed.
+
+### 21.7a ⛔⛔⛔ WHY IT DID NOT WORK — **an armed medic saw the casualties as ENEMIES** *(measured, not guessed)*
+
+📌 **The cause, found by running the thing and reading the medic's own components over HTTP** (`--mode editor`, `/entities/{id}`):
+
+| the chain | evidence |
+|---|---|
+| the casualties were authored `ForceId: Neutral`, the medics `Friend` with a military type (TKB 2002) | the scenario's own JSON |
+| ⇒ the medics' **`TargetMemory` held the CASUALTIES as threats at score ≈ 499**, and `UnderFire.LastTime` kept moving | the live dump of `Paramedic 1` |
+| ⇒ a **`FightFromCover` REACTION** (hash `428755516`) preempted `MedicalResponse` every few seconds — measured switching at t 2.2 s, back at 5.3 s, preempted again at 16.7 s, back at 22.4 s | `BehaviorState.{ActiveBehaviorHash,Origin}` sampled each second |
+| ⇒ each preemption runs the deactivator, which clears the state ⇒ **the 6 s treatment clock restarted before it ever elapsed** — in the harness nobody was treated at all | the in-node trace: ask answers `count=4` at t 0.07 s, he walks, and then everything stops |
+
+⭐ **The fix is in the SCENARIO, not the behaviour: one side.** With every unit `Friend` the reaction never fires and the medics work.
+⚠ **The lesson, worth more than the fix:** ⛔ a casualty authored on another side is not a neutral bystander to an armed man — **he is a target**,
+and the threat layer outranks the task layer. ⭐ Any scene with armed responders and casualties authors them on ONE side unless the fight is the point.
+
+### 21.7b ⚠ What this exposed and did NOT fix — **two findings, filed not buried**
+
+| finding | state |
+|---|---|
+| ✅ **Both medics picked the SAME casualty** (measured: both walked to Down 2) | **FIXED `2026-12-29` — `CE-14042`.** ⭐ `CasualtyClaim`, the `CoverClaim` pattern: the claim lives on the CLAIMER (a SELF-write, which the parallel rule allows), the triage query hides a claimed man from the OTHER medics, my own claim never hides my own man, and `ClaimSeconds` lapses it so a medic who never arrives reserves nobody for ever. 📐 Measured gain: the last casualty reached at **44.5 s instead of 54 s** |
+| ⚠ **Casualties bleed while they wait**: measured health 20 → 11 and 50 → 18 over a minute, and in one free-running editor pass **Hurt 1 bled to death before a medic reached him** | realistic, and the reason triage exists — ⭐ but it means the outcome depends on how many medics the scene has. Noted in §21.6; ⛔ no row asserts all four survive by a fixed time |
+
+### 21.7c ⚠ WHAT CLAIMING CHANGED IN THE SCENARIO — **a row that was never realism** *(R-3130)*
+
+📌 With claiming the row *"Down 1 (incapacitated) is stabilised before Hurt 1 (wounded)"* went red: **Hurt 1 at 30.5 s, Down 1 at 30.75 s.**
+⛔ **That is not a regression — the row was asserting something only ONE medic can give.** ⭐ Once a medic has CLAIMED Down 1, the other medic
+rightly moves to the next UNCLAIMED man, and the worst man available to *him* may be wounded. ⇒ by R-3130 the row was reworded to the realism it
+stood for: **both incapacitated men are stabilised before the LAST wounded man**, which is what triage with two medics actually promises.
+⚠ The per-medic realism — *each takes the worst man available to him* — is what the generator's own rails assert.
+
+⛔ **HISTORY — the three theories this replaced, each disproved by measurement:** the one-empty-answer latch *(fixed and railed, but it changed
+nothing)* · the solver snapshot's component mask *(components are snapshotable by default — railed:
+`CE13329_TheQueryAnswersOnTheSolversSnapshot`)* · a zero search radius from unresolved params *(the trace shows `search=100` throughout)*.
+⚠ A fourth, *"stepping breaks it"*, was **my own instrument lying**: `POST /sim/step {"steps":300}` advanced 0.05 s, not 5 s.
+
+### 21.8 S4 row 3 — THE STRETCHER AND THE AMBULANCE *(aero, `2026-12-29`; CE-13330, MD-4; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI)*: `search_graph ".*(Stretcher|Ambulance|EmergencyRun).*"`
+(53 hits) · `scripts/find.sh EmergencyRun` · greps for the carry, embark and opening seams.
+
+⭐⭐⭐ **EVERY PIECE THIS ROW NEEDS ALREADY EXISTS. It is COMPOSITION, not invention** — the seam law again, and the piece I most expected to be
+missing (the rear doors) is the one most fully built.
+
+| the piece | what already does it | ⛔ what is NOT there |
+|---|---|---|
+| a two-man stretcher carry | `CarryMode.Stretcher` · `PersonCarrier.StretcherSpeedFactor` (`CarryLoad.cs:26-35`) · `EmbarkedStateSystem` places the assistant behind · ⭐ a stretcher **refuses a lone man** (`PersonCarrierTests.TA_AStretcher_AndATwoManWeapon_NeedAFitSecondMan…`) | — |
+| the carry behaviour | `CarryCasualtyBehavior` (PickUp → Bring → PutDown) · `SquadManeuverRunner.Carry(..., treatSeconds)` — ⭐ already treats before lifting (§20.1) | ⚠ it puts a man DOWN on the ground; loading a VEHICLE is the new step |
+| ⭐⭐ **the rear doors** | **`VehicleOpeningsCatalog` + `VehicleOpeningsSystem`** — openings per type with `OpeningKind { Hatch, Door, Ramp, CargoDoor }`, opened and shut by the system; ⭐ **`EmbarkationSystem.HoldForRamp` already HOLDS a boarding until the opening is open** | — ⛔ **I had this filed as "no mechanism"; it is built** |
+| loading him aboard | `EmbarkEntityCommand` (⭐ its own doc-comment names *"team carry T-a … onto a PERSON carrier"*) · `CarrierSeats` · `PassengerBuffer` · `IsEmbarkedTag` | — |
+| the drive, with priority | ⭐ **`EmergencyRunBehavior`** (ship, §16a): legs `OutOfBay → ToRvp → AtRvp → ToStand → Working → ToExitRoad → Home → IntoBay → Done`, `DefaultSpeed 12`, `CalledIn` | — ⭐ **`Working` is exactly the leg the ambulance waits in while he is loaded** |
+
+#### The shape
+
+```mermaid
+sequenceDiagram
+    participant HQ as Dispatch HQ / Trigger
+    participant A as Ambulance (EmergencyRun)
+    participant M as Two medics (CarryCasualty, Stretcher)
+    participant C as The worst casualty
+    participant O as VehicleOpeningsSystem
+    HQ->>A: CalledIn
+    A->>A: OutOfBay, ToRvp, ToStand
+    A->>A: Working (waits at the stand)
+    M->>C: treat, then lift onto the stretcher (two men, refused to one)
+    M->>A: carry to the ambulance's load point
+    M->>O: ask the rear opening (Door/CargoDoor) to open
+    O-->>M: open — EmbarkationSystem holds the board until then
+    M->>A: EmbarkEntityCommand: he becomes a passenger
+    O->>A: shut
+    A->>A: Working ends, ToExitRoad, Home (the hospital)
+    A->>C: unload there
+```
+
+#### ⭐⭐ AS-BUILT, step 1 of the row *(`2026-12-29`)* — and the inventory got BETTER on contact
+
+⭐⭐⭐ **The load path exists too, and is ADOPTED**: `BehaviorNames.LoadCasualty` is a whole behaviour (`CarryNodes.LoadCasualty`,
+`LoadCasualtyNodeParams`), and `SquadManeuverRunner` already publishes it — *"a soldier carrying a casualty gets `LoadCasualty` while he carries
+(he seats the…)"* (`SquadManeuverRunner.cs:851,867`; `SquadEmbarkBehavior.cs:40`). ⇒ ⛔ **nothing new is needed to put a man into a vehicle.**
+
+⭐ **So the row had exactly ONE genuine gap, and it is built:** `EmergencyRunBehavior`'s `Working` leg **advanced on its first tick** — its own
+comment said *"this run holds its stand until it is released"*, but the code did not hold at all. ⇒ `EmergencyRunOrder.WaitsForCasualty`:
+an AMBULANCE holds its stand until `CarriesCasualty` is true, then drives to `Home`; ⛔ a run that loads nobody (a fire engine) is untouched.
+⭐ Rails in the feature's own suite (T-1): `EmergencyRunTests` **14/14**, the hold red-proved — only the ambulance rail reddens, the fire-engine
+one stays green. ⭐ Cross-lane into ship's file, with [a note](../../blueprints/batches/NOTE_Aero_To_Ship_EmergencyRun_Waits_For_Its_Casualty.md).
+
+| ⭐ the decisions this row still owns | lean |
+|---|---|
+| **who ends `Working`** — the ambulance cannot see a blackboard | ⭐ the PASSENGER is the signal: `Working` ends when the casualty is aboard (`IsEmbarkedTag` + a seat on this vehicle). ⛔ Never a timer |
+| **what "the hospital" is** | ⭐ `Home` already is the run's last place — the ambulance's own bay. A hospital is `Home` with an unload, not a new concept |
+| **which casualty** | ⭐ the SAME triage answer (`FindCasualties`, §21.6) — ⛔ no second ranking |
+
+⚠ **`ir-triage-transport` is this row's proof** (R-4277), and its rows are the handoff's: *the worst casualty is stretchered by two medics · the rear
+doors open, he is loaded, they shut · it drives with priority · he is unloaded at the hospital.*
 
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
@@ -2400,3 +2540,54 @@ sequenceDiagram
 | ⚠ **three preconditions worth knowing** (each cost real time) | a casualty needs `Health.Max` **and** `InjuryThresholds` or `Injury.StateOf` reads him **Ok** — `Current` alone is not a casualty; the person-carrier profile is **declared only on soldier types**, so a civilian paramedic (1101) cannot lift anyone today; and a casualty must still be ALIVE when the carry is ordered — a wound survivable at t=0 may not be at t=45 |
 
 | ⚠ seats | the 427 has **two** PASSENGER seats (its pilot and crewman sit in Crew seats, which no hold counts). A casualty and his bearer fill it ⇒ a third man cannot board, and a Pickup hold naming a party of three never releases. 📌 That is why this scenario sends ONE bearer |
+
+## 24. Police patrols — the cars that are already out *(drone, `2026-12-29`; R-4456; CE-13316, IR-26 / SD-13; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_Patrols_And_Stretcher_Load.md))*
+
+### 24.1 INVENTORY — measured `2026-12-29` *(grep + call-site reads; ⚠ the codebase-memory graph was not consulted, so coverage is not graph-confirmed)*
+
+| the handoff's hint | what is actually there |
+|---|---|
+| ⛔ *"a generic patrol behaviour may already exist (`BehaviorRegistry` names one) — extend it, never a second"* | 📐 **It does not.** The three hits are a **doc-comment example** (`BehaviorRegistry.cs:149`, *"e.g. `FleeToSafety` or `Patrol`"*), an **FDP examples scenario** (`MissionCommandScenario`) and an **FBT visual demo**. ⛔ `BehaviorNames` has no patrol, and the curated registrar has none. ⇒ this builds the FIRST one, not a second |
+| the road target | ⭐ **`RoadPointsGenerator`** exists (`Spatial/Eqs/SceneTemplates.cs`, CE-13321) with `BeyondMetres` / `DepthMetres` / `HullLengths`; `FindRendezvous` already uses it. ⇒ a patrol needs a TEMPLATE over it, not a new generator |
+| driving in traffic | ⭐ `RoadUse.InTraffic` / `InTrafficPriority` (`RoutePlanner`, `LightRuleSystem`) — a move carries it, nothing new |
+| asking EQS from a behaviour | ⭐ **`SquadManeuverRunner.AskTerrainAll`** — ONE ask, never per frame; returns false until it answers. 📌 `SecureSceneBehavior` (aero, CE-13319) is the model, including its lesson: *"no road graph yet" is NOT a plan — ask again* |
+| the dispatch | ⭐ `SupportCommandBehavior` + `EmergencyDispatch.HqFor` (drone, CE-13333) — the HQ is recognised by its `SupportCommand` SOP |
+| the fallback launch | ⭐ `StationLaunch` (CE-13295) |
+| the beacon | ⭐ `LightRuleSystem` CE-13297 — beacon = the crew's switch OR a priority drive; the siren follows. ⇒ a patrol answering a call drives `InTrafficPriority` and the beacon comes on BY ITSELF |
+
+### 24.2 The shape
+
+```mermaid
+stateDiagram-v2
+    [*] --> Patrolling
+    Patrolling --> Patrolling: arrived ⇒ ask EQS for the next road point in the district
+    Patrolling --> Answering: the HQ sends him (nearest FREE car, within PatrolAnswerSeconds)
+    Answering --> Patrolling: released at the scene
+    note right of Answering
+        InTrafficPriority ⇒ the beacon
+        and siren come on by themselves
+        (CE-13297) — nothing new here.
+    end note
+```
+*What the picture shows that prose hid: there is no "go on patrol" and "answer a call" pair of behaviours — answering is the SAME car changing its target and its road use.*
+
+| | |
+|---|---|
+| **the district** | `PatrolRadiusMetres` 400 m round HIS station (SD-13) — the whole of `living-town` |
+| **each leg** | an EQS ask over `RoadPointsGenerator` centred on the station; ⛔ never the point he has just left |
+| **who answers** | the HQ picks the nearest FREE patrol car that can reach the scene within `PatrolAnswerSeconds` 240 s; else the station launches one (`StationLaunch`) |
+| **the scenario** | `ir-patrol`: two cars patrol in traffic and never leave their district · a call near one sends THAT car, the other keeps patrolling · with both too far the station launches |
+
+### 24.3 As-built — the behaviour *(drone, `2026-12-29`; `build-state: BUILT` for the patrol itself; the dispatch half and `ir-patrol` still to come)*
+
+| the design said | ⭐ as built |
+|---|---|
+| a patrol behaviour, extending the generic one | ⛔ **there is no generic one** (§24.1) ⇒ `CityPatrolBehavior` is the FIRST: `BehaviorNames.CityPatrol`, `Classes = { LandPlatform }`, curated |
+| each leg from an EQS ask | ⭐ `FindPatrolRoadPoint` — a TEMPLATE over the existing `RoadPointsGenerator`, scored AWAY from the car (slot 0) so he works the district; asked ONCE per leg through `SquadManeuverRunner.AskTerrainAll`, and *"no road graph yet"* means ask again, never a plan |
+| never the point he just left | ⭐ `SameSpotM` 40 m: a candidate within that of the last leg's end is skipped |
+| never out of his district | ⭐ every candidate is checked against `PatrolRadiusMetres` round the station — which is **where he came on duty**, fixed on his first tick |
+| driven in traffic | ⭐ `LocomotionMoveTo.Issue(…, roadUse: RoadUse.InTraffic)` |
+| ⚠ **a defect caught in review** | the first draft reached the params through a **`static CityPatrolParams`**, because a shared-AI action is handed ONE blackboard slice — ⛔ every car in the parallel phase would have shared one district (R-4212). ⭐ Now ONE struct holds the params AND the working state, as `DroneReconParams` does; a rail asserts the class keeps **no mutable static**, red-proved |
+| the rails | 5 in `CityPatrolTests`, two red-proved by compiling mutations (a static field · the default district dropped). ⚠ The DRIVING is the scenario's job — a patrol needs a road graph, which a unit fixture has not got |
+| ⏭ **still to come** | the dispatch half (the HQ sending the nearest FREE car, else `StationLaunch`) and `ir-patrol` |
+

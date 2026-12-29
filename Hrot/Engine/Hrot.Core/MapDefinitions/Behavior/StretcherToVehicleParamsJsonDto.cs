@@ -22,6 +22,7 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>The vehicle (or aircraft) to seat him in and board.</summary>
         [JsonPropertyName("vehicle")]
+        [MapPickableEntity("vehicles")]   // ⭐ CE-6700
         public EntityLink Vehicle;
 
         /// <summary>DRAG him instead of carrying. ⭐ Default (false) is CARRIED — a stretcher party lifts; dragging is for a man under fire.</summary>

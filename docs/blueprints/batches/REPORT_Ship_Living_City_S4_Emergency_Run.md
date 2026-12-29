@@ -28,7 +28,7 @@ related-designs:
 | 6 | `scripts/scenario-regression.sh ir-priority-run` | — | **1 of 1 pass** (4 / 4) |
 | 7 | `tracker-counts.py --check` | — | **OK**, 5415 rows |
 | 8 | `mermaid-check.mjs` on the design | — | **39 / 39 blocks parse** |
-| 9 | **SMOKE** (`--smoke`, R-4443) | — | ⏳ **running, VERIFIED running** — `scripts/smoke-run.sh` (resumable), **36 / 76 done, 0 red so far**. ⛔ My FIRST attempt did not run at all: `nohup … &` inside a tool call died with the call after 2 of 76, while the row said *"running"*. ⚠ And I nearly mis-reported this one too — its stdout is empty **by design** (it logs to `artifacts/smoke-v0/run.log`), which I first read as another dead run. Counts follow when it ends |
+| 9 | **SMOKE** (`--smoke`, R-4443) | — | ✅ **76 / 78 PASS, 0 VOID, wall 59 min** (`scripts/smoke-run.sh`, 17:11 → 18:10, tree `325249cc21`). ⛔ **2 FAIL, both PRE-EXISTING and BEHAVIORS', neither touched by this batch:** `ua-armed-celebration` 3/6 (`CE-2629`) · `ua-armed-gas-throwback` 2/5 (`CE-13312`) — ⭐ the coordinator had already attributed both **and measured them by revert** before this batch began. Noted to their lane, ⛔ not chased (R-4443) |
 
 ⚠ **`design-digest.py --check` reports one red — `docs/presentation/mgmt/README.md`, another lane's file, PRE-EXISTING** (it predates this batch; not touched here).
 
@@ -68,3 +68,23 @@ output — the gate worked, the reading did not.
 
 `CE-16038` (the freeboard gate; my hypothesis measured and FALSIFIED, cause unknown) · `CE-16039` (the flight to a distant seat; two fixes tried, both
 reverted — established that a swimmer cannot reach an arbitrary point beside a long hull) · `CE-16028` / `CE-16029` / `CE-16030` (for the user).
+
+## 7. ⚠ The smoke's two reds — **named, attributed, not chased**
+
+| canary | | |
+|---|---|---|
+| `ua-armed-celebration` **3 / 6** | `CE-2629` (a Neutral crowd never heard a Neutral) | **behaviors'** |
+| `ua-armed-gas-throwback` **2 / 5** | `CE-13312` | **behaviors'** |
+
+⭐ **Both are older than this batch and were measured BY REVERT by the coordinator before it started** — nothing here touches an armed-celebration or gas
+canary. ⇒ `R-4443`: a red older than the change is **noted to its lane, never chased**. ⚠ The coordinator's status reports behaviors reaching *"smoke 76/76
+after the hearing fixes"* on their own branch — ⭐ so these two are expected to clear on the next merge that carries those fixes, and this row is the
+measurement at **my** tree, not a claim about theirs.
+
+## 8. ⚠ Three corrections I had to make to this report
+
+⛔ **Gate 9 was stated wrongly TWICE before it was checked properly.** ① `nohup … &` inside a tool call **died with the call** after 2 of 78 while the row read
+*"running"*. ② The re-run's stdout is **empty by design** (it logs to `artifacts/smoke-v0/run.log`) and a `pgrep` landed between scenarios, so I nearly
+declared a healthy run dead. ⇒ 🔒 **both wrong readings checked a PROXY — stdout, a process list — instead of the artefact the job writes.**
+⚠ The same shape also produced the duplicate `CE-13324` / `CE-13325` rows (the gate's error was in output I skimmed) and a status file bash had emptied of
+every backticked token (`command not found`, likewise unread). ⭐ **The habit this batch owes its next one: read what the command actually said.**

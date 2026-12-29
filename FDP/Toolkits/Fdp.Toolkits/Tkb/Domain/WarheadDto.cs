@@ -157,8 +157,7 @@ namespace Fdp.Toolkit.Tkb.Domain
         [Description("The shot makes no sound the AI hears and no muzzle flash (an arrow or a bolt).")]
         public bool Silent { get; init; }
 
-        [JsonIgnore]
-        /// <summary>⭐ CE-4635 (flame weapons F-6) — an incendiary jet's reach (m); 0 = not a jet (a napalm bomb).</summary>
+        /// <summary>⭐ CE-4635 (flame weapons F-6) — an incendiary jet's reach (m); 0 = not a jet (a napalm bomb). ⭐ CE-3926 — saved again: a stray [JsonIgnore] meant for HasAreaEffect sat above it.</summary>
         public float FlameRangeM { get; init; }
         /// <summary>⭐ CE-4635 — the jet cone's half-angle (degrees).</summary>
         public float FlameHalfAngleDeg { get; init; }
@@ -184,6 +183,7 @@ namespace Fdp.Toolkit.Tkb.Domain
         [Description("The burst sets alight every burnable room within this distance (0 = none).")]
         public float IgnitesWithinM { get; init; }
 
+        [JsonIgnore]   // ⭐ CE-3926 — derived, never saved (it had lost this attribute to FlameRangeM)
         public bool HasAreaEffect => BlastInjuryRadiusM > 0f || FragmentRadiusM > 0f;
 
         /// <summary>⭐ <c>CE-11057</c> — the burst lays a burning AREA (a napalm bomb: an incendiary with <see cref="AreaLengthM"/> × <see cref="AreaWidthM"/>).

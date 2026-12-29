@@ -1,0 +1,28 @@
+using Fdp.Core;
+
+namespace Fdp.Toolkit.Combat.Components
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-14042</c> (aero, 2026-12-29; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.7b) — THE CASUALTY A MEDIC
+    /// HAS TAKEN. ⛔ Without it two medics walk to the same man while another bleeds — measured in <c>ir-medics-treat</c>, where both
+    /// paramedics took the top of the same triage answer.
+    ///
+    /// <para>⭐ The <c>CoverClaim</c> pattern (<c>PeekAndFireNodes.ClaimedByAFriend</c>): the claim lives on the CLAIMER, never on the man
+    /// claimed — so a medic who dies, is interrupted or walks away takes it with him, and <see cref="Until"/> expires it anyway. ⭐ It is also
+    /// what makes the claim a SELF-write, which the parallel rule allows.</para>
+    ///
+    /// <para>⭐ Unmanaged and small: it is recorded, so it holds no string and no reference (CLAUDE.md "NEW COMPONENTS").</para>
+    /// </summary>
+    [ComponentId(GlobalComponentIds.CasualtyClaim)]
+    public struct CasualtyClaim
+    {
+        /// <summary>The casualty's packed entity value; 0 = none.</summary>
+        public long Casualty;
+
+        /// <summary>Sim time the claim lapses at — ⛔ so a medic who never arrives does not reserve a man for ever.</summary>
+        public double Until;
+
+        /// <summary>Sim time it was made, for the tie-break when two medics claim in the same tick.</summary>
+        public double Since;
+    }
+}
