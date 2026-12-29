@@ -64,6 +64,12 @@ ROLES = {
     "Wounded.Seizure": "RTG_Tonic_Seizure.*", "Wounded.Dying": "RTG_Dying_Lying.*", "Wounded.Unconscious": "RTG_Sleeping_Idle.*",
     "Wounded.Stretcher": "RTG_Laying_Sleeping.*",   # lying on a stretcher (HROT CarryMode Stretcher)
     "Medic.Treat": "RTG_Medic_Treating.*",          # kneeling over a casualty (a tree-planting clip) - HROT's Treating gesture, when it exists
+    # U-70 (user 2026-12-29: shocked people walking out of a blast scene before they drop; falling; face down; lying; injured walking; a second
+    # treating clip). Shock.Walk.<id % 3> = a civilian CASUALTY on his feet; Fall.Trip = down while moving, then Wounded.FaceDown;
+    # Transition.LieDown = Idle To Situp played BACKWARDS (a casualty standing still lowers himself onto his back)
+    "Shock.Walk.0": "RTG_Walking-uncontrolled.*", "Shock.Walk.1": "RTG_Drunk_Walking_Turn.*", "Shock.Walk.2": "RTG_Walking-drunk-2.*",
+    "Fall.Trip": "RTG_Tripping.*", "Wounded.FaceDown": "RTG_lying-face-down.*", "Wounded.Lying.6": "RTG_Laying-head-tilted-up.*",
+    "Transition.LieDown": "RTG_Idle_To_Situp.*", "Wounded.Walk": "RTG_Walking-broken-leg.*", "Medic.Treat.1": "RTG_Working_On_Device.*",
 }
 
 

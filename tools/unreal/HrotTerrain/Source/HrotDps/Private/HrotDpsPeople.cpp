@@ -31,9 +31,16 @@ namespace HrotDpsPeople
 		// writhing, picking at his shirt, lying still - one per man (his entity id), crossfaded slowly from the fall's last pose
 		if (In.Injury == InjuryIncapacitated && In.DownSince > 0 && In.Now - In.DownSince >= FallSeconds)
 		{
-			L.Base = FName(*FString::Printf(TEXT("Wounded.Lying.%d"), FMath::Abs(In.EntityId) % WoundedLyingClips));
+			// U-70: he fell forward (a trip while moving) or from prone: face down; otherwise on his back
+			L.Base = (In.bDownMoving || In.bDownProne) ? FName(TEXT("Wounded.FaceDown"))
+			       : FName(*FString::Printf(TEXT("Wounded.Lying.%d"), FMath::Abs(In.EntityId) % WoundedLyingClips));
 			L.Stance = Prone; L.bLoops = true; L.BlendTime = 1.2f;
 			return L;
+		}
+		if (In.Injury == InjuryIncapacitated && In.DownSince > 0)   // U-70: the fall itself, by how he went down
+		{
+			if (In.bDownMoving) { L.Base = TEXT("Fall.Trip"); L.bLoops = false; L.BlendTime = 0.2f; L.Stance = Prone; return L; }
+			if (In.bDownCasualty && !In.bDownProne) { L.Base = TEXT("Transition.LieDown"); L.bLoops = false; L.bReverse = true; L.BlendTime = 0.4f; L.Stance = Prone; return L; }
 		}
 		// down: dead plays its death ONCE and holds (by the stance he fell from); incapacitated lies dying
 		if (In.Injury == InjuryDead || In.Injury == InjuryIncapacitated)
@@ -95,6 +102,10 @@ namespace HrotDpsPeople
 		EGait G = L.Gait;
 		if (L.Stance != Standing && G == EGait::Run) G = EGait::Walk;   // a crouched or prone figure has no run: its walk, faster
 		L.Base = FName(*FString::Printf(TEXT("%s.%s.%s"), bArmed ? TEXT("Rifle") : TEXT("Unarmed"), StanceName(L.Stance), GaitName(G)));
+		// U-70: walking hurt (HROT Wounded) limps; a civilian CASUALTY on his feet staggers in shock (one of three, by his id)
+		if (L.Stance == Standing && G != EGait::Idle && In.Injury == InjuryWounded) L.Base = TEXT("Wounded.Walk");
+		else if (L.Stance == Standing && G != EGait::Idle && In.CivilianMode == CivCasualty && !bArmed)
+			L.Base = FName(*FString::Printf(TEXT("Shock.Walk.%d"), FMath::Abs(In.EntityId) % ShockWalkClips));
 
 		// a still, standing figure's own business: the phone, a wave, a throw
 		if (L.Stance == Standing && G == EGait::Idle && !bArmed)
@@ -126,6 +137,13 @@ namespace HrotDpsPeople
 		if (S == TEXT("Wounded.Lying.5") || S == TEXT("Wounded.Seizure") || S == TEXT("Wounded.Unconscious") || S == TEXT("Wounded.Dying")) return TEXT("Dying");
 		if (S == TEXT("Wounded.Stretcher")) return TEXT("Wounded.Unconscious");
 		if (S == TEXT("Medic.Treat")) return TEXT("Unarmed.Crouch.Idle");
+		if (S == TEXT("Medic.Treat.1")) return TEXT("Medic.Treat");                 // U-70
+		if (S == TEXT("Wounded.FaceDown")) return TEXT("Death.Prone");               // U-70: face down, held
+		if (S == TEXT("Fall.Trip")) return TEXT("Death.Prone");
+		if (S == TEXT("Transition.LieDown")) return TEXT("Dying");
+		if (S == TEXT("Wounded.Walk")) return TEXT("Unarmed.Stand.Walk");
+		if (S.StartsWith(TEXT("Shock.Walk.")) && S != TEXT("Shock.Walk.0")) return TEXT("Shock.Walk.0");
+		if (S == TEXT("Shock.Walk.0")) return TEXT("Unarmed.Stand.Walk");
 		if (S.EndsWith(TEXT(".Run"))) return FName(*(S.LeftChop(4) + TEXT(".Walk")));
 		if (S.StartsWith(TEXT("Rifle."))) return FName(*(TEXT("Unarmed.") + S.RightChop(6)));
 		if (S == TEXT("Phone") || S.StartsWith(TEXT("Gesture."))) return TEXT("Unarmed.Stand.Idle");

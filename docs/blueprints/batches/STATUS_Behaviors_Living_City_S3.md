@@ -1,0 +1,23 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-29 12:00
+current-answer: the queue table — the hourly self-wake-up continues the FIRST row not ✅ whose dependencies are in
+related-designs:
+  - docs/blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md — the handoff (scope frozen at 9ca6704e17)
+  - docs/designs/city-life/PLAN_Living_City.md — §7 the S3 defaults SD-1…SD-14 (decisions already made, R-4456)
+  - docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md — §3.1, §3.9, §11, §18–§20 (the owning design)
+-->
+# STATUS — behaviors' Living City S3
+
+🔒 Handoff dispatched at `9ca6704e17`; started `64f6082a8c` (merged coordinator `f523d4c55f`, backend `a35c9849c4`).
+⭐ Rules: commit + push after every row; merge `origin/coordinator` + `origin/backend` after every row, then restore the test projects run; a premise
+that measures FALSE ⇒ `DECISIONS_Behaviors_Living_City.md` with a lean, skip the row (R-106); never wait on the user. Rows 1, 4, 5 wait on
+backend's S3 rows 1–3 (CE-13308 gestures, CE-13309 G1, CE-13310 the shelter query) — design them meanwhile, build rows 2 and 3 first.
+
+| # | row | needs | state |
+|---|---|---|---|
+| 2 | CE-13313 walking wounded (SD-5) | — | ⏳ designed (§21.2 `de1ccf86fe`), the worker builds |
+| 3 | CE-13314 the attack macros (LC-2, §3.9, SD-9) | ⚠ `RaiseRequest` (row 4's piece, M9 — no backend need: built FIRST) | ⏳ designed (§21.3 `3f1a092079`) |
+| 1 | CE-13312 civilians after a blast (SD-1…SD-4) | backend CE-13308 (PanicRun), CE-13310 (shelter query) | ⏳ design meanwhile |
+| 4 | CE-13315 the dispatch HQ (LC-1, SD-9…SD-12) | backend rows 1–3 | ⏳ |
+| 5 | CE-13316 patrol (IR-26, SD-13) | backend CE-13309 (G1) | ⏳ |
