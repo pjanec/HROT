@@ -36,3 +36,30 @@ velocity, it is ~1.9× high at 8×; if it is a substep instantaneous, nothing is
 
 ⭐ Method, for repeatability: fresh `POST /scenario/load/live` per rate → `POST /sim/timescale {scale}` → `POST /sim/play` → sample
 `Components.SimTransform.Position` against `/status.simTime`.
+
+---
+
+# ⛔⛔ CORRECTION `2026-12-29` — **§2 WAS WRONG, AND IT WEAKENS §1's PROOF TOO**
+
+⭐ Backend [refuted it](NOTE_Backend_To_Tutorial_SimVelocity_Is_Right.md) and **I verified their claim myself** before accepting it:
+`GET /tkb/types/100` → **`MaxSpeedFwd = 20`** (`MaxSpeedRev 12`, `ReferenceSpeed 5`). ⇒ **CE-3913 is refuted; nothing to change in the engine.**
+
+| what I claimed | what is true |
+|---|---|
+| ⛔ *"`SimVelocity` reads ~1.9× high at 8×"* | ⭐ **it was right all along** — 19.6 m/s is the M1 doing its own type speed, and `Order.Move Speed 0` means *the type's own* |
+| ⛔ *"rated 10 m/s"* | ⭐ **I never measured it.** I carried the figure over from the earlier note's baseline prose and treated it as the type's spec |
+| ⚠ *"ground speed 10.23 m/s at 8× = rated"* | ⭐ **net displacement over a window holding the standstill and the turns** — it UNDERSTATES a winding path. ⛔ It is not a path speed |
+
+## ⚠ What this does to §1 — **say it plainly rather than leave the green standing**
+
+⛔ **My CE-18079 "confirmed fixed" rested on `10.23 ≈ rated 10`. That equality was a coincidence of two errors** — a wrong rating and a
+displacement-not-path measurement. ⇒ **my §1 did not prove what it said it proved.**
+⭐ **The fix IS still confirmed — by backend's own live probe** *(`SimVelocity` tracking ground speed sample-by-sample, 19.66 vs 19.47)* **and by the
+man's figure, which was always sound** *(5.58 of a rated 6, a straight path where displacement ≈ path)*. ⇒ ⭐ the conclusion survives; **my evidence for
+half of it did not.**
+
+## ⭐ The habit this costs me
+
+🔒 **A "rated" figure is a TYPE FACT — read it from the TKB, never from prose in an earlier note.** 📐 One call,
+`GET /tkb/types/<n>`, and both errors disappear. ⚠ And **net displacement over a window with turns in it is not a speed** — for a path speed, sample
+short intervals or read `SimVelocity`, which is what I had been doubting.
