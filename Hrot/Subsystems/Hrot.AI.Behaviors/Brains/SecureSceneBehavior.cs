@@ -12,7 +12,7 @@ using Fdp.Toolkit.Behavior.Events;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Spatial.Eqs;
 using FDP.Eqs;
-using Hrot.AI.Behaviors.Components;
+using Hrot.Map.Common.Components;
 using Hrot.Map.Definitions.Behavior;
 
 namespace Hrot.AI.Behaviors.Brains
@@ -93,6 +93,9 @@ namespace Hrot.AI.Behaviors.Brains
             public fixed long ManOf[MaxPosts];
             /// <summary>Per post: 1 = it came from the gap fill, not from a road (⭐ a scenario can tell them apart).</summary>
             public fixed byte Filled[MaxPosts];
+
+            /// <summary>⭐ §22.1e — 1 = the ask came back saying this node has NO road graph. Nothing is planned; ⛔ the circle is NOT ringed.</summary>
+            public byte NoRoadGraph;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -130,7 +133,10 @@ namespace Hrot.AI.Behaviors.Brains
             else world.AddComponent(self, seed);
         }
 
-        [Behavior(BehaviorNames.SecureScene, Classes = new[] { "SecurityForce" } /* CE-6558 */, Params = typeof(SecureSceneParamsJsonDto),
+        // ⛔ NO Classes list (CE-6558): this is a COMMANDER behaviour and the commander's own class varies (a police squad, a platoon, a
+        //   station's duty element) — SquadDefend, the comparable commander behaviour, declares none either. A class list here would filter
+        //   it out of the very units that run it.
+        [Behavior(BehaviorNames.SecureScene, Params = typeof(SecureSceneParamsJsonDto),
                   Categories = BehaviorCategory.Commander, Description = "Rings an incident and posts a man on every road into it.")]
         [BTreeDefinition(BehaviorNames.SecureScene, Curated = true, Group = "Library/Command", ParamsType = typeof(SecureSceneBlackboard))]
         public static BTreeBuilder<SecureSceneBlackboard, BTreeContext> BuildTree()
@@ -160,7 +166,10 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!SquadManeuverRunner.AskTerrainAll(world, self, ref ws.Sensor, ref ws.LastAnswerTick, FindRoadCrossings.BlueprintId,
                                                        CrossingsSite, outer, self, ws.Scene, out var answers))
                     return NodeStatus.Running;
-                Plan(ref p, ref ws, in answers, outer);
+                // ⭐⭐ §22.1e — "this node has NO road graph" is NOT a plan: ASK AGAIN. 📌 Measured by ir-police-cordon: the first ask ran
+                //   before the terrain was committed, came back with no graph, and the cordon latched that for ever — it posted nothing all
+                //   run while the roads sat right there. A commander with no map yet waits and asks again; he does not invent a cordon.
+                if (!Plan(ref p, ref ws, in answers, outer)) return NodeStatus.Running;
                 ws.Planned = 1;
             }
             Man(ref p, ref ws, self, world);
@@ -176,11 +185,19 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>The crossings become posts, then any stretch of ring longer than <see cref="SecureSceneParams.MaxGap"/> gets one too.</summary>
-        public static unsafe void Plan(ref SecureSceneParams p, ref SecureSceneState ws, in EqsCognitiveBuffer answers, float outer)
+        /// <returns>False when the node has no road graph yet — ⭐ nothing is planned and the ask is made again.</returns>
+        public static unsafe bool Plan(ref SecureSceneParams p, ref SecureSceneState ws, in EqsCognitiveBuffer answers, float outer)
         {
+            // ⛔⛔ GetSpanRO() always returns the buffer's CAPACITY (16), never its Count — an answer of 4 crossings comes back as 4 results
+            //   and 12 ZEROED ones. 📌 Measured by ir-police-cordon: looping the span's Length planted 12 posts at the origin, the cordon
+            //   demanded 16 men for 8, and the constables walked to (0, 0). The rails could not see it: they built the plan directly.
             var found = answers.GetSpanRO();
+            int answered = Math.Clamp(answers.Count, 0, found.Length);
+            // ⭐ §22.1e — the node has no road graph: that is IGNORANCE, not open ground. ⛔ Do NOT ring the circle; say so and wait.
+            if (answered == 1 && (found[0].Flags & RoadCrossingsGenerator.FlagNoRoadGraph) != 0) { ws.Count = 0; ws.NoRoadGraph = 1; return false; }
+            ws.NoRoadGraph = 0;
             int n = 0;
-            for (int i = 0; i < found.Length && n < MaxPosts; i++)
+            for (int i = 0; i < answered && n < MaxPosts; i++)
             {
                 ws.PostX[n] = found[i].PositionX;
                 ws.PostY[n] = found[i].PositionY;
@@ -190,6 +207,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             ws.Count = (byte)n;
             FillGaps(ref ws, outer, p.MaxGap > 0f ? p.MaxGap : DefaultMaxGapMetres);
+            return true;
         }
 
         /// <summary>
@@ -287,7 +305,13 @@ namespace Hrot.AI.Behaviors.Brains
                 held++;
             }
             // ⭐ PD-6 — secure only once EVERY post is held; one unmanned crossing and the cordon is not secure
+            byte was = ws.Secure;
             ws.Secure = (byte)(ws.Count > 0 && held == ws.Count ? 1 : 0);
+            // ⭐⭐ CE-13319 (PD-6) — SCENE SECURE IS REPORTED UP, on the ordinary report path, the moment it RISES (⛔ never every tick).
+            //   📄 behaviors' NOTE_Behaviors_To_Aero_Secure_As_A_Progress_Report: the dispatch HQ (CE-13315) reads this group's row as
+            //   Progress == ObjectiveSecure and moves the incident to Working. ⛔ No IncidentPicture is written here — one producer (§22.1a-bis).
+            if (was == 0 && ws.Secure == 1)
+                CommandNodes.ReportProgress(world, self, Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure, ws.Scene);
             Publish(ref ws, (byte)held, self, world);
         }
 
@@ -300,6 +324,7 @@ namespace Hrot.AI.Behaviors.Brains
             state.Posts = ws.Count;
             state.Held = held;
             state.Secure = ws.Secure;
+            state.NoRoadGraph = ws.NoRoadGraph;
             state.Scene = new WorldPoint(ws.Scene.X, ws.Scene.Y, ws.Scene.Z);
         }
 

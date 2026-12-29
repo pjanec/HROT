@@ -202,6 +202,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-2173</c> slice 3 — a soldier carrying a casualty seats him in a vehicle, then boards it himself (Air Operations §9).</summary>
         public const string LoadCasualty = "LoadCasualty";
 
+        /// <summary>⭐ <c>CE-13318</c> (Living City S5 row 2, PD-3) — a bearer picks a man who is down UP and loads him into a vehicle: <c>PickUp</c> + <c>LoadCasualty</c>'s own two nodes. ⚠ <c>LoadCasualty</c> alone succeeds at once when the bearer carries nobody, so it cannot start a stretcher load.</summary>
+        public const string StretcherToVehicle = "StretcherToVehicle";
+
         /// <summary>⭐ <c>CE-2173</c> (B4, R-278) — MOVE for any aircraft: fly to the point at cruise height above the ground (Air Operations §7).</summary>
         public const string AirPlatformMove = "AirPlatformMove";
 
@@ -389,6 +392,9 @@ namespace Hrot.Map.Definitions.Behavior
         public const string PlatoonConvoy = "PlatoonConvoy";
         /// <summary>⭐ <c>CE-9004</c> (C-9, DESIGN_Road_Convoy) — a vehicle in a road convoy: the lead drives to the destination, the rest drive its path, never split.</summary>
         public const string PlatformConvoy = "PlatformConvoy";
+
+        /// <summary>⭐ <c>CE-13324</c> (`R-4456`, DESIGN_Urban_Incident_Response §16a) — an emergency service's run to an incident and home.</summary>
+        public const string EmergencyRun = "EmergencyRun";
         /// <summary>⭐ <c>CE-2284</c> (DA-17) — a platoon moves through town on foot along legs (Defend and Attack §11b).</summary>
         public const string UrbanMovement = "UrbanMovement";
         /// <summary>⭐ <c>CE-2284</c> U-2 (UM-12) — the platoon SOP's answer to fire from a building on the move: the attack play, preset 2.</summary>

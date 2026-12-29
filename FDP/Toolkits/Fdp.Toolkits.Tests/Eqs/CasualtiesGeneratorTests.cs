@@ -1,0 +1,146 @@
+using System;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Spatial.Eqs;
+using Xunit;
+
+namespace Fdp.Toolkit.Tests.Eqs
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13329</c> (MD-2; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6) — TRIAGE: the incapacitated first,
+    /// then the wounded, each nearest the medic first; the dead, the already stabilised and anyone beside a fire left out.
+    /// </summary>
+    public sealed class CasualtiesGeneratorTests : IDisposable
+    {
+        private const float Max = 100f;
+        private readonly EntityRepository _w = new();
+
+        public CasualtiesGeneratorTests()
+        {
+            _w.RegisterComponent<SimTransform>();
+            _w.RegisterComponent<Health>();
+            _w.RegisterComponent<InjuryThresholds>();
+            _w.RegisterComponent<EffectState>();
+        }
+
+        public void Dispose() => _w.Dispose();
+
+        /// <summary>A man at (x, 0) with that much health. 20 = incapacitated, 50 = wounded, 100 = Ok, 0 = dead.</summary>
+        private Entity Man(float x, float health)
+        {
+            var e = _w.CreateEntity();
+            _w.AddComponent(e, new SimTransform { Position = new Vector3(x, 0f, 0f), Rotation = Quaternion.Identity });
+            _w.AddComponent(e, new Health { Current = health, Max = Max });
+            _w.AddComponent(e, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f, BleedPerSecond = 0.01f });
+            return e;
+        }
+
+        private EqsSensor Ask(Entity medic, Vector3 scene, float radius) => new()
+        {
+            ContextSlot0 = medic,
+            ContextPoint1 = scene,
+            ContextPointMask = EqsSensor.Point1Bit,
+            SearchRadius = radius,
+        };
+
+        /// <summary>
+        /// ⭐⭐ THE REALISM ROW: the INCAPACITATED come first however far away, and only then the wounded — a medic does not treat a limping man
+        /// while one beside him bleeds out. Within each group, nearest the medic first.
+        /// 🔴 Red-proof (compiles): drop the tier from <c>Key</c> (return the distance alone) ⇒ the near WOUNDED man is answered first.
+        /// </summary>
+        [Fact]
+        public void CE13329_TheIncapacitatedComeFirst_ThenTheWounded_EachNearestFirst()
+        {
+            var medic = Man(0f, Max);
+            var woundedNear = Man(5f, 50f);
+            var downFar = Man(60f, 20f);
+            var downNear = Man(20f, 20f);
+            var woundedFar = Man(80f, 50f);
+
+            var sensor = Ask(medic, Vector3.Zero, 200f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            int n = new CasualtiesGenerator().Generate(medic, ref sensor, _w, found);
+
+            Assert.Equal(4, n);
+            Assert.Equal((long)downNear.PackedValue, found[0].EntityId);      // incapacitated, nearer
+            Assert.Equal((long)downFar.PackedValue, found[1].EntityId);       // incapacitated, further
+            Assert.Equal((long)woundedNear.PackedValue, found[2].EntityId);   // only then the wounded
+            Assert.Equal((long)woundedFar.PackedValue, found[3].EntityId);
+        }
+
+        /// <summary>
+        /// ⭐ THE DEAD ARE PASSED BY, a healthy man is no casualty, and one already stabilised is somebody else's finished work.
+        /// 🔴 Red-proof (compiles): drop the Stabilised test ⇒ the treated man is offered again and the medics loop on him for ever.
+        /// </summary>
+        [Fact]
+        public void CE13329_TheDead_TheWell_AndTheAlreadyStabilised_AreNotOffered()
+        {
+            var medic = Man(0f, Max);
+            var dead = Man(5f, 0f);
+            Man(6f, Max);                       // an untouched passer-by
+            var treated = Man(7f, 20f);
+            Assert.Null(CombatLife.Stabilise(_w, treated));
+            var live = Man(8f, 20f);
+
+            var sensor = Ask(medic, Vector3.Zero, 200f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            int n = new CasualtiesGenerator().Generate(medic, ref sensor, _w, found);
+
+            Assert.Equal(1, n);
+            Assert.Equal((long)live.PackedValue, found[0].EntityId);
+            Assert.NotEqual((long)dead.PackedValue, found[0].EntityId);
+            Assert.NotEqual((long)treated.PackedValue, found[0].EntityId);
+        }
+
+        /// <summary>⛔ Out of the scene's radius is out of the answer — a medic at THIS incident does not wander to the next one.</summary>
+        [Fact]
+        public void CE13329_BeyondTheScenesRadius_IsNotOffered()
+        {
+            var medic = Man(0f, Max);
+            var near = Man(10f, 20f);
+            Man(300f, 20f);
+
+            var sensor = Ask(medic, Vector3.Zero, 50f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            int n = new CasualtiesGenerator().Generate(medic, ref sensor, _w, found);
+
+            Assert.Equal(1, n);
+            Assert.Equal((long)near.PackedValue, found[0].EntityId);
+        }
+
+        /// <summary>⭐ The triage key itself: the tier dominates the distance, and within a tier the nearer man sorts first.</summary>
+        [Fact]
+        public void CE13329_TheTriageKey_PutsTheTierAboveTheDistance()
+        {
+            long downFar = CasualtiesGenerator.Key(InjuryState.Incapacitated, 500f);
+            long woundedNear = CasualtiesGenerator.Key(InjuryState.Wounded, 1f);
+            long downNear = CasualtiesGenerator.Key(InjuryState.Incapacitated, 1f);
+
+            Assert.True(downFar < woundedNear, "an incapacitated man 500 m away comes before a wounded man at arm's length");
+            Assert.True(downNear < downFar, "within a tier, the nearer man first");
+        }
+
+        /// <summary>⛔ No scene given ⇒ the query cannot be evaluated (−1), and the solver publishes nothing.</summary>
+        [Fact]
+        public void CE13329_WithNoScene_TheQueryIsNotEvaluable()
+        {
+            var medic = Man(0f, Max);
+            var sensor = new EqsSensor { ContextSlot0 = medic, SearchRadius = 50f };
+            Span<EqsResult> found = stackalloc EqsResult[8];
+
+            Assert.Equal(-1, new CasualtiesGenerator().Generate(medic, ref sensor, _w, found));
+        }
+
+        /// <summary>⭐ The template is discovered by the production registry and its id is the canonical hash of its asset.</summary>
+        [Fact]
+        public void CE13329_TheTemplate_IsRegisteredUnderItsCanonicalId()
+        {
+            Assert.Equal(EqsTemplateRegistry.BlueprintIdOf(Guid.Parse(FindCasualties.AssetId)), FindCasualties.BlueprintId);
+            var registry = EqsTemplateRegistry.Discover(new[] { typeof(CasualtiesGenerator).Assembly });
+            Assert.True(registry.TryGetTemplate(FindCasualties.BlueprintId, out var template));
+            Assert.IsType<CasualtiesGenerator>(template.Generator);
+        }
+    }
+}

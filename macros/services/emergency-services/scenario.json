@@ -1,0 +1,54 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: Living City LC-1 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.4; CE-13315 slice A) - the SERVICES: a dispatch HQ (key @Dispatch, Neutral) running SupportCommand. On its first tick it takes every station post of its force within 3000 m under it. A Casevac or Police call is answered with a free ambulance or police car of its groups, else the nearest station of the service is ordered to launch one. Judge: inserted in a town with a hospital and a police station, both join the HQ.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  }
+ },
+ "entities": {
+  "13315200-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "EntityInfo": {
+    "Name": "Dispatch",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "Dispatch"
+   },
+   "Behavior": {
+    "Name": "SupportCommand",
+    "Params": {
+     "serviceAreaM": 3000
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

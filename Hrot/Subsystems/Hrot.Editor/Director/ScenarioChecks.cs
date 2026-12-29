@@ -436,7 +436,17 @@ namespace Hrot.Editor.Director
         public EpisodeAction? Episode { get; init; }
         /// <summary>⭐ CE-1996 / TI-4 — a person's input on the REAL UI (DESIGN_Simulated_User_Input §11): through the <c>/ui</c> service, in a windowed run.</summary>
         public UiAction? Ui { get; init; }
+        /// <summary>⭐ CE-13322 — a PROBE: one EQS question asked of the production solver, its ranked answers put on named marker entities (IR-37, what the scene
+        /// planner will do); a tester's input, never the scenario's story.</summary>
+        public AskAction? Ask { get; init; }
     }
+
+    /// <summary>
+    /// ⭐ CE-13322 — <c>{"ask": {"template", "asker"?, "scene": [x, y, z?], "radius", "keepOut"?, "toward"?, "lane"?: [units], "mark": [units]}}</c>: the EQS template by class
+    /// name, the sensor's context (asker = slot 0, scene = slot-1 point, toward = slot 2, lane = the sensor's context points). The i-th answer moves the i-th marker.
+    /// </summary>
+    public sealed record AskAction(string Template, string? Asker, System.Numerics.Vector3 Scene, float Radius, float KeepOut, string? Toward,
+                                   IReadOnlyList<string> Lane, IReadOnlyList<string> Mark);
 
     /// <summary>
     /// ⭐ CE-1996 / TI-4 (DESIGN_Simulated_User_Input §8 / §11) — a <c>ui</c> do-row: exactly one of <c>{"command":"scenario.close"}</c> (⭐ CE-4814: a registered SHELL command by id — what a menu click runs; the <c>POST /editor/commands/{id}/invoke</c> code) ·
@@ -539,7 +549,8 @@ namespace Hrot.Editor.Director
         public IEnumerable<string> Names() =>
             Anchors.Values.SelectMany(a => a.Names())
                 .Concat(Expect.SelectMany(e => e.Cue.Names()))
-                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null && a.DoorCommand == null).Select(a => a.Who))   // ⭐ Living City S1 — a door row names a door
+                .Concat(Do.Where(a => a.Station == null && a.Training == null && a.Clock == null && a.Replica == null && a.Episode == null && a.Ui == null && a.DoorCommand == null && a.Ask == null).Select(a => a.Who))
+                .Concat(Do.Where(a => a.Ask != null).SelectMany(a => a.Ask!.Mark.Concat(a.Ask.Lane).Append(a.Ask.Asker ?? "").Append(a.Ask.Toward ?? "").Where(n => n.Length > 0)))   // ⭐ CE-13322 — a probe names its units; a door row (above) names a door, not a unit
                 .Concat(Do.Where(a => a.Ui?.Who != null).Select(a => a.Ui!.Who!))   // ⭐ CE-1996 — a ui menu row names its unit; the other ui rows name none   // ⭐ backend (FS-G6) — a replica row names a replica id, no unit
                 .Concat(Do.Where(a => a.Station != null).SelectMany(a => new[] { a.Station!.Who, a.Station.AimAt }).Where(n => n != null).Select(n => n!))   // ⭐ S1e-2
                 .Select(n => SideRef.Is(n) ? SideRef.NamePart(n) : n)   // ⭐ CE-2524 — "side:<Force>[:<name>]" validates only the name it narrows by
@@ -643,12 +654,12 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction" or "report" or "door" or "lights")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction" or "report" or "door" or "lights" or "ask")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
                               + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1) + (a["report"] is null ? 0 : 1)
-                              + (a["door"] is null ? 0 : 1) + (a["lights"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction, report, door, lights"); continue; }
+                              + (a["door"] is null ? 0 : 1) + (a["lights"] is null ? 0 : 1) + (a["ask"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction, report, door, lights, ask"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -724,6 +735,11 @@ namespace Hrot.Editor.Director
                         if (a["lights"] is not JsonObject lc || lc["who"]?.ToString() is not { Length: > 0 } lw || lc["beacon"]?.ToString() is not ("On" or "Off") || lc.Count != 2)
                         { problems.Add($"{where}: lights is {{who, beacon: \"On\" | \"Off\"}}"); continue; }
                         Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = lw, Beacon = lc["beacon"]!.ToString() == "On" });
+                        continue;
+                    }
+                    if (a["ask"] is not null)   // ⭐ CE-13322
+                    {
+                        if (AskActionOf(a["ask"]!, where, problems) is { } ask) Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Ask = ask });
                         continue;
                     }
                     if (a["order"] is not null)
@@ -1429,6 +1445,23 @@ namespace Hrot.Editor.Director
                 default: problems.Add($"{where} is a button name or a list of them"); break;
             }
             return names;
+        }
+
+        /// <summary>⭐ CE-13322 — an <c>ask</c> do-row (see <see cref="AskAction"/>); ⛔ a missing template, scene, radius or marker list is a named problem.</summary>
+        private static AskAction? AskActionOf(JsonNode node, string where, List<string> problems)
+        {
+            string shape = $"{where}: ask is {{template, asker?, scene: [x, y, z?], radius, keepOut?, toward?, lane?: [units], mark: [units]}}";
+            if (node is not JsonObject q) { problems.Add(shape); return null; }
+            foreach (var (k, _) in q)
+                if (k is not ("template" or "asker" or "scene" or "radius" or "keepOut" or "toward" or "lane" or "mark")) { problems.Add($"{where}: ask: unknown key '{k}'"); return null; }
+            string? template = q["template"]?.ToString();
+            var scene = q["scene"] is JsonArray s && s.Count is 2 or 3 ? s.Select(v => v!.GetValue<float>()).ToArray() : null;
+            float radius = q["radius"]?.GetValue<float>() ?? 0f;
+            var mark = q["mark"] is JsonArray m ? m.Select(v => v!.ToString()).ToArray() : Array.Empty<string>();
+            if (string.IsNullOrEmpty(template) || scene is null || radius <= 0f || mark.Length == 0) { problems.Add(shape); return null; }
+            return new AskAction(template!, q["asker"]?.ToString(), new System.Numerics.Vector3(scene[0], scene[1], scene.Length > 2 ? scene[2] : 0f), radius,
+                q["keepOut"]?.GetValue<float>() ?? 0f, q["toward"]?.ToString(),
+                q["lane"] is JsonArray l ? l.Select(v => v!.ToString()).ToArray() : Array.Empty<string>(), mark);
         }
 
         /// <summary>⭐ CE-2504 — a <c>malfunction</c> do-row: who + the request body; ⛔ an op other than start / end, a start with no kind, an end with neither kind nor row.</summary>

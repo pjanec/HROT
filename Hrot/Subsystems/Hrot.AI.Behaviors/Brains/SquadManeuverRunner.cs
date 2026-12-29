@@ -104,6 +104,10 @@ namespace Hrot.AI.Behaviors.Brains
         public Fdp.Toolkit.Motion.ExitKind Exit;
         /// <summary>⭐ H-1 — <see cref="MemberOrderKind.Disembark"/>: which rope or door.</summary>
         public byte AnchorIndex;
+        /// <summary>⭐ <c>CE-13328</c> (MD-3) — <see cref="MemberOrderKind.CarryCasualty"/>: TREAT him for this long and stabilise him before
+        /// the lift; 0 = no treatment. ⛔ Only a play that means it sets it — a drag out of fire must not kneel in the open.</summary>
+        public float TreatSeconds;
+
         /// <summary>⭐ <c>CE-2173</c> slice 3c — <see cref="MemberOrderKind.CarryCasualty"/>: 1 ⇒ keep carrying him at the point.</summary>
         public byte Keep;
         /// <summary>⭐ <c>CE-2302</c> (DA-24, DA-31) — the man's arc of fire from the order's point; the runner sends it as his sector.
@@ -668,7 +672,7 @@ namespace Hrot.AI.Behaviors.Brains
                 else if (order.Kind == MemberOrderKind.Disembark) Dismount(ctx.World, ctx.Commander, m, in order);
                 else if (order.Kind == MemberOrderKind.Embark) Board(ctx.World, ctx.Commander, m, order.Target, order.Speed, order.Seat);
                 else if (order.Kind == MemberOrderKind.Suppress) Suppress(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed);
-                else if (order.Kind == MemberOrderKind.CarryCasualty) Carry(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed, order.Keep != 0);
+                else if (order.Kind == MemberOrderKind.CarryCasualty) Carry(ctx.World, ctx.Commander, m, order.Target, order.Point, at, order.Speed, order.Keep != 0, order.TreatSeconds);   /* ⭐ CE-13328 (MD-3) */
                 else if (order.Kind == MemberOrderKind.FireAtPoint) Fire(ctx.World, ctx.Commander, m, in order, at);
                 else if (order.Kind == MemberOrderKind.OperateDoor) OperateDoor(ctx.World, ctx.Commander, m, order.Door, order.Speed, at);
                 else if (order.Kind == MemberOrderKind.AirStrike) AirStrike(ctx.World, ctx.Commander, m, order.Target, at);
@@ -780,13 +784,16 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-2152</c> C-c (R-c) — CARRY: the library <c>CarryCasualty</c> — go for <paramref name="casualty"/>, drag him to
         /// <paramref name="to"/>; a member that is a UNIT holds.</summary>
+        /// <param name="treatSeconds">⭐ <c>CE-13328</c> (MD-3) — the carrier TREATS him for this long and stabilises him before the lift;
+        /// 0 = no treatment, which is every caller but the squad medic (⛔ a drag out of fire must not kneel in the open).</param>
         public static void Carry(EntityRepository world, Entity commander, Entity member, Entity casualty, Vector3 to, Vector3 at, float speed,
-                                 bool keep = false)
+                                 bool keep = false, float treatSeconds = 0f)
         {
             if (IsUnit(world, member)) { Hold(world, commander, member, at, speed); return; }
             Publish(world, commander, member, BehaviorNames.CarryCasualty, JsonSerializer.Serialize(new CarryCasualtyParamsJsonDto
             {
                 Casualty = Fdp.Toolkit.Replication.EntityRef.Of(world, casualty), X = to.X, Y = to.Y, Speed = speed, Keep = keep,
+                TreatSeconds = treatSeconds,   // ⭐ CE-13328 (MD-3)
             }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed));
         }
 

@@ -247,6 +247,50 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(3, Status(turret).RoundsFired);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> (R-4457) — a turret ENGAGING a target over the hill-attack ridge from behind its crest (y 188: the commander's eye sees over it,
+        /// the bore meets the ground past the flat top) fires NOTHING: the task fails <see cref="WeaponTaskFailure.Masked"/> (the brain reads Masked and the
+        /// run steps to hull down); the same task from the flat top (y 212) fires. 🔴 Red-proof: the crest hold removed ⇒ a round from y 188.
+        /// </summary>
+        [Fact]
+        public void CE13337_BehindTheCrest_TheTurretHoldsMasked_OnTheTopItFires()
+        {
+            _world.RegisterComponent<WeaponMuscleState>();
+            _world.RegisterEvent<Fdp.Toolkit.Combat.Events.WeaponFireIntent>();
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "hill-attack-ridge");
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "hill-attack-ridge.world.geojson")),
+                "hill-attack-ridge", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder));
+            _world.SetSingletonManaged(terrain);
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_world.GetSingletonManaged<ITkbDatabase>();
+            var t = new TkbTemplate("ridge tank", 9);
+            t.AddDescriptor(new TurretSuiteDto { Turrets = { new TurretDto { PivotZ = 2.2f, TraverseRateDegPerSec = 40f, ElevationRateDegPerSec = 20f,
+                                                                               ElevationMinDeg = -10f, ElevationMaxDeg = 20f } } });
+            t.AddDescriptor(new WeaponSuiteDto { Mounts = { new WeaponMountDto { Category = WeaponCategory.TankGun, TurretIndex = 0 } } });
+            db.Register(t);
+            var north = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2f);
+            var target = _world.CreateEntity();
+            _world.AddComponent(target, new SimTransform { Position = new Vector3(275f, 380f, 0f), Rotation = Quaternion.Identity });
+            int Fire(float y)
+            {
+                var hull = _world.CreateEntity();
+                _world.AddComponent(hull, new SimTransform { Position = new Vector3(275f, y, terrain.GroundHeightAt(275f, y)), Rotation = north });
+                _world.AddComponent(hull, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)9 });
+                var turret = TurretParts.Ensure(_world, hull, 0);
+                _world.AddOrSet(turret, new WeaponTask { Mode = WeaponTaskMode.Engage, Target = target, RoundsGranted = 1, Epoch = 1 });
+                int rounds = 0;
+                for (int f = 0; f < 60 * 6; f++)
+                {
+                    _muscle.Execute(_world, Dt);
+                    _world.Bus.SwapBuffers();
+                    foreach (ref readonly var shot in _world.Bus.Read<Fdp.Toolkit.Combat.Events.WeaponFireIntent>()) if (shot.Shooter == hull) rounds++;
+                }
+                if (y < 200f) Assert.Equal((WeaponTaskState.Failed, WeaponTaskFailure.Masked), (Status(turret).State, Status(turret).Reason));
+                return rounds;
+            }
+            Assert.Equal(0, Fire(188f));
+            Assert.Equal(1, Fire(212f));
+        }
+
         /// <summary>⭐⭐ <c>CE-4698</c> — a DESTROYED hull's turret fires none of its granted rounds: the task outlives the brain, the gun must not.
         /// 📐 ua-tank-ammo: the T-72, destroyed at 30.6 s, kept firing at 35.4–55.5 s and knocked the M1 out. 🔴 Red-proof: the gate removed ⇒ rounds.</summary>
         [Fact]

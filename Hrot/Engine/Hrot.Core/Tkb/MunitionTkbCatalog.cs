@@ -172,9 +172,14 @@ namespace Hrot.Core.Tkb
             Register(tkb, Ap88Name, TkbEntityTypes.Munition_88mmAp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_88mmAp), penetrationMm: LibraryPenetration(Ap88Name), damage: LibraryDamage(Ap88Name));
             Register(tkb, Howitzer152HeName, TkbEntityTypes.Munition_152mmHowitzerHe, BuiltInDisTypes.Of(TkbEntityTypes.Munition_152mmHowitzerHe), charges: ChargesFor(Howitzer152RangesKm));
             Register(tkb, Hedp40Name, TkbEntityTypes.Munition_40mmHedp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_40mmHedp));
-            Register(tkb, Apds25Name, TkbEntityTypes.Munition_25mmApdsT, BuiltInDisTypes.Of(TkbEntityTypes.Munition_25mmApdsT));                        // "25 mm / M791 APDS-T" (the Bradley's)
-            Register(tkb, Apfsds120Name, TkbEntityTypes.Munition_120mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_120mmApfsds));                     // "120 mm"
-            Register(tkb, Apfsds125Name, TkbEntityTypes.Munition_125mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_125mmApfsds));                  // "125 mm"
+            // ⭐⭐ CE-13341 (R-4458) — the cannon rounds' G7 coefficients: ⚠ ESTIMATES, solved with PointMass itself so the round loses the published open-source
+            //   velocity per km (not a measured ballistic coefficient; a sabot or a fin-stabilised round is not a G7 shape):
+            //   25 mm M791 APDS 1345 m/s, ~100 m/s per km ⇒ 1.79 · 120 mm M829-class APFSDS 1575 m/s, ~60 ⇒ 3.09 · 125 mm APFSDS 1700 m/s, ~70 ⇒ 2.7 ·
+            //   120 mm M830A1 HEAT-MP 1400 m/s, ~135 ⇒ 1.33. ⚠ The catalogue mounts state no muzzle velocity (range × 0.5: M256 1500, 2A46 1400 / 1250,
+            //   M242 1250), and a mount's loaded HEAT leaves at the mount's speed
+            Register(tkb, Apds25Name, TkbEntityTypes.Munition_25mmApdsT, BuiltInDisTypes.Of(TkbEntityTypes.Munition_25mmApdsT), g7Bc: 1.79f);                        // "25 mm / M791 APDS-T" (the Bradley's)
+            Register(tkb, Apfsds120Name, TkbEntityTypes.Munition_120mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_120mmApfsds), g7Bc: 3.09f);                     // "120 mm"
+            Register(tkb, Apfsds125Name, TkbEntityTypes.Munition_125mmApfsds, BuiltInDisTypes.Of(TkbEntityTypes.Munition_125mmApfsds), g7Bc: 2.7f);                  // "125 mm"
             // ⭐ M5 — the TOW and the RPG gain their flight (§5): the TOW a command-guided 280 m/s for 15 s (it flew at the 1875 m/s the
             //   NED builder derives from its range), the PG-7V an unguided 300 m/s (its mount's own muzzle speed) for 4.5 s (self-destruct).
             //   Their penetration and damage stay on the mounts (LR-1: every mount states its own).
@@ -206,7 +211,7 @@ namespace Hrot.Core.Tkb
                      new MissileDto { Guidance = GuidanceKind.FireAndForget, Link = GuidanceLink.Wire, SpeedMps = 140f, MaxFlightSeconds = 25f,
                                       MinRangeM = 100f, TargetDomain = TargetDomain.Ground, SeekerConeDeg = 40f });
             Register(tkb, FpvWarheadName, TkbEntityTypes.Munition_FpvWarhead, BuiltInDisTypes.Of(TkbEntityTypes.Munition_FpvWarhead), ShapedChargeOf(Rpg7LibraryName), 400f, 450f);   // no entry: anti-armour, guided
-            Register(tkb, TankHeatMpName, TkbEntityTypes.Munition_TankHeatMp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_TankHeatMp), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f);   // "120 mm / M830A1 HEAT-MP-T"
+            Register(tkb, TankHeatMpName, TkbEntityTypes.Munition_TankHeatMp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_TankHeatMp), ShapedChargeOf(TankHeatLibraryName), 600f, 1200f, g7Bc: 1.33f);   // "120 mm / M830A1 HEAT-MP-T"
             Register(tkb, TankHeFragName, TkbEntityTypes.Munition_TankHeFrag, BuiltInDisTypes.Of(TkbEntityTypes.Munition_TankHeFrag), LibraryWarhead(TankHeLibraryName), 50f, 600f);   // no calibre named: battlefield support, ballistic
             Register(tkb, HmgApName, TkbEntityTypes.Munition_HmgAp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_HmgAp), null, 25f, 60f);               // "12.7 mm"
             Register(tkb, Ball762Name, TkbEntityTypes.Munition_762Ball, BuiltInDisTypes.Of(TkbEntityTypes.Munition_762Ball), g7Bc: 0.200f);      // ⭐ SD-S7 R-2 — G7 0.200: an M80-class 147 gr ball                            // "7.62 mm"

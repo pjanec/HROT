@@ -1,0 +1,86 @@
+{
+ "$doc": "ir-no-run-over (CE-13320, PD-5) - no traffic inside the police cordon. The same cordon as ir-police-cordon on living-town's central junction (outer ring 50 m). The eight SUMO edges that enter the ring - the two carriageways of each of the four arms - must be CLOSED while the cordon stands, through IRoadClosureSource and BridgeClosureSystem, the one closure writer (CE-13298). The edge ids were measured from living-town.net.xml by the same rule the source uses: any lane shape point within 50 m of (150, 150), net minus the (1000, 1000) anchor. NOT a 'do' row anywhere (CE-2618): the cordon is authored on the entities, so a live run plays it by itself.",
+ "runFor": 120,
+ "golden": {
+  "every": 20
+ },
+ "expect": [
+  {
+   "name": "the cordon closes e1",
+   "on": "edge",
+   "edge": "e1",
+   "is": "closed"
+  },
+  {
+   "name": "the cordon closes e1_r",
+   "on": "edge",
+   "edge": "e1_r",
+   "is": "closed"
+  },
+  {
+   "name": "the cordon closes e2",
+   "on": "edge",
+   "edge": "e2",
+   "is": "closed"
+  },
+  {
+   "name": "the cordon closes e2_r",
+   "on": "edge",
+   "edge": "e2_r",
+   "is": "closed"
+  },
+  {
+   "name": "the cordon closes e5",
+   "on": "edge",
+   "edge": "e5",
+   "is": "closed"
+  },
+  {
+   "name": "the cordon closes e5_r",
+   "on": "edge",
+   "edge": "e5_r",
+   "is": "closed"
+  },
+  {
+   "name": "the cordon closes e6",
+   "on": "edge",
+   "edge": "e6",
+   "is": "closed"
+  },
+  {
+   "name": "the cordon closes e6_r",
+   "on": "edge",
+   "edge": "e6_r",
+   "is": "closed"
+  },
+  {
+   "name": "an edge well outside the cordon stays open",
+   "on": "edge",
+   "edge": "e3",
+   "is": "open"
+  },
+  {
+   "name": "the cordon stands (its ring is the authored 50 m)",
+   "on": "field",
+   "who": "Police cordon",
+   "path": "CordonState.Outer",
+   "op": "==",
+   "value": 50
+  },
+  {
+   "name": "no SUMO car is ever inside the inner ring",
+   "never": {
+    "on": "near",
+    "who": "*SUMO ",
+    "point": [
+     150.0,
+     150.0
+    ],
+    "within": 30
+   }
+  }
+ ],
+ "later": [
+  "SUMO traffic"
+ ]
+}

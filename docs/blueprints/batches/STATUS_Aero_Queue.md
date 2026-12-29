@@ -24,7 +24,86 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⛔⛔ **REJECTED, and it was my own first lean: posting the men with a squad play's `MemberOrderKind.Watch`.** It looked right — `MemberOrder` already carries `Point` + `Sector` and `SquadDefend` posts its men exactly so. 🔴 **The one fact that killed it: `EscalationLadder.Watch` has exactly ONE production caller, `HoldTheLineBehavior.cs:90`.** A `Watch`-posted policeman never warns anybody (the gate's ladder applies only once he is already FIRING) ⇒ a **silent cordon**, and *"a civilian walking in is warned and turns away"* is an expect row of `ir-police-cordon`. **§22.1's diagram was right and the shortcut was wrong.**
 
-⏳ **Next:** build `SecureSceneBehavior` to §22.1b (ask once · `CoveragePosts` fills a gap wider than the SOP's · two assignments + the outward arc per man · `scene secure` only once EVERY post is held), then the `ir-police-cordon` scenario. Then CE-13320.
+⭐⭐⭐ **`SecureSceneBehavior` BUILT** (`3fea577af`): asks `FindRoadCrossings` ONCE, fills a stretch of ring longer than the SOP's, sends a man to each post and tells him to HOLD it facing out once he ARRIVES (two assignments — `HoldTheLine` takes its post from where the man stands), reports secure only when EVERY post is held, and frees the post of a man who goes down. Cross-entity work is commands (`AssignTacticalIntentEvent`, `SetEngagementAreaEvent`), never writes. **Rails 8/8, each red-proved by its OWN compiling mutation** (the gap fill disabled · hold before the walk · secure from any post · the liveness check dropped · the publish removed).
+
+⭐ **Three further measured deviations from §22.1, all argued in the design, none silent:** §22.1c the gap fill is GEOMETRIC, not `CoveragePosts` (whose only production driver is `DefencePlan`'s 16-ray survey fan, and whose question is "which posts SEE the area" — the cue here is about the RING); §22.1d the result is a small unmanaged component **`CordonState`** on the commander, because a blackboard is not in the entity dump so no `checks.json` row could judge "scene secure" (R-4277) and because behaviors' HQ will read THIS rather than a second copy; and the `[Behavior]` carries **no `Classes` list** — `SquadDefend`, the comparable commander behaviour, declares none, and a class filter would exclude the very units that run it. Component id **393**, measured free the same day by `ComponentIdCatalogueTests` (46 free in 0–495).
+
+⭐ **GATE: `Hrot.SimHost.Tests` 1501 passed / 4 failed / 1 skipped — DELTA ZERO**, the same four named failures at base `b043a276a` in a clean worktree (`EntityCreationPackRails` ×2, `ShippedTreesAreCSharpTests(DangerCrossing)`, `UrbanCombatCatalogRails`). `wire-id-check`, `tracker-counts`, `mermaid-check` (33/33) all 0.
+
+**IN PROGRESS — Living City S4's MEDICS** *(`2026-12-29`; [handoff](HANDOFF_Coordinator_To_Aero_Living_City_S4_Medics.md), scope FROZEN at `f311840e35`; started marker pushed)*. Rows **CE-13328** `TreatCasualty` + the squad medic · **CE-13329** `MedicalResponse` search → triage → treat (`ir-medics-treat`) · **CE-13330** stretcher to the ambulance (⏳ waits on drone's CE-15035).
+
+⭐⭐ **CE-13328 DESIGNED** — [§20.1a](../../designs/urban-incident/DESIGN_Urban_Incident_Response.md), diagrams in, `build-state: READY-TO-BUILD`. The inventory found the step genuinely missing (`CasualtyCareBehavior` covers, runs and carries — no treatment phase) and settled the one real question:
+
+| ⛔ "Stabilised" has NO representation today | measured |
+|---|---|
+| an `InjuryState` value | ⛔ impossible: `InjuryState` is DERIVED from Health and never stored (`Injury.cs:17`) |
+| removing `BleedOut` | ⛔ stops nothing: it is only the accumulator, re-added next frame (`BleedOutSystem.cs:42-46`) |
+| calling `Revive` | ⛔ it sets Health = Max — it HEALS. ⚠ And it would empty row 3: a healed man walks, so nobody is left to stretcher |
+
+⭐ **Decision: `EffectState.Stabilised`, an APPENDED byte** — the exact `BurningUntil` precedent (CE-4635): no new component, no new id, and it rides `dtEffectState` to every node. `BleedOutSystem` honours it in its existing chain, so a stabilised man is still Incapacitated and still needs a stretcher but no longer bleeds toward death. ⭐ Written through the HEALTH OWNER (a `$stabilise` patch beside `$revive`, RV-4) — ⛔ never a medic writing another man's component.
+
+⭐⭐ **CE-13328 — THE TREATMENT STEP BUILT.** `EffectState.Stabilised` (appended, wire grown at the end, both translators) · `BleedOutSystem` honours it · the ONE body `CombatLife.Stabilise` beside `Revive` · the `$stabilise` patch intercepted beside `$revive` · `TreatCasualtyNodes.Treat` — walks to his side, faces him (`LookRequest.AtEntity`), `Crouched` + `Treating` for the treatment time, stabilises, clears the gesture, ⛔ passes the dead by. ⭐ The stabilise is a FOLLOW-UP (`BatchContext.Later`) because the casualty is another entity — the parallel rule, the `ReturnToBase` rearm precedent.
+
+⭐ **Rails `TreatCasualtyTests` 6/6, four red-proved by their own compiling mutation:** the treatment time removed · **`Revive` in place of `Stabilise`** (⭐ which reddens the *"he still needs a stretcher"* row — heal ≠ stabilise is now machine-checked, not an opinion) · the `Stabilised` clause dropped from the bleed model · the dead no longer passed by. ⚠ A fifth attempt (`if (false)`) would not compile under warnings-as-errors and was redone as `< 0.0`.
+
+⭐⭐ **MD-3 BUILT — and NOT by adding a phase.** My first reading was a `PhaseTreat` before `PhaseGo` in `CasualtyCareManeuver`'s transition table. ⭐ Measuring `CarryCasualtyBehavior` found a better home: it is a curated `Sequence(PickUp → Bring → PutDown)`, so **the treatment is the FIRST step of that sequence** — the man who carries is the man who treats, no new phase and no new `PhaseEventKind`, and every future carrier (CE-13329's civil medic included) gets it by construction. ⭐⭐ **Off by DEFAULT** (`TreatSeconds` 0 ⇒ Success at once): ⛔ a soldier dragging a man out of fire must not kneel ten seconds in the open — only the squad medic's own order asks, threaded `MemberOrder.TreatSeconds` → `SquadManeuverRunner.Carry`. ⭐ A body is still brought in: the step's Failure becomes Success, so the carry goes on and the medic simply does not kneel. Rails **7/7**.
+
+⚠⚠ **GATE — ⛔ CORRECTION: that suite run was KILLED at its background time limit and never printed a summary.** It had reached ~6 min and shown **5 failing tests so far**; I reported them as "5 red" when the honest statement is *"5 seen, the run never finished, totals unknown"*. ⭐ Re-running to completion with a longer limit; the row below describes only what was examined. 📌 The same family as the `| head` and `| tail` traps already in this file: **a run that did not end is not a result.**
+
+⚠ **The 5 seen, examined one by one — NONE of them mine:**
+
+| red | measured |
+|---|---|
+| `BehaviourHostingSnapshotTests` | ⭐ the golden is **badly stale**: regenerating it moves **114 lines**, and only ONE is mine (`CarryCasualty` inputBytes 56 → 104, the expected growth). It is missing whole behaviours other lanes landed (`AirDrop`, `AirborneJump`, `AmphibiousAssault`). ⛔ **I reverted it rather than bless 113 lines of someone else's drift** — a regeneration must be deliberate and attributable (gate contract row 3) |
+| `TheDescriptorMapIsWiredTests` | names `VehicleLights`, `DroneBattery`, `CargoRig`, `TrafficDemand` — none mine |
+| `StrictNetworkSeparationTests` | names `Hrot.Gameplay.Deploy*` — none mine |
+| `UrbanCombatCatalogRails` | confirmed pre-existing at base `b043a276a` earlier today |
+| `NodeOpSlaveTranslatorTests` | a beat-counting timing rail, unrelated |
+
+⭐⭐ **THE RIOT REDS ARE NOT MINE — measured, not argued.** [Tutorial's note](NOTE_Tutorial_To_Aero_RiotControl_Canaries_Red.md) attributed four red riot scenarios (including the `tut-84c` ANSWER KEY) to my `3fea577af` and offered to run the decisive test. ⭐ **I ran it instead**: a clean worktree at `3fea577af^` (= `b043a276a`), built from scratch — `ua-armed-gas-throwback` **FAILS there with their exact three rows**, the rioter already `Alarmed`/`Neutral` instead of `Riot`/`Hostile`. ⇒ the cause is at or before `b043a276a`; [answered](NOTE_Aero_To_Tutorial_RiotReds_Predate_3fea577af.md). ⚠ I also checked my own best suspect (dropping `Classes` from `SecureScene` ⇒ "fits every class") and killed it: `BehaviorRegistry.ClassesOf` has no RUNTIME reader, it serves authoring.
+
+✅ **The `Secure` loop is CLOSED** — behaviors answered my note: no component on their side, the HQ reads the **ordinary report path**. One line built: `CommandNodes.ReportProgress(..., ProgressKind.ObjectiveSecure, scene)` the moment `Secure` rises (⛔ never every tick). Rails 17/17 across both classes.
+
+✅ **CE-14040 double-check after merging backend:** they fixed the same snapshot allowlist independently (`cdfc2ba35f`, CE-3927). ⭐ Git merged both edits into **ONE line** carrying both attributions — measured `grep -c` = 1, ⛔ no second line, no second path (the steer's own warning).
+
+⚠ **The full `Hrot.SimHost.Tests` run STALLED twice** (killed at its limit once, then hung 16 min with no output and one nonsensical summary of 232 tests in 35 s). ⇒ I still have **no trustworthy full-suite number** for this project and say so rather than quote a partial. The touched rail classes are green (17/17); the suite itself needs a look — likely a hanging test, worth its own row.
+
+⭐⭐ **CE-13329 — TRIAGE BUILT as an EQS answer** (§21.6): `CasualtiesGenerator` + `FindCasualties`. *"The incapacitated first, then the wounded, nearest first"* is an ORDER over candidates, so the query answers it and ⛔ no brain-side sorting machine exists to drift from it. Left out, each for a reason a person would give: the DEAD (nothing to do), the already STABILISED (⭐ which is also what stops two medics looping on one man), anyone within 15 m of a FIRE (the scenario's own row), and a man who is Ok. ⭐ The order is ONE number — tier in the high bits, centimetres below — so a tier can never be outvoted by a distance. **Rails 6/6, two red-proved** (the tier dropped ⇒ the near wounded man wins; the Stabilised test dropped ⇒ a treated man is offered again).
+
+📋 **`CE-14041` FILED** — `Hrot.SimHost.Tests` HANGS: two attempts, one killed at its limit, one that printed a summary not fitting the project (232 tests / 35 s against a completed run's 1506) and then wrote nothing for 16 min with the process alive. ⇒ ⛔ no lane can honestly fill gate row 1 for that project until it is fixed; the rail CLASSES still run in seconds.
+
+⏳ **Next:** the `MedicalResponse` behaviour itself (ask → work the list → treat each) and `ir-medics-treat`.
+
+⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
+
+⏳ **Then:** CE-13329 `MedicalResponse` (search → triage → treat) and `ir-medics-treat`.
+
+⛔ **HISTORY:** build CE-13328 (the appended byte, `CombatLife.Stabilise`, the `$stabilise` patch, the `TreatCasualty` node, and `CasualtyCare` treating before it carries), rails red-proved; then CE-13329 and `ir-medics-treat`.
+
+⛔ **HISTORY — the cordon batch (CE-13319 / CE-13320 / CE-14040), DONE:**
+
+✅✅ **CE-13319 DONE — `ir-police-cordon` 10/10 PASS, golden captured.** A constable stands on every road into the cordon (6 s · 28.5 s · 29 s · 39.25 s), the plan is the four roads plus four fills, every post is held and the scene is secure at 40 s. Rails `RoadCrossingsGeneratorTests` 11/11 · `SecureSceneBehaviorTests` 10/10, each red-proved by its own compiling mutation.
+
+⭐⭐ **`CE-14040` CLOSED by coordinator's [STEER](STEER_Coordinator_To_Aero_CE14040_The_Snapshot_Allowlist.md) — and MY OWN INFERENCE ABOUT IT WAS WRONG.** The EQS solver reads a **SoD snapshot that copies only an ALLOWLIST of singletons** (`EntityRepository.Sync.cs`): `ICoverProvider` is on it, the road graph was not — **which is the whole reason cover answered from that view and the roads did not**. One line fixes it (`SyncSingletonById(source, GlobalComponentIds.RoadNetworkHolder)`), taken here as a named cross-lane edit into `Fdp.Core`, railed on a real snapshot and red-proved by deleting the line.
+
+| ⚠ what I got wrong, and the lesson | |
+|---|---|
+| I read *"cover works from this view, my read does not"* as evidence about the **two reads**, and moved the generator to `ZoneEnvironmentData` | the real difference was a **LIST neither read could see**. ⭐ **A difference between two callers is not evidence about the callers.** The holder was right all along — it is the background reader's, and its lease survives a terrain republish mid-solve (CE-3128); `ZoneEnvironmentData` must NOT be synced (it is the in-world copy, `NodeLocal`). The read is back on the holder and the superseded rail is marked |
+| the scenario also caught a crash my rails could not | a new system must declare `[TickMode]` (CE-3293 / R-3036) — `CordonRefreshSystem` aborted the whole run until it did. ⭐ The engine's own error named the fix exactly |
+
+⏳ **CE-13320 — the SUMO half BUILT.** `CordonClosureSource` + `CordonRefreshSystem` in `Hrot.Traffic`, composed in `TrafficPack` (⭐ the writer's source array was EMPTY before this — `BridgeClosureSystem` stays the one writer, CE-13298). Every edge entering a live cordon's outer ring is closed; it reads `CordonState`, so the closure never talks to the behaviour and the two cannot drift. Rails `CordonClosesTheRoadsInTests` **4/4 on the SHIPPED `living-town` net** (176 edges), red-proved by closing every edge instead. ⚠ Honest note: of three mutations attempted, one proves (the ring test); the version mutation would not compile and the radius guard is belt-and-braces, so it does not redden.
+⭐ **`CordonState` moved to `Hrot.Core`** — three layers read it (traffic, behaviors' HQ, a scenario) and `Hrot.Traffic` cannot see the behaviours assembly. One producer, many readers, home at the lowest layer that serves them.
+
+✅ **`ir-no-run-over` 11/11 PASS, golden captured** — all eight edges into the cordon closed at 0.25 s, a control edge outside stays open, no SUMO car inside the inner ring over 120 s. ⭐ **A SUMO walker inside the ring now becomes OUR civilian keeping his network id**, because the cordon is an INCIDENT for `TrafficPanicSystem` — the very path a shot or a blast uses (§22.2a). ⛔ No second converter, no second civilian machine, no new mechanism at all: one loop over the live `CordonState`s added to the frame's incidents.
+
+⚠ **Two scenario-authoring traps paid for in VOID runs, both now in the scenario's `$doc`:** a checks file that names a unit the scenario does not AUTHOR is VOID, not failed — SUMO cars appear at run time, so they must be declared under `later` (`"SUMO traffic"`, the traffic tutorial's own form); and a scenario needs a `TrafficDemand` entity (TKB 8850) or there is no SUMO at all and the closure has nothing to close.
+
+⏳ **Still to build on CE-13320:** the explicit warning ⇒ `CivilianMode.Dispersing`. 📐 Measured: the mode EXISTS (`CivilianState.cs:27`) and `CrowdSystem.cs:94` READS it, but ⛔ **nothing in production ever SETS it** — a mode designed in and never driven. ⭐ `CivilianState.SetMode` is a SELF-write, so a cordon may not push a civilian into it (the parallel rule): the driver belongs on the civilian's own side, reading the cordon he stands in.
+📬 **Queued:** [NOTE from tutorial](NOTE_Tutorial_To_Aero_T89_Drone_Does_Not_Climb_Back.md) — `rs-transit-react`: the recon drone ducks for a radar and never climbs back. Their lead: the duck may be a one-way response with nothing to restore the cruise height. Not blocking them.
+
+⛔ **HISTORY of this batch:** the `ir-police-cordon` scenario is authored (eight constables, the junction of `living-town`, the whole story on the entities — ⛔ no `do` row, CE-2618) and RUNNING. Then CE-13320.
+
+⛔ **HISTORY of this batch's earlier steps:** build `SecureSceneBehavior` to §22.1b (ask once · `CoveragePosts` fills a gap wider than the SOP's · two assignments + the outward arc per man · `scene secure` only once EVERY post is held), then the `ir-police-cordon` scenario. Then CE-13320.
 
 ⭐ **FULL-SUITE GATE, measured properly (rule 8 row 4): `Fdp.Toolkits.Tests` 22 failed / 6963 passed / 2 skipped of 6987 (9 m 27 s) — DELTA ZERO.** The five red classes (`S0IdTypesRail`, `S0ComponentTypesRail`, `S0AuthoredTypesRail`, `S0Walker`, `NavalLayer`) were run ISOLATED on both sides — my tree **14**, the base `5da2650ad` in a clean worktree **16** — and the per-case sets are **identical except two `NavalLayerTests` theory cases that fail only at the BASE**. ⇒ **nothing fails on my tree that does not fail at base**; `S0ComponentTypesRail` is already filed as `CE-13278` (registry rails red on coordinator). ⚠ 8 of the 22 do not reproduce in isolation — suite-order flakes, the phenomenon this lane recorded before.
 

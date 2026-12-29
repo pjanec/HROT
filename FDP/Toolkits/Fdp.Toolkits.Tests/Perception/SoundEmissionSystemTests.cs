@@ -280,6 +280,30 @@ namespace Fdp.Toolkit.Perception.Tests
             Assert.Equal(1000f, launcher.Carry);
         }
 
+        /// <summary>⭐ <c>CE-2631</c> — a burst that is no blast (tear gas, smoke, a baton round, water) makes no Explosion in the ring, though its launcher
+        /// states a burst for its rounds; a high-explosive round from the same launcher still does. 🔴 Red-proof: drop <c>NoBlast</c> ⇒ the gas canister
+        /// is an Explosion (📌 ua-armed-gas-throwback: the rioter dropped flat at it).</summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WarheadKind.Irritant, 0)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WarheadKind.Smoke, 0)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WarheadKind.Blunt, 0)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WarheadKind.HighExplosive, 1)]
+        public void CE2631_ABurstThatIsNoBlast_IsNoExplosion(Fdp.Toolkit.Tkb.Domain.WarheadKind kind, int heard)
+        {
+            var (w, e) = World();
+            const long Round = 9001;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var round = new Fdp.Interfaces.TkbTemplate("round", Round);
+            round.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WarheadDto { Kind = kind });
+            db.Register(round);
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var s = new SoundEmissionSystem();
+            w.Bus.Publish(new DetonationNotification { Shooter = e, HitX = 30f, Ammo = Round });
+            w.Bus.SwapBuffers();
+            Step(w, s);
+            Assert.Equal(heard, SoundEmissionRing.Of(w).Places);
+        }
+
         [Fact]
         public void ADetonation_IsHeardWhereItBurst()
         {

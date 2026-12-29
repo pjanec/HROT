@@ -324,12 +324,12 @@ namespace Fdp.Toolkit.Tests.Perception
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, viaRing ? null : walker));
         }
 
-        /// <summary>⭐⭐ <c>CE-2629</c> (Living City SD-2) — a CIVILIAN hears his own side's LOUD sounds (a blast, a shot): violence frightens him whoever
-        /// makes it; his own side's steps stay no contact, and a SOLDIER still drops his own side's blast. The explainer gives the same verdict.
+        /// <summary>⭐⭐ <c>CE-2629</c> (Living City SD-2) — a CIVILIAN hears his own side's BLAST: a bomb frightens him whoever
+        /// set it off; his own side's shots and steps stay no contact, and a SOLDIER still drops his own side's blast. The explainer gives the same verdict.
         /// 🔴 Red-proof: drop the civilian clause from <c>AcousticPerception.HisOwnSide</c> ⇒ the Neutral crowd never hears the Neutral bomber's blast.</summary>
         [Theory]
         [InlineData(true,  SoundSourceClass.Explosion, true)]
-        [InlineData(true,  SoundSourceClass.SmallArms, true)]
+        [InlineData(true,  SoundSourceClass.SmallArms, false)]   // ⛔ narrowed: a celebration's shots into the air frighten no guest
         [InlineData(true,  SoundSourceClass.Footsteps, false)]
         [InlineData(false, SoundSourceClass.Explosion, false)]
         public void CE2629_ACivilian_HearsHisOwnSidesBlast_ASoldierDoesNot(bool civilian, SoundSourceClass cls, bool heard)

@@ -170,7 +170,7 @@ namespace Fdp.Toolkit.Terrain
     /// the ground along its line SMOOTHED over <see cref="SmoothMetres"/> (the DEM's ripple out, the grade kept), pinned to its junctions at both ends (V-22),
     /// LEVEL ACROSS its half-width; a <see cref="Skirt"/> blends it into the natural ground (a cut uphill, a fill downhill); a cut or fill deeper than
     /// <see cref="MaxDepth"/> keeps the natural ground (G-23 — and the guard against filling the valley under a bridge the net does not mark, V-15); a junction
-    /// outline is flat at its height. Where corridors overlap the NEAREST road wins (a junction over every corridor). ⭐ D-3 — a post inside a house footprint
+    /// outline is a plane at its height, tilted with the ground (G-21b, <see cref="JunctionPlate"/>). Where corridors overlap the NEAREST road wins (a junction over every corridor). ⭐ D-3 — a post inside a house footprint
     /// is never levelled (the road keeps its natural cross-slope there; counted, never an error). Returns the LOCK mask (G-24): the posts a road levelled,
     /// which no later patch (a pad's skirt) may change. In place, + − × ÷ √ only.
     /// </summary>
@@ -188,8 +188,37 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ <c>CE-5066</c> — the progress steps each corridor's rows report in (a corridor is <c>RowSteps</c> of the count, so one long road moves it per row).</summary>
         public const long RowSteps = 1000;
 
+        /// <summary>⭐ <c>CE-5523</c> (G-21b, R-5086) — the steepest a junction's plate tilts (degrees).</summary>
+        public const float MaxJunctionTiltDeg = 8f;
+
+        /// <summary>⭐ <c>CE-5523</c> (G-21b) — a junction's outline levelled to a TILTED PLANE: height <see cref="Z"/> at <see cref="At"/>, rising <see cref="Grad"/> per metre.</summary>
+        public readonly record struct JunctionPlate(Vector2[] Polygon, Vector2 At, float Z, Vector2 Grad)
+        {
+            public float HeightAt(Vector2 p) => Z + Vector2.Dot(Grad, p - At);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-5523</c> (G-21b) — the least-squares gradient of the plane through (<paramref name="at"/>, <paramref name="z"/>) over the ground
+        /// <paramref name="samples"/> (x, y, height), capped at <see cref="MaxJunctionTiltDeg"/>; fewer than 3 samples, or all on one line ⇒ level.
+        /// </summary>
+        public static Vector2 FitTilt(IReadOnlyList<Vector3> samples, Vector2 at, float z)
+        {
+            if (samples.Count < 3) return Vector2.Zero;
+            double xx = 0, xy = 0, yy = 0, xz = 0, yz = 0;
+            for (int i = 0; i < samples.Count; i++)
+            {
+                double dx = samples[i].X - at.X, dy = samples[i].Y - at.Y, dz = samples[i].Z - z;
+                xx += dx * dx; xy += dx * dy; yy += dy * dy; xz += dx * dz; yz += dy * dz;
+            }
+            double det = xx * yy - xy * xy;
+            if (det <= 1e-9 * xx * yy) return Vector2.Zero;
+            var g = new Vector2((float)((xz * yy - yz * xy) / det), (float)((yz * xx - xz * xy) / det));
+            float max = MathF.Tan(MaxJunctionTiltDeg * MathF.PI / 180f), len = g.Length();
+            return len > max ? g * (max / len) : g;
+        }
+
         public static bool[] Level(float[] z, int cols, int rows, Vector2 origin, float cell, IReadOnlyList<RoadCorridor> corridors,
-                                   IReadOnlyList<(Vector2[] Polygon, float Z)> junctions, IReadOnlyList<Vector2[]> houses, CorridorReport report)
+                                   IReadOnlyList<JunctionPlate> junctions, IReadOnlyList<Vector2[]> houses, CorridorReport report)
         {
             var natural = (float[])z.Clone();
             float Ground(float x, float y)
@@ -202,8 +231,9 @@ namespace Fdp.Toolkit.Terrain
             var locked = new bool[z.Length];
             var underHouse = HouseMask(cols, rows, origin, cell, houses);
 
-            foreach (var (poly, jz) in junctions)
+            foreach (var plate in junctions)
             {
+                var poly = plate.Polygon;
                 if (poly.Length < 3) continue;
                 report.Junctions++;
                 var (c0, r0, c1, r1) = Box(poly, 0f, cols, rows, origin, cell);
@@ -214,6 +244,7 @@ namespace Fdp.Toolkit.Terrain
                         var p = new Vector2(origin.X + c * cell, origin.Y + r * cell);
                         if (!PolygonMath.Contains(poly, p)) continue;
                         if (underHouse[i]) { report.PostsUnderHouses++; continue; }
+                        float jz = plate.HeightAt(p);
                         if (MathF.Abs(jz - natural[i]) > MaxDepth) { report.PostsKeptNatural++; continue; }
                         z[i] = jz; best[i] = -1f; locked[i] = true;
                     }

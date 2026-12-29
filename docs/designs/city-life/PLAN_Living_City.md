@@ -282,3 +282,61 @@ first item that needs nothing from anyone; the scenarios come last, once the ter
 | **PD-5** | **inside the cordon**: SUMO closes every edge inside the outer ring through `IRoadClosureSource` (`Hrot.Traffic/IRoadClosureSource.cs`, CE-13298 — ⛔ never a second closure writer); a policeman WARNS anyone entering (the spoken warning escalation already speaks); a civilian who hears it disperses himself; a SUMO walker crossing the outer ring becomes our civilian with the SAME id (AQ93's path) and is warned | IR-38, §3.3; AQ93 l.614 |
 | **PD-6** | **reporting**: when every post is held, the police group reports `scene secure` to its superior through the ordinary report path (`ReportInjection`, direct superior) — the HQ reads it once CE-13315 lands; with no superior, the report is logged | IR-24; §18 |
 | **PD-7** | the scenarios on `living-town`; the scene point is a marker (`@Scene`); hazards and casualties are authored there (a burning room, lying civilians) until S3's blast makes them | SD-14 |
+
+## 9. S4's scene-plan queries — backend, ahead of behaviors' planner *(2026-12-29; R-4456; user: "Backend seems finished, what next")*
+
+⭐ The queries Urban Incident §9 names, built now so behaviors' planner (S4, after the HQ CE-13315) only composes them. Each returns POINTS; the planner turns
+them into marker entities (IR-37). Every place is found from the incident point, the road net, the buildings, the people and the fires — never authored.
+
+| # | default | basis |
+|---|---|---|
+| **SP-1** | ⛔ REUSE, never a second copy: aero's `RoadCrossingsGenerator` / `FindRoadCrossings` (CE-13319, `Spatial/Eqs/RoadCrossings.cs`), `OpenGroundTest`, `FindLandingZone` (`OpenGroundTest.cs:64`), `HullFitsTest`, `SpotClearTest` (`Runways.cs:216`), `StreamLandsInsideTest` / `FindHoseStand` (`HoseStand.cs`) | §9 classDiagram; CLAUDE.md "shared, never duplicated" |
+| **SP-2** | NEW pieces: `RoadPointsGenerator` (points on road segments within a radius, every 10 m); `PeopleClearTest` (no person standing or lying within 3 m — `SpotClearTest`'s people half, shared, not copied); `OffLaneTest` (not within 4 m of the access → CCS → exit lane); `HazardTest` (outside the hazard radius and 15 m clear of every burning building) | §9 |
+| **SP-3** | NEW templates: `FindRendezvous` (road points ≥ 50 m outside the outer ring, scored toward the nearest station, upwind, `HullFitsTest` for 3 vehicles) · `FindCasualtyClearingStation` (open ground inside the outer ring, outside the hazard, a road point within 30 m, people-clear, scored near the casualties' centre, upwind) · `FindVehicleStand(role)` (road points inside the outer ring, outside the hazard, hull fits, people-clear, off-lane) · `FindEngineStand` (= a vehicle stand + `StreamLandsInsideTest` at the monitor's reach) · `FindLandingZone` + `PeopleClearTest`, within 1 km, outside the outer ring when possible (closes CE-7016's "no people check") | §9 table |
+| **SP-4** | the hazard radius: the charge's size from the warhead's TKB entry; the SECONDARY-device standoff as SOP params on the police type — person-borne 100 m, vehicle-borne 200 m, unknown 400 m; every fire + 15 m | §9; IR-23 |
+| **SP-5** | wind: "upwind" reads the weather's wind (the existing weather state); no wind ⇒ the score term is 0, never a guess | §9 |
+| **SP-6** | every new template gets its golden EQS scenario (the `EqsFlatTerrainGoldenTests` harness: `RegisteredTemplates_AllHaveAGoldenScenario`) | the harness |
+
+## 10. Two more parallel pieces — ship and terrain *(2026-12-29; R-4456; user: "Ship lane and terrain lane are gree they could help with something")*
+
+| # | default | basis |
+|---|---|---|
+| **ER-1** | **the emergency run** (IR-28 as revised §18.2): ONE shared `EmergencyRun` for ambulance, police car and fire engine — `InTrafficPriority` to the RVP (G1, CE-13309, gets it onto the road from its bay), WAIT at the RVP until called in (the HQ's order later; a Trigger now), our own path inside the cordon to its stand (a marker now; S4's `FindVehicleStand` later), its crew's work, our own path back to the exit crossing's road point, then home | IR-28; §16 |
+| **ER-2** | priority home ONLY while carrying a P1 / P2: a passenger `Incapacitated` = P1, `Wounded` = P2 (`InjuryState`, IR-8: no colour tags) ⇒ `InTrafficPriority` to its hospital, beacon and siren on; else `InTraffic`, beacon OFF (CE-3918's priority rule) | IR-28 as revised |
+| **ER-3** | the end of a run: into its own bay behind the door (the station recovery, CE-13295 — ⛔ never a second recovery); at a hospital, the casualty is unloaded at the hospital's bay (admission by message is the medics' row) | IR-29 |
+| **ER-4** | ⛔ no right of way outside SUMO (rejected in IR-28): inside the cordon SUMO is closed (aero's CE-13320), so our own path meets no traffic | IR-28 |
+| **NL-1** | **street lights** (PL-9): poles derived AT LOAD from the road net — every 30 m along a road, alternating sides, ⛔ none on a motorway link or a track; a light source in the ONE per-frame `SceneLights` list (Sensor_View §9, L-1 / L-3), radius 12 m, warm white, ON while the sun is below −4° (the weather's sun) | Sensor_View §9; Weather_And_Time |
+| **NL-2** | **lit windows**: per building, a seeded share of its windows lit by hour — residential 18:00–23:00 rising to 60 %, then falling to 10 % by 02:00; shops and offices lit in their opening hours; emissive only (⛔ not 16 lights per building — L-3's budget), seen in every view (L-2) | PL-9; Sensor_View L-2 / L-3 |
+| **NL-3** | the IG: both exported (pole positions + the lit-window schedule per building) with a NOTE to unreal-ig; ⛔ perception is unchanged in this row (local light does not yet change who sees whom — say so in the design) | PL-9 |
+
+⛔ **§10 NL-1…NL-3 WITHDRAWN `2026-12-29`** — R-5085 (user, earlier): street lights and lit windows are UNREAL's picture; HROT builds none. The terrain lane
+withdrew CE-13326 / CE-13327 correctly; the coordinator had missed the ruling. PL-9's night in HROT is only "schedules thin the streets" (S2).
+
+## 11. S4's medics — aero, in parallel *(2026-12-29; R-4456; user: "Chexk lanes some are idle")*
+
+| # | default | basis |
+|---|---|---|
+| **MD-1** | `TreatCasualty` — the ONE shared step of Urban Incident §20.1: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time · the Stabilise interaction to his Health owner (the revive path, Injury §9; ⛔ the medic never writes his health) · gesture cleared. Treatment time SOP on the medic's type: P1 (`Incapacitated`) 60 s, P2 (`Wounded`) 30 s | §20.1; IR-9 |
+| **MD-2** | `MedicalResponse` on a paramedic team: search the scene (inside the inner ring when the cordon's scene marker exists, else 40 m round `@Scene`), triage by IR-8 — `Incapacitated` first, then `Wounded`, nearest first, the walking wounded at the CCS last, the dead skipped — and treat each with `TreatCasualty`; keep 15 m from any fire (SP-2's hazard test) | §3.2; IR-8 / IR-9 |
+| **MD-3** | the squad medic `CasualtyCare` calls `TreatCasualty` before its carry (§20.1) — ⛔ never a second treatment step | §20.1 |
+| **MD-4** | the stretcher to the ambulance and the hospital hand-over (IR-15) WAIT on drone's CE-15035 (a carry ordered from a trigger never picks up); build them the moment it lands, with `StretcherToVehicle` (drone's, CE-13318) — ⛔ never a workaround | §3.2; IR-15 |
+
+## 12. S4's fire response — ship, in parallel *(2026-12-29; R-4456; user: "Merge lanes, ship is idle")*
+
+| # | default | basis |
+|---|---|---|
+| **FR-1** | ⛔ REUSE the built firefighting — `Firefight` (an engine drives up, crews out, plays its monitor) and `Extinguish` (room by room) from CE-2615 and the fire callout (Water_Jets); `FindEngineStand` (backend, CE-13322) chooses where the engine stands | Water_Jets; PLAN §9 SP-3 |
+| **FR-2** | **rescue first** (C2): a burning building with a casualty inside ⇒ a crew goes in BEFORE the scene is Working (the one exception to C1), carries him out to the CCS (the carry, now trigger-orderable — CE-15035 fixed by behaviors) | §11 C2 |
+| **FR-3** | **carry from danger** (C3): a casualty inside any fire's danger radius (SP-2: fire + 15 m) is carried OUT to the CCS by firefighters; medics never enter it | §11 C3 |
+| **FR-4** | **the water order** (C7): water first on the room nearest a casualty, then a room on a spread path toward people, then the rest | §11 C7 |
+| **FR-5** | a `FireResponse` play on the fire commander, started by a Trigger now and ordered by the HQ (CE-13315) later; ⛔ never a second firefight or extinguish behaviour — this play ORDERS the existing ones | §11, §12 |
+
+## 13. S5's witness calls — drone, in parallel *(2026-12-29; R-4456 PL-8; user: "Drone idle")*
+
+| # | default | basis |
+|---|---|---|
+| **WC-1** | a WITNESS: a civilian who heard an Explosion-class sound within 150 m (`Fear.FrightFrom`, `Fear.LastClass`) or SEES a casualty or a fire, and is not `Incapacitated`, calls after a seeded 20–90 s (shock first) — inside the ONE civilian machine (`CivilianBehavior`), never a second machine | PL-8; City §4 |
+| **WC-2** | the call is `RaiseRequest` (behaviors' CE-13314 prerequisite) to the scenario's dispatch HQ (the LC-1 HQ; with several, the one whose stations are nearest), carrying what he knows: the place (the sound's source or the casualty / fire he sees), the kind (blast / fire / casualties), how many casualties he sees | §18.1; SD-9 |
+| **WC-3** | the HQ opens ONE incident: a call within 100 m and 15 min of an open incident ADDS to its picture (a caller count, the largest casualty count) — never a second incident. ⚠ The picture is behaviors' CE-13315 slice B; until it lands, assert only that the FIRST call reaches the HQ and the stations answer (slice A, `ir-dispatch`) | IR-20, IR-24 |
+| **WC-4** | while calling he stands still with a phone gesture — append `GestureKind.PhoneCall` (the next value; byte enum, append only, `wire-id-check.py`) and a NOTE to unreal-ig (a clip of a man on a phone) | SD-6's pattern |
+| **WC-5** | the LC-2 attack macros get a parameter `call: auto | none` (default auto, as built); `none` leaves the call to the witnesses — ⛔ never a second macro | PLAN §5 LC-2 |

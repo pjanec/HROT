@@ -85,6 +85,10 @@ namespace Fdp.Toolkit.Combat.Systems
             ref var pose = ref repo.GetComponentRW<TurretPose>(part);
             pose = TurretSlew.Step(pose, azimuth, elevation, turret, dt);
             status.State = TurretSlew.OnTarget(pose, azimuth, elevation) ? WeaponTaskState.OnTarget : WeaponTaskState.Slewing;
+            // ⭐⭐ CE-2635 (CE-13337) — EVERY tick, tracking or engaging: does the crest in front of the bore mask the target? Reported as the Reason beside
+            //   a live State (not a failure), so the brain's lane run creeps on until the bore CLEARS and stops right there — hull down — while the
+            //   gunner's lay runs from the first sight. 📐 ua-hill-attack: the commander sees over the ridge ~5 m before the gun can.
+            if (!task.Target.IsNull && LineOfFire.CrestMasked(repo, hull, task.MountIndex, aim)) status.Reason = WeaponTaskFailure.Masked;
             if (task.Mode == WeaponTaskMode.Engage) Engage(repo, part, hull, task, ref status, task.AimMode == AimModes.Line ? aim : task.Point);
             return status;
         }
@@ -131,6 +135,16 @@ namespace Fdp.Toolkit.Combat.Systems
                 float sigma = HitModel.Sigma(repo, hull, CombatTkb.MountOf(repo, hull, task.MountIndex), HitModel.Now(repo));
                 if (task.Target.IsNull ? LineOfFire.BlockedByNeutral(repo, hull, point, sigma)
                                        : LineOfFire.BlockedByNeutral(repo, hull, task.Target, sigma)) return;
+            }
+
+            // ⭐⭐ CE-13337 (R-4457) — nor into the CREST in front of the bore: the commander sees over the ridge before the gun can, and a round laid on the
+            //   target from there meets the ground short of it (📐 ua-hill-attack: every round went into the crest). The muscle holds it and says why —
+            //   the brain's run steps on to hull down. ⛔ Before: the task fired it and only the (untracked) refusal of FireProcessingSystem knew.
+            if (status.Reason == WeaponTaskFailure.Masked)   // judged once this tick in Run (CE-2635)
+            {
+                status.State = WeaponTaskState.Failed;
+                status.Reason = WeaponTaskFailure.Masked;
+                return;
             }
 
             repo.Bus.Publish(new Fdp.Toolkit.Combat.Events.WeaponFireIntent

@@ -1,0 +1,333 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13320 (Living City S4, PD-5; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md 22.2, 22.2a) - NO TRAFFIC INSIDE A POLICE CORDON. The same cordon as ir-police-cordon (the central junction of living-town, inner 30 m, outer 50 m), with living-town's SUMO traffic running (25 cars, 10 pedestrians, authored on a TrafficDemand entity). The cordon implements IRoadClosureSource, so BridgeClosureSystem - the one closure writer - closes every SUMO edge that enters the outer ring, and SUMO reroutes round it. A SUMO walker who is inside the ring is given up by SUMO and becomes our own civilian keeping his network id (TrafficPanicSystem, the same path a shot or a blast uses). Judge: the four edges through the junction are CLOSED while the cordon stands, and no SUMO car is ever inside the inner ring. Fail: an edge into the cordon stays open, or a car drives through the incident. Check: scripts/scenario-regression.sh ir-no-run-over"
+ },
+ "entities": {
+  "13319000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     110.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Police cordon",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "cordon"
+   },
+   "Behavior": {
+    "Name": "SecureScene",
+    "Params": {
+     "Inner": 30.0,
+     "OuterMargin": 20.0,
+     "MaxGap": 60.0,
+     "Speed": 3.0,
+     "scene": [
+      150.0,
+      150.0,
+      0.0
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13319000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     136.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     140.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     144.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 3",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     148.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 4",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     152.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 5",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     156.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 6",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000016": {
+   "SimTransform": {
+    "Position": [
+     160.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 7",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000017": {
+   "SimTransform": {
+    "Position": [
+     164.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 8",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13320000-0000-4000-8000-000000000099": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 25,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 10,
+    "CarSpawnPerStep": 5,
+    "ShotPanicRadius": 0,
+    "BlastPanicRadius": 0,
+    "MaxConverted": 16
+   }
+  }
+ }
+}

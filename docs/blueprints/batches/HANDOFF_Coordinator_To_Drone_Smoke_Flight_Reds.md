@@ -1,7 +1,7 @@
 <!--STATUS
-state: LIVE
+state: HISTORICAL
 updated: 2026-12-26
-current-answer: §Items
+current-answer: DONE — see REPORT_Drone_Smoke_Flight_Reds.md
 related-designs:
   - ../../DESIGN_Scenario_Regression.md — §23 (smoke), §23.5b (where these reds came from)
   - ../../designs/air-attack/DESIGN_Air_Combat.md — D-1
@@ -9,6 +9,10 @@ related-designs:
   - NOTE_Coordinator_To_Air_Smoke_Gcas.md · NOTE_Coordinator_To_Aero_Smoke_Takeoff.md — the FYIs this handoff replaces
   - STATUS_Coordinator_Smoke.md — the smoke log
 -->
+# ✅ DONE — see [REPORT_Drone_Smoke_Flight_Reds](REPORT_Drone_Smoke_Flight_Reds.md)
+
+⭐ Both items green `2026-12-29`; NEITHER was an engine defect — D-1 was the scenario asking GCAS to fire where there was no danger, D-2 was already green with a golden stale since the CE-2618 sweep.
+
 # HANDOFF coordinator → drone: the flight reds smoke found (GCAS, take-off)
 
 🔒 User, `2026-12-26`: *"backend, behaviors, drone lanes are idle they might solve some reds"*.

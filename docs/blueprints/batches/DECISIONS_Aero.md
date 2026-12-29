@@ -10,6 +10,23 @@ related-designs:
 -->
 # DECISIONS — aero lane (newest first)
 
+## 2. `CE-14040` — the EQS solver's view carries NO ROAD GRAPH, so a road-aware template answers nothing *(`2026-12-29`)*
+
+**Status: SKIPPED — the seam is backend's (PROTOCOL §3). Measured in a live `ir-police-cordon` run; [NOTE sent](NOTE_Aero_To_Backend_Eqs_View_Has_No_Road_Graph.md).**
+
+⭐ **The measurement** is in the note and in [§22.1e](../../designs/urban-incident/DESIGN_Urban_Incident_Response.md): the terrain publishes the graph, the graph
+is correct, the template is discovered, the ask round-trips — and the generator is told there is no graph on every tick, while COVER answers from the same view.
+
+| option | |
+|---|---|
+| ⭐⭐ **A (aero's lean) — the solver's world carries `ZoneEnvironmentData`**, the way `ICoverProvider` already reaches it | one more singleton on a path that exists; `ZoneEnvironmentData` is already THE source every in-world reader uses (`CarKinematicsSystem`, `PathfindingSolverSystem`, `GroundSurfaces`); no new mechanism, and every future road-aware template works by construction |
+| B — a road-graph PROVIDER singleton for the EQS, like `ICoverProvider` | a second way to reach one piece of state (ruling 9) unless the provider replaces the others too |
+| C — the generator takes the graph by injection | ⛔ an `IEqsGenerator` is constructed by the template, not by the node: there is nowhere to inject from |
+
+⚠ **What aero built anyway, so the fix is visible the moment it lands:** the generator distinguishes *"this node has NO road graph"* (one answer carrying
+`FlagNoRoadGraph`) from *"no road crosses the ring"* (open ground), and `SecureScene` treats the first as IGNORANCE — it plans nothing and asks again, rather
+than ringing the circle. `ir-police-cordon` is committed RED on exactly the rows this blocks.
+
 ## 1. `CE-14014` / `CE-14015` — a runway EQS answer cannot say WHICH runway it is, and `EqsResult` is full. Overload a field, widen the struct, or fix it on the asker's side?  — ✅ **DECIDED `2026-12-24` (user): *"Leave as built"*** (option A)
 
 **Status: SKIPPED — needs a decision (PROTOCOL §3). Measured `2026-12-24`. ⚠ AMENDED the same day — see "What later measurement changed" below: CE-14014 turned out to be LATENT, so this decision is now really about CE-14015 alone.**

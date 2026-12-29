@@ -633,11 +633,25 @@ namespace Fdp.Toolkit.Combat.Executors
                             : GuidedFlightSeconds(world, entity, p.Target, mountDto, weapon.MuzzleVelocity, loadedAmmo);
                 }
                 if (status.RoundsFired > accounted) accounted = status.RoundsFired;
+                // ⭐⭐ CE-2635 (CE-13337) — the muscle HELD the round: the crest masks the bore. Like the per-shot Masked hold (ShotLedger.Held) the action
+                //   stays Running and keeps its aim: the hull steps on to hull down and the round goes the moment the bore clears — ⛔ never a fresh
+                //   lay per step (📐 ua-hill-attack: three steps × the M1's 3.5 s lay put the round 15 s after first sight)
+                if (status.State == WeaponTaskState.Failed && status.Reason == WeaponTaskFailure.Masked)
+                {
+                    channel.Status = NodeStatus.Running;
+                    Say(world, entity, ActionReason.Masked, p.Target);
+                    return;
+                }
                 if (status.State == WeaponTaskState.Failed)
                 {
                     ReleaseTurrets(world, entity);
                     channel.Status = NodeStatus.Failure;
-                    Say(world, entity, status.Reason == WeaponTaskFailure.OutOfArc ? ActionReason.OutOfArc : ActionReason.Failed, p.Target);
+                    Say(world, entity, status.Reason switch
+                    {
+                        WeaponTaskFailure.OutOfArc => ActionReason.OutOfArc,
+                        WeaponTaskFailure.Masked => ActionReason.Masked,   // ⭐ CE-13337 — the muscle held the round: the crest masks the bore
+                        _ => ActionReason.Failed,
+                    }, p.Target);
                     return;
                 }
             }

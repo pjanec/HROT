@@ -207,10 +207,77 @@ public sealed class SourceImportTests : IDisposable
         try
         {
             Fdp.Toolkit.Terrain.RoadCorridors.Level(z, n, n, System.Numerics.Vector2.Zero, 1f, new[] { road },
-                Array.Empty<(System.Numerics.Vector2[], float)>(), Array.Empty<System.Numerics.Vector2[]>(), new Fdp.Toolkit.Terrain.CorridorReport());
+                Array.Empty<Fdp.Toolkit.Terrain.RoadCorridors.JunctionPlate>(), Array.Empty<System.Numerics.Vector2[]>(), new Fdp.Toolkit.Terrain.CorridorReport());
         }
         finally { Fdp.Core.LoadProgress.Current = null; }
         Assert.True(progress.Value - before >= 500, $"one road advanced the count {progress.Value - before} times");
+    }
+
+    // ── CE-5523 (G-21b, R-5086) — a junction on a slope is a tilted plane ─────────────────────
+
+    private static RoadCorridors.JunctionPlate SquarePlate(float[] z, int cols, int rows, float cx, float cy)
+    {
+        var poly = new System.Numerics.Vector2[] { new(cx - 5, cy - 5), new(cx + 5, cy - 5), new(cx + 5, cy + 5), new(cx - 5, cy + 5) };
+        var samples = new List<System.Numerics.Vector3>();
+        for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++)
+                if (PolygonMath.Contains(poly, new System.Numerics.Vector2(c, r))) samples.Add(new System.Numerics.Vector3(c, r, z[r * cols + c]));
+        var at = new System.Numerics.Vector2(cx, cy);
+        float h = z[(int)cy * cols + (int)cx];
+        return new RoadCorridors.JunctionPlate(poly, at, h, RoadCorridors.FitTilt(samples, at, h));
+    }
+
+    /// <summary>
+    /// Ground rising 0.19 m/m (10.8°), two 10 m junctions 20 m apart and the road between them: levelled flat, the whole 3.8 m rise lands on the 10 m between
+    /// the plates (20.8°, no vehicle navmesh); tilted, they take 1.4 m of it. 🔴 Mutation: the plates' Grad forced to zero ⇒ red.
+    /// </summary>
+    [Fact]
+    public void CE5523_AJunctionOnASlope_IsATiltedPlane_AndTheRoadBetweenStaysUnder20Degrees()
+    {
+        const int cols = 101, rows = 61;
+        var z = new float[cols * rows];
+        for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++) z[r * cols + c] = 0.19f * r;
+        var south = SquarePlate(z, cols, rows, 50, 20);
+        var north = SquarePlate(z, cols, rows, 50, 40);
+        var line = new System.Numerics.Vector2[] { new(50, 25), new(50, 35) };
+        var road = new RoadCorridor(line, 3f, south.HeightAt(line[0]), north.HeightAt(line[1]));
+        RoadCorridors.Level(z, cols, rows, System.Numerics.Vector2.Zero, 1f, new[] { road }, new[] { south, north },
+            Array.Empty<System.Numerics.Vector2[]>(), new CorridorReport());
+        float max = 0f;
+        for (int r = 20; r < 40; r++) max = MathF.Max(max, MathF.Abs(z[(r + 1) * cols + 50] - z[r * cols + 50]));
+        Assert.True(max <= MathF.Tan(20f * MathF.PI / 180f), $"the steepest step is {MathF.Atan(max) * 180f / MathF.PI:0.0} degrees");
+    }
+
+    [Fact]
+    public void CE5523_AJunctionOnLevelGround_StaysFlat()
+    {
+        const int cols = 41, rows = 41;
+        var z = new float[cols * rows];
+        for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++) z[r * cols + c] = 100f + ((c * 7 + r * 13) % 5 - 2) * 0.01f;
+        var plate = SquarePlate(z, cols, rows, 20, 20);
+        Assert.True(plate.Grad.Length() < 0.005f, $"tilt {plate.Grad.Length()}");
+        RoadCorridors.Level(z, cols, rows, System.Numerics.Vector2.Zero, 1f, Array.Empty<RoadCorridor>(), new[] { plate },
+            Array.Empty<System.Numerics.Vector2[]>(), new CorridorReport());
+        int inside = 0;
+        for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++)
+                if (PolygonMath.Contains(plate.Polygon, new System.Numerics.Vector2(c, r))) { inside++; Assert.InRange(z[r * cols + c], 99.97f, 100.03f); }
+        Assert.True(inside >= 81, $"{inside} posts inside the plate");
+    }
+
+    [Fact]
+    public void CE5523_TheTilt_IsCappedAt8Degrees()
+    {
+        float slope = MathF.Tan(30f * MathF.PI / 180f);
+        var dir = System.Numerics.Vector2.Normalize(new System.Numerics.Vector2(3, -4));
+        var samples = new List<System.Numerics.Vector3>();
+        for (int x = -5; x <= 5; x++)
+            for (int y = -5; y <= 5; y++) samples.Add(new System.Numerics.Vector3(x, y, 50f + slope * System.Numerics.Vector2.Dot(dir, new System.Numerics.Vector2(x, y))));
+        var g = RoadCorridors.FitTilt(samples, System.Numerics.Vector2.Zero, 50f);
+        Assert.Equal(MathF.Tan(8f * MathF.PI / 180f), g.Length(), 1e-4f);
+        Assert.True(System.Numerics.Vector2.Dot(System.Numerics.Vector2.Normalize(g), dir) > 0.9999f, $"direction {g}");
     }
 
     /// <summary>⭐ <c>CE-5060</c> P2 — a load waiting for ANOTHER import of the same terrain (a second node on this machine) keeps its count moving while it waits.

@@ -1556,7 +1556,8 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/uc-a10-zu23-dry",
       "scenarios/demos/weapons-and-fires/uc-request-chain",
-      "scenarios/demos/weapons-and-fires/uc-request-chain-dry"
+      "scenarios/demos/weapons-and-fires/uc-request-chain-dry",
+      "scenarios/tutorials/tut-106-calling-for-help"
      ]
     },
     {
@@ -6883,6 +6884,15 @@
      "mechanism": "living-city",
      "scenarios": [
       "scenarios/tests/ir-blast-fire"
+     ]
+    },
+    {
+     "id": "CITY-DISPATCH-HQ",
+     "capability": "A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren; it keeps one incident picture (casualties, the lead) and moves it from Called to Working by reports and SOP timeouts, the police taking the lead",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-dispatch",
+      "scenarios/tests/ir-command-handover"
      ]
     }
    ]

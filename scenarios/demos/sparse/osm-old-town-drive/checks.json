@@ -1,0 +1,76 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - a vehicle leaves Štěchovice's old town up its south main road and over the Kocába bridge (CE-5523 G-21b tilted junctions, CE-5521 the deck reaching the road).",
+  "runFor": 240,
+  "golden": false,
+  "expect": [
+    {
+      "name": "(P1) its plan is whole, to the north bank, no longer than 400 m",
+      "on": "route",
+      "who": "Blue Tank",
+      "before": 30,
+      "planned": true,
+      "length": [
+        "<=",
+        400
+      ],
+      "ends": [
+        262,
+        843
+      ],
+      "within": 12
+    },
+    {
+      "name": "(F1) the tank reaches the north-bank junction (262, 843) within 15 m",
+      "on": "near",
+      "who": "Blue Tank",
+      "point": [
+        262,
+        843
+      ],
+      "within": 15,
+      "before": 220
+    },
+    {
+      "name": "(F2) its move reports Arrived",
+      "on": "field",
+      "who": "Blue Tank",
+      "path": "NavigationStatus.Result",
+      "op": "==",
+      "value": "Arrived",
+      "before": 230
+    },
+    {
+      "name": "(R1) its move never fails",
+      "never": {
+        "on": "field",
+        "who": "Blue Tank",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    },
+    {
+      "name": "(R2) it drives up the old town's south main road (within 6 m of (278, 686))",
+      "on": "near",
+      "who": "Blue Tank",
+      "point": [
+        278,
+        686
+      ],
+      "within": 6
+    },
+    {
+      "name": "(R3) it crosses the Kocába bridge (within 6 m of (271, 760))",
+      "on": "near",
+      "who": "Blue Tank",
+      "point": [
+        271,
+        760
+      ],
+      "within": 6
+    }
+  ]
+}

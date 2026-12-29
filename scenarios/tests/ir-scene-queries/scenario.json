@@ -1,0 +1,403 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: Living City S4 scene-plan queries (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §9.1; CE-13321, CE-13322) on living-town: a charge bursts 8 m west of shop A (a room of it burns) with three casualties down, one of them on the road; the probes ask for the casualty station, the loading point, three vehicle stands, the rendezvous point and a landing site, and put each answer on a marker. Judge: the rendezvous point is outside the outer ring on the police station's side; the casualty station is inside the ring, outside the 25 m hazard, on nobody, by a road; no vehicle stand is over a lying man or on the access -> casualty station lane; nobody is on the landing site."
+ },
+ "entities": {
+  "13322000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     92,
+     165,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 618
+   },
+   "EntityInfo": {
+    "Name": "Charge",
+    "ForceId": "Neutral"
+   },
+   "ChargeTimer": {
+    "DetonateAt": 2
+   }
+  },
+  "13322000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     90,
+     163,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Casualty 1",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 0,
+    "Max": 100
+   }
+  },
+  "13322000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     88,
+     168,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Casualty 2",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 0,
+    "Max": 100
+   }
+  },
+  "13322000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     55.5,
+     188.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Casualty 3",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 0,
+    "Max": 100
+   }
+  },
+  "13322000-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     290,
+     135,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 166
+   },
+   "EntityInfo": {
+    "Name": "Police car",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     290,
+     125,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     290,
+     115,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 170
+   },
+   "EntityInfo": {
+    "Name": "Fire engine",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     290,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Station",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     55,
+     200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Access",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     106,
+     166,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Room",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     2,
+     2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "RVP",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     2,
+     2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "CCS",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     2,
+     2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Loading point",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     2,
+     2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Stand 1",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     2,
+     2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Stand 2",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000016": {
+   "SimTransform": {
+    "Position": [
+     2,
+     2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Stand 3",
+    "ForceId": "Neutral"
+   }
+  },
+  "13322000-0000-4000-8000-000000000017": {
+   "SimTransform": {
+    "Position": [
+     2,
+     2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "LZ",
+    "ForceId": "Neutral"
+   }
+  }
+ }
+}

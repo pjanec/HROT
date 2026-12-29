@@ -968,6 +968,65 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(Fdp.Toolkit.Combat.PointMass.DragK(0.151f), human.DragK, 6);
         }
 
+        /// <summary>A gun carrier of one mount of <paramref name="category"/> loading the catalogue's HEAT-MP round (it states a G7 coefficient), with no spread.</summary>
+        private Entity CannonShooter(Fdp.Toolkit.Tkb.Domain.WeaponCategory category, float muzzle)
+        {
+            _world.RegisterComponent<TkbIdentity>();
+            const long Gun = 9721;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Core.Tkb.MunitionTkbCatalog.RegisterAll(db);
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+            var gun = new Fdp.Interfaces.TkbTemplate("test gun carrier", Gun);
+            gun.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts = { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto
+                { Category = category, AmmoGuid = (ulong)Hrot.Map.Common.TkbEntityTypes.Munition_TankHeatMp, InitialAmmunition = 40, DamagePerHit = 100,
+                  MuzzleVelocity = muzzle, Range = 3000f } } });
+            db.Register(gun);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var man = SpawnShooter(Vector3.Zero, muzzleVelocity: muzzle);
+            _world.AddComponent(man, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)Gun });
+            return man;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13341</c> (R-4458) — an AI tank gun's (and autocannon's) round flies the point mass and the gunner aims for its drop: flown by the same
+        /// integrator from the muzzle, it passes within 0.5 m of the point 2 000 m away. 🔴 Red-proofs: the superelevation removed ⇒ it falls ~10 m short of the
+        /// point; the cannon categories removed from the rule ⇒ a straight round, <c>Flight</c> 0.
+        /// </summary>
+        [Theory]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.TankGun)]
+        [InlineData(Fdp.Toolkit.Tkb.Domain.WeaponCategory.Autocannon)]
+        public void CE13341_AnAiCannonRound_IsAimedForItsDrop_AndPassesThePoint(Fdp.Toolkit.Tkb.Domain.WeaponCategory category)
+        {
+            var man = CannonShooter(category, 1500f);
+            var point = new Vector3(2000f, 0f, 2f);
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = point });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            var round = Assert.Single(Rounds());
+            var proj = _world.GetComponent<BallisticProjectile>(round);
+            Assert.Equal((byte)1, proj.Flight);
+            Vector3 at = (Vector3)_world.GetComponent<SimTransform>(round).Position, prev = at;
+            var v = proj.TrueVelocity;
+            for (int i = 0; i < 600 && at.X < point.X; i++) { prev = at; at += Fdp.Toolkit.Combat.PointMass.Step(ref v, 1f / 60f, proj.DragK); }
+            var crossing = Vector3.Lerp(prev, at, (point.X - prev.X) / (at.X - prev.X));
+            Assert.InRange(Vector3.Distance(crossing, point), 0f, 0.5f);
+        }
+
+        /// <summary>⭐ <c>CE-13341</c> — small arms stay straight (D-199, narrowed): an AI machine gun's round of the same ammunition is <c>Flight</c> 0.
+        /// 🔴 Red-proof: <c>MachineGun</c> added to the cannon rule ⇒ red.</summary>
+        [Fact]
+        public void CE13341_AnAiMachineGunRound_StaysStraight()
+        {
+            var man = CannonShooter(Fdp.Toolkit.Tkb.Domain.WeaponCategory.MachineGun, 800f);
+            var point = new Vector3(600f, 0f, 2f);
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = man, AtPoint = true, TargetPoint = point });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            var proj = _world.GetComponent<BallisticProjectile>(Assert.Single(Rounds()));
+            Assert.Equal((byte)0, proj.Flight);
+            Assert.Equal(0f, proj.DragK);
+        }
+
         private System.Collections.Generic.List<Entity> Rounds()
         {
             var rounds = new System.Collections.Generic.List<Entity>();
@@ -1672,6 +1731,58 @@ namespace Fdp.Toolkit.Combat.Tests
             var answers = _world.Bus.Read<WeaponFireNotification>().ToArray();
             Assert.Single(answers);
             return answers[0];
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> (R-4457) — on the hill-attack ridge an AI TANK GUN at the spot its commander first sees over (y 188: eye 2.5 m clears, the bore
+        /// 2.2 m meets the ground past the flat top) is REFUSED <see cref="FireRefusal.Masked"/> — no round into the crest; on the flat top (y 212) the same
+        /// shot flies. A RIFLE is not judged by the crest (its own 2 m cover rule only). 🔴 Red-proof: <c>CrestMasked</c> off ⇒ a round flies from y 188.
+        /// </summary>
+        [Fact]
+        public void CE13337_AnAiTankGunBehindTheCrest_IsRefusedMasked_OnTheTopItFires_ARifleIsNotJudged()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "hill-attack-ridge");
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "hill-attack-ridge.world.geojson")),
+                "hill-attack-ridge", Fdp.Toolkit.Terrain.TerrainAssets.ForFolder(folder));
+            _world.SetSingletonManaged(terrain);
+            _world.RegisterComponent<TkbIdentity>();
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Fdp.Interfaces.TkbTemplate Type(string name, long id, Fdp.Toolkit.Tkb.Domain.WeaponCategory cat)
+            {
+                var t = new Fdp.Interfaces.TkbTemplate(name, id);
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.SensorCapabilitiesDto { EyeHeightStanding = 2.5f });
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.WeaponSuiteDto { Mounts =
+                    { new Fdp.Toolkit.Tkb.Domain.WeaponMountDto { TurretIndex = -1, MuzzleOffsetZ = 2.2f, MuzzleOffsetY = 0f, MuzzleVelocity = 1500f, Category = cat } } });
+                db.Register(t);
+                return t;
+            }
+            Type("crest tank", 9301, Fdp.Toolkit.Tkb.Domain.WeaponCategory.TankGun);
+            Type("crest rifle", 9302, Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmallArms);
+            _world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            Entity Shooter(float y, long type)
+            {
+                var e = SpawnShooter(new Vector3(275f, y, terrain.GroundHeightAt(275f, y)), 1500f);
+                _world.AddComponent(e, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)(type) });
+                return e;
+            }
+            var target = SpawnTarget(new Vector3(275f, 380f, 0f));
+
+            var behind = Shooter(188f, 9301);
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = behind, Target = target, RequestId = 21 });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            Assert.Equal(0, RoundsFlown());
+            Assert.Equal(FireRefusal.Masked, TheAnswer().Refusal);
+
+            var onTop = Shooter(212f, 9301);
+            _world.Bus.Publish(new WeaponFireIntent { Shooter = onTop, Target = target, RequestId = 22 });
+            _world.Bus.SwapBuffers();
+            _sys.Execute(_world, 0.016f);
+            Assert.Equal(1, RoundsFlown());
+            Assert.True(TheAnswer().Fired);
+
+            Assert.False(Fdp.Toolkit.Combat.LineOfFire.CrestMasked(_world, Shooter(188f, 9302), 0, new Vector3(275f, 380f, 1f)), "a rifle is not judged by the crest");
+            Assert.True(Fdp.Toolkit.Combat.LineOfFire.CrestMasked(_world, behind, 0, new Vector3(275f, 380f, 1f)));
         }
 
         /// <summary>

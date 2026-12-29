@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3 (CE-13314) - the LC-2 ram-then-blast macro and its emergency call \u00b7 KNOWN GAP: the driver, wearing the charge inside the car, survives it: an enclosed passenger is not in the hit grid (CE-3110 I-2c) - NOTE to backend (CE-2625)",
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3 (CE-13314) - the LC-2 ram-then-blast macro and its emergency call \u00b7 KNOWN GAP: the driver, wearing the charge inside the car, survives it: an enclosed passenger is not in the hit grid (CE-3110 I-2c) - NOTE to backend (CE-2625) \u00b7 the crowd hears the blast (CE-2628/CE-2629). Every civilian here is hurt by it (the charge bursts in the crowd), so \u00a721.1's drop / run-clear rows live in ir-blast-civilians; hurt-but-standing men not dropping is CE-2632",
   "runFor": 60,
   "golden": false,
   "expect": [
@@ -57,6 +57,17 @@
           ]
         }
       }
+    },
+    {
+      "name": "the crowd hears the blast (an explosion, whoever set it off)",
+      "on": "field",
+      "who": "*Civilian",
+      "path": "Fear.LastClass",
+      "op": "==",
+      "value": 6,
+      "quantifier": "atLeast:4",
+      "after": "the charge bursts",
+      "before": "the charge bursts+1"
     }
   ]
 }

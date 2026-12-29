@@ -1,0 +1,113 @@
+{
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5 (CE-13315 slice B) - the incident picture on the HQ. States: Called, Dispatched, Assessing, Securing, Working (never back). No cordon behaviour runs here, so Working comes by the SOP standoff (120 s after Securing) - aero's ObjectiveSecure report shortens it. CE-2633 holds the vehicles 45-80 m out; OnSceneM is 60. The police station is 43 m from the blast, so the police car is on scene at once: Called, Dispatched and Assessing pass within a sample or two - the rows check the states that last (Securing, Working); IncidentMachine's rails prove each step.",
+  "runFor": 330,
+  "golden": false,
+  "later": [
+    "Dispatch",
+    "Hospital strike 1",
+    "Hospital strike 1 #1",
+    "Police station strike 1",
+    "Police station strike 1 #1"
+  ],
+  "expect": [
+    {
+      "name": "the bomb bursts",
+      "on": "blast",
+      "n": 1
+    },
+    {
+      "name": "there is an incident (Called or later)",
+      "on": "field",
+      "who": "Dispatch",
+      "path": "IncidentPicture.State",
+      "op": "!=",
+      "value": "None",
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "it reaches Securing (police on scene)",
+      "on": "field",
+      "who": "Dispatch",
+      "path": "IncidentPicture.State",
+      "op": "==",
+      "value": "Securing",
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "the police lead",
+      "on": "field",
+      "who": "Dispatch",
+      "path": "IncidentPicture.LeadService",
+      "op": "==",
+      "value": "Police",
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "it reaches Working",
+      "on": "field",
+      "who": "Dispatch",
+      "path": "IncidentPicture.State",
+      "op": "==",
+      "value": "Working",
+      "after": "it reaches Securing (police on scene)"
+    },
+    {
+      "name": "the call's casualties are counted (the call says 4)",
+      "on": "field",
+      "who": "Dispatch",
+      "path": "IncidentPicture.Casualties",
+      "op": ">=",
+      "value": 4,
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "it never goes back from Working",
+      "never": {
+        "on": "field",
+        "who": "Dispatch",
+        "path": "IncidentPicture.State",
+        "op": "!=",
+        "value": "Working"
+      },
+      "after": "it reaches Working"
+    },
+    {
+      "name": "the police car reaches the scene (within 60 m — its stand)",
+      "on": "near",
+      "who": "Police station strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 60,
+      "after": "it reaches Securing (police on scene)"
+    },
+    {
+      "name": "the ambulance is staged outside the scene (40 m+) in the minute before Working",
+      "on": "far",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "m": 40,
+      "for": 30,
+      "after": "it reaches Securing (police on scene)",
+      "before": "it reaches Working"
+    },
+    {
+      "name": "the ambulance goes in once Working (within 60 m — its stand)",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 60,
+      "after": "it reaches Working"
+    }
+  ]
+}

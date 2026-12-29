@@ -280,6 +280,32 @@ namespace Fdp.Toolkit.Combat.Tests
             Assert.Equal(0f, dBeside[0]);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13339</c> — a burst that HURTS a hull puts it under fire (<see cref="UnderFire"/>): that stamp is how the crew's smoke reflex tells a hit
+        /// from a bump. A hull the burst cannot hurt (its armour stops the fragments) is not stamped. 🔴 Red-proof: the stamp removed ⇒ the thin hull has no UnderFire.
+        /// </summary>
+        [Fact]
+        public void CE13339_ABurstThatHurtsAHull_PutsItUnderFire_AnUnhurtHullIsNot()
+        {
+            const long Thin = 790, Thick = 791;
+            var db = (TkbDatabase)_w.GetSingletonManaged<ITkbDatabase>();
+            var thin = new TkbTemplate("thin hull", Thin);
+            thin.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 1000, ArmorFront = 0.3f, ArmorSide = 0.3f, ArmorRear = 0.3f, ArmorTop = 0.3f });
+            db.Register(thin);
+            var thick = new TkbTemplate("thick hull", Thick);
+            thick.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 1000, ArmorFront = 500, ArmorSide = 500, ArmorRear = 500, ArmorTop = 500 });
+            db.Register(thick);
+            if (!_w.IsComponentTypeRegistered<UnderFire>()) _w.RegisterComponent<UnderFire>();
+            var a = Hull(Thin, 0f, 4f, 1000f, 2f, 2.5f);
+            var (_, dThin) = Burst(Grenade, new Vector3(3.0f, 4, 0.1f), a);
+            Assert.True(dThin[0] > 0f, $"the thin hull is hurt ({dThin[0]})");
+            Assert.True(_w.HasComponent<UnderFire>(a), "a hull a burst hurt is under fire");
+            var b = Hull(Thick, 0f, 40f, 1000f, 2f, 2.5f);
+            var (_, dThick) = Burst(Grenade, new Vector3(3.0f, 40, 0.1f), b);
+            Assert.Equal(0f, dThick[0]);
+            Assert.False(_w.HasComponent<UnderFire>(b), "a hull the burst could not hurt is not");
+        }
+
         // ── ⭐ R-2019 (D-M1 + D-M2; DESIGN_Armour_Hit_Model §7.5) — area effects against vehicles ──────────────
 
         private const long Bomb = 6020, Pickup = 778, Mbt = 779;

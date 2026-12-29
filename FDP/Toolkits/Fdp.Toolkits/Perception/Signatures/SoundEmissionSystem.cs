@@ -138,7 +138,7 @@ namespace Fdp.Toolkit.Perception.Signatures
                     ref var a = ref repo.GetComponentRW<AcousticEmitter>(det.Shooter);
                     a.DetonationTimeLeft = SoundLingerSeconds;
                     a.DetonationX = det.HitX; a.DetonationY = det.HitY; a.DetonationZ = det.HitZ;
-                    if (a.DetonationAudibleRange > 0f)
+                    if (a.DetonationAudibleRange > 0f && !NoBlast(repo, det.Ammo))
                         ring.Append(Emission(repo, det.Shooter, SoundKind.Detonation, a.DetonationClass, new System.Numerics.Vector3(det.HitX, det.HitY, det.HitZ),
                                              a.DetonationAudibleRange, ring.Now, det.Ammo, a.Family));   // a burst's signature is its munition (Q95 A)
                 }
@@ -258,6 +258,14 @@ namespace Fdp.Toolkit.Perception.Signatures
                 Force  = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(source) ? (byte)repo.GetComponentRO<EntityInfo>(source).ForceId : (byte)0,
                 Kind   = (byte)kind, Class = cls, At = at, Carry = carry, Time = (SimInstant)time, Signature = signature, Family = family,
             };
+
+        /// <summary>⭐ CE-2631 — a burst that is NO BLAST: a baton round, tear gas, smoke, water (its warhead's kind). The launcher's emitter states one
+        /// burst for all its rounds (CE-3278), so without this a gas canister landing was heard as an Explosion — 📌 since the blast DROP (CE-13312) a
+        /// rioter fell flat at it and never picked the canister up (ua-armed-gas-throwback). The pop is too small to be heard as anything.</summary>
+        public static bool NoBlast(EntityRepository repo, long ammo)
+            => Fdp.Toolkit.Tkb.Parameters.ParameterResolver.WarheadOnly(Fdp.Toolkit.Combat.Munitions.DbOf(repo), ammo)?.Kind
+                is Fdp.Toolkit.Tkb.Domain.WarheadKind.Blunt or Fdp.Toolkit.Tkb.Domain.WarheadKind.Irritant
+                or Fdp.Toolkit.Tkb.Domain.WarheadKind.Smoke or Fdp.Toolkit.Tkb.Domain.WarheadKind.Water;
 
         /// <summary>⭐ CE-2628 — how far a munition's OWN burst carries (its type's <c>SignaturesDto.Acoustic.DetonationAudibleRange</c>); 0 when it
         /// states none (every launched round: its launcher's emitter carries the burst, CE-3278).</summary>

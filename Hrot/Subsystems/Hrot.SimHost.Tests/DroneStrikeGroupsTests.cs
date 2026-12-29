@@ -449,6 +449,39 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> (Urban Incident §21.4) — a station under a <c>SupportCommand</c> HQ hands its launched group to the HQ; a station under anyone else
+        /// keeps it. 🔴 Red-proof (compiles): <c>HeadquartersOf</c> returning the station ⇒ the group stays under the station ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13315_AStationUnderTheDispatchHq_HandsItsLaunchedGroupToIt(bool isHq)
+        {
+            _w.RegisterComponent<Fdp.Core.CommandHierarchy.UnitSubordinate>();
+            const long StationType = 9466;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var t = new Fdp.Interfaces.TkbTemplate("test station", StationType);
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto());
+            db.Register(t);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var hq = _w.CreateEntity();
+            _w.AddComponent(hq, new BehaviorState { ActiveBehaviorHash = Fdp.Toolkit.Behavior.BehaviorHash.FromName(isHq ? BehaviorNames.SupportCommand : BehaviorNames.MoveToLocation) });
+            var station = Post(fpv: 2);
+            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            _w.AddComponent(station, new Fdp.Core.CommandHierarchy.UnitSubordinate { Commander = hq });
+            var sys = new DroneStrikeGroupSystem();
+            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Fpv, 1) }, "", ""));
+            var asked = Asked();
+            var group = Create(asked[0]);
+            Create(asked[1]);
+            _w.Bus.SwapBuffers();
+            sys.Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            var assign = _w.Bus.Read<CmdAssignSubordinate>().ToArray();
+            Assert.Contains(assign, a => a.Subordinate == group && a.Commander == (isHq ? hq : station));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2622</c> (PLAN_Living_City D-25) — a STATION's launched group settles UNDER the station (its vehicles under the group, as every group); a drone
         /// post's group is under nobody. 🔴 Red-proof: the station test dropped ⇒ no group-to-station assignment ⇒ red.
         /// </summary>
