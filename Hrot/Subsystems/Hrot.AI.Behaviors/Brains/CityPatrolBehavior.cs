@@ -1,0 +1,125 @@
+using System;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Fbt;
+using Fbt.Compiler;
+using Fbt.Kernel;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Diagnostics;
+using Fdp.Toolkit.Navigation;
+using Fdp.Toolkit.Spatial.Eqs;
+using FDP.Eqs;
+using Hrot.Map.Definitions.Behavior;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>⭐ <c>CE-13316</c> (IR-26 / SD-13) — a patrol car's district and its working state (§24).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CityPatrolParams
+    {
+        /// <summary>His district: this far round his station (m); 0 ⇒ <see cref="CityPatrolBehavior.DefaultPatrolRadiusM"/>.</summary>
+        public float PatrolRadiusMetres;
+        /// <summary>How fast he cruises (m/s); 0 ⇒ the type's own.</summary>
+        public float Speed;
+        /// <summary>Where his district is centred — his station, fixed when the behaviour starts.</summary>
+        public Vector3 Station;
+        public byte Started;
+    }
+
+    /// <summary>⭐ <c>CE-13316</c> — the leg he is driving and the ask that chose it. ⚠ ONE struct with the params (as <c>DroneReconParams</c> does): a
+    /// shared-AI action is handed exactly one blackboard slice, and ⛔ static scratch would be shared by every car in the parallel phase (R-4212).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CityPatrolState
+    {
+        public CityPatrolParams Params;
+        public EqsSensorHandle Sensor;
+        public uint LastAnswerTick;
+        /// <summary>Where this leg ends (valid while <see cref="HasLeg"/> is 1).</summary>
+        public Vector3 Leg;
+        public byte HasLeg;
+        /// <summary>Where the last leg ended, so the next one is somewhere else.</summary>
+        public Vector3 Last;
+        public byte HasLast;
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13316</c> (IR-26 / SD-13; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24) — THE POLICE CAR THAT IS ALREADY OUT: it drives
+    /// its district, road point to road point, in traffic, until the dispatch sends it somewhere.
+    /// <para>⭐ Each leg's target comes from ONE EQS ask (<see cref="FindPatrolRoadPoint"/> over the existing <c>RoadPointsGenerator</c>) centred on his station,
+    /// scored away from where he is — ⛔ never the kerb he is standing on, and ⛔ never a second road generator.</para>
+    /// <para>⭐⭐ ANSWERING A CALL IS NOT A SECOND BEHAVIOUR (§24.2): the dispatch gives the same car a new order, and because that drive is
+    /// <see cref="RoadUse.InTrafficPriority"/> the beacon and siren come on by themselves (<c>LightRuleSystem</c>, CE-13297).</para>
+    /// <para>⭐ Parallel (R-4212): he writes only his own locomotion channel and his own ask; the road graph is read-only in the phase.</para>
+    /// </summary>
+    public static class CityPatrolBehavior
+    {
+        /// <summary>His district (m, SD-13: the whole of `living-town`) · how near the leg's end counts as arrived (m).</summary>
+        public const float DefaultPatrolRadiusM = 400f, ArrivedM = 12f;
+        /// <summary>⭐ Two legs this close are the same corner: the ask is taken again rather than driving 5 m.</summary>
+        public const float SameSpotM = 40f;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Blackboard
+        {
+            public CityPatrolState Patrol;
+        }
+
+        [BehaviorResolver(BehaviorNames.CityPatrol)]
+        public static void Resolve(in CityPatrolParamsJsonDto authored, ref Blackboard block, EntityRepository world, Entity self)
+        {
+            block.Patrol = new CityPatrolState
+            {
+                Params = new CityPatrolParams
+                {
+                    PatrolRadiusMetres = authored.PatrolRadiusMetres > 0f ? authored.PatrolRadiusMetres : DefaultPatrolRadiusM,
+                    Speed = authored.Speed,
+                },
+            };
+        }
+
+        [Behavior(BehaviorNames.CityPatrol, Classes = new[] { "LandPlatform" }, Params = typeof(CityPatrolParamsJsonDto),
+                  Categories = BehaviorCategory.Civilian, Description = "Patrols a district by road (a police car on the beat).")]
+        [BTreeDefinition(BehaviorNames.CityPatrol, Curated = true, Group = "Library/Orders", ParamsType = typeof(Blackboard))]
+        public static BTreeBuilder<Blackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<Blackboard, BTreeContext>()
+                .Action(bb => bb.Patrol, Patrol);
+
+        /// <summary>One tick: drive this leg; at its end ask for the next road point in the district.</summary>
+        [SharedAiAction]
+        public static NodeStatus Patrol(ref CityPatrolState ws, Entity self, EntityRepository world)
+        {
+            ref var p = ref ws.Params;
+            if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Failure;
+            var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
+            if (p.Started == 0) { p.Started = 1; p.Station = at; }      // his district is centred where he came on duty
+
+            float radius = p.PatrolRadiusMetres > 0f ? p.PatrolRadiusMetres : DefaultPatrolRadiusM;
+            if (ws.HasLeg != 0 && Flat(at, ws.Leg) > ArrivedM) return NodeStatus.Running;   // still driving this leg
+
+            if (ws.HasLeg != 0) { ws.Last = ws.Leg; ws.HasLast = 1; ws.HasLeg = 0; }        // arrived: that was the last one
+
+            // ⭐ ONE ask, never per frame. ⚠ "no road graph yet" is NOT an answer — ask again (SecureScene's lesson, §22.1e).
+            if (!SquadManeuverRunner.AskTerrainAll(world, self, ref ws.Sensor, ref ws.LastAnswerTick, FindPatrolRoadPoint.BlueprintId,
+                                                   0, radius, self, p.Station, out var answers) || answers.Count == 0)
+                return NodeStatus.Running;
+
+            var best = answers.GetSpanRO();
+            for (int i = 0; i < answers.Count && i < 16; i++)
+            {
+                var point = new Vector3(best[i].PositionX, best[i].PositionY, best[i].PositionZ);
+                if (Flat(point, p.Station) > radius) continue;                               // ⛔ never out of his district
+                if (ws.HasLast != 0 && Flat(point, ws.Last) <= SameSpotM) continue;          // ⛔ never the corner he has just left
+                ws.Leg = point; ws.HasLeg = 1;
+                break;
+            }
+            if (ws.HasLeg == 0) return NodeStatus.Running;
+
+            float speed = p.Speed > 0f ? p.Speed : 0f;
+            return LocomotionMoveTo.Issue(world, self, ws.Leg, speed, ArrivedM, roadUse: RoadUse.InTraffic, source: MoveSource.Order)
+                ? NodeStatus.Running : NodeStatus.Failure;
+        }
+
+        private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Y - b.Y).Length();
+    }
+}
