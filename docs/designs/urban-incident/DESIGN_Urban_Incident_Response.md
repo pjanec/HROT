@@ -861,8 +861,9 @@ stock, the group unit, its play — the ship's boat waves already use it, `ShipT
 | look | stations: the class `StationPost` (`5.1.*.30.210-213`) and `VisualFamily.StationPost` (a sign on a pole); vehicles and helicopters take the car (van body) and helicopter families; nine picker photos in the atlas (size cap 2.05 -> 2.15 MB) |
 | rails | `NedTkbBuilderCombatTests.CE13294_CE13296_...` |
 
-⚠ **Open, for row 6 (behaviors):** a type carrying `Gen.DroneHq` also reads as a drone cell / drone HQ (`DroneTargets.IsDroneCell`, `SupportCommandBehavior.KindOf`) — a station does
-both today; those two sites need to leave out types with `Gen.Station`. The pad (aircraft) is data only until the launch reads it.
+✅ **Closed `2026-12-29` (backend, cross-lane edit in behaviors files):** a station is never a drone post — `DroneHqs.IsDronePost` (`Gen.DroneHq` and not `Gen.Station`) is the one rule,
+read by `DroneTargets.IsDroneCell` and `SupportCommandBehavior.KindOf`. ⛔ The launch / return readers of `DroneHqDto` (offsets, repair, hatch) are unchanged and include stations.
+The pad (aircraft) is data only until the launch reads it.
 
 ### 19.2 S1 — the launch and the return, drawn *(backend, `2026-12-29`; the diagrams for §19.1 (behaviors' measured decisions, which win where the two differ); CE-13294 / CE-13295 / CE-13296; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.1 / §6.4 D-1…D-3, D-15…D-18, D-25)*
 

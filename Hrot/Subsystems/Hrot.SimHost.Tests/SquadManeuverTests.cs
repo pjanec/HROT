@@ -5444,6 +5444,21 @@ namespace Hrot.SimHost.Tests
             UnitRoster.Add(ref roster, drone);
             repo.SetComponent(team, roster);
             Assert.Equal(SupportAsset.DroneHq, SupportCommandBehavior.KindOf(repo, team));
+            // ⭐ CE-13294 — a hospital's station carries the launch offsets (Gen.DroneHq) for its ambulances: never a drone HQ; a drone post still is
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            const long stationType = 990_660, postType = 990_600;
+            var st = new Fdp.Interfaces.TkbTemplate("test hospital station", stationType);
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto()); st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Service = Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance });
+            db.Register(st);
+            var pt = new Fdp.Interfaces.TkbTemplate("test drone post", postType);
+            pt.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto());
+            db.Register(pt);
+            var station = repo.CreateEntity();
+            repo.AddComponent(station, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)stationType });
+            var dronePost = repo.CreateEntity();
+            repo.AddComponent(dronePost, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)postType });
+            Assert.Equal(SupportAsset.None, SupportCommandBehavior.KindOf(repo, station));
+            Assert.Equal(SupportAsset.DroneHq, SupportCommandBehavior.KindOf(repo, dronePost));
             Running(p, heli, BehaviorNames.AirArmedSearch);   // the helicopter is out
 
             var post = new Vector3(400f, 1500f, 0f);

@@ -64,6 +64,14 @@ namespace Fdp.Toolkit.Motion
             return h.Current >= h.Max || now - h.StateSince >= type.RepairSeconds;
         }
 
+        /// <summary>
+        /// ⭐ Is this type a military DRONE POST (what a target picker and a support dispatcher take for one)? It carries <c>DroneHqDto</c> and is not an emergency
+        /// STATION: a station (<c>StationDto</c>, CE-13294) carries the launch offsets only so its vehicles leave its bay — never a drone cell. ⛔ The launch path reads
+        /// <c>DroneHqDto</c> itself, stations included.
+        /// </summary>
+        public static bool IsDronePost(Fdp.Interfaces.TkbTemplate type)
+            => type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() != null && type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() == null;
+
         /// <summary>⭐ <c>CE-13088</c> — where <paramref name="hq"/>'s drones launch and land: <paramref name="forwardM"/> ahead of it on its heading, at its height.</summary>
         public static Vector3 LaunchPointOf(EntityRepository w, Entity hq, float forwardM, float sideM = 0f)
         {
