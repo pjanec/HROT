@@ -10,6 +10,15 @@ related-designs:
 # STATUS — terrain, the queue
 
 ## 1. Now
+### ⭐ `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Own_Reds_After_S1 (dispatched `c4304237d9`; started `2c1e104dd4`, merged coordinator)
+| # | row | state |
+|---|---|---|
+| 1 | **CE-5522** prefill rail | 🔨 IN PROGRESS — red at line 102: the first-use import writes NO `navtiles` folder (the prefill never writes). Bisecting in a worktree (scratchpad/bisect5522, script bisect5522.sh) from `6dbda709fa` (2026-12-24) to `4fea83ea33` |
+| 2 | **CE-5513** height-store rail vs levelled roads | queued — worker: skip posts on a road corridor (the row's own fix) |
+| 3 | **CE-5133** a synth terrain without its road net, silently | queued — lean: the IMPORTER (the one place every source passes) detects road plain files without `roads.net.xml` ⇒ an ImportReport WARNING, a `terrain.json` `warnings` entry, a logged warning |
+| 4 | **CE-5521** Štěchovice's old town cut off | queued |
+| 5 | **CE-5520** the filtered coarse fetch | queued |
+
 ### ✅ DONE `2026-12-29` — idle, waiting for a handoff. `2026-12-28` overnight — HANDOFF_Coordinator_To_Terrain_Living_City_S1 (R-4453; user: *"take the living city handoff. work autonomously overnight. use warm sonnet"*)
 started at `4fea83ea33` (merged coordinator@e9006dd662+). Self-wake-up `trig_01C7Z88EDQAkap49YKGFdCCM` RE-ENABLED (hourly at :37). Warm worker `a6bd27dece358ddfb`.
 | # | row | state |
