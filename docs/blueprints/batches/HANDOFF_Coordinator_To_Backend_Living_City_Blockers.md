@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: the Living City's open engine rows, in this order (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"Ceck backend"* — your S4 scene queries are done and reported (CE-13321…CE-13323); the lane is idle.
+Dispatched at `c67783a77e`. 🔒 User, `2026-12-29`: *"Ceck backend"* — your S4 scene queries are done and reported (CE-13321…CE-13323); the lane is idle.
 Three rows already filed to you by other lanes; no new ids.
 
 ## How to run it
