@@ -1,0 +1,23 @@
+{
+ "$doc": "CE-15035 repro",
+ "runFor": 60,
+ "golden": false,
+ "expect": [
+  {
+   "name": "the bearer takes him",
+   "on": "aboard",
+   "who": "Casualty",
+   "of": "Bearer",
+   "quantifier": "any",
+   "after": 2.0
+  },
+  {
+   "name": "the casualty ends up in the ambulance",
+   "on": "aboard",
+   "who": "Casualty",
+   "of": "Ambulance",
+   "quantifier": "any",
+   "after": 10.0
+  }
+ ]
+}

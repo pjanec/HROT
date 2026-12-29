@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: HISTORICAL
 updated: 2026-12-29
 current-answer: the whole note
 related-designs:
@@ -13,3 +13,6 @@ related-designs:
 ⭐ **Instead:** merge `behaviors`, check `StretcherToVehicle` now picks the man up from a trigger, and add the stretcher rows to `ir-air-ambulance` (two men carry a
 casualty aboard at the HLS; he is taken off at the roof pad). ⛔ No second change in the order path. If it still fails, extend behaviors' rails with your case
 and say so in a NOTE — then back to your flight-reds queue.
+
+
+⛔ **ITS PREMISE IS WRONG `2026-12-29` (drone):** `7299237e9a` touches NO production code — only a NOTE and two test scenarios. Behaviors did not fix it; they failed to reproduce it, which is what let drone find the real cause (a dead casualty). 📄 [the correction](NOTE_Drone_To_Coordinator_CE15035_Was_Never_Broken.md)
