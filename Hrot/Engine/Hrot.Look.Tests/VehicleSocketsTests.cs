@@ -20,6 +20,7 @@ public sealed class VehicleSocketsTests
         { "hatch_commander", OpeningKind.Hatch }, { "hatch_gunner", OpeningKind.Hatch }, { "hatch_driver", OpeningKind.Hatch }, { "ramp_rear", OpeningKind.Ramp },
         { "door_front_left", OpeningKind.Door }, { "door_front_right", OpeningKind.Door }, { "door_rear", OpeningKind.CargoDoor }, { "door_cabin", OpeningKind.Door },
         { "door_cockpit", OpeningKind.Door }, { "door_crew", OpeningKind.Door }, { "canopy", OpeningKind.Hatch },
+        { "door_rear_left", OpeningKind.Door }, { "door_rear_right", OpeningKind.Door },   // ⭐ CE-3924 — the ambulance's Gen.Openings
     };
 
     [Theory]
@@ -51,6 +52,15 @@ public sealed class VehicleSocketsTests
         Assert.True(right.CentreAt(1f).Y < right.CentreAt(0f).Y - 0.2f);
         Assert.True(VehicleSockets.Opening("door_rear", OpeningKind.CargoDoor, Apc, out var rear));
         Assert.True(rear.CentreAt(1f).X < rear.CentreAt(0f).X - 0.2f, "a rear door swings out backward");
+        // ⭐ CE-3924 — two rear leaves: each on its own half, hinged outside, swinging out to its own side
+        foreach (var (socket, side) in new[] { ("door_rear_left", 1f), ("door_rear_right", -1f) })
+        {
+            Assert.True(VehicleSockets.Opening(socket, OpeningKind.Door, Apc, out var leaf));
+            var shut = leaf.CentreAt(0f);
+            var open = leaf.CentreAt(1f);
+            Assert.True(side * (shut.Y - Hull.Centre.Y) > 0f, socket + " is on its own side");
+            Assert.True(side * (open.Y - shut.Y) > 0.2f && open.X < shut.X - 0.1f, socket + " swings out and back");
+        }
         Assert.True(VehicleSockets.Opening("no_such_socket", OpeningKind.Hatch, Apc, out _));   // by kind
     }
 

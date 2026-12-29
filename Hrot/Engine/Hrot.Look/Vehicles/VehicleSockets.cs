@@ -60,6 +60,8 @@ namespace Hrot.Look.Vehicles
         public const float HatchSide = 0.6f, HatchOpenDegrees = 100f;
         /// <summary>A ramp opens down about its bottom edge (95°); a side door out about its front edge (70°); a rear door out (100°); a canopy up (50°).</summary>
         public const float RampOpenDegrees = 95f, DoorOpenDegrees = 70f, RearDoorOpenDegrees = 100f, CanopyOpenDegrees = 50f;
+        /// <summary>⭐ CE-3924 — one leaf of a double rear door swings out about its outer edge (160°, unreal-ig's ambulance).</summary>
+        public const float RearLeafOpenDegrees = 160f;
         /// <summary>Panel thickness (m).</summary>
         public const float LidThickness = 0.05f;
         /// <summary>A light's core and halo radius (m).</summary>
@@ -84,6 +86,8 @@ namespace Hrot.Look.Vehicles
                 case "door_cockpit": panel = SideDoor(hull, +1f, 0.6f); return true;
                 case "door_cabin": case "door_crew": panel = SideDoor(hull, +1f, 0f); return true;
                 case "door_rear": panel = RearDoor(hull); return true;
+                case "door_rear_left": panel = RearLeaf(hull, +1f); return true;
+                case "door_rear_right": panel = RearLeaf(hull, -1f); return true;
                 case "canopy": panel = Canopy(boxes.Cab ?? new BodyBox(new Vector3(hull.Centre.X + hull.Half.X * 0.5f, hull.Centre.Y, hull.Centre.Z), hull.Half * new Vector3(0.3f, 0.6f, 1f))); return true;
             }
             switch (kind)   // an unknown socket name: by kind
@@ -136,6 +140,14 @@ namespace Hrot.Look.Vehicles
             float height = hull.Half.Z * 2f * 0.7f, width = hull.Half.Y * 2f * 0.6f;
             var hinge = new Vector3(hull.Rear - LidThickness * 0.5f, hull.Centre.Y + width * 0.5f, hull.Bottom + hull.Half.Z * 0.2f + height * 0.5f);
             return new HingedPanel(hinge, new Vector3(0f, 0f, height * 0.5f), new Vector3(0f, -width, 0f), -Vector3.UnitZ, RearDoorOpenDegrees * Rad, LidThickness, false);
+        }
+
+        private static HingedPanel RearLeaf(in BodyBox hull, float side)
+        {
+            // half the rear face, hinged at its OUTER edge (side +1 left, −1 right) and running to the middle; opens outward
+            float height = hull.Half.Z * 2f * 0.7f, width = hull.Half.Y * 0.9f;
+            var hinge = new Vector3(hull.Rear - LidThickness * 0.5f, hull.Centre.Y + side * width, hull.Bottom + hull.Half.Z * 0.2f + height * 0.5f);
+            return new HingedPanel(hinge, new Vector3(0f, 0f, height * 0.5f), new Vector3(0f, -side * width, 0f), side * -Vector3.UnitZ, RearLeafOpenDegrees * Rad, LidThickness, false);
         }
 
         private static HingedPanel Canopy(in BodyBox cab)

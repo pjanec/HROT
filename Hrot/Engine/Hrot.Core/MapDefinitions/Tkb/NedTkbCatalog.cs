@@ -2544,8 +2544,9 @@ namespace Hrot.Map.Definitions.Tkb
         private static void EmergencyServices(NedTkbBuilder builder, TkbDatabase tkbDb)
         {
             const byte Civil = 3;
-            // ⭐ no police officer / paramedic type yet (§19.1): a civilian man stands for both until one exists
+            // ⭐ no police officer type yet (§19.1): a civilian man stands for him (and the news and helicopter crews) until one exists
             const long Crew = TkbEntityTypes.Civilian_AdultMale;
+            const long Medic = TkbEntityTypes.Civilian_Paramedic;   // ⭐ CE-3924 — the ambulance's two
             static SeatDto Sit(Fdp.Toolkit.Behavior.Components.SeatRole role, float x, float y, float z, long startWith = 0L)
                 => new() { Role = role, X = x, Y = y, Z = z, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = startWith };
             void Emergency(long type, Fdp.Toolkit.Tkb.Domain.EmergencyService service)
@@ -2582,12 +2583,27 @@ namespace Hrot.Map.Definitions.Tkb
                     .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
 
             var ambulance = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
-            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.4f, 0.45f, 1.2f, Crew));
-            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1.4f, -0.45f, 1.2f, Crew));   // ⭐ the paramedic (a civilian until a paramedic type exists)
+            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.4f, 0.45f, 1.2f, Medic));
+            ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1.4f, -0.45f, 1.2f, Medic));
             ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -0.8f, 0.4f, 1.0f));
             ambulance.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, -0.8f, -0.4f, 1.0f));
-            Van(TkbEntityTypes.Truck_Ambulance, "Ambulance", "#F5F5F5", 3_800, 5.9f, 2.2f, 2.7f, ambulance);
+            // ⭐ CE-3924 — unreal-ig's Type II van: 5.90 long, 2.62 high; the width stays the BODY's (their 2.76 is over the mirrors)
+            Van(TkbEntityTypes.Truck_Ambulance, "Ambulance", "#F5F5F5", 3_800, 5.9f, 2.2f, 2.62f, ambulance);
             Emergency(TkbEntityTypes.Truck_Ambulance, Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance);
+            // ⭐ CE-3924 (NOTE_UnrealIg_To_Backend_City_Models ②A) — its two REAR LEAVES: opening 0 the LEFT (+y), 1 the RIGHT, the IG's part ids. The class Car's openings are
+            //   1 (driver's door), 2 (front right), 3 (one rear door): the leaves take 0 and 1, the driver's door moves to 4, and 3 is dropped
+            var passengers = new[] { Fdp.Toolkit.Behavior.Components.SeatRole.Passenger };
+            Fdp.Toolkit.Tkb.Domain.OpeningDto Leaf(byte id, string socket)
+                => new() { Id = id, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Roles = new(passengers), OpenSeconds = 1.5f, Socket = socket };
+            tkbDb.GetByType(TkbEntityTypes.Truck_Ambulance)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings =
+                {
+                    Leaf(0, "door_rear_left"), Leaf(1, "door_rear_right"),
+                    new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 3, Remove = true },
+                    new Fdp.Toolkit.Tkb.Domain.OpeningDto { Id = 4, Kind = Fdp.Toolkit.Tkb.Domain.OpeningKind.Door, Roles = new() { Fdp.Toolkit.Behavior.Components.SeatRole.Driver }, Socket = "door_front_left" },
+                },
+            });
 
             var newsVan = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
             newsVan.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.3f, 0.45f, 1.15f, Crew));
@@ -2595,10 +2611,35 @@ namespace Hrot.Map.Definitions.Tkb
             Van(TkbEntityTypes.Car_NewsVan, "News van", "#3A6EA5", 3_000, 5.3f, 2.0f, 2.5f, newsVan);
             Emergency(TkbEntityTypes.Car_NewsVan, Fdp.Toolkit.Tkb.Domain.EmergencyService.News);
 
+            // ── ⭐ CE-3924 (②B) — the CITY POLICE CAR: a US cruiser (unreal-ig's 5.30 × 2.18 × 1.64), the police Defender's skin, seats and crew presets ──
+            var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
+            cruiser.Seats[0] = cruiser.Seats[0] with { StartWith = Crew };
+            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = Crew });
+            builder
+                .DefineVehicle(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser")
+                .WithVisual(TkbEntityTypes.Car_PoliceCruiser, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.Sedan); })
+                .WithPhysics(TkbEntityTypes.Car_PoliceCruiser, p =>
+                {
+                    p.Mass = 1_900; p.Length = 5.30f; p.Width = 2.18f; p.Height = 1.64f;
+                    p.MaxSpeed = 45f; p.MaxSpeedRev = 6f; p.Acceleration = 4f; p.TurnRate = 35f; p.Mobility = TerrainMobility.Wheeled;
+                    p.Preset = CarKinem.Core.VehicleClass.PersonalCar;
+                })
+                .WithCombat(TkbEntityTypes.Car_PoliceCruiser, c =>
+                {
+                    c.ArmorFront = 5; c.ArmorSide = 5; c.ArmorRear = 5; c.ArmorTop = 3;
+                    c.MaxHealth = 300; c.BlastSusceptibility = 1f; c.MobilityKillBelowFraction = 0.6f; c.EyeHeight = 1.3f; c.SensorRange = 500;
+                })
+                .WithCarrier(TkbEntityTypes.Car_PoliceCruiser, cruiser)
+                .WithFaction(TkbEntityTypes.Car_PoliceCruiser, Civil)
+                .WithBehavior(TkbEntityTypes.Car_PoliceCruiser)
+                .WithSignatures(TkbEntityTypes.Car_PoliceCruiser, Heard(WheeledEngineRange, SoundSourceClass.WheeledEngine))
+                .WithDisType(TkbEntityTypes.Car_PoliceCruiser, Hrot.Core.Tkb.BuiltInDisTypes.Of(TkbEntityTypes.Car_PoliceCruiser));
+            Emergency(TkbEntityTypes.Car_PoliceCruiser, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
+
             // ⭐ CE-13296 — the police car, the fire engine (the CE-13296 emergency types that exist) and SUMO's type list (weight 0: never random demand)
             Emergency(TkbEntityTypes.Car_DefenderPolice, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police);
             Emergency(TkbEntityTypes.Truck_FireEngine, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire);
-            foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance })
+            foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance, TkbEntityTypes.Car_PoliceCruiser })
                 builder.WithTraffic(type, new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "emergency", Weight = 0f });
 
             // ── the civil helicopters: a light utility airframe on skids; pilot and crewman preset, two seats behind ──

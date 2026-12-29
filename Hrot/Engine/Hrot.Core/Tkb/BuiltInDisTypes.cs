@@ -96,6 +96,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Truck_FireEngine] = D(1, 1, 0, 7, 210, 0, 0),                   // ⭐ CE-3902 Fire engine — large wheeled · HROT 210 = a fire engine (no SISO civilian fire-truck row pinned)
             [TkbEntityTypes.Truck_Ambulance] = D(1, 1, 0, 81, 211, 0, 0),                  // ⭐ CE-13296 ambulance — Car · HROT 211
             [TkbEntityTypes.Car_NewsVan] = D(1, 1, 0, 81, 212, 0, 0),                      // ⭐ CE-13296 news van — Car · HROT 212
+            [TkbEntityTypes.Car_PoliceCruiser] = D(1, 1, 0, 81, 213, 0, 0),                // ⭐ CE-3924 police cruiser — Car · HROT 213
             [TkbEntityTypes.Heli_AirAmbulance] = D(1, 2, 0, 21, 210, 0, 0),                // ⭐ CE-13296 air ambulance — utility helicopter · HROT 210
             [TkbEntityTypes.Heli_Police] = D(1, 2, 0, 21, 211, 0, 0),                      // ⭐ CE-13296 police helicopter · HROT 211
             [TkbEntityTypes.Heli_News] = D(1, 2, 0, 21, 212, 0, 0),                        // ⭐ CE-13296 news helicopter · HROT 212
@@ -194,6 +195,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Urban_TrafficEstate] = D(1, 1, 0, 81, 63, 0, 0),   // Estate — SISO Car · estate
             [TkbEntityTypes.Urban_TrafficSuv] = D(1, 1, 0, 81, 113, 0, 0),   // Suv — SISO Car · SUV
             [TkbEntityTypes.Civilian_Firefighter] = D(3, 1, 0, 130, 200, 0, 70),   // ⭐ CE-3902 Firefighter — SISO Civilian · HROT 200 = a firefighter (adult male)
+            [TkbEntityTypes.Civilian_Paramedic] = D(3, 1, 0, 130, 201, 0, 70),   // ⭐ CE-3924 Paramedic — SISO Civilian · HROT 201 = a paramedic (adult male)
             [TkbEntityTypes.Civilian_AdultMale] = D(3, 1, 0, 130, 0, 0, 70),   // CivilianAdultMale — SISO Civilian · adult male
             [TkbEntityTypes.Civilian_AdultFemale] = D(3, 1, 0, 130, 0, 0, 170),   // CivilianAdultFemale — SISO Civilian · adult female
             [TkbEntityTypes.Civilian_Child] = D(3, 1, 0, 130, 0, 0, 30),   // CivilianMinor — SISO Civilian · child (male) — 'minor'

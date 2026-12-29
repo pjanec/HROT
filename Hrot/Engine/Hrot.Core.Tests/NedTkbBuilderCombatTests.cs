@@ -709,7 +709,7 @@ namespace Hrot.Map.Common.Tests
             foreach (var (type, service, crew) in new[]
                      {
                          (TkbEntityTypes.Truck_Ambulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Car_NewsVan, EmergencyService.News, 2),
-                         (TkbEntityTypes.Car_DefenderPolice, EmergencyService.Police, 2), (TkbEntityTypes.Truck_FireEngine, EmergencyService.Fire, 0),
+                         (TkbEntityTypes.Car_DefenderPolice, EmergencyService.Police, 2), (TkbEntityTypes.Car_PoliceCruiser, EmergencyService.Police, 2), (TkbEntityTypes.Truck_FireEngine, EmergencyService.Fire, 0),
                          (TkbEntityTypes.Heli_AirAmbulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Heli_Police, EmergencyService.Police, 2),
                          (TkbEntityTypes.Heli_News, EmergencyService.News, 2),
                      })
@@ -726,10 +726,51 @@ namespace Hrot.Map.Common.Tests
                 Assert.True(dis.Add(t.DisType.ToString()), $"type {type} shares its DIS {t.DisType}");
             }
 
-            foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance })
+            foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance, TkbEntityTypes.Car_PoliceCruiser })
             {
                 var traffic = db.GetByType(type)!.GetDescriptor<Fdp.Toolkit.Traffic.TrafficVehicleDto>()!;
                 Assert.Equal(("emergency", 0f), (traffic.VClass, traffic.Weight));
+            }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3924</c> (unreal-ig's NOTE_UnrealIg_To_Backend_City_Models ②A/B/D, ③F) — the ambulance is the IG's size and its openings 0 / 1 are the LEFT / RIGHT rear
+        /// leaf (its front doors kept); the city police cruiser is its own type beside the Land Rover; the paramedic is the ambulance's crew; and each emergency ground
+        /// vehicle's beacon switches its EmergencyBeacon group's bit in <c>OnMask</c>. 🔴 Red-proof: the two leaves' ids swapped ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3924_TheAmbulancesRearDoors_ThePoliceCruiser_TheParamedic_AndTheBeacons()
+        {
+            var db = BuildDatabase();
+            Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(db);
+
+            var ambulance = db.GetByType(TkbEntityTypes.Truck_Ambulance)!;
+            var body = ambulance.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((5.90f, 2.20f, 2.62f), (body.Length, body.Width, body.Height));
+            var openings = Fdp.Toolkit.Behavior.VehicleOpeningsCatalog.Of(ambulance);
+            Assert.Equal(new[] { (0, "door_rear_left"), (1, "door_rear_right"), (2, "door_front_right"), (4, "door_front_left") },
+                         openings.Select(o => ((int)o.Id, o.Socket!)));
+            Assert.All(openings.Take(2), o => Assert.Equal((OpeningKind.Door, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger), (o.Kind, Assert.Single(o.Roles))));
+            var crew = ambulance.GetDescriptor<CarrierDefDto>()!.Seats.Where(s => s.StartWith != 0).Select(s => s.StartWith).ToArray();
+            Assert.Equal(new[] { TkbEntityTypes.Civilian_Paramedic, TkbEntityTypes.Civilian_Paramedic }, crew);
+
+            var medic = db.GetByType(TkbEntityTypes.Civilian_Paramedic)!;
+            Assert.Null(medic.GetDescriptor<WeaponSuiteDto>());
+            Assert.Equal(Fdp.Toolkit.Behavior.BehaviorConstants.BrainTierBTree, medic.GetDescriptor<BehaviorProfileDto>()!.BrainTier);
+            Assert.NotEqual(db.GetByType(TkbEntityTypes.Civilian_Firefighter)!.DisType, medic.DisType);
+
+            var cruiser = db.GetByType(TkbEntityTypes.Car_PoliceCruiser)!;
+            var box = cruiser.GetDescriptor<BodyGeometryDto>()!;
+            Assert.Equal((5.30f, 2.18f, 1.64f), (box.Length, box.Width, box.Height));
+            Assert.NotEqual(db.GetByType(TkbEntityTypes.Car_DefenderPolice)!.DisType, cruiser.DisType);
+
+            foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance, TkbEntityTypes.Car_PoliceCruiser })
+            {
+                var lights = Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(db.GetByType(type)!);
+                int group = System.Array.FindIndex(lights, l => l.Kind == LightKind.EmergencyBeacon);
+                Assert.True(group >= 0, $"type {type} has no beacon group");
+                uint Mask(bool beacon) => Fdp.Toolkit.Behavior.Systems.LightRuleSystem.MaskOf(lights, Fdp.Toolkit.Behavior.Components.LightDiscipline.Normal, dark: false, engine: false, beacon: beacon);
+                Assert.Equal((1u << group, 0u), (Mask(true) & (1u << group), Mask(false) & (1u << group)));
             }
         }
 
