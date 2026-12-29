@@ -525,6 +525,26 @@ public class ImporterTests : IDisposable
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-5521</c> (DESIGN_Terrain_OSM_Bridges D-3a) — netconvert ends a bridged edge where its APPROACH begins, so the bank road a deck must land on lies
+    /// BEYOND the bridged line, and the line's first sample may already lie down the bank. 📐 Štěchovice's <c>26476508</c>: the levelled approach at 204.58 m, the
+    /// bridged edge's first sample ~2 m lower ⇒ the deck landed under the road and the south town was cut off for men and vehicles. Here, straight on
+    /// <see cref="Bridges.Spans"/>: the bank road at 14 m before the line (x &lt; 0), the line's first sample at 12.8 m, a gully, the far bank. The deck reaches
+    /// past the line onto the road and starts at the ROAD's height. 🔴 Mutations: the margin clamped at the line ⇒ the deck starts at x 0; the bank height not
+    /// taken from the road ⇒ the deck starts 1.2 m under it.
+    /// </summary>
+    [Fact]
+    public void CE5521_ADeckAtTheChainsEnd_StartsOnTheApproachRoad_BeyondItsLine()
+    {
+        var line = new[] { new Vector2(0f, 0f), new Vector2(90f, 0f) };
+        static float Ground(Vector2 p) => p.X < 0f ? 14f : p.X >= 80f ? 14f : MathF.Max(2f, MathF.Max(12.8f - p.X * 1.2f, 14f - (80f - p.X) * 1.2f));
+        var spans = Bridges.Spans(line, Ground);
+        var (deck, s, z) = spans[0];
+        Assert.True(deck[0].X < -1f, $"the deck starts at x {deck[0].X:F2}, not on the road beyond the line");
+        Assert.InRange(z[0], 13.85f, 14.15f);                                       // on the road's height, never under it
+        Assert.True(z[1] >= 13.85f, $"at the line's start the deck is {14f - z[1]:F2} m under the road (it plunges from the road to the first sample)");
+    }
+
+    /// <summary>
     /// ⭐ <c>CE-5057</c> A-3b — the COMMITTED synthetic set <c>assets/terrain-input/te-osm-bridge</c> (its net made by SUMO's own netconvert, two-way: each direction's lane
     /// off the centreline, both tagged <c>bridge</c>) imports ONE deck named after the forward edge, at the banks' height, the net's bridged lanes on it — the set the
     /// <c>te-osm-bridge</c> scenario runs on. 🔴 Mutation: no two-way pairing for bridged edges ⇒ two decks.
