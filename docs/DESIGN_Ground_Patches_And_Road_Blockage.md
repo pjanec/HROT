@@ -1254,3 +1254,35 @@ Rails `TheDynamicTerrainLooksTests.EveryDynamicTerrainChange_ReachesTheFrame` (3
 | found by | the terrain `front-line` (81 earthworks spread over 4 × 4 km at 1 m): its feature scenario never started — the node was ejected (heartbeat) 6 s into the load, every run; with the earthworks removed it loaded (longest silence 1.1 s) and ran. `GroundShapes.Apply` patched ONE box (the union of every shape ≈ the whole 16 M-post grid) and tested EVERY shape and EVERY house at every post, with no progress report — ~2.5 min of silent carve (the same carve made `hrot-ig-export all front-line` take 2 min 51 s) |
 | the change | shapes (box + skirt) and houses (box + `IslandMargin`) are put into 64 m buckets (`GroundShapes.BucketSize`); a post tests only its bucket's, in draw order; a post no shape reaches returns at once; the carve reports `LoadProgress.ReportDetail("ground shapes", …)` every 65 536 posts. ⭐ The same answer by construction — outside its box + skirt a shape's `Weight` is 0, outside its box + margin a house is no island |
 | rail | `GroundCarveOnLoadTests.CE12021_TheBucketCull_GivesTheBruteForceCarve_AtEveryPost` — 40 ditch strips + 12 raises / lowers + 15 houses on sloped ground, every one of 90 601 posts equal to the brute-force rule (red-proved: a shape bucketed without its skirt) |
+
+## 10. One closed-road set — closure SOURCES composed with the blockages *(backend, `2026-12-29`; CE-13298; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.5 D-22; Urban Incident §18 IR-38)*
+
+⭐ `TrafficRuntime.SetClosedEdges` REPLACES the set (`TrafficRuntime.cs:91`) ⇒ it may have ONE writer, `BridgeClosureSystem` (`:273`). A cordon, a scene, a
+scripted closure therefore never call it: they are SOURCES the one writer asks each recompute.
+
+```mermaid
+classDiagram
+  class IRoadClosureSource { <<NEW, Hrot.Traffic>> +AddClosedEdges(repo, net, into) }
+  class BridgeClosureSystem { <<existing, the ONE writer>> fallen bridges ∪ blockers ∪ walls ∪ every source }
+  class TrafficRuntime { +SetClosedEdges(string[]) replaces · +ClosedEdges }
+  class TrafficRoadPoint { +Near(model, placement, local, ..., closed?) skips a lane of a closed edge }
+  class TrafficHandover { passes runtime.ClosedEdges to Near }
+  class TestClosureSource { <<rails>> a fixed edge list }
+  BridgeClosureSystem o-- IRoadClosureSource : sources (constructor)
+  BridgeClosureSystem --> TrafficRuntime : one SetClosedEdges
+  TrafficHandover ..> TrafficRoadPoint
+  TrafficHandover ..> TrafficRuntime : reads ClosedEdges
+  TestClosureSource ..|> IRoadClosureSource
+```
+*What the picture shows: every closure reaches SUMO through the one writer's union, so a cordon can never overwrite a fallen bridge (or the reverse), and the
+destination snap reads the same set the traffic drives by.*
+
+| | rule |
+|---|---|
+| a source | adds edge ids to the writer's list; it never removes another's; the union is sorted and pushed only when it changed (today's compare) |
+| when | sources are asked on every recompute the writer already does; a source whose answer changed raises its own version, the writer compares it (no per-frame allocation in the steady state) |
+| the snap | `TrafficRoadPoint.Near` gains an optional closed set; a lane whose edge is closed is not a destination — the next nearest open lane is chosen |
+| proof | a source closes edges and a fallen bridge's edges stay closed (union, never overwrite); the snap skips a closed edge for the nearest open one |
+
+Rejected: a second `SetClosedEdges` caller per closure kind — the set replaces, so the last writer would erase the others; a closed flag inside SUMO's lanes —
+SUMO's closure is per edge already (`TrafficSession.SetClosedEdges`), the snap is ours.

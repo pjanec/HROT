@@ -466,6 +466,8 @@ public sealed class Map3DTests
     [InlineData(TkbEntityTypes.Ugv_Gun, VisualFamily.Ugv)]
     [InlineData(TkbEntityTypes.Ugv_Kamikaze, VisualFamily.Ugv)]
     [InlineData(TkbEntityTypes.Facility_DroneTeamPost, VisualFamily.DroneTeamPost)]
+    [InlineData(TkbEntityTypes.Station_Hospital, VisualFamily.StationPost)]   // ⭐ CE-13294
+    [InlineData(TkbEntityTypes.Station_News, VisualFamily.StationPost)]
     public void CE3781_TheNewTypes_MapToTheirFamily_AndTheirKitIsDrawn(long type, VisualFamily expected)
     {
         var t = BuiltIn().GetByType(type);

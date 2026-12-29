@@ -671,6 +671,63 @@ namespace Hrot.Map.Common.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13294</c> / <c>CE-13296</c> (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.1) — the station types carry their service, bay, pad,
+        /// stock, launch offsets and (the hospital) beds; the vehicles and helicopters carry their emergency service, a DIS of their own and crew presets that exist;
+        /// 166 / 170 / 176 are in SUMO's type list with no random demand. 🔴 Red-proof (compiles): drop the ambulance's paramedic preset ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13294_CE13296_TheStationsAndTheEmergencyVehicles_CarryTheirDescriptors()
+        {
+            var db = BuildDatabase();
+            Hrot.Core.Tkb.CivilianTkbCatalog.RegisterAll(db);
+            var dis = new System.Collections.Generic.HashSet<string>();
+
+            foreach (var (type, service, pad, stock) in new[]
+                     {
+                         (TkbEntityTypes.Station_Hospital, EmergencyService.Ambulance, true,  new[] { (TkbEntityTypes.Truck_Ambulance, 4), (TkbEntityTypes.Heli_AirAmbulance, 1) }),
+                         (TkbEntityTypes.Station_Fire,     EmergencyService.Fire,      false, new[] { (TkbEntityTypes.Truck_FireEngine, 3) }),
+                         (TkbEntityTypes.Station_Police,   EmergencyService.Police,    true,  new[] { (TkbEntityTypes.Car_DefenderPolice, 4), (TkbEntityTypes.Heli_Police, 1) }),
+                         (TkbEntityTypes.Station_News,     EmergencyService.News,      false, new[] { (TkbEntityTypes.Car_NewsVan, 2), (TkbEntityTypes.Heli_News, 1) }),
+                     })
+            {
+                var t = db.GetByType(type)!;
+                var station = t.GetDescriptor<StationDto>()!;
+                Assert.Equal(service, station.Service);
+                Assert.Equal(pad, station.Pad is { HeightM: > 0f });
+                var hq = t.GetDescriptor<DroneHqDto>()!;
+                Assert.Equal((station.BayForwardM, station.BayLeftM), (hq.LaunchForwardM, hq.LaunchSideM));   // the launch offsets ARE the bay
+                Assert.Equal(stock.Select(s => ((long)s.Item1, s.Item2)),
+                             t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneStockDto>()!.Entries.Select(e => (e.Type, e.Count)));
+                Assert.Equal(type == TkbEntityTypes.Station_Hospital, t.GetDescriptor<HospitalDto>() is { BedsP1: > 0 });
+                Assert.Equal(0f, t.GetDescriptor<VehicleParametersDto>()!.MaxSpeedFwd);   // static
+                Assert.True(dis.Add(t.DisType.ToString()), $"type {type} shares its DIS {t.DisType}");
+            }
+
+            foreach (var (type, service, crew) in new[]
+                     {
+                         (TkbEntityTypes.Truck_Ambulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Car_NewsVan, EmergencyService.News, 2),
+                         (TkbEntityTypes.Car_DefenderPolice, EmergencyService.Police, 2), (TkbEntityTypes.Truck_FireEngine, EmergencyService.Fire, 0),
+                         (TkbEntityTypes.Heli_AirAmbulance, EmergencyService.Ambulance, 2), (TkbEntityTypes.Heli_Police, EmergencyService.Police, 2),
+                         (TkbEntityTypes.Heli_News, EmergencyService.News, 2),
+                     })
+            {
+                var t = db.GetByType(type)!;
+                Assert.Equal(service, t.GetDescriptor<EmergencyServiceDto>()!.Service);
+                var presets = t.GetDescriptor<CarrierDefDto>()!.Seats.Where(s => s.StartWith != 0).ToList();
+                Assert.Equal(crew, presets.Count);
+                Assert.All(presets, s => Assert.NotNull(db.GetByType(s.StartWith)));
+                if (crew > 0) Assert.Contains(presets, s => s.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
+                Assert.True(dis.Add(t.DisType.ToString()), $"type {type} shares its DIS {t.DisType}");
+            }
+
+            foreach (var type in new[] { TkbEntityTypes.Car_DefenderPolice, TkbEntityTypes.Truck_FireEngine, TkbEntityTypes.Truck_Ambulance })
+            {
+                var traffic = db.GetByType(type)!.GetDescriptor<Fdp.Toolkit.Traffic.TrafficVehicleDto>()!;
+                Assert.Equal(("emergency", 0f), (traffic.VClass, traffic.Weight));
+            }
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3915</c> (user: "shorten the water reach to realistic distances") — the water's best reach (45°, drag-free <c>StreamArc.Reach</c> = v²/g, the arc the IG draws):
         /// a hand line ≈ 25 m, a roof monitor ≈ 60 m — read from the munitions' own TKB warheads (6081 / 6082), the speeds every carrier uses.
         /// 🔴 Red-proof: the hose back at 20 m/s ⇒ 40.8 m ⇒ red.

@@ -139,6 +139,9 @@ namespace Hrot.Map.Common
         public const long Boat_JetSki2 = 169;
         /// <summary>⭐ <c>CE-3902</c> (DESIGN_Flame_Weapons §9 W-7) — a FIRE ENGINE: a civilian pumper with a roof monitor (a water cannon on munition 6082). ⛔ Permanent wire value (170 measured free on every origin branch, 2026-12-27).</summary>
         public const long Truck_FireEngine = 170;
+        /// <summary>⭐ <c>CE-13296</c> (Urban Incident §19.1) — the AMBULANCE and the NEWS VAN. ⛔ Permanent wire values (176, 177 measured free on every origin branch, 2026-12-29).</summary>
+        public const long Truck_Ambulance = 176;
+        public const long Car_NewsVan = 177;
         /// <summary>⭐ <c>CE-3908</c> (NOTE_UnrealIg_To_Backend_Tankers_Feeder_Patrol_Boats) — unreal-ig's five ships, one per IG kit (the IG maps by TKB id):
         /// two crude TANKERS (Suezmax 322 m, VLCC-like 303 m), a small CONTAINER FEEDER (64 m) and two armed PATROL BOATS (18 m, 22 m; a 12.7 mm bow turret, the
         /// M21 a second facing aft). ⛔ Permanent wire values (171–175 measured free on every origin branch's TkbEntityTypes.cs, 2026-12-27).</summary>
@@ -276,6 +279,13 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-13044</c> (docs/designs/modern-front/DESIGN_Trench_Fighting.md §6 TF-6) — the HAND-HELD drone JAMMER: a carried device with a 150 m <c>JammerDto</c>,
         /// silent until switched on (<c>JammerEmissions.Switch</c>). ⛔ A permanent wire value (652 measured free on every origin branch, 2026-12-21).</summary>
         public const long Device_HandJammer = 652;
+
+        /// <summary>⭐ <c>CE-13294</c> (Urban Incident §19.1) — one STATION type per emergency service (the post at its building's vehicle bay). ⛔ Permanent wire values
+        /// (660–663 measured free on every origin branch, 2026-12-29).</summary>
+        public const long Station_Hospital = 660;
+        public const long Station_Fire = 661;
+        public const long Station_Police = 662;
+        public const long Station_News = 663;
 
         // Lifeforms
         public const long Infantry_Rifleman = 200;
@@ -515,6 +525,10 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-19040</c> — the F/A-18C Hornet. ⛔ Permanent (426 measured free, 2026-12-25).</summary>
         public const long Jet_FA18C = 426;
         public const long Heli_UH1Y = 424;
+        /// <summary>⭐ <c>CE-13296</c> (Urban Incident §19.1) — the civil helicopters: air ambulance, police, news. ⛔ Permanent wire values (427–429 measured free on every origin branch, 2026-12-29).</summary>
+        public const long Heli_AirAmbulance = 427;
+        public const long Heli_Police = 428;
+        public const long Heli_News = 429;
         public const long Tiltrotor_V22 = 425;
 
         // Composite Units

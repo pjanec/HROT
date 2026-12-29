@@ -41,6 +41,14 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-19004 (acro) — where a unit was when <see cref="Named"/> was last read, every unit at the SAME moment; null where the host cannot say (then its own dump is read).</summary>
         System.Numerics.Vector3? PositionNow(int networkId) => null;
 
+        /// <summary>⭐ <c>CE-13290</c> (§25) — the network id of the entity whose <c>RefKey</c> is <paramref name="key"/> (<c>"@Key"</c> in a cue); null when none, or the host cannot say.</summary>
+        int? KeyedUnit(string key) => null;
+
+        /// <summary>⭐ <c>CE-13290</c> — the SUMO edges closed now (<c>TrafficRuntime.ClosedEdges</c>); null when this host runs no traffic (an <c>edge</c> cue then fails its row).</summary>
+        IReadOnlyList<string>? ClosedEdges() => null;
+        /// <summary>⭐ <c>CE-13290</c> — whether the SUMO network has this edge; null = no traffic network here (an <c>edge</c> row fails "no traffic").</summary>
+        bool? TrafficEdge(string id) => null;
+
         /// <summary>⭐ CE-13151 — the network ids of every unit of a TKB type, named or not (the <c>type:&lt;n&gt;</c> selector); empty where the host cannot say.</summary>
         IReadOnlyList<int> OfType(long type) => Array.Empty<int>();
 
@@ -239,6 +247,8 @@ namespace Hrot.Editor.Director
         private readonly Dictionary<(CheckCue Cue, int Unit), double> _heldSince = new();
         private readonly Dictionary<(CheckCue Cue, int Unit), System.Numerics.Vector2> _settledAt = new();
         private readonly Dictionary<(CheckCue Cue, int Unit), float> _yawAt = new();
+        private readonly Dictionary<(CheckCue Cue, int Unit), float> _awayAt = new();   // ⭐ CE-13290 — grows: the distance at `since`
+        private readonly CheckCue[] _growsCues;
         private readonly CheckCue[] _headingCues;   // ⭐ CE-4774 — every heading cue: its reference yaw is taken every sample, whether or not its row is judged then (an atEnd row is judged once)   // ⭐ CE-4774 — heading: the yaw at `since`
         // ⭐ CE-2456 — the standing vehicles' cover points of THIS sample (the AI's own live rule), built on the first cover cue that asks
         private List<Fdp.Toolkit.Spatial.Eqs.CoverPoint>? _vehiclePoints;
@@ -273,6 +283,7 @@ namespace Hrot.Editor.Director
             // ⚠ the logs live beside the world and outlast a load: only what happens from now on counts
             var cues = checks.Expect.Select(e => e.Cue).Concat(checks.Anchors.Values).SelectMany(c => c.Tree()).ToArray();
             _headingCues = cues.Where(c => c.On == "heading").ToArray();
+            _growsCues = cues.Where(c => c.On == "grows").ToArray();
             _wallCues = cues.Where(c => c.On == "throughwall").ToArray();
             _whileEventCues = cues.Where(c => c.While != null && CheckCue.IsEvent(c.On)).ToArray();
             _readsCrossings = cues.Any(c => c.ThroughText != null || c.NotThrough != null);
@@ -310,7 +321,9 @@ namespace Hrot.Editor.Director
             // ⭐ CE-2539 — when each named man was first seen dead (a round that strikes a BODY is not a hit on a man: no friendly fire)
             if (_hitCues) foreach (var id in _nameOf.Keys) if (!_diedAt.ContainsKey(id) && HealthOf(id) is <= 0f) _diedAt[id] = rel;
             ReadRows();
+            ResolveReferences();
             for (int i = 0; i < _headingCues.Length; i++) CaptureHeading(_headingCues[i]);
+            for (int i = 0; i < _growsCues.Length; i++) CaptureDistance(_growsCues[i]);
             TrackFrame();
             (_crossed, _crossedNow) = (_crossedNow, _crossed);
             _crossed.Clear();
@@ -377,6 +390,8 @@ namespace Hrot.Editor.Director
             // ⭐ CE-5103 — a route cue reads the mover's path in the world (editor tier); a host with none says so rather than failing it
             e.Cue.On == "route" && _w.World is null && _w.SimWorld is null ? new Verdict(e.Name, true, null, "skipped", Note: "the route cue is judged in the editor tier only")
             : e.Cue.On == "fire" && _w.World is null ? new Verdict(e.Name, true, null, "skipped", Note: "the fire cue is judged in the editor tier only")   // ⭐ CE-3904
+            // ⭐ CE-13290 — a reference that never resolved (a typo) FAILS the row: a `never` on it would otherwise pass vacuously
+            : UnresolvedOf(e) is { } missing ? new Verdict(e.Name, false, null, e.Never ? "never" : e.AtEnd ? "atEnd" : "once", Note: missing)
             : (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
             : e.AtPausedFrame is { } apf ? new Verdict(e.Name, _times.ContainsKey(e.Name), _times.TryGetValue(e.Name, out var pt) ? pt : null, $"pausedFrame:{apf}")
             : e.Never ? new Verdict(e.Name, !_broken.ContainsKey(e.Name), _broken.TryGetValue(e.Name, out var b) ? b : null, "never",
@@ -467,13 +482,7 @@ namespace Hrot.Editor.Director
                     // ⭐ S1e-2 — with memory: the unit's [UnitMemory] struct by name, read on its brain, instead of its dumped components
                     int held = units.Count(id => Lasted(c, id, FieldHolds(FieldSource(c, id), c.Path!, c.Op, want, c.Elements, c.Where)
                                                  && c.Also.All(x => FieldHolds(FieldSource(c, id), x.Path, x.Op, x.Value, 1))));   // ⭐ CE-2443 — the same unit meets every "also" too · CE-2455 for
-                    bool ok = c.Quantifier switch
-                    {
-                        "any" => held > 0,
-                        "all" => units.Count > 0 && held == units.Count,
-                        _ => held >= int.Parse(c.Quantifier[8..], CultureInfo.InvariantCulture),
-                    };
-                    return ok ? _rel : null;
+                    return Quantified(c.Quantifier, units.Count, held) ? _rel : null;
                 }
                 case "knowledge":
                     return Lasted(c, -1, _w.World is { } kw && KnowledgeHolds(kw, c)) ? _rel : null;
@@ -495,7 +504,15 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, _w.World is { } sw && SolidHolds(sw, c)) ? _rel : null;
                 case "far":
                 case "close":
-                    return Lasted(c, -1, DistanceHolds(c)) ? _rel : null;
+                    return DistanceHolds(c) ? _rel : null;   // ⭐ CE-13290 — counted per unit, `for` per unit
+                case "grows":
+                    return GrowsHolds(c) ? _rel : null;
+                case "indoors":
+                    return IndoorsHolds(c) ? _rel : null;
+                case "edge":
+                    return Lasted(c, -1, EdgeHolds(c)) ? _rel : null;
+                case "door":
+                    return Lasted(c, -1, DoorHolds(c)) ? _rel : null;
                 case "between":
                     return Lasted(c, -1, BetweenHolds(c)) ? _rel : null;
                 case "cover":
@@ -537,7 +554,8 @@ namespace Hrot.Editor.Director
                 default:
                 {
                     // a task cue may name several behaviours: any of them
-                    var specs = a.Is is JsonArray many ? many.Select(x => a with { Is = x?.DeepClone() }) : new[] { a };
+                    var b = SpecOf(c);   // ⭐ CE-13290 — near "@Key": the key's position this sample
+                    var specs = b.Is is JsonArray many ? many.Select(x => b with { Is = x?.DeepClone() }) : new[] { b };
                     // ⭐ CE-4732 (backend, cross-lane) — "trainee:<row>" is no NAME the world's unit table knows (the man exists only after the check-in):
                     //   it is resolved by UnitsNamed and read per unit below, as the field cue reads it. ⛔ Before, a live near / task cue on it read false.
                     if (_w.World is { } world && !TraineeRef.Is(a.Who ?? "") && !CabinRef.Is(a.Who)) return Lasted(c, -1, specs.Any(s => AnchorBook.HoldsFor(s, world, _w.Units, _w.BehaviourName))) ? _rel : null;
@@ -624,18 +642,19 @@ namespace Hrot.Editor.Director
 
         /// <summary>The ONE pane test of the two <c>window</c> forms: some glazed window of <paramref name="building"/> (or, with a <c>point</c>, the one whose pane is
         /// nearest to it horizontally, within <c>within</c> m) is in the state the cue names.</summary>
-        private static bool AnyPane(Fdp.Toolkit.Terrain.TerrainWorld terrain, int building, Fdp.Toolkit.Terrain.WindowTable? windows, CheckCue c)
+        private bool AnyPane(Fdp.Toolkit.Terrain.TerrainWorld terrain, int building, Fdp.Toolkit.Terrain.WindowTable? windows, CheckCue c)
         {
             string state = c.Spec.Is is JsonValue sv ? sv.ToString() : "";
             int hits = c.Spec.N;
             float within = c.Spec.Within;
             var panes = terrain.PaneLeaves;
+            if (c.PointKey != null && PointOf(c) is null) return false;   // ⭐ CE-13290 — an unknown key names no pane (never "any pane")
             int best = -1; float bestD = float.MaxValue;
             for (int i = 0; i < panes.Count; i++)
             {
                 if (panes[i].Building != building) continue;
                 var (panel, opening) = terrain.Panes[i];
-                if (c.Spec.Point is { } p)
+                if (PointOf(c) is { } p)
                 {
                     float d = System.Numerics.Vector2.Distance((panes[i].Min + panes[i].Max) * 0.5f, new System.Numerics.Vector2(p.X, p.Y));
                     if (d <= within && d < bestD) { bestD = d; best = i; }
@@ -697,23 +716,175 @@ namespace Hrot.Editor.Director
         {
             if (c.Spec.Who is not { } who) return false;
             bool far = c.On == "far";
+            var point = c.From == null ? PointOf(c) : null;
+            if (c.From == null && point == null) return false;
+            bool counted = c.Quantifier != "any";   // ⭐ CE-13290 — all / atLeast count the live units (as land does); "any" keeps reading whoever is there
+            int units = 0, held = 0;
             foreach (var id in UnitsNamed(who))
             {
                 if (c.Fighting && !InTheFight(id)) continue;   // ⭐ CE-2466 — a dead man cannot walk back in: only the men still in the fight
+                if (counted && HealthOf(id) is <= 0f) continue;
                 if (PositionOf(id) is not { } at) continue;
+                units++;
                 float d = float.MaxValue;
                 if (c.From != null)
                 {
                     foreach (var fid in UnitsNamed(c.From))
                         if (fid != id && PositionOf(fid) is { } f) d = MathF.Min(d, System.Numerics.Vector3.Distance(at, f));
-                    if (d == float.MaxValue) continue;
                 }
-                else if (c.Spec.Point is { } p) d = System.Numerics.Vector2.Distance(new System.Numerics.Vector2(at.X, at.Y), p);
-                else continue;
-                if (far ? d > c.M : d <= c.M) return true;
+                else if (point is { } p) d = System.Numerics.Vector2.Distance(new System.Numerics.Vector2(at.X, at.Y), p);
+                if (Lasted(c, id, d != float.MaxValue && (far ? d > c.M : d <= c.M))) held++;
             }
-            return false;
+            return Quantified(c.Quantifier, units, held);
         }
+
+        /// <summary>⭐ <c>CE-13290</c> (§25) — the cue's point this sample: the <c>@Key</c> entity's position (horizontal), else the number pair; null when the key names nothing.</summary>
+        private System.Numerics.Vector2? PointOf(CheckCue c)
+        {
+            if (c.PointKey is not { } key) return c.Spec.Point;
+            return _w.KeyedUnit(key) is { } id && PositionOf(id) is { } at ? new System.Numerics.Vector2(at.X, at.Y) : null;
+        }
+
+        private AnchorSpec SpecOf(CheckCue c) => c.PointKey == null ? c.Spec : c.Spec with { Point = PointOf(c) };
+
+        /// <summary>⭐ <c>CE-13290</c> — the distance of unit <paramref name="id"/> from what a <c>grows</c> cue measures from: a unit (or <c>@Key</c>) in 3-D, a pair / point horizontally.</summary>
+        private float? DistanceFrom(CheckCue c, int id)
+        {
+            if (PositionOf(id) is not { } at) return null;
+            if (c.From != null)
+            {
+                float best = float.MaxValue;
+                foreach (var fid in UnitsNamed(c.From))
+                    if (fid != id && PositionOf(fid) is { } f) best = MathF.Min(best, System.Numerics.Vector3.Distance(at, f));
+                return best == float.MaxValue ? null : best;
+            }
+            return (c.FromPoint ?? PointOf(c)) is { } p ? System.Numerics.Vector2.Distance(new System.Numerics.Vector2(at.X, at.Y), p) : null;
+        }
+
+        /// <summary>⭐ <c>CE-13290</c> — the first sample once <c>since</c> has happened is each unit's reference distance (the <c>heading</c> pattern).</summary>
+        private void CaptureDistance(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Since is not { } since || !_times.ContainsKey(since)) return;
+            foreach (var id in UnitsNamed(who))
+                if (!_awayAt.ContainsKey((c, id)) && DistanceFrom(c, id) is { } d) _awayAt[(c, id)] = d;
+        }
+
+        /// <summary>⭐ <c>CE-13290</c> — <c>grows</c>: the unit's distance now minus its distance at <c>since</c> is at least <c>by</c> metres; counted by the quantifier.</summary>
+        private bool GrowsHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || c.Since is not { } since || !_times.ContainsKey(since)) return false;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (c.Fighting && !InTheFight(id)) continue;
+                if (DistanceFrom(c, id) is not { } now) continue;
+                if (!_awayAt.TryGetValue((c, id), out var then)) { _awayAt[(c, id)] = now; then = now; }
+                units++;
+                if (Lasted(c, id, now - then >= c.GrowBy)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        // ── ⭐ CE-13290 — the cues' references to the world (a building label, a door id, a SUMO edge) ──
+
+        private readonly Dictionary<CheckCue, string> _unresolved = new(ReferenceEqualityComparer.Instance);   // never resolved yet, and why
+        private readonly HashSet<CheckCue> _resolved = new(ReferenceEqualityComparer.Instance);
+        private CheckCue[]? _referenceCues;
+
+        private static void AddReferenceCues(CheckCue? c, List<CheckCue> into)
+        {
+            if (c is null) return;
+            if (c.On is "edge" or "door" || (c.On == "indoors" && c.Building != null)) into.Add(c);
+            AddReferenceCues(c.While, into);
+            AddReferenceCues(c.Inner, into);
+        }
+
+        /// <summary>Every sample, for each cue whose reference has not resolved yet: a terrain or a traffic net that arrives late resolves it then.</summary>
+        private void ResolveReferences()
+        {
+            if (_referenceCues is null)
+            {
+                var all = new List<CheckCue>();
+                foreach (var e in _checks.Expect) AddReferenceCues(e.Cue, all);
+                foreach (var a in _checks.Anchors.Values) AddReferenceCues(a, all);
+                _referenceCues = all.ToArray();
+            }
+            for (int i = 0; i < _referenceCues.Length; i++)
+            {
+                var c = _referenceCues[i];
+                if (_resolved.Contains(c)) continue;
+                if (Missing(c) is { } why) _unresolved[c] = why;
+                else { _resolved.Add(c); _unresolved.Remove(c); }
+            }
+        }
+
+        /// <summary>Why the cue's reference does not resolve now; null when it does.</summary>
+        private string? Missing(CheckCue c)
+        {
+            if (c.On == "edge")
+                return _w.TrafficEdge(c.Edge!) switch { null => $"no traffic (edge '{c.Edge}')", false => $"no SUMO edge '{c.Edge}'", _ => null };
+            if (TerrainOfWorld() is not { } terrain) return $"no terrain world here to resolve building '{c.Building}'";
+            string label = LabelOf(c.Building!);
+            bool found = false;
+            for (int i = 0; i < terrain.Buildings.Count && !found; i++) found = terrain.Buildings[i].Label == label;
+            if (!found) return $"no building '{label}' in terrain '{terrain.Name}'";
+            if (c.On != "door") return null;
+            return _w.World is { } world && world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.DoorState>()
+                   && !Fdp.Toolkit.Terrain.TerrainObjects.Find(world, Fdp.Toolkit.Terrain.TerrainObjects.DoorKey(terrain.Name, label, c.Door!)).IsNull
+                ? null : $"no door '{c.Door}' in building '{label}'";
+        }
+
+        private static string LabelOf(string key) => key.Contains('/') ? key[(key.LastIndexOf('/') + 1)..] : key;
+
+        /// <summary>The first unresolved reference a row depends on: its own cue's, or that of an anchor its window or condition names.</summary>
+        private string? UnresolvedOf(Expectation e)
+        {
+            if (_unresolved.Count == 0) return null;
+            return Of(e.Cue) ?? Anchor(e.After?.Anchor) ?? Anchor(e.Before?.Anchor) ?? Anchor(e.If) ?? Anchor(e.Unless);
+
+            string? Anchor(string? name) => name != null && _checks.Anchors.TryGetValue(name, out var a) ? Of(a) : null;
+            string? Of(CheckCue? c) => c is null ? null : _unresolved.TryGetValue(c, out var why) ? why : Of(c.While) ?? Of(c.Inner);
+        }
+
+        /// <summary>⭐ <c>CE-13290</c> — <c>indoors</c>: the live unit is inside a non-solid building (<c>BuildingLayoutCache.BuildingAt</c>), the one labelled <c>building</c> when the cue names one. Editor tier only.</summary>
+        private bool IndoorsHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || TerrainOfWorld() is not { } terrain) return false;
+            string? label = c.Building is { } key ? LabelOf(key) : null;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (c.Fighting && !InTheFight(id)) continue;
+                if (HealthOf(id) is <= 0f || PositionOf(id) is not { } at) continue;
+                units++;
+                int b = Fdp.Toolkit.Terrain.BuildingLayoutCache.BuildingAt(terrain, new System.Numerics.Vector2(at.X, at.Y), at.Z);
+                if (Lasted(c, id, b >= 0 && (label == null || terrain.Buildings[b].Label == label))) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
+        /// <summary>⭐ <c>CE-13290</c> — <c>edge</c>: the SUMO edge is in the closed set (<c>closed</c>) or not (<c>open</c>). Nothing holds where no traffic runs or the net has no such edge.</summary>
+        private bool EdgeHolds(CheckCue c)
+        {
+            if (c.Edge is not { } edge || _w.TrafficEdge(edge) != true || _w.ClosedEdges() is not { } closed) return false;
+            bool isClosed = false;
+            for (int i = 0; i < closed.Count; i++) if (closed[i] == edge) { isClosed = true; break; }
+            return isClosed == (c.Spec.Is?.ToString() == "closed");
+        }
+
+        /// <summary>⭐ <c>CE-13290</c> — <c>door</c>: the live <c>DoorState</c> of the door entity of <c>&lt;terrain&gt;/&lt;building&gt;/&lt;door&gt;</c>. Editor tier only.</summary>
+        private bool DoorHolds(CheckCue c)
+        {
+            if (c.Building is not { } key || c.Door is not { } door || _w.World is not { } world || TerrainOfWorld() is not { } terrain) return false;
+            string label = LabelOf(key);
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.DoorState>()) return false;
+            var e = Fdp.Toolkit.Terrain.TerrainObjects.Find(world, Fdp.Toolkit.Terrain.TerrainObjects.DoorKey(terrain.Name, label, door));
+            return !e.IsNull && world.HasComponent<Fdp.Toolkit.Terrain.DoorState>(e)
+                && world.GetComponentRO<Fdp.Toolkit.Terrain.DoorState>(e).State.ToString() == c.Spec.Is?.ToString();
+        }
+
+        private Fdp.Toolkit.Terrain.TerrainWorld? TerrainOfWorld()
+            => _w.World is { } world && world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() ? world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() : null;
 
         /// <summary>
         /// ⭐ <c>CE-9009</c> (docs/DESIGN_Scenario_Regression.md §3; the convoy's "no cutting in", R-4277) — <c>between</c>: some unit <see cref="AnchorSpec.Who"/>
@@ -789,7 +960,7 @@ namespace Hrot.Editor.Director
         /// </summary>
         private bool FireHolds(CheckCue c)
         {
-            if (c.Spec.Point is not { } p || _w.World is not { } world) return false;
+            if (PointOf(c) is not { } p || _w.World is not { } world) return false;
             var fires = t_fires ??= new System.Collections.Generic.List<System.Numerics.Vector4>();
             fires.Clear();
             Fdp.Toolkit.Combat.FireZones.CollectSpots(world, Fdp.Toolkit.Combat.FireZones.NowOf(world), fires);
@@ -1372,7 +1543,8 @@ namespace Hrot.Editor.Director
         /// live unit <c>of</c> names lies in [min, max], with the distance within / beyond. Editor tier only.</summary>
         private bool BearingHolds(CheckCue c)
         {
-            if (c.Spec.Who is not { } who || c.Of is not { } of || _w.World is not { } world) return false;
+            var at = c.Of == null ? PointOf(c) : null;   // ⭐ CE-13290 — bearing to a point / "@Key" instead of a unit
+            if (c.Spec.Who is not { } who || (c.Of == null && at == null) || _w.World is not { } world) return false;
             int units = 0, held = 0;
             foreach (var id in UnitsNamed(who))
             {
@@ -1381,8 +1553,8 @@ namespace Hrot.Editor.Director
                 if (me.IsNull || !world.HasComponent<SimTransform>(me)) continue;
                 units++;
                 var tr = world.GetComponentRO<SimTransform>(me);
-                System.Numerics.Vector2? nearest = null;
-                foreach (var other in UnitsNamed(of))
+                System.Numerics.Vector2? nearest = at is { } pt ? pt - new System.Numerics.Vector2(tr.Position.AsVector3.X, tr.Position.AsVector3.Y) : null;
+                foreach (var other in c.Of is { } of ? UnitsNamed(of) : Enumerable.Empty<int>())
                 {
                     if (other == id || HealthOf(other) is <= 0f || PositionOf(other) is not { } q) continue;
                     var d = new System.Numerics.Vector2(q.X - tr.Position.AsVector3.X, q.Y - tr.Position.AsVector3.Y);
@@ -1608,7 +1780,8 @@ namespace Hrot.Editor.Director
         {
             "any" => held > 0,
             "all" => units > 0 && held == units,
-            _ => held >= int.Parse(quantifier[8..], CultureInfo.InvariantCulture),
+            _ when quantifier.EndsWith('%') => units > 0 && held * 100 >= int.Parse(quantifier.AsSpan(8, quantifier.Length - 9), NumberStyles.None, CultureInfo.InvariantCulture) * units,
+            _ => held >= int.Parse(quantifier.AsSpan(8), NumberStyles.Integer, CultureInfo.InvariantCulture),
         };
 
         /// <summary>A unit's current health from its dump; null when it has none (a squad, a vehicle without one).</summary>
@@ -1739,6 +1912,11 @@ namespace Hrot.Editor.Director
 
         internal IEnumerable<int> UnitsNamed(string who)
         {
+            if (CheckCue.IsKey(who))   // ⭐ CE-13290 — "@Key": the one entity carrying that RefKey (in from / to / of)
+            {
+                if (_w.KeyedUnit(who[1..]) is { } keyed) yield return keyed;
+                yield break;
+            }
             if (TypeRef.Is(who))   // ⭐ CE-13151 — the units of a type, a nameless one born during the run included
             {
                 if (TypeRef.TryParse(who, out long type))
@@ -2483,10 +2661,13 @@ namespace Hrot.Editor.Director
         /// <summary>The names the checks use that this scenario's cast does not carry (a <c>*part</c> needs one).</summary>
         /// <para>⭐ A name the checks declare <see cref="ScenarioChecks.Later"/> (inserted during the run) — or a <c>*part</c> one of them contains — is not
         /// asked of the start's cast.</para>
-        public static IReadOnlyList<string> MissingNames(ScenarioChecks checks, IShotWorld units) =>
+        /// <para>⭐ <c>CE-13290</c> — and the <c>@Key</c>s no entity carries (<paramref name="keys"/>; null = this host knows none): a load problem, never a row that silently holds nothing.</para>
+        public static IReadOnlyList<string> MissingNames(ScenarioChecks checks, IShotWorld units, IVerifyWorld? keys) =>
             checks.Names().Where(n => !checks.Later.Any(l => n.StartsWith('*') ? l.Contains(n[1..], StringComparison.Ordinal) : string.Equals(l, n, StringComparison.Ordinal)))
                   .Where(n => n.StartsWith('*') ? !units.Names.Any(x => x.Contains(n[1..], StringComparison.Ordinal)) : units.Resolve(n) is null)
-                  .Select(n => $"no unit named '{n}' in {checks.Scenario}").ToList();
+                  .Select(n => $"no unit named '{n}' in {checks.Scenario}")
+                  .Concat(checks.Keys().Where(k => !checks.Later.Contains("@" + k) && keys?.KeyedUnit(k) is null).Select(k => $"no entity with RefKey '@{k}' in {checks.Scenario}"))
+                  .ToList();
 
         /// <summary>
         /// Called on EVERY frame of the run. ⭐ S1e-2 (DESIGN_Simulated_Devices §5a) — inside a <c>do: pause</c> each frame is a PAUSED FRAME: its
@@ -2849,9 +3030,7 @@ namespace Hrot.Editor.Director
                     if (d.Point != null)
                     {
                         string key = d.Point.TrimStart('@');
-                        if (world.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>() && world.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>())
-                            foreach (var e in world.Query().With<Fdp.Toolkit.Scenario.RefKey>().With<Fdp.Toolkit.Replication.Components.NetworkIdentity>().Build())
-                                if (world.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e).Value.ToString() == key) { pointNet = world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value; break; }
+                        pointNet = VerifyWorldNames.Keyed(world, key) ?? 0;
                         if (pointNet == 0) { ActionProblems.Add($"{at}: the scenario has no point '@{key}'"); return; }
                     }
                     string? checkIn = d.CheckInId;

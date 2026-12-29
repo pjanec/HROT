@@ -112,6 +112,24 @@ internal sealed class ClusterVerifyWorld : IVerifyWorld, IShotWorld, IDisposable
     }
     private readonly Dictionary<int, long> _typeOf = new();
 
+    /// <summary>⭐ CE-13290 — the entity whose <c>RefKey</c> the dump carries: each unit is read once until found, its key kept (authored, it never changes).</summary>
+    public int? KeyedUnit(string key)
+    {
+        if (_keyed.TryGetValue(key, out int found)) return found;
+        if (Get("/entities") is not JsonArray rows) return null;
+        foreach (var r in rows.OfType<JsonObject>())
+        {
+            int id = (int)(ConditionBook.Num(r["networkId"]) ?? 0);
+            if (id == 0 || _keyRead.Contains(id)) continue;
+            if (Get($"/entities/{id}")?["Components"] is not JsonObject comps) continue;   // not whole yet: asked again next time
+            _keyRead.Add(id);
+            if (comps["RefKey"]?["Value"]?.ToString() is { Length: > 0 } k) _keyed.TryAdd(k, id);
+        }
+        return _keyed.TryGetValue(key, out found) ? found : null;
+    }
+    private readonly Dictionary<string, int> _keyed = new(StringComparer.Ordinal);
+    private readonly HashSet<int> _keyRead = new();
+
     /// <summary>Not carried over HTTP (an entity index is the node's own): a golden's <c>@index</c> reads <c>?</c> — this tier keeps no golden.</summary>
     public string? NameOfEntityIndex(int index) => null;
 
