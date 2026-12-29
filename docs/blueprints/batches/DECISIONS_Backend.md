@@ -469,3 +469,12 @@ Swimmers R3). The fine mesh answers the same (a road ford's kept posts are stamp
 | D77-TC Pelican | nothing technical: it is a fictional game vehicle | **no type**, unless you want it as a show piece (it would be a rotorcraft copy, data only) |
 
 **What would change the lean:** your US decisions for the subsurface three. If you want a show piece, the Pelican.
+
+## CE-13300 (`2026-12-29`) — the population area's params `Preset` has nothing to name
+
+| | |
+|---|---|
+| premise | §19.7 gives a civilian area a `Behavior` **and a params preset** |
+| measured | no behaviour params preset exists: `search_graph(".*Preset.*", Class)` = 23 (scenario run presets, seat presets, gizmo / dock / vehicle presets), grep for "params preset" finds only §19.7 itself |
+| built | the `Preset` field is stored and saved; a named one is logged and ignored; the behaviour runs on its defaults. Everything else of CE-13300 is built |
+| lean | keep it defaults-only until a scenario needs other params; then give the area a params JSON (a managed, authored-only companion component) rather than invent a preset catalogue |

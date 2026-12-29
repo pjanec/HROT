@@ -1,0 +1,386 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: the new Living City types (CE-13294, CE-13296) on living-town: the four station posts (660 hospital, 661 fire, 662 police, 663 news), an ambulance (176) and a news van (177) driving by their mission plans, and an air ambulance (427), a police helicopter (428) and a news helicopter (429) flying their routes. Judge: every type is there after load; the ambulance and the news van reach their points; each helicopter reaches its point at altitude. Check: scripts/scenario-regression.sh lc-new-types"
+ },
+ "entities": {
+  "1c000004-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     60,
+     62,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital station",
+    "ForceId": "Neutral"
+   }
+  },
+  "1c000004-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     168,
+     62,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 661
+   },
+   "EntityInfo": {
+    "Name": "Fire station post",
+    "ForceId": "Neutral"
+   }
+  },
+  "1c000004-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     188,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station post",
+    "ForceId": "Neutral"
+   }
+  },
+  "1c000004-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     60,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 663
+   },
+   "EntityInfo": {
+    "Name": "News station post",
+    "ForceId": "Neutral"
+   }
+  },
+  "1c000004-0000-4000-8000-000000000005": {
+   "SimTransform": {
+    "Position": [
+     70,
+     55,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance",
+    "ForceId": "Neutral"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "1c000000-0000-4000-8000-000000000002",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         130,
+         55,
+         0
+        ],
+        "Speed": 6.0,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "1c000004-0000-4000-8000-000000000006": {
+   "SimTransform": {
+    "Position": [
+     60,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 177
+   },
+   "EntityInfo": {
+    "Name": "News van",
+    "ForceId": "Neutral"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "1c000000-0000-4000-8000-000000000003",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         105,
+         150,
+         0
+        ],
+        "Speed": 6.0,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  },
+  "1c000004-0000-4000-8000-000000000007": {
+   "SimTransform": {
+    "Position": [
+     30,
+     120,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 427
+   },
+   "EntityInfo": {
+    "Name": "Air ambulance",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "1c000004-0000-4000-8000-000000000010",
+     "Speed": 15
+    },
+    "Origin": "Superior"
+   }
+  },
+  "1c000004-0000-4000-8000-000000000008": {
+   "SimTransform": {
+    "Position": [
+     270,
+     200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 428
+   },
+   "EntityInfo": {
+    "Name": "Police helicopter",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "1c000004-0000-4000-8000-000000000011",
+     "Speed": 15
+    },
+    "Origin": "Superior"
+   }
+  },
+  "1c000004-0000-4000-8000-000000000009": {
+   "SimTransform": {
+    "Position": [
+     30,
+     200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 429
+   },
+   "EntityInfo": {
+    "Name": "News helicopter",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "1c000004-0000-4000-8000-000000000012",
+     "Speed": 15
+    },
+    "Origin": "Superior"
+   }
+  },
+  "1c000004-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     30,
+     120,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Air ambulance route",
+    "ForceId": "Neutral"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 120,
+      "Y": 110,
+      "Z": 0,
+      "TargetSpeed": 12,
+      "HeightAgl": 30
+     }
+    ],
+    "IsLoop": false
+   }
+  },
+  "1c000004-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     270,
+     200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Police helicopter route",
+    "ForceId": "Neutral"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 200,
+      "Y": 200,
+      "Z": 0,
+      "TargetSpeed": 12,
+      "HeightAgl": 30
+     }
+    ],
+    "IsLoop": false
+   }
+  },
+  "1c000004-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     30,
+     200,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "News helicopter route",
+    "ForceId": "Neutral"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 100,
+      "Y": 200,
+      "Z": 0,
+      "TargetSpeed": 12,
+      "HeightAgl": 30
+     }
+    ],
+    "IsLoop": false
+   }
+  }
+ }
+}

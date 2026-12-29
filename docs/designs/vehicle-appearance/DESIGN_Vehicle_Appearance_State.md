@@ -464,7 +464,7 @@ lights switch uses, so `LightRuleSystem` stays the only writer.*
 | | rule |
 |---|---|
 | wire | `Emergency` (byte) APPENDED at the end of `VehicleLights` — nothing reordered; the IDL regenerated; `wire-id-check.py --ref origin/<lane>` for every lane |
-| beacon | on while the vehicle is switched on (bit 2, the request; engine off too) OR has an unfinished move with `RoadUse.InTrafficPriority` |
+| beacon | on while the vehicle is switched on (bit 2, the request; engine off too) OR has an unfinished move with `RoadUse.InTrafficPriority` · ⭐ `CE-3918` (`2026-12-29`): a traffic leg that ends short (or no traffic at all) goes on as our own path WITH the priority road use kept, so the beacon and siren stay on (⛔ SUPERSEDED: the drive-on stepped priority down to `StronglyPrefer` and both went dark) |
 | siren | on while it has such a priority move AND moves faster than 0.5 m/s; off once it stops |
 | blackout | `Discipline` Blackout / Off: neither lit nor sounding; the switch is kept |
 | types | only a type carrying `Gen.EmergencyService`; it gets light group id 9 `EmergencyBeacon` (socket `light_emergency`) beside its class's groups |

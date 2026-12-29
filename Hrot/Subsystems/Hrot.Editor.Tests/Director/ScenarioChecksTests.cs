@@ -347,6 +347,24 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("order is {who, kind", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ Living City S1 — the operator's <c>door</c> and <c>lights</c> do-rows reach the host's door command and beacon switch. 🔴 Red-proof: the door branch removed from <c>ApplyDue</c> ⇒ no call.</summary>
+    [Fact]
+    public void LivingCityS1_ADoCommandsADoorAndABeacon()
+    {
+        var c = Parse("""{"runFor":10,"do":[{"name":"opened","at":2,"door":{"building":"house","door":"bay","verb":"Open"}},{"name":"lit","at":3,"lights":{"who":"Tank","beacon":"On"}}],"expect":[{"name":"alive","on":"health","who":"Tank","atEnd":true}]}""", out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld().Unit("Tank", 7, 100, 0);
+        var v = new ScenarioVerification(c, null, false, w, 0);
+        v.ApplyDue(2);
+        v.ApplyDue(3);
+        Assert.Equal(new[] { "door house/bay Open", "beacon 7 On" }, w.Calls);
+        Assert.DoesNotContain("", c.Names());   // a door row names no unit
+        Assert.Equal(2, v.Book.TimeOf(new AtExpr(0, "opened")));
+        Parse("""{"runFor":1,"do":[{"at":1,"door":{"building":"house","verb":"Open"}},{"at":1,"lights":{"who":"Tank","beacon":"Flash"}}]}""", out var bad);
+        Assert.Contains(bad, p => p.Contains("door is {building, door, verb", StringComparison.Ordinal));
+        Assert.Contains(bad, p => p.Contains("lights is {who, beacon", StringComparison.Ordinal));
+    }
+
     /// <summary>⭐ CE-13143 — <c>do</c> makes a unit REPORT to its superior (the body of <c>POST /entities/{id}/reports</c>), through the world's own service. 🔴 Red-proof: the report branch removed from <c>ApplyDue</c> ⇒ no call.</summary>
     [Fact]
     public void CE13143_ADoMakesAUnitReport()
@@ -2926,6 +2944,8 @@ public sealed class ScenarioChecksTests
         public string? Order(int networkId, JsonObject order) { Calls.Add($"order {networkId} {order.ToJsonString()}"); return null; }
         public string? ResumePlan(int networkId) { Calls.Add($"resume {networkId}"); return null; }
         public string? Report(int networkId, JsonObject body) { Calls.Add($"report {networkId} {body.ToJsonString()}"); return null; }
+        public string? Door(string building, string door, Fdp.Toolkit.Terrain.DoorVerb verb) { Calls.Add($"door {building}/{door} {verb}"); return null; }
+        public string? Beacon(int networkId, bool on) { Calls.Add($"beacon {networkId} {(on ? "On" : "Off")}"); return null; }
         // ⭐ CE-2504 — the instructor's malfunction request and the outcome log it is answered in
         public readonly Dictionary<Guid, (string Status, string Reason)> Outcomes = new();
         public readonly List<Guid> Requests = new();
