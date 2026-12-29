@@ -304,7 +304,9 @@ whole trip is our own path (AQ93's rule), just without SUMO's traffic.
 > invisible and uninteresting entities - they need to be created on demand and removed when back home or in invisible place like garage bay behind a garage door.
 > moreover the scenario is not defining all cars up front - they need to be added on demand depending on the rush hours etc. underground garages can be fake
 > unlimited capacity place for parking there - not seen from outside, good place to born/remove cars. what needs allocation is open city mall parking lots and
-> other open city parking places so that we do not plan a trip to an already occupied parking lot"*
+> other open city parking places so that we do not plan a trip to an already occupied parking lot"* · *"note the car allocation and query resolution should be
+> handled by muscle who knows the terrain. i do not understand C2 observer - car is SUMO as long as it drives on the road network (so the traffic rule applies at
+> little cost) and stops being SUMO when it needs to do stuff SUMO cant - drive to off road place (incident scene etc), parking to garage etc."*
 
 ⛔ **Superseded:** my lean of the same day — every household car a permanent entity, a household record of where it is (G6), a bay table in every car park (G3).
 
@@ -317,33 +319,35 @@ whole trip is our own path (AQ93's rule), just without SUMO's traffic.
 
 ```mermaid
 classDiagram
-  class TripGenerator { <<NEW, backend, serial pre-pass>> one per node · the SAME hourly profile as TrafficDemand (PL-5) · seeded · per-garage count of cars out · a cap on active trip cars }
-  class HiddenPlace { <<derived at load>> house garages, underground garages, covered levels · born and removed here }
-  class OpenLot { <<NEW entity linked to its terrain lot, the station pattern D-1>> bays derived at load · BayTable unmanaged, recorded }
-  class TripCar { <<an ordinary HROT car>> CarTrip brain · departure time while parked }
-  class CarTrip { <<NEW, behaviors>> legs: drive-on (G1), InTraffic to an entrance (G2), park move (G4), door behind (G5) }
-  class CreationPath { <<existing>> EntityCreationRequest · IsTransient · GUID from source and slot — as AnimalAreaSystem }
+  class TripGenerator { <<NEW, the MUSCLE, serial step>> the SAME hourly profile as TrafficDemand · seeded · per-garage cars out · the trip table by car id }
+  class HiddenPlace { <<derived at load, muscle>> house garages, underground garages, covered levels · born and removed here }
+  class OpenLot { <<NEW entity linked to its terrain lot, owned by the muscle>> bays derived at load · BayTable unmanaged, recorded }
+  class OurCar { <<an ordinary HROT car, OFF the net only>> CarTrip brain · departure time while parked }
+  class SumoCar { <<existing>> a plain SUMO vehicle ON the net · drawn always · an entity only near our bodies (TrafficReplicas, R-4041) }
+  class Switch { <<the two switches, SAME id>> ours to SUMO at the start road point · SUMO to ours at the end road point (AQ93's hit-car path) }
+  class CarTrip { <<NEW, behaviors>> the off-net legs: out of the garage, park move (G4), door behind (G5); asks the muscle, never reads terrain }
   TripGenerator ..> HiddenPlace : origin or end
-  TripGenerator ..> OpenLot : reserve a bay by command
-  TripGenerator ..> CreationPath : car and driver
-  CreationPath --> TripCar
-  TripCar --> CarTrip
-  OpenLot ..> TripCar : grant next tick
+  TripGenerator ..> OpenLot : reserve a bay
+  OurCar --> CarTrip
+  OurCar ..> Switch
+  Switch ..> SumoCar
+  CarTrip ..> TripGenerator : asks - where to, which bay (EQS on the SimHost, R-3151)
 ```
-*What the picture shows: cars exist only while they move or stand where someone can see them; every birth and removal is in a hidden place; the ONE allocated
+*What the picture shows: one car, two forms — SUMO's while it drives the road net (traffic rules at SUMO's cost, an entity only near our bodies), ours only where SUMO
+cannot go (a garage, a ramp, a lot, an incident scene); the muscle owns the trips, the bays and every answer about the terrain.**What the picture shows: cars exist only while they move or stand where someone can see them; every birth and removal is in a hidden place; the ONE allocated
 resource is a visible bay, owned by its lot.*
 
 | # | rule | ⭐ lean | rejected — one line |
 |---|---|---|---|
-| **C-1** | who makes trips | a `TripGenerator` per node, driven by the SAME hourly demand as SUMO's (PL-5): at each step it draws trips (origin hidden place or open lot → destination spot from PL-1) and asks for car + driver through the existing creation path (transient, seeded GUID) | the scenario lists the cars — the user: "the scenario is not defining all cars up front" · extending `AnimalArea` again — it fills an outline ONCE at load, a trip source is a rate over time |
-| **C-2** | where HROT trip cars are used | only for trips with an end near an observer (PL-12's near radius); every other trip stays SUMO's own background traffic | every trip an HROT car — past the vehicle budget, and SUMO already drives them |
+| **C-1** | who makes trips | ⭐ the MUSCLE (the node that owns the terrain): a `TripGenerator` driven by the SAME hourly demand as SUMO's (PL-5) draws trips (origin hidden place or open lot → destination spot from PL-1), resolves every terrain question itself and asks for car + driver through the existing creation path (transient, seeded GUID) | the scenario lists the cars — the user: "the scenario is not defining all cars up front" · extending `AnimalArea` — it fills an outline ONCE at load · a brain-side planner — the brain never reads terrain (R-2037 / R-3151) |
+| **C-2** | ⭐ SUMO on the net, ours off it *(user)* | the car is a PLAIN SUMO VEHICLE while it drives the road net and OURS only for what SUMO cannot do (out of a garage, a ramp, a lot, an incident scene). Two switches keep ONE id: ours → SUMO at the start's road point (our entity removed, SUMO inserts the vehicle with the trip's destination road point); SUMO → ours at the end's road point (SUMO retires it, our car is made with the SAME id and pose — AQ93's hit-car path, built). Near our bodies a SUMO car is an entity anyway (`TrafficReplicas`, R-4041) | ⛔ my "observer" rule — withdrawn · `TrafficHandover`'s shadow (an entity kept the whole drive) — stays for units that must stay ours on the road (convoys, escorts), not for pattern-of-life cars |
 | **C-3** | the return | evening home trips are drawn from the profile, born in a hidden place near a destination (or the parked car leaves its open lot) — no per-car memory | remembering each morning car — invisible state for nothing |
-| **C-4** | allocation | the generator sends a reservation (command) to the OpenLot entity; the lot's own step grants bays in a fixed order (entity id), next tick; a full lot refuses ⇒ the next lot with free bays near the destination, else the nearest hidden place. The parked car releases its bay by command when it leaves. Same shape as a station's stock: only the owner writes it (`StationLaunchBehavior.cs:62`) | a car writing the bay table — breaks the parallel rule · bays in hidden places — the user: fake unlimited |
-| **C-5** | the generator's state | unmanaged, recorded, on one generator entity: its seed position, per-garage cars-out counts, active-trip count | static fields — breaks replay and the parallel rule |
+| **C-4** | allocation | ⭐ by the MUSCLE: a trip's lot and bay are chosen when the muscle resolves the trip (the free-bay query is its own); the OpenLot's bay table is written only by the muscle's serial step, grants in a fixed order (entity id); a full lot ⇒ the next lot with free bays near the destination, else the nearest hidden place; the parked car's release is a command to it. Same shape as a station's stock: only the owner writes it (`StationLaunchBehavior.cs:62`) | a car or a brain writing the bay table — breaks the parallel rule and R-3151 · bays in hidden places — the user: fake unlimited |
+| **C-5** | the muscle's trip state | unmanaged, recorded, on one generator entity: its seed position, per-garage cars out, and the TRIP TABLE by car id (where it is going, what it does at the end) — so the SUMO → ours switch knows how the trip goes on | static fields — breaks replay and the parallel rule |
 | **C-6** | a parked visible car | an entity with no brain running and its departure time on itself; at that time its CarTrip wakes and drives to a hidden place | removed and re-made — a lot would empty in front of the trainee |
 
-⚠ **Still measured first in the S2 handoff:** the per-node budget of active trip cars (a cap like R-3029's 300 civilians), and that SUMO's demand and the
-generator share ONE profile without counting a trip twice.
+⚠ **Still measured first in the S2 handoff:** that SUMO's demand and the generator share ONE profile without counting a trip twice; the cost of the two switches
+(how long a car is gone between our entity's removal and SUMO's insertion, so nothing blinks); and a cap on cars that are OURS at once (off-net legs only).
 
 **Scenarios added:** `pl-carpark-ramp` (a car drives up the inner ramp to an upper bay and is removed there — the rail test-town never had) ·
 `pl-underground` (a car created on an underground level drives out up the ramp) · `pl-house-garage` (at 07:40 a car leaves a house garage — the door opens,
