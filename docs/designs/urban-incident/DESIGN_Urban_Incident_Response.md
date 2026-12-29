@@ -3,7 +3,7 @@ state: LIVE
 updated: 2026-12-29 (§20.4 S3 row 4, CE-13311) · 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
 build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
 current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ · ⭐ §19 the station as a terrain building + station entity, the HQ macro, scene commanders; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
-stale-below: §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
+stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERSEDED by §16a, ship 2026-12-29, R-4456); §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
@@ -591,6 +591,10 @@ sequenceDiagram
   A->>H: our own path to the bay, unload, admit
   H->>H: back at the bay and idle: stock + 1, entity removed
 ```
+⛔⛔ **SUPERSEDED for the TRIP by [§16a](#16a-emergencyrun--the-trip-as-182-revised-it-ship-2026-12-29-r-4456)** *(ship, `2026-12-29`)* — this sequence has **no RVP wait** and runs **priority
+BOTH ways**; §18.2's revised `IR-28` has the vehicle **wait at the RVP until called in** and take priority home **only with a P1 / P2 aboard**. ⭐ What stays
+true here: the stock, the one-request launch with the crew aboard, and the return to stock.
+
 *What the picture shows: the SUMO legs and the HROT legs meet at the cordon's ACCESS POINT — the cordon closes SUMO inside it (IR-5), so a vehicle's SUMO
 route naturally ends there and our own driving takes over exactly where the scene begins. The missing piece "an HROT vehicle gets no bluelight right of way"
 never bites: its only HROT legs are inside the closed cordon, or the last metres to a bay.*
@@ -609,6 +613,110 @@ fire station, police station and news station types; the traffic entries; the ma
 `EmergencyRun`. **D** (behaviors) — `CityPatrol`. **Scenarios:** `ir-station-launch` (an ambulance created at the hospital bay with its crew, the stock falls,
 it returns and the stock rises) · `ir-patrol-answers` (the nearest patrol car is sent, not a new one) · `ir-priority-run` (the ambulance runs a red light on
 the way and leaves SUMO at the access point) · `ir-heli-from-roof` (the medical helicopter takes off from the hospital roof and lands there again).
+
+## 16a. `EmergencyRun` — the trip, as §18.2 revised it *(ship, `2026-12-29`, `R-4456`; `CE-13324` / `CE-13325`)*
+
+<!-- build-state: READY-TO-BUILD (R-4456) -->
+
+⛔⛔ **§16's own sequence diagram above is SUPERSEDED for the trip** — it has **no RVP** and runs **priority both ways**. ⭐ §18.2's revised `IR-28` is the live
+lean: *"SUMO legs to the RVP / from the exit crossing, on the open side; **priority only while carrying a P1 / P2**"*. ⭐ This section draws THAT.
+
+### INVENTORY — the queries actually run *(`2026-12-29`)*
+
+| query | what it settled |
+|---|---|
+| `scripts/cbm.sh search_graph '{"name_pattern":".*(Emergency\|Rendezvous\|Dispatch\|Hospital).*","label":"Class"}'` | ⛔ **no `EmergencyRun` exists** — it is genuinely new (`search_code` coverage could not be checked: `check_index_coverage` is not in the CLI) |
+| `scripts/find.sh InTrafficPriority --glob '*.cs'` — **graph 10 files / grep 11** | ✅ `RoadUse.InTrafficPriority = 6` (`NavigationComponents.cs:239`): SUMO drives it **with beacon and siren**, cars give way, reds ignored at the front |
+| `grep -rln "RoadUse\." Brains/` | ✅ **3** brains drive in traffic; `PlatformConvoyBehavior` is the model — a params struct + a state struct + `LocomotionMoveTo.Issue` + `LocomotionChannel.Status`, one leg at a time |
+| `grep "\[Behavior(" PlatformConvoyBehavior.cs` | ✅ registration is the **`[Behavior]` attribute** (`BehaviorNames.*`, `Params =`, `Fulfils =`, `Categories =`) — ⛔ no registration list to edit |
+| `grep CE-13297 / CE-13309 / CE-13295` | ✅ the beacon + speed-gated siren (`VehicleLights`, `LightRuleSystem`), the road net (`TerrainWorld.RoadNet`), the station's building (`StationSites`) are **all built** |
+
+### The legs
+
+```mermaid
+stateDiagram-v2
+  [*] --> OutOfBay
+  OutOfBay: our own short path, bay to its road point
+  OutOfBay --> ToRvp: on the road
+  ToRvp: MoveTo InTrafficPriority (beacon + siren)
+  ToRvp --> AtRvp: SUMO route ends
+  AtRvp: WAIT - staged, engine running, not called in
+  AtRvp --> ToStand: called in
+  ToStand: our own path (SUMO is closed inside the cordon)
+  ToStand --> Working: on its stand
+  Working: the crew works (another row)
+  Working --> ToExitRoad: released
+  ToExitRoad: our own path back, within 10 m of a lane
+  ToExitRoad --> HomePriority: a P1 or P2 aboard
+  ToExitRoad --> HomeInTraffic: nobody, or walking wounded
+  HomePriority: MoveTo InTrafficPriority to its HOSPITAL
+  HomeInTraffic: MoveTo InTraffic, beacon OFF
+  HomePriority --> IntoBay
+  HomeInTraffic --> IntoBay
+  IntoBay: our own path behind its own bay door
+  IntoBay --> [*]: idle - stock + 1, entity removed (IR-29)
+```
+*What the picture shows that the prose hid: the run is **not symmetric**. Out is always priority; home has **two** legs and the choice is made at ONE place —
+leaving the scene — from what is aboard. ⭐ And `AtRvp` is a WAIT state, not a waypoint: the vehicle is staged and idle there, which is exactly what
+`ir-staging` asserts and what §16's diagram could not express.*
+
+### What is new, beside what already exists
+
+```mermaid
+classDiagram
+  class EmergencyRun { <<NEW - this row>> Leg · Rvp · Stand · ExitRoad · Home · Priority }
+  class LocomotionMoveTo { <<existing, Brains/LocomotionMoveTo.cs>> Issue(RoadUse) · Status · Stop }
+  class RoadUse { <<existing, NavigationComponents.cs:239>> InTraffic=5 · InTrafficPriority=6 }
+  class VehicleLights { <<existing, CE-13297>> BeaconBit · SirenBit }
+  class LightRuleSystem { <<existing, CE-13297>> siren only above a speed }
+  class InjuryState { <<existing, IR-8>> Incapacitated=P1 · Wounded=P2 }
+  class PassengerBuffer { <<existing>> who is aboard }
+  class StationSites { <<existing, CE-13295>> which building is the station }
+  class StockRecovery { <<existing, IR-29>> home + idle -> stock+1, removed }
+  EmergencyRun ..> LocomotionMoveTo : one leg at a time
+  LocomotionMoveTo ..> RoadUse : InTrafficPriority out, chosen home
+  EmergencyRun ..> VehicleLights : beacon off on an ordinary drive home
+  LightRuleSystem ..> VehicleLights : siren gated on speed
+  EmergencyRun ..> PassengerBuffer : who is aboard
+  PassengerBuffer ..> InjuryState : P1 / P2 decides the home leg
+  EmergencyRun ..> StationSites : its own bay
+  EmergencyRun ..> StockRecovery : parked and idle
+```
+*What the picture shows: **one new box.** Everything the run needs — the priority drive, the beacon, the speed-gated siren, who is aboard, how hurt they are,
+which building is home, and the return to stock — already exists. ⛔ The row is a LEG MACHINE over built parts, not new machinery.*
+
+### Who calls it each frame
+
+```mermaid
+graph TD
+  A["[Behavior] attribute<br/>BehaviorNames.EmergencyRun"] --> B[the behaviour catalogue]
+  B --> C[the brain's decision slot]
+  C --> D["EmergencyRun.Tick<br/>per entity, parallel phase"]
+  D --> E["LocomotionMoveTo.Issue<br/>writes THIS entity only"]
+  E --> F["MoveToExecutor<br/>NavigationMode.Traffic"]
+  F --> G["TrafficHandover<br/>the shadow car"]
+  G --> H[SUMO]
+  D -.->|reads, never writes| I["PassengerBuffer + InjuryState<br/>of its own passengers"]
+  style I stroke-dasharray: 5 5
+```
+*What the picture shows that neither other diagram could: there is **no new system and no registration list** — the `[Behavior]` attribute is the whole wiring,
+so the run cannot be "built but never ticked" (the failure mode `①a` exists for). ⚠ The **dashed** edge is the parallel-rule risk: reading a PASSENGER's
+`InjuryState` is a cross-entity read, so it is **declared** and served from the tick-start view — ⛔ never a live read, and ⛔ nothing of the passenger's is
+written (`R-4212`).*
+
+### Why, where the pictures cannot say it
+
+| | |
+|---|---|
+| **the home choice is made ONCE, on leaving** | ⛔ not re-evaluated per frame: a casualty who dies on the way does not cancel the priority run mid-street — real crews do not stand down in traffic, and a flapping beacon is the realism defect `R-3130` would catch |
+| **the beacon is OFF on the ordinary drive home**, not merely "not priority" | ⭐ `IR-28` revised says priority only with a P1/P2; an empty ambulance with its beacon lit is the thing a viewer notices first |
+| **`AtRvp` waits on being CALLED IN, not on a timer** | ⭐ a Trigger supplies the call now; behaviors' dispatch HQ (`CE-13315`) will order it through the same entry — ⛔ so the wait must not be a sleep that the HQ would have to race |
+| **the exit leg must end within 10 m of a lane** | 📐 measured in `IR-28`: SUMO refuses a handover farther out, and the vehicle would strand |
+
+| row | scenarios | the realism rows they turn on |
+|---|---|---|
+| `CE-13324` | `ir-priority-run` (out), `ir-staging` | it waits at `@RVP` until called in · none drives into the cordon before its call · each goes in on its own call |
+| `CE-13325` | `ir-priority-run` (home) | with a P1 aboard it runs to the hospital with priority; empty, it drives home **in traffic, beacon off** · it ends behind its own bay door |
 
 ## 17. Station buildings from the catalogue, the garage bay, and door kinds *(2026-12-28)*
 
