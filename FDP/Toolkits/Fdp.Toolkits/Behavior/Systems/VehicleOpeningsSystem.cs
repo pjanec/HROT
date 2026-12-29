@@ -115,9 +115,11 @@ namespace Fdp.Toolkit.Behavior.Systems
                 ReopenUnderClimbers(repo, v, openings, now);
                 ref readonly var cur = ref repo.GetComponentRO<VehicleOpenings>(v);
                 int toOpen = 0, toClose = 0;
+                int shutByDriving = DoorsShutByDrivingOff(repo, v, openings, in cur);
                 for (int i = 0; i < openings.Length && i < cur.Count; i++)
                 {
                     bool open = cur.IsOpenOrOpening(i);
+                    if ((shutByDriving & (1 << i)) != 0) { if (open) toClose |= 1 << i; continue; }   // ⭐ CE-13308
                     if (open && (!berthed || (i == gangway && !gangwayDown)) && openings[i].Kind == OpeningKind.Ramp && !SomeoneOnRamp(repo, v, openings[i])) { toClose |= 1 << i; continue; }
                     if (i == gangway) { if (!open && (used & (1 << i)) != 0) toOpen |= 1 << i; continue; }   // it never idles shut
                     if ((used & (1 << i)) != 0) { if (!open) toOpen |= 1 << i; }
@@ -134,11 +136,26 @@ namespace Fdp.Toolkit.Behavior.Systems
                 ref var rw = ref repo.GetComponentRW<VehicleOpenings>(v);
                 for (int i = 0; i < openings.Length && i < rw.Count; i++)
                 {
-                    if ((used & (1 << i)) != 0) rw.Slots[i].CrewExposed = false;   // his seat changed hands: nobody's head is out now
+                    // his seat changed hands: nobody's head is out now. ⭐ CE-13308 — a DOOR held open is no head: it stays held while men are loaded through it
+                    if ((used & (1 << i)) != 0 && openings[i].Kind is not (OpeningKind.Door or OpeningKind.CargoDoor)) rw.Slots[i].CrewExposed = false;
                     if ((toOpen & (1 << i)) != 0) { rw.Slots[i] = new OpeningSlot { State = OpeningState.Opening, Since = now }; Opened++; }
                     else if ((toClose & (1 << i)) != 0) rw.Slots[i] = new OpeningSlot { State = OpeningState.Closing, Since = now };
                 }
             }
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13308</c> (Urban Incident §20.1, SD-7) — driving away shuts the doors: a GROUND vehicle moving at <see cref="MovingMps"/> or faster shuts its
+        /// <c>Door</c> and <c>CargoDoor</c> openings, held ones too. ⛔ Not a layout's doors (their own rule, CE-3757), not an aircraft's (CE-13163).
+        /// </summary>
+        private static int DoorsShutByDrivingOff(EntityRepository repo, Entity v, Fdp.Toolkit.Tkb.Domain.OpeningDto[] openings, in VehicleOpenings cur)
+        {
+            int mask = 0;
+            for (int i = 0; i < openings.Length; i++)
+                if (openings[i].Kind is OpeningKind.Door or OpeningKind.CargoDoor && cur.IsOpenOrOpening(i)) mask |= 1 << i;
+            // nothing open ⇒ nothing asked of the layout (its lookup allocates; this runs every tick)
+            if (mask == 0 || Speed(repo, v) < MovingMps || Fdp.Toolkit.Motion.Locomotions.IsAircraft(repo, v)) return 0;
+            return mask & ~LayoutDoors(repo, v, openings);
         }
 
         /// <summary>
@@ -235,7 +252,7 @@ namespace Fdp.Toolkit.Behavior.Systems
                 {
                     int named = -1;
                     for (int i = 0; i < openings.Length; i++) if (openings[i].Id == req.DoorPlus1 - 1) { named = i; break; }
-                    if (named < 0 || (seat < 0 && !(req.Man == v && !SeatsPeople(repo, v)) && !(way && Reaches(repo, v, type, req.Man)))) continue;   // ⭐ CE-19028 — a crewless vehicle asks for itself
+                    if (named < 0 || (seat < 0 && !(req.Man == v && !SeatsPeople(repo, v)) && !(way && (Reaches(repo, v, type, req.Man) || AtBoarding(repo, v, req.Man, openings, named))))) continue;   // ⭐ CE-19028 — a crewless vehicle asks for itself
                     mask = 1 << named;
                 }
                 else
@@ -413,6 +430,19 @@ namespace Fdp.Toolkit.Behavior.Systems
             ref readonly var seats = ref repo.GetComponentRO<CarrierSeats>(v);
             for (int s = 0; s < seats.SeatCount && s < PassengerBuffer.Capacity; s++) if (seats.Roles[s] != SeatRole.Station) return true;
             return false;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13308</c> — a man close enough to BOARD (<see cref="Embarkation.BoardingRange"/>) reaches the vehicle's own door or cargo door: 📐 a van's boarding
+        /// point is 3.35 m off its hull, beyond <see cref="ReachM"/>, so a loader standing there could not open the ambulance. ⛔ Not a layout's doors (walked through).
+        /// </summary>
+        private static bool AtBoarding(EntityRepository repo, Entity v, Entity man, Fdp.Toolkit.Tkb.Domain.OpeningDto[] openings, int slot)
+        {
+            if (openings[slot].Kind is not (OpeningKind.Door or OpeningKind.CargoDoor) || (LayoutDoors(repo, v, openings) & (1 << slot)) != 0
+                || man.IsNull || !repo.IsAlive(man) || !repo.HasComponent<SimTransform>(man) || !repo.HasComponent<SimTransform>(v)) return false;
+            var d = repo.GetComponentRO<SimTransform>(man).Position.AsVector3 - repo.GetComponentRO<SimTransform>(v).Position.AsVector3;
+            float range = Embarkation.BoardingRange(repo, v);
+            return d.X * d.X + d.Y * d.Y <= range * range;
         }
 
         private static int SeatOf(in PassengerBuffer list, Entity man)
