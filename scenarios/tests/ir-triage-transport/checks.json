@@ -1,15 +1,15 @@
 {
- "$doc": "ir-triage-transport (CE-13330, MD-4) - the stretcher and the ambulance. \u2b50 The REALISM row is the wait: an ambulance does not drive off and leave its casualty behind, and it is released by the PASSENGER being aboard, never by a timer (EmergencyRunBehavior, Working leg, WaitsForCasualty). The bearer's order comes from a Trigger ENTITY authored in the scenario, not from a checks 'do' row (CE-2618). \u26a0 MEASURED 2026-12-29: an 'embark' cue is only 'has IsEmbarkedTag' and CANNOT name the vehicle (AnchorBook.EmbarkHolds), so it is TRUE the moment a bearer lifts the man onto his own back - a person carrier is an embark too. \u26d4 So 'he is in the ambulance' must be asserted with a 'close' cue naming the ambulance, not with 'embark'. The embark row is kept only as 'he is off his feet', which is what it really says.",
+ "$doc": "ir-triage-transport (CE-13330, MD-4) - the stretcher and the ambulance. \u2b50 The REALISM row is the wait: an ambulance does not drive off and leave its casualty behind, and it is released by the PASSENGER being aboard, never by a timer (EmergencyRunBehavior, Working leg, WaitsForCasualty). The bearer's order comes from a Trigger ENTITY authored in the scenario, not from a checks 'do' row (CE-2618). \u26a0 MEASURED 2026-12-29: an 'embark' cue is only 'has IsEmbarkedTag' and CANNOT name the vehicle (AnchorBook.EmbarkHolds), so it is TRUE the moment a bearer lifts the man onto his own back - a person carrier is an embark too. \u26d4 So 'he is in the ambulance' must name the vehicle. \u2b50 The RIGHT cue is 'aboard' ({on:aboard, who, of:<vehicle>, how:seated}) - ship's NOTE_Ship_To_Aero_Drone_Passenger_Cues taught me it exists; before that I used a 3 m 'close' cue, which a bearer STANDING beside the ambulance would also satisfy. \u26a0 Ship also measured that a man aboard a vehicle reads as GONE to an 'exists' cue and has no 'health', so a 'he was delivered' row written on 'exists' is vacuous and green. The embark row is kept only as 'he is off his feet', which is what it really says.",
  "runFor": 240,
  "golden": {
   "every": 30
  },
  "anchors": {
   "inAmbulance": {
-   "on": "close",
+   "on": "aboard",
    "who": "Casualty",
-   "from": "Ambulance",
-   "m": 3.0
+   "of": "Ambulance",
+   "how": "seated"
   },
   "atStand": {
    "on": "near",
@@ -33,12 +33,12 @@
    "within": 15
   },
   {
-   "name": "REALISM: the casualty is not in the ambulance before it has reached its stand",
+   "name": "REALISM: the casualty is not aboard the ambulance before it has reached its stand",
    "never": {
-    "on": "close",
+    "on": "aboard",
     "who": "Casualty",
-    "from": "Ambulance",
-    "m": 3.0
+    "of": "Ambulance",
+    "how": "seated"
    },
    "before": "atStand"
   },
@@ -49,11 +49,11 @@
    "is": true
   },
   {
-   "name": "the casualty ends up in the ambulance",
-   "on": "close",
+   "name": "the casualty ends up SEATED IN the ambulance",
+   "on": "aboard",
    "who": "Casualty",
-   "from": "Ambulance",
-   "m": 3.0
+   "of": "Ambulance",
+   "how": "seated"
   },
   {
    "name": "the ambulance then reaches the hospital",
@@ -77,11 +77,11 @@
    "within": 25
   },
   {
-   "name": "he is still in the ambulance at the end",
-   "on": "close",
+   "name": "he is still aboard the ambulance at the end",
+   "on": "aboard",
    "who": "Casualty",
-   "from": "Ambulance",
-   "m": 3.0,
+   "of": "Ambulance",
+   "how": "seated",
    "atEnd": true
   }
  ]

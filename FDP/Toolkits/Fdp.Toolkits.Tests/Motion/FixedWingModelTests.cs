@@ -476,6 +476,69 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.True(minAgl > 0f, $"it hit the ridge (lowest {minAgl:F0} m)");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-6705</c> (ui's NOTE, found walking tutorial T115) — A JET ON A 50 m ROUTE OVER A HILL DOES NOT FLY INTO IT. The route is
+        /// now looked AHEAD exactly as a point order already was (<c>RouteOrderSafe</c> ↔ <c>PointOrderSafe</c>), so GCAS takes the stick
+        /// BEFORE the ground is a surprise.
+        /// 📌 Measured by ui before the fix, deterministic run on `air-range`: the F-16 went 942 → 859 → 819 m and was at health 0 — the ground.
+        /// 🔴 Red-proof (compiles): drop the RouteOrderSafe test from the route branch ⇒ it reacts only once the recovery is marginal and hits
+        /// the hill, which is the defect this rail pins.
+        /// </summary>
+        [Fact]
+        public void CE6705_AJetOnA50mRouteOverAHill_DoesNotFlyIntoIt()
+        {
+            // the hill ui flew into: flat, then rising from x = 2 000 to a 900 m top
+            var hill = new FnWorld((x, _) => x < 2000f ? 0f : MathF.Min(900f, (x - 2000f) * 0.6f));
+            _routes.Waypoints.Clear();
+            _routes.Waypoints.Add(WpAt(1500f, 0f, 50f));
+            _routes.Waypoints.Add(WpAt(6000f, 0f, 50f));
+            var jet = Jet(new Vector3(0, 0, 50), Quaternion.Identity, new Vector3(220f, 0, 0));
+            _w.SetComponent(jet, new NavigationIntent { Mode = NavigationMode.FollowRoute, IntentId = 1, RouteEntityId = 77 });
+            Attach(jet, hill);
+
+            float minAgl = float.MaxValue;
+            Fly(jet, hill, 60 * 45, _ =>
+            {
+                var at = _w.GetComponent<SimTransform>(jet).Position;
+                minAgl = MathF.Min(minAgl, at.Z - hill.GroundHeightAt(at.X, at.Y));
+            });
+
+            Assert.True(_w.GetComponent<FighterPilotState>(jet).GcasCount >= 1, "GCAS never took the stick on a route order");
+            Assert.True(minAgl > 0f, $"it flew into the hill (lowest {minAgl:F0} m above the ground)");
+        }
+
+        /// <summary>
+        /// ⛔ <c>CE-6705</c> — AND IT DOES NOT CRY WOLF: the same 50 m route over FLAT ground never trips GCAS, exactly as the point order at
+        /// 50 m does not (<c>AC4_AGunRunAt50m_DoesNotTripGcas</c>). ⭐ A look-ahead that fired here would make every low route unflyable.
+        /// </summary>
+        [Fact]
+        public void CE6705_TheSame50mRouteOverFlatGround_NeverTripsGcas()
+        {
+            var flat = new FnWorld((_, _) => 0f);
+            _routes.Waypoints.Clear();
+            _routes.Waypoints.Add(WpAt(1500f, 0f, 50f));
+            _routes.Waypoints.Add(WpAt(6000f, 0f, 50f));
+            var jet = Jet(new Vector3(0, 0, 50), Quaternion.Identity, new Vector3(220f, 0, 0));
+            _w.SetComponent(jet, new NavigationIntent { Mode = NavigationMode.FollowRoute, IntentId = 1, RouteEntityId = 77 });
+            Attach(jet, flat);
+
+            Fly(jet, flat, 60 * 20);
+            Assert.Equal(0, _w.GetComponent<FighterPilotState>(jet).GcasCount);
+        }
+
+        /// <summary>A waypoint at a height above the ground (the Wp helper's twin — <c>Wp</c> is 300 m AGL).</summary>
+        private static NavRouteWaypoint WpAt(float x, float y, float agl)
+            => new(new Vector3(x, y, 0f), 0f, RouteWaypointKind.Pass, agl, RouteHold.None, 0f, 0);
+
+        /// <summary>Compiles the route onto the jet as its AirPath, the way AirMotionSystem would, so the model's route branch runs.</summary>
+        private void Attach(Entity jet, FnWorld ground)
+        {
+            if (!_w.TryGetTable(typeof(AirPath), out _)) _w.RegisterManagedComponent<AirPath>();
+            var at = _w.GetComponent<SimTransform>(jet).Position;
+            var path = AirRoute.Compile(at, _routes.Waypoints, false, 1500f, 0f, ground.GroundHeightAt) with { IntentId = 1 };
+            _w.SetManagedComponent(jet, path);
+        }
+
         /// <summary>⭐ AC-4 — the floor follows the order: a point at 50 m over flat ground (a gun run's height) does NOT trip GCAS (floor 30 m);
         /// flying level at 150 m with no order does not either.</summary>
         [Fact]
