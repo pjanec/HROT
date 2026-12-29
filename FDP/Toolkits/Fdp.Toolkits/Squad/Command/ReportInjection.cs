@@ -125,12 +125,22 @@ namespace Fdp.Toolkit.Squad.Command
                 return "the unit has no superior to report to (UnitSubordinate.Commander)";
             var superior = world.GetComponentRO<UnitSubordinate>(unit).Commander;
             if (superior.IsNull || !world.IsAlive(superior)) return "the unit's superior is gone";
+            return InjectTo(world, unit, superior, report, observedAgoSeconds);
+        }
+
+        /// <summary>⭐ <c>CE-13314</c> (Urban Incident §21.3) — publish <paramref name="report"/> as <paramref name="from"/>'s to an explicit addressee
+        /// <paramref name="to"/> (a call to an HQ by a sender with no superior). The ONE publisher: <see cref="Inject"/> ends here. <c>null</c> = sent; else why
+        /// not.</summary>
+        public static string? InjectTo(EntityRepository world, Entity from, Entity to, CommandReport report, float observedAgoSeconds = 0f)
+        {
+            if (!world.IsAlive(from)) return "the unit does not exist";
+            if (!world.IsAlive(to)) return "the addressee does not exist";
             if (!world.Bus.IsRegisteredManaged<SquadReportNotification>()) return "this node carries no reports (SquadReportNotification unregistered)";
             SimInstant now = CommandPictureOps.Now(world);
             report.ObservedAt = now - System.Math.Max(0f, observedAgoSeconds);
             report.Synthetic = 1;
             report.Seq = 0;   // CC-14: the sender's counter lives on its brain node — a fake never guesses it
-            world.Bus.PublishManaged(new SquadReportNotification { FromUnit = unit, ToUnit = superior, Report = report, SentAt = now });
+            world.Bus.PublishManaged(new SquadReportNotification { FromUnit = from, ToUnit = to, Report = report, SentAt = now });
             return null;
         }
 

@@ -34,7 +34,7 @@ public static class RuleGallery
     public sealed record Template(string Group, string Label, string Kind, Func<Context, JsonObject> Params);
 
     /// <summary>The groups, in the mockup's order.</summary>
-    public static readonly string[] Groups = { "Objectives", "Phases and timing", "Reinforcements", "Messages", "Scoring" };
+    public static readonly string[] Groups = { "Objectives", "Phases and timing", "Reinforcements", "Messages", "Services", "Scoring" };
 
     private const string Trigger = RuleAdd.TriggerKind;
 
@@ -52,6 +52,8 @@ public static class RuleGallery
         new("Reinforcements", "Bring in ... when ...", Trigger, c => Rule("Bring in", c, ("do", Steps(("InsertMacro", new JsonObject()))))),
         new("Messages", "Brief Blue when ...", Trigger, c => Rule("Brief Blue", c, ("do", Steps(("Message", new JsonObject { ["ToKind"] = "Side", ["ToValue"] = (int)ForceId.Friend, ["Text"] = "" }))))),
         new("Messages", "Tell everyone when ...", Trigger, c => Rule("Tell everyone", c, ("do", Steps(("Message", new JsonObject { ["ToKind"] = "All", ["Text"] = "" }))))),
+        // ⭐ CE-13314 (Urban Incident §21.3) — a call to an HQ: the author picks the HQ and the place
+        new("Services", "Raise an emergency call when ...", Trigger, c => Rule("Emergency call", c, ("do", Steps(("RaiseRequest", new JsonObject { ["to"] = "", ["kind"] = "Casevac", ["count"] = 1 }))))),
         new("Scoring", "Hit ratio", BehaviorNames.HitRatio, c => Rule("Hit ratio", c)),
         new("Scoring", "Report latency", BehaviorNames.ReportLatency, c => Rule("Report latency", c)),
         // ⭐ CE-18055 (found walking tutorial T45) — a contest's rules stood only under More..., by engine name: the scores of shots on a target, and the two that turn scores into a contest. The last two are about other RULES, so a unit never pre-fills them

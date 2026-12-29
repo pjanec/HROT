@@ -460,4 +460,12 @@ Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.p
 - CE-3924 `a35c9849c4`: the ambulance's two rear door leaves (openings 0 / 1), the city police cruiser 178, the paramedic 1118 (the ambulance's crew), the beacon group on 166 / 170 / 176 / 178; reply to unreal-ig (C stretcher, E soldier variants: leans, not built).
 - Bay door by EQS (behaviors CE-2624): agreed, kept separate from the pad query.
 - **SMOKE 76/76 + 2/2, 0 VOID** (`20261229-101208`).
-- **idle — waiting for a handoff.**
+
+## 2026-12-29 — Living City S3 (HANDOFF_Coordinator_To_Backend_Living_City_S3, R-4456) — IN PROGRESS
+
+| # | row | state |
+|---|---|---|
+| 1 | CE-13308 gestures PanicRun / Treating, ambulance doors on load, notes to unreal-ig (U-68 / U-69, air ambulance) | ⏳ IN PROGRESS (the doors themselves exist: CE-3924) |
+| 2 | CE-13309 drive onto the road before SUMO | queued |
+| 3 | CE-13310 the shelter query keeps away from the blast and burning buildings | queued |
+| 4 | CE-13311 a burst ignites burnable rooms | queued |

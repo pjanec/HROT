@@ -206,6 +206,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.HasComponent<IsEmbarkedTag>(p.Casualty) && world.GetComponentRO<IsEmbarkedTag>(p.Casualty).VehicleEntity == vehicle)
             {
                 EndWalk(ref p, self, world);
+                HoldLoadingDoors(world, vehicle, p.Casualty);   // ⭐ CE-13308 — held until it drives off; asked in his name (a seated man always reaches)
                 return NodeStatus.Success;                                                          // seated
             }
 
@@ -228,6 +229,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             EndWalk(ref p, self, world);
+            HoldLoadingDoors(world, vehicle, self);   // ⭐ CE-13308 — the doors open before he goes in
             ref var channel = ref world.GetComponentRW<InteractionChannel>(self);
             if (!load.IsNull)
             {
@@ -242,6 +244,30 @@ namespace Hrot.AI.Behaviors.Brains
             }
             p.Started = channel.ActionInstanceId;
             return NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13308</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §20.1, SD-7) — asks the vehicle's arbiter to open (and hold) the
+        /// doors a passenger goes in by (an ambulance's two rear leaves). A request on the bus, never a write; nothing is asked for a door already held, or of an
+        /// aircraft. The arbiter shuts them when the vehicle drives off. Allocation-free.
+        /// </summary>
+        private static void HoldLoadingDoors(EntityRepository world, Entity vehicle, Entity asker)
+        {
+            if (!world.Bus.IsRegistered<OpeningRequestEvent>() || Fdp.Toolkit.Motion.Locomotions.IsAircraft(world, vehicle)
+                || !Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, vehicle, out var type)) return;
+            var openings = VehicleOpeningsCatalog.Of(type);
+            int mask = VehicleOpeningsCatalog.ServingMask(openings, SeatRole.Passenger);
+            bool known = world.IsComponentTypeRegistered<VehicleOpenings>() && world.HasComponent<VehicleOpenings>(vehicle);
+            for (int i = 0; i < openings.Length; i++)
+            {
+                if ((mask & (1 << i)) == 0 || openings[i].Kind is not (Fdp.Toolkit.Tkb.Domain.OpeningKind.Door or Fdp.Toolkit.Tkb.Domain.OpeningKind.CargoDoor)) continue;
+                if (known)
+                {
+                    ref readonly var state = ref world.GetComponentRO<VehicleOpenings>(vehicle);
+                    if (state.IsOpenOrOpening(i) && state.Slots[i].CrewExposed) continue;   // already held open
+                }
+                world.Bus.Publish(new OpeningRequestEvent { Vehicle = vehicle, Man = asker, Verb = OpeningVerb.Lower, DoorPlus1 = (byte)(openings[i].Id + 1) });
+            }
         }
 
         private static void EndWalk(ref LoadCasualtyNodeParams p, Entity self, EntityRepository world)
