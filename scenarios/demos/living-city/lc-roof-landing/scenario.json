@@ -1,0 +1,120 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: a helicopter lands on a roof (CE-13299; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §10.1). The air ambulance starts on the ground south of the hospital (79, 30) and flies its route: up and north to the hospital's flat roof (7 m; the pad marker 'Hospital pad', @hospital-pad, at (79, 77.5)), where it has a Ground stop of 8 s, then on to a point in the air at (150, 110). Judge: it sets down on the roof (within 0.5 m of the roof height, on the pad) and not in the street, stays there, then lifts off and flies on. Check: scripts/scenario-regression.sh lc-roof-landing"
+ },
+ "entities": {
+  "1c000006-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     79,
+     77.5,
+     7.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Hospital pad",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital-pad"
+   }
+  },
+  "1c000006-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     79,
+     30,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 427
+   },
+   "EntityInfo": {
+    "Name": "Ambulance heli",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "1c000006-0000-4000-8000-000000000003",
+     "Speed": 12
+    },
+    "Origin": "Superior"
+   }
+  },
+  "1c000006-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     79,
+     30,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Heli route",
+    "ForceId": "Neutral"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 79,
+      "Y": 30,
+      "Z": 0,
+      "TargetSpeed": 12,
+      "HeightAgl": 25
+     },
+     {
+      "X": 79,
+      "Y": 77.5,
+      "Z": 7.0,
+      "TargetSpeed": 12,
+      "HeightAgl": 0,
+      "Kind": "Ground",
+      "Hold": "Seconds",
+      "HoldSeconds": 8
+     },
+     {
+      "X": 150,
+      "Y": 110,
+      "Z": 0,
+      "TargetSpeed": 12,
+      "HeightAgl": 25
+     }
+    ],
+    "IsLoop": false
+   }
+  }
+ }
+}

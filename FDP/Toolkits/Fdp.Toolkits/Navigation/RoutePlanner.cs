@@ -71,6 +71,7 @@ namespace Fdp.Toolkit.Navigation
             RoadUse.Never          => float.PositiveInfinity,
             RoadUse.Prefer         => 0.5f,
             RoadUse.StronglyPrefer => 0.25f,
+            RoadUse.InTrafficPriority => 0.25f,   // ⭐ CE-3918 — a priority drive on our own path (its traffic leg ended) takes the roads as the escort does
             _                      => 1f,   // Neutral, and Unspecified when nobody resolved it
         };
 
@@ -208,7 +209,7 @@ namespace Fdp.Toolkit.Navigation
             // ⭐ CE-1034 H5c (TH-J, TH-L) — every road point at the road's own height, by the rule the car drives by; no navmesh
             var world = World;
             var roadsCopy = roads;
-            _router.KeepLane = q.RoadUse == RoadUse.StronglyPrefer;   // ⭐ CE-9003 (C-7) — a convoy drives its lane
+            _router.KeepLane = q.RoadUse is RoadUse.StronglyPrefer or RoadUse.InTrafficPriority;   // ⭐ CE-9003 (C-7) — a convoy drives its lane
             _router.EmitLeg(roads, _points, (seg, along, p) => RoadHeights.At(roadsCopy, seg, along, p, world));
             PadTraversals();
             // egress leg

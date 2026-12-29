@@ -217,7 +217,8 @@ namespace Fdp.Toolkit.Navigation.Executors
 
         /// <summary>⭐ CE-9020 — the traffic leg of <paramref name="intent"/> has ended; when the body is still farther from the destination than
         /// a traffic arrival may end (<see cref="NavigationConstants.TrafficArrivalSlackMetres"/>), the move is written again as our own path
-        /// (in-traffic → <see cref="RoadUse.Prefer"/>, priority → <see cref="RoadUse.StronglyPrefer"/>, the escort keeping to the roads) and
+        /// (in-traffic → <see cref="RoadUse.Prefer"/>; priority keeps <see cref="RoadUse.InTrafficPriority"/> on a PathToPoint leg, so the beacon and
+        /// siren stay on (⭐ CE-3918), and the planner drives it like <see cref="RoadUse.StronglyPrefer"/>, the escort keeping to the roads) and
         /// the channel keeps Running. False ⇒ it has arrived.</summary>
         private static unsafe bool TryDriveOn(Entity entity, ref LocomotionChannel channel, EntityRepository world, in NavigationIntent intent)
         {
@@ -229,9 +230,15 @@ namespace Fdp.Toolkit.Navigation.Executors
             MoveToParams p;
             fixed (byte* src = channel.Params)
                 p = *(MoveToParams*)src;
-            var use = NavigationConstants.RoadUseOf(p.Flags) == RoadUse.InTrafficPriority ? RoadUse.StronglyPrefer : RoadUse.Prefer;
-            p.Flags = NavigationConstants.WithRoadUse(p.Flags, use);
+            bool priority = NavigationConstants.RoadUseOf(p.Flags) == RoadUse.InTrafficPriority;
+            if (!priority) p.Flags = NavigationConstants.WithRoadUse(p.Flags, RoadUse.Prefer);
             WriteIntent(world, entity, in p);
+            if (priority)   // ⭐ CE-3918 — our own path (not Traffic again), still a priority drive
+            {
+                var own = world.GetComponent<NavigationIntent>(entity);
+                own.Mode = NavigationMode.PathToPoint;
+                world.SetComponent(entity, own);
+            }
             return true;
         }
 

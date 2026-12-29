@@ -1,0 +1,82 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: the emergency beacon and siren (CE-13297; docs/designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md §6g) on living-town. 'Police 1' stands on the cross street and the operator switches its beacon on at 2 s. 'Police 2' drives by its mission plan along the south loop road with right of way (RoadUse InTrafficPriority). Judge: Police 1's beacon bit is set by the operator and it never sounds a siren (it stands); Police 2 lights its beacon and sounds its siren while it drives with priority, never drives without it, and the siren is off once it has stopped. Note: living-town has no SUMO traffic net, so the move waits about 8 s for traffic before it drives on its own path (Road Convoy CE-9010: an executor-level fallback is AQ93's decision). Check: scripts/scenario-regression.sh lc-beacon"
+ },
+ "entities": {
+  "1c000005-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     120,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 166
+   },
+   "EntityInfo": {
+    "Name": "Police 1",
+    "ForceId": "Neutral"
+   }
+  },
+  "1c000005-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     65,
+     55,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 166
+   },
+   "EntityInfo": {
+    "Name": "Police 2",
+    "ForceId": "Neutral"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "1c000000-0000-4000-8000-000000000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         135,
+         55,
+         0
+        ],
+        "Speed": 6.0,
+        "ArrivalRadius": 0,
+        "RoadUse": "InTrafficPriority",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

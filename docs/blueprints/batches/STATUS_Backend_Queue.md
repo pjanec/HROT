@@ -419,7 +419,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - Lane notes read: Tr_Start hang = CE-6686 (done), respawn descriptor = CE-6677 (done), 8× SimVelocity = CE-3913 (open), fire truck + ships = CE-3908 (done), aero CE-3905 ack (FYI).
 - **SMOKE after CE-3915: 75/75 + 2/2 windowed, 0 VOID** (`artifacts/scenario-regression/20261228-090731`).
 
-## 2026-12-29 — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — IN PROGRESS; split with behaviors (their NOTE_Behaviors_To_Backend_Living_City_S1_Split)
+## 2026-12-29 — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — ✅ DONE (backend's rows); split with behaviors (their NOTE_Behaviors_To_Backend_Living_City_S1_Split)
 
 | # | row | owner | state |
 |---|---|---|---|
@@ -433,7 +433,11 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 | 9 | CE-13298 one closed-road set | backend | ✅ `feabf631a2` |
 | 8 | CE-13297 beacon and siren | backend | ✅ `2370952893` (IDL: one field appended per topic; note to the gateway) |
 | 6 | CE-13295 launch and recovery | behaviors | after 5 + 7 |
-| 10–11 | CE-13299 roof landing · CE-13300 population | backend | ⏳ IN PROGRESS (designs §10.1, §19.7) |
-| S1 scenarios | lc-* on `living-town` (merged `d17c9f77e9`) | backend | next |
+| 10 | CE-13299 roof landing | backend | ✅ `61513a790b` (no motion change: the landing already asks Surface) |
+| 11 | CE-13300 population area | backend | ✅ `e75afbff36` (`Preset` saved but inert — DECISIONS_Backend.md) |
+| S1 scenarios | the seven lc-* on living-town | backend | ✅ 7/7 (`b0c6678a9c`; CE-3918, CE-3919 fixed) |
+| smoke | `--smoke` | backend | ✅ 76/76 + 2/2, 0 VOID |
+
+✅ CE-3917 `d1dd577554` (an armoured hull keeps its armour's share of a contact's harm). Next: CE-3913 (SimVelocity ~1.6× high at 8×, open) — investigation.
 
 Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).
