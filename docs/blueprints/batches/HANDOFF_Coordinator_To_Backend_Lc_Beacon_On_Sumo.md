@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: `lc-beacon`'s priority drive reaches SUMO (CE-5524, `2026-12-29`, hourly check)
 
-Dispatched at `<DISPATCH>`. Scope frozen at that sha.
+Dispatched at `f51f932da3`. Scope frozen at that sha.
 
 **Why.** Your S1 report noted `living-town` had no SUMO net, so `lc-beacon` proved the priority drive only on our own path after the 8 s hold. Terrain gave it the
 net (CE-13307, done). ⚠ The drive **still never reaches SUMO**: the net loads (176 edges), Police 2 is told to SUMO as a standing body, but neither
