@@ -1048,7 +1048,7 @@ look should differ by category (IR-8 says no colour tags yet).
 
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
-### 21.2 Row 2 — the walking wounded (CE-13313, SD-5) *(build-state: READY-TO-BUILD — R-4456)*
+### 21.2 Row 2 — the walking wounded (CE-13313, SD-5) *(build-state: BUILT `08692efc6e` — R-4456; its scenario rows with row 1's `ir-blast-civilians`)*
 
 **INVENTORY** *(queries run)*: `search_graph name_pattern ".*(Marker|PointMarker|Waypoint|RefKey).*(Find|Nearest|Lookup|Index|Of).*" label Method` → no marker
 lookup · grep `TkbEntityTypes.Point` → editor-only readers (`NamedPointGizmo`, `CanvasMapPickAdapter`) · `EntitiesInRadiusGenerator` walks the collider grid
@@ -1094,6 +1094,21 @@ sequenceDiagram
 | the CCS is an EQS answer | a brain-side scan of every Point marker — a query per man in the parallel phase |
 | one activity, branching on `InjuryState` | a new HSM state — the `Wounded` guard, the reaction HSM and its edge rail would all have to learn it |
 | no CCS ⇒ walk clear of the blast (SD-3's 60 m), then wait | stand where he is — the scenario's "the Wounded walk away" row could never hold |
+
+⭐ **As built `08692efc6e` (CE-13313, the worker; reviewed).** `FindCollectionPoint` / `CollectionPointGenerator` (FDP `Spatial/Eqs/CollectionPoint.cs`);
+`CivilianBehavior.Casualty(p, ref WoundedState)` in both machines (child-sensor site `CollectionSite`, the ask through the existing `PostureNodes.Keep` /
+`Drop`, never a second sensor helper); `CivilianParams.WoundedWalkSpeed / CollectionSearchMetres / ClearOfBlastMetres` (0.8 / 300 / 60). Rails
+`CollectionPointGeneratorTests.CE13313_*`, `CivilianHsmTests.CE13313_*` (three), all red-proved; the template hash; Civilian classes 40/40 also under the
+parallel checks. Deviations from the diagrams above, all kept:
+
+| | as built |
+|---|---|
+| no answer in time | `WoundedState.Since`: after `ShelterWaitSeconds` with no answer he takes "none" — never waits for ever |
+| already clear | 60 m or more from the fright ⇒ he crouches where he is (no walk BACK to the 60 m point) |
+| replaced | `Deactivate_Casualty`: a new task drops the walk and the pending ask |
+| the way fails | he counts as arrived and crouches where he is |
+| ⏳ to measure | his real pace on a live node (`Injury.SpeedFactor` may slow the 0.8 m/s further) — in `ir-blast-civilians`, authored with row 1 |
+| rails changed | `CE2235_Wounded_HeLiesDown` and `CE2236_PanickedWithNoShelter`'s end now use health 20 (incapacitated): at 40 he is only wounded and walks. ⚠ the first rail's NAME still says "Wounded" (a cosmetic rename — Roslyn's, not done) |
 
 ### 21.3 Row 3 — the attack macros, and the `RaiseRequest` they need (CE-13314, LC-2, §3.9, SD-9) *(build-state: READY-TO-BUILD — R-4456)*
 
