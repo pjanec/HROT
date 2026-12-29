@@ -81,7 +81,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 | CE-13322 the templates | ✅ 4 templates + `FindLandingZone` people-clear; `scenarios/tests/ir-scene-queries` PASS 13 rows (red-proved by dropping the stand filters) · ⚠ the engine stand answers nothing on living-town ([DECISIONS_Backend](DECISIONS_Backend.md)) |
 | CE-13323 the golden reds | ✅ both reds are CE-5048's deliberate change (re-captured); 16 goldens added (12 missing + 4 new); `EqsFlatTerrainGoldenTests` 39 / 39 (before: 20 / 23, 12 templates without one) |
 
-Smoke at `b3e4e32503`: 74 / 76, 0 VOID (the two reds are behaviors', red before). ✅ Report: [REPORT](REPORT_Backend_To_Coordinator_Living_City_S4_Scene_Queries.md). Done.
+Smoke at `b3e4e32503`: 74 / 76 + 2 / 2 windowed, 0 VOID (the two reds are behaviors', red before). ✅ Report: [REPORT](REPORT_Backend_To_Coordinator_Living_City_S4_Scene_Queries.md). Done.
 
 ## 2. The queue (in order)
 | row | state | sha | rail | scenario |

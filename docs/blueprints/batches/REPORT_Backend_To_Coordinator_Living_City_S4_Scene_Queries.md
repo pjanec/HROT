@@ -30,7 +30,7 @@ related-designs:
 | `Hrot.SimHost.Tests` `Eqs` · `Hrot.Core.Tests` `Tkb` | 54 / 54 · 174 / 174 |
 | `ScenarioChecksTests` | 164 / 165; the red `CE2618` is `osm-two-insets-drive`'s do order, not this batch's file |
 | `scenario-regression.sh ir-scene-queries` | PASS, 13 / 13 rows |
-| SMOKE (`b3e4e32503`) | ⚠ **74 / 76, 0 VOID**, about 50 min — red: `ua-armed-celebration`, `ua-armed-gas-throwback`, the same two canaries red before this batch ([NOTE to behaviors](NOTE_Backend_To_Behaviors_Two_Red_Canaries.md)); the 28 golden warnings are the same set as the previous smoke run |
+| SMOKE (`b3e4e32503`) | ⚠ **74 / 76 + 2 / 2 windowed, 0 VOID**, about 55 min — red: `ua-armed-celebration`, `ua-armed-gas-throwback`, the same two canaries red before this batch ([NOTE to behaviors](NOTE_Backend_To_Behaviors_Two_Red_Canaries.md)); the 28 golden warnings are the same set as the previous smoke run |
 | `tracker-counts.py --check` | OK |
 | ids allocated | CE-3927 (tracker); no ruling ids |
 
