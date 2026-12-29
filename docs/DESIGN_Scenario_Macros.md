@@ -1675,6 +1675,7 @@ classDiagram
 | | rule |
 |---|---|
 | placement | every man INSIDE the outline (rejection sampling in its bounds, as `Place` does for an enclosed pen) — a hard constraint, never the circle |
+| stays inside | ⭐ `CE-3919` (`2026-12-29`, found by `lc-population`): placed ≥ 1.5 m inside the edge (when the outline has room) and given `WanderRadius` = his edge distance less the 1 m arrival radius (≤ 12) on `CivilianHsm` — his routine never takes him out; fear still does |
 | types | up to 4, round-robin from the seed's order; `Count` men in total |
 | brain | each man gets the area's `Behavior` (e.g. `CivilianHsm`) with its `Preset`'s params, the way a placed civilian gets its brain |
 | cap | one total across all areas against the node ceiling (R-3029); the excess is not asked for, and the log says how many were dropped |

@@ -162,6 +162,17 @@ namespace Hrot.SimHost.Tests
             return (w, area);
         }
 
+        private static float Dist(Vector2[] o, Vector2 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < o.Length; i++)
+            {
+                Vector2 a = o[i], ab = o[(i + 1) % o.Length] - a;
+                best = MathF.Min(best, Vector2.Distance(p, a + ab * Math.Clamp(Vector2.Dot(p - a, ab) / ab.LengthSquared(), 0f, 1f)));
+            }
+            return best;
+        }
+
         private static readonly Vector2[] L = { new(-20, -20), new(20, -20), new(20, 0), new(0, 0), new(0, 20), new(-20, 20) };
 
         /// <summary>
@@ -186,7 +197,17 @@ namespace Hrot.SimHost.Tests
                 local[i] = new Vector2(at.X - 100f, at.Y);
                 Assert.True(Fdp.Toolkit.Terrain.PolygonMath.Contains(L, local[i]), $"civilian {i + 1} outside the outline at {local[i]}");
                 var task = r.InitialComponents.OfType<Fdp.Toolkit.Behavior.Components.UnitIntent>().Single().Behavior!;
-                Assert.Equal(("CivilianHsm", "{}"), (task.Name, task.Params));
+                Assert.Equal("CivilianHsm", task.Name);
+                // ⭐ CE-3919 — his wander disc stays inside the outline: the radius is at most his distance to the nearest edge (default 12 m)
+                float radius = System.Text.Json.JsonDocument.Parse(task.Params).RootElement.GetProperty("WanderRadius").GetSingle();
+                Assert.InRange(radius, 0.05f, AnimalAreaSystem.CivilianWanderRadiusM);
+                Assert.True(Dist(L, local[i]) >= AnimalAreaSystem.BodyClearanceM - 0.001f, $"civilian {i + 1} on the edge at {local[i]}");
+                for (int k = 0; k < 64; k++)
+                {
+                    float ang = k * MathF.Tau / 64f;
+                    var edge = local[i] + new Vector2(MathF.Cos(ang), MathF.Sin(ang)) * MathF.Max(radius - 0.1f, 0f);
+                    Assert.True(Fdp.Toolkit.Terrain.PolygonMath.Contains(L, edge), $"civilian {i + 1} at {local[i]} wanders out of the outline ({radius} m)");
+                }
                 var info = r.InitialComponents.OfType<EntityInfo>().Single();
                 Assert.Equal(($"Pasture {i + 1}", ForceId.Neutral), (info.Name.ToString(), info.ForceId));
                 Assert.Empty(r.InitialComponents.OfType<Home>());

@@ -172,7 +172,7 @@ namespace Hrot.Core.Animals
                     new EntityInfo { Name = new FixedString64($"{areaName} {i + 1}"), ForceId = ForceId.Neutral },
                 };
                 if (behavior.Length > 0)
-                    components.Add(new UnitIntent { Behavior = new IntentSlot { Name = behavior, Params = "{}", Origin = BehaviorOrigin.Superior } });
+                    components.Add(new UnitIntent { Behavior = new IntentSlot { Name = behavior, Params = CivilianParamsFor(behavior, outline, at, anchor), Origin = BehaviorOrigin.Superior } });
                 repo.Bus.PublishManaged(new EntityCreationRequest
                 {
                     RequestId = EntityGuidDerivation.Derive(parent, $"civilian-request:{area.Index}:{i}"),
@@ -188,13 +188,42 @@ namespace Hrot.Core.Animals
             return asked;
         }
 
+        /// <summary>⭐ <c>CE-3919</c> — the outline is a HARD constraint for civilians, also once they wander: <c>CivilianHsm</c> wanders within
+        /// <c>WanderRadius</c> of its spawn, so each man's radius is at most his distance to the nearest edge (a disc inside the outline; default 12 m).
+        /// Another behaviour gets its own defaults. A man who flees a threat still leaves — that is his fear, not his routine.</summary>
+        private static string CivilianParamsFor(string behavior, IReadOnlyList<Vector2> outline, Vector3 at, Vector3 anchor)
+        {
+            if (behavior != "CivilianHsm") return "{}";
+            // less the walk's 1 m arrival radius: he stops short of or past his spot by that much
+            float radius = Math.Clamp(EdgeDistance(outline, new Vector2(at.X - anchor.X, at.Y - anchor.Y)) - CivilianArrivalM, 0.1f, CivilianWanderRadiusM);
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{\"WanderRadius\":{radius:0.00}}}");
+        }
+
+        private static float EdgeDistance(IReadOnlyList<Vector2> outline, Vector2 p)
+        {
+            float nearest = float.MaxValue;
+            for (int i = 0; i < outline.Count; i++)
+            {
+                Vector2 a = outline[i], b = outline[(i + 1) % outline.Count], ab = b - a;
+                float t = ab.LengthSquared() > 1e-8f ? Math.Clamp(Vector2.Dot(p - a, ab) / ab.LengthSquared(), 0f, 1f) : 0f;
+                nearest = MathF.Min(nearest, Vector2.Distance(p, a + ab * t));
+            }
+            return nearest;
+        }
+
+        private const float CivilianArrivalM = 1f;
+
+        /// <summary>The wander radius a civilian of an area gets when the outline leaves him room (<c>CivilianHsm</c>'s default).</summary>
+        public const float CivilianWanderRadiusM = 12f;
+
         /// <summary>A seeded point inside the outline (rejection in its box); false when none was found.</summary>
         private static bool TryPlaceInside(ref SimRng rng, IReadOnlyList<Vector2> outline, Vector2 min, Vector2 max, Vector3 anchor, out Vector3 at)
         {
             for (int tries = 0; tries < CivilianPlaceTries; tries++)
             {
                 var p = new Vector2(min.X + rng.NextSingle() * (max.X - min.X), min.Y + rng.NextSingle() * (max.Y - min.Y));
-                if (PolygonMath.Contains(outline, p)) { at = new Vector3(anchor.X + p.X, anchor.Y + p.Y, anchor.Z); return true; }
+                // ⭐ CE-3919 — a step and his arrival radius off the edge while the outline has room (the last half of the tries take any inside point)
+                if (PolygonMath.Contains(outline, p) && (tries >= CivilianPlaceTries / 2 || EdgeDistance(outline, p) >= BodyClearanceM)) { at = new Vector3(anchor.X + p.X, anchor.Y + p.Y, anchor.Z); return true; }
             }
             at = default;
             return false;
