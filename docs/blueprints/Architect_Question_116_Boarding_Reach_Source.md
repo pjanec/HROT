@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-27
-current-answer: §3b — the answer after the USER rejected §3a's modelling. §3 and §3a are both superseded. Nothing is built.
+current-answer: §3b — APPROVED by the user 2026-12-28 and BUILT (CE-16041). §3 and §3a are both superseded.
 stale-below: nothing
 related-designs:
   - ../designs/naval/DESIGN_Piracy_And_Ship_Defence.md — OWNS the piracy scene and §6b route ②, the side climb this would feed
@@ -101,3 +101,19 @@ item, and whether adding a field to `Mountable` costs a component id (it should 
 🔒 **Three recommendations, two of them wrong, and the user caught the one the measurements could not:** §3 was wrong on the hot path (I caught it by measuring),
 §3a was wrong on the MODEL (he caught it by asking what a reach has to do with a man's type). ⇒ ⭐ **a measurement can tell you where a number can live cheaply;
 it cannot tell you whether the number belongs to that thing.**
+
+## ✅ §3b IS BUILT — `CE-16041` *(user approved `2026-12-28`: "agreed with the Q11g. build those")*
+
+| what | where |
+|---|---|
+| ⭐ the number lives on the **carried thing** | `Mountable.ClimbReachM` — ⭐ **no component id spent** (`Mountable` already has one; the measurement §3b asked for, now made) |
+| ⭐ the reader is the **sibling of `CarryLoad.Factor`** | `Fdp.Toolkit.Behavior.CarryReach.Of(repo, man, ownReachM)` — the same `PassengerBuffer` index walk, read-only, ⛔ no allocation, no LINQ (`R-2084`) |
+| ⭐ the muscle asks it **once per call**, not per frame | `CarKinematicsSystem` — hoisted above the frame loop; the old `BoardingReachM` constant is now `OwnReachM` (1.8 m, his own haul-over) |
+| ⭐ **the best of what he carries** decides | ⛔ two ladders are not a taller ladder; ⚠ a weapon (`ClimbReachM` 0) must never LOWER his own reach — asserted |
+
+⭐ **Rail, red-proved:** `FrameReaderTests.CE16041_AManCarryingALadder_ReachesHigherThanHisOwnHaulOver` — same man, three states (nothing: 1.8 m · a 7 m ladder: 7 m ·
+a rifle: still 1.8 m). ⛔ Mutating the reader to ignore the load turns it red.
+
+⚠ **What is NOT built, and is content work, not engine work:** a ladder ENTITY TYPE. `Mountable.From(WeaponSystemDto)` is the only mint path today and it is
+weapon-shaped, so it leaves `ClimbReachM` 0 — ⭐ correct by default (a weapon is no help climbing), but it means **nothing in the catalogue carries a reach yet.**
+⇒ the engine is ready; a boarding ladder needs its own mint path and a TKB entry.
