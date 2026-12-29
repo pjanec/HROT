@@ -1239,4 +1239,28 @@ public class ImporterTests : IDisposable
         Assert.True(imp.LastReport!.NavmeshTiles > 0);
     }
 
+
+    /// <summary>⭐ <c>CE-5133</c> — road plain files with no net say so, loudly and in the same words: the report, a <c>warnings</c> row in terrain.json, the
+    /// definition's <c>Warnings</c>; a set WITH its net says nothing. 🔴 Red-proof: the importer ignoring the plain files ⇒ the generic "no SUMO net" line.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CE5133_PlainRoadFilesWithoutANet_AreSaidLoudly(bool net)
+    {
+        var mini = new MiniSet { PlainRoads = true, Net = net };
+        var (folder, _, rep) = await Import(mini);
+        var def = TerrainDefinitionParser.Parse(File.ReadAllText(Path.Combine(folder, "terrain.json")));
+        if (net)
+        {
+            Assert.DoesNotContain(rep.Warnings, x => x.StartsWith("NO ROAD NET", StringComparison.Ordinal));
+            Assert.Empty(def.Warnings);
+        }
+        else
+        {
+            Assert.Contains(Netconvert.NoRoadNetWarning, rep.Warnings);
+            Assert.Equal(new[] { "no road net: " + Netconvert.NoRoadNetWarning }, def.Warnings);
+            Assert.StartsWith("NO ROAD NET — the input set has road plain files but no roads.net.xml", Netconvert.NoRoadNetWarning);
+        }
+    }
+
 }

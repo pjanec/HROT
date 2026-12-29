@@ -120,8 +120,14 @@ namespace Fdp.Toolkit.Terrain
                 sumoNet = new TerrainSumoNet(file, ax, ay);
             }
 
+            var warnings = new List<string>();   // ⭐ CE-5133
+            if (obj["warnings"] is JsonArray warningArray)
+                foreach (var node in warningArray)
+                    if (node?.GetValue<string>() is { Length: > 0 } text) warnings.Add(text);
+
             return new TerrainDefinition
             {
+                Warnings      = warnings,
                 SumoNet       = sumoNet,
                 Origin        = origin,
                 Utm           = utm,
