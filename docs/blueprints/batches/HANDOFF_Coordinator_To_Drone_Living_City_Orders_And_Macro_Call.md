@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: why an ordered man / car does not take his order, then the macro's call switch (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `724db045fc`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 🔒 User, `2026-12-29`: *"Merge lanes, drone and ship seems finished. What is missing for Living City?"* ⭐ Two Living City scenarios stop on ONE question
 — an ordered behaviour that is never taken — and you measured the first one.
