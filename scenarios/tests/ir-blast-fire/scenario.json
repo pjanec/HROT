@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: Living City S3 row 4 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a720.4; CE-13311, IR-6) - a placed charge (the vest / IED / car-bomb load, 8 kg) goes off by its own timer at 3 s, on the ground 9.9 m east of house C's east room. Judge: the east room of house C is burning within 5 s of the start; the rooms farther than the charge's 10 m ignition reach (the west room, the room upstairs) and house A are not; within a minute the fire has spread by the house-fire model up the stair to the room above (30 s) - not lit by the burst."
+  "description": "What: Living City S3 row 4 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a720.4; CE-13311, IR-6) - a placed charge (the vest / IED / car-bomb load, 8 kg) goes off by its own timer at 3 s, on the ground 9.9 m east of house C's east room. Judge: the east room of house C is burning within 5 s of the start; the rooms farther than the charge's 10 m ignition reach (the west room, the room upstairs) and house A are not; within a minute the fire has spread by the house-fire model up the stair to the room above (30 s) - not lit by the burst. \u2b50 CE-13331 (the RESPONSE half, ship): a fire commander runs FireResponse on his engine and crew. Judge: he runs the one shared play, and once the house is alight \u2014 and ONLY then \u2014 his engine is set to work with Firefight. \u26a0 The RESCUE rows are ir-fire-rescue's: measured here, this 8 kg charge kills a man at 16 m, well past the fire's own 15 m danger radius, so a LIVING casualty beside this fire cannot be staged."
  },
  "entities": {
   "13311000-0000-4000-8000-000000000001": {
@@ -33,6 +33,105 @@
    },
    "ChargeTimer": {
     "DetonateAt": 3
+   }
+  },
+  "a7cf970f-8ab8-4bc0-af66-cf7d29ee161f": {
+   "SimTransform": {
+    "Position": [
+     160.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Engine 1",
+    "ForceId": "Friend"
+   }
+  },
+  "f62cf86b-5c8e-43af-8a3a-593487660004": {
+   "SimTransform": {
+    "Position": [
+     158.0,
+     152.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Crew 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "aa46088a-2b27-4bcb-a02f-8b84552bdbbf": {
+   "SimTransform": {
+    "Position": [
+     156.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Fire Commander",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "UnitRoster": {
+    "SubordinateEntities": [
+     "f62cf86b-5c8e-43af-8a3a-593487660004",
+     "a7cf970f-8ab8-4bc0-af66-cf7d29ee161f"
+    ],
+    "Count": 2
+   },
+   "Behavior": {
+    "Name": "FireResponse",
+    "Origin": "Superior",
+    "Params": {
+     "Scene": [
+      249.2,
+      260.5,
+      0
+     ],
+     "Ccs": [
+      200.0,
+      245.0,
+      0
+     ],
+     "Engine": "a7cf970f-8ab8-4bc0-af66-cf7d29ee161f",
+     "SearchMetres": 40
+    }
    }
   }
  }

@@ -98,6 +98,15 @@ namespace Hrot.AI.Behaviors.Brains
             return 0;
         }
 
+        /// <summary>⭐ Is anything burning at <paramref name="scene"/> yet? ⛔ Until something is, there is neither a rescue nor a fire to fight.
+        /// 📌 MEASURED on <c>ir-blast-fire</c>: the charge bursts at 3 s, and a first build concluded <i>"nobody in danger"</i> at <b>t 0.25 s</b>,
+        /// ordered the engine to work and LATCHED it — so the man the blast set alight two seconds later was never gone in for. ⭐ It now WAITS.</summary>
+        public static bool SceneIsBurning(EntityRepository world, Vector3 scene, float searchMetres)
+        {
+            double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
+            return ExtinguishBehavior.PriorityFire(world, now, scene, searchMetres, scene, out _);
+        }
+
         public static Entity CasualtyInDanger(EntityRepository world, Vector3 scene, float searchMetres)
         {
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
@@ -139,6 +148,10 @@ namespace Hrot.AI.Behaviors.Brains
         {
             var phase = (Phase)s.Phase;
             if (phase == Phase.Done) return NodeStatus.Success;
+
+            // NOTHING BURNING YET => wait. Never conclude "nobody is in danger" from a scene that is not alight: the casualty may be made
+            //   by the fire itself a moment later (ir-blast-fire's charge bursts at 3 s, and a first build latched the engine at 0.25 s).
+            if (!SceneIsBurning(world, p.Scene, p.SearchMetres)) return NodeStatus.Running;
 
             // ⭐ FR-2 — RESCUE FIRST, before the engine is set to work. The one exception to C1.
             var casualty = CasualtyInDanger(world, p.Scene, p.SearchMetres);
