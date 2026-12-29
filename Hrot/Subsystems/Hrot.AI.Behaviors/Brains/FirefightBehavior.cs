@@ -118,7 +118,8 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 default:  // fight: every man out gets Extinguish; the monitor plays on the nearest fire
                 {
-                    if (!ExtinguishBehavior.NearestFire(world, now, p.Target, p.SearchMetres, at, out var fire))
+                    // ⭐ CE-13331 FR-4 — the MONITOR follows the same water order as the crew
+                    if (!ExtinguishBehavior.PriorityFire(world, now, p.Target, p.SearchMetres, at, out var fire))
                     {
                         ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor);
                         return NodeStatus.Success;

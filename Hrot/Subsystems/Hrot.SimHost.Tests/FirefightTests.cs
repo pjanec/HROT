@@ -1,5 +1,10 @@
 using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Perception.Signatures;
 using Hrot.AI.Behaviors.Brains;
+using Hrot.Map.Common;
 using Xunit;
 
 namespace Hrot.SimHost.Tests
@@ -25,5 +30,94 @@ namespace Hrot.SimHost.Tests
             var diag = FirefightBehavior.StandOff(new Vector3(404f, 404f, 0f), house, 25f);
             Assert.Equal(25f, Vector2.Distance(new Vector2(diag.X, diag.Y), new Vector2(house.X, house.Y)), 3);
         }
+
+        // ───────────────────────── CE-13331 FR-4 — the water order ─────────────────────────
+
+        private static EntityRepository FireWorld(out Vector3 house)
+        {
+            var w = new EntityRepository();
+            HrotSharedComponentRegistry.RegisterAll(w);
+            Hrot.CGF.CgfComponentRegistry.RegisterAll(w);
+            w.SetSingletonUnmanaged(new GlobalTime { TotalTime = 100.0, DeltaTime = 0.1f, TimeScale = 1f });
+            house = new Vector3(100f, 100f, 0f);
+            return w;
+        }
+
+        private static void Burning(EntityRepository w, params Vector3[] spots)
+        {
+            // ⚠ MEASURED: a FireState's spots are in the HOLDER's FRAME (FireZones.Centre), so the holder sits at the ORIGIN and the
+            //   spots carry world coordinates. A first draft put the holder AT the first spot, which doubled every position and put
+            //   them outside the house radius — PriorityFire then found no fire at all and the rails went red for the wrong reason.
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var fire = new FireState();
+            foreach (var s in spots) fire.TryAdd(new FireSpot(s.X, s.Y, s.Z, 3f, (SimInstant)90.0, 300f, 1f), 90.0);
+            w.AddComponent(e, fire);
+        }
+
+        private static Entity Man(EntityRepository w, Vector3 at, int hp)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.AddComponent(e, new Health { Current = hp, Max = 100 });
+            // ⚠ InjuryState is DERIVED: Health against the type's InjuryThresholds, and WITHOUT thresholds a man is Ok until dead.
+            //   A first draft staged the casualty with Health alone — he read Ok, so rank ② picked the same spot and the row proved nothing.
+            w.AddComponent(e, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13331</c> <c>FR-4</c> (§16b) — 🔒 *"water first on the room nearest a casualty, then a room on a spread path toward people, then the
+        /// rest."* ⭐ The rule lives in the ROOM PICK, so every firefighter follows it whoever ordered him, and the engine's monitor with them.
+        /// 🔴 Red-proof: `PriorityFire` returning `NearestFire`'s answer ⇒ the casualty row and the people row both go red.
+        /// </summary>
+        [Fact]
+        public void CE13331_TheWaterGoesFirstOnTheRoomNearestACasualty()
+        {
+            var w = FireWorld(out var house);
+            var nearMan = new Vector3(95f, 100f, 0f);      // the spot a man stands beside
+            var farFromAll = new Vector3(105f, 100f, 0f);  // the spot NEAREST the firefighter
+            Burning(w, nearMan, farFromAll);
+            var from = new Vector3(108f, 100f, 0f);        // he stands by the far spot — ⛔ the old rule would pick it
+            Man(w, new Vector3(106f, 100f, 0f), hp: 100); // ⭐ a HALE person by the FAR spot: rank ② alone would choose THAT, so only rank ① can move the water
+
+            // ⛔ nobody about: the old rule stands — the nearest spot to him
+            Assert.True(ExtinguishBehavior.PriorityFire(w, 100.0, house, 25f, from, out var noFolk));
+            Assert.Equal(farFromAll.X, noFolk.X, 1);
+
+            // ⭐ a CASUALTY by the other spot ⇒ the water goes THERE, though it is further from the man
+            var hurt = Man(w, new Vector3(94f, 100f, 0f), hp: 5);
+            // ⛔⛔ THE GUARD THAT STOPS THIS ROW BEING VACUOUS: InjuryState is DERIVED from Health against the type's InjuryThresholds, and
+            //   "an entity without thresholds is Ok until dead". If this man read as Ok he would be an ordinary PERSON, rank ② would pick the
+            //   SAME spot, and the assertion below would pass whether or not the casualty rule works at all.
+            Assert.True(Injury.StateOf(w, hurt) is InjuryState.Incapacitated or InjuryState.Wounded,
+                $"the staged man must really be a casualty, else this row cannot tell rank ① from rank ② — he reads {Injury.StateOf(w, hurt)}");
+            Assert.True(ExtinguishBehavior.PriorityFire(w, 100.0, house, 25f, from, out var withCasualty));
+            Assert.Equal(nearMan.X, withCasualty.X, 1);
+        }
+
+        /// <summary>⭐ <c>FR-4</c> rank ② — with no casualty, the water still goes toward PEOPLE rather than to the firefighter's own feet.</summary>
+        [Fact]
+        public void CE13331_WithNoCasualty_TheWaterGoesTowardPeople()
+        {
+            var w = FireWorld(out var house);
+            var byPeople = new Vector3(95f, 100f, 0f);
+            var byHim = new Vector3(105f, 100f, 0f);
+            Burning(w, byPeople, byHim);
+            Man(w, new Vector3(93f, 100f, 0f), hp: 100);   // a hale person, not a casualty
+            Assert.True(ExtinguishBehavior.PriorityFire(w, 100.0, house, 25f, new Vector3(108f, 100f, 0f), out var fire));
+            Assert.Equal(byPeople.X, fire.X, 1);
+        }
+
+        /// <summary>⛔ A fire outside the house's radius is not this house's fire, whoever stands near it.</summary>
+        [Fact]
+        public void CE13331_AFireBeyondTheHouseRadius_IsNotPicked()
+        {
+            var w = FireWorld(out var house);
+            Burning(w, new Vector3(400f, 400f, 0f));
+            Man(w, new Vector3(399f, 400f, 0f), hp: 5);
+            Assert.False(ExtinguishBehavior.PriorityFire(w, 100.0, house, 25f, new Vector3(100f, 100f, 0f), out _));
+        }
+
     }
 }
