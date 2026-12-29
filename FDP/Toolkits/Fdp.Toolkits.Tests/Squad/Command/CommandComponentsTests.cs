@@ -212,6 +212,21 @@ namespace Fdp.Toolkits.Tests.Squad.Command
             world.Dispose();
         }
 
+        /// <summary>⭐ <c>CE-6697</c> — a full outbox never drops a REQUEST for a SPOT: it drops the oldest report that is not one.
+        /// 🔴 Red-proof: the oldest dropped whatever it is ⇒ the request is gone.</summary>
+        [Fact]
+        public void CE6697_TheOutbox_Full_KeepsTheRequest_AndDropsTheOldestOtherReport()
+        {
+            var (world, platoon, _, _) = Platoon();
+            Assert.True(ReportQueue.Enqueue(world, platoon, new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.FireSupport }, (Fdp.Core.SimInstant)3d));
+            for (int i = 0; i < ReportOutbox.MaxQueued + 2; i++)
+                Assert.True(ReportQueue.Enqueue(world, platoon, new CommandReport { Kind = ReportKind.Spot }, (Fdp.Core.SimInstant)3d));
+            var outbox = world.GetComponentRO<ReportOutbox>(platoon);
+            Assert.Equal((ReportOutbox.MaxQueued, ReportKind.Request, 5u),
+                         (outbox.Queued.Count, outbox.Queued.Items[0].Report.Kind, outbox.Queued.Items[1].Report.Seq));
+            world.Dispose();
+        }
+
         /// <summary>⭐⭐ <c>CE-1319</c> (Brain View §12e BV-60, BV-61, R-1040: <i>"i need the brain view inputs to be reconstructable in
         /// replay"</i>) — a RECORDING carries a commander's report and order histories and a unit's utility Why: written through the real
         /// writers (<c>CommandHistoryOf</c>, the log's slot), recorded keyframe + delta, and a fresh sandbox stepped to each frame reads
