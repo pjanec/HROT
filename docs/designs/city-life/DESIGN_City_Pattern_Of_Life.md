@@ -414,3 +414,67 @@ the car drives out, the door shuts; at 17:30 it returns and is removed inside) �
 **Stages added:** **B** (backend) — `VehicleRamp` in the building format, the car-park and underground-garage templates, bays, SUMO `ParkingArea` wiring;
 **B′** (backend, shared with Urban Incident §17) — ⭐ PL-17 the vehicle layer through an open Garage-kind door; **C** (behaviors) — households and the car
 lifecycle; **A** (terrain) — OSM garages as garages with doors.
+
+## 9. PL-8 — the witness call: the city reports its own incident *(drone, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_S5_Witness_Calls.md); PLAN_Living_City §13 WC-1…WC-5)*
+
+### 9.1 INVENTORY — measured `2026-12-29` *(⚠ grep + call-site reads; the codebase-memory graph was not consulted — coverage is NOT graph-confirmed)*
+
+| asked | found — ⭐ every piece already exists |
+|---|---|
+| "he heard a blast" | ⭐⭐ **`CivilianBehavior.BlastFright:1095`** — `Fear.LastClass == SoundSourceClass.Explosion && HeardAt` fresh. Written by **`CivilianFearSystem:91-95`**. ⇒ the witness test is this one, widened by a distance |
+| the call itself | ⭐⭐ **`ReportInjection.InjectTo`** — *"the ONE report path"*, used by `ServiceVerbs.RaiseRequest` (CE-13314) to put a `CommandReport{Kind=Request}` into the HQ's `CommandPicture.Requests`. ⛔ No second call mechanism |
+| the request kinds | `RequestKind.Casevac` · `FireService` · `Police` (`RaiseRequestKinds`), already parsed and already crossing the wire |
+| the civilian machine | ⭐ **`CivilianHsm`** (`CivilianBehavior.cs`, 1 250 lines) — an `HsmBuilder` graph: Routine · Alarmed · Drop · Cower · Panic · Shelter · Watch · Casualty · Surrender …, transitions `On(0).GoTo(x).Guard(…).Polled()` |
+| the gesture | `GestureKind` (`Combat/Gestures.cs`) ends at **`Treating = 12`** ⇒ `PhoneCall = 13`, appended. ⚠ On the wire (`EntityDemeanour.Kind`) — `wire-id-check.py` |
+| "not incapacitated" | `Injury.IsIncapacitated` — the same test the carry rules use |
+| the HQ | LC-1's macro `services/emergency-services` (PLAN §5, SD-9) |
+
+### 9.2 The shape — ⭐ ONE new state in the machine that already exists
+
+```mermaid
+stateDiagram-v2
+    [*] --> Routine
+    Routine --> Alarmed: Frightened
+    Routine --> Drop: BlastFright
+    Drop --> Alarmed: DroppedAlarmed
+    Alarmed --> Calling: WitnessDue
+    Cower --> Calling: WitnessDue
+    Watch --> Calling: WitnessDue
+    Calling --> Alarmed: Called
+    note right of Calling
+        NEW (CE-13333): he stands still,
+        PhoneCall gesture, and injects the
+        request once. Everything else exists.
+    end note
+```
+*What the picture shows that prose hid: the call is a STATE beside the others, not a step inside panic — so a man who has already dropped, cowered or stayed to watch can still be the one who phones, and a man in Panic or Casualty never does.*
+
+```mermaid
+sequenceDiagram
+    participant B as the blast
+    participant F as CivilianFearSystem
+    participant C as CivilianHsm (the witness)
+    participant R as ReportInjection.InjectTo
+    participant H as the dispatch HQ
+    B->>F: an Explosion-class sound
+    F->>C: Fear.LastClass = Explosion · HeardAt · FrightFrom
+    C->>C: seeded 20–90 s (shock first) — per man, no time in the seed
+    C->>C: Calling: stand still, GestureKind.PhoneCall
+    C->>R: CommandReport{Request, Casevac, At = FrightFrom, Wia}
+    R->>H: into CommandPicture.Requests
+    H->>H: its stations answer (an ambulance, a police car)
+    C->>C: Called ⇒ back to Alarmed
+```
+*What the picture shows: the call carries the place HE knows — the sound's source, not the true blast point — so a wrong-ish place is correct behaviour, not a defect.*
+
+### 9.3 The numbers *(WC-1…WC-5; every one an authored param with PLAN §13's default)*
+
+| | |
+|---|---|
+| who | heard an Explosion within **150 m**, or sees a casualty / a fire; ⛔ never `Incapacitated`, never already calling |
+| when | a **seeded 20–90 s** after the fright — shock first; the seed is the man (`SimRng.FromSim(self.Index, …)`, no time in it), as `Frozen` already does |
+| what | `Casevac` when he knows of wounded, else `Police`; the place is `Fear.FrightFrom`; `Wia` = the casualties he can see |
+| he calls ONCE | per incident — a second blast within the window does not re-call |
+| WC-5 | the LC-2 attack macros gain `call: auto \| none` (default `auto`, as built); `none` leaves the call to the witnesses — ⛔ never a second macro |
+
+⚠ **WC-3's dedupe (one incident for many calls) is behaviors' CE-13315 slice B** — this design does not build it; the scenario's five-caller row waits on it.
