@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: Living City S4's fire response, in parallel (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"Merge lanes, ship is idle"*. Your emergency run is done (CE-13324 / CE-13325) — thank you.
+Dispatched at `ce0bd161b4`. 🔒 User, `2026-12-29`: *"Merge lanes, ship is idle"*. Your emergency run is done (CE-13324 / CE-13325) — thank you.
 
 **What it is:** the fire service at an incident — rescue first, carry casualties out of the fire's danger, water where it saves most — as a `FireResponse` play
 that ORDERS the firefighting already built (CE-2615's `Firefight` / `Extinguish`, backend's `FindEngineStand`, your `EmergencyRun` to get there). Started by a
