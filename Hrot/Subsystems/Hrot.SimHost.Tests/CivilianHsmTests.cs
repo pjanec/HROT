@@ -1487,5 +1487,23 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.Repo.IsAlive(w.Unit));
         }
 
+        /// <summary>⭐ <c>CE-15037</c> — the LIVE case: a bystander 70 m off hears the blast but is never frightened enough to leave his ROUTINE.
+        /// He must still phone it in. 📐 This is the shape that does not fire on `living-town`.</summary>
+        [Fact]
+        public void CE15037_AManWhoNeverLeavesHisRoutine_StillCallsItIn()
+        {
+            var w = Walking(_ => true);
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(100f + 70f, 200f, 0f);          // 70 m east of him
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            fear.HeardAt = fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            fear.Value = 0.05f;                                           // far off: it never alarms him
+            Assert.Equal("Routine", w.State());
+            bool called = false;
+            for (int i = 0; i < 60 * 150 && !called; i++) { w.Tick(); called = w.State() == "Calling"; }
+            Assert.True(called, $"a bystander who merely HEARD it never phoned; he is in {w.State()}");
+        }
+
     }
 }

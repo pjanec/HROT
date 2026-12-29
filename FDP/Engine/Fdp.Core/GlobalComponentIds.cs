@@ -1806,5 +1806,10 @@ namespace Fdp.Core
         /// block, and 450–459 / 460–475 / 476–495 belong to traffic / ui / the coordinator. ⭐ It is the ONE producer of "scene secure":
         /// behaviors' <c>IncidentPicture</c> (CE-13315) reads it rather than a second copy being written here.</summary>
         public const int CordonState = 393;
+
+        /// <summary>⭐ <c>CE-13333</c> (drone, <c>2026-12-29</c>; 📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §9) — <c>WitnessCall</c>: what a
+        /// civilian REMEMBERS of a blast he is about to phone in (where, when his shock ends, whether he has called). ⚠ 487 was measured the only free id
+        /// in the "coordinator / a new lane" block 476–495 (NOTE_Backend_To_All_Lanes_Component_Id_Space); drone has no block of its own.</summary>
+        public const int WitnessCall = 487;
     }
 }
