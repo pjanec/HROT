@@ -1463,8 +1463,10 @@ namespace Hrot.SimHost.Tests
         {
             var w = Walking(_ => true);
             Blast(w, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 20; i++) w.Tick();                       // ⭐ the memory is made by an ACTIVITY (a guard's writes do not persist, CE-15037)
             var p = CivilianBehavior.Defaults();
             var ws = default(CivilianBehavior.CallState);
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), "he should remember the blast he heard");
             w.Repo.SetSimulationTime(w.Repo.SimulationTime + CivilianBehavior.DefaultCallAfterMaxSeconds + 5f);
             Assert.True(CivilianBehavior.WitnessDue(ref p, ref ws, w.Unit, w.Repo), "a man on his feet, near the blast, past his shock, should be due to call");
 

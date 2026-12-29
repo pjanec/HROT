@@ -494,7 +494,7 @@ sequenceDiagram
 | ⭐ **he calls from Routine too** | 📐 measured live: a civilian 10 m from a blast is calm again by ~120 s and back in his routine ⇒ without a Routine edge the capability can never fire for a man who simply calmed down |
 | ⛔ **not built here** | `CivilianReact` (a civilian under orders) gets no call: his reaction ends when he is calm and his task restarts, so a call there needs its own decision about interrupting an order. Named, not silently skipped |
 
-### 9.5 ⛔ NOT PROVED YET — the live run *(drone, `2026-12-29`; `CE-15037`)*
+### 9.5 ⛔ HISTORY — what was not proved, and how it was found *(drone, `2026-12-29`; `CE-15037`, FIXED)*
 
 ⛔⛔ **The rails pass and the live capability does NOT fire.** 📐 On `living-town`, with a real charge and three bystanders 65–75 m off: they hear it
 (`Fear.LastClass == 6`, `HasFrightFrom == 1`), they are alive and unhurt — and **not one reaches `Calling`**; no `Demeanour` is written for any of them.
@@ -524,4 +524,20 @@ the scenario observes the **phone gesture** instead).
 
 ⭐ **Also learned, and kept:** the civilians nearest the bomb are killed or left incapacitated, and an incapacitated man never calls — so a witness scenario
 needs bystanders at a distance **by construction**.
+
+### 9.7 ✅ FIXED — the shape that works *(drone, `2026-12-29`; `CE-15037`; `pl-witness` 8/8)*
+
+| ⭐ the three pieces | |
+|---|---|
+| **an ACTIVITY remembers** | `RememberBlast`, called from `Drop` (the state a blast always puts him in), writes a `WitnessCall` component: WHERE he heard it and WHEN his shock ends. ⚠ It cannot be done in the guard — a guard is read-only (§9.6) |
+| **the guard only READS** | `WitnessDue` = he remembers a blast · he has not called · he is not down · his shock is over |
+| **ONE GLOBAL transition** | beside Casualty's, at `Priority(1)` (Casualty keeps 2, so a man who is DOWN still never phones): wherever he is, a due call is made. ⛔ Per-STATE edges never fire — 📐 he leaves every state that carries one long before 20–90 s are up |
+
+⭐ **Proved, not assumed:** `pl-witness` passes **8/8**, and with the witness switched off (`WitnessHeardWithinM: -1`) **six rows fail**, the two station rows included.
+📌 The stations now answer at **53.75 s — the exact moment the first bystander calls** (before the fix they answered at 48 s whatever the civilians did, which is what made the first scenario a false green).
+
+| ⚠ two traps worth keeping | |
+|---|---|
+| **the id** | `WitnessCall` first took **487** — which is `HeatSource`, declared `public const int HeatSource = 487, FireState = 488;` on ONE line, so a `= 487;` scan missed it and the collision only appeared at run time (*"Component ID collision"*). ⭐ Now **500**; 📐 the whole 476–495 block is exhausted |
+| **the one-frame phone** | the `Called` guard fired on the SAME tick the call was sent, so the machine left `Calling` at once and the gesture lasted one frame. ⭐ The hang-up time (`Until`) lives on the component, and the guard waits for it |
 

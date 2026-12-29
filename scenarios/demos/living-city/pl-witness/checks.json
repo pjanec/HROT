@@ -1,0 +1,83 @@
+{
+ "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md \u00a79 (CE-13333, PL-8) \u2014 the city reports its own incident.",
+ "runFor": 220,
+ "golden": false,
+ "do": [],
+ "later": [
+  "Dispatch",
+  "Hospital strike 1",
+  "Hospital strike 1 #1",
+  "Police station strike 1",
+  "Police station strike 1 #1"
+ ],
+ "anchors": {
+  "the blast": {
+   "on": "blast",
+   "n": 1
+  }
+ },
+ "expect": [
+  {
+   "name": "the bomb bursts on the square",
+   "on": "blast",
+   "n": 1
+  },
+  {
+   "name": "nobody has called before the blast",
+   "never": {
+    "on": "field",
+    "who": "Bystander 1",
+    "path": "WitnessCall.Called",
+    "op": "==",
+    "value": 1
+   },
+   "before": 18.0
+  },
+  {
+   "name": "a bystander REMEMBERS the blast he heard",
+   "on": "field",
+   "who": "Bystander 1",
+   "path": "WitnessCall.HasFrom",
+   "op": "==",
+   "value": 1,
+   "after": "the blast"
+  },
+  {
+   "name": "he phones it in himself - nobody scripted it",
+   "on": "field",
+   "who": "Bystander 1",
+   "path": "WitnessCall.Called",
+   "op": "==",
+   "value": 1,
+   "after": "the blast"
+  },
+  {
+   "name": "he stands still with the phone to his ear while he talks",
+   "on": "gesture",
+   "who": "Bystander 1",
+   "is": "PhoneCall",
+   "after": "the blast"
+  },
+  {
+   "name": "a second witness calls too, in his own time",
+   "on": "field",
+   "who": "Bystander 2",
+   "path": "WitnessCall.Called",
+   "op": "==",
+   "value": 1,
+   "after": "the blast"
+  },
+  {
+   "name": "the hospital answers: an ambulance leaves",
+   "on": "exists",
+   "who": "Hospital strike 1 #1",
+   "after": "the blast"
+  },
+  {
+   "name": "the police answer: a car leaves",
+   "on": "exists",
+   "who": "Police station strike 1 #1",
+   "after": "the blast"
+  }
+ ]
+}
