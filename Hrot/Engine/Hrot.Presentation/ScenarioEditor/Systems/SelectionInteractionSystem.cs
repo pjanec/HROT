@@ -450,6 +450,7 @@ public sealed class SelectionInteractionSystem
         // ⭐ CE-18058 (ship; found walking tutorial T45) — what a placement brought goes with it (a deleted APC left its driver and gun): before their host, once each
         var came = new List<Entity>();
         foreach (var u in units) Hrot.Common.EntityCreation.SeatPresets.CameWith(world, u, came);
+        foreach (var u in units) Hrot.UI.Common.AddEntity.StationBirth.PostsOf(world, u, came);   // ⭐ CE-6695 (LP-4) — a station's building takes its post
         foreach (var c in came) if (!all.Contains(c)) all.Add(c);
         foreach (var u in units) if (!all.Contains(u)) all.Add(u);
         bool bracket = all.Count > 1;

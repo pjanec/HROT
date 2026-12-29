@@ -1378,5 +1378,5 @@ graph TD
 | ⭐ **cross-lane (backend / terrain), one line each:** `FeatureExpander.House` takes `TerrainFeature.Target` as the building's label · `FeatureKinds.OfKind` passes it · `LiveOverlay.SignatureOfWorld` mixes it | empty Target ⇒ `<key>/0`, unchanged |
 | Details: a **Station** tab (mockup panel B) — service, one editable stock row per type, beds **read-only** | ⚠ deviation: the mockup drew editable beds; they are the TYPE's (`Gen.Hospital`), not the entity's |
 | ⚠ the gallery pane says no *Placed as* for a station (terrain rows have no side); the post is born with the menu's side | deviation from the mockup |
-| ⏳ NOT built: moving or deleting the building does not carry the post (LP-4) — filed as CE-6695 | each is one entity of its own for Delete and drag |
+| ⭐ **CE-6695 (LP-4) built `2026-12-29`:** dragging the building carries its post, deleting it deletes the post, one undo step each | `StationBirth.PostsOf` (station TYPE, `@Key` = the house's `Target`) read by `GroupTransform` (the drag's group) and `SelectionInteractionSystem.DeleteUnits`; the post alone leaves the building · ⚠ ROTATING the building does not swing the post · a house is picked on the map only while the Terrain toolbar is open |
 | rails | `CE13305_*` (`TerrainAuthoringPickerTests`, `StationSitesTests`), `StationDetailsViewTests` |
