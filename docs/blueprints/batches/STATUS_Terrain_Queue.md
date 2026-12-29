@@ -10,14 +10,15 @@ related-designs:
 # STATUS — terrain, the queue
 
 ## 1. Now
-### ⭐ `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Living_Town_Sumo_Net (CE-13307, dispatched `2d0c04fa94`; started after merging coordinator)
+### ✅ DONE `2026-12-29` — idle, waiting for a handoff. HANDOFF_Coordinator_To_Terrain_Living_Town_Sumo_Net (CE-13307, dispatched `2d0c04fa94`; started after merging coordinator)
 | # | step | state |
 |---|---|---|
 | 1–2 | the net from the generator, committed, referenced | ✅ `7ae24889c6` — netconvert on the same road graph, `sumoNet { file, anchor 1000,1000 }`; world / roads byte-identical; preview unchanged |
 | 3 | every bay and apron within SUMO's snap radius, a rail | ✅ `1b53a8e01a` (worker): `CE13307_EveryBayAndApronOfLivingTown_IsWithinSumosSnapRadius`, red-proved. Was: 🔨 worker (`TrafficRoadPoint.Near` on the committed net); measured: doors 9.8 m, aprons 1.8 m |
-| 4 | the nine `lc-*` scenarios; `lc-beacon` on SUMO | ⚠ 9 / 9 PASS on the netted town — but `lc-beacon` is NOT handed to SUMO (no take / refuse logged, the 8 s hold, GOLDEN same) ⇒ CE-5524 → backend, NOTE_Terrain_To_Backend_Lc_Beacon_Never_Handed_To_Sumo (`751ef1a53f`). 🔨 `--smoke` before hand-back |
+| 4 | the nine `lc-*` scenarios; `lc-beacon` on SUMO | ⚠ 9 / 9 PASS on the netted town — but `lc-beacon` is NOT handed to SUMO (no take / refuse logged, the 8 s hold, GOLDEN same) ⇒ CE-5524 → backend, NOTE_Terrain_To_Backend_Lc_Beacon_Never_Handed_To_Sumo (`751ef1a53f`) |
+| ⭐ | **`--smoke` (R-4443)** on `7d502c4b2e` | ✅ **77 / 77 PASS** (76 + 2 second-try), 0 VOID, ~73 min (06:35 → 07:48) |
 
-### ✅ DONE `2026-12-29` — idle, waiting for a handoff. HANDOFF_Coordinator_To_Terrain_Own_Reds_After_S1 (dispatched `c4304237d9`; started `2c1e104dd4`, merged coordinator)
+### ✅ DONE `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Own_Reds_After_S1 (dispatched `c4304237d9`; started `2c1e104dd4`, merged coordinator)
 | # | row | state |
 |---|---|---|
 | 1 | **CE-5522** prefill rail | ✅ `dff8fc7f17` — the RAIL's claim moved (bisect: `ef23e8b475` CE-5120 counts a stamped load as Reused); both routes pinned, red-proved; UTM §14.5. Was: IN PROGRESS — red at line 102: the first-use import writes NO `navtiles` folder (the prefill never writes). Bisecting in a worktree (scratchpad/bisect5522, script bisect5522.sh) from `6dbda709fa` (2026-12-24) to `4fea83ea33` |
@@ -26,7 +27,7 @@ related-designs:
 | 4 | **CE-5521** Štěchovice's old town cut off | ✅ merged from `terrain-wip-ce5521`: the deck at a chain's end starts on the bank road; scenario PASS; importer revision 16; CE-5523 filed (vehicles on the south road). Was: 🔍 Opus measuring (no builds while the worker builds): deck `osm-bridge/26476508` spans y 706–829, its south end one corner 1.0 m over the ground | |
 | 5 | **CE-5520** the filtered coarse fetch | ✅ `5d4f494eaf` (worker; reviewed) + `place` in both queries; Osm.Tests 170 / 1 skip. SMOKE 77 / 77, 0 VOID, 80 min (03:34 → 04:54) on `618ffecf18`. Was: 🔨 next — worker; + the Overpass query gains amenity / shop / public_transport (CE-13304's POIs never asked for) |
 
-### ✅ DONE `2026-12-29` — idle, waiting for a handoff. `2026-12-28` overnight — HANDOFF_Coordinator_To_Terrain_Living_City_S1 (R-4453; user: *"take the living city handoff. work autonomously overnight. use warm sonnet"*)
+### ✅ DONE `2026-12-28` overnight — HANDOFF_Coordinator_To_Terrain_Living_City_S1 (R-4453; user: *"take the living city handoff. work autonomously overnight. use warm sonnet"*)
 started at `4fea83ea33` (merged coordinator@e9006dd662+). Self-wake-up `trig_01C7Z88EDQAkap49YKGFdCCM` RE-ENABLED (hourly at :37). Warm worker `a6bd27dece358ddfb`.
 | # | row | state |
 |---|---|---|
