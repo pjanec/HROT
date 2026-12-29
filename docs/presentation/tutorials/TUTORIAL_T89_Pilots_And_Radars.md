@@ -27,6 +27,18 @@ RECEIVING half: **`RadarWarning`** (`FDP/Toolkits/Fdp.Toolkits/Perception/Radar/
 ⚠ `label:"Class"` hides structs, fields and rules; after T105 *(`AmmoLoadout` was data, not a behaviour)* and T26 *(the fording depths were fields)*,
 ⭐ **the strong prior is that all three are DATA on the type or the brain** — ⛔ not established here, and the walk should say which.
 
+### ⚠ Models — **3 of 4** *(re-run after merging `aero`: identical)*
+
+| | |
+|---|---|
+| ✅ **`ad-radar-hit` 4/4** | ⭐ the whole blind-SAM lesson: warned → **clears** → never warned again → no missile |
+| ✅ `ac-ir-hits-late` **2/2** · ✅ `ac-stalemate-lapse` **2/2** | the late pilot is hit; the lapse ends with someone down |
+| ⚠ `rs-transit-react` **5/6** | ⭐ **the DUCK half is wholly green** — both warned, both **below 15 m within 30 s** (18 s, 20 s), the UH-60 reaches its point — ⛔ the one red is the drone **not climbing back over 60 m after the warning clears** |
+
+⇒ ⭐⭐ **The red is the RECOVERY, not the reaction.** ⭐ §1's second lesson *(being warned is not enough — you must get down)* is carried in full;
+⛔ what is missing is the *"and then go back up"* tail. ⚠ An **OUTCOME/TIMING** row by R-3130 ⇒ noted to `aero`, never chased, and it does not block
+the walk.
+
 ## 3 · Takes — ⏳ to be walked
 
 ⚠ **Two terrains, deliberately:** `air-range` for the duels, `city-battle` for the radar and the transit — ⭐ both small (R-4440).
