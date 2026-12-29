@@ -419,7 +419,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - Lane notes read: Tr_Start hang = CE-6686 (done), respawn descriptor = CE-6677 (done), 8× SimVelocity = CE-3913 (open), fire truck + ships = CE-3908 (done), aero CE-3905 ack (FYI).
 - **SMOKE after CE-3915: 75/75 + 2/2 windowed, 0 VOID** (`artifacts/scenario-regression/20261228-090731`).
 
-## 2026-12-29 — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — IN PROGRESS; split with behaviors (their NOTE_Behaviors_To_Backend_Living_City_S1_Split)
+## 2026-12-29 — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — ✅ DONE (backend's rows); split with behaviors (their NOTE_Behaviors_To_Backend_Living_City_S1_Split)
 
 | # | row | owner | state |
 |---|---|---|---|
@@ -435,7 +435,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 | 6 | CE-13295 launch and recovery | behaviors | after 5 + 7 |
 | 10 | CE-13299 roof landing | backend | ✅ `61513a790b` (no motion change: the landing already asks Surface) |
 | 11 | CE-13300 population area | backend | ✅ `e75afbff36` (`Preset` saved but inert — DECISIONS_Backend.md) |
-| S1 scenarios | lc-door-kinds · lc-carpark-ramp · lc-underground · lc-new-types · lc-beacon · lc-roof-landing · lc-population | backend | ⏳ IN PROGRESS |
-| smoke | `--smoke` once before the hand-back | backend | after the scenarios |
+| S1 scenarios | the seven lc-* on living-town | backend | ✅ 7/7 (`b0c6678a9c`; CE-3918, CE-3919 fixed) |
+| smoke | `--smoke` | backend | ✅ 76/76 + 2/2, 0 VOID |
+
+Next: CE-3917 (two tanks touching lose 82 % health), then idle — waiting for a handoff.
 
 Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).
