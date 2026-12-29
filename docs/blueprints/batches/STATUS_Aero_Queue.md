@@ -68,7 +68,11 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⚠ **The full `Hrot.SimHost.Tests` run STALLED twice** (killed at its limit once, then hung 16 min with no output and one nonsensical summary of 232 tests in 35 s). ⇒ I still have **no trustworthy full-suite number** for this project and say so rather than quote a partial. The touched rail classes are green (17/17); the suite itself needs a look — likely a hanging test, worth its own row.
 
-⏳ **Next:** CE-13329 `MedicalResponse` (search → triage → treat) and `ir-medics-treat`.
+⭐⭐ **CE-13329 — TRIAGE BUILT as an EQS answer** (§21.6): `CasualtiesGenerator` + `FindCasualties`. *"The incapacitated first, then the wounded, nearest first"* is an ORDER over candidates, so the query answers it and ⛔ no brain-side sorting machine exists to drift from it. Left out, each for a reason a person would give: the DEAD (nothing to do), the already STABILISED (⭐ which is also what stops two medics looping on one man), anyone within 15 m of a FIRE (the scenario's own row), and a man who is Ok. ⭐ The order is ONE number — tier in the high bits, centimetres below — so a tier can never be outvoted by a distance. **Rails 6/6, two red-proved** (the tier dropped ⇒ the near wounded man wins; the Stabilised test dropped ⇒ a treated man is offered again).
+
+📋 **`CE-14041` FILED** — `Hrot.SimHost.Tests` HANGS: two attempts, one killed at its limit, one that printed a summary not fitting the project (232 tests / 35 s against a completed run's 1506) and then wrote nothing for 16 min with the process alive. ⇒ ⛔ no lane can honestly fill gate row 1 for that project until it is fixed; the rail CLASSES still run in seconds.
+
+⏳ **Next:** the `MedicalResponse` behaviour itself (ask → work the list → treat each) and `ir-medics-treat`.
 
 ⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
 

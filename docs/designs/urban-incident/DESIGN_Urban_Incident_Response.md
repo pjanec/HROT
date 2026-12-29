@@ -1478,6 +1478,29 @@ graph TD
 red-proved by three compiling mutations (never called · the distance ignored · the indoor test dropped). Scenario `ir-blast-fire` (`living-town`, a timed charge 9.9 m
 east of house C): the east room at 3.25 s, the west room and upstairs not, house A never, upstairs at 34.25 s by the stair.
 
+### 21.6 S4 row 2 — TRIAGE as an EQS answer *(aero, `2026-12-29`; CE-13329, MD-2; build-state: BUILDING)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI)*: `search_graph ".*(MedicalResponse|Casualt|Triage).*" label Class`
+→ `CarryCasualty*`, `CasualtyCare` — ⛔ **nothing that FINDS or RANKS casualties**; `MedicalResponse` does not exist · backend's new `SceneTemplates.cs`
+(CE-13322) holds `FindRendezvous`, `FindCasualtyClearingStation`, `FindVehicleStand`, `FindEngineStand` — ⛔ none of them finds the casualties themselves ·
+⭐ `FireZones.Collect` + `FireZones.Inside(zones, x, y, margin)` already answer *"is this spot within N m of a fire"*.
+
+⭐⭐ **The decision: triage IS the EQS ranking.** *"The incapacitated first, then the wounded, nearest first"* is an ORDER over candidates, which is what a
+query answers — so the medic asks and works the list, and ⛔ no brain-side sorting machine exists to drift from it.
+
+| left OUT of the answer, each for a reason a person would give | |
+|---|---|
+| ⛔ the DEAD | there is nothing to do for them — a medic passes a body by |
+| ⛔ the already STABILISED | someone has treated him; the next man has not. ⚠ This is also what stops two medics looping on one casualty for ever |
+| ⛔ anyone within `FireMarginMetres` (15 m) of a fire | a medic would have to kneel beside it — the scenario's own row |
+| ⛔ a man who is `Ok` | he is no casualty |
+
+⭐ **The order is ONE comparable number** (`CasualtiesGenerator.Key`): the tier in the high bits, the distance in centimetres below it — so a tier can never be
+outvoted by a distance, and there are no float ties. 📌 Railed directly: *an incapacitated man 500 m away comes before a wounded man at arm's length.*
+
+⭐ **Rails `CasualtiesGeneratorTests` 6/6**, two red-proved: the tier dropped from the key (⇒ the near WOUNDED man is answered first) and the `Stabilised`
+test dropped (⇒ a treated man is offered again and the medics loop on him).
+
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
 ### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: BUILT `2026-12-29` — R-4456; as-built table at the end of this section; scenario `ir-blast-civilians`)*
