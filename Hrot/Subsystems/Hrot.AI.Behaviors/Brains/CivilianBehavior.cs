@@ -294,7 +294,7 @@ namespace Hrot.AI.Behaviors.Brains
             foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop })
                 s.On(0).GoTo("Surrender").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Covered).Polled().Priority(1);
             // ⭐ CE-13312 (SD-2) — a fresh blast drops him flat from wherever fear would have alarmed him; after it: freeze, flee or alarm
-            foreach (var s in new[] { routine, watch, gather, alarmed })
+            foreach (var s in new[] { routine, watch, gather, alarmed, protest, riot })   // ⭐ a blast ends a protest too
                 s.On(0).GoTo("Drop").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, BlastFright).Polled().Priority(1);
             drop.On(0).GoTo("Cower").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedFrozen).Polled();
             drop.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, DroppedPanicked).Polled();
@@ -1173,15 +1173,32 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool NotAttracted(ref CivilianParams p, Entity self, EntityRepository world)
             => !Attracted(ref p, self, world);
 
-        /// <summary>⭐ <c>CE-2236</c> — the shelter query found a building he can enter.</summary>
+        /// <summary>⭐ <c>CE-13312</c> (SD-3) — how much short of <see cref="CivilianParams.ClearOfBlastMetres"/> still counts as clear (m).</summary>
+        public const float ClearToleranceMetres = 1f;
+
+        /// <summary>⭐ <c>CE-13312</c> (SD-3, §21.1) — after a blast he runs until clear of it before the panic ends in a shelter or a cower. True also when the
+        /// fright was no blast, when he has nowhere to run from, when he is indoors (an occupant never runs), and when his run has ended — there, or the way
+        /// failed: a man who cannot get clear is never held running.</summary>
+        private static bool ClearOfTheBlastOrNotRunning(in CivilianParams p, in PanicState ws, Entity self, EntityRepository world)
+        {
+            if (ws.Occupant != 0 || !world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return true;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            if (fear.LastClass != (byte)SoundSourceClass.Explosion || fear.HasFrightFrom == 0) return true;
+            var me = world.GetComponentRO<SimTransform>(self).Position;
+            var from = new Vector2(fear.FrightFrom.X, fear.FrightFrom.Y);
+            if (Vector2.Distance(new Vector2(me.X, me.Y), from) >= p.ClearOfBlastMetres - ClearToleranceMetres) return true;
+            return LocomotionMoveTo.Status(world, self) != NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-2236</c> — the shelter query found a building he can enter (and he is clear of a blast).</summary>
         [SharedAiCondition]
         public static bool ShelterFound(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
-            => ws.Answered != 0 && ws.Found != 0;
+            => ws.Answered != 0 && ws.Found != 0 && ClearOfTheBlastOrNotRunning(in p, in ws, self, world);
 
         /// <summary>⭐ <c>CE-2236</c> — the shelter query answered none (or not in time).</summary>
         [SharedAiCondition]
         public static bool NoShelter(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
-            => ws.Answered != 0 && ws.Found == 0;
+            => ws.Answered != 0 && ws.Found == 0 && ClearOfTheBlastOrNotRunning(in p, in ws, self, world);
 
         /// <summary>⭐ <c>CE-2236</c> — he is in.</summary>
         [SharedAiCondition]

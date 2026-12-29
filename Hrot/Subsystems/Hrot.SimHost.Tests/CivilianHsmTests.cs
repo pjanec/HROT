@@ -410,6 +410,70 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("Casualty", flat.State());
         }
 
+        /// <summary>⭐ SD-2 — every civilian drops on a blast, a protester and a rioter too. 🔴 Red-proof (compiles): the Protest / Riot → Drop edges removed ⇒ red.</summary>
+        [Fact]
+        public void CE13312_ABlast_DropsAProtesterAndARioter()
+        {
+            foreach (var riots in new[] { false, true })
+            {
+                var w = new World(e => !Freezes(e));
+                w.Start("{\"Protest\":true,\"ProtestAt\":[130,200,0]}");
+                for (int i = 0; i < 4; i++) w.Tick();
+                if (riots) w.Repo.GetComponentRW<CivilianState>(w.Unit).Anger = 1f;
+                for (int i = 0; i < 4; i++) w.Tick();
+                Assert.Equal(riots ? "Riot" : "Protest", w.State());
+                Blast(w, new Vector3(100f, 180f, 0f));
+                for (int i = 0; i < 3; i++) w.Tick();
+                Assert.Equal("Drop", w.State());
+                Assert.Equal(StanceId.Prone, w.Stance);
+            }
+        }
+
+        /// <summary>He panics and runs after a blast 20 m south of him, and the shelter query has answered <paramref name="shelters"/> buildings.</summary>
+        private static World RunningFromABlast(int shelters)
+        {
+            var w = Walking(e => !Freezes(e));
+            Blast(w, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 400 && w.State() != "Panic"; i++) w.Tick();
+            w.Tick();
+            Assert.Equal("Panic", w.State());
+            var asked = Entity.Null;
+            foreach (var e in w.Repo.Query().With<Fdp.Toolkit.Spatial.Eqs.EqsSensor>().With<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>().Build())
+                if (w.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(e).ContextSlot0 == w.Unit) asked = e;
+            Assert.False(asked.IsNull, "he asked for a shelter");
+            ref var buffer = ref w.Repo.GetComponentRW<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(asked);
+            buffer.GetSpanRW()[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = 130f, PositionY = 230f };
+            buffer.Count = shelters;
+            buffer.LastUpdateTick = 1;
+            return w;
+        }
+
+        private static void StandAt(World w, float y) => w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(100f, y, 0f);
+
+        /// <summary>⭐ SD-3 — after a blast he runs until clear before the answer takes him: shelter (or cower, none) only from 59 m; a run that ended short is not
+        /// held. 🔴 Red-proof (compiles): the gate removed ⇒ he leaves the panic at once ⇒ red.</summary>
+        [Theory]
+        [InlineData(1, "Shelter")]
+        [InlineData(0, "Cower")]
+        public void CE13312_AfterABlast_HeIsClearBeforeHeTakesShelter(int shelters, string then)
+        {
+            var w = RunningFromABlast(shelters);
+            for (int i = 0; i < 10; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            StandAt(w, 238f);                                             // 58 m from the blast
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            StandAt(w, 239.5f);                                           // 59.5 m
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal(then, w.State());
+
+            var stopped = RunningFromABlast(shelters);
+            StandAt(stopped, 238f);
+            stopped.Repo.GetComponentRW<LocomotionChannel>(stopped.Unit).Status = Fbt.NodeStatus.Success;   // arrived within the arrival radius
+            for (int i = 0; i < 4; i++) stopped.Tick();
+            Assert.Equal(then, stopped.State());
+        }
+
         // ── ⭐ CE-2322 (AQ97 D, R-2062) — a civilian's fear reacts on ANY task ─────────────────────────────────────────────────
 
         /// <summary>
