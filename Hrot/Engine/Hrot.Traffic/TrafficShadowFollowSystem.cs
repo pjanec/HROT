@@ -34,6 +34,15 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
     /// ⛔ Before: a refused hand-over held for ever (CE-9020, measured on <c>cv-mode-1-to-2</c>).</summary>
     public const double RefusedHoldSeconds = 8.0;
 
+    /// <summary>⭐ CE-2633 — a PRIORITY drive (beacon and siren) whose shadow makes no headway this long (sim seconds) is in a queue SUMO will never clear
+    /// for it (it cannot pass a lane obstacle: 📐 ir-dispatch, both vehicles stood for ever behind cars abandoned at the burst): the traffic leg ends
+    /// where it stands and the move's executor drives on by our own planner. ⛔ Never a civilian's (it waits), never a column's lead (it waits for its
+    /// column).</summary>
+    public const double PriorityStallSeconds = 10.0;
+
+    /// <summary>⭐ CE-2633 — what counts as headway (m): a creep of less than this does not restart the stall window.</summary>
+    public const float StallProgressMetres = 3f;
+
     [Fdp.Core.WorldDerived("scratch cleared and refilled each Execute from TrafficFrame")]
     private readonly Dictionary<string, TrafficCarPose> _shadows = new(StringComparer.Ordinal);
 
@@ -71,18 +80,30 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
             // ⭐ CE-9019 — a follow of ANOTHER intent: the shadow is being replaced (taken back, the new one spawns a step later) — start over
             if (had && f.IntentId != intentId) { f = default; had = false; }
 
+            bool stalled = false;
             if (_shadows.TryGetValue(ShadowIdOf(id), out var shadow))
             {
                 Follow(world, e, shadow, f, now);
-                world.AddComponent(e, new TrafficShadowFollow { Seen = 1, LastX = shadow.X, LastY = shadow.Y, At = now, IntentId = intentId });
+                var seen = new TrafficShadowFollow { Seen = 1, LastX = shadow.X, LastY = shadow.Y, At = now, IntentId = intentId, StillX = f.StillX, StillY = f.StillY, StillSince = f.StillSince };
+                if (f.Seen == 0 || Vector2.Distance(new Vector2(shadow.X, shadow.Y), new Vector2(f.StillX, f.StillY)) >= StallProgressMetres)
+                { seen.StillX = shadow.X; seen.StillY = shadow.Y; seen.StillSince = now; }
+                world.AddComponent(e, seen);
                 if (nav.IsBlocked != 0) { nav.IsBlocked = 0; world.SetComponent(e, nav); }
-                continue;
+                stalled = now - seen.StillSince >= PriorityStallSeconds && MayLeaveTheQueue(world, e);
+                if (!stalled) continue;
             }
             var at = world.GetComponentRO<SimTransform>(e).Position;
             var here = new Vector2(at.X, at.Y);
             var dest = new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y);
             bool arrived;
-            if (f.Seen == 0)
+            if (stalled)
+            {
+                // ⭐ CE-2633 — stuck in SUMO's queue with right of way: the traffic leg ends here; TrafficHandoverSystem takes the shadow back on the new intent.
+                arrived = true;
+                Fdp.Core.Logging.FdpLog<TrafficShadowFollowSystem>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"[Traffic] priority vehicle {id} stood {PriorityStallSeconds:0} s at ({here.X:0.0}, {here.Y:0.0}): it leaves the queue and drives on by itself"));
+            }
+            else if (f.Seen == 0)
             {
                 // Waiting for SUMO to spawn the shadow: a deliberate hold, not "stuck" — the hold's start kept on the follow (At).
                 bool holding = had;
@@ -127,6 +148,22 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
                              && world.HasComponent<SimTransform>(e) && world.HasAuthority<SimTransform>(e) && world.HasComponent<NetworkIdentity>(e);
             if (!following) world.RemoveComponent<TrafficShadowFollow>(e);
         }
+    }
+
+    /// <summary>⭐ CE-2633 — a priority drive (beacon and siren) that is not a column's lead waiting for its column (the SAME test as the hand-over's
+    /// speed cap, C-6: a stretched column's lead stands on purpose).</summary>
+    private static bool MayLeaveTheQueue(EntityRepository world, Entity e)
+    {
+        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() || !world.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)) return false;
+        if (Fdp.Toolkit.Navigation.NavigationConstants.RoadUseOf(world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).Flags)
+            != Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority) return false;
+        if (!world.IsComponentTypeRegistered<CarKinem.Formation.FormationController>() || !world.IsComponentTypeRegistered<CarKinem.Formation.FormationFollower>()
+            || !world.HasComponent<CarKinem.Formation.FormationController>(e)) return true;
+        ref readonly var column = ref world.GetComponentRO<CarKinem.Formation.FormationController>(e);
+        if (column.Type != CarKinem.Formation.FormationType.Column) return true;
+        float gap = CarKinem.Systems.ConvoyLeadSystem.GapOf(in column);
+        var followers = world.Query().With<CarKinem.Formation.FormationFollower>().With<SimTransform>().Build();
+        return !(CarKinem.Systems.ConvoyLeadSystem.ChordLag(world, followers, e, gap, out float lag) && CarKinem.Systems.ConvoyLeadSystem.CapFactor(lag, gap) < 1f);
     }
 
     private static void Follow(EntityRepository world, Entity e, in TrafficCarPose shadow, in TrafficShadowFollow f, double now)

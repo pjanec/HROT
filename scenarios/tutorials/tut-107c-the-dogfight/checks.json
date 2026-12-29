@@ -1,0 +1,43 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T107_Rescue_And_The_Air_Threat.md - the dogfight built in the editor UI only.",
+  "runFor": 300,
+  "golden": false,
+  "expect": [
+    {
+      "name": "they close to 2 km",
+      "on": "close",
+      "who": "F-16C Fighting Falcon 1",
+      "from": "MiG-29 Fulcrum 1",
+      "m": 2000,
+      "before": 120
+    },
+    {
+      "name": "a shot inside 120 s",
+      "on": "shot",
+      "by": "*",
+      "n": 1,
+      "before": 120
+    },
+    {
+      "name": "one is shot down",
+      "on": "field",
+      "who": "*",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0,
+      "before": 300
+    },
+    {
+      "name": "the fight stays over the map",
+      "never": {
+        "on": "far",
+        "who": "*",
+        "point": [
+          0,
+          0
+        ],
+        "m": 10000
+      }
+    }
+  ]
+}

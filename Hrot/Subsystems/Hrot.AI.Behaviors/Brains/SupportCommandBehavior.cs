@@ -43,6 +43,9 @@ namespace Hrot.AI.Behaviors.Brains
         public float OnSceneM;
         public SimDuration StandoffSeconds, NoPoliceSeconds;
         public float IncidentMergeM;
+        /// <summary>⭐ <c>CE-13315</c> slice C (§21.6) — the outer ring of the scene (m) and how long the scene plan's answers are waited for (s).</summary>
+        public float OuterRingM;
+        public SimDuration SceneWaitSeconds;
     }
 
     /// <summary>⭐ <c>CE-2312</c> — what the HQ keeps: the answers it gave, the air-defence strikes it ordered (a test / diagnostics probe).</summary>
@@ -96,6 +99,9 @@ namespace Hrot.AI.Behaviors.Brains
         public const float DefaultServiceAreaMetres = 3000f;
         /// <summary>⭐ <c>CE-13315</c> (§21.5) — the incident SOP's defaults.</summary>
         public const float DefaultOnSceneMetres = 60f, DefaultStandoffSeconds = 120f, DefaultNoPoliceSeconds = 300f;
+        /// <summary>⭐ <c>CE-13315</c> slice C — the outer ring and the wait for the scene plan.</summary>
+        public const float DefaultOuterRingMetres = 60f,   // ⭐ measured: backend's ir-scene-queries asks living-town at 60; 150 answered nothing on a town
+             DefaultSceneWaitSeconds = 10f;
         /// <summary>⭐ <c>CE-13315</c> — a station of the same service is not ordered again before this (s).</summary>
         public const float LaunchRetrySeconds = 30f;
         /// <summary>⭐ <c>CE-13315</c> — the drive to a call: m/s and how near counts as there (m).</summary>
@@ -124,6 +130,8 @@ namespace Hrot.AI.Behaviors.Brains
                 StandoffSeconds = authored.StandoffSeconds > 0f ? authored.StandoffSeconds : DefaultStandoffSeconds,
                 NoPoliceSeconds = authored.NoPoliceSeconds > 0f ? authored.NoPoliceSeconds : DefaultNoPoliceSeconds,
                 IncidentMergeM = authored.IncidentMergeM > 0f ? authored.IncidentMergeM : IncidentPictureOps.DefaultMergeMetres,
+                OuterRingM = authored.OuterRingM > 0f ? authored.OuterRingM : DefaultOuterRingMetres,
+                SceneWaitSeconds = authored.SceneWaitSeconds > 0f ? authored.SceneWaitSeconds : DefaultSceneWaitSeconds,
             };
             block.State = default;
         }
@@ -223,9 +231,11 @@ namespace Hrot.AI.Behaviors.Brains
             Engineers(ref ws, self, world, now);   // ⭐ CE-2442 D-2
             DroneStrike(ref ws, self, world, now);   // ⭐ CE-13023
             FireService(ref ws, self, world);   // ⭐ CE-2615
+            IncidentScene.Ask(in p, self, world, now);   // ⭐ CE-13315 slice C — the scene plan's places, once per incident
             Emergency(ref ws, self, world, RequestKind.Casevac, EmergencyService.Ambulance, SupportAsset.Ambulance, now);   // ⭐ CE-13315
             Emergency(ref ws, self, world, RequestKind.Police, EmergencyService.Police, SupportAsset.Police, now);   // ⭐ CE-13315
-            IncidentMachine.Advance(in p, in ws, self, world, now);   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
+            IncidentMachine.Advance(in p, in ws, self, world, now);
+            IncidentScene.CallIn(self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
             return NodeStatus.Running;
         }
 
@@ -264,10 +274,17 @@ namespace Hrot.AI.Behaviors.Brains
             var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
             if (!vehicle.IsNull)
             {
-                CommandOrders.Assign(world, self, vehicle, BehaviorNames.MoveToLocation, JsonSerializer.Serialize(new MoveToLocationParamsJsonDto
+                // ⭐ CE-13315 slice C (§21.6) — a call that is this incident's is an EmergencyRun to the scene plan's places; it waits for them
+                if (IncidentAt(world, self, at, out var picture))
                 {
-                    Location = at, Speed = CallSpeed, ArrivalRadius = CallArrivalRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority,
-                }, json), newOrder: true);
+                    if (!IncidentScene.Ready(in picture)) return;
+                    IncidentScene.Run(world, self, vehicle, service, in picture);
+                }
+                else
+                    CommandOrders.Assign(world, self, vehicle, BehaviorNames.MoveToLocation, JsonSerializer.Serialize(new MoveToLocationParamsJsonDto
+                    {
+                        Location = at, Speed = CallSpeed, ArrivalRadius = CallArrivalRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority,
+                    }, json), newOrder: true);
                 CommandPictureOps.Answered(world, self, req);
                 ws.Answered++;
                 ws.EmergencyJobs++;
@@ -281,6 +298,16 @@ namespace Hrot.AI.Behaviors.Brains
                 JsonSerializer.Serialize(new StationLaunchParams { Type = type, Count = 1 }, json), newOrder: true);
             last = now;
             ws.StationLaunches++;
+        }
+
+        /// <summary>⭐ <c>CE-13315</c> slice C — a request at <paramref name="at"/> belongs to the HQ's incident (within its merge distance).</summary>
+        private static bool IncidentAt(EntityRepository world, Entity self, Vector3 at, out IncidentPicture picture)
+        {
+            picture = default;
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return false;
+            picture = world.GetComponentRO<IncidentPicture>(self);
+            float merge = picture.MergeMetres > 0f ? picture.MergeMetres : IncidentPictureOps.DefaultMergeMetres;
+            return Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.Point.X, picture.Point.Y)) <= merge;
         }
 
         /// <summary>⭐ <c>CE-13315</c> — the first live vehicle of <paramref name="kind"/>'s groups in the roster that is not busy with an order (the order goes to
@@ -762,5 +789,13 @@ namespace Hrot.AI.Behaviors.Orders
         /// <summary>⭐ <c>CE-13315</c> — a request farther than this from the incident's point does not move it (m; 0 ⇒ 300).</summary>
         [System.Text.Json.Serialization.JsonPropertyName("incidentMergeM")]
         public float IncidentMergeM;
+
+        /// <summary>⭐ <c>CE-13315</c> slice C — the outer ring of the scene (m; 0 ⇒ 150): the rendezvous lies beyond it.</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("outerRingM")]
+        public float OuterRingM;
+
+        /// <summary>⭐ <c>CE-13315</c> slice C — how long the scene plan's answers are waited for (s; 0 ⇒ 10).</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("sceneWaitSeconds")]
+        public float SceneWaitSeconds;
     }
 }

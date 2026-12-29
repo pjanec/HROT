@@ -830,6 +830,70 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13338</c> — the lanes of a wave never cross: whatever points are drawn, the tank further along the line gets the point further along,
+        /// so no two baseline→firing segments intersect (📐 live: the left tank got the right point and the two bumped). Forty waves each of a pair, a
+        /// wave of three (a small platoon goes together) and waves of four (eight tanks, alternating), with the roster listed out of line order.
+        /// 🔴 Red-proof: the re-assignment skipped (each tank keeps its own draw) ⇒ a wave crosses.
+        /// </summary>
+        [Theory]
+        [InlineData(2, 2)]
+        [InlineData(3, 3)]
+        [InlineData(8, 4)]
+        public void CE13338_AWavesLanes_NeverCross(int tanks, int perWave)
+        {
+            using var repo = CreateWorld();
+            var commander = repo.CreateEntity();
+            var subs = new Entity[tanks];
+            for (int i = 0; i < tanks; i++)
+            {
+                subs[i] = repo.CreateEntity();
+                float x = 5f + (i * 5 % tanks) * (190f / tanks);   // the roster's order is not the line's
+                repo.AddComponent(subs[i], new SimTransform { Position = new Vector3(x, -40f, 0f), Rotation = Quaternion.Identity });
+            }
+            AddRoster(repo, commander, subs);
+            ref var s = ref GetHeavyState(repo, commander);
+            s.TotalSlots = 8; s.CurrentWave = 0; s.CachedEqsRequestId = -1;
+            var p = new PlatoonHillAttackParams
+            {
+                StartX = 0f, StartY = 0f, EndX = 200f, EndY = 0f,
+                BaselineStartX = 0f, BaselineStartY = -40f, BaselineEndX = 200f, BaselineEndY = -40f,
+            };
+            try
+            {
+                for (int wave = 0; wave < 40; wave++)
+                {
+                    repo.SetSimulationTime(10f + wave * 23.7f);
+                    HillAttackCommanderNodes.Action_DispatchWaveWithTargets(ref p, ref s, commander, repo);
+                    repo.Bus.SwapBuffers();
+                    var lanes = new System.Collections.Generic.List<(Vector2 From, Vector2 To)>();
+                    foreach (var ev in repo.Bus.ReadManaged<AssignTacticalIntentEvent>())
+                        if (ev.IntentId == "HullDownAttack")
+                        {
+                            var run = JsonSerializer.Deserialize<HullDownAttackParams>(ev.JsonParams!, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+                            lanes.Add((new Vector2(run.BaselineX, run.BaselineY), new Vector2(run.SlotX, run.SlotY)));
+                        }
+                    Assert.Equal(perWave, lanes.Count);
+                    for (int i = 0; i < lanes.Count; i++)
+                        for (int j = i + 1; j < lanes.Count; j++)
+                            Assert.False(Cross(lanes[i].From, lanes[i].To, lanes[j].From, lanes[j].To),
+                                $"wave {wave}: {lanes[i].From} -> {lanes[i].To} crosses {lanes[j].From} -> {lanes[j].To}");
+                    s.ActiveAttackerCount = 0;   // the wave ran
+                }
+            }
+            finally
+            {
+                DisposeEqsSingletons(repo);
+            }
+        }
+
+        /// <summary>The segments a-b and c-d cross (each one's ends strictly on opposite sides of the other).</summary>
+        private static bool Cross(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        {
+            static float Side(Vector2 o, Vector2 p, Vector2 q) => (p.X - o.X) * (q.Y - o.Y) - (p.Y - o.Y) * (q.X - o.X);
+            return Side(a, b, c) * Side(a, b, d) < 0f && Side(c, d, a) * Side(c, d, b) < 0f;
+        }
+
         /// <summary>SC-HA012-2: With roster.Count <= 3, all alive tanks dispatched
         /// regardless of parity.</summary>
         [Fact]

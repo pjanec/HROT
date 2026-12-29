@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29 (CE-2619: a gun out of arc sends the hull on — HA-2) · 2026-12-28 (R-2180 vision only: the crest cap removed — HA-2, CE-2619) · 2026-12-15 (CE-2579 a dry crest is left at once — HA-3; CE-2575 the run holds the crew's smoke, CE-2576 the creep never passes the crest — HA-2) · 2026-10-16 (CE-2230 built)
+updated: 2026-12-29 (R-4457 PEEK, NEVER CREST — §0.6 as built: CE-13337 the hull never moves forward after first sight, CE-13338 lanes never cross, CE-13339 a bump never smokes, CE-13340 compartments, CE-13342 the ridge; ⛔ CE-2619's creep SUPERSEDED) · 2026-12-29 (CE-2619: a gun out of arc sends the hull on — HA-2, ⛔ SUPERSEDED same day) · 2026-12-28 (R-2180 vision only: the crest cap removed — HA-2, CE-2619) · 2026-12-15 (CE-2579 a dry crest is left at once — HA-3; CE-2575 the run holds the crew's smoke, CE-2576 the creep never passes the crest — HA-2) · 2026-10-16 (CE-2230 built)
 current-answer: ⭐ §0 (CE-2230, BUILT 2026-10-16 — the tank run IS the vehicle exposure cycle's lane mode; one round then back, pairs crest together and alternate, R-2022; §0.5 the slices as built). §1, §2, §4–§6 still describe the commander, the area query and the contracts; §4.1/§4.2 carry the CE-459 end-of-attack return to baseline.
 stale-below: ⛔ HISTORY at the bottom (the pre-CE-2230 tank run, §3.1–§3.2).
 known-rot: ⛔ 2026-10-27 (CE-1410, R-1042): the shipped trees named here as `*.btree.json` (Library/Sop · Library/Tactics · Demos/HillAttack) are C#-built since — `Hrot.AI.Behaviors/Brains/{BasicInfantrySop,BasicSquadSop,BasicPlatoonSop,BasicVehicleSop,CivilianInertPilotSops,LibraryTactics,DangerCrossing,HillAttackTrees}.cs`, same names, ids and AssetIds (blueprints/DESIGN_Behavior_Self_Registration.md §10d); `.btree.json` is what the EDITOR saves. Read the file paths below as history. · ⛔ `PlatoonHillAttackBp` and its scenario `hill-attack-close-bp` are RETIRED (R-2006, 2026-10-13: "we prefer csharp hardcoded version"); the C# `PlatoonHillAttack` is the hill attack. Its node usages live on in `SubordinateForEachDemo` (DESIGN_Orders_Params_Entity_Classes.md §13.5) (the `PlatoonHillAttackBpAuthoring` mention near §4 is history) · ⚠ CE-466 (2026-09-30) replaced every combat-death IsAlive with CombatLife.IsAlive — see the note in the
@@ -12,6 +12,9 @@ known-conflict: none.
 related-designs:
   - docs/OVERVIEW_Rules_And_Demos.md — the INDEX of the rules and demos built across the behaviour designs (rule → what implements it → demo); this design OWNS the rows that cite it
   - docs/designs/vehicle-tactics/DESIGN_Vehicle_Exposure_Cycle.md — BUILD design of the repeatable vehicle exposure — owns the cycle the hill attack's run now IS (lane mode, CE-2230 §0); the reverse is V5's
+  - docs/designs/hit-location/DESIGN_Body_Parts_And_Hit_Location.md — §9 S2: the vehicle zones and stages; CE-13340 (§0.6) made the HULL the crew compartment
+  - docs/designs/devices/DESIGN_Simulated_Devices.md — D-199 / R-2: the round flight; CE-13341 (R-4458) gives AI tank guns the point-mass flight
+  - docs/DESIGN_Terrain_Height.md — §5d basic-desert's ridge; the hill-attack-ridge terrain (CE-13342, §0.6) is the same script with parameters
   - docs/designs/vehicle-tactics/DESIGN_Urban_Armour_Tactics.md — generalises HullDownAttackRun's one exposure into a repeatable urban hide / expose / reverse cycle (V4)
   - ../brain-split/BS-1-DESIGN.md — §5.1a: the generic AimAndFireExecutor's no-fire guards (CE-321), which reuse CombatLife.
   - ../../blueprints/DESIGN_Entity_Reference.md — §6.1's `TargetAreaNetworkId` is an `EntityRef` (2026-10-03), no longer `long` + attributes.
@@ -160,6 +163,40 @@ the town keeps its EQS ring · `DESIGN_Urban_Armour_Tactics` — applies: D-I (t
 "hull-down is its own manoeuvre" · `Squad_Coordination_Design_v1_1` §8.4 — does not: a manoeuvre table with no runner ·
 `REVIEW_Behaviour_Library_Genericity` L5/§6 — superseded in part: it kept the hill fire and reverse demo-local; this retires them into
 the library cycle.
+
+### §0.6 R-4457 — PEEK, NEVER CREST *(behaviors, `2026-12-29`; CE-13337 / 13338 / 13339 / 13340 / 13342; build-state: BUILT — CE-13341 the ballistics BUILDING)*
+
+🔒 User, `2026-12-29`, watching `ua-hill-attack`: *"go only as far as the tank starts seeing the targets … peek only his tower only a little and not be seen in
+full. Then before they fire, the targets have enough time to turn slowly the turrets, aim and fire back."* ⇒ ⛔ **CE-2619's out-of-arc creep is SUPERSEDED** (HA-2's
+last paragraph above is history from here).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Hidden
+    Hidden --> Exposing: go time (gun already tracking the target — the hide's T4 track runs on)
+    Exposing --> Engaging: FIRST tick it SEES an enemy it may fire at (SeenTarget) — the hull stops here, never further
+    Exposing --> Withdrawing: nothing seen within the order's limit
+    Engaging --> Withdrawing: fired its one round
+    Engaging --> BackDown: gun refuses OUT OF ARC, first time (SlotStepped 0)
+    BackDown --> Exposing: lane start one slot to the side (NextSlotMetres 15, away from the nearest friend) — sight ignored on the way down
+    Engaging --> Withdrawing: refuses again ⇒ ReportProgress TaskFailed
+    Withdrawing --> Hidden
+```
+*What the picture shows that prose hid: no edge from Engaging leads FORWARD. A spot the gun cannot bear from is left backwards and sideways, once.*
+
+| piece | as built | why — measured |
+|---|---|---|
+| ⭐ **the ridge** (CE-13342) | `ua-hill-attack` stands on **`hill-attack-ridge`**: basic-desert's 10 m ridge with a **30 m flat top** and **80 m shoulders** (`scripts/basic-desert-height.py --name hill-attack-ridge --size 500 --ridge-top 30 --ridge-fall 80 --no-wadi`; basic-desert itself byte-identical) | 📐 a profile model (M1 eye 2.5 m, trunnion 2.2 m, hull 7.9 m, T-72s at y 380): first sight at **y 186.6**, hull **+3.6°**, the gun must depress **−6.9°** (M1 −10°), a T-72 sees **0.1 m** of it. Sharp crest (basic-desert): y 196.5, +13.1°, −16.1° — no spot works; 20 m / 80 m: −8.5° (too tight) |
+| ⭐ **stop on first sight** (CE-13337) | the hull stops the first tick it sees **any** enemy it may fire at — `SeenTarget`: the locked target, else the first remembered enemy in sight (stop, shot and the lost-sight check share it) | 📐 live: Tank 2 saw one T-72 while its top threat was the unseen other and drove on 12 m over the crest |
+| ⭐ **the creep** | `LaneCreepSpeed` and the commander's `CreepSpeed` **2.5 m/s** (were 5) | 📐 live: at 5 m/s the hull braked ~4 m past its first sight |
+| ⭐ **the gun is laid on the climb** | nothing new: the hide's T4 track keeps running on the drive until `StartFire` takes the gun | 📐 a rail red-proved by stopping the track at the drive-out; an extra track call was built, found to duplicate it, and removed |
+| ⭐ **a gun that cannot bear** | burn the spot, back down to a lane start `NextSlotMetres` (15 m) to the side (`LaneShift`, away from the nearest friend), climb again — **once**; a second refusal backs off and `ReportProgress(TaskFailed)` | the handoff's fallback; ⛔ CE-2619's `ArcHeld` / `ArcPast` deleted |
+| ⏳ **the firing-point query** (HA §6 open point, R-2037) | NOT built: on this ridge the sight point already bears; the muscle query for a hull-down spot WITH the gun bearing stays the follow-up for ridges that have none | the fallback above keeps the hull off the crest meanwhile |
+| ⭐ **lanes never cross** (CE-13338, worker `f1bfe5df82`) | the wave's drawn points (unchanged: which, the scatter, MinApart) go to its tanks in their order along the firing line | ⚠ assumes the baseline runs roughly parallel to the line |
+| ⭐ **a bump never smokes** (CE-13339, worker `7c3455f253`) | `SmokeByThreat` answers a sensed Hit only when `UnderFire` was stamped within 1 s of it (a round hit / near miss stamps it, a contact never does); `AreaEffectSystem` now stamps a HULL a burst hurt (it stamped only men) | 📐 live: the first cloud came from Tank 1/3 at 31 s, nowhere near a T-72 |
+| ⭐ **compartments** (CE-13340) | `bodies.json` Tank / Afv: **Hull** Firepower at 60, **Catastrophic at 110** (the crew compartment, R-263); **Turret** Firepower at **90** (was 160), Catastrophic 200. ⇒ one M1 APFSDS (1200 of 2500 ⇒ level 123) through a T-72's hull destroys it — Catastrophic, its carousel is hull stowage (NedTkbCatalog); through its turret it cannot fire, still drives; an M1 hull hit by a T-72 (94) is a crew hit, a second knocks it out | 📐 live, before: every M1 round hit a T-72's HULL, which had no effect — they died by Health alone at 115 s / 235 s; after: both die |
+
+📌 Proof: `ua-hill-attack` (realism rows: no forward move after first sight, a round within 4 s, no two M1s within 8 m, no M1 smoke; outcome rows: both T-72s die).
 
 ### §0.5 Slices *(after approval)*
 

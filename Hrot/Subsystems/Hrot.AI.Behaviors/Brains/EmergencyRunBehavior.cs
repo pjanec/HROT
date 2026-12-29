@@ -167,6 +167,18 @@ namespace Hrot.AI.Behaviors.Brains
             var goal = GoalOf(leg, in p);
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
 
+            // ⭐ CE-13315 slice C (behaviors, cross-lane; ship's NOTE "call-in resets the run") — a leg whose goal he already stands at needs no move: it is
+            //   passed. 📐 The dispatch HQ calls a staged vehicle in by re-ordering the run (Resolve starts at OutOfBay): the vehicle stands ON its RVP, and a
+            //   traffic move to where it already is FAILS — it retried every RetrySeconds for good (ir-command-handover: the ambulance never went in).
+            if (s.Issued == 0 && world.HasComponent<SimTransform>(self)
+                && Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(self).Position.X, world.GetComponentRO<SimTransform>(self).Position.Y),
+                                    new Vector2(goal.X, goal.Y)) <= ArriveM)
+            {
+                Advance(ref s, Next(leg));
+                if ((Leg)s.Leg == Leg.Done) { SetBeacon(world, self, false); return NodeStatus.Success; }
+                return NodeStatus.Running;
+            }
+
             if (s.Issued == 0)
             {
                 var use = RoadUseOf(leg, carries, TrafficRuns(world));

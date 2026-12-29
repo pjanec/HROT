@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2026-12-29
+current-answer: §1 what it teaches · §4 the three answer keys and what the walk fixed (§3 is the first, partial walk; its CE-18106 limit no longer holds)
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R97 (this row, CE-13283)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_11.md — batch 11 row 5 (dispatched at `c3f1a9ee94`)
@@ -129,3 +129,35 @@ ordering and the shoot-and-scoot come free. ⭐ That is the honest teaching poin
 ⚠ **One thing worth noting for `CE-18103`** *(the Location pick returns the surface)*: this panel has **BOTH** a `positionZ` **and** a separate
 `heightAgl` ⇒ ⭐ a waypoint already distinguishes *"where"* from *"how high above the ground"*. ⛔ That is a precedent the CE-18103 row should weigh
 before anyone adds a third way to say height.
+
+## 4 · ⭐ The finished walk — `2026-12-29` *(ui)*
+
+Answer keys: **⭐ **PASS 22 / 22**, golden recorded (`2026-12-29`): rescue 13/13, air defence 5/5, dogfight 4/4**
+
+| key | terrain | built in the editor | passes |
+|---|---|---|---|
+| `scenarios/tutorials/tut-107-rescue-and-the-air-threat` | `sparse-land-mini` | a squad of five dragged onto a UH-60A, a wounded pilot (Strength 29), a three-waypoint route (Unload, Pickup, exit), the squad's orders Squad recover then Squad embark | 13 / 13 |
+| `scenarios/tutorials/tut-107b-the-air-threat` | `air-range` | a Radar SAM vehicle ordered *Radar sam engage*; an A-10 9.5 km away ordered *Air armed search* over it | 5 / 5 |
+| `scenarios/tutorials/tut-107c-the-dogfight` | `air-range` | an F-16C and a MiG-29 each ordered *Attack* on the other, inside an Air arena | 4 / 4 |
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 107.12 | 🖥 | **drag the squad onto the helicopter** in the ORBAT: *Board UH-60A* | the whole squad gets in with one drag |
+| 107.13 | 🖥 | the pilot: **Strength 29** | a wounded man, not a passenger |
+| 107.14 | 🖥 | draw the **Route**; right-click it ▸ **Edit Route**; set **Unload**, then **Pickup** and *Unit to pick up*, then a height for the way out | the landing is written on the route |
+| 107.15 | 🖥 | the squad: **Squad recover** (casualty: the pilot), then **Squad embark** (the helicopter) | fetch him, then come back |
+| 107.16 | 🎬 | Preview: down at the LZ, out, the pilot carried aboard, ten in the cabin, away | nobody is left behind |
+| 107.17 | 🎬 | the SAM: radar on, **tracked** before the first missile, fires, radar off | it warns before it fires |
+| 107.18 | 🎬 | the two fighters merge; one goes down inside the arena | the arena keeps them on the map |
+
+### Weak spots — shown, not hidden
+
+| what you see | why |
+|---|---|
+| the pilot **bleeds out** about two minutes in, if the clock runs on | the squad has no medic; the key ends at 100 s, as its model does |
+| this SAM scene has no drone, so *it does not fire at what is too small* is not shown | `sam-site` shows it |
+| an airborne A-10 that starts inside 7 km is tracked at once, with no *searched* warning first | it starts 9.5 km out |
+
+**Found and fixed on this walk:** CE-6698 (a squad dropped on a vehicle boarded nobody) · CE-6699 (a Pickup unit could only be typed as a
+network id) · CE-6700 (the pick for a vehicle took the squad drawn over it) · CE-6701 (after a preview, a route's Pickup unit was saved as a
+zero GUID and the scenario no longer loaded).

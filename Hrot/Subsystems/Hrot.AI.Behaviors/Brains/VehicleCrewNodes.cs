@@ -153,6 +153,9 @@ namespace Hrot.AI.Behaviors.Brains
             else if (senses.TryGetLast(SensorChange.Hit, out double hit) && hit > p.AnsweredHit && now - hit <= SmokeFreshSeconds)
             {
                 p.AnsweredHit = hit;
+                // ⭐ CE-13339 — only a hit from FIRE: a hull bumping a hull loses health and senses a Hit too, but no round or near miss stamped it
+                //   UnderFire. 🔒 User: "When tanks bump to another tank, it doesn't fire smoke, does it?"
+                if (!FromFire(world, self, hit)) return NodeStatus.Success;
                 // ⭐⭐ CE-4698 (user: "build the remaining three too") — a survived HIT is screened only by a hull that can back OUT of the cloud:
                 //   one standing and fighting (no hide, or it cannot drive — VehicleFightFromCover's NoHide) would only blind its own gun.
                 //   📐 ua-tank-ammo: hit at 12.8 s in the open desert, the M1 smoked and sat in its cloud — blind past 60 s, one round fired.
@@ -170,6 +173,15 @@ namespace Hrot.AI.Behaviors.Brains
                 p.LastSalvo = now;
             return NodeStatus.Success;
         }
+
+        /// <summary>⭐ <c>CE-13339</c> — how long before a sensed Hit the fire that caused it may be stamped (s): the sense follows the health drop by a
+        /// tick or a replication step. 🔒 User: <i>"When tanks bump to another tank, it doesn't fire smoke, does it?"</i></summary>
+        public const double HitFromFireSeconds = 1.0;
+
+        /// <summary>A round hit or near miss stamped <see cref="Fdp.Toolkit.Combat.Components.UnderFire"/> no earlier than <see cref="HitFromFireSeconds"/> before <paramref name="hit"/>.</summary>
+        private static bool FromFire(EntityRepository world, Entity self, double hit)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.UnderFire>() && world.HasComponent<Fdp.Toolkit.Combat.Components.UnderFire>(self)
+               && world.GetComponentRO<Fdp.Toolkit.Combat.Components.UnderFire>(self).LastTime.Seconds >= hit - HitFromFireSeconds;
 
         /// <summary>The running order's <c>Lights</c>, read once per task instance from its start record (0 = no order, or it carries none).</summary>
         private static void ReadOverride(ref CrewLightsParams p, Entity self, EntityRepository world)

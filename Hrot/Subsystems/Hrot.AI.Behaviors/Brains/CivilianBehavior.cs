@@ -276,6 +276,11 @@ namespace Hrot.AI.Behaviors.Brains
             p.WatchMaxMetres = Math.Max(0f, authored.WatchMaxMetres);                                       // ⭐ CE-7030
             p.FilmShare = authored.FilmShare > 0f ? Math.Clamp(authored.FilmShare, 0f, 1f) : DefaultFilmShare;
             p.BoldShare = Math.Clamp(authored.BoldShare, 0f, 1f);                                           // ⭐ CE-7031
+            // ⭐ CE-13333 (WC-1) — the witness call's three numbers, authorable like the rest; a NEGATIVE radius switches it off
+            if (authored.WitnessHeardWithinM != 0f) p.WitnessHeardWithinM = MathF.Max(0f, authored.WitnessHeardWithinM);
+            if (authored.CallAfterMinSeconds > 0f) p.CallAfterMinSeconds = (SimDuration)authored.CallAfterMinSeconds;
+            if (authored.CallAfterMaxSeconds > 0f) p.CallAfterMaxSeconds = (SimDuration)authored.CallAfterMaxSeconds;
+            if ((double)p.CallAfterMaxSeconds < (double)p.CallAfterMinSeconds) p.CallAfterMaxSeconds = p.CallAfterMinSeconds;
             block = new CivilianBlackboard { Params = p };
         }
 
@@ -318,7 +323,13 @@ namespace Hrot.AI.Behaviors.Brains
                 .Activity<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, Drop);
 
             foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, surrender, watch, drop })
+            {
                 s.On(0).GoTo("Casualty").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Wounded).Polled().Priority(2);
+                // ⭐⭐ CE-13333 (PL-8, WC-1) — WHEREVER HE IS, when his call is due he makes it. 📐 Measured on living-town (CE-15037): per-STATE
+                //   edges never fire, because a man leaves every state that carries one long before his 20–90 s of shock is over. Casualty keeps
+                //   Priority(2), so a man who is DOWN still never phones; `Calling` is not in this list, so the call never restarts on itself.
+                s.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled().Priority(1);
+            }
             // ⭐ CE-2241 ① (§5h.3) — a man who committed a hostile act raises his hands while the forces cover him: ahead of every other
             //    way out (a wound still wins, priority 2)
             foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop })
@@ -334,11 +345,6 @@ namespace Hrot.AI.Behaviors.Brains
             //   blast is calm again by ~120 s and back in his routine, so WITHOUT this edge nobody ever phones), Alarmed, Cower, Watch and
             //   Shelter (the cover he ran to — a man 20 m from a blast panics and runs first).
             //   ⛔ Never from Panic (he is running), Casualty (he is down), Surrender or Riot.
-            routine.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled();
-            alarmed.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled();
-            cower.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled();
-            watch.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled();
-            shelter.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled();
             calling.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, Called).Polled();
 
             surrender.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams, SurrenderState>(bb => bb.Params, bb => bb.Surrender, Uncovered).Polled();
@@ -513,6 +519,7 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiAction]
         public static NodeStatus Drop(ref CivilianParams p, ref DropState ws, Entity self, EntityRepository world)
         {
+            RememberBlast(in p, self, world);   // ⭐ CE-13333 (WC-1) — the blast that put him here is the one he will report
             CivilianMind.SetMode(world, self, CivilianMode.Alarmed);
             LocomotionMoveTo.Stop(world, self);
             StanceRequest.Set(world, self, StanceId.Prone, FallSeconds);
@@ -1148,18 +1155,14 @@ namespace Hrot.AI.Behaviors.Brains
         [SharedAiCondition]
         public static bool WitnessDue(ref CivilianParams p, ref CallState ws, Entity self, EntityRepository world)
         {
-            if (p.WitnessHeardWithinM <= 0f || ws.Called != 0) return false;
-            if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return false;
-            if (Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, self)) return false;   // ⛔ WC-1 — a man who is down never calls
-            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
-            if (fear.LastClass != (byte)SoundSourceClass.Explosion || fear.HeardAt <= 0 || fear.HasFrightFrom == 0) return false;
-            var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
-            var from = (Vector3)fear.FrightFrom;
-            if (new System.Numerics.Vector2(at.X - from.X, at.Y - from.Y).Length() > p.WitnessHeardWithinM) return false;
-            double heard = (double)fear.HeardAt, now = world.SimulationTime;
-            if (ws.Due <= 0) ws.Due = (SimInstant)(heard + CallDelayOf(in p, self));
-            return now >= (double)ws.Due;
+            if (p.WitnessHeardWithinM <= 0f) return false;
+            if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()
+                || !world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return false;   // he remembers no blast
+            if (Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, self)) return false;                  // ⛔ WC-1 — a man who is down never calls
+            ref readonly var call = ref world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self);
+            return call.Called == 0 && world.SimulationTime >= (double)call.Due;
         }
+
 
         /// <summary>⭐ <c>CE-13333</c> (WC-1) — this man's own shock before he phones (s), drawn from WHO HE IS: the same every run.</summary>
         public static float CallDelayOf(in CivilianParams p, Entity self)
@@ -1171,7 +1174,10 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13333</c> (WC-1) — he has made his call: the machine takes him back to his alarm.</summary>
         [SharedAiCondition]
-        public static bool Called(ref CivilianParams p, ref CallState ws, Entity self, EntityRepository world) => ws.Called != 0;
+        public static bool Called(ref CivilianParams p, ref CallState ws, Entity self, EntityRepository world)
+            => world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>() && world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)
+               && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Called != 0
+               && world.SimulationTime >= (double)world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Until;   // ⭐ WC-4 — he has hung up
 
         /// <summary>
         /// ⭐⭐ <c>CE-13333</c> (PL-8, WC-2 / WC-4) — THE CALL: he stands still with the phone to his ear and reports what HE knows to the dispatch HQ —
@@ -1188,9 +1194,17 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.Called != 0) return world.SimulationTime >= (double)ws.Until ? NodeStatus.Success : NodeStatus.Running;
             ws.Called = 1;
             ws.Until = (SimInstant)(world.SimulationTime + CallSecondsDefault);   // ⭐ WC-4 — he is on the phone long enough to be seen on it
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self))
+            {
+                ref var mem = ref world.GetComponentRW<Hrot.Map.Common.Components.WitnessCall>(self);
+                mem.Called = 1;                                                     // ⭐ he calls ONCE (an activity's write persists)
+                mem.Until = (SimInstant)(world.SimulationTime + CallSecondsDefault);   // ⭐ WC-4 — and he stays on the phone
+            }
             var hq = EmergencyDispatch.HqFor(world, self);
             if (hq.IsNull) return NodeStatus.Success;                  // nobody to call: he still stood and tried (a city with no HQ)
-            var from = world.HasComponent<Fear>(self) ? (Vector3)world.GetComponentRO<Fear>(self).FrightFrom : default;
+            var from = world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>() && world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)
+                     ? world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).From      // ⭐ the place HE remembers
+                     : world.HasComponent<Fear>(self) ? (Vector3)world.GetComponentRO<Fear>(self).FrightFrom : default;
             byte wia = EmergencyDispatch.WoundedHeNoticed(world, self, from, p.WitnessHeardWithinM);
             // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
             //   (the CASEVAC). 📐 The LC-2 bomb macro's own scripted trigger raises exactly this pair; a witness is not more use than that.
@@ -1212,6 +1226,31 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Deactivate_Calling(ref CivilianParams p, ref CallState ws, Entity self, EntityRepository world)
         {
             if (Gestures.Of(world, self) == GestureKind.PhoneCall) Gestures.Set(world, self, GestureKind.None);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13333</c> (PL-8, WC-1) — REMEMBER a blast he has just heard, so he can report it once his shock is over. ⚠ Called from the
+        /// ACTIVITIES, never from a guard: 📐 measured (CE-15037) an HSM guard is handed its state BY VALUE and a component it adds is dropped, so a
+        /// witness can remember nothing from inside one. ⛔ And his live <c>Fear</c> cannot be re-read later — <c>LastClass</c> falls back to 0 as he
+        /// calms, long before 20–90 s of shock are over.
+        /// </summary>
+        public static void RememberBlast(in CivilianParams p, Entity self, EntityRepository world)
+        {
+            if (p.WitnessHeardWithinM <= 0f) return;
+            if (!world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>()) return;
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return;   // he remembers the FIRST one
+            if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            if (fear.LastClass != (byte)SoundSourceClass.Explosion || fear.HeardAt <= 0 || fear.HasFrightFrom == 0) return;
+            var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
+            var from = (Vector3)fear.FrightFrom;
+            if (new System.Numerics.Vector2(at.X - from.X, at.Y - from.Y).Length() > p.WitnessHeardWithinM) return;
+            // ⭐ added WITH its final value (the parallel rule, D-31): an add inside the brain phase lands next tick
+            world.AddComponent(self, new Hrot.Map.Common.Components.WitnessCall
+            {
+                From = from, HasFrom = 1, Called = 0,
+                Due = (SimInstant)((double)fear.HeardAt + CallDelayOf(in p, self)),
+            });
         }
 
         /// <summary>⭐ <c>CE-13312</c> (SD-1) — he is one who freezes: drawn from who he is, the same every time (no time in the seed).</summary>

@@ -59,6 +59,11 @@ namespace Fdp.Core
         /// <summary><c>true</c> when the value is a literal (no reference form).</summary>
         public bool IsNone => Form == RefForm.None;
 
+        /// <summary>⭐ <c>CE-6701</c> — the value a recording holds, rebuilt as it was (the flight recorder's managed serializer only): a Key or
+        /// Param form takes <paramref name="key"/> (empty in an older recording, which wrote none), every other form the GUID.</summary>
+        internal static RefSpec Recorded(RefForm form, RefForm bound, Guid exact, FixedString32 key)
+            => form is RefForm.Key or RefForm.Param ? new RefSpec(form, key, bound) : new RefSpec(form, exact);
+
         /// <summary>By key — <paramref name="key"/> with or without the leading <c>@</c>; ⛔ empty or over 31 UTF-8 bytes throws.</summary>
         public static RefSpec ByKey(string key)
         {

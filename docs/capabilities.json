@@ -241,7 +241,8 @@
      "mechanism": "air",
      "scenarios": [
       "scenarios/demos/air/ac-dogfight-1v1",
-      "scenarios/demos/air/ac-dogfight-2v2"
+      "scenarios/demos/air/ac-dogfight-2v2",
+      "scenarios/tutorials/tut-107c-the-dogfight"
      ]
     },
     {
@@ -643,7 +644,8 @@
      "capability": "A cued radar SAM turns its radar on, warns aircraft it searches and tracks, fires a salvo, shuts down and ignores targets below its lock floor.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/sam-site"
+      "scenarios/demos/air/sam-site",
+      "scenarios/tutorials/tut-107b-the-air-threat"
      ]
     },
     {
@@ -750,7 +752,8 @@
      "capability": "A squad lands by helicopter, carries a wounded pilot aboard and leaves with everyone.",
      "mechanism": "vehicles-riding",
      "scenarios": [
-      "scenarios/demos/air/ua-air-rescue"
+      "scenarios/demos/air/ua-air-rescue",
+      "scenarios/tutorials/tut-107-rescue-and-the-air-threat"
      ]
     },
     {
@@ -1556,7 +1559,8 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/uc-a10-zu23-dry",
       "scenarios/demos/weapons-and-fires/uc-request-chain",
-      "scenarios/demos/weapons-and-fires/uc-request-chain-dry"
+      "scenarios/demos/weapons-and-fires/uc-request-chain-dry",
+      "scenarios/tutorials/tut-106-calling-for-help"
      ]
     },
     {
