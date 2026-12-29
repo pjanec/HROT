@@ -17,5 +17,13 @@ current-answer: §1 the queue, §2 where row 1 stands
 | ⏭ **next** | build `WatchOrbitBehavior` + params against §23.3, rails red-proved under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`, then the `ir-helicopters` scenario on `living-town` |
 | ⚠ **inventory caveat** | grep + call-site reads only — the graph held a stale project and its query timed out; re-indexing. **Coverage is not graph-confirmed** |
 
+## 2b. Row 2 — CE-13318 the air ambulance *(PART BUILT)*
+| | |
+|---|---|
+| ✅ **the flying half, proved** | `ir-air-ambulance` **6/6**, red-proved (take the boarding order away ⇒ it never leaves the site). Out, lands AT the HLS, holds until the party is aboard, home, down on the ROOF |
+| ⭐ **no new flying code** | the run is a ROUTE with a Pickup and an Unload hold; `AirHolds.ShouldRelease` is wired into every `FollowRoute` (`CgfNodes.cs:511`), so the release is the engine's own |
+| ⭐ **`StretcherToVehicle`** | a new small library behaviour sequencing THREE existing nodes; 5 rails, resolver red-proved |
+| ⛔ **blocked, filed** | the stretcher load: a carry behaviour ORDERED FROM A TRIGGER never picks the man up (the proven `CarryCasualty` fails the same way) — `CE-15035`, [NOTE to behaviors](NOTE_Drone_To_Behaviors_Trigger_Ordered_Carry.md) |
+
 ## 3. Merges
 ⭐ All eight lanes merged. The behaviors/backend hold was a design conflict (two lanes adding different sections) — kept BOTH; ⚠ drone's own first resolution appended them at the file's end, making a duplicate `§20.1` and putting `§21.1` after `§21.3`: **fixed** (now 20.1 · 20.2 · 21.1 · 21.2 · 21.3).

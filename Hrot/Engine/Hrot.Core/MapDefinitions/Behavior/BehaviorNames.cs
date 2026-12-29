@@ -202,6 +202,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-2173</c> slice 3 — a soldier carrying a casualty seats him in a vehicle, then boards it himself (Air Operations §9).</summary>
         public const string LoadCasualty = "LoadCasualty";
 
+        /// <summary>⭐ <c>CE-13318</c> (Living City S5 row 2, PD-3) — a bearer picks a man who is down UP and loads him into a vehicle: <c>PickUp</c> + <c>LoadCasualty</c>'s own two nodes. ⚠ <c>LoadCasualty</c> alone succeeds at once when the bearer carries nobody, so it cannot start a stretcher load.</summary>
+        public const string StretcherToVehicle = "StretcherToVehicle";
+
         /// <summary>⭐ <c>CE-2173</c> (B4, R-278) — MOVE for any aircraft: fly to the point at cruise height above the ground (Air Operations §7).</summary>
         public const string AirPlatformMove = "AirPlatformMove";
 

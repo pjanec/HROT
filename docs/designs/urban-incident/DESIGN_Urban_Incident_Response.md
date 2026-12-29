@@ -1533,3 +1533,38 @@ graph TD
 | ✅ **the scenario** | `scenarios/demos/living-city/ir-helicopters` on `living-town` — **8/8 expect rows**, red-proved at the scenario level too (the police machine given a 3 m radius ⇒ the standoff row and BOTH circling rows red). ⚠ **Its radii are SMALLER than the design's defaults**: the built town measures only ~170 × 190 m (x 62→230, y 66.5→256.5 in its world geojson), so a 400 m orbit and a 300 m standoff would leave it entirely — the scenario flies 110 m / 80 m up (police) and 170 m / 130 m up with a 50 m standoff (news). ⭐ The DEFAULTS are unchanged; the scenario passes its own |
 | ⭐ **how "it circles" is machine-checked** | the grammar has no orbit cue, and one was NOT invented: an annulus (`close` within the band `for` 60 s + `far` beyond the middle `for` 60 s) plus **two opposite-side rows** — east and west of the scene. A hovering machine holds one side only; 📐 measured, the real run holds east at t 106.75 s and west at t 123.5 s, ~17 s apart, which is one half-lap at 110 m |
 | ⭐ **IR-27, as exercised** | both enter from the map edge (no station of theirs is on this terrain) and the behaviour takes its home from where it starts |
+
+### 23.4 Row 2 — the air ambulance run (CE-13318, PD-3, IR-27) *(build-state: PART BUILT — R-4456; the flying half proved, the stretcher load blocked and filed)*
+
+⭐⭐ **The finding that shaped this row: the run needs NO new flying code.** 📐 Measured `2026-12-29` — `AirHolds.ShouldRelease` already ends a
+**Pickup** hold when the named unit is all aboard and an **Unload** hold when nobody live is left, and it is wired into the `FollowRoute` channel
+write itself (`CgfNodes.cs:511`), so **every** entity flying a route gets it. ⇒ the whole run is a ROUTE with two holds.
+
+```mermaid
+sequenceDiagram
+    participant R as the route (RoutePlan)
+    participant H as the air ambulance (FollowRoute)
+    participant A as AirHolds.ShouldRelease
+    participant P as the party
+    H->>R: leg 1 — the hospital roof pad → the HLS
+    H->>H: Ground waypoint ⇒ it lands at the site
+    loop while the Pickup hold stands
+        A-->>H: AllAboard(party)? no ⇒ hold
+    end
+    P->>H: the party boards
+    A-->>H: yes ⇒ ReleaseHold
+    H->>R: leg 2 — back to the roof pad
+    H->>H: Ground waypoint ⇒ it lands on the roof
+    loop while the Unload hold stands
+        A-->>H: anyone live aboard? yes ⇒ hold
+    end
+```
+*What the picture shows that prose hid: there is no ambulance behaviour at all — the only authored things are a route and the party it names.*
+
+| | |
+|---|---|
+| ✅ **the scenario** | `scenarios/demos/living-city/ir-air-ambulance` — **6/6**, red-proved (take the party's boarding order away ⇒ the machine never leaves the site and all three return rows red) |
+| ⭐ **what it proves** | lands AT the HLS and on the ground, does NOT leave before the party is aboard, then home and down on the ROOF (7 m), not the street |
+| ⭐ **`StretcherToVehicle`** (new, small) | a library behaviour sequencing THREE EXISTING nodes — `CarryNodes.PickUp` + `CarryNodes.LoadCasualty` + `EmbarkNodes.Embark`. ⚠ It exists because neither half could be ordered alone: `LoadCasualty`'s node returns *Success at once* to a bearer carrying nobody, and `CarryCasualty` ends by putting the man DOWN. 5 rails, red-proved |
+| ⛔ **BLOCKED and filed — the stretcher load is NOT proved** | 📐 measured: a **carry behaviour ordered from a Trigger never picks the man up** — the proven library `CarryCasualty` fails exactly as the new one does, while an `Embark` ordered by the **same** trigger works, and the same carry behaviour **authored at t=0** does pick him up. ⇒ not this row's code. 📄 [NOTE to behaviors](../../blueprints/batches/NOTE_Drone_To_Behaviors_Trigger_Ordered_Carry.md), `CE-15035` |
+| ⚠ **two preconditions worth knowing** (cost an hour between them) | a casualty needs `Health.Max` **and** `InjuryThresholds` or `Injury.StateOf` reads him **Ok** — `Current` alone is not a casualty; and the person-carrier profile is **declared only on soldier types**, so a civilian paramedic (1101) cannot lift anyone today |
