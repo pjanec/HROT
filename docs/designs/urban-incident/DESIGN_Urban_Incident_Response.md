@@ -1894,6 +1894,44 @@ and the police car reaches it; the ambulance's own arrival waits on CE-2633 or s
 | ⚠ **known limit**: `CommandPicture` holds 6 subordinate rows | a police group arriving with all 6 taken gets no row ⇒ its `ObjectiveSecure` is not seen and only the standoff applies |
 | one state step per tick | Called → Dispatched → Assessing → Securing can pass in a few ticks when police are on scene at once (this scenario) — the rows check the states that last |
 
+### 21.6 Row 4 slice C — the HQ orders the run: RVP and stand from the scene plan, then `EmergencyRun` (CE-13315, IR-28, §18.1 B2) *(behaviors, `2026-12-29`; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(grep + the merged lanes)*: backend's scene queries (`SceneTemplates.cs`): `FindRendezvous` (a road point beyond the ring, toward slot 2 — the station),
+`FindVehicleStand` (a road point inside the ring, nearest slot 2 — the role's place), `FindCasualtyClearingStation`, `FindEngineStand`; the ring is the sensor's
+`SearchRadius`, the scene its slot 1 / `ContextPoint1` · ship's `EmergencyRunBehavior` (§16a): out of the bay → InTrafficPriority to the RVP → staged until
+`CalledIn` → our own path to the stand → home; its order `EmergencyRunOrder {Rvp, Stand, ExitRoad, Home, CalledIn, Speed}` · the async-ask shape
+`StationLaunchBehavior.PadSurface` (`EqsChildSensor.Find` / buffer ready / destroy / a wait cap) · slice A's `Emergency` answer (`MoveToLocation` to the raw point —
+**the CE-2633 stall**).
+
+```mermaid
+sequenceDiagram
+  participant HQ as dispatch HQ
+  participant EQS as EQS (SimHost)
+  participant V as the vehicle
+  HQ->>EQS: FindRendezvous (scene = the incident point, toward the station, ring OuterRingM) — once per incident
+  HQ->>EQS: FindVehicleStand per service (scene = the point, the role's place = the point)
+  EQS-->>HQ: the RVP · the stands (kept in the IncidentPicture)
+  HQ->>V: EmergencyRun {Rvp, Stand, ExitRoad = Rvp, Home = its station, CalledIn = police or the incident Working}
+  V->>V: InTrafficPriority to the RVP (a ROAD point: no stall) · staged · own path to the stand
+  HQ->>V: on Working: the same order with CalledIn 1 (a staged ambulance goes in)
+```
+*What the picture shows that prose hid: the traffic leg now ends on a road point the EQS chose — CE-2633's stall cannot happen by construction (§18.1 B2) —
+and the HQ never computes a place itself (R-3151).*
+
+| piece | ⭐ decision | rejected — one line |
+|---|---|---|
+| the order | slice A's `MoveToLocation` becomes ship's `EmergencyRun` — the ONE run for every service (ship's FR-5 / §16a) | keeping the raw move — it stalls (CE-2633) and skips the staging |
+| the places | asked ONCE per incident, on the HQ's own EQS child sensors (sites per query), answered into the `IncidentPicture` (`Rvp`, `PoliceStand`, `AmbulanceStand`) | per vehicle — the same answer N times |
+| waiting | a vehicle free before the answer waits (the request stays); after `SceneWaitSeconds` (10) with no answer, the RVP = the incident point and the stand = the RVP — logged once | blocking the dispatch on the EQS forever |
+| who goes straight in | **police** (`CalledIn` 1: they secure the scene) — the others are staged until **Working**, then re-ordered `CalledIn` 1 | everyone straight in — C1: nobody but police before Working |
+| ExitRoad / Home | ExitRoad = the RVP (on the open side by construction); Home = the vehicle's station (its group's settle remembered the station — the roster's station of its service nearest the vehicle) | an ExitRoad query — later, when the cordon closes the RVP's road |
+| ⚠ call-in resets the run | ship's `Resolve` starts from default (NOTE sent): until ship keeps the leg, a re-ordered vehicle restarts at OutOfBay — it still ends at its stand | waiting on ship — nothing breaks, one leg is wasted |
+| numbers | `OuterRingM` 150, `SceneWaitSeconds` 10 — SOP params on `SupportCommandParams` | scenario values |
+
+**Scenario rows** (extend `ir-dispatch` and `ir-command-handover`): the ambulance and the police car each reach their STAND (`near` the picture's stand — a field
+row reads `IncidentPicture.AmbulanceStand`; or within 20 m of the point's road) · the police car goes in at once, the ambulance waits at the RVP until Working ·
+neither stands still short of its goal with its move Running (CE-2633 by construction).
+
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
