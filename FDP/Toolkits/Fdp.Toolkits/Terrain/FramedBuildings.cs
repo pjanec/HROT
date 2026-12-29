@@ -458,7 +458,7 @@ namespace Fdp.Toolkit.Terrain
             //   so on a node where men move every frame every DoorStates.Of re-filled, walking every entity for none. 📐 1 000 men, CGF trace: Fill 7.1 s of 15 s (as much as the whole utility scorer)
             int framedId = ComponentType<FramedBuilding>.ID;
             if (table.Count == 0 && slot.Repo == repo && ReferenceEquals(assets, slot.Assets) && slot.Stamp.HoldsSinceTaken(repo, typeof(FramedBuilding))
-                && repo.ComponentsAddedOf(framedId) == slot.FramedAdded)
+                && repo.ComponentsAddedOf(framedId) == slot.FramedAdded && repo.StructuralChanges == slot.Structural)   // ⭐ CE-2621 — and nothing structural since the fill
                 return table;
             double now = repo.HasSingletonUnmanaged<GlobalTime>() ? repo.GetSingletonUnmanagedRO<GlobalTime>().TotalTime : 0d;
             bool openings = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleOpenings>();
