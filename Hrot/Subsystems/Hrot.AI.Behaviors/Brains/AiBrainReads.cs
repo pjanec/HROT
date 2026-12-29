@@ -45,7 +45,8 @@ namespace Hrot.AI.Behaviors.Brains
             ParallelReadCheck.DeclareUnmanaged<Hrot.Common.TraineeOf>();                           // ⭐ CE-4743 MT-1 — MemberEvaluation {members: trainees} asks who the trainees are (written only by the deploy server at creation)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.EntityGuid>();                 // MemberEvaluation — a member's guid
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.MacroExpansionStatus>();       // InsertMacro — the expansion's state
-            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.RefKey>();                     // MemberEvaluation.Names — a member's key
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.RefKey>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.MissionPlanQueue>();   // ⭐ CE-13314 — a Trigger's TaskFinished reads another unit's plan outcomes (PredicateCompiler.CompileTaskFinished); 📐 ir-ram-then-blast threw under HROT_READ_CHECK=1 — the last-tick view is the right answer for 'did his task finish'                     // MemberEvaluation.Names — a member's key
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.Minefield>();               // ⭐ CE-4624 MS-B2 — a recon reads the field's parameters (nobody writes them in the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Lean>();                     // ⭐ CE-2601 ① (behaviors) + CE-6606 (ui, tutorial T9) — a drone scores a target's lean (DroneTargets.Score) and a diving FPV aims at it (AirAttackNodes.Dive → AimPoint.Middle → Leans.Of); each man writes his own in the phase ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationIntent>();     // ⭐ CE-2601 ② — a stick reads its carrier's drop leg (AirborneDrill.DropLeg); the carrier writes its own ⇒ a tick-start read

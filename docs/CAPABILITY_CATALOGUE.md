@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town's services, buildings and people | 9 | 9 |
+| living-city | `LIVING-CITY` | Living City — the town's services, buildings and people | 10 | 10 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -1134,3 +1134,4 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-POPULATION` — A population area fills an outline with civilians who stay inside it · `lc-population`
 - `CITY-STATION-LAUNCH-RECOVER` — A station launches an ambulance with its crew; back at its bay it goes into the stock and the bay door shuts · `lc-station-launch`
 - `CITY-STATION-PAD-AIRCRAFT` — A station launches its aircraft from the roof pad and takes it back when it has landed there · `lc-station-heli-launch`
+- `CITY-ATTACK-MACROS` — An attack macro (car ram then blast, bomb, car bomb) placed anywhere hurts people where it goes off and calls the dispatch HQ (Casevac and Police) · `ir-ram-then-blast`, `ir-bomb-macros`

@@ -89,6 +89,9 @@ public static class ActionSentence
             case "InsertMacro":
                 b.G("Bring in ").C(Last(b.Str("Macro"))).G(" at ").C(b.Point("At"));
                 break;
+            case "Detonate":   // ⭐ CE-13314 — a placed charge set off by no one (a timer, a remote)
+                b.G("Set off ").C(b.Link("Charge"));
+                break;
             case "RaiseRequest":
             {
                 string kind = b.Str("Kind");

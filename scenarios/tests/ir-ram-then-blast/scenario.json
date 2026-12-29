@@ -1,0 +1,349 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: Living City S3 row 3 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3, \u00a73.9; CE-13314) - the explosive car RAM by the LC-2 macro inject/incident-ram-then-blast, inserted at x 60 on the street west of the Square facing east, with eight civilians standing in the Square 85 m ahead and the dispatch HQ ('Emergency dispatch', a SupportCommand at 40,40 - row 4's LC-1 macro replaces it) as the macro's 'hq'. The car drives into the crowd; its driver sets the charge off once someone is within 3 m; 15 s later the macro's call raises Casevac x4 and Police to the HQ. Judge: a civilian is hurt by the car or the blast; one blast; the driver dies in it; the HQ receives a Casevac and a Police request at the Square. (The civilians' blast reaction - drop, freeze or flee - is row 1's, CE-13312; its rows join this scenario when row 1 is built.)"
+  },
+  "entities": {
+    "13314100-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 305
+      },
+      "EntityInfo": {
+        "Name": "Emergency dispatch",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "SupportCommand",
+        "Params": {},
+        "Origin": "Superior"
+      },
+      "RefKey": {
+        "Value": "Dispatch"
+      }
+    },
+    "13314100-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          60,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Ram attack"
+      },
+      "MacroInstance": {
+        "Macro": "inject/incident-ram-then-blast",
+        "Args": {}
+      }
+    },
+    "13314100-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          143,
+          148,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Civilian 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314100-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          146,
+          152,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Civilian 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314100-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          149,
+          149,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Civilian 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314100-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          144,
+          153,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Civilian 4",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314100-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          148,
+          146,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Civilian 5",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314100-0000-4000-8000-000000000015": {
+      "SimTransform": {
+        "Position": [
+          151,
+          151,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Civilian 6",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314100-0000-4000-8000-000000000016": {
+      "SimTransform": {
+        "Position": [
+          142,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Civilian 7",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13314100-0000-4000-8000-000000000017": {
+      "SimTransform": {
+        "Position": [
+          147,
+          155,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Civilian 8",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}
