@@ -2,6 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Fdp.Core;
+using Fdp.Toolkit.Replay;
 
 namespace Fdp.Toolkit.Behavior.Devices
 {
@@ -11,6 +12,9 @@ namespace Fdp.Toolkit.Behavior.Devices
     /// on a paused frame (<see cref="GlobalTime.DeltaTime"/> = 0) it moves by the paused step — the WALL delta since the last frame live (capped), or
     /// <see cref="FixedPauseStep"/> per paused frame in a verify run (⚠ measured: <see cref="GlobalTime.UnscaledDeltaTime"/> is 0 in a pause too — no wall
     /// delta exists in the world). Monotone over pause / resume. ⛔ Not for anything that SIMULATES (a battery, a duty cycle): that stays on sim time (R-4300).
+    /// <para>⭐ CE-3907 — A REVIEW / REPLAY DOES NOT MOVE IT: while the world shows a recording (<see cref="ReplayState.IsActive"/>), and after a review until the
+    /// sim time stands at the live point again (<see cref="ReplayState.ExpectReturn"/>), the clock HOLDS and then resumes from the held value — no backwards jump,
+    /// so nothing stamped on it is forgotten. A load / seek is neither and still reports going backwards.</para>
     /// <para>⭐ ONE per world (<see cref="Of"/>, the <c>CommanderSeats</c> way), advanced ONLY by the device tick's pre-pass, first; read from any thread
     /// (<see cref="Now"/> is published once per frame). 0 B per frame.</para>
     /// </summary>
@@ -55,6 +59,9 @@ namespace Fdp.Toolkit.Behavior.Devices
         public Func<double> Wall { get; set; } = () => System.Diagnostics.Stopwatch.GetTimestamp() * TicksToSeconds;
 
         private object? _owner;
+        private bool _ran;                 // it has advanced at least once: there is a value to hold
+        private int _returnsSeen;          // the review returns this clock is done with
+        private LivePointGate _returnGate;
         private bool _ownerIsTick;
 
         /// <summary>
@@ -79,6 +86,7 @@ namespace Fdp.Toolkit.Behavior.Devices
         {
             var t = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>() : default;
             double wall = Wall();
+            if (Holds(world, in t)) { _lastWall = wall; return false; }   // ⭐ CE-3907 — a recording is shown / a review is coming back
             if (t.DeltaTime > 0f) _rate = Math.Max(1.0, t.TimeScale);
             else
             {
@@ -89,8 +97,18 @@ namespace Fdp.Toolkit.Behavior.Devices
             _lastWall = wall;
             double now = t.TotalTime + _pausedSum;
             bool back = now < _now - 1e-9;
+            _ran = true;
             Volatile.Write(ref _now, now);
             return back;
+        }
+
+        private bool Holds(EntityRepository world, in GlobalTime t)
+        {
+            if (ReplayState.IsActive(world)) return true;
+            if (!ReplayState.LastReturn(world, out int number, out double live) || number == _returnsSeen) return false;
+            if (_ran && !_returnGate.Arrived(t.TotalTime, live)) return true;
+            _returnsSeen = number;
+            return false;
         }
     }
 }

@@ -84,6 +84,8 @@ namespace Fdp.Toolkit.Orchestration.Handlers
             if (intent.Operation == NodeOpType.PrepareReview) return await EnterAsync(intent, ct).ConfigureAwait(false);
             if (intent.Operation == NodeOpType.FinalizeReview)
             {
+                // ⭐ CE-3907 — the world clock comes back to the live point only after Commit and the master's snap: say so BEFORE the replay's flag clears
+                if (_livePoint != null) Fdp.Toolkit.Replay.ReplayState.ExpectReturn(_world, _liveSimSeconds);
                 await _controller.TeardownReplayAsync().ConfigureAwait(false);   // F8 — gone before the checkpoint goes back
                 return null;
             }

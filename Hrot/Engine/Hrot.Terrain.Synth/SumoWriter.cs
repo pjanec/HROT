@@ -88,14 +88,14 @@ public static class SumoWriter
         var found = Netconvert.Locate();
         if (found.Problem != null || found.Path == null)
         {
-            log.WriteLine("WARNING: " + found.Problem + "; roads.net.xml was not written, the plain files are complete");
+            log.WriteLine("WARNING: " + found.Problem + "; the plain files are complete. " + Netconvert.NoRoadNetWarning);   // ⭐ CE-5133
             return false;
         }
         var (code, _, err) = Netconvert.Run(found.Path, new[] { "-n", "roads.nod.xml", "-e", "roads.edg.xml", "-t", "roads.typ.xml",
                                                                "--offset.disable-normalization", "true", "-o", "roads.net.xml" }, roadsDir);
         if (code != 0 || !File.Exists(Path.Combine(roadsDir, "roads.net.xml")))
         {
-            log.WriteLine("WARNING: netconvert failed with exit code " + I(code) + ": " + err.Trim().Replace("\r", "").Replace("\n", " | "));
+            log.WriteLine("WARNING: netconvert failed with exit code " + I(code) + ": " + err.Trim().Replace("\r", "").Replace("\n", " | ") + ". " + Netconvert.NoRoadNetWarning);
             return false;
         }
         Netconvert.StripGeneratedHeader(Path.Combine(roadsDir, "roads.net.xml"));

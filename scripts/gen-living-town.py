@@ -11,6 +11,9 @@ Usage: python3 scripts/gen-living-town.py
 """
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "terrain", "living-town")
@@ -23,6 +26,56 @@ LOOP = 95.0           # the loop road's distance from the centre
 STREET_W = 7.0        # 2 × 3.5 m lanes
 DRIVE = 8.0           # D-6: ≥ 8 m of straight drive in front of a bay
 KERB = STREET_W / 2
+
+# ⭐ CE-13307 — the SUMO net: the SAME road graph through netconvert (the cqb-village-green recipe), placed by an anchor (AQ93 E1b, R-4052): net = terrain + ANCHOR
+ANCHOR = (1000.0, 1000.0)
+
+
+def netconvert():
+    """The netconvert HROT uses: SUMO_HOME's, then PATH (scripts/install-sumo.sh). ⛔ None ⇒ the generator STOPS — never a silent road-less town (CE-5133)."""
+    home = os.environ.get("SUMO_HOME")
+    for cand in ([os.path.join(home, "bin", "netconvert")] if home else []) + [shutil.which("netconvert") or ""]:
+        if cand and os.path.isfile(cand):
+            return cand
+    raise SystemExit("netconvert not found — install SUMO (scripts/install-sumo.sh); living-town needs its SUMO net (CE-13307)")
+
+
+def write_net(dst, nodes, segs):
+    """One lane each way with pavements on every street of the road graph; junctions where the graph has them."""
+    degree = {}
+    for s in segs:
+        degree[s["startNodeId"]] = degree.get(s["startNodeId"], 0) + 1
+        degree[s["endNodeId"]] = degree.get(s["endNodeId"], 0) + 1
+    tmp = tempfile.mkdtemp()
+    try:
+        with open(os.path.join(tmp, "t.nod.xml"), "w", encoding="utf-8") as f:
+            f.write("<nodes>\n")
+            for n in nodes:
+                x, y = n["position"]["x"], n["position"]["y"]
+                kind = "dead_end" if degree.get(n["id"], 0) <= 1 else "priority"
+                f.write(f'  <node id="n{n["id"]}" x="{x + ANCHOR[0]:.2f}" y="{y + ANCHOR[1]:.2f}" type="{kind}"/>\n')
+            f.write("</nodes>\n")
+        with open(os.path.join(tmp, "t.edg.xml"), "w", encoding="utf-8") as f:
+            f.write("<edges>\n")
+            for s in segs:
+                a, b = s["startNodeId"], s["endNodeId"]
+                for eid, fr, to in ((f"e{s['id']}", a, b), (f"e{s['id']}_r", b, a)):
+                    f.write(f'  <edge id="{eid}" from="n{fr}" to="n{to}" numLanes="1" speed="13.89" width="3.5" sidewalkWidth="2.0" type="highway.residential"/>\n')
+            f.write("</edges>\n")
+        r = subprocess.run([netconvert(), "-n", os.path.join(tmp, "t.nod.xml"), "-e", os.path.join(tmp, "t.edg.xml"), "-o", dst,
+                            "--offset.disable-normalization", "true", "--no-turnarounds", "true", "--crossings.guess", "true",
+                            "--junctions.corner-detail", "8"], capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.isfile(dst):
+            raise SystemExit("netconvert failed:\n" + r.stderr)
+        # the generated header names the machine and the time: strip it so a regeneration is byte-identical
+        text = open(dst, encoding="utf-8").read()
+        i = text.find("<!-- generated on"); j = text.find("-->", i)
+        if i >= 0 and j > i:
+            text = text[:i] + text[j + 3:].lstrip("\n")
+        open(dst, "w", encoding="utf-8", newline="\n").write(text)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
 
 # the underground garage's lot (a scenario places the feature here): its deck 20 × 30 and its ~24 m ramp shaft east of it
 UNDERGROUND_LOT = (215.0, 70.0, 290.0, 135.0)
@@ -133,7 +186,8 @@ def main():
         seg(a, b)
     roads = {"$meta": {"docType": "Fdp.RoadNetwork", "schemaVersion": 1}, "nodes": nodes, "segments": segs, "metadata": {"worldBounds": {"min": {"x": 0, "y": 0}, "max": {"x": SIZE, "y": SIZE}}, "gridCellSize": 10.0}}
     terrain = {"schemaVersion": 2, "origin": {"lat": 50.0, "lon": 14.0, "alt": 0.0}, "name": "living-town",
-               "roadNetworks": ["roads.json"], "world": "living-town.world.geojson"}
+               "roadNetworks": ["roads.json"], "world": "living-town.world.geojson",
+               "sumoNet": {"file": "living-town.net.xml", "anchor": list(ANCHOR)}}   # ⭐ CE-13307
 
     def dump(name, doc):
         with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
@@ -144,6 +198,8 @@ def main():
     dump("living-town.world.geojson", world)
     dump("roads.json", roads)
     dump("terrain.json", terrain)
+    write_net(os.path.join(OUT, "living-town.net.xml"), nodes, segs)
+    print("wrote", os.path.relpath(os.path.join(OUT, "living-town.net.xml"), ROOT))
 
 
 if __name__ == "__main__":

@@ -17,6 +17,8 @@ public static class InputSetLayout
     public const string Unassigned = "buildings/unassigned.geojson";
     public const string Trees = "trees/trees.csv";
     public const string RoadsNet = "roads/roads.net.xml";
+    /// <summary>⭐ CE-5133 — the net's PLAIN files (netconvert's input); present without <see cref="RoadsNet"/> = the net was never built.</summary>
+    public const string RoadsNodes = "roads/roads.nod.xml", RoadsEdges = "roads/roads.edg.xml";
     public const string Walls = "walls/walls.geojson";
     /// <summary>Optional (§10.9).</summary>
     public const string Water = "water/water.geojson";

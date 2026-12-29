@@ -51,7 +51,7 @@ public class OverpassRobustnessTests : IDisposable
         var h = new RecordingHandler(async r => IsWhole(await BoxOf(r)) ? Ok(OutOfMemory) : Ok(Part(await BoxOf(r))));
         var progress = new List<string>();
         string file = _dir.Combine("a.osm");
-        await Source(h).FetchAsync(Box, file, new SyncProgress(p => progress.Add(p.Message)), default);
+        await Source(h).FetchAsync(Box, OsmQuery.Full, file, new SyncProgress(p => progress.Add(p.Message)), default);
         Assert.Equal(5, h.Requests.Count);   // the whole box, then its four parts
         var model = OsmXmlReader.Read(file, AreaFrame.FromBox(Box).Frame);
         Assert.Equal(6, model.Nodes.Count);   // 4 parts × their 2 south corners = 8 sent; 2 rows × 3 columns = 6 distinct (the shared middle corners once)
@@ -67,7 +67,7 @@ public class OverpassRobustnessTests : IDisposable
     public async Task A504AfterTheRetries_SplitsToo()
     {
         var h = new RecordingHandler(async r => IsWhole(await BoxOf(r)) ? new HttpResponseMessage(HttpStatusCode.GatewayTimeout) : Ok(Part(await BoxOf(r))));
-        await Source(h).FetchAsync(Box, _dir.Combine("a.osm"), null, default);
+        await Source(h).FetchAsync(Box, OsmQuery.Full, _dir.Combine("a.osm"), null, default);
         Assert.Equal(4 + 4, h.Requests.Count);   // the whole box tried 4 times (the retry policy), then four parts
     }
 
@@ -75,7 +75,7 @@ public class OverpassRobustnessTests : IDisposable
     public async Task OtherRuntimeErrors_AreAFailure_NamingTheService_NotAnEmptyArea()
     {
         var h = new RecordingHandler(_ => Ok("<?xml version=\"1.0\"?><osm version=\"0.6\"><remark> runtime error: open64: 2 No such file or directory /osm3s_v0.7.62_osm_base Dispatcher_Client::1 </remark></osm>"));
-        var e = await Assert.ThrowsAsync<OsmServiceException>(() => Source(h).FetchAsync(Box, _dir.Combine("a.osm"), null, default));
+        var e = await Assert.ThrowsAsync<OsmServiceException>(() => Source(h).FetchAsync(Box, OsmQuery.Full, _dir.Combine("a.osm"), null, default));
         Assert.Single(h.Requests);
         Assert.Contains("Overpass (overpass-api.de)", e.Message);
         Assert.Contains("No such file", e.Message);
@@ -86,7 +86,7 @@ public class OverpassRobustnessTests : IDisposable
     public async Task TooLargeEvenSplit_IsAFailure_SayingPickASmallerBox()
     {
         var h = new RecordingHandler(_ => Ok(OutOfMemory));
-        var e = await Assert.ThrowsAsync<OsmServiceException>(() => Source(h, depth: 1).FetchAsync(Box, _dir.Combine("a.osm"), null, default));
+        var e = await Assert.ThrowsAsync<OsmServiceException>(() => Source(h, depth: 1).FetchAsync(Box, OsmQuery.Full, _dir.Combine("a.osm"), null, default));
         Assert.Equal(1 + 1, h.Requests.Count);   // the whole box, then the first part (also too large at the last depth)
         Assert.Contains("pick a smaller box", e.Message);
         Assert.Contains("Overpass", e.Message);
@@ -96,7 +96,7 @@ public class OverpassRobustnessTests : IDisposable
     public async Task RateLimited_TheErrorSaysTheServersWait()
     {
         var h = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Headers = { RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(30)) } });
-        var e = await Assert.ThrowsAsync<OsmServiceException>(() => Source(h).FetchAsync(Box, _dir.Combine("a.osm"), null, default));
+        var e = await Assert.ThrowsAsync<OsmServiceException>(() => Source(h).FetchAsync(Box, OsmQuery.Full, _dir.Combine("a.osm"), null, default));
         Assert.Contains("Overpass", e.Message);
         Assert.Contains("the service asks to wait 30 s", e.Message);
         Assert.Equal(HttpStatusCode.TooManyRequests, e.Status);

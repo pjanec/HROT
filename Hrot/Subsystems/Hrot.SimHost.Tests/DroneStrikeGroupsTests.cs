@@ -358,6 +358,44 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3922</c> — the pad's height is the ROOF under it (a two-storey building, 7 m), not the type's 10 m; a pad point off the building keeps the
+        /// type's height. 🔴 Red-proof (compiles): the surface ignored ⇒ 10 m over a 7 m roof.
+        /// </summary>
+        [Theory]
+        [InlineData(-10f, 7f)]    // 10 m to its right: on the roof
+        [InlineData(30f, 10f)]    // 30 m to its left: bare ground — the type's height
+        public void CE3922_AStationsPad_StandsAtItsBuildingsRoof(float left, float height)
+        {
+            const long StationType = 9470, Heli = 9471;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var st = new Fdp.Interfaces.TkbTemplate("roof station", StationType);
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Pad = new() { LeftM = left, HeightM = 10f } });
+            db.Register(st);
+            var heli = new Fdp.Interfaces.TkbTemplate("test heli", Heli);
+            heli.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            db.Register(heli);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            // a building 90..110 x 80..95: two storeys of 3.5 m, a flat roof
+            const string walls = """
+                [ { "from": [0,0], "to": [20,0], "thickness": 0.3, "material": "brick" }, { "from": [20,0], "to": [20,15], "thickness": 0.3, "material": "brick" },
+                  { "from": [20,15], "to": [0,15], "thickness": 0.3, "material": "brick" }, { "from": [0,15], "to": [0,0], "thickness": 0.3, "material": "brick" } ]
+                """;
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                { "type": "FeatureCollection", "features": [ { "type": "Feature", "properties": { "kind": "building", "label": "hospital",
+                  "building": { "footprint": [[0,0],[20,0],[20,15],[0,15]], "roof": "flat", "storeys": [ { "height": 3.5, "walls": WALLS }, { "height": 3.5, "walls": WALLS } ] } },
+                  "geometry": { "type": "Point", "coordinates": [90, 80] } } ] }
+                """.Replace("WALLS", walls), "town"));
+            var station = Post(fpv: 0, recon: 0);   // at (100, 100, 0), facing +x: its right is -y
+            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = Heli, Count = 1 } } }));
+
+            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Heli, 1) }, "", ""));
+            var at = ((SimTransform)Asked().Single(r => (long)r.TkbType == Heli).InitialComponents!.Single(c => c is SimTransform)).Position;
+            Assert.Equal(100f + left, at.Y, 3);
+            Assert.Equal(height, at.Z, 2);
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2622</c> (PLAN_Living_City D-25) — a STATION's launched group settles UNDER the station (its vehicles under the group, as every group); a drone
         /// post's group is under nobody. 🔴 Red-proof: the station test dropped ⇒ no group-to-station assignment ⇒ red.
         /// </summary>
