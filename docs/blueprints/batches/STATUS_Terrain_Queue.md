@@ -17,6 +17,7 @@ related-designs:
 | 2 | CE-5038 / CE-5037 | ✅ ticked — both already closed by ship's bug sweep (`636fb9c313`), rows never ticked |
 | 3 | CE-5059 an authored bridge on a base building gives no warning | ✅ `7f42c6fe55` — warns, naming the house and the Remove base edit; rails ×3 |
 | 4 | CE-5023 the mine trigger's zero-allocation rails flake | ✅ the runtime's per-thread counter books rare one-offs (fixed sizes, any section, no work, no GC) — `SteadyAllocation` (FDP/TestShared): warm once, smallest of 3 windows; class 0 / 30 red (was 2 / 20); red-proved. ⭐ Other zero-allocation rails can adopt it |
+| 5 | CE-5074 leaving a moving building for a world goal | ⏸ asked the user (lean B: the solver, a STOPPED frame, the cheapest open door) — DECISIONS_Terrain |
 | ⭐ | `--smoke` (R-4443) on `e09360e7d8` (Revision 17: every imported terrain re-imports) | ✅ **78 / 78 PASS**, 0 VOID, ~98 min (17:26 → 19:04, resumable runner) |
 
 ### ✅ CLOSED `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Living_City_S5_Night (CE-13326 / CE-13327, dispatched `cc86b933b8`) — WITHDRAWN
