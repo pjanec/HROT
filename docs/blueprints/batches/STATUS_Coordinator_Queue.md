@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-29` — `ua-hill-attack` realism defects (user: "complete idiots")** → R-4457 + [STEER behaviors](STEER_Coordinator_To_Behaviors_Hill_Attack_Peek_Never_Crest.md), FIRST before S3 row 5: CE-13337 peek never crest (CE-2619's out-of-arc creep reverted), CE-13338 lanes never cross (slots in baseline order), CE-13339 smoke held for the whole run, a friendly bump is no hit. Measured: every smoke cloud is the M1s' own (none within 80 m of a T-72).
+
 ⭐ **`2026-12-29` 17:40 lane sweep** (user: "Check lanes issue handoffs"): working — behaviors (CE-13315 slice B BUILT, `ir-command-handover` 7/7; next row 5 patrol), backend (the blockers), drone (CE-13333 witness call built), ship (fire response merged), tutorial (T92 walked), ui (batch 12, started 16:05), aero (medics CE-13329), terrain (own rows). Idle: **unreal-ig** (since 11:37) → [Living City visuals](HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals.md): CE-13306 part B doors, CE-13335 PanicRun / PhoneCall clips, CE-13336 night (R-5085, Unreal's picture).
 
 ⭐ **`2026-12-29` — backend idle (scene queries reported) → [the open engine rows](HANDOFF_Coordinator_To_Backend_Living_City_Blockers.md)**: ① CE-2633 a priority drive to an off-road point stalls at the road's end (critical path: the HQ dispatch and the emergency run), ② CE-2630 a blast breaks stepped repeatability, ③ CE-3926 `FlameRangeM` JsonIgnored. **ship**: its fire-response handoff (16:50) is not yet merged — its last commit 16:44 — relayed via the user.
