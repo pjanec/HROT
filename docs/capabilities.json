@@ -6773,6 +6773,70 @@
      ]
     }
    ]
+  },
+  {
+   "id": "LIVING-CITY",
+   "feature": "Living City — the town's services, buildings and people",
+   "description": "Stations, emergency vehicles and helicopters, door kinds, car parks and underground garages, beacon and siren, and population areas (S1, terrain living-town).",
+   "mechanism": "living-city",
+   "capabilities": [
+    {
+     "id": "CITY-DOOR-KINDS",
+     "capability": "Single, double and garage doors open and close on an operator's command",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-door-kinds"
+     ]
+    },
+    {
+     "id": "CITY-VEHICLE-RAMP",
+     "capability": "A vehicle drives a car park's ramp to the upper deck",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-carpark-ramp"
+     ]
+    },
+    {
+     "id": "CITY-UNDERGROUND-GARAGE",
+     "capability": "A vehicle drives out of an underground garage up its ramp",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-underground"
+     ]
+    },
+    {
+     "id": "CITY-SERVICE-TYPES",
+     "capability": "Stations, ambulance, news van and the three civil helicopters exist and travel",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-new-types"
+     ]
+    },
+    {
+     "id": "CITY-BEACON-SIREN",
+     "capability": "A crew switches the beacon on; a priority drive lights it and sounds the siren",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-beacon"
+     ]
+    },
+    {
+     "id": "CITY-ROOF-LANDING",
+     "capability": "A helicopter lands on a building's flat roof and lifts off again",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-roof-landing"
+     ]
+    },
+    {
+     "id": "CITY-POPULATION",
+     "capability": "A population area fills an outline with civilians who stay inside it",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/lc-population"
+     ]
+    }
+   ]
   }
  ]
 }
