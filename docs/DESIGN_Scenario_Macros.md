@@ -1653,3 +1653,30 @@ area (ML-G4), squads with their men are ML-G3, three groups are three authored i
 varied by `Presence` / one-of-N. ⇒ the SR-183 and SR-188 amendments, `@child#i` and the `NoReplay` holder for `Repeat` are WITHDRAWN too — SR-183 and SR-188
 stand unchanged. **Revisit only when a macro needs a COUNTED, non-crowd child as a parameter.** What stays: **ML-G3** (backlog), **ML-G4** (the population
 area — Living City S1), **ML-G5** (the `--macro` regression tier — Living City S1).
+
+
+### 19.7 ML-G4 built — the population area *(backend, `2026-12-29`; CE-13300; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.5 D-24)*
+
+⭐ `AnimalArea` (TKB 712) is extended IN PLACE — fields APPENDED, nothing reordered (D-17: no new component) — and `AnimalAreaSystem.Populate` stays the ONE
+populating system: an animal area behaves exactly as today; a civilian area takes the second branch.
+
+```mermaid
+classDiagram
+  class AnimalArea { <<existing, appended>> Species · Enclosed · Count · Seed · +Kind (Animal 0 / Civilian 1) · +Type0..Type3 (civilian TKB types, 0 = none) · +Behavior (FixedString32) · +Preset (FixedString32, the params preset) }
+  class AnimalAreaSystem { <<existing, the one populater>> +Populate: animals as today · civilians: types round-robin, inside the outline, the behaviour + preset per man }
+  class EditablePolyline { the outline (a HARD constraint for civilians) }
+  class PopulationCap { node ceiling (R-3029): one total cap across every area }
+  AnimalAreaSystem --> AnimalArea
+  AnimalAreaSystem ..> EditablePolyline
+  AnimalAreaSystem ..> PopulationCap
+```
+*What the picture shows: one component and one system for every area — a crowd is a population area whose kind is Civilian; nothing new to save, replay or draw.*
+
+| | rule |
+|---|---|
+| placement | every man INSIDE the outline (rejection sampling in its bounds, as `Place` does for an enclosed pen) — a hard constraint, never the circle |
+| types | up to 4, round-robin from the seed's order; `Count` men in total |
+| brain | each man gets the area's `Behavior` (e.g. `CivilianHsm`) with its `Preset`'s params, the way a placed civilian gets its brain |
+| cap | one total across all areas against the node ceiling (R-3029); the excess is not asked for, and the log says how many were dropped |
+| names / ids | as the animals: "<area name> n", a GUID derived from the area's, `IsTransient` (the scenario keeps the AREA) |
+| proof | `lc-population` (30 civilians of two types inside the area after load; never one outside in the first 10 s) + rails |
