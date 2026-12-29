@@ -1721,6 +1721,12 @@ stops). The report's gate table carries a SMOKE row (CLAUDE.md gate contract row
 
 ⭐ **CI (`2026-12-26`, user: *"run the small set (canaries) and not those more than 700 scenarios"*):** `.github/workflows/scenario-regression.yml`'s NIGHTLY run is the smoke list, editor tier only, on `coordinator`; the full set (`scenarios=all`), a group (`group:FEATURE`) and the cluster tier run only on a manual dispatch. ⚠ A schedule runs the DEFAULT branch's copy of the file (`main`).
 
+⭐ **`--macro <name>…` (ML-G5, CE-13301, built `2026-12-28`) — run it after editing a macro.**
+
+| tier | when | selects |
+|---|---|---|
+| `scripts/scenario-regression.sh --macro forces/red-qrf` | on any macro edit | every checked `scenario.json` that names the macro (a `Macro` / `macro` key: an instance or an `InsertMacro` step), directly or through a macro under `macros/` that contains it; no user ⇒ exit 2. ⚠ a macro named only by a `checks.json` row (the `course` of an episode) is not selected |
+
 ### 23.6 Tasks *(to file when the user names the lane)*
 
 | # | task | done when |
@@ -1776,3 +1782,84 @@ increments `ScenarioLoads` in its `DryRunExitAccepted` hook, so the same rebase 
 
 ⭐ **CE-6686 backstop (ui, `2026-12-28`):** whatever the cause, a director whose asked steps stay untaken (`masterBehind`) with none retired for `DirectorRunner.StepStallSeconds` (60 wall s)
 fails the item by name (*"the master took no step for 60 s: N asked, M taken…"*); a pause or a taken step restarts the count. Rail `DirectorRunnerTests.CE6686_AMasterThatStopsSteppingFailsTheItemByName`.
+
+## 25. Living City S0 — the cues the city scenarios need *(behaviors lane on backend's handoff, `2026-12-28`; R-4453; CE-13290; build-state: READY-TO-BUILD citing R-4453)*
+
+📄 The ask: PLAN_Living_City §2 S0 · Urban Incident §5 (G) rows, §14, §18.3 · City Pattern of Life §6. ⭐ **Extend, never twin:** measured against the §3 cue table
+(`ScenarioChecks.cs:171` `Kinds`, `ConditionBook` in `ScenarioVerification.cs`) — five of the eight asks are an EXTENSION of a cue that exists.
+
+### 25.1 INVENTORY *(grep of the grammar + the cue table, `2026-12-28`; graph: `search_graph name_pattern=".*(Quantif|ConditionBook|WorldUnits|DoorStates|BearingHolds).*" label=Class` (3: `ConditionBook`, `DoorStates`, `WorldUnits`) · `".*(BuildingAt|InsideBuilding|BuildingContaining|IsInside).*"` (1: ⭐ `EnterableShelter.InsideTest.IsInside`, which grep had missed) · `".*Holds.*"` (0 indexed); ⚠ coverage cannot be checked through the CLI)*
+
+| ask | exists | ⭐ decision |
+|---|---|---|
+| `near @Name` (a named entity, a marker = Point 8816) | `near` / `close` / `far` take `point: [x, y(, z)]` only (`AnchorSpec.Point`, `Take.cs:342`) | ⭐ **extend:** `"point": "@<name>"` — resolved EVERY sample to that named entity's position (`WorldUnits.Resolve`, the `who` resolver), so a moving target works too; a name with no entity ⇒ a load-time problem, as an unknown `who` |
+| a share of units of a type within a radius of a point / `@Name` | `close` (some unit within `m` of `point` / `from`), `quantifier` = `any` · `all` · `atLeast:n` (`ScenarioChecks.cs:1793`) | ⭐ **extend:** `quantifier: "share:0.8"` (≥ that fraction of the LIVE units `who` names) on every cue that takes a quantifier, and `"type": <TKB type id>` beside `who` on `close` / `far` / `exists` / `field` (a unit counts only if its `TkbIdentity` is that type) |
+| a distance growing between two times | none | ⭐ **new `away`:** `{"on": "away", "who", "point" \| "from", "m"}` — per unit, holds once it is at least `m` further (horizontal) from the point than it was at the row's window start (`after`, else t 0); `quantifier` counts units |
+| inside a building | `window` / `cover` read buildings, none answers "inside" | ⭐ **new `inside`:** `{"on": "inside", "who", "building"?: "<label or terrain key>", "is": "in" \| "out"}` — ⭐ **REUSES `EnterableShelter.InsideTest.IsInside(world, p, out building)`** (the civilians' "is this point indoors?", a non-solid building's footprint) plus the height between the building's base and roof (`StoreyZ`); with `building` the index must be that one; `quantifier` |
+| facing away from a point | `bearing` (the angle between heading and the direction to the nearest live unit `of` names, `[min, max]`) | ⭐ **extend:** `bearing` takes `point` (or `"@Name"`) instead of `of` — facing away = `"min": 135` |
+| a SUMO edge's state | none | ⭐ **new `edge`:** `{"on": "edge", "edge": "<sumo edge id>", "is": "closed" \| "open"}` — the ONE closed set `TrafficRuntime.SetClosedEdges` was last given (CE-13298, D-22). ⏳ built after CE-13298 (it reads that seam); editor tier |
+| an ordering ("all A before any B") | expectation names are already times (`"after": "<name>"`) | ⭐ **a row key, not a cue:** `{"name", "ordered": ["<row A>", "<row B>", …]}` — passes when every named row passed and their first times are non-decreasing in that order. "All A before any B" = row A with `quantifier: "all"`, row B with `any` |
+| a door's state | no door row exists (grep: `DoorState` in no `checks.json`) | ⭐ **new `door`:** `{"on": "door", "building": "<label>", "door": "<doorId>", "is": "open" \| "closed" \| "locked" \| "destroyed"}` — `DoorStates.Of(view, world)[world.DoorIndexOf(key)]`, the planner's own read |
+
+⚠ Every state cue that is TRUE at t 0 (a door Closed at start, a car `inside` its garage) is written with an `after` window or as a `never` (§3a, the once-row trap).
+
+### 25.2 Classes
+
+```mermaid
+classDiagram
+    class ChecksJson {
+      <<existing, ScenarioChecks.cs>>
+      Kinds += away, inside, edge, door
+      validates point "@Name", quantifier share, type, ordered
+    }
+    class ConditionBook {
+      <<existing, ScenarioVerification.cs>>
+      Quantify(held, units) + share
+      AwayHolds() «new»
+      InsideHolds() «new»
+      DoorHolds() «new»
+      EdgeHolds() «new, after CE-13298»
+      BearingHolds() + point
+    }
+    class WorldUnits {
+      <<existing>>
+      Resolve(name) — reused for point "@Name"
+    }
+    class Verdicts {
+      <<existing>>
+      ordered rows judged after the run «new»
+    }
+    ChecksJson ..> ConditionBook : parsed rows
+    ConditionBook ..> WorldUnits : @Name, who
+    ConditionBook ..> Verdicts
+```
+*What the picture shows that prose hid: nothing new holds state — four `ConditionBook` cases, one quantifier word, one row key; every resolver is the one that exists.*
+
+### 25.3 Sequence — a sample judges `"near" point "@hospital-bay"` with `quantifier "share:0.5"`
+
+```mermaid
+sequenceDiagram
+    participant V as ScenarioVerification (each sample)
+    participant B as ConditionBook
+    participant U as WorldUnits
+    V->>B: Holds(row, t)
+    B->>U: Resolve("hospital-bay") — the marker's position now
+    B->>U: the live units who names (and type, if given)
+    B->>B: held = units within the radius of that point
+    B-->>V: held / units >= 0.5
+```
+
+### 25.4 Modules
+
+```mermaid
+graph TD
+  L[--verify / scenario-regression.sh — the editor tier] --> V[ScenarioVerification]
+  V --> B[ConditionBook]
+  B --> W[the live world: positions, TkbIdentity, DoorStates, TerrainWorld buildings]
+  B --> T[TrafficRuntime closed set — edge cue only]
+```
+*Editor tier only: the cluster tier reads positions through `GET /entities` (§3 close / far) — the new cues say so in their problems text if a cluster run meets them.*
+
+### 25.5 Proof
+
+`ScenarioChecksTests` rails, one per cue / key, each red-proved: the parse (a good row accepted, a bad one refused by name) and the holds-test on a small world.

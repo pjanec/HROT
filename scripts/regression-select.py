@@ -3,6 +3,7 @@
 
   python3 scripts/regression-select.py --smoke                    # one canary per feature  -> a comma list for scenario-regression.sh
   python3 scripts/regression-select.py --group BOAT-BOARDING ...  # every scenario of those features (the GROUP tier)
+  python3 scripts/regression-select.py --macro forces/red-qrf ...     # every scenario that uses those macros (ML-G5, CE-13301)
   python3 scripts/regression-select.py --features-of nv-wade-ashore   # which features a scenario proves
   python3 scripts/regression-select.py --red <smoke summary.json> # the groups of a smoke run's red canaries
 
@@ -10,7 +11,7 @@ The canary of a feature is docs/smoke.json's choice when it names one, else the 
 (fewest entities after shortest runFor) that is small (<= 30 entities, <= 180 s), else its smallest at all.
 Big scenarios and showcases are never chosen when a small one exists (R-4442).
 """
-import json, os, sys
+import glob, json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 cat = json.load(open(os.path.join(ROOT, 'docs/capabilities.json'), encoding='utf-8'))
 pins_path = os.path.join(ROOT, 'docs/smoke.json')
@@ -33,6 +34,42 @@ def canary(f):
     small = [p for p in cands if size(p)[0] <= 30 and size(p)[1] <= 180 and '/showcases/' not in p]
     return name((small or cands)[0])
 
+def macro_refs(path):
+    """The macros a scenario.json names: a "Macro" key (an instance) or a "macro" one (an authored InsertMacro step). Parsed, never grepped."""
+    with open(path, encoding='utf-8-sig') as h:
+        todo, refs = [json.load(h)], set()
+    while todo:
+        o = todo.pop()
+        if isinstance(o, dict):
+            refs.update(v for k, v in o.items() if k.lower() == 'macro' and isinstance(v, str))
+            todo.extend(o.values())
+        elif isinstance(o, list):
+            todo.extend(o)
+    return refs
+
+def macro_users(wanted):
+    """Every checked scenario that uses a wanted macro, directly or through a macro that contains it."""
+    def files(top):
+        base = os.path.join(ROOT, top)
+        for p in glob.glob(os.path.join(base, '**', 'scenario.json'), recursive=True):
+            yield os.path.relpath(os.path.dirname(p), base).replace(os.sep, '/'), p
+    macros = {n: macro_refs(p) for n, p in files('macros')}
+    users = {d: macro_refs(p) for d, p in files('scenarios') if os.path.exists(os.path.join(os.path.dirname(p), 'checks.json'))}
+    out = set()
+    for m in wanted:
+        closure = {m}
+        while True:
+            outer = {n for n, refs in macros.items() if refs & closure} - closure
+            if not outer: break
+            closure |= outer
+        found = {name(d) for d, refs in users.items() if refs & closure}
+        if not found:
+            why = 'no checked scenario.json uses it' if m in macros else 'there is no such macro under macros/'
+            print('macro ' + m + ': nothing to run - ' + why, file=sys.stderr)
+            sys.exit(2)
+        out |= found
+    return sorted(out)
+
 F = {f['id']: f for f in cat['features']}
 a = sys.argv[1:]
 if not a or a[0] in ('-h', '--help'): print(__doc__); sys.exit(0)
@@ -42,6 +79,8 @@ elif a[0] == '--group':
     bad = [x for x in a[1:] if x not in F]
     if bad: sys.exit('unknown feature: ' + ', '.join(bad))
     print(','.join(sorted({name(p) for x in a[1:] for p in scen(F[x])})))
+elif a[0] == '--macro' and len(a) > 1:
+    print(','.join(macro_users(a[1:])))
 elif a[0] == '--features-of':
     for x in a[1:]:
         print(x + ': ' + ', '.join(f['id'] for f in cat['features'] if any(name(p) == x for p in scen(f))))

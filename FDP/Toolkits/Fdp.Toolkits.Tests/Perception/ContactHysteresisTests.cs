@@ -42,7 +42,7 @@ namespace Fdp.Toolkit.Perception.Tests
             SensorContactList.UpdateSighting(ref list, 42, 100);
             Assert.Single(Apply(ref list, 100));
 
-            uint edge = 100 + ContactHysteresis.TrackLostThresholdTicks;
+            uint edge = 100 + (uint)MathF.Round(ContactHysteresis.TrackLostSeconds * ContactHysteresis.NominalStepsPerSecond);   // the tick-only overloads: 60 steps/s
             Assert.Empty(Apply(ref list, edge));                        // exactly at the threshold: still held
             var lost = Assert.Single(Apply(ref list, edge + 1));
             Assert.Equal((42L, SensorTrackStatus.Lost), lost);
@@ -50,6 +50,35 @@ namespace Fdp.Toolkit.Perception.Tests
 
             SensorContactList.UpdateSighting(ref list, 42, edge + 3);
             Assert.Equal((42L, SensorTrackStatus.Acquired), Assert.Single(Apply(ref list, edge + 3)));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2620</c> (user: <i>"of course we can never count steps when we actually need time"</i>) — the run's break and the loss are SIM TIME.
+        /// 📐 <c>ua-hill-attack</c>, headless: ~200 steps/s, the 10 Hz solve ~21 steps apart; a 20-STEP break restarted the run at every sighting, so
+        /// a 0.5 s dwell never completed (the M1 saw both T-72s 12 s and acquired none). Here: sightings 21 steps and 0.1 s apart ⇒ acquired at
+        /// 0.5 s; then silent 0.3 s (60 steps) ⇒ still held; silent 0.4 s ⇒ lost. 🔴 Red-proof: the break counted in steps (&gt; 20) ⇒ never acquired.
+        /// </summary>
+        [Fact]
+        public void CE2620_TheBreakAndTheLoss_AreSimTime_NeverAStepCount()
+        {
+            Span<(long, SensorTrackStatus)> buf = stackalloc (long, SensorTrackStatus)[PerceptionConstants.MaxTrackedTargets];
+            var list = new SensorContactList();
+            uint tick = 1000; double t = 10.0;
+            int acquiredAt = -1;
+            for (int k = 0; k <= 8; k++, tick += 21, t += 0.1)   // one 10 Hz solve, 21 steps apart
+            {
+                SensorContactList.UpdateSighting(ref list, 7, tick, (float)t, 0.5f);
+                int n = ContactHysteresis.Apply(ref list, tick, buf, out _, t);
+                if (n == 1 && acquiredAt < 0) { Assert.Equal((7L, SensorTrackStatus.Acquired), buf[0]); acquiredAt = k; }
+            }
+            Assert.Equal(5, acquiredAt);   // seen since 10.0 s ⇒ acquired at 10.5 s, the dwell — not restarted by 21-step gaps
+
+            // the last sighting: tick - 21, t - 0.1. Silent 0.3 s over 60 steps (more than 20 steps, less than the lost time): still held
+            uint last = tick - 21; double lastT = t - 0.1;
+            Assert.Equal(0, ContactHysteresis.Apply(ref list, last + 60, buf, out _, lastT + 0.3));
+            // silent 0.4 s over 3 steps (a slow host: few steps, much time): lost
+            Assert.Equal(1, ContactHysteresis.Apply(ref list, last + 63, buf, out _, lastT + 0.4));
+            Assert.Equal((7L, SensorTrackStatus.Lost), buf[0]);
         }
 
         /// <summary>
@@ -66,10 +95,17 @@ namespace Fdp.Toolkit.Perception.Tests
             int n = ContactHysteresis.Apply(ref list, 10, buf, out _, 1.0);
             Assert.Equal((8L, SensorTrackStatus.Acquired), Assert.Single(buf.Slice(0, n).ToArray()));
 
-            SensorContactList.UpdateSighting(ref list, 7, 11, 2.9f, 2f);
-            Assert.Equal(0, ContactHysteresis.Apply(ref list, 11, buf, out _, 2.9));
-            SensorContactList.UpdateSighting(ref list, 7, 12, 3.0f, 2f);
-            n = ContactHysteresis.Apply(ref list, 12, buf, out _, 3.0);
+            // ⭐ CE-2620 — seen on every 10 Hz solve (an unbroken run is sighting after sighting in sim TIME; ⛔ this rail once skipped from 1.0 s to
+            //   2.9 s in ONE step, which only a step-counted break let pass)
+            for (int k = 1; k <= 19; k++)   // 1.1 … 2.9 s: not yet
+            {
+                SensorContactList.UpdateSighting(ref list, 7, (uint)(10 + k), 1.0f + 0.1f * k, 2f);
+                SensorContactList.UpdateSighting(ref list, 8, (uint)(10 + k), 1.0f + 0.1f * k, 0f);   // 8 stays in sight (unseen 1/3 s, he would be lost)
+                Assert.Equal(0, ContactHysteresis.Apply(ref list, (uint)(10 + k), buf, out _, 1.0 + 0.1 * k));
+            }
+            SensorContactList.UpdateSighting(ref list, 7, 30, 3.0f, 2f);
+            SensorContactList.UpdateSighting(ref list, 8, 30, 3.0f, 0f);
+            n = ContactHysteresis.Apply(ref list, 30, buf, out _, 3.0);
             Assert.Equal((7L, SensorTrackStatus.Acquired), Assert.Single(buf.Slice(0, n).ToArray()));
         }
 

@@ -215,6 +215,47 @@ public sealed class DebugTraceGizmoTests : IDisposable
                                      && Vector2.Distance(new Vector2(l.LineEnd.X, l.LineEnd.Y), openTip) < 1e-3f);   // swung on its hinge
     }
 
+    /// <summary>⭐ CE-13291 D-10 — the 2-D door by kind: shut, a Single is one line, a Double two (jamb → middle) and a Garage one; open, a Double's two swing
+    /// from their jambs and a Garage's line stands 1 m inside.</summary>
+    [Fact]
+    public void CE13291_TheDoorLines_AreDrawnByKind()
+    {
+        var terrain = Hrot.Presentation.Tests.Map3D.Map3DTests.DoorKindHouse();
+        _w.SetSingletonManaged(terrain);
+        _w.RegisterComponent<DoorState>();
+        _w.RegisterManagedComponent<TerrainObjectKey>();
+        var entities = new Entity[terrain.Doors.Count];
+        for (int i = 0; i < entities.Length; i++)
+        {
+            entities[i] = _w.CreateEntity();
+            _w.AddComponent(entities[i], new DoorState { State = TerrainDoorState.Closed });
+            _w.AddComponent(entities[i], new TerrainObjectKey { Key = terrain.Doors[i].Key });
+        }
+        new DoorLeafGizmo().Draw(_w, _draw);
+        Assert.Equal(4, Frame(DebugTraceLayers.Doors).Length);   // 1 + 2 + 1
+
+        _draw.Clear();
+        foreach (var e in entities) _w.SetComponent(e, new DoorState { State = TerrainDoorState.Open });
+        new DoorLeafGizmo().Draw(_w, _draw);
+        var lines = Frame(DebugTraceLayers.Doors);
+        Assert.Equal(4, lines.Length);
+
+        int d = Hrot.Presentation.Tests.Map3D.Map3DTests.DoorOfKind(terrain, TerrainDoorKind.Double);
+        var (hinge, closedTip) = DoorLeafGizmo.Leaf(terrain.DoorLeaves[d].Footprint);
+        var half = DoorLeafGizmo.OpenTip(hinge, (hinge + closedTip) / 2f) - hinge;
+        AssertLine(lines, hinge, hinge + half);
+        AssertLine(lines, closedTip, closedTip + half);
+
+        int g = Hrot.Presentation.Tests.Map3D.Map3DTests.DoorOfKind(terrain, TerrainDoorKind.Garage);
+        var (h, t) = DoorLeafGizmo.Leaf(terrain.DoorLeaves[g].Footprint);
+        var inward = Vector2.Normalize(DoorLeafGizmo.OpenTip(h, t) - h) * DoorLeafGizmo.GarageOpenInset;
+        AssertLine(lines, h + inward, t + inward);
+
+        static void AssertLine(DebugPrimitive[] lines, Vector2 from, Vector2 to)
+            => Assert.Contains(lines, l => Vector2.Distance(new Vector2(l.LineStart.X, l.LineStart.Y), from) < 1e-3f
+                                           && Vector2.Distance(new Vector2(l.LineEnd.X, l.LineEnd.Y), to) < 1e-3f);
+    }
+
     /// <summary>⭐ CE-4388 (DESIGN_Map_View_Filter D-3 / D-6, R-1049) — the door lines follow the map's view: none coarser than
     /// <see cref="DoorLeafGizmo.MaxMetresPerPixel"/>; closer in, only the doors in view; a map with no view written draws them all (as before).
     /// 📐 Measured on Windows: 6 911 door lines every frame at every zoom — 64–93 % of the map's buffer. 🔴 Red-proof (compiles): the zoom return

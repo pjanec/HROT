@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Core;
@@ -34,12 +35,15 @@ public sealed class DoorPickGizmo : IStatelessGizmo
         var fp = terrain.DoorLeaves[i].Footprint;
         if (fp.Length < 4) return;
         var state = view.GetComponentRO<DoorState>(entity).State;
-        var (hinge, closedTip) = DoorLeafGizmo.Leaf(fp);
-        var tip = state == TerrainDoorState.Open ? DoorLeafGizmo.OpenTip(hinge, closedTip) : closedTip;
-        _leaf[0] = hinge; _leaf[1] = tip;
+        Span<(Vector2 From, Vector2 To)> segments = stackalloc (Vector2, Vector2)[DoorLeafGizmo.MaxSegments];
+        int count = DoorLeafGizmo.Segments(fp, terrain.Doors[i].Kind, state, segments);   // ⭐ CE-13291 D-10 — what is drawn is what is picked
         float z = terrain.DoorLeaves[i].BaseZ;
         bool selected = view.HasComponent<SelectionState>(entity) && view.GetComponentRO<SelectionState>(entity).IsSelected;
-        if (selected) draw.DrawLine(new Vector3(hinge, z), new Vector3(tip, z), SelectedColour, 4.5f, layer: DebugTraceLayers.Doors);
-        EntityPresentationGizmoShared.EmitPickSegments(draw, view, entity, _leaf, Vector2.Zero, isClosed: false, layer: DebugTraceLayers.Doors);
+        for (int s = 0; s < count; s++)
+        {
+            _leaf[0] = segments[s].From; _leaf[1] = segments[s].To;
+            if (selected) draw.DrawLine(new Vector3(_leaf[0], z), new Vector3(_leaf[1], z), SelectedColour, 4.5f, layer: DebugTraceLayers.Doors);
+            EntityPresentationGizmoShared.EmitPickSegments(draw, view, entity, _leaf, Vector2.Zero, isClosed: false, layer: DebugTraceLayers.Doors);
+        }
     }
 }

@@ -106,7 +106,12 @@ namespace Fdp.Toolkit.Combat
             index = world.GetComponentRO<WeaponMountInfo>(mountEntity).MountIndex;
             var mount = CombatTkb.MountOf(world, unit, index);
             if (mount == null || mount.MuzzleVelocity <= 0f || mount.MuzzleVelocity >= CombatConstants.HighArcMinMuzzleVelocity) return false;
+            // ⭐⭐ CE-2619 — a SELF-PROTECTION mount (a vehicle's smoke dischargers, a countermeasure dispenser) is never thrown at a target: 📐 ua-hill-attack,
+            //   a T-72 that only HEARD the M1s behind the ridge fired its 8-tube bank (30 m/s, 30 m — "throwable") at their last-known spot, and the
+            //   smoke blinded every M1 for the whole run. A dispenser is not a weapon (Countermeasures.IsDispenser).
+            if (mount.Category.IsSelfProtection()) return false;
             if (CombatTkb.WarheadOf(world, mount) is not { Indirect: true } wh) return false;
+            if (wh.Kind == Fdp.Toolkit.Tkb.Domain.WarheadKind.Smoke) return false;   // ⭐ CE-2278 / CE-2619 — never a smoke round at an enemy (smoke is thrown only when ordered)
             if (world.GetComponentRO<WeaponState>(mountEntity).Ammo == 0) return false;
             // ⭐ CE-2278 — with a loadout (M67 + smoke) the round IN HIS HAND decides: none while it is being switched, none of an empty
             //   entry, and never a smoke grenade (smoke is thrown only when a squad orders it)

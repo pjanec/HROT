@@ -433,7 +433,8 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
         foreach (var kv in old.Layers) layers[kv.Key] = kv.Value;
         var doorPolys = NavDoorways.DoorPolys(mesh, doorways);
         var filter = new DoorAwareQueryFilter(doorPolys, DoorStates.Authored(world), canOpenDoors: layer == NavLayerMask.Infantry,
-            NavDoorways.MinefieldPolys(mesh, world), NavDoorways.CountArea(mesh, NavDoorways.TrenchArea)).WithHulls(NavDoorways.HullPolys(mesh, hulls));
+            NavDoorways.MinefieldPolys(mesh, world), NavDoorways.CountArea(mesh, NavDoorways.TrenchArea)) { GarageDoors = NavDoorways.GarageDoors(world) }   // ⭐ CE-13292
+            .WithHulls(NavDoorways.HullPolys(mesh, hulls));
         layers[layer] = new LayerState(mesh, filter);
         _snapshot = new Snapshot(layers, unchecked(old.Version + 1));
         TileMetres = from.TileMetres;
@@ -468,7 +469,7 @@ public sealed class DotRecastNavmeshProvider : INavmeshProvider, INavmeshDebugGe
                 doorPolys, DoorStates.Authored(world), canOpenDoors: kv.Key == NavLayerMask.Infantry,
                 NavDoorways.MinefieldPolys(kv.Value, world),   // ⭐ CE-4624 MS-T3 — the minefield polygons → (field, cells, lane), priced per side
                 NavDoorways.CountArea(kv.Value, NavDoorways.TrenchArea))   // ⭐ CE-13016 (TR-3) — trenches ⇒ infantry prices them below 1 and scales its heuristic
-            { CrossingMap = crossings == null ? null : NavDoorways.CrossingPolys(kv.Value, crossings) });
+            { CrossingMap = crossings == null ? null : NavDoorways.CrossingPolys(kv.Value, crossings), GarageDoors = NavDoorways.GarageDoors(world) });   // ⭐ CE-13292 — the doorways a vehicle uses
             // ⭐ CE-2468 UF-5 (K4) — the mesh's route cost under fire, built per side by the serial sight pass (UnderFireSight), keyed by this layer's door-poly map
             Fdp.Toolkit.Terrain.UnderFireSight.RegisterCostBuilder(world, domain == null ? kv.Key : (domain, kv.Key), new UnderFirePolyMap(kv.Value, doorPolys));   // ⭐ CE-5096 — (domain, layer)
         }

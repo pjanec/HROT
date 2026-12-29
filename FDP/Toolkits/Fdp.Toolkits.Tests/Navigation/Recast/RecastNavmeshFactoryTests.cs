@@ -1151,4 +1151,46 @@ public sealed class RecastNavmeshFactoryTests
         Assert.Equal(nb, ns);
         for (int i = 0; i < nb; i++) { Assert.Equal(baseline[i].Position.X, wps[i].Position.X, 0.05f); Assert.Equal(baseline[i].Position.Y, wps[i].Position.Y, 0.05f); }
     }
+
+    // ⭐ CE-13292 (Living City S1, D-7; 📄 docs/DESIGN_Building_Interiors.md §3m.5) — a 12 × 10 m garage at (30,30), a 5 m door in its south wall (head 2.6 m)
+    private static string Garage(string doorKind, string initial) => $$$"""
+        {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[0,0,80,80],"groundZ":0},"features":[
+          {"type":"Feature","properties":{"kind":"building","label":"G","building":{
+             "footprint":[[0,0],[12,0],[12,10],[0,10]],
+             "storeys":[ {"height":3,"walls":[
+                  {"from":[0,0],"to":[12,0],"openings":[{"kind":"door","at":3.5,"width":5,"headZ":2.6,"doorId":"bay","doorKind":"{{{doorKind}}}","initial":"{{{initial}}}"}]},
+                  {"from":[12,0],"to":[12,10]},{"from":[12,10],"to":[0,10]},{"from":[0,10],"to":[0,0]}]} ]}},
+           "geometry":{"type":"Point","coordinates":[30,30]}}]}
+        """;
+
+    private static readonly Vector3 OutsideTheGarage = new(36f, 18f, 0f), InsideTheGarage = new(36f, 36f, 0f);
+
+    private static DotRecastNavmeshProvider BakeGarage(string doorKind, string initial)
+        => (DotRecastNavmeshProvider)new RecastNavmeshFactory { Layers = NavLayerMask.Infantry | NavLayerMask.Vehicle }.Build(TerrainWorldParser.Parse(Garage(doorKind, initial), "lc"))!;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13292</c> — a VEHICLE drives through an open GARAGE door (its path marks the door), and through a CLOSED one too (at its cost; <c>DoorPassageSystem</c>
+    /// opens it); a Locked garage door is a wall, and a door of any other kind — the same 5 m opening as a Single door — is never a vehicle's (N2 for every other kind).
+    /// 🔴 Red-proof: N2 left as it was (a vehicle never uses a doorway) ⇒ no vehicle path into the garage.
+    /// </summary>
+    [Fact]
+    public void CE13292_AVehicle_PassesOnlyAGarageDoor_NotLocked()
+    {
+        Span<NavWaypoint> wps = stackalloc NavWaypoint[64];
+        uint veh = (uint)NavLayerMask.Vehicle;
+
+        var open = BakeGarage("Garage", "open");
+        Assert.True(open.DoorPolyCount(NavLayerMask.Vehicle) > 0, "the 5 m doorway bakes into door polygons on the vehicle layer too");
+        Assert.True(open.PathExists(OutsideTheGarage, InsideTheGarage, veh), "a vehicle drives through an OPEN garage door");
+        int n = open.PlanPath(OutsideTheGarage, InsideTheGarage, wps, veh);
+        bool door = false;
+        for (int i = 0; i < n; i++) door |= wps[i].Traversal == TraversalKind.Door;
+        Assert.True(door, "the vehicle's path marks the doorway (DoorPassageSystem opens a closed one there)");
+
+        Assert.True(BakeGarage("Garage", "closed").PathExists(OutsideTheGarage, InsideTheGarage, veh), "a CLOSED garage door passes at its cost (the mover opens it)");
+        Assert.False(BakeGarage("Garage", "locked").PathExists(OutsideTheGarage, InsideTheGarage, veh), "a LOCKED garage door is a wall");
+        Assert.False(BakeGarage("Single", "open").PathExists(OutsideTheGarage, InsideTheGarage, veh), "a Single door, however wide, is never a vehicle's");
+        Assert.True(BakeGarage("Single", "open").PathExists(OutsideTheGarage, InsideTheGarage, (uint)NavLayerMask.Infantry), "a man walks through it");
+    }
 }
+
