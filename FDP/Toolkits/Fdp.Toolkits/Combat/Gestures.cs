@@ -30,6 +30,11 @@ namespace Fdp.Toolkit.Combat
         IdleStretch = 9,
         /// <summary>⭐ <c>CE-2368</c> — IDLE: looking about, unhurried (hands on the weapon or in the pockets).</summary>
         IdleLookAbout = 10,
+        /// <summary>⭐ <c>CE-13308</c> (Urban Incident §20.1, SD-6) — running in panic (arms up, stumbling): the IG's look for a fleeing civilian.
+        /// ⚠ APPENDED — the value is on the wire (<c>EntityDemeanour.Kind</c>); never reorder.</summary>
+        PanicRun = 11,
+        /// <summary>⭐ <c>CE-13308</c> (SD-6, IR-9) — a medic kneeling over a casualty, treating him. ⚠ APPENDED, as above.</summary>
+        Treating = 12,
     }
 
     /// <summary>⭐ <c>CE-3224</c> — the one writer and the one reader of the GESTURE half of <see cref="Demeanour"/> (<see cref="Demeanour.Kind"/>; ⭐ CE-4628 §10c: the

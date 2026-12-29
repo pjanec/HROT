@@ -866,6 +866,69 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref none, Man(Vector3.Zero, 100f), _w));  // carrying nobody: done
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13308</c> (Urban Incident §20.1, SD-7) — loading a casualty into the catalogue's AMBULANCE opens its two rear leaves (0, 1) before he goes in,
+        /// they stay open while it stands, and driving away shuts them. 🔴 Red-proofs: no ask from <c>LoadCasualty</c> ⇒ shut when he arrives ⇒ red; no
+        /// close on driving off ⇒ still open under way ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_AndDrivingOffShutsThem()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var type = db.GetByType(Hrot.Map.Common.TkbEntityTypes.Truck_Ambulance)!;
+            var ambulance = _w.CreateEntity();
+            foreach (var t in Hrot.Core.Tkb.TkbTranslatorSet.Base()) t.Inject(_w, ambulance, type);
+            if (!_w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(ambulance))
+                _w.AddComponent(ambulance, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type.TkbType });
+            _w.AddComponent(ambulance, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+            var carrier = Man(new Vector3(9f, 0f, 0f), 100f);
+            var down = Man(new Vector3(10f, 0f, 0f), 20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, down, carrier, mode: CarryMode.Carried));
+
+            var arbiter = new Fdp.Toolkit.Behavior.Systems.VehicleOpeningsSystem();
+            double now = 0;
+            void Run(double seconds)
+            {
+                for (double until = now + seconds; now < until;)
+                {
+                    now += 0.25;
+                    _w.SetSingletonUnmanaged(new GlobalTime { TotalTime = now });
+                    _w.Bus.SwapBuffers();
+                    arbiter.Execute(_w, 0.25f);
+                }
+            }
+            float Open(int id)
+            {
+                var openings = VehicleOpeningsCatalog.Of(type);
+                int slot = System.Array.FindIndex(openings, o => o.Id == id);
+                return _w.GetComponentRO<VehicleOpenings>(ambulance).ProgressAt(slot, openings[slot].OpenSeconds, now);
+            }
+            Run(0.5);   // the arbiter sees it: every leaf shut
+            var p = new LoadCasualtyNodeParams { Vehicle = ambulance };
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // still walking to it
+            Run(2);
+            Assert.Equal((0f, 0f), (Open(0), Open(1)));
+
+            _w.GetComponentRW<SimTransform>(carrier).Position = Embarkation.BoardingPoint(_w, ambulance);
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));   // there: asks, and puts him down
+            Run(2);
+            Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // open before he is in
+            Assert.Equal((0f, 0f), (Open(2), Open(4)));                                        // the cab's doors are not asked for
+            Dispatch(carrier, new PutDownExecutor());
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Dispatch(carrier, new EmbarkExecutor());
+            Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(ambulance, _w.GetComponentRO<IsEmbarkedTag>(down).VehicleEntity);
+            Run(10);
+            Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // held while it stands
+
+            _w.SetComponent(ambulance, new SimVelocity { Linear = new Vector3(3f, 0f, 0f) });
+            Run(3);
+            Assert.Equal((0f, 0f), (Open(0), Open(1)));                                        // driven away: shut
+        }
+
         // ── CE-1154 (docs/DESIGN_Entity_Control.md §8h U-1, U-2, U-6, U-7, §8h.6) — the operator's USE key on the brain ───────────────
 
         private Fdp.Toolkit.Replication.Services.NetworkEntityMap NetMap()

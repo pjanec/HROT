@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
+updated: 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
 build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
 current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ · ⭐ §19 the station as a terrain building + station entity, the HQ macro, scene commanders; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
 stale-below: §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
@@ -1045,3 +1045,45 @@ paged) · grep of `CivilianBehavior.cs`, `CivilianFearSystem.cs`, `EnterableShel
 Unconscious); `CarryMode.Stretcher` shows `Wounded.Stretcher`; `Medic.Treat` waits for HROT's `Treating` gesture; the police car's and ambulance's beacon flashes
 on HROT's `LightKind`. ⇒ HROT owes: the `Treating` gesture, the stretcher's position for a carried man, the ambulance openings, and triage kinds if the
 look should differ by category (IR-8 says no colour tags yet).
+
+### 20.1 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
+
+**Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`
+(`dtDemeanour`), so appending a value changes no wire shape. `VehicleOpenings` has ONE writer, the boarding arbiter `VehicleOpeningsSystem`; it already opens
+the openings that serve a seat's ROLE when its occupant changes, and closes them once idle — so a casualty seated in the ambulance already flashes the rear
+leaves open for 3.5 s. SD-7's two gaps: nothing opens them BEFORE the man goes in, and nothing ties the shutting to the drive away. ⚠ The station bay door
+is a terrain building's door (`FindBayDoor`), a different thing: a vehicle's leaves have their own one path, `OpeningRequestEvent`.
+
+```mermaid
+sequenceDiagram
+    participant B as CarryNodes.LoadCasualty (carrier's brain)
+    participant A as VehicleOpeningsSystem (passenger-list owner)
+    participant V as VehicleOpenings (the vehicle, replicated)
+    B->>A: within boarding range - OpeningRequestEvent(Lower, leaf 0 and 1), while not held open
+    A->>V: leaf Opening, held (CrewExposed)
+    B->>B: put him down, seat him (unchanged)
+    B->>A: seated - the same ask in the casualty's name (a seated man always reaches)
+    Note over A,V: held: the idle close leaves them open
+    A->>V: the vehicle moves (>= 0.5 m/s) - Closing
+```
+
+| piece | rule | why |
+|---|---|---|
+| which openings | the vehicle TYPE's `Door` / `CargoDoor` openings serving `SeatRole.Passenger` (the ambulance: 0 and 1) | no per-type code; a ramp stays `EmbarkationSystem`'s, a hatch the crew's |
+| who asks | `LoadCasualty` (parallel-safe: a bus request, no cross-entity write); only while the leaf is not already held | the arbiter stays the only writer |
+| shut | the arbiter closes a ground vehicle's open `Door` / `CargoDoor` once it moves at `MovingMps`; layout doors (a bus) keep their own rule | "driving away shuts them" for any vehicle, whoever opened them |
+| aircraft | not asked and not closed — unchanged | a helicopter's or a jump door's state is the flight's own (CE-13163) |
+
+Gestures: `PanicRun = 11`, `Treating = 12`, appended after `IdleLookAbout`; `Gestures.IsIdle` keeps its range, so neither is an idle mood. Who SETS them is
+behaviors' S3 (the panic run, the medic).
+
+**As built** — two things the measurement above missed, both in the arbiter (the diagram holds):
+
+| found by the rail | fix |
+|---|---|
+| a man at the ambulance's own boarding point is 3.35 m off its hull, beyond the arbiter's 3 m reach — his ask was refused | a man within `Embarkation.BoardingRange` reaches a vehicle's own (non-layout) `Door` / `CargoDoor` |
+| seating him dropped the hold ("his seat changed hands: nobody's head is out") and the leaves shut 3.5 s later | that reset no longer applies to `Door` / `CargoDoor`; only the drive-off or a `Raise` shuts a held door |
+
+Rails: `EmbarkNodesTests.CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_AndDrivingOffShutsThem`; the two gesture bytes in
+`BodyPartReplicationTests.CE4628_TheDemeanour_ReachesTheOtherNode_KindModeFearAndAnger`. ⚠ The loader still walks to the boarding point beside the hull, not to
+the rear doors.

@@ -175,6 +175,23 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal((sent.Kind, sent.Mode, sent.Fear, sent.Anger), (got.Kind, got.Mode, got.Fear, got.Anger));
             }
 
+            // ⭐ CE-13308 (SD-6) — the two appended gestures: their wire bytes are pinned (append only) and each reaches the other node
+            foreach (var (kind, value) in new[] { (Fdp.Toolkit.Combat.GestureKind.PanicRun, (byte)11), (Fdp.Toolkit.Combat.GestureKind.Treating, (byte)12) })
+            {
+                var posed = sent; posed.Kind = kind;
+                var wire = Hrot.Map.Common.Replication.Egress.EntityDemeanourEgressTranslator.ToSample(45, posed);
+                Assert.Equal(value, wire.Kind);
+                var (other, man, ids) = Node(45);
+                using (other)
+                {
+                    using var buffer = new EntityCommandBuffer();
+                    new Hrot.Map.Common.Replication.Ingress.EntityDemeanourIngressTranslator(participant: null, ids).Apply(in wire, buffer, other);
+                    buffer.Playback(other);
+                    Assert.Equal(kind, Fdp.Toolkit.Combat.Gestures.Of(other, man));
+                    Assert.False(Fdp.Toolkit.Combat.Gestures.IsIdle(kind));
+                }
+            }
+
             var lowered = sent; lowered.Kind = Fdp.Toolkit.Combat.GestureKind.None;
             Assert.NotEqual(sample, Hrot.Map.Common.Replication.Egress.EntityDemeanourEgressTranslator.ToSample(45, lowered));
         }
