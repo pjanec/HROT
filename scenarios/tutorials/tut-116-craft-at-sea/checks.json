@@ -1,0 +1,144 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T116_Craft_At_Sea.md - built in the editor UI only on sparse-sea-mini.",
+  "runFor": 280,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the rider is aboard the jet ski",
+      "on": "aboard",
+      "who": "InfantrySoldier 1",
+      "of": "Jet ski 1",
+      "how": "any",
+      "before": 40
+    },
+    {
+      "name": "the jet ski reaches its point",
+      "on": "near",
+      "who": "Jet ski 1",
+      "point": [
+        10000,
+        17700
+      ],
+      "within": 20,
+      "before": 200
+    },
+    {
+      "name": "once aboard he never swims again",
+      "never": {
+        "on": "field",
+        "who": "InfantrySoldier 1",
+        "path": "StanceStatus.Swimming",
+        "op": "==",
+        "value": 1
+      },
+      "after": 45
+    },
+    {
+      "name": "the jet ski's move never fails",
+      "never": {
+        "on": "field",
+        "who": "Jet ski 1",
+        "path": "NavigationStatus.Result",
+        "op": "in",
+        "value": [
+          "FailedBlocked",
+          "FailedUnreachable"
+        ]
+      }
+    },
+    {
+      "name": "the tanker works up to its service speed",
+      "on": "field",
+      "who": "Crude tanker (Suezmax) 1",
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 7.0,
+      "before": 200
+    },
+    {
+      "name": "the tanker reaches its point",
+      "on": "near",
+      "who": "Crude tanker (Suezmax) 1",
+      "point": [
+        10000,
+        11000
+      ],
+      "within": 150,
+      "before": 280
+    },
+    {
+      "name": "it never runs faster than its top",
+      "never": {
+        "on": "field",
+        "who": "Crude tanker (Suezmax) 1",
+        "path": "SimVelocity.Linear.0",
+        "op": ">",
+        "value": 7.9
+      }
+    },
+    {
+      "name": "it never strays 40 m north of its line",
+      "never": {
+        "on": "field",
+        "who": "Crude tanker (Suezmax) 1",
+        "path": "SimTransform.Position.1",
+        "op": ">",
+        "value": 11040
+      }
+    },
+    {
+      "name": "it never strays 40 m south of its line",
+      "never": {
+        "on": "field",
+        "who": "Crude tanker (Suezmax) 1",
+        "path": "SimTransform.Position.1",
+        "op": "<",
+        "value": 10960
+      }
+    },
+    {
+      "name": "the patrol boat reaches the end of its leg",
+      "on": "near",
+      "who": "Patrol boat (18 m) 1",
+      "point": [
+        10000,
+        13000
+      ],
+      "within": 30,
+      "before": 100
+    },
+    {
+      "name": "it runs over 14 m/s on the leg",
+      "on": "field",
+      "who": "Patrol boat (18 m) 1",
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 14.0,
+      "before": 90
+    },
+    {
+      "name": "its bow gun fires five rounds",
+      "on": "shot",
+      "by": "Patrol boat (18 m) 1",
+      "n": 5,
+      "before": 160
+    },
+    {
+      "name": "it holds its fire on the run",
+      "never": {
+        "on": "shot",
+        "by": "Patrol boat (18 m) 1"
+      },
+      "before": 40
+    },
+    {
+      "name": "the speedboat is hit",
+      "on": "field",
+      "who": "Speedboat 1",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 200,
+      "before": 200
+    }
+  ]
+}

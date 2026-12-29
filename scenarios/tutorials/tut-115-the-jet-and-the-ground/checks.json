@@ -180,6 +180,24 @@
         "op": "<=",
         "value": 0
       }
+    },
+    {
+      "name": "jet 3, inverted and diving: ground-collision avoidance takes the stick",
+      "on": "field",
+      "who": "F-16C Fighting Falcon 3",
+      "path": "FighterPilotState.GcasCount",
+      "op": ">=",
+      "value": 1
+    },
+    {
+      "name": "jet 3 is never lost",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 3",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
     }
   ]
 }
