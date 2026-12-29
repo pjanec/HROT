@@ -783,6 +783,7 @@ namespace Fdp.Toolkit.Navigation.Systems
         private readonly List<Vector3> _leaveFrame = new(), _bestFrame = new(), _bestWorld = new();
         private readonly List<byte> _leaveFrameTrav = new(), _bestFrameTrav = new(), _bestWorldTrav = new();
         private readonly List<Vector2> _leaveCorners = new(), _cw = new(), _ccw = new();
+        private readonly List<(Vector2 Centre, float Sill, int Panel, bool Open)> _ways = new();
         /// <summary>How far (m) outside a building's box the way round it keeps.</summary>
         public const float AroundBoxMarginM = 1.0f;
 
@@ -841,8 +842,8 @@ namespace Fdp.Toolkit.Navigation.Systems
             int i = Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(frames, req.Start, FrameFloorToleranceM);
             if (i < 0) return false;
             ref readonly var f = ref frames[i];
-            // ⭐ a template with NO doors (the LCM's open well, a ship's deck) is left to the routes it always had (the bank, the ramp) — R-5087 is about a building's DOORS
-            if (f.Pieces == null || !f.Pieces.PathsAboard || f.Pieces.Local.Doors.Count == 0 || InBox(f.ToLocal(req.End), f.Pieces)) return false;
+            // ⭐ a template that is not a closed hull (`pathsAboard`) keeps the routes it always had (the LCM's open well: its bank and its ramp)
+            if (f.Pieces == null || !f.Pieces.PathsAboard || InBox(f.ToLocal(req.End), f.Pieces)) return false;
             var mesh = FrameNavmeshes?.For(f.Pieces);
             if (mesh == null) return false;
             if (f.Velocity.LengthSquared() > FrameStoppedMps * FrameStoppedMps) { result = Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence); return true; }
@@ -850,20 +851,37 @@ namespace Fdp.Toolkit.Navigation.Systems
             var ls = f.ToLocal(req.Start); var le = f.ToLocal(req.End);
             var local = f.Pieces.Local;
             float best = float.MaxValue;
+            // the ways out: every DOOR of the template (open or shut, by its state) and every GAP in a wall (a doorway with no door, always open — the train car's sides)
+            _ways.Clear();
             for (int k = 0; k < local.Doors.Count; k++)
             {
                 var d = local.Doors[k];
-                var state = f.Doors != null && k < f.Doors.Count ? f.Doors[k] : d.Initial;
-                if (state != Fdp.Toolkit.Terrain.TerrainDoorState.Open && state != Fdp.Toolkit.Terrain.TerrainDoorState.Destroyed) continue;
                 if (d.Panel < 0 || d.Panel >= local.Panels.Count) continue;
-                var panel = local.Panels[d.Panel];
+                var state = f.Doors != null && k < f.Doors.Count ? f.Doors[k] : d.Initial;
+                _ways.Add((d.Center, d.SillZ, d.Panel, state is Fdp.Toolkit.Terrain.TerrainDoorState.Open or Fdp.Toolkit.Terrain.TerrainDoorState.Destroyed));
+            }
+            for (int pi = 0; pi < local.Panels.Count; pi++)
+            {
+                var pn = local.Panels[pi]; var ab = pn.B - pn.A; float len = ab.Length();
+                if (len < 1e-3f) continue;
+                for (int oi = 0; oi < pn.Openings.Count; oi++)
+                    if (pn.Openings[oi] is { Kind: Fdp.Toolkit.Terrain.TerrainOpeningKind.Gap } o) _ways.Add((pn.A + ab / len * (o.At + o.Width * 0.5f), o.SillZ, pi, true));
+            }
+            bool anyOut = false, anyOpenOut = false;
+            for (int k = 0; k < _ways.Count; k++)
+            {
+                var (centre, sill, panelIndex, open) = _ways[k];
+                var panel = local.Panels[panelIndex];
                 var along = panel.B - panel.A;
                 if (along.LengthSquared() < 1e-6f) continue;
                 along = Vector2.Normalize(along);
                 var n = new Vector2(-along.Y, along.X) * DoorwayStepM;
-                var p0 = new Vector3(d.Center + n, d.SillZ); var p1 = new Vector3(d.Center - n, d.SillZ);
+                var p0 = new Vector3(centre + n, sill); var p1 = new Vector3(centre - n, sill);
                 bool in0 = InBox(p0, f.Pieces) && OnFrameMesh(mesh, p0, mask), in1 = InBox(p1, f.Pieces) && OnFrameMesh(mesh, p1, mask);
                 if (in0 == in1) continue;   // a door between two rooms aboard (or both outside): not a way out
+                anyOut = true;
+                if (!open) continue;
+                anyOpenOut = true;
                 var inner = in0 ? p0 : p1; var outerLocal = in0 ? p1 : p0;
                 var q1 = new RouteQuery(ls, inner, RoadUse.Never, NavigationBackend.Navmesh, mask);
                 if (_planner.Plan(in q1, in _emptyRoads, mesh, f.Doors, out float d1) == null || !NearXY(_planner.Points, inner)) continue;
@@ -881,7 +899,12 @@ namespace Fdp.Toolkit.Navigation.Systems
                 Copy(_planner.Points, _planner.TraversalsOrNull(), _bestWorld, _bestWorldTrav);
                 Copy(_leaveFrame, _leaveFrameTrav.ToArray(), _bestFrame, _bestFrameTrav);
             }
-            if (best == float.MaxValue) { result = Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence); return true; }
+            // every way out SHUT ⇒ he stays (R-5087); ways out open but none planned ⇒ the routes the building always had; no way out at all ⇒ the same
+            if (best == float.MaxValue)
+            {
+                if (anyOut && !anyOpenOut) { result = Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence); return true; }
+                return false;
+            }
             var positions = new Vector3[_bestFrame.Count + _bestWorld.Count];
             var traversals = new byte[positions.Length];
             for (int k = 0; k < _bestFrame.Count; k++) { positions[k] = f.ToWorld(_bestFrame[k]); traversals[k] = _bestFrameTrav[k]; }

@@ -1,5 +1,6 @@
 <!--STATUS
-state: LIVE
+state: WITHDRAWN
+known-conflict: WITHDRAWN AND REPLACED `2026-12-29` (user: the Living City is not finished) — see STEER_Coordinator_To_Ui_Batch_13_Deferred.md
 updated: 2026-12-29
 current-answer: whole file
 related-designs:
