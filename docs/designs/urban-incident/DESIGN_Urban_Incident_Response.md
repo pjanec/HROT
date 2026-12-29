@@ -371,6 +371,34 @@ fires, all of which every terrain has. ⚠ A road net with no crossing of the ou
 | **the rooftop helipad** = a `Ground` route stop on the roof's surface; a rail proves a helicopter lands on a roof (the motion model supports it by construction, no test shows it) | the user's "helipad on the roof" |
 | **admission**: a casualty unloaded at a hospital is admitted (leaves the scene, counted per priority, a bed taken) | the debrief counts lives saved; the next ambulance sees the beds left |
 
+
+### 10.1 S1 — a helicopter lands on a roof *(backend, `2026-12-29`; CE-13299; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.5 D-23)*
+
+⭐ Measured first (D-23): the rotorcraft's landing, resting and take-off paths already ask `MotionFrame.Surface(x, y, zHint)` (`IMotionModel.cs:42`, CE-14004)
+— the highest surface at or below the hint, a roof slab included (`TerrainBuildingExpander.cs:194-205` makes the roof walkable) — while cruise keeps
+`Ground`. ⇒ nothing new in the motion model; S1 adds the PAD convention and the rail no one had.
+
+```mermaid
+sequenceDiagram
+  participant P as mission plan (Ground stop at @hospital-pad)
+  participant R as RotorcraftModel
+  participant W as TerrainWorldQuery.SurfaceZ
+  P->>R: next stop is Ground, a Point marker on the flat roof
+  R->>W: Surface(pad x, y, z hint = the marker's z)
+  W-->>R: the roof slab's height
+  R->>R: descends at LandingMps, TouchDown, Landed on the roof
+  P->>R: next stop (in the air)
+  R->>W: Surface(here) — climbs from the roof, not from the street
+```
+*What the picture shows: the roof is reached by the same Ground stop as any field; the one thing that must be right is the pad marker's height, which is
+the hint that picks the roof over the street below.*
+
+| | rule |
+|---|---|
+| the pad | a Point marker (8816) on a flat roof ≥ 15 × 15 m, its z on the roof (the template's roof height); a station's `StationDto.Pad` names the same point |
+| proof | a rail: a helicopter with a Ground stop at a roof pad ends within 0.5 m of the roof's height, `Landed`, then lifts off to its next point · `lc-roof-landing` on `living-town` |
+| ⚠ if the rail is red | the premise is false ⇒ DECISIONS_Backend.md, row skipped (R-106) — never patched by a special case in the motion model |
+
 ## 11. Coordination — the rules between the three services
 
 ```mermaid
