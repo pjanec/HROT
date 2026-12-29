@@ -17,6 +17,7 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public const string BehaviorId = BehaviorNames.StationLaunch;
 
+        /// <summary>The vehicle type (its TKB number); 0 = the first type the station holds (⭐ CE-6704).</summary>
         [System.Text.Json.Serialization.JsonPropertyName("Type")] public long Type;
         [System.Text.Json.Serialization.JsonPropertyName("Count")] public int Count;
     }
@@ -62,12 +63,21 @@ namespace Hrot.AI.Behaviors.Brains
             => new BTreeBuilder<Blackboard, BTreeContext>()
                 .Action(bb => bb.Launch, Launch);
 
+        private static long FirstStocked(in DroneStock stock)
+        {
+            for (int i = 0; i < DroneStock.Slots; i++)
+                if (stock.TypeAt(i) != 0) return stock.TypeAt(i);
+            return 0;
+        }
+
         /// <summary>Asks once, then Success; an aircraft from a roof pad is Running while its pad's surface is asked (CE-3922).</summary>
         [Fbt.Kernel.SharedAiAction]
         public static NodeStatus Launch(ref LaunchState b, Entity self, EntityRepository world)
         {
             if (b.Asked != 0) return NodeStatus.Success;
             if (!world.IsComponentTypeRegistered<DroneStock>() || !world.HasComponent<DroneStock>(self)) return NodeStatus.Failure;
+            // ⭐ CE-6704 (found walking tutorial T118) — 0 = the station's first stocked type: a person ordering a station does not know a TKB number
+            if (b.Type == 0) b.Type = FirstStocked(world.GetComponentRO<DroneStock>(self));
             if (DroneStocks.CountOf(world.GetComponentRO<DroneStock>(self), b.Type) < b.Count) return NodeStatus.Failure;
             float padZ = float.NaN;
             if (DroneStrikeGroups.NeedsPadHeight(world, self, b.Type) && !PadSurface(ref b, self, world, out padZ)) return NodeStatus.Running;
