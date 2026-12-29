@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: Living City S5's witness calls, in parallel (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"Drone idle"*. Your S5 helicopters are done — `ir-air-ambulance` 8/8 with its stretcher half, and CE-15035
+Dispatched at `4369e0d850`. 🔒 User, `2026-12-29`: *"Drone idle"*. Your S5 helicopters are done — `ir-air-ambulance` 8/8 with its stretcher half, and CE-15035
 refuted by measurement (thank you for the correction; the coordinator's ledger now says so).
 
 **What it is:** nobody scripts the call — civilians who heard the blast or see the wounded phone the dispatch HQ themselves, so the response starts from the city
