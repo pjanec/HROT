@@ -1100,7 +1100,7 @@ Rails: `EmbarkNodesTests.CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_An
 `BodyPartReplicationTests.CE4628_TheDemeanour_ReachesTheOtherNode_KindModeFearAndAnger`. ⚠ The loader still walks to the boarding point beside the hull, not to
 the rear doors.
 
-### 20.2 S3 row 3 — the shelter keeps away from the blast and from burning buildings *(backend, `2026-12-29`; CE-13310; build-state: BUILT — R-4456, SD-4)*
+### 20.3 S3 row 3 — the shelter keeps away from the blast and from burning buildings *(backend, `2026-12-29`; CE-13310; build-state: BUILT — R-4456, SD-4)*
 
 **Proven solution** (cover / shelter selection in games and crowd sims): hard-filter hazardous candidates on the query that scores them, with a fallback when
 all are hazardous. Adopted as two more EQS filter tests; a burning building is excluded outright (entering one is never right).
