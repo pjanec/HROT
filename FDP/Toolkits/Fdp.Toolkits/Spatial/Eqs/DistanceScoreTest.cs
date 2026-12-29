@@ -22,6 +22,9 @@ namespace Fdp.Toolkit.Spatial.Eqs
         public byte FromSlot { get; set; } = 0;
         /// <summary>True ⇒ farther scores higher. Default false (nearer scores higher).</summary>
         public bool PreferFar { get; set; }
+        /// <summary>⭐ <c>CE-13322</c> — &gt; 0: the falloff is this many metres from the anchor, whatever the search radius (a preference for a place outside
+        /// the ring, e.g. the responders' station).</summary>
+        public float ScaleMetres { get; set; }
         /// <summary>The score at the preferred end. Default 1.</summary>
         public float Weight { get; set; } = 1f;
 
@@ -35,7 +38,8 @@ namespace Fdp.Toolkit.Spatial.Eqs
             if (maxDist <= 0f) return;
             if (!EqsContext.AnchorPosition(view, observer, sensor, FromSlot, out var from)) return;
             float lo = 0f, span = maxDist;
-            if (FromSlot != 0 && EqsContext.AnchorPosition(view, observer, sensor, 0, out var self))
+            if (ScaleMetres > 0f) span = ScaleMetres;
+            else if (FromSlot != 0 && EqsContext.AnchorPosition(view, observer, sensor, 0, out var self))
             {
                 float d = Vector3.Distance(from, self);
                 lo = MathF.Max(0f, d - maxDist);
