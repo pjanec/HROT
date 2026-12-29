@@ -2026,8 +2026,10 @@ the facing, and knowing that every post is held.
 | ⛔ build a minimal `IncidentPicture` here | **a second producer of one piece of state** (ruling 9, R-132) — behaviors owns it, and two copies of a shared picture is exactly the disease |
 | ⛔ wait for CE-13315 | the protocol forbids waiting; the rest of the row is buildable today |
 
-⭐ **When behaviors lands CE-13315, the publish is ONE line** from the same `Secure` flag — a NOTE goes to that lane so the wiring is theirs to finish, not a
-second mechanism of mine.
+✅ **ANSWERED and BUILT `2026-12-29`.** Behaviors' [reply](../../blueprints/batches/NOTE_Behaviors_To_Aero_Secure_As_A_Progress_Report.md): ⛔ no component on
+their side either — the HQ reads the cordon through the **ordinary report path**. ⇒ the one line is `CommandNodes.ReportProgress(world, self,
+ProgressKind.ObjectiveSecure, scene)` the moment `Secure` RISES (⛔ never every tick), and their incident machine moves to **Working** on that group's row.
+⭐ Still ONE producer: `CordonState` for the scenario and the traffic closure, the progress report for the HQ — ⛔ and no `IncidentPicture` written here.
 
 #### 22.1b How a post is GIVEN and FACED — the commander→member seam, measured *(aero, `2026-12-29`; build-state: READY-TO-BUILD — R-4456)*
 

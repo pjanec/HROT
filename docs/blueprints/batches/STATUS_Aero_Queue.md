@@ -60,6 +60,14 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 | `UrbanCombatCatalogRails` | confirmed pre-existing at base `b043a276a` earlier today |
 | `NodeOpSlaveTranslatorTests` | a beat-counting timing rail, unrelated |
 
+⭐⭐ **THE RIOT REDS ARE NOT MINE — measured, not argued.** [Tutorial's note](NOTE_Tutorial_To_Aero_RiotControl_Canaries_Red.md) attributed four red riot scenarios (including the `tut-84c` ANSWER KEY) to my `3fea577af` and offered to run the decisive test. ⭐ **I ran it instead**: a clean worktree at `3fea577af^` (= `b043a276a`), built from scratch — `ua-armed-gas-throwback` **FAILS there with their exact three rows**, the rioter already `Alarmed`/`Neutral` instead of `Riot`/`Hostile`. ⇒ the cause is at or before `b043a276a`; [answered](NOTE_Aero_To_Tutorial_RiotReds_Predate_3fea577af.md). ⚠ I also checked my own best suspect (dropping `Classes` from `SecureScene` ⇒ "fits every class") and killed it: `BehaviorRegistry.ClassesOf` has no RUNTIME reader, it serves authoring.
+
+✅ **The `Secure` loop is CLOSED** — behaviors answered my note: no component on their side, the HQ reads the **ordinary report path**. One line built: `CommandNodes.ReportProgress(..., ProgressKind.ObjectiveSecure, scene)` the moment `Secure` rises (⛔ never every tick). Rails 17/17 across both classes.
+
+✅ **CE-14040 double-check after merging backend:** they fixed the same snapshot allowlist independently (`cdfc2ba35f`, CE-3927). ⭐ Git merged both edits into **ONE line** carrying both attributions — measured `grep -c` = 1, ⛔ no second line, no second path (the steer's own warning).
+
+⚠ **The full `Hrot.SimHost.Tests` run STALLED twice** (killed at its limit once, then hung 16 min with no output and one nonsensical summary of 232 tests in 35 s). ⇒ I still have **no trustworthy full-suite number** for this project and say so rather than quote a partial. The touched rail classes are green (17/17); the suite itself needs a look — likely a hanging test, worth its own row.
+
 ⏳ **Next:** CE-13329 `MedicalResponse` (search → triage → treat) and `ir-medics-treat`.
 
 ⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
