@@ -25,5 +25,12 @@ current-answer: §1 the queue, §2 where row 1 stands
 | ⭐ **`StretcherToVehicle`** | a new small library behaviour sequencing THREE existing nodes; 5 rails, resolver red-proved |
 | ⛔ **blocked, filed** | the stretcher load: a carry behaviour ORDERED FROM A TRIGGER never picks the man up (the proven `CarryCasualty` fails the same way) — `CE-15035`, [NOTE to behaviors](NOTE_Drone_To_Behaviors_Trigger_Ordered_Carry.md) |
 
+## 2c. The queue after the user's retargeting *(`2026-12-29`)*
+🔒 User: *"there were several tutorial handoff given to drone who never did them can you retarget those to tutorial lane?"* ⇒ **batch 3, M3 and Queue B are WITHDRAWN** to the tutorial lane. ⭐ Drone's batches 1 and 2 and T55 were already walked, so what is LEFT is:
+| next | |
+|---|---|
+| ⭐ **[the flight reds](HANDOFF_Coordinator_To_Drone_Smoke_Flight_Reds.md)** — D-1 GCAS, D-2 the take-off heading | ⏳ started: two hypotheses measured, **one refuted** — the simulated recovery DOES carry the real attitude (`FixedWingModel.BodyOf:393` passes `f.Transform.Rotation`), so "the prediction forgets it is inverted" is WRONG. ⚠ Next, needing the machine: run `ac-gcas-inverted` and watch whether the straight-recovery prediction legitimately clears the floor (if it does, the row's expectation is what is wrong, not GCAS) |
+| ⭐ [acro → drone hatch release](HANDOFF_Acro_To_Drone_Hatch_Release.md) | not started |
+
 ## 3. Merges
 ⭐ All eight lanes merged. The behaviors/backend hold was a design conflict (two lanes adding different sections) — kept BOTH; ⚠ drone's own first resolution appended them at the file's end, making a duplicate `§20.1` and putting `§21.1` after `§21.3`: **fixed** (now 20.1 · 20.2 · 21.1 · 21.2 · 21.3).
