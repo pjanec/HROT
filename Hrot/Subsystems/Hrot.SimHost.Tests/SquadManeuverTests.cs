@@ -5630,7 +5630,7 @@ namespace Hrot.SimHost.Tests
                    Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13315</c> — a Casevac with a free ambulance group in the roster sends its VEHICLE to the point, in traffic with right of way, once; a second
+        /// ⭐⭐ <c>CE-13315</c> — a Casevac with a free ambulance group in the roster sends its VEHICLE on an emergency run to the point, once; a second
         /// call while that vehicle runs the order is not given to it again (it is the vehicle that is busy, not the group). 🔴 Red-proof (compiles):
         /// <c>FreeVehicle</c> without its <c>Busy</c> test ⇒ a second order.
         /// </summary>
@@ -5645,17 +5645,16 @@ namespace Hrot.SimHost.Tests
             var blast = new Vector3(300f, 900f, 0f);
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, blast);
             p.Ticks(4);
-            Assert.Equal(1, p.OrdersTo(vehicle, BehaviorNames.MoveToLocation));   // ★ the vehicle, once
-            var order = System.Text.Json.JsonSerializer.Deserialize<MoveToLocationParamsJsonDto>(
-                p.S.Orders.Last(o => o.Entity.Equals(vehicle)).JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
-            Assert.True(Vector3.Distance(order.Location, blast) < 1f, $"to the blast: {(Vector3)order.Location}");
-            Assert.Equal(Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority, order.RoadUse);
+            p.S.Pause(SupportCommandBehavior.DefaultSceneWaitSeconds);   // the scene plan gives no answer: the incident point stands in (slice C)
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(vehicle, BehaviorNames.EmergencyRun));   // ★ the vehicle, once
+            Near(blast, RunTo(p, vehicle).Stand, "to the blast");
 
-            Running(p, vehicle, BehaviorNames.MoveToLocation);
+            Running(p, vehicle, BehaviorNames.EmergencyRun);
             p.S.Pause(SupportCommandBehavior.OrderGraceSeconds + 1.0);
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, new Vector3(500f, 900f, 0f));
             p.Ticks(8);
-            Assert.Equal(1, p.OrdersTo(vehicle, BehaviorNames.MoveToLocation));
+            Assert.Equal(1, p.OrdersTo(vehicle, BehaviorNames.EmergencyRun));
         }
 
         /// <summary>
@@ -5702,14 +5701,15 @@ namespace Hrot.SimHost.Tests
 
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, blast);
             p.Ticks(8);
-            Assert.Equal(0, p.OrdersTo(ambulance, BehaviorNames.MoveToLocation));
+            Assert.Equal((0, 0), (p.OrdersTo(ambulance, BehaviorNames.MoveToLocation), p.OrdersTo(ambulance, BehaviorNames.EmergencyRun)));
             Assert.Equal((1, 0), (p.OrdersTo(police, BehaviorNames.StationLaunch), p.OrdersTo(hospital, BehaviorNames.StationLaunch)));
             Assert.Equal(CallPoliceCar, LaunchOrderTo(p, police).Type);
 
             var car = EmergencyGroup(p, CallPoliceCar);   // the launched group joins the HQ
+            p.S.Pause(SupportCommandBehavior.DefaultSceneWaitSeconds);   // no scene plan answer: the point stands in (slice C)
             p.Ticks(8);
-            Assert.Equal(1, p.OrdersTo(car, BehaviorNames.MoveToLocation));
-            Assert.Equal(0, p.OrdersTo(ambulance, BehaviorNames.MoveToLocation));
+            Assert.Equal(1, p.OrdersTo(car, BehaviorNames.EmergencyRun));
+            Assert.Equal((0, 0), (p.OrdersTo(ambulance, BehaviorNames.MoveToLocation), p.OrdersTo(ambulance, BehaviorNames.EmergencyRun)));
         }
 
         /// <summary>
@@ -5762,6 +5762,14 @@ namespace Hrot.SimHost.Tests
         private static void Drive(Platoon p, Entity vehicle, Vector3 to)
             => p.S.Repo.SetComponent(vehicle, new SimTransform { Position = to, Rotation = System.Numerics.Quaternion.Identity });
 
+        /// <summary>No EQS answer: <c>SceneWaitSeconds</c> passes and the incident point stands in.</summary>
+        private static void SceneTimesOut(Platoon p)
+        {
+            p.Ticks(3);
+            p.S.Pause(SupportCommandBehavior.DefaultSceneWaitSeconds);
+            p.Ticks(4);
+        }
+
         private static int NetId(Platoon p, Entity e) => Fdp.Toolkit.Squad.Command.CommandPictureOps.NetIdOf(p.S.Repo, e);
 
         /// <summary>
@@ -5776,6 +5784,7 @@ namespace Hrot.SimHost.Tests
             var p = Headquarters();
             EmergencyTypes(p);
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            SceneTimesOut(p);   // slice C: a run is ordered once the scene plan answers (or gives up)
             p.Ticks(4);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Called, Incident(p).State);   // nothing to order: still only called
 
@@ -5822,6 +5831,7 @@ namespace Hrot.SimHost.Tests
             var (first, firstCar) = Responder(p, CallAmbulance, Blast);
             var (second, _) = Responder(p, CallAmbulance, Blast + new Vector3(10f, 0f, 0f));
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            SceneTimesOut(p);   // slice C: a run is ordered once the scene plan answers (or gives up)
             p.Ticks(8);
             Assert.Equal((NetId(p, first), NetId(p, first)), (Incident(p).LeadNetId, Incident(p).AmbulanceLeadNetId));
 
@@ -5841,6 +5851,7 @@ namespace Hrot.SimHost.Tests
             EmergencyTypes(p);
             Responder(p, CallAmbulance, Blast);
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            SceneTimesOut(p);   // slice C: a run is ordered once the scene plan answers (or gives up)
             p.Ticks(8);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Assessing, Incident(p).State);
             p.S.Pause(SupportCommandBehavior.DefaultNoPoliceSeconds - 10.0);
@@ -5862,6 +5873,7 @@ namespace Hrot.SimHost.Tests
             EmergencyTypes(p);
             Responder(p, CallPoliceCar, Blast);
             Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            SceneTimesOut(p);   // slice C: a run is ordered once the scene plan answers (or gives up)
             p.Ticks(8);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Securing, Incident(p).State);
             p.S.Pause(SupportCommandBehavior.DefaultStandoffSeconds - 10.0);
@@ -5870,6 +5882,127 @@ namespace Hrot.SimHost.Tests
             p.S.Pause(11.0);
             p.Ticks(4);
             Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.Working, 0), (Incident(p).State, (int)Incident(p).Secure));
+        }
+
+        // ── ⭐ CE-13315 slice C (§21.6) — the run: rendezvous and stand from the scene plan ────────────────────────
+
+        /// <summary>The HQ's asked scene sensor at <paramref name="site"/> answers with these places (the stand-in for the SimHost's solve).</summary>
+        private static void AnswerScene(Platoon p, int site, params Vector3[] places)
+        {
+            var repo = p.S.Repo;
+            var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(repo, p.S.Commander, site);
+            Assert.False(child.IsNull, $"no sensor asked at {site:x}");
+            var b = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = places.Length, LastUpdateTick = 7 };
+            for (int i = 0; i < places.Length; i++)
+                b.GetSpanRW()[i] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = places[i].X, PositionY = places[i].Y, PositionZ = places[i].Z, Score = 1f };
+            repo.SetComponent(child, b);
+        }
+
+        private static Hrot.AI.Behaviors.Orders.EmergencyRunOrder RunTo(Platoon p, Entity vehicle)
+            => System.Text.Json.JsonSerializer.Deserialize<Hrot.AI.Behaviors.Orders.EmergencyRunOrder>(
+                   p.S.Orders.Last(o => o.Entity.Equals(vehicle) && o.IntentId == BehaviorNames.EmergencyRun).JsonParams,
+                   Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+
+        private static void Near(Vector3 expected, Fdp.Toolkit.Replication.PointLink actual, string what)
+            => Assert.True(Vector3.Distance(expected, actual) < 1f, $"{what}: {(Vector3)actual}, expected {expected}");
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> §21.6 — no run is ordered until the scene plan answers; then the police get <c>EmergencyRun</c> called in at once, with the
+        /// rendezvous and their stand, the ambulance the same run NOT called in, with its own stand clear of the police's and home its station; when the
+        /// incident turns Working the ambulance is ordered again with CalledIn 1, once. 🔴 Red-proofs (compiling): the wait for the scene dropped ⇒ an order
+        /// at once · CalledIn always 1 ⇒ the ambulance goes straight in · <c>CallIn</c> not called ⇒ one order only · the stand separation dropped ⇒ both
+        /// stands the same place.
+        /// </summary>
+        [Fact]
+        public void CE13315_TheRun_WaitsForTheScenePlan_PoliceGoIn_TheAmbulanceWaitsForWorking()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var hospital = Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (_, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(4);
+            Assert.Equal((0, 0, 0, 0), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(police, BehaviorNames.EmergencyRun),
+                p.OrdersTo(ambulance, BehaviorNames.MoveToLocation), p.OrdersTo(police, BehaviorNames.MoveToLocation)));
+
+            var rvp = new Vector3(0f, 750f, 0f);
+            var policeStand = new Vector3(5f, 990f, 0f);
+            var ambulanceStand = new Vector3(25f, 990f, 0f);
+            AnswerScene(p, IncidentScene.RendezvousSite, rvp);
+            AnswerScene(p, IncidentScene.PoliceStandSite, new Vector3(0f, 950f, 0f), policeStand);   // the nearest the point
+            p.Ticks(3);
+            AnswerScene(p, IncidentScene.AmbulanceStandSite, policeStand, ambulanceStand);           // not where the police stand
+            p.Ticks(4);
+
+            var toPolice = RunTo(p, police);
+            var toAmbulance = RunTo(p, ambulance);
+            Assert.Equal((1, 0), (toPolice.CalledIn, toAmbulance.CalledIn));
+            Near(rvp, toPolice.Rvp, "police rvp"); Near(rvp, toAmbulance.Rvp, "ambulance rvp");
+            Near(rvp, toAmbulance.ExitRoad, "exit");
+            Near(policeStand, toPolice.Stand, "police stand");
+            Near(ambulanceStand, toAmbulance.Stand, "ambulance stand");
+            Near(new Vector3(0f, 100f, 0f), toAmbulance.Home, "ambulance home (its station)");
+
+            Running(p, ambulance, BehaviorNames.EmergencyRun);
+            Running(p, police, BehaviorNames.EmergencyRun);
+            Drive(p, police, Blast);
+            p.Ticks(4);
+            p.Report(policeGroup, new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Progress, Subtype = (byte)Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure,
+            });
+            p.Ticks(4);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal((2, 1), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(police, BehaviorNames.EmergencyRun)));
+            var again = RunTo(p, ambulance);
+            Assert.Equal(1, again.CalledIn);
+            Near(ambulanceStand, again.Stand, "the same stand");
+            p.S.Pause(5.0);
+            p.Ticks(8);
+            Assert.Equal(2, p.OrdersTo(ambulance, BehaviorNames.EmergencyRun));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> §21.6 — the scene plan never answers: after <c>SceneWaitSeconds</c> the rendezvous and the stand are the incident point and the
+        /// run goes. 🔴 Red-proof (compiles): the give-up dropped ⇒ no run at all.
+        /// </summary>
+        [Fact]
+        public void CE13315_NoScenePlanAnswer_TheIncidentPointStandsIn()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var (_, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(4);
+            p.S.Pause(SupportCommandBehavior.DefaultSceneWaitSeconds - 2.0);
+            p.Ticks(3);
+            Assert.Equal(0, p.OrdersTo(police, BehaviorNames.EmergencyRun));
+            p.S.Pause(2.5);
+            p.Ticks(4);
+            var order = RunTo(p, police);
+            Near(Blast, order.Rvp, "rvp");
+            Near(Blast, order.Stand, "stand");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> §21.6 — a call far from the incident is not this incident's: the free vehicle drives to it (slice A's move). 🔴 Red-proof
+        /// (compiles): every request taken for the incident's ⇒ no move.
+        /// </summary>
+        [Fact]
+        public void CE13315_ACallElsewhere_IsNotTheIncidents_TheVehicleDrivesToIt()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            p.Ticks(4);
+            var (_, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var far = Blast + new Vector3(900f, 0f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, far);
+            p.Ticks(4);
+            Assert.Equal((1, 0), (p.OrdersTo(police, BehaviorNames.MoveToLocation), p.OrdersTo(police, BehaviorNames.EmergencyRun)));
         }
 
         /// <summary>

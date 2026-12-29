@@ -34,6 +34,14 @@ namespace Fdp.Toolkit.Squad.Command
         public byte Secure;
         /// <summary>The HQ's merge distance (m), copied from its SOP params by its brain; 0 ⇒ <see cref="IncidentPictureOps.DefaultMergeMetres"/>.</summary>
         public float MergeMetres;
+        /// <summary>⭐ slice C (§21.6) — the scene plan's places, answered by the EQS once (or the incident point when it gave none): the rendezvous and a
+        /// stand per service, each with its "known" flag.</summary>
+        public Vector3 Rvp, PoliceStand, AmbulanceStand;
+        public byte HasRvp, HasPoliceStand, HasAmbulanceStand;
+        /// <summary>When the places were first asked (sim s); 0 = not yet.</summary>
+        public SimInstant SceneAskedAt;
+        /// <summary>1 once the ambulances waiting at the rendezvous were called in.</summary>
+        public byte AmbulancesCalledIn;
     }
 
     /// <summary>⭐ <c>CE-13315</c> — how a request report lands in the incident picture.</summary>
