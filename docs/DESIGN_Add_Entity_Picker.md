@@ -1380,3 +1380,28 @@ graph TD
 | ⚠ the gallery pane says no *Placed as* for a station (terrain rows have no side); the post is born with the menu's side | deviation from the mockup |
 | ⭐ **CE-6695 (LP-4) built `2026-12-29`:** dragging the building carries its post, deleting it deletes the post, one undo step each | `StationBirth.PostsOf` (station TYPE, `@Key` = the house's `Target`) read by `GroupTransform` (the drag's group) and `SelectionInteractionSystem.DeleteUnits`; the post alone leaves the building · ⚠ ROTATING the building does not swing the post · a house is picked on the map only while the Terrain toolbar is open |
 | rails | `CE13305_*` (`TerrainAuthoringPickerTests`, `StationSitesTests`), `StationDetailsViewTests` |
+
+**As built — the POPULATION AREA half** *(ui, `2026-12-29`; backend's CE-13300 fields, [Scenario_Macros §19.7](DESIGN_Scenario_Macros.md))*
+
+```mermaid
+classDiagram
+  class AnimalArea { <<existing, appended by backend>> Kind · Type0..3 · Behavior · Preset · Count · Seed }
+  class AnimalAreaOps { +SetKind() +SetType() +SetBehaviour() +CapOf() }
+  class AnimalAreaDetailsView { Population area tab: Kind · Types · Count · Behaviour · Seed }
+  class BehaviorPickerTree { <<existing>> the one behaviour combo }
+  class ScenarioMissionService { <<existing>> FittingBehaviours() }
+  class AnimalAreaSystem { <<backend>> populates at run start }
+  AnimalAreaDetailsView --> AnimalAreaOps
+  AnimalAreaDetailsView --> BehaviorPickerTree
+  AnimalAreaDetailsView --> ScenarioMissionService
+  AnimalAreaOps --> AnimalArea
+  AnimalAreaSystem --> AnimalArea
+```
+
+| as built | note |
+|---|---|
+| **Add Entity ▸ Map Graphics… ▸ Population area** (the former *Animal Area*, same area tool) · the placed one is named *Population area n* | ⚠ deviation from the mockup: it stays in Map Graphics, not the side windows' *Areas & routes* (which is empty there) |
+| Kind Animals keeps today's form; Civilians: up to 4 types (the TKB's civilians, the gallery's `3.1.*.120-139`), count 1…300, behaviour (those that fit the first type), seed | turning civilian with no type chosen gives adult men + `CivilianHsm`; each write one edit step through `AnimalAreaOps` |
+| ⛔ NOT built: the behaviour's PARAMS (LP-6, mockup "Wander parameters") | `AnimalArea` has no field for them, and the `Preset` it has is logged and ignored (backend, §19.7) |
+| walked on `living-town` | draw · two types · 30 · save · reload · Preview: 30 civilians (15 + 15) inside the outline |
+| rails | `AnimalAreaDetailsViewTests.CE13305_*` |
