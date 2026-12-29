@@ -214,6 +214,17 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (status != NodeStatus.Success) return NodeStatus.Running;
 
+            // ⭐⭐ CE-13348 (§10 admission) — ARRIVING HOME WITH A CASUALTY IS AN ADMISSION. ⭐ The ONE step every carrier calls
+            //   (HospitalAdmission.AdmitFrom): the ambulance here, the air ambulance from its own run — ⛔ never a second unload per vehicle kind.
+            //   ⚠ A hospital FULL for his priority leaves him aboard and admits nobody: the run then drives on rather than dropping him in the
+            //   car park (the "full hospital" case the handoff asked to be named).
+            if (leg == Leg.Home && carries)
+            {
+                var hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
+                if (!hospital.IsNull && Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, self, hospital) > 0)
+                    s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;   // ⭐ re-read ONCE, here: his load has genuinely changed
+            }
+
             Advance(ref s, Next(leg));
             if ((Leg)s.Leg == Leg.Done)
             {

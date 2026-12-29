@@ -62,6 +62,7 @@ public static class HrotForms
     // ⭐ before Unit: static fields initialise in textual order
     private static readonly string[] WeaponPostures = { "At ease", "Ready", "Aimed" };
     private static readonly string[] Disciplines = { "Normal", "Convoy", "Blackout" };
+    private static readonly string[] OffOn = { "Off", "On" };
     private static readonly string[] PilotSkills = { "Rookie", "Veteran", "Ace" };   // ⭐ CE-18067 — PilotSkill's order
     private static readonly string[] HeldItems = { "Nothing", "Weapon", "Throwable", "Phone", "Binoculars" };
     private static readonly string[] CarriedAsWords = { "Carried", "Dragged", "Stretcher" };   // CarryMode.Carried / Dragged / Stretcher, minus the Seated offset
@@ -265,6 +266,16 @@ public static class HrotForms
                 Has = HasLights,
                 ReadNumber = ReadDiscipline,   // a vehicle the light rule has not judged yet has no component: it is Normal
                 ChoiceValue = i => AttributeValue.FromInt(i),
+            },
+            // ⭐ CE-6703 (found walking T118) — the crew's emergency BEACON switch: the ONE request (VehicleRequests.SwitchBeacon); only the
+            //   scenario runner had it. A running world applies it (the lights rule); the box shows the switch.
+            new FormField
+            {
+                Label = "Beacon", Kind = FieldKind.Choice, Choices = OffOn,
+                Has = HasBeacon,
+                ReadNumber = ReadBeaconSwitch,
+                Apply = static (w, e, v, _) => Fdp.Toolkit.Behavior.VehicleRequests.SwitchBeacon(w, e, v > 0.5) ? null : "this world takes no light requests",
+                InfoTip = "The emergency beacon switch. It lights in a running preview.",
             },
             new FormField
             {
@@ -1160,6 +1171,22 @@ public static class HrotForms
            && w.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>() && w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>() is { } tkb
            && tkb.TryGetByType(w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType, out var type)
            && Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(type).Length > 0;
+
+    private static bool HasBeacon(EntityRepository w, Entity e)
+    {
+        if (!HasLights(w, e)) return false;
+        var tkb = w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!;
+        tkb.TryGetByType(w.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(e).TkbType, out var type);
+        var lights = Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(type);
+        for (int i = 0; i < lights.Length; i++)
+            if (lights[i].Kind == Fdp.Toolkit.Tkb.Domain.LightKind.EmergencyBeacon) return true;
+        return false;
+    }
+
+    private static double ReadBeaconSwitch(EntityRepository w, Entity e)
+        => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(e)
+           && (w.GetComponentRO<Fdp.Toolkit.Behavior.Components.VehicleLights>(e).Emergency
+               & (Fdp.Toolkit.Behavior.Components.VehicleLights.BeaconBit | Fdp.Toolkit.Behavior.Components.VehicleLights.BeaconSwitchBit)) != 0 ? 1 : 0;
 
     private static double ReadDiscipline(EntityRepository w, Entity e)
         => w.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>() && w.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(e)

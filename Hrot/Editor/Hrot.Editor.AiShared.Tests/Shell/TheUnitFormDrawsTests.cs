@@ -1659,6 +1659,30 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal("Blackout", lights.Choices![(int)Num(lights, world, tank)]);
     }
 
+    /// <summary>⭐ <c>CE-6703</c> — the Beacon row: an emergency vehicle has it (a tank and a man do not) and it publishes the ONE crew request.
+    /// 🔴 Red-proof: the row removed ⇒ no field "Beacon".</summary>
+    [Fact]
+    public void CE6703_TheBeaconRow_IsOnAnEmergencyVehicle_AndSendsTheSwitch()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>();
+        world.Bus.Register<Fdp.Toolkit.Behavior.LightsRequestEvent>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var police = Named(world, "Police 1", Hrot.Map.Common.TkbEntityTypes.Car_DefenderPolice);
+        var tank = Named(world, "Tank 2", Hrot.Map.Common.TkbEntityTypes.Tank_M1Abrams);
+        HrotForms.EnsureRegistered();
+        var beacon = HrotForms.Unit.Fields[FieldIdx("Beacon")];
+        Assert.False(beacon.Has!(world, tank));
+        Assert.True(beacon.Has!(world, police));
+
+        Assert.Null(beacon.Apply!(world, police, 1, null));
+        world.Bus.SwapBuffers();
+        var sent = Assert.Single(world.Bus.Read<Fdp.Toolkit.Behavior.LightsRequestEvent>().ToArray());
+        Assert.Equal((police, Fdp.Toolkit.Behavior.BeaconSwitch.On), (sent.Vehicle, sent.Beacon));
+    }
+
     /// <summary>⭐ CE-4951 — the Role row: absent for a man with no commander, there once he has one; reads <i>Rifleman (no special role)</i> for Undefined; a change goes through the ONE op — it re-sends the SAME commander with the new role (the
     /// published assignment carries it, never a hard-coded Undefined); a man with no commander refuses. 🔴 Red-proof (compiles): <c>Edits.WriteCommander</c> publishing <c>Designation = Undefined</c> again ⇒ the event's role is 0 ⇒ red.</summary>
     [Fact]
