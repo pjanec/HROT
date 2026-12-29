@@ -1438,7 +1438,7 @@ classDiagram
   class RoadCrossingsGenerator { <<NEW, FDP Spatial/Eqs>> where the road graph crosses the outer ring }
   class RoadGraphIndex { <<existing>> Navigation/RoadGraphIndex.cs }
   class CoverPointsGenerator { <<existing>> the generator PATTERN copied }
-  class IncidentPicture { <<existing, IR-20>> the report path — scene secure }
+  class IncidentPicture { <<NOT BUILT — behaviors S3 CE-13315>> the report path — scene secure }
   SecureSceneBehavior --> SecureSceneState
   SecureSceneBehavior ..> FindRoadCrossings : asks ONCE
   FindRoadCrossings --> RoadCrossingsGenerator
@@ -1483,6 +1483,104 @@ graph TD
 ```
 *What the picture shows that the prose hid: the generator runs in the **EQS solver on the SimHost**, never in the brain's phase — and the SUMO closure enters
 through a seam `BridgeClosureSystem` **already consumes**, so row 2 adds a source and never a second writer.*
+
+#### 22.1a As built — the ROAD-CROSSINGS half *(aero, `2026-12-29`; the EQS half of CE-13319; `SecureSceneBehavior` is still ⏳ NOT BUILT)*
+
+⭐ **Built:** `RoadCrossingsGenerator` + the `FindRoadCrossings` template, both in `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/RoadCrossings.cs` — the one NEW mechanism
+of row 1; everything else in §22.1's class diagram already existed. Rails: `RoadCrossingsGeneratorTests.CE13319_*` (9), plus the template's id in the shared
+`StarterTemplate_BlueprintIdIsTheHashOfItsAssetId` theory.
+
+| the diagram said | as built — unchanged unless the row says otherwise |
+|---|---|
+| `RoadCrossingsGenerator --> RoadGraphIndex : reads the roads ON THE SIMHOST` | ⚠ **deviation, kept:** it reads the `RoadNetworkHolder` singleton and LEASES the blob, walking `Segments` directly. `RoadGraphIndex` is a per-node *adjacency* index (CSR of incident segments, junction radii) — it answers *"what meets at this node"*, and a ring crossing is a *segment* question, so the index adds nothing to walk. The SimHost half of the claim stands: the holder is the node's graph, read in the solver, never in the brain (R-3151) |
+| `..> CoverPointsGenerator : same shape` | ✅ `IEqsGenerator` implemented directly, candidates written into the solver's span, zero allocation, no LINQ |
+| the ask is ONCE | ✅ the template is anchored on **slot 1** (the scene — an entity or the ask's `ContextPoint1`), `SearchRadius` = the outer ring; no scene ⇒ **−1**, not 0, so the solver publishes nothing rather than "no roads" |
+
+⭐ **Three facts the design did not carry, measured while building:**
+
+| | |
+|---|---|
+| ⭐⭐ **a sample landing EXACTLY on the ring is ONE crossing** | 📌 counting "on the ring" as outside emitted the crossing **twice** (a 200 m arm sampled every 5 m is crossed at exactly 50 m) — **two posts on one road**, a realism defect. Inside is `gap <= 0` on both sides of the step. ⚠ It was HIDDEN by the separation dedupe and only a mutation found it, so `CE13319_ASampleLandingOnTheRing_IsOneCrossingNotTwo` pins it with the dedupe **off** |
+| ⭐ **the cheap reject is the Bézier HULL box**, not the chord | a Hermite segment never leaves the box of `P0, P0 + T0/3, P1 − T1/3, P1`; a box wholly inside the cordon or wholly beyond it cannot cross ⇒ one clamp-and-compare per segment on a 19 000-segment graph. Measured independent of the sampling guard (a mutation making it always pass changes no answer) |
+| ⭐ **two carriageways 10 m apart are ONE road in** | `MinSeparationMetres` (10 m) — otherwise a dual carriageway gets two posts facing the same way |
+
+⛔ **`DefencePosts` / `DefencePlan.Step` were examined and NOT extended** (the seam law asks why): they are the squad DEFENCE's post table and planner — windows,
+roofs, frames, set-back, hunters, shoot-and-move, a 900-line staged ask machine. The cordon's rule is "one post per road in, facing out", so `SecureScene` reuses
+`HoldTheLineBehavior` and `CoveragePosts` as §22.1 draws it, and takes nothing from `DefencePosts`. ⚠ If the cordon ever needs men ASSIGNED to posts by coverage,
+`DefencePlan.PickAll`'s nearest-free assignment is the piece to lift — not the table.
+
+#### 22.1a-bis ⚠ A PREMISE OF §22.1 MEASURES FALSE — `IncidentPicture` is NOT built *(aero, `2026-12-29`; R-106)*
+
+📐 **Measured** (`scripts/find.sh IncidentPicture`): **zero code hits** — every hit is in `docs/`. §22.1's class diagram labels it `<<existing, IR-20>>`; that
+label was **wrong** and is corrected above. It is **behaviors' S3 row CE-13315** (the dispatch HQ), dispatched `2026-12-28` and not yet landed — §18.1 moved the
+picture onto the HQ, and the [S4 handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md) itself says the HQ "orders the cordon
+later and reads its report".
+
+⇒ **R-106: the item is not stopped, the blocked PART is.** Everything in §22.1 except the last arrow is unaffected — the rings, the ask, the gap fill, the posts,
+the facing, and knowing that every post is held.
+
+| the reporting half, as built now | why not the alternatives |
+|---|---|
+| ⭐ **`SecureScene` sets `Secure` in its OWN state** once every post is held, and that is what `ir-police-cordon` checks | — |
+| ⛔ build a minimal `IncidentPicture` here | **a second producer of one piece of state** (ruling 9, R-132) — behaviors owns it, and two copies of a shared picture is exactly the disease |
+| ⛔ wait for CE-13315 | the protocol forbids waiting; the rest of the row is buildable today |
+
+⭐ **When behaviors lands CE-13315, the publish is ONE line** from the same `Secure` flag — a NOTE goes to that lane so the wiring is theirs to finish, not a
+second mechanism of mine.
+
+#### 22.1b How a post is GIVEN and FACED — the commander→member seam, measured *(aero, `2026-12-29`; build-state: READY-TO-BUILD — R-4456)*
+
+⚠ **§22.1's class diagram draws `SecureSceneBehavior --> HoldTheLineBehavior : one per post, facing OUT` and says nothing about HOW.** Three things were
+measured before writing any of it, and two of them change what gets built.
+
+| the question | measured | consequence |
+|---|---|---|
+| how does a commander make a subordinate run a named behaviour? | **`AssignTacticalIntentEvent`** — `{ Entity = member, IntentId = "<BehaviorName>", JsonParams, Origin = BehaviorOrigin.Superior }`, published on the bus (`HillAttackCommanderNodes.cs:155` is the precedent: dispatch, then watch `BehaviorState.ActiveBehaviorHash` for the run to start) | ⭐ a **bus publish**, so the cross-entity effect is a command, never a direct write — the parallel rule is met by construction |
+| does `HoldTheLine` carry a post, or a facing? | ⛔ **neither.** `HoldTheLineParamsJsonDto` is `Reach` + `Hold` only; the post is "where he stood when the behaviour started" (`HoldTheLineBehavior.cs:82`) | ⇒ the man is MOVED to his crossing first, and the behaviour is assigned on arrival; **the facing must come from somewhere else** |
+| what makes a posted man FACE a direction? | **`SetEngagementAreaEvent`** with `Origin = Superior` — the one seam a commander already uses for a member's sector (`SquadManeuverRunner.Sector`, CE-2302 / DA-24) | ⭐ "facing out" = an arc centred on the OUTWARD bearing (scene → his post). ⛔ No new facing mechanism |
+
+⛔⛔ **REJECTED: posting the men with a squad play's `MemberOrderKind.Watch`** *(it looked right — `MemberOrder` already carries `Point` + `Sector`, and `SquadDefend`
+posts its men exactly so)*. 🔴 **The one fact that killed it: `EscalationLadder.Watch` has exactly ONE production caller — `HoldTheLineBehavior.cs:90`.** A
+`Watch`-posted policeman therefore **never warns anybody**; the gate's own ladder (`AimAndFireExecutor.cs:791`) applies only when he is already FIRING. ⇒ a cordon
+of `Watch` posts would stand silent, and *"a civilian walking in is warned and turns away"* is an expect row of `ir-police-cordon`. **§22.1's diagram was right.**
+
+```mermaid
+sequenceDiagram
+  participant P as police commander (SecureScene)
+  participant E as EQS (FindRoadCrossings, SimHost)
+  participant B as the bus
+  participant M as policeman i
+  P->>E: ask ONCE — scene in slot 1, radius = the outer ring
+  E-->>P: the crossings, nearest first
+  P->>P: CoveragePosts fills any gap wider than the SOP's
+  loop one per post, while he has no post
+    P->>B: AssignTacticalIntent MoveToLocation(post i), Origin Superior
+    B->>M: he walks to the crossing
+    M-->>P: within PostRadius of it
+    P->>B: AssignTacticalIntent HoldTheLine, Origin Superior
+    P->>B: SetEngagementArea arc round the OUTWARD bearing, Origin Superior
+    B->>M: he holds the post, facing out, warning what he sees
+  end
+  P->>P: every post held?
+  P->>B: scene secure (PD-6)
+```
+*What the picture shows that the prose hid: **two assignments per man, not one** — the move must finish before `HoldTheLine` starts, because the behaviour takes
+his post from where he is standing. And the facing is a THIRD message, on the sector seam, not a parameter of the behaviour.*
+
+```mermaid
+graph TD
+  SS[SecureScene on the commander] -->|AssignTacticalIntentEvent| BUS[the bus]
+  SS -->|SetEngagementAreaEvent| BUS
+  BUS --> ING[the behaviour ingress] --> MAN[policeman: MoveToLocation, then HoldTheLine]
+  MAN --> LAD["EscalationLadder.Watch — HoldTheLine's ONLY production caller"]
+  SS -.->|"rejected: a Watch order never reaches the ladder"| LAD
+  style LAD fill:#fdd
+```
+*What the picture shows that the prose hid: the warning ladder hangs off **one** behaviour. Any post route that does not end in `HoldTheLine` is a silent cordon,
+whatever else it gets right.*
+
+⭐ **Still to decide when built, and small:** the outward arc's half-width, and whether `Hold` (how far he may be drawn off, default 3 m) wants a cordon value.
+Both are SOP params with a PLAN §7 default, per the handoff.
 
 ### 22.2 Row 2 — inside the cordon (CE-13320, PD-5) *(build-state: READY-TO-BUILD — R-4456)*
 
@@ -1604,4 +1702,6 @@ graph TD
 | the standoff keeps two watchers apart | ⭐ `CentreOf` pushes the orbit CENTRE off the scene along a bearing **fixed by the machine** (the golden angle on its entity index), so it is stable tick to tick and two machines differ. ⚠ Not in the design's words — the design said only "offset ≥ 300 m"; a per-machine STABLE bearing is what stops the centre wandering between ticks |
 | it never lands | ⭐ a rail pins it (`ItNeverIssuesAGroundPoint_SoItNeverLands`) — no stage ever issues a ground point |
 | the rails | 6, in `Hrot.SimHost.Tests/WatchOrbitBehaviorTests.cs` (the feature's own suite, newly created — T-1: no watch-orbit suite existed). Red-proved by 3 compiling mutations: orbit at the centre ⇒ the circle rail reds · ignore the standoff ⇒ the PD-1 rail reds · descend to the ground ⇒ the never-lands rail reds. Green under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` |
-| ⏳ **not yet** | the `ir-helicopters` scenario on `living-town` (the R-4277 proof) and the IR-27 start (pad / news station / map edge) — the behaviour takes its home from where it starts, so the scenario places it |
+| ✅ **the scenario** | `scenarios/demos/living-city/ir-helicopters` on `living-town` — **8/8 expect rows**, red-proved at the scenario level too (the police machine given a 3 m radius ⇒ the standoff row and BOTH circling rows red). ⚠ **Its radii are SMALLER than the design's defaults**: the built town measures only ~170 × 190 m (x 62→230, y 66.5→256.5 in its world geojson), so a 400 m orbit and a 300 m standoff would leave it entirely — the scenario flies 110 m / 80 m up (police) and 170 m / 130 m up with a 50 m standoff (news). ⭐ The DEFAULTS are unchanged; the scenario passes its own |
+| ⭐ **how "it circles" is machine-checked** | the grammar has no orbit cue, and one was NOT invented: an annulus (`close` within the band `for` 60 s + `far` beyond the middle `for` 60 s) plus **two opposite-side rows** — east and west of the scene. A hovering machine holds one side only; 📐 measured, the real run holds east at t 106.75 s and west at t 123.5 s, ~17 s apart, which is one half-lap at 110 m |
+| ⭐ **IR-27, as exercised** | both enter from the map edge (no station of theirs is on this terrain) and the behaviour takes its home from where it starts |

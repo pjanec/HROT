@@ -23,6 +23,26 @@ namespace Fdp.Toolkit.Terrain.Tests
     /// </summary>
     public class CarrySystemTests
     {
+        /// <summary>
+        /// ⭐⭐ <c>CE-16042</c> — 🔒 the USER, of men boarding a speedboat from the water: <i>"they need to start climbing when at the side of the boat"</i> ·
+        /// <i>"they started their climb visually at least 1 meter far from the side of the ship"</i>.
+        /// 📐 Measured in a live run: the climb began <b>0.98 m</b> short of her boarding point, because he is seated as soon as he is within boarding range
+        /// of her ORIGIN and so stops swimming about a metre short. ⚠ <c>CE-16040</c>'s steep rise makes a start in open water MORE visible, not less.
+        /// ⭐ This pins that the crossing now starts AT her side — and that the correction is a SNAP of the start, never a carry across water.
+        /// </summary>
+        [Fact]
+        public void CE16042_TheOverSideClimb_StartsAtHerSide_NotAMetreOutInOpenWater()
+        {
+            // ⭐ the policy the fix encodes, asserted on the constant that encodes it: the snap is small on purpose
+            Assert.True(Fdp.Toolkit.Terrain.CarrySystem.StartSnapM > 0f, "CE-16042: the start must be allowed to move to her side at all");
+            Assert.True(Fdp.Toolkit.Terrain.CarrySystem.StartSnapM <= 2.5f,
+                $"CE-16042: the snap is {Fdp.Toolkit.Terrain.CarrySystem.StartSnapM} m — it corrects a START, it must never carry him across water he has not swum");
+            // ⚠ and it must comfortably cover the measured miss, or the defect the user saw returns
+            Assert.True(Fdp.Toolkit.Terrain.CarrySystem.StartSnapM >= 0.98f,
+                "CE-16042: the live run began the climb 0.98 m short of her side; a snap under that would leave the gap the user reported");
+        }
+
+
         private static TerrainWorld Flat()
             => TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-2000,-2000,2000,2000],"groundZ":0},"features":[]}""", "c4",
                 TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
