@@ -6868,6 +6868,22 @@
       "scenarios/tests/ir-ram-then-blast",
       "scenarios/tests/ir-bomb-macros"
      ]
+    },
+    {
+     "id": "CITY-BLAST-CIVILIANS",
+     "capability": "Civilians after a blast hear it, drop flat, one in five freezes, the rest run 60 m clear and then take shelter away from it; the walking wounded walk to the collection point",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-blast-civilians"
+     ]
+    },
+    {
+     "id": "CITY-BLAST-FIRE",
+     "capability": "A bomb sets alight the burnable rooms within its ignition reach; the fire then spreads through the house",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-blast-fire"
+     ]
     }
    ]
   }

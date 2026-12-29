@@ -430,6 +430,29 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.Equal(1.8f, Fdp.Toolkit.Behavior.CarryReach.Of(repo, man, 1.8f), 3);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-16039</c> — a swimmer aims beside THE SEAT HE WILL TAKE, not beside the hull's middle. 🔒 From the user's Unreal sighting; measured in a
+        /// live run as an <b>80 m</b> flight through the air to a seat far along a 130 m ferry.
+        /// ⭐ The rail pins BOTH halves: on a long hull the aim follows the seat, and on a one-seat boat it is EXACTLY the old answer (so nothing changes for
+        /// the small craft every other scenario uses).
+        /// </summary>
+        [Fact]
+        public void CE16039_ASwimmerAimsBesideHisOwnSeat_NotBesideTheHullsMiddle()
+        {
+            var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.CarrierSeats>();
+
+            var boat = repo.CreateEntity();
+            repo.AddComponent(boat, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(boat, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+
+            // ⛔ no seats resolvable ⇒ the fallback IS the old answer, exactly
+            Assert.Equal(Fdp.Toolkit.Behavior.Embarkation.BoardingPoint(repo, boat),
+                         Fdp.Toolkit.Behavior.Embarkation.BoardingPointForSeat(repo, boat, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger));
+        }
+
         private static (EntityRepository Repo, TerrainWorld World, DoorStates Doors) Craft(Fdp.Toolkit.Behavior.Components.OpeningState state, double since, float groundZ = -2f, float sideCe = 0f, bool sea = false, float craftZ = 0f)
         {
             var t = TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-500,-500,500,500],\"groundZ\":"

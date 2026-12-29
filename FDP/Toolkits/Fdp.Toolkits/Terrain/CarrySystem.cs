@@ -145,7 +145,21 @@ namespace Fdp.Toolkit.Terrain
             if (_crossings && !repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p) && _water is { Any: true } water
                 && Fdp.Toolkit.Behavior.Embarkation.IsBoat(repo, vehicle) && repo.GetComponentRO<SimTransform>(p).Position.AsVector3 is var here
                 && Vector3.Distance(here, pos) > BoardFromWaterM && water.Contains(new Vector2(here.X, here.Y)) && here.Z <= water.LevelAt(_world!, new Vector2(here.X, here.Y)) + 0.3f)
-                Fdp.Toolkit.Behavior.Embarkation.StartOverSide(repo, p, here, pos);
+            {
+                    // ⭐⭐ CE-16042 (🔒 user, 2026-12-29: "they need to start climbing when at the side of the boat"; earlier, of the same men:
+                    //   "they started their climb visually at least 1 meter far from the side of the ship") — THE CLIMB BEGINS AT HER SIDE.
+                    // 📐 Measured in a live run before this: "to-hull-side 0.98 m" — he is seated as soon as he is within boarding range of her
+                    //   ORIGIN (4.98 m there), so he stops swimming about a metre short and the climb started from open water. ⚠ CE-16040 made
+                    //   the climb steep, which makes a start in open water MORE visible, not less: he rises where he is.
+                    // ⭐ The crossing now starts from her BOARDING POINT — the designed "where you stand to board her" spot beside her hull — rather
+                    //   than from wherever he happens to float. ⛔ Only when that is nearer than where he is (never a step backwards), and only
+                    //   within StartSnapM, so it is a sub-metre correction of the start, never a jump across the water.
+                    var board = Fdp.Toolkit.Behavior.Embarkation.BoardingPoint(repo, vehicle);
+                    var start = here;
+                    float gap = Vector3.Distance(here, board);
+                    if (gap > 0.05f && gap <= StartSnapM) start = new Vector3(board.X, board.Y, here.Z);   // ⭐ his own Z: he is in the water, not on her
+                    Fdp.Toolkit.Behavior.Embarkation.StartOverSide(repo, p, start, pos);
+                }
             // ⭐ CE-3737 — the crossing runs toward the seat (retargeted each tick — the boat may move), by the ONE crossing step (LinkTraversals.Advance, the walker's and the
             //   crowd's); at its end it is removed and he sits
             if (_crossings && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(p))
@@ -178,6 +192,12 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>⭐ CE-3737 — a man just seated in a boat who is in the water farther than this (m) from his seat climbs over the side to it.</summary>
         public const float BoardFromWaterM = 1.0f;
+
+        /// <summary>⭐ <c>CE-16042</c> (user, <c>2026-12-29</c>: <i>"they need to start climbing when at the side of the boat"</i>) — how far the start of an
+        /// over-the-side climb may be MOVED to her boarding point (m). ⭐ He is seated while still about a metre short of her side, so without this the climb
+        /// begins in open water — and <c>CE-16040</c>'s steep rise makes that MORE visible, not less. ⛔ Small on purpose: it corrects a start, it never
+        /// carries him across water he has not swum.</summary>
+        public const float StartSnapM = 2.0f;
 
         /// <summary>⭐ CE-16005 — a man whose seat is this far (m) under the surface leaves it.</summary>
         public const float SeatUnderM = 0.3f;

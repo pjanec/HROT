@@ -1,11 +1,21 @@
 <!--STATUS
-state: LIVE
-updated: 2026-12-27
-current-answer: whole file
+state: WITHDRAWN
+updated: 2026-12-29
+superseded-by: docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_From_Drone_Batch_3.md
+current-answer: none — this handoff is withdrawn
 related-designs:
-  - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R79–R82
-  - docs/CAPABILITY_CATALOGUE.md — where these rows came from
+  - docs/presentation/PLAN_Tutorials.md — OWNS the tutorial queues
 -->
+# ⛔ WITHDRAWN AND REPLACED — drone's tutorial batch 3 (T89–T92) goes to the **tutorial** lane
+
+Withdrawn `2026-12-29`; drone never started it (dispatched at `2f32f226d8`). 🔒 User: *"there were several tutrial handoff given to drone who never did them can you retarget those to tutorial lane?"*
+⇒ the same batch, same rows and ids (CE-13259…CE-13262), now lives in [HANDOFF_Coordinator_To_Tutorial_Tutorials_From_Drone_Batch_3.md](HANDOFF_Coordinator_To_Tutorial_Tutorials_From_Drone_Batch_3.md).
+⭐ Drone: nothing to do here, and nothing to revert. Your Living City S5 handoff is unchanged.
+
+---
+
+⛔ **HISTORY — the batch as first dispatched to drone (do not work from it):**
+
 # HANDOFF coordinator → drone: tutorial batch 3 — pilots and radars, damage at sea, loading and range, rams and crushes
 
 Dispatched at `2f32f226d8` on `coordinator` by the hourly check: your batch 2 is walked (T79–T83, nine editor gaps fixed). Scope frozen at the dispatch sha.

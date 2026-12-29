@@ -126,6 +126,8 @@ namespace Hrot.AI.Behaviors.Brains
         public struct DropState
         {
             public SimInstant Until;
+            /// <summary>The highest fear he reached while down — what he gets up with (fear fades while he lies flat; the blast's fright does not).</summary>
+            public float Peak;
         }
 
         /// <summary>⭐ <c>CE-13313</c> (§21.2) — the walking wounded's memory: the collection-point ask (made once), its answer and the walk to it.</summary>
@@ -474,6 +476,7 @@ namespace Hrot.AI.Behaviors.Brains
             CivilianMind.SetMode(world, self, CivilianMode.Alarmed);
             LocomotionMoveTo.Stop(world, self);
             StanceRequest.Set(world, self, StanceId.Prone, FallSeconds);
+            ws.Peak = MathF.Max(ws.Peak, CivilianMind.FearOf(world, self));
             if (ws.Until == 0)
             {
                 double from = world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self).HeardAt > 0
@@ -623,8 +626,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (Gestures.Of(world, self) == GestureKind.PanicRun && LocomotionMoveTo.Status(world, self) != NodeStatus.Running)
                 Gestures.Set(world, self, GestureKind.None);   // he got there
             var cfg = new PostureSensorsParams { SearchRadius = p.ShelterSearchRadius, ScoreDeltaThreshold = 0.05f };
-            ws.Sensor = PostureNodes.Keep(ws.Sensor, world, self, ShelterSite, FindEnterableShelter.BlueprintId, in cfg,
-                                          new ThreatAim(Entity.Null, 0, default), retarget: false);
+            // ⭐ CE-13312 (SD-4; backend's CE-13310 NOTE) — after a blast the shelter query is asked AWAY from it: the blast is the query's point
+            //   (context slot 1), and a new blast that moves it re-asks
+            var aim = BlastAim(self, world);
+            bool moved = ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId) && world.HasComponent<EqsSensor>(ws.Sensor.ChildId)
+                      && !EqsTacticsNodes.PointsAt(world.GetComponentRO<EqsSensor>(ws.Sensor.ChildId), in aim);
+            ws.Sensor = PostureNodes.Keep(ws.Sensor, world, self, ShelterSite, FindEnterableShelter.BlueprintId, in cfg, in aim, retarget: moved);
             if (ws.Answered == 0 && ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId) && world.HasComponent<EqsCognitiveBuffer>(ws.Sensor.ChildId))
             {
                 ref readonly var buffer = ref world.GetComponentRO<EqsCognitiveBuffer>(ws.Sensor.ChildId);
@@ -1112,11 +1119,17 @@ namespace Hrot.AI.Behaviors.Brains
 
         [SharedAiCondition]
         public static bool DroppedPanicked(ref CivilianParams p, ref DropState ws, Entity self, EntityRepository world)
-            => Dropped(in ws, world) && !Frozen(in p, self) && Panicked(ref p, self, world);
+            => Dropped(in ws, world) && !Frozen(in p, self) && PanickedWhileDown(in p, in ws, self, world);
 
         [SharedAiCondition]
         public static bool DroppedAlarmed(ref CivilianParams p, ref DropState ws, Entity self, EntityRepository world)
-            => Dropped(in ws, world) && !Frozen(in p, self) && !Panicked(ref p, self, world);
+            => Dropped(in ws, world) && !Frozen(in p, self) && !PanickedWhileDown(in p, in ws, self, world);
+
+        /// <summary>⭐ <c>CE-13312</c> (SD-1 / SD-3) — he gets up panicked when his fear reached panic while he lay flat, not only when it still
+        /// stands there: the 2–4 s drop fades a blast's 0.66 at 35 m below 0.6. 🔴 Before: most men 30–36 m from the bomb got up Alarmed and
+        /// stayed crouched beside it (ir-blast-civilians).</summary>
+        private static bool PanickedWhileDown(in CivilianParams p, in DropState ws, Entity self, EntityRepository world)
+            => MathF.Max(ws.Peak, CivilianMind.FearOf(world, self)) >= p.PanicAt;
 
         /// <summary>⭐ <c>CE-2236</c> — his fear has reached <see cref="CivilianParams.PanicAt"/>.</summary>
         [SharedAiCondition]
@@ -1175,6 +1188,15 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13312</c> (SD-3) — how much short of <see cref="CivilianParams.ClearOfBlastMetres"/> still counts as clear (m).</summary>
         public const float ClearToleranceMetres = 1f;
+
+        /// <summary>⭐ <c>CE-13312</c> (SD-4) — the shelter query's aim: the blast he heard (a point, context slot 1), else none.</summary>
+        private static ThreatAim BlastAim(Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<Fear>(self)) return default;
+            ref readonly var fear = ref world.GetComponentRO<Fear>(self);
+            return fear.LastClass == (byte)SoundSourceClass.Explosion && fear.HasFrightFrom != 0
+                ? new ThreatAim(Entity.Null, 1, fear.FrightFrom) : default;
+        }
 
         /// <summary>⭐ <c>CE-13312</c> (SD-3, §21.1) — after a blast he runs until clear of it before the panic ends in a shelter or a cower. True also when the
         /// fright was no blast, when he has nowhere to run from, when he is indoors (an occupant never runs), and when his run has ended — there, or the way

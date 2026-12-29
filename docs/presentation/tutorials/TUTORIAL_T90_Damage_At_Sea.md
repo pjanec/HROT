@@ -1,0 +1,45 @@
+<!--STATUS
+state: LIVE
+updated: 2026-12-29
+current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+related-designs:
+  - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R80 (this row, CE-13260)
+  - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_From_Drone_Batch_3.md — batch 3 row 2 (dispatched at `fbda9ba9ad`; retargeted from drone)
+  - docs/presentation/tutorials/TUTORIAL_T105_Armour_Against_Armour.md — the land half: where the round goes THROUGH; here it goes IN and stays
+-->
+# T90 — Damage at sea  *(batch 3 row 2, CE-13260)*
+
+## 1 · ⭐ What it teaches — **a boat is not a health bar: the hit must reach SOMETHING**
+
+| | |
+|---|---|
+| ⭐⭐⭐ **the hole is a PLACE, and the proof is the control row** | `nv-lcm-he-hole` (4): *(F1)* the rocket **breaches the plating** → *(F2)* **rifle fire THROUGH the hole hits the man inside** → ⛔ *(R1)* **the breach is a hole, never a passage through the side** · ⛔ *(R2)* **he is unhurt BEFORE the rocket** ⇒ ⭐⭐ R2 is the whole lesson in one row: **the rifle could not touch him until the rocket made the way in.** ⭐ R1 stops the opposite error — the hole is local, not a wall deleted |
+| ⭐⭐ **a magazine has a THRESHOLD, not a hit point** | `nv-cb90-magazine` (4): the magazine is struck and **the boat LIVES with it under 160** — *"no single round blows it"* — then **past 160**, destroyed ⇒ ⭐ the drama is cumulative, and the number is in the check |
+| ⭐ **the engine is another such place** | `nv-lcm-engine-hit` |
+| ⭐⭐ **and a man at sea takes cover like a man ashore** | `nv-deck-cover` (4+): he gets to the weather deck's side **away from the shooter, by the deckhouse**, *(F2b)* **is still there at the end**, and the ship sails on ⇒ ⭐ F2b is a REALISM row by R-3130 — ⛔ not "he reached cover once" but *he stayed* |
+
+## 2 · ⭐⭐ INVENTORY
+
+⭐ **Graph:** `search_graph {"name_pattern":".*Magazine.*|.*Plating.*|.*Waterline.*|.*Hull.*Damage.*","label":"Class"}` → **1**: **`Magazine`**
+(`FDP/Toolkits/Fdp.Toolkits/Combat/Magazine.cs`) ⇒ ⭐ the magazine IS a named type, which is why `nv-cb90-magazine` can name a threshold of 160.
+⛔ **No `Plating`, no `Waterline`, no hull-damage class.**
+⚠ **A first, wider query was a false lead and is recorded so nobody repeats it:** `.*Breach.*` returned **28** — ⛔ *every one* door- or minefield-breaching
+(`BreachBehavior`, `BreachDoorBehavior`, `BreachEntryTests`), **none naval.** ⇒ ⭐ *"breach"* in this codebase means **infantry entry**, not a hole in a hull;
+the naval breach is modelled elsewhere or as data. ⛔ Not established which — the walk should say.
+⚠ `label:"Class"` cannot see structs or fields, and `check_index_coverage` is unavailable through the CLI, so ⛔ neither absence above is proof.
+
+### ✅ Models — **4 of 4, 25 rows**
+
+| | |
+|---|---|
+| ✅ `nv-cb90-magazine` **10/10** | the threshold holds in both directions — lives under 160, destroyed past it |
+| ✅ `nv-lcm-he-hole` **4/4** | ⭐⭐ **the causal chain is proved end to end**: unhurt before the rocket → breach → shot through the hole → and the hole stays a hole |
+| ✅ `nv-deck-cover` **8/8** | he reaches the far side by the deckhouse **and is still there at the end** |
+| ✅ `nv-lcm-engine-hit` **3/3** | |
+
+⇒ ⭐ **Nothing to report to another lane** — the row's four models are the batch's cleanest.
+
+## 3 · Takes — ⏳ to be walked
+
+⚠ **All four models are on `coast`** — the 2 × 2 km terrain that loads in 24–62 s. ⭐ **Not a free choice to change:** the lesson needs open water and a
+quay, and the models are authored there. ⛔ But it does mean this row's takes are the slowest of the batch — budget for it rather than be surprised.

@@ -333,6 +333,23 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(GestureKind.None, Gesture(w));
         }
 
+        /// <summary>⭐ SD-1 / SD-3 — he gets up with the fear the blast GAVE him, not what is left after lying flat: a blast 35 m off (fear 0.66, past
+        /// panic 0.6) that fades to 0.45 during his 2–4 s drop still sends him running. 🔴 Red-proof (compiles): the getting-up guards read only
+        /// today's fear ⇒ he gets up Alarmed and stays crouched beside the bomb (📌 ir-blast-civilians: five of eight far men).</summary>
+        [Fact]
+        public void CE13312_HeGetsUp_WithTheFearTheBlastGaveHim_NotWhatFadedWhileDown()
+        {
+            var w = Walking(e => !Freezes(e));
+            double from = w.Repo.SimulationTime;
+            Blast(w, new Vector3(100f, 165f, 0f));
+            w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit).Value = 0.66f;
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal("Drop", w.State());
+            w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit).Value = 0.45f;   // what CivilianFearSystem's fade leaves by the time he rises
+            while (w.State() == "Drop" && w.Repo.SimulationTime - from < 6) w.Tick();
+            Assert.Equal("Panic", w.State());
+        }
+
         /// <summary>⭐ Leaving the panic (no shelter answered) he stops waving even if he never got there. 🔴 Red-proof (compiles): the clear in
         /// <c>Deactivate_Panic</c> removed ⇒ red.</summary>
         [Fact]

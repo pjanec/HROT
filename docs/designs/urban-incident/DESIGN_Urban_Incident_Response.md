@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
+updated: 2026-12-29 (§20.4 S3 row 4, CE-13311) · 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
 build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
 current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ · ⭐ §19 the station as a terrain building + station entity, the HQ macro, scene commanders; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
 stale-below: §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
@@ -1150,9 +1150,70 @@ sequenceDiagram
 **Owed by behaviors (CE-13312):** ask the shelter with the blast as the aim's point — `new ThreatAim(Entity.Null, 1, fear.FrightFrom)` instead of
 `default` in `CivilianBehavior.Panic` (and re-point when a new blast frightens him). Until then the burning-building filter is live and the blast filter is idle.
 
+### 20.4 S3 row 4 — a burst lights the rooms near it *(backend, `2026-12-29`; CE-13311; build-state: BUILT — R-4456, IR-6)*
+
+**INVENTORY** *(`search_graph name_pattern=".*(BuildingFire|RoomFire|Ignit).*"` + grep; ⚠ coverage cannot be checked through the CLI)*: ONE house-fire model —
+`BuildingFires` (CE-3906, R-3135, [Flame Weapons §10](../weapons/DESIGN_Flame_Weapons.md)), its one event `BuildingFireEvent`, its one writer `BuildingDamageSystem.ApplyFire`
+(one fire per room), its spread `FireSpreadSystem`. Igniters: the flame (`StructureFlameSystem`), napalm (`NapalmSystem`), the spread. No burst-to-fire path before this.
+
+| # | decision (as built) |
+|---|---|
+| F-1 | `WarheadDto.IgnitesWithinM` (appended TKB field, no component, nothing new on the wire): 0 = lights nothing |
+| F-2 | set on ONE munition, the explosive charge (6043 — the vest, IED and car-bomb load): **10 m, a starter value** (`MunitionTkbCatalog.ChargeIgnitesWithinM`). A grenade, a shell and the sea drone charge state none |
+| F-3 | a room's VOLUME = its corner quad (0.4 m inside the walls) from its floor to the next level (else 3 m); within reach in plan and height together. Walls do not shield |
+| F-4 | "burnable" = any indoor room (`BuildingFires.Burnable`, R-3135); a roof or yard is never lit |
+| F-5 | the shared igniter `BuildingFires.IgniteWithin`, called by `AreaEffectSystem` for each LOCAL burst (the SimHost that owns it; never in a replay, never a remote one) |
+
+```mermaid
+classDiagram
+  direction LR
+  class WarheadDto { <<existing>> +float IgnitesWithinM «new» }
+  class AreaEffectSystem { <<existing>> +IgniteRooms «new» }
+  class BuildingFires { <<existing, the one rule>> +IgniteWithin «new» +DistanceToRoom «new» +TryOfRoom }
+  class BuildingFireEvent { <<existing>> }
+  class BuildingDamageSystem { <<existing, the one writer>> ApplyFire per room }
+  class FireSpreadSystem { <<existing>> portals, stair, vent }
+  AreaEffectSystem --> WarheadDto : reads
+  AreaEffectSystem --> BuildingFires
+  BuildingFires --> BuildingFireEvent
+  BuildingFireEvent --> BuildingDamageSystem
+  BuildingDamageSystem <.. FireSpreadSystem : the lit rooms spread
+```
+*What the picture shows:* the burst is only a fourth igniter; no second fire model, record or writer.
+
+```mermaid
+sequenceDiagram
+  participant CH as ChargeSystem (charge's owner node)
+  participant AE as AreaEffectSystem
+  participant BF as BuildingFires
+  participant BD as BuildingDamageSystem
+  participant SP as FireSpreadSystem
+  CH->>AE: DetonationNotification (local)
+  AE->>BF: IgniteWithin(burst, warhead reach)
+  loop each indoor room within reach
+    BF-->>BD: BuildingFireEvent
+  end
+  BD->>BD: room already holds a fire? else append to the record
+  SP->>BD: later — the stair at 30 s, an open door at 60 s
+```
+*What the picture shows:* the reach is applied once, at the burst; everything after it is the existing spread.
+
+```mermaid
+graph TD
+  subgraph SIM["SimHost DamageAssessmentModule, each frame, in order"]
+    AE["AreaEffectSystem (burst + ignition)"] --> SP["FireSpreadSystem"] --> BD["BuildingDamageSystem (writes the fire)"]
+  end
+  BRAIN["CGF brain node"] -.->|"never runs any of these"| SIM
+```
+*What the picture shows:* producer and writer are in one module on the muscle node — nothing crosses a node and no brain reads terrain.
+
+**Proved:** rails `RoomFireTests.CE13311_*` (the room within the reach lights, the one beyond and the one upstairs do not; no reach ⇒ nothing; an outdoor level never),
+red-proved by three compiling mutations (never called · the distance ignored · the indoor test dropped). Scenario `ir-blast-fire` (`living-town`, a timed charge 9.9 m
+east of house C): the east room at 3.25 s, the west room and upstairs not, house A never, upstairs at 34.25 s by the stair.
+
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
-### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: READY-TO-BUILD — R-4456; waits on backend CE-13308 `PanicRun`, CE-13310 the shelter query)*
+### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: BUILT `2026-12-29` — R-4456; as-built table at the end of this section; scenario `ir-blast-civilians`)*
 
 **INVENTORY** *(queries run, beside §20's)*: `Fear` (`Creatures/CreatureComponents.cs:23`) keeps where / when the last fright came from, NOT its class — two
 padding bytes left · `CivilianFearSystem.cs:90` writes `FrightFrom` / `HeardAt` from the heard sound, which knows its `SoundSourceClass` · the HSM guards
@@ -1336,6 +1397,19 @@ number is refused.
 |---|---|
 | the head count is not kept | `PendingRequest` has no count; `StaffSystems.Fold` keeps `Count` only for `FireSupport` (as `Rounds`) ⇒ "Casevac ×4" reaches the picture as ONE request. The number is on the report and in `SquadReportLog`. ⇒ row 4's `IncidentPicture` (SD-10) folds the count, or `PendingRequest` gains one |
 | requests can be pushed out | `CommandPicture` holds 4 requests, oldest dropped first; nothing answers `Police` yet ⇒ row 4's HQ must consume them |
+
+**As built `2026-12-29`** *(`8bf658ec7a`, `e35e348675`; the live run's fixes below)* — the table holds, plus what `ir-blast-civilians` found in a REAL run
+(the unit rails had injected the fright, so none of these showed there):
+
+| found live | root cause | fix |
+|---|---|---|
+| nobody heard the bomb | a charge's burst had no carry — its "shooter" is the carrier, a man with no burst | `CE-2628`: the munition states its own carry ([Sensing §8.2](../../DESIGN_Thermal_And_Acoustic_Sensing.md)) |
+| the Neutral crowd still heard nothing | the hearing's own-side rule dropped the Neutral bomber's blast | `CE-2629`: a civilian hears his own side's LOUD sounds — one rule, `AcousticPerception.HisOwnSide` |
+| far men sheltered beside the blast | crowd contagion copied the neighbour's fright POINT but zeroed its CLASS ⇒ "not a blast" ⇒ the SD-3 run-until-clear gate let go | `CrowdSystem` copies the class with the point (rail `CrowdSystemTests.CE13312_CaughtFear_KeepsTheFrightsClass_…`) |
+| five of eight men 30–36 m off got up Alarmed and stayed | the 2–4 s drop faded the blast's 0.66 below panic 0.6 before the getting-up guards read it | `DropState.Peak` — he gets up with the highest fear he reached while down (rail `CE13312_HeGetsUp_WithTheFearTheBlastGaveHim_…`) |
+| — | SD-4 | the shelter ask carries the blast as its point (`BlastAim`, context slot 1 — backend's CE-13310 NOTE); a new blast that moves it re-asks |
+
+⭐ The scenario's "nobody far runs toward the blast" holds for the FLIGHT (burst +3 … +20 s) — the diagram's onlookers return afterwards, by design.
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
@@ -1704,4 +1778,6 @@ graph TD
 | the standoff keeps two watchers apart | ⭐ `CentreOf` pushes the orbit CENTRE off the scene along a bearing **fixed by the machine** (the golden angle on its entity index), so it is stable tick to tick and two machines differ. ⚠ Not in the design's words — the design said only "offset ≥ 300 m"; a per-machine STABLE bearing is what stops the centre wandering between ticks |
 | it never lands | ⭐ a rail pins it (`ItNeverIssuesAGroundPoint_SoItNeverLands`) — no stage ever issues a ground point |
 | the rails | 6, in `Hrot.SimHost.Tests/WatchOrbitBehaviorTests.cs` (the feature's own suite, newly created — T-1: no watch-orbit suite existed). Red-proved by 3 compiling mutations: orbit at the centre ⇒ the circle rail reds · ignore the standoff ⇒ the PD-1 rail reds · descend to the ground ⇒ the never-lands rail reds. Green under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` |
-| ⏳ **not yet** | the `ir-helicopters` scenario on `living-town` (the R-4277 proof) and the IR-27 start (pad / news station / map edge) — the behaviour takes its home from where it starts, so the scenario places it |
+| ✅ **the scenario** | `scenarios/demos/living-city/ir-helicopters` on `living-town` — **8/8 expect rows**, red-proved at the scenario level too (the police machine given a 3 m radius ⇒ the standoff row and BOTH circling rows red). ⚠ **Its radii are SMALLER than the design's defaults**: the built town measures only ~170 × 190 m (x 62→230, y 66.5→256.5 in its world geojson), so a 400 m orbit and a 300 m standoff would leave it entirely — the scenario flies 110 m / 80 m up (police) and 170 m / 130 m up with a 50 m standoff (news). ⭐ The DEFAULTS are unchanged; the scenario passes its own |
+| ⭐ **how "it circles" is machine-checked** | the grammar has no orbit cue, and one was NOT invented: an annulus (`close` within the band `for` 60 s + `far` beyond the middle `for` 60 s) plus **two opposite-side rows** — east and west of the scene. A hovering machine holds one side only; 📐 measured, the real run holds east at t 106.75 s and west at t 123.5 s, ~17 s apart, which is one half-lap at 110 m |
+| ⭐ **IR-27, as exercised** | both enter from the map edge (no station of theirs is on this terrain) and the behaviour takes its home from where it starts |

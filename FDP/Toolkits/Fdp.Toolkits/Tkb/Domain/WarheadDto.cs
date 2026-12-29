@@ -178,6 +178,12 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ <c>CE-3901</c> (W-5) — the radius the stream wets where it lands (m).</summary>
         public float SplashRadiusM { get; init; }
 
+        /// <summary>⭐ <c>CE-13311</c> (Urban Incident §20.4, IR-6) — the burst IGNITES every burnable room whose volume lies within this reach (m), through the
+        /// one house-fire model (<c>BuildingFires</c>); 0 = it lights no room (a grenade). Appended.</summary>
+        [EditUnit("m")]
+        [Description("The burst sets alight every burnable room within this distance (0 = none).")]
+        public float IgnitesWithinM { get; init; }
+
         public bool HasAreaEffect => BlastInjuryRadiusM > 0f || FragmentRadiusM > 0f;
 
         /// <summary>⭐ <c>CE-11057</c> — the burst lays a burning AREA (a napalm bomb: an incendiary with <see cref="AreaLengthM"/> × <see cref="AreaWidthM"/>).
