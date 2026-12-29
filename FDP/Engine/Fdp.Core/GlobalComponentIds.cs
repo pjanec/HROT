@@ -1814,11 +1814,5 @@ namespace Fdp.Core
         /// <summary>⭐ <c>CE-14042</c> (aero, 2026-12-29) — the casualty a MEDIC has taken, so a second medic skips him and goes to the next
         /// man. The <c>CoverClaim</c> pattern: the claim lives on the CLAIMER, with an expiry, and the triage query reads it.</summary>
         public const int CasualtyClaim = 458;
-
-        /// <summary>⭐ <c>CE-13348</c> (ship, <c>2026-12-29</c>; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §10) —
-        /// <c>HospitalBeds</c>: a hospital's LIVE beds and its admissions by priority. ⭐ The type's <c>HospitalDto</c> says how many beds it HAS;
-        /// this says how many are TAKEN and who has been admitted — what the debrief and the next ambulance read.
-        /// ⚠ 242 was MEASURED free by <c>ComponentIdCatalogueTests</c> the same day (17 free in 0–495: 8, 18, 19, 242–255, 280).</summary>
-        public const int HospitalBeds = 242;
     }
 }
