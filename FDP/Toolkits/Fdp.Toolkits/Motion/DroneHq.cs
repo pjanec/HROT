@@ -74,12 +74,15 @@ namespace Fdp.Toolkit.Motion
 
         /// <summary>⭐ <c>CE-13088</c> — where <paramref name="hq"/>'s drones launch and land: <paramref name="forwardM"/> ahead of it on its heading, at its height.</summary>
         public static Vector3 LaunchPointOf(EntityRepository w, Entity hq, float forwardM, float sideM = 0f)
+            => LaunchPointOf(w.GetComponentRO<SimTransform>(hq), forwardM, sideM);
+
+        /// <summary>The same point from a pose — for code on a read view (the EQS solver's <c>PadSurfaceGenerator</c>, CE-3922).</summary>
+        public static Vector3 LaunchPointOf(in SimTransform tf, float forwardM, float sideM = 0f)
         {
-            ref readonly var tf = ref w.GetComponentRO<SimTransform>(hq);
             var fwd = Vector3.Transform(Vector3.UnitX, tf.Rotation);
             fwd.Z = 0f;
             if (fwd.LengthSquared() < 1e-6f) fwd = Vector3.UnitX; else fwd = Vector3.Normalize(fwd);
-            return tf.Position + fwd * forwardM + new Vector3(-fwd.Y, fwd.X, 0f) * sideM;   // ⭐ CE-19048 — to its left
+            return (Vector3)tf.Position + fwd * forwardM + new Vector3(-fwd.Y, fwd.X, 0f) * sideM;   // ⭐ CE-19048 — to its left
         }
 
         public static (Entity Station, Vector3? At) StationOf(EntityRepository w, Entity drone)

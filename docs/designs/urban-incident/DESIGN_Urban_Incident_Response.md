@@ -936,7 +936,7 @@ sequenceDiagram
 Proof `scenarios/demos/living-city/lc-station-heli-launch`, rails `DroneStrikeGroupsTests.CE3921_*`, `ShipToShoreTests.CE3921_*`.
 
 
-#### CE-3922 revised: the brain ASKS the EQS for the pad's surface *(backend, `2026-12-29`; user: "yes, replace it with the EQS query"; build-state: READY-TO-BUILD)*
+#### CE-3922 revised: the brain ASKS the EQS for the pad's surface *(backend, `2026-12-29`; user: "yes, replace it with the EQS query"; build-state: BUILT)*
 
 🔒 User, `2026-12-29`: *"information about a terrain are usually retrieved by brain using an EQS query. components are used for stuff that change at runtime per entity."*
 ⇒ the pad's height is a static terrain fact: the brain asks the EQS (solved on the SimHost, `EqsModule.ForTerrainHost`, `SimHostCapabilities.cs:79`) — the R-4405 / R-4431
@@ -963,29 +963,20 @@ standard generator places at the anchor's height, which for a station on the gro
 |---|---|
 | the query | `FindPadSurface`: `PadSurfaceGenerator` (the station's `StationDto.Pad` local point → world, height = `SurfaceZ(x, y, ground + 1000)`) — no tests, one candidate |
 | the wait | the launch waits for the answer (≈ one 10 Hz solve); no answer within a few seconds ⇒ the type's `HeightM` (logged once) |
-| the recovery | reads the point kept with the launch — no second query |
-| parallel | the sensor is created / destroyed where `AirfieldUse.Ask` does it (check its phase; never a structural change inside the parallel phase) |
+| the recovery | ⭐ as built: keeps nothing and asks nothing — "home" is judged on the ground plane only, so `TryPadOf`'s point (station pose + the type's pad offset) is enough. ⛔ Superseded: "reads the point kept with the launch" |
+| parallel | the sensor is made and destroyed from the `StationLaunch` node through `EqsChildSensor` (deferred inside the parallel phase); the request after the answer is the existing follow-up, which carries the height |
 | removed | `StationPadSurface`, `StationPadSystem`, `dtStationPad` 286 and their translator / rails (nothing persists them) |
 
-#### ⛔ HISTORY — CE-3922 as built first: the muscle resolved the pad into a component (backend, `2026-12-29`, superseded the same day)
-
-
-```mermaid
-graph TD
-  GK["GroundKinematicsModule (the node that moves bodies; holds the terrain)"] -->|registers, PostSimulation, every tick| SPS["StationPadSystem (NEW, serial)"]
-  SPS -->|reads| TW["TerrainWorld.SurfaceZ + DoorStates"]
-  SPS -->|"writes on change (Muscle group)"| C["StationPadSurface (NEW component 29, recorded, not saved)"]
-  C -->|dtStationPad 286, transient-local| Cb["StationPadSurface on the brain node"]
-  Cb -->|read by| P["DroneStrikeGroups.TryPadOf (launch, ShipToShore.TryRecover)"]
-```
-*What the picture shows: the brain's only input is the replicated component; no edge runs from the terrain to the brain.*
-
-| | ⭐ as built |
+| ⭐ as built (`2026-12-29`) | |
 |---|---|
-| why a NEW component (D-17's "truly unavoidable") | every component a station carries is the Brain group's or a wire-critical pose: `DroneStock` is the Brain's (its sample would overwrite a muscle-written field, and two nodes would write one descriptor), and a marker has no muscle-group state to append to. Id 29 (freed by CE-13274), `ComponentIdCatalogueTests` + `wire-id-check.py` clean |
-| when it resolves | once per station; again when the `TerrainWorld` INSTANCE changes (a load, a rebake) or the pad point moves. ⚠ There is no building-damage re-resolve: damage breaches panels, not roofs; a change to the walkables arrives as a new instance |
-| no terrain | no component ⇒ the type's `HeightM` |
-| rails | `DroneStrikeGroupsTests.CE3922_*` (muscle resolves 7 m / bare ground; 0 B steady; the brain world has no `TerrainWorld`), `EntityDroneTranslatorTests.CE3922_*` (286) |
+| the generator | `PadSurfaceGenerator` / `FindPadSurface` (`Spatial/Eqs/PadSurface.cs`); it reads the TKB, so `BeyondThreatRangeTest.InjectTkb` now also injects a generator that asks; the point is `DroneHqs.LaunchPointOf(in SimTransform, …)`, the same one `TryPadOf` uses |
+| roof or ground | the generator answers the surface; `DroneStrikeGroups.Launch` takes it only when it stands more than 1 m over the station, else the type's `HeightM` |
+| the wait | `StationLaunch` returns Running; 5 s (`PadWaitSeconds`) then the fallback, a warning |
+| rails | `DroneStrikeGroupsTests.CE3922_*` — the generator run directly on a world with terrain (7 m roof / bare ground); the launch with a hand-written answer in the sensor's buffer and no `TerrainWorld` (and the timeout). Golden `FindPadSurface.flat` |
+
+#### ⛔ HISTORY
+
+CE-3922 was first built (`d7180f016b`) as a muscle-written component `StationPadSurface` (id 29, `dtStationPad` 286, `StationPadSystem`). Removed the same day by R-3151; id 29 is free again.
 
 ### 19.3 S1 row 6 — the three details §19.2 leaves open, decided *(behaviors, `2026-12-29`; CE-13295; build-state: READY-TO-BUILD — R-4453, D-25)*
 

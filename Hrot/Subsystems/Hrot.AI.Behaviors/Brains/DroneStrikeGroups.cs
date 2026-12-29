@@ -29,8 +29,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>
         /// ⭐ <c>CE-3921</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.2) — the ONE "where does a STATION's AIRCRAFT start and land":
         /// its roof pad (<c>StationDto.Pad</c>: a local point). False — the bay — for anything else: not a station, no pad.
-        /// <para>⭐ <c>CE-3922</c> (R-2037) — the pad's HEIGHT is the surface under that point (the building's roof), as the MUSCLE resolved it
-        /// (<c>StationPadSurface</c>; the brain reads no terrain). With none, or nothing raised there, it is the type's <c>HeightM</c> above the station.</para>
+        /// <para>⭐ <c>CE-3922</c> (R-3151) — HERE the height is the type's <c>HeightM</c> above the station: right on the ground plane (what the recovery
+        /// reads), and the launch's fallback. The roof itself is the terrain's, ASKED of the EQS before an aircraft launches (<c>FindPadSurface</c>,
+        /// <c>StationLaunch</c>) and handed to <see cref="Launch"/>; the brain reads no terrain.</para>
         /// </summary>
         internal static bool TryPadOf(EntityRepository world, Entity hq, out Vector3 pad)
         {
@@ -38,10 +39,15 @@ namespace Hrot.AI.Behaviors.Brains
             if (!Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>()?.Pad is not { } p) return false;
             pad = DroneHqs.LaunchPointOf(world, hq, p.ForwardM, p.LeftM);
             pad.Z += p.HeightM;
-            if (world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.StationPadSurface>() && world.HasComponent<Fdp.Toolkit.Terrain.StationPadSurface>(hq)
-                && world.GetComponentRO<Fdp.Toolkit.Terrain.StationPadSurface>(hq) is { Raised: not 0 } roof) pad.Z = roof.SurfaceZ;
             return true;
         }
+
+        /// <summary>⭐ <c>CE-3922</c> — how high over the station a surface must be to be a roof at all (m); lower ⇒ the type's height.</summary>
+        private const float PadRaisedM = 1f;
+
+        /// <summary>⭐ <c>CE-3922</c> — does launching <paramref name="type"/> from <paramref name="hq"/> need its pad's height (an aircraft, a station with a pad)?</summary>
+        internal static bool NeedsPadHeight(EntityRepository world, Entity hq, long type)
+            => IsAircraftType(world, type) && TryPadOf(world, hq, out _);
 
         /// <summary>⭐ <c>CE-3921</c> — is <paramref name="type"/> an aircraft (its type's locomotion moves in the air)?</summary>
         private static bool IsAircraftType(EntityRepository world, long type)
@@ -63,7 +69,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <paramref name="paramsJson"/> (empty: no play — the caller gives one later). False, with nothing changed, when this node cannot create, the HQ has no stock or
         /// too few of a type, or it cannot launch now (destroyed, or damaged and not yet repaired — <see cref="DroneHqs.CanLaunch"/>).
         /// </summary>
-        public static bool Request(EntityRepository world, Entity hq, ReadOnlySpan<(long Type, int Count)> drones, string play, string paramsJson)
+        public static bool Request(EntityRepository world, Entity hq, ReadOnlySpan<(long Type, int Count)> drones, string play, string paramsJson,
+                                   float padSurfaceZ = float.NaN)   // ⭐ CE-3922 — the EQS's answer for a station's pad; NaN = none
         {
             if (drones.Length == 0 || !world.Bus.IsRegisteredManaged<EntityCreationRequest>()) return false;
             if (!DroneStocks.TryRead(world, hq, out var stock) || !world.HasComponent<SimTransform>(hq) || !world.HasComponent<EntityInfo>(hq)) return false;
@@ -98,7 +105,7 @@ namespace Hrot.AI.Behaviors.Brains
                     types[n] = drones[i].Type;
                 }
             }
-            Launch(world, hq, hqNid, hqType, ref stock, group, names, types, null, play, paramsJson);
+            Launch(world, hq, hqNid, hqType, ref stock, group, names, types, null, play, paramsJson, padSurfaceZ);
             return true;
         }
 
@@ -110,7 +117,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// AIRCRAFT starts at its roof pad (<see cref="TryPadOf"/>), everything else at the launch point; a group of aircraft only starts there too.
         /// </summary>
         internal static void Launch(EntityRepository world, Entity hq, int hqNid, Fdp.Toolkit.Tkb.Domain.DroneHqDto? hqType, ref DroneStock stock, string group,
-                                    string[] names, long[] types, object?[]? extras, string play, string paramsJson)
+                                    string[] names, long[] types, object?[]? extras, string play, string paramsJson, float padSurfaceZ = float.NaN)
         {
             var info = world.GetComponentRO<EntityInfo>(hq);
             var rot = world.GetComponentRO<SimTransform>(hq).Rotation;
@@ -125,6 +132,7 @@ namespace Hrot.AI.Behaviors.Brains
 
             int total = names.Length;
             bool hasPad = TryPadOf(world, hq, out var pad);
+            if (hasPad && padSurfaceZ > world.GetComponentRO<SimTransform>(hq).Position.Z + PadRaisedM) pad.Z = padSurfaceZ;   // ⭐ CE-3922 — the roof
             bool allAir = hasPad;
             for (int n = 0; allAir && n < total; n++) allAir = IsAircraftType(world, types[n]);
             AskForGroup(world, group, allAir ? pad : at, rot, info.ForceId);

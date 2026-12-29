@@ -939,6 +939,8 @@ node's grant falls back to the Brain, which only mirrors, so its traffic stops u
   (`HrotRunnerConfiguration.Validate` — a launch hosting the orchestrator, SimHost and CGF waits for nobody; players join later). ⛔ SUPERSEDED
   below: *"NOT in `all`"*. A scenario with no traffic demand leaves the node idle (SUMO starts only when the node holds the settings AND the terrain's
   net, §12.1); the editor still serves traffic embedded, and `editor` is never combined with `all`/`server`.
+  ⭐ **CE-5524 (`2026-12-29`):** a scenario that orders `InTraffic*` drives authors a `TrafficDemand` (TKB 8850); without one the drive goes on our own path after
+  the hold, and the serving node says so once (`[Traffic] no traffic session (no TrafficDemand): …`, `TrafficMirrorSystem.NoteNoSession`).
 - `Hrot/Subsystems/Hrot.TrafficNode/` — `TrafficSubsystem` (`--mode traffic`, node id base + 800, ~~NOT in `all`: the editor serves
   traffic embedded~~ *(superseded above)*) over `TrafficNodeBootstrapper : SharedApplicationBootstrapper`, role `Traffic`. Its plan is the shared head
   (`CoreInfrastructureCapabilities.LiveSimulationPlan`, i.e. `HealthApplication` — the node will own car replicas that take damage)

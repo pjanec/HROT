@@ -152,17 +152,6 @@ namespace Hrot.Map.Common.Replication.Egress
         internal static EntityDroneBattery Sample(int netId, in DroneBattery c) => new() { EntityId = netId, Remaining01 = c.Remaining01 };
     }
 
-    /// <summary>⭐ CE-3922 (R-2037) — the roof under a station's pad (dtStationPad 286), the node that holds the terrain → every node.</summary>
-    public sealed class EntityStationPadEgressTranslator : DroneStateEgressTranslator<EntityStationPad, Fdp.Toolkit.Terrain.StationPadSurface>
-    {
-        public EntityStationPadEgressTranslator(DdsParticipant? participant) : this(participant is not null ? new DdsWriterAdapter<EntityStationPad>(participant) : null) { }
-        internal EntityStationPadEgressTranslator(IDdsWriter<EntityStationPad>? writer)
-            : base(writer, EDescriptorType.dtStationPad, GlobalComponentIds.StationPadSurface, static k => new EntityStationPad { EntityId = (int)k }) { }
-        protected override EntityStationPad ToSample(int netId, in Fdp.Toolkit.Terrain.StationPadSurface c) => Sample(netId, in c);
-        internal static EntityStationPad Sample(int netId, in Fdp.Toolkit.Terrain.StationPadSurface c)
-            => new() { EntityId = netId, X = c.At.X, Y = c.At.Y, GroundZ = c.At.Z, SurfaceZ = c.SurfaceZ, Raised = c.Raised };
-    }
-
     /// <summary>⭐ CE-13161 — a vehicle rigged for an airdrop (dtCargoRig 279), the node that moves it → every node.</summary>
     public sealed class EntityCargoRigEgressTranslator : DroneStateEgressTranslator<EntityCargoRig, CargoRig>
     {
@@ -330,16 +319,6 @@ namespace Hrot.Map.Common.Replication.Ingress
         protected override int KeyOf(in EntityDroneHqLink s) => s.EntityId;
         protected override DroneHqLink FromSample(in EntityDroneHqLink s, in DroneHqLink current) => Component(in s);
         internal static DroneHqLink Component(in EntityDroneHqLink s) => new() { Hq = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(s.HqNetworkId)) };
-    }
-
-    /// <summary>⭐ CE-3922 — the roof under a station's pad, applied where its brain launches.</summary>
-    public sealed class EntityStationPadIngressTranslator : DroneStateIngressTranslator<EntityStationPad, Fdp.Toolkit.Terrain.StationPadSurface>
-    {
-        public EntityStationPadIngressTranslator(DdsParticipant? participant, NetworkEntityMap entityMap) : base(participant, entityMap, EDescriptorType.dtStationPad) { }
-        protected override int KeyOf(in EntityStationPad s) => s.EntityId;
-        protected override Fdp.Toolkit.Terrain.StationPadSurface FromSample(in EntityStationPad s, in Fdp.Toolkit.Terrain.StationPadSurface current) => Component(in s);
-        internal static Fdp.Toolkit.Terrain.StationPadSurface Component(in EntityStationPad s)
-            => new() { At = new System.Numerics.Vector3(s.X, s.Y, s.GroundZ), SurfaceZ = s.SurfaceZ, Raised = s.Raised };
     }
 
     /// <summary>⭐ CE-13088 — a drone HQ's live stock.</summary>

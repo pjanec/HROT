@@ -38,7 +38,6 @@ namespace Hrot.SimHost.Tests
             _w.RegisterComponent<TkbIdentity>();
             _w.RegisterComponent<Health>();
             _w.RegisterComponent<DroneStock>();
-            _w.RegisterComponent<Fdp.Toolkit.Terrain.StationPadSurface>();   // ⭐ CE-3922
             _w.RegisterComponent<DroneHqLink>();
             _w.RegisterComponent<DroneBattery>();
             _w.RegisterComponent<FlightState>();
@@ -48,6 +47,10 @@ namespace Hrot.SimHost.Tests
             _w.Bus.RegisterManaged<EntityCreationRequest>();
             _w.Bus.RegisterManaged<AssignBehaviorEvent>();
             _w.Bus.Register<CmdAssignSubordinate>();
+            _w.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsSensor>();            // ⭐ CE-3922 — the pad query's child sensor
+            _w.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>();
+            _w.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();
+            _w.RegisterComponent<Fdp.Toolkit.Behavior.Components.BehaviorOwnedPart>();
         }
 
         public void Dispose() => _w.Dispose();
@@ -359,14 +362,62 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐ <c>CE-3922</c> — the pad's height is the ROOF under it (a two-storey building, 7 m), not the type's 10 m; a pad point off the building keeps the
-        /// type's height. ⭐ R-2037: the MUSCLE (<c>StationPadSystem</c>) resolves it; the brain reads the field with no terrain of its own.
-        /// 🔴 Red-proof (compiles): the field ignored ⇒ 10 m over a 7 m roof.
+        /// ⭐ <c>CE-3922</c> (R-3151) — the SimHost's <c>FindPadSurface</c> places a station's pad at the surface under it, asked from above: 7 m on its building's roof,
+        /// the ground where nothing stands — never at the anchor's (street) height. 🔴 Red-proof (compiles): the generator placing at the anchor's height ⇒ 0 on the roof.
         /// </summary>
         [Theory]
         [InlineData(-10f, 7f)]    // 10 m to its right: on the roof
-        [InlineData(30f, 10f)]    // 30 m to its left: bare ground — the type's height
-        public void CE3922_AStationsPad_StandsAtItsBuildingsRoof(float left, float height)
+        [InlineData(30f, 0f)]     // 30 m to its left: bare ground
+        public void CE3922_ThePadQuery_AnswersTheSurfaceUnderThePad(float left, float surface)
+        {
+            var (station, _) = RoofStation(left);
+            _w.SetSingletonManaged(Town());   // the SimHost's world holds the terrain
+            var template = Fdp.Toolkit.Spatial.Eqs.FindPadSurface.Build(null!);
+            var sensor = new Fdp.Toolkit.Spatial.Eqs.EqsSensor { ContextSlot0 = station };
+            var results = new Fdp.Toolkit.Spatial.Eqs.EqsResult[template.MaxCandidates];
+            Assert.Equal(1, template.Generator.Generate(station, ref sensor, _w, results));
+            Assert.Equal(100f + left, results[0].PositionY, 3);
+            Assert.Equal(surface, results[0].PositionZ, 2);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3922</c> — <c>StationLaunch</c> of an aircraft ASKS first and launches at the answer (the brain's world holds no terrain); with no answer for
+        /// <c>PadWaitSeconds</c> it launches at the type's pad height; the sensor is gone either way.
+        /// </summary>
+        [Theory]
+        [InlineData(true, 7f)]
+        [InlineData(false, 10f)]
+        public void CE3922_AnAircraftLaunch_WaitsForThePadsSurface_ThenFallsBack(bool answered, float height)
+        {
+            var (station, heli) = RoofStation(-10f);
+            var block = new StationLaunchBehavior.LaunchState { Type = heli, Count = 1 };
+            _w.SetSingleton(new GlobalTime { TotalTime = 10.0 });
+            Assert.Equal(Fbt.NodeStatus.Running, StationLaunchBehavior.Launch(ref block, station, _w));
+            Assert.Empty(Asked());
+            var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(_w, station, StationLaunchBehavior.PadSite);
+            Assert.Equal(Fdp.Toolkit.Spatial.Eqs.FindPadSurface.BlueprintId, _w.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child).BlueprintId);
+            if (answered)
+            {
+                var b = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = 1, LastUpdateTick = 1 };
+                b.GetSpanRW()[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = 100f, PositionY = 90f, PositionZ = 7f };
+                _w.SetComponent(child, b);
+            }
+            else
+            {
+                Assert.Equal(Fbt.NodeStatus.Running, StationLaunchBehavior.Launch(ref block, station, _w));
+                _w.SetSingleton(new GlobalTime { TotalTime = 10.0 + StationLaunchBehavior.PadWaitSeconds });
+            }
+            Assert.False(_w.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>());
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block, station, _w));
+            var at = ((SimTransform)Asked().Single(r => (long)r.TkbType == heli).InitialComponents!.Single(c => c is SimTransform)).Position;
+            Assert.Equal(90f, at.Y, 3);
+            Assert.Equal(height, at.Z, 2);
+            ((EntityCommandBuffer)((Fdp.ModuleHost.Abstractions.ISimulationView)_w).GetCommandBuffer()).Playback(_w);
+            Assert.False(_w.IsAlive(child));
+        }
+
+        /// <summary>A station at (100, 100) with a roof pad <paramref name="left"/> m to its left and one helicopter in stock.</summary>
+        private (Entity Station, long Heli) RoofStation(float left)
         {
             const long StationType = 9470, Heli = 9471;
             var db = new Fdp.Toolkit.Tkb.TkbDatabase();
@@ -377,46 +428,24 @@ namespace Hrot.SimHost.Tests
             heli.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
             db.Register(heli);
             _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
-            // a building 90..110 x 80..95: two storeys of 3.5 m, a flat roof
+            var station = Post(fpv: 0, recon: 0);   // at (100, 100, 0), facing +x: its right is -y
+            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = Heli, Count = 1 } } }));
+            return (station, Heli);
+        }
+
+        /// <summary>A building 90..110 x 80..95: two storeys of 3.5 m, a flat roof.</summary>
+        private static Fdp.Toolkit.Terrain.TerrainWorld Town()
+        {
             const string walls = """
                 [ { "from": [0,0], "to": [20,0], "thickness": 0.3, "material": "brick" }, { "from": [20,0], "to": [20,15], "thickness": 0.3, "material": "brick" },
                   { "from": [20,15], "to": [0,15], "thickness": 0.3, "material": "brick" }, { "from": [0,15], "to": [0,0], "thickness": 0.3, "material": "brick" } ]
                 """;
-            var town = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+            return Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
                 { "type": "FeatureCollection", "features": [ { "type": "Feature", "properties": { "kind": "building", "label": "hospital",
                   "building": { "footprint": [[0,0],[20,0],[20,15],[0,15]], "roof": "flat", "storeys": [ { "height": 3.5, "walls": WALLS }, { "height": 3.5, "walls": WALLS } ] } },
                   "geometry": { "type": "Point", "coordinates": [90, 80] } } ] }
                 """.Replace("WALLS", walls), "town");
-            var station = Post(fpv: 0, recon: 0);   // at (100, 100, 0), facing +x: its right is -y
-            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
-            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = Heli, Count = 1 } } }));
-
-            // ⭐ the MUSCLE's world holds the terrain: it resolves the pad's surface. The brain's world (_w) never holds one (R-2037).
-            using var muscle = new EntityRepository();
-            muscle.RegisterComponent<SimTransform>(); muscle.RegisterComponent<TkbIdentity>(); muscle.RegisterComponent<DroneStock>();
-            muscle.RegisterComponent<NetworkAuthority>(); muscle.RegisterComponent<Fdp.Toolkit.Terrain.StationPadSurface>();
-            muscle.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
-            muscle.SetSingletonManaged(town);
-            var body = muscle.CreateEntity();
-            muscle.AddComponent(body, _w.GetComponentRO<SimTransform>(station));
-            muscle.AddComponent(body, _w.GetComponentRO<TkbIdentity>(station));
-            muscle.AddComponent(body, _w.GetComponentRO<DroneStock>(station));
-            var system = new Fdp.Toolkit.Terrain.StationPadSystem();
-            system.Execute(muscle, 0.02f);
-            var resolved = muscle.GetComponentRO<Fdp.Toolkit.Terrain.StationPadSurface>(body);
-            Assert.Equal(height == 7f ? (byte)1 : (byte)0, resolved.Raised);
-            Assert.Equal(height == 7f ? 7f : 0f, resolved.SurfaceZ, 2);
-            system.Execute(muscle, 0.02f);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            system.Execute(muscle, 0.02f);
-            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-            _w.AddComponent(station, resolved);   // what replication delivers
-            Assert.False(_w.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>());
-
-            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Heli, 1) }, "", ""));
-            var at = ((SimTransform)Asked().Single(r => (long)r.TkbType == Heli).InitialComponents!.Single(c => c is SimTransform)).Position;
-            Assert.Equal(100f + left, at.Y, 3);
-            Assert.Equal(height, at.Z, 2);
         }
 
         /// <summary>

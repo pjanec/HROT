@@ -5,6 +5,7 @@ using Fbt.Compiler;
 using Fdp.Core;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.Spatial.Eqs;
 using Hrot.Map.Definitions.Behavior;
 
 namespace Hrot.AI.Behaviors.Brains
@@ -25,6 +26,8 @@ namespace Hrot.AI.Behaviors.Brains
     /// <see cref="DroneStrikeGroups.Request"/> (the stock falls, ONE creation for the group and its vehicles, their crews from their seat presets), with no play —
     /// the operator orders the vehicle. Success once asked; Failure with too few of the type in stock. They come back by <see cref="ShipToShore.TryRecover"/>.
     /// ⭐ Parallel (R-4212): inside the brains' phase the request is a FOLLOW-UP.
+    /// <para>⭐ <c>CE-3922</c> (R-3151) — an AIRCRAFT from a station with a roof pad asks the EQS first what stands under the pad (<c>FindPadSurface</c>, solved where
+    /// the terrain is): Running until answered; after <see cref="PadWaitSeconds"/> with no answer it launches at the type's pad height, logged once.</para>
     /// </summary>
     public static class StationLaunchBehavior
     {
@@ -34,7 +37,13 @@ namespace Hrot.AI.Behaviors.Brains
             public long Type;
             public int Count;
             public byte Asked;
+            public byte Waiting;   // ⭐ CE-3922 — the pad's surface is being asked
+            public double Since;   // … since this sim time
         }
+
+        /// <summary>⭐ <c>CE-3922</c> — the EQS sensor's site, and how long (sim s) its answer is waited for.</summary>
+        public const int PadSite = 0x39220001;
+        public const double PadWaitSeconds = 5.0;
 
         [StructLayout(LayoutKind.Sequential)]
         public struct Blackboard
@@ -53,29 +62,63 @@ namespace Hrot.AI.Behaviors.Brains
             => new BTreeBuilder<Blackboard, BTreeContext>()
                 .Action(bb => bb.Launch, Launch);
 
-        /// <summary>One tick: ask once, then Success.</summary>
+        /// <summary>Asks once, then Success; an aircraft from a roof pad is Running while its pad's surface is asked (CE-3922).</summary>
         [Fbt.Kernel.SharedAiAction]
         public static NodeStatus Launch(ref LaunchState b, Entity self, EntityRepository world)
         {
             if (b.Asked != 0) return NodeStatus.Success;
             if (!world.IsComponentTypeRegistered<DroneStock>() || !world.HasComponent<DroneStock>(self)) return NodeStatus.Failure;
             if (DroneStocks.CountOf(world.GetComponentRO<DroneStock>(self), b.Type) < b.Count) return NodeStatus.Failure;
+            float padZ = float.NaN;
+            if (DroneStrikeGroups.NeedsPadHeight(world, self, b.Type) && !PadSurface(ref b, self, world, out padZ)) return NodeStatus.Running;
             b.Asked = 1;
-            if (ParallelReadCheck.Defers(world)) { ParallelReadCheck.CurrentBatch!.Later(LaunchAfterPhase.Instance, self, b.Count, b.Type); return NodeStatus.Success; }
-            return Request(world, self, b.Type, b.Count) ? NodeStatus.Success : NodeStatus.Failure;
+            if (ParallelReadCheck.Defers(world))
+            {
+                // the follow-up carries an int and a long: the pad's height in the int, the type and the count in the long
+                ParallelReadCheck.CurrentBatch!.Later(LaunchAfterPhase.Instance, self, BitConverter.SingleToInt32Bits(padZ), (b.Type << 16) | (ushort)b.Count);
+                return NodeStatus.Success;
+            }
+            return Request(world, self, b.Type, b.Count, padZ) ? NodeStatus.Success : NodeStatus.Failure;
         }
 
-        private static bool Request(EntityRepository world, Entity station, long type, int count)
+        /// <summary>⭐ <c>CE-3922</c> — the surface under the station's pad, asked of the EQS (the <c>AirfieldUse.Ask</c> shape). False: not answered yet.</summary>
+        private static bool PadSurface(ref LaunchState b, Entity self, EntityRepository world, out float z)
+        {
+            z = float.NaN;
+            double now = OneManCommand.Now(world);
+            var child = EqsChildSensor.Find(world, self, PadSite);
+            if (b.Waiting == 0) { b.Waiting = 1; b.Since = now; }
+            if (!child.IsNull && world.HasComponent<EqsCognitiveBuffer>(child) && world.GetComponentRO<EqsCognitiveBuffer>(child) is { IsReady: true } buffer)
+            {
+                if (buffer.Count > 0) z = buffer.GetSpanRO()[0].PositionZ;
+                EqsChildSensor.Destroy(world, child);
+                return true;
+            }
+            if (now - b.Since >= PadWaitSeconds)
+            {
+                Fdp.Core.Logging.FdpLog<StationLaunchParams>.Warn($"StationLaunch: no answer for the pad's surface in {PadWaitSeconds:0} s - the type's pad height is used. (entity {self.Index})");
+                EqsChildSensor.Destroy(world, child);
+                return true;
+            }
+            if (child.IsNull)
+            {
+                var config = new EqsSensor { BlueprintId = FindPadSurface.BlueprintId, Epoch = 1, PublishPolicy = (byte)EqsPublishPolicy.AlwaysPush, ContextSlot0 = self };
+                EqsChildSensor.Ensure(world, self, PadSite, in config);
+            }
+            return false;
+        }
+
+        private static bool Request(EntityRepository world, Entity station, long type, int count, float padZ)
         {
             Span<(long, int)> vehicles = stackalloc (long, int)[1];
             vehicles[0] = (type, count);
-            return DroneStrikeGroups.Request(world, station, vehicles, "", "");
+            return DroneStrikeGroups.Request(world, station, vehicles, "", "", padZ);
         }
 
         private sealed class LaunchAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp
         {
             public static readonly LaunchAfterPhase Instance = new();
-            public void Apply(EntityRepository repo, Entity e, int code, long arg) => Request(repo, e, arg, code);
+            public void Apply(EntityRepository repo, Entity e, int code, long arg) => Request(repo, e, arg >> 16, (ushort)arg, BitConverter.Int32BitsToSingle(code));
         }
     }
 }
