@@ -102,7 +102,7 @@ class Session:
         log = open(os.path.join(self.out, f"editor-{self.gen}.log"), "w")
         self.proc = subprocess.Popen(
             (["dotnet"] if os.name == "nt" else ["xvfb-run", "-a", "--server-args=-screen 0 1280x800x24", "dotnet"])   # Windows: a hidden real window, no Xvfb
-            + [dll, "--mode", "editor", "--no-wait", "--target-fps", "0"],
+            + [dll, "--mode", "editor", "--no-wait", "--target-fps", "0"] + os.environ.get("HROT_SESSION_ARGS", "").split(),   # ⭐ CE-2630: e.g. --headless (no drawing)
             stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env, start_new_session=True)
         for _ in range(180):
             r = self.get("/status", timeout=5)

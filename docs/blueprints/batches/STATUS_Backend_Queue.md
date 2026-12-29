@@ -487,6 +487,6 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 | # | row | state |
 |---|---|---|
 | 1 | CE-2633 a priority drive stalls before an off-road point | ✅ cause: SUMO's queue behind cars abandoned at the burst; a priority vehicle standing 10 s drives on by itself (Q93 §14) |
-| 2 | CE-2630 a blast breaks stepped repeatability | ⏳ open |
-| 3 | CE-3926 `WarheadDto.FlameRangeM` not serialised | ⏳ a separate backend task |
+| 2 | CE-2630 a blast breaks stepped repeatability | ⛔ stopped: 1 differing pair in 32, source not found ([DECISIONS_Backend](DECISIONS_Backend.md)) |
+| 3 | CE-3926 `WarheadDto.FlameRangeM` not serialised | ✅ `e5fd0a437c` |
 - CE-3926 ✅ (the warhead's flame reach is saved again; `[JsonIgnore]` back on the derived `HasAreaEffect`).
