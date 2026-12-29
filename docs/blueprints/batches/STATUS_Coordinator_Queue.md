@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-29` 22:00 — R-4460 approved** (user: *"We are not building firefighting simulator"* → five suggestions → *"Approved."*): outside water at half strength (the CE-3909 same-side block becomes a factor), roof = top storey, monitor aims at the outside from the 15 m stand, crews as built, no new spread. Folded into ship's CE-13350, re-dispatched (rule 1a, unstarted). Also: the template's monitor speed 32 m/s is a drifted copy of the catalogue's 24.3.
+
 ⭐ **`2026-12-29` 21:35 — R-4459** (user: *"yes, keep 15 m and give it to ship"*): backend's 2 m engine-stand lean REJECTED; [ship CE-13350](HANDOFF_Coordinator_To_Ship_Engine_Stand_15m.md) after CE-13348/13349 — the stand keeps 15 m, the monitor-inside test becomes a score (water on an outside wall douses nothing, `HoseStand.cs:13`). PLAN SP-3 revised. `lc-beacon`'s traffic was already done (CE-5524, 07:43) — my question was stale.
 
 ⭐ **`2026-12-29` 21:20 — Living City tutorials DEFERRED** (user: *"How can UI do Living City tutorials when Living City is not yet finished and working?"* — my mistake): ui batch 13 (T117/T118) withdrawn by [steer](STEER_Coordinator_To_Ui_Batch_13_Deferred.md) (rule 1c, started 20:54, nothing pushed); ui takes T115 + T116 moved from tutorial's unstarted batch 12 (re-dispatched, rule 1a — tutorial keeps T114). T117/T118 come back as one batch when the Living City closes.
