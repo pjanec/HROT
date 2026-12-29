@@ -20,7 +20,9 @@ related-designs:
 
 ⭐ Scenarios: `ir-blast-fire` (response half), `ir-fire-rescue`.
 
-⚠⚠ **A handoff premise measures FALSE and does not block:** it says *"the carry, now trigger-orderable — CE-15035 fixed by behaviors"*. **CE-15035 is REFUTED AND CLOSED** (drone, same day): *"there is no defect: the casualty had bled out."* ⇒ the carry was never broken; nothing is built on a repair that did not happen (R-106).
+⚠ **I OVERSTATED  and have corrected it** (§16b): I called the handoff's premise false because the tracker row reads REFUTED. ⭐ Both sources agree on the only fact this row needs — **a Trigger-ordered carry WORKS** — so the handoff is not wrong about anything that matters, and the carry needs nothing from me.
+
+⭐⭐ **** *(a priority drive to an off-road point stalls at the road's end — **backend's**, open, ⛔ never rebuilt here)*: the coordinator marks it critical path for the emergency run. 📐 It did not bite  **by construction** — §16a gives every leg inside the cordon . ⚠ A later change that lets a traffic leg target the stand would walk into it.
 
 ## 2. Previous batch — DONE
 

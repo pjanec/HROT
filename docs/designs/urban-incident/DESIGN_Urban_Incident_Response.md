@@ -811,9 +811,19 @@ written (`R-4212`).*
 | `grep BehaviorNames.CarryCasualty` | ✅ the carry exists (`:172`) |
 | `grep FireZones` | ✅ `FireZones.KeepOutM = 2 m`, and `FireZones.Collect` is the ONE fire-spot formula the `fire` scenario cue already reads |
 
-⚠⚠ **ONE HANDOFF PREMISE MEASURES FALSE, and it does not block:** the handoff says *"the carry, now trigger-orderable — **CE-15035 fixed by behaviors**"*.
-📐 `CE-15035` is **REFUTED AND CLOSED** (`2026-12-29`, drone): *"THERE IS NO DEFECT: THE CASUALTY HAD BLED OUT."* ⇒ the carry was never broken and needs no
-fix — ⭐ the row proceeds unchanged, and nothing is built on the idea that a repair was needed (`R-106`).
+⚠ **ON `CE-15035`, AND I OVERSTATED THIS FIRST TIME.** The handoff says *"the carry, now trigger-orderable — CE-15035 fixed by behaviors"*, and I wrote that
+the premise *"measures false"* because the tracker row reads **REFUTED AND CLOSED** (drone): *"there is no defect: the casualty had bled out."*
+⭐ **Both sources agree on the operative fact, which is the only one this row needs: a Trigger-ordered `CarryCasualty` WORKS** — behaviors built the minimal
+repro that shows it ([their NOTE](../../blueprints/batches/NOTE_Behaviors_To_Drone_Trigger_Ordered_Carry_Works.md)), and the coordinator's status summarises
+that as *"FIXED"*. ⇒ ⛔ **the handoff is not wrong about anything that matters here**; the difference is whether the work was a repair or a refutation, and
+nothing in this row turns on it. ⭐ What stands: **the carry is orderable and needs nothing from me.**
+
+### ⭐⭐ `CE-2633` — **this design sidesteps the open stall BY CONSTRUCTION, and must keep doing so**
+
+🔴 Open on **backend** (not this lane, ⛔ never rebuilt here): *"a priority drive to an OFF-ROAD point stalls at the road's end"* — the coordinator marks it
+**critical path for the emergency run**. 📐 It did not bite `ir-priority-run`, and the reason is a design choice, not luck: **§16a gives every leg inside the
+cordon `RoadUse.Never`** — our own path — so a SUMO route is never asked to end at an off-road point. ⇒ ⚠ **a later change that lets a traffic leg target the
+stand would walk straight into `CE-2633`.** The stand, the exit road and the bay stay our own path.
 
 ### What the play does, and what it never does
 
