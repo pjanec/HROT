@@ -21,4 +21,5 @@ test projects you run; a premise that measures FALSE ⇒ `DECISIONS_Behaviors_Li
 | 12 | CE-13301 `--macro` tier | ✅ `8783d57a10` |
 | 6 | CE-13295 station launch / recovery | ✅ `66b8e9f8cb` (worker) + the vehicle door reach + 2.5 m (`ec0f52c6b5`) + D-25 the group under the station (CE-2622); `lc-station-launch` 8/8 · ⏳ backend: the post's collision body, the roof pad ([NOTE](NOTE_Behaviors_To_Backend_Station_Post_Collides.md)) |
 | — | CE-19036 params half | ✅ `b05dfa8b30` — the params sweep judges a run-variant `$between` at its lower bound, as the load does (the DIS half stays tutorial's) |
+| — | ⭐ SMOKE (hand-back) | ✅ **78 / 78**, 0 VOID, 44 min — `scripts/smoke-run.sh` at `b33aa86f81` (coordinator merged at `b8b779b93f`), `artifacts/smoke-b8b779/run.log` |
 | — | done meanwhile | ✅ smoke 77/77 after CE-2621 (five frame reds were coordinator's CE-3425 fast path — guarded, `d4821a1066`) · ✅ CE-2619 `ua-hill-attack` PASSES (`7cbc758faa`) |
