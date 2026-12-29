@@ -90,4 +90,25 @@ namespace Fdp.Toolkit.Spatial.Eqs
             MaxCandidates   = 64,
         };
     }
+    /// <summary>
+    /// ⭐⭐ <c>CE-13316</c> (IR-26 / SD-13; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24) — A PATROL'S NEXT ROAD POINT: a point on the
+    /// road network inside the car's district (slot 1 = his station), scored AWAY from where he is now so a patrol works its district instead of circling one
+    /// corner of it. ⭐ The same <see cref="RoadPointsGenerator"/> the rendezvous uses — ⛔ no second road generator.
+    /// </summary>
+    [EqsTemplate(AssetId)]
+    public static class FindPatrolRoadPoint
+    {
+        public const string AssetId = "5d0a4c1e-7b36-4f0e-9c52-0f6a1e133231";
+        public const uint BlueprintId = 0x360F3012u;
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId   = BlueprintId,
+            Generator     = new RoadPointsGenerator { BeyondMetres = 0f, DepthMetres = 400f, HullLengths = 1f },
+            // ⭐ far from the car itself (slot 0): the next leg is somewhere else in the district, never the kerb he is standing on
+            ScoreCheap    = new IEqsTest[] { new DistanceScoreTest { FromSlot = 0, ScaleMetres = 400f, Weight = 1f } },
+            MaxCandidates = 128,
+        };
+    }
+
 }
