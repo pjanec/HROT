@@ -1,0 +1,76 @@
+{
+ "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a723.4 (CE-13318) - the air ambulance run, the flying half.",
+ "runFor": 240,
+ "golden": false,
+ "do": [],
+ "expect": [
+  {
+   "name": "it lands AT the landing site, not in the street short of it",
+   "on": "close",
+   "who": "Air ambulance",
+   "point": [
+    150.0,
+    110.0
+   ],
+   "m": 12,
+   "after": 30.0
+  },
+  {
+   "name": "it is ON THE GROUND there, not hovering over it",
+   "on": "field",
+   "who": "Air ambulance",
+   "path": "SimTransform.Position.2",
+   "op": "<",
+   "value": 2.0,
+   "after": 40.0,
+   "before": 100.0
+  },
+  {
+   "name": "it does NOT leave the site before the party is aboard",
+   "on": "close",
+   "who": "Air ambulance",
+   "point": [
+    150.0,
+    110.0
+   ],
+   "m": 25,
+   "for": 20,
+   "after": 40.0
+  },
+  {
+   "name": "the medic is aboard - the Pickup hold waited for him",
+   "on": "aboard",
+   "who": "Medic",
+   "of": "Air ambulance",
+   "quantifier": "any",
+   "after": 60.0
+  },
+  {
+   "name": "released, it flies home and sets down on the ROOF, not the street",
+   "on": "field",
+   "who": "Air ambulance",
+   "path": "SimTransform.Position.2",
+   "op": ">",
+   "value": 6.5,
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": "<",
+     "value": 8.0
+    }
+   ],
+   "after": 120.0
+  },
+  {
+   "name": "it is back over the hospital's pad",
+   "on": "close",
+   "who": "Air ambulance",
+   "point": [
+    82.8,
+    73.5
+   ],
+   "m": 10,
+   "after": 120.0
+  }
+ ]
+}
