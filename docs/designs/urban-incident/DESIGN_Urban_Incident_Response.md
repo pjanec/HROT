@@ -920,3 +920,12 @@ sequenceDiagram
   R->>S: stock + 1, vehicle and crew removed
 ```
 *What the picture shows: one operator order to one removal; the only new decision is when a vehicle counts as home.*
+
+
+### 19.3 S1 row 6 — the three details §19.2 leaves open, decided *(behaviors, `2026-12-29`; CE-13295; build-state: READY-TO-BUILD — R-4453, D-25)*
+
+| detail | ⭐ decision | rejected — one line |
+|---|---|---|
+| the recovery's home | ⭐ the BOAT rule, generalised in place: `ShipToShore.TryRecover` (already walks every `DroneHqLink` holder, already removes the seat-preset crew) also takes a GROUND vehicle whose HQ carries `StationDto` — home = the bay point (`DroneHqs.LaunchPointOf`), radius `StationRecoverMetres` = 6 m, its order's destination at home, at rest, undamaged | `DroneStrikeGroupSystem.TryRecover` (§19.2's box): drone-shaped (airborne, battery) and removes no crew — a second crew-removal would be the duplicate |
+| the shut door | the recovery CLOSES the bay's Garage door after the vehicle is removed (a `DoorCommandEvent` Close to the door of the station's building nearest the bay) | §19.2's "home = idle AND the door shut": nothing shuts it — circular |
+| the play | S1: the launch carries NO play; the scenario's operator `do` rows order the vehicle out and back (D-25: nothing orders a station until the S3 HQ) | a mission plan authored for the vehicle: it does not exist at load — its name is made at launch (`DroneNameOf`) |
