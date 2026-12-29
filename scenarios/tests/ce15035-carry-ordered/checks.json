@@ -1,0 +1,24 @@
+{
+  "$doc": "CE-15035 repro",
+  "runFor": 40,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the bearer takes him",
+      "on": "embark",
+      "who": "Casualty",
+      "is": true
+    },
+    {
+      "name": "the casualty reaches the point",
+      "on": "near",
+      "who": "Casualty",
+      "point": [
+        120,
+        100,
+        0
+      ],
+      "within": 4
+    }
+  ]
+}

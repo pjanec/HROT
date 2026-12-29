@@ -1595,6 +1595,74 @@ number is refused.
 
 ⭐ The scenario's "nobody far runs toward the blast" holds for the FLIGHT (burst +3 … +20 s) — the diagram's onlookers return afterwards, by design.
 
+### 21.4 Row 4 — the dispatch HQ answers a call from its stations (CE-13315, LC-1, IR-25, IR-39/40) *(behaviors, `2026-12-29`; build-state: READY-TO-BUILD — slice A; slice B designed below, after A)*
+
+**INVENTORY** *(graph `search_graph` `.*SupportCommand.*` · `.*Incident.*` · `.*Station.*` · `.*(Roster|Subordinat).*` (label Class) + grep; ⚠ coverage not checkable through the CLI)*:
+`SupportCommandBehavior` (`Free` → `CommandOrders.Assign`, the `FireService` answer `:201` is the pattern) · `KindOf` / `SupportAsset` (`:462`; a drone post is already told apart
+from an emergency station, CE-13294) · `StationLaunchBehavior` (a `StationPost` launches from its `DroneStock`, CE-13295) · `DroneStrikeGroups` settle (`:307`: the group is
+subordinated to the STATION — its comment: *"until the dispatch HQ (S3) takes it"*) · `StationDto.Service` / `EmergencyServiceDto.Service` (`EmergencyServiceDtos.cs`) ·
+`CmdAssignSubordinate` · `MoveToLocation` with `roadUse: InTrafficPriority` ⇒ beacon + siren by `LightRuleSystem` (proved by backend's `ir-station-run`, which orders the
+VEHICLE, not its group) · `RaiseRequest` + `RequestKind.Casevac / Police / FireService` (§21.3). **No `IncidentPicture`, nothing named Incident exists** (aero's NOTE too).
+
+```mermaid
+sequenceDiagram
+  participant A as attack macro (Trigger)
+  participant HQ as dispatch HQ (SupportCommand)
+  participant S as nearest station of the service
+  participant V as launched vehicle (its group's member)
+  A->>HQ: RaiseRequest Casevac / Police at the incident point
+  HQ->>HQ: no FREE vehicle of that service in its roster
+  HQ->>S: StationLaunch (the station's own stock) — once per request
+  S->>HQ: settle: the group is subordinated to the station's COMMANDER (the HQ)
+  HQ->>V: MoveToLocation(incident point, InTrafficPriority) — the FireService pattern
+  V->>V: beacon + siren while it drives (LightRuleSystem)
+```
+*What the picture shows that prose hid: the HQ never launches anything itself and never reads a station's stock — it ORDERS the station (IR-25), and the vehicle
+reaches it as an ordinary roster asset, so `Free` / `Busy` / `JustOrdered` work unchanged.*
+
+```mermaid
+classDiagram
+  class SupportCommandBehavior { <<existing>> Command() FireService() +Emergency(service) +AdoptStations() }
+  class SupportAsset { <<existing enum>> +Ambulance +Police +EmergencyStation }
+  class StationLaunchBehavior { <<existing>> Launch() }
+  class DroneStrikeGroups { <<existing>> settle: group → station's commander when it is an emergency HQ }
+  class SupportCommandState { <<existing>> +LaunchedFor[service] +LaunchedAt[service] +EmergencyJobs }
+  SupportCommandBehavior --> SupportAsset : KindOf
+  SupportCommandBehavior ..> StationLaunchBehavior : orders a station
+  DroneStrikeGroups ..> SupportCommandBehavior : group joins its roster
+```
+
+```mermaid
+graph TD
+  M[macro services/emergency-services] -->|expands into| HQ[dispatch HQ entity, key Dispatch]
+  HQ -->|first tick: CmdAssignSubordinate, a follow-up| ST[station posts of its force within ServiceAreaM]
+  HQ -->|CommandOrders.Assign StationLaunch| ST
+  ST -->|DroneStrikeGroups settle| G[group + vehicle + crew]
+  G -->|CmdAssignSubordinate to the station's commander| HQ
+  HQ -->|CommandOrders.Assign MoveToLocation| V[the vehicle]
+```
+*What the picture shows: every arrow is an existing path — the command-hierarchy event, `CommandOrders.Assign`, the stock request; the ONE new edge is the settle's
+"to the station's commander", which §18.1 B1 asked for.*
+
+| piece (slice **A**) | ⭐ decision | rejected — one line |
+|---|---|---|
+| who answers | `SupportCommand` (the HQ type 305), one more request kind answered per tick: `Casevac` ⇒ Ambulance, `Police` ⇒ Police, `FireService` ⇒ the existing engine answer, then a Fire station | a new HQ behaviour — the HQ already answers requests by kind |
+| the asset | a roster GROUP whose first member is a vehicle with `EmergencyServiceDto.Service` = S: the asset is THAT VEHICLE (what `ir-station-run` orders) | ordering the group — no group play drives a vehicle there |
+| none free | the NEAREST station (`StationDto.Service` = S, in the roster) with a vehicle of S in stock is ordered `StationLaunch {Type, Count 1}`; remembered per service (`LaunchedFor`, `LaunchedAt`) so it is asked once; retried after `LaunchRetrySeconds` | the HQ calling `DroneStrikeGroups.Request` — the station owns its stock (IR-25) |
+| the hand-over | at settle, a station's group goes to the station's COMMANDER when that is a `SupportCommand` HQ (else the station, as today) | the HQ re-subordinating the station's group later — a second hop and a cross-entity roster read |
+| the drive | `MoveToLocation {target: the request's point, roadUse: InTrafficPriority, arrivalRadius 15}` ⇒ beacon + siren; the request is answered when the vehicle is ordered | a Respond behaviour — MoveToLocation + the road use already does it |
+| the roster | on its first ticks the HQ subordinates every unsubordinated station post of its force within `ServiceAreaM` (param, default 3 000 m) — `CmdAssignSubordinate`, a follow-up in the parallel phase | stations adopting themselves (§19's wording) — N brains for one sweep; ⚠ deviation, same effect |
+| the macro | `macros/services/emergency-services`: the HQ (305, key `Dispatch`, `SupportCommand {ServiceAreaM}`) — the attack macros' `@Dispatch` finds it | an HQ per scenario (IR-39) |
+
+**Slice A's scenario `ir-dispatch`** (on `living-town`, the bomb macro + the services macro + the town's hospital and police station): the call reaches the HQ (`report`) ·
+the hospital's stock falls by 1 · an ambulance and a police car `exist` · each drives with beacon and siren (`VehicleLights.Emergency == 3`) · each reaches within 30 m
+of the blast point. ⏳ "the HQ picture counts the casualties" and the incident machine are **slice B**.
+
+**Slice B (designed, after A):** the `IncidentPicture` (unmanaged, on the HQ: incident id, point, state, casualty counts from the requests' counts — ⚠ `PendingRequest`
+has no count today, so `RaiseRequest`'s count rides the report), the incident machine of §18.2 IR-24 (Called → Dispatched → Assessing → Securing → Working → Clear,
+advanced by reports, with timeouts), the scene commanders as roles (IR-41), a fire in the picture raising the fire request (SD-12), and aero's `SecureScene.Secure`
+flag folded in (`NOTE_Aero_To_Behaviors_Scene_Secure_Wiring`). Scenario `ir-command-handover`.
+
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
