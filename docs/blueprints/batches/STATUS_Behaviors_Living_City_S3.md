@@ -23,4 +23,4 @@ backend's S3 rows 1–3 (CE-13308 gestures, CE-13309 G1, CE-13310 the shelter qu
 | 5 | CE-13316 patrol (IR-26, SD-13) | backend CE-13309 (G1) | ⏳ |
 
 
-⭐ `2026-12-29` — backend's two red smoke canaries (their NOTE) were behaviors': `ua-armed-gas-throwback` (CE-2631) and `ua-armed-celebration` (CE-2629 narrowed), both green at `bc92575439`. ⏳ the smoke run re-checks all canaries.
+⭐ `2026-12-29` — backend's two red smoke canaries (their NOTE) were behaviors': `ua-armed-gas-throwback` (CE-2631) and `ua-armed-celebration` (CE-2629 narrowed), both green at `bc92575439`. ✅ smoke **76 / 76** (+2 / 2 windowed) at `c7df0cdf6a`, ~60 min.
