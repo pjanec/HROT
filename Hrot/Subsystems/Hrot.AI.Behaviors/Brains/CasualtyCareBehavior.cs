@@ -191,6 +191,9 @@ namespace Hrot.AI.Behaviors.Brains
                     {
                         Kind = MemberOrderKind.CarryCasualty, Target = p.Casualty, Point = CoverPoint(ref p, ref ws), Speed = p.Speed,
                         Cover = ws.HasAnswer == 1 ? (byte)1 : (byte)0, RoleId = CasualtyCareManeuver.RoleMedic, Keep = p.Keep,
+                        // ⭐⭐ CE-13328 (MD-3) — THE SQUAD MEDIC TREATS BEFORE HE CARRIES: he kneels beside the man and stabilises him, then
+                        //   lifts. ⛔ The step is the ONE treatment step (§20.1), inside CarryCasualty's own tree — never a second one here.
+                        TreatSeconds = TreatCasualtyNodes.DefaultTreatSeconds,
                     };
                 if (phase == CasualtyCareManeuver.PhaseRecall)
                     return new MemberOrder

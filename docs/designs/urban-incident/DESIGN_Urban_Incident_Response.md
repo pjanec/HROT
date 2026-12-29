@@ -1127,9 +1127,17 @@ graph TD
 (⭐ which reddens the *"still needs a stretcher"* row — the proof that heal ≠ stabilise is not a matter of opinion) · the `Stabilised` clause dropped from the
 bleed model · the dead no longer passed by.
 
-⏳ **Still open on CE-13328: the SQUAD medic treating BEFORE he carries.** 📐 Measured: `CasualtyCareBehavior` is a PLAY with phases — `OrderFor` returns
-`MemberOrderKind.CarryCasualty` at `PhaseGo` (`:190-193`) and `AdvanceTo` at `PhaseRecall`. ⇒ the treat step is a PHASE before `PhaseGo`, not a line in a node,
-and it belongs with that play's own state machine rather than bolted beside it.
+⭐⭐ **MD-3 BUILT — the squad medic treats BEFORE he carries, and ⛔ NOT by adding a phase.** 📐 The first reading was that it needed a `PhaseTreat` before
+`PhaseGo` in `CasualtyCareManeuver`'s transition table. ⭐ Measuring `CarryCasualtyBehavior` showed a better home: it is a curated
+`Sequence(PickUp → Bring → PutDown)`, so **the treatment is simply the FIRST step of that sequence** — the man who carries is the man who treats, the play
+needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (the civil medic of CE-13329 included) gets it by construction.
+
+| | |
+|---|---|
+| ⭐ the step | `TreatCasualtyNodes.TreatStep`, bound by `CarryCasualty`'s tree before `PickUp` |
+| ⭐⭐ **off by DEFAULT** | `CarryCasualtyParamsJsonDto.TreatSeconds` = 0 ⇒ Success at once. ⛔ A soldier dragging a man out of fire must NOT kneel for ten seconds in the open; only a play that means it asks |
+| ⭐ who asks | `MemberOrder.TreatSeconds`, set by the squad medic's own order (`SquadCasualtyCarePlay.OrderFor` at `PhaseGo`) and threaded through `SquadManeuverRunner.Carry` |
+| ⭐ a body is still brought in | `TreatStep` turns the step's Failure (nobody to treat, or he is dead) into Success — the carry goes on, the medic simply does not kneel |
 
 
 

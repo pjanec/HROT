@@ -46,7 +46,19 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⭐ **Rails `TreatCasualtyTests` 6/6, four red-proved by their own compiling mutation:** the treatment time removed · **`Revive` in place of `Stabilise`** (⭐ which reddens the *"he still needs a stretcher"* row — heal ≠ stabilise is now machine-checked, not an opinion) · the `Stabilised` clause dropped from the bleed model · the dead no longer passed by. ⚠ A fifth attempt (`if (false)`) would not compile under warnings-as-errors and was redone as `< 0.0`.
 
-⏳ **Still open on CE-13328:** the SQUAD medic treating BEFORE he carries. 📐 Measured: `CasualtyCareBehavior` is a PLAY with phases — `OrderFor` returns `CarryCasualty` at `PhaseGo` (`:190-193`) — so the treat step is a PHASE before it, belonging to that play's own state machine, not a line bolted beside it.
+⭐⭐ **MD-3 BUILT — and NOT by adding a phase.** My first reading was a `PhaseTreat` before `PhaseGo` in `CasualtyCareManeuver`'s transition table. ⭐ Measuring `CarryCasualtyBehavior` found a better home: it is a curated `Sequence(PickUp → Bring → PutDown)`, so **the treatment is the FIRST step of that sequence** — the man who carries is the man who treats, no new phase and no new `PhaseEventKind`, and every future carrier (CE-13329's civil medic included) gets it by construction. ⭐⭐ **Off by DEFAULT** (`TreatSeconds` 0 ⇒ Success at once): ⛔ a soldier dragging a man out of fire must not kneel ten seconds in the open — only the squad medic's own order asks, threaded `MemberOrder.TreatSeconds` → `SquadManeuverRunner.Carry`. ⭐ A body is still brought in: the step's Failure becomes Success, so the carry goes on and the medic simply does not kneel. Rails **7/7**.
+
+⚠⚠ **GATE, examined one by one — `Hrot.SimHost.Tests` 5 red, NONE of them mine:**
+
+| red | measured |
+|---|---|
+| `BehaviourHostingSnapshotTests` | ⭐ the golden is **badly stale**: regenerating it moves **114 lines**, and only ONE is mine (`CarryCasualty` inputBytes 56 → 104, the expected growth). It is missing whole behaviours other lanes landed (`AirDrop`, `AirborneJump`, `AmphibiousAssault`). ⛔ **I reverted it rather than bless 113 lines of someone else's drift** — a regeneration must be deliberate and attributable (gate contract row 3) |
+| `TheDescriptorMapIsWiredTests` | names `VehicleLights`, `DroneBattery`, `CargoRig`, `TrafficDemand` — none mine |
+| `StrictNetworkSeparationTests` | names `Hrot.Gameplay.Deploy*` — none mine |
+| `UrbanCombatCatalogRails` | confirmed pre-existing at base `b043a276a` earlier today |
+| `NodeOpSlaveTranslatorTests` | a beat-counting timing rail, unrelated |
+
+⏳ **Next:** CE-13329 `MedicalResponse` (search → triage → treat) and `ir-medics-treat`.
 
 ⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
 

@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Fbt;
+using Fbt.Kernel;
 using Fdp.Core;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Behavior.Components;
@@ -39,6 +40,28 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>His walk to the casualty (m/s).</summary>
         public const float ApproachSpeed = 2.5f;
+
+        /// <summary>⭐ <c>CE-13328</c> (MD-3) — what a tree binds: whom to treat and for how long. <see cref="Seconds"/> 0 ⇒ no treatment,
+        /// and <see cref="TreatStep"/> succeeds at once, so a carry that asks for none is exactly what it was.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct TreatParams
+        {
+            public Entity Casualty;
+            public float Seconds;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13328</c> (MD-3) — the BTree action: <see cref="Treat"/> on the params' casualty, or Success at once when the order asks
+        /// for no treatment. ⛔ Failure (nobody to treat, or he is dead) is also Success here: the carry must go on — a medic who finds a body
+        /// still brings it in, he simply does not kneel.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus TreatStep(ref TreatParams p, ref TreatState ws, Entity self, EntityRepository world)
+        {
+            if (p.Seconds <= 0f || p.Casualty.IsNull) return NodeStatus.Success;
+            var status = Treat(world, self, p.Casualty, p.Seconds, ref ws);
+            return status == NodeStatus.Failure ? NodeStatus.Success : status;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct TreatState

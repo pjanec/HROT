@@ -106,6 +106,10 @@ namespace Hrot.AI.Behaviors.Brains
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         public struct CarryCasualtyBlackboard
         {
+            /// <summary>⭐ CE-13328 (MD-3) — the optional treatment before the lift; Seconds 0 ⇒ the node succeeds at once.</summary>
+            public TreatCasualtyNodes.TreatParams Treat;
+            /// <summary>⭐ CE-13328 — the treatment's own state.</summary>
+            public TreatCasualtyNodes.TreatState Treating;
             public PickUpNodeParams Take;
             public CgfNodes.MoveToLocationParams Bring;
             public PutDownNodeParams Leave;
@@ -126,6 +130,9 @@ namespace Hrot.AI.Behaviors.Brains
             float speed = authored.Speed > 0f ? authored.Speed : CarryNodes.DefaultSpeed;
             block.Bring = new CgfNodes.MoveToLocationParams { X = authored.X, Y = authored.Y, ArrivalRadius = ArrivalRadius, Speed = speed };
             block.Leave = new PutDownNodeParams { Skip = authored.Keep ? (byte)1 : (byte)0 };   // ⭐ CE-2173 slice 3c
+            // ⭐ CE-13328 (MD-3) — treat him first when the order asks for it; 0 (the default) leaves every other carry exactly as it was
+            block.Treat = new TreatCasualtyNodes.TreatParams { Casualty = block.Take.Casualty, Seconds = authored.TreatSeconds };
+            block.Treating = default;
         }
 
         [Behavior(BehaviorNames.CarryCasualty, Classes = new[] { "Infantry", "SecurityForce" } /* CE-6558 */, Params = typeof(CarryCasualtyParamsJsonDto), Categories = BehaviorCategory.Infantry | BehaviorCategory.Insurgent, Description = "Carries a casualty to safety.")]
@@ -133,6 +140,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static BTreeBuilder<CarryCasualtyBlackboard, BTreeContext> BuildTree()
             => new BTreeBuilder<CarryCasualtyBlackboard, BTreeContext>()
                 .Sequence(seq => seq
+                    .StatefulAction(bb => bb.Treat, bb => bb.Treating, TreatCasualtyNodes.TreatStep)   // ⭐ CE-13328 (MD-3) — treat BEFORE the lift
                     .Action(bb => bb.Take, CarryNodes.PickUp)
                     .Action(bb => bb.Bring, CgfNodes.Action_WriteMoveToChannel)
                     .Action(bb => bb.Leave, CarryNodes.PutDown));

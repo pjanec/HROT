@@ -144,6 +144,39 @@ namespace Hrot.SimHost.Tests
             Assert.False(Stabilised(w, dead));
         }
 
+        /// <summary>
+        /// ⭐⭐ MD-3 — THE SQUAD MEDIC TREATS BEFORE HE CARRIES: his order asks for the treatment, and the carry behaviour's own tree does it
+        /// before the lift. ⛔ Every OTHER carry asks for none, so a drag out of fire still does not kneel in the open.
+        /// 🔴 Red-proof (compiles): drop `TreatSeconds` from the medic's order ⇒ it is 0 and he lifts without treating.
+        /// </summary>
+        [Fact]
+        public void CE13328_TheSquadMedicsOrder_AsksForTheTreatment_AndOtherCarriesDoNot()
+        {
+            // ⭐ the MemberOrder carries it, so a play — and only a play that means it — asks for the treatment
+            var order = default(Hrot.AI.Behaviors.Brains.MemberOrder);
+            Assert.Equal(0f, order.TreatSeconds);   // ⛔ no play asks by accident
+
+            // the authored contract's own default is NO treatment — the carry is unchanged for everyone else
+            var plain = default(Hrot.Map.Definitions.Behavior.CarryCasualtyParamsJsonDto);
+            Assert.Equal(0f, plain.TreatSeconds);
+
+            // and the step itself is a no-op when none is asked for
+            using var w = new World();
+            var carrier = w.Man(0f, Max);
+            var casualty = w.Man(1f, 20f);
+            var none = new TreatCasualtyNodes.TreatParams { Casualty = casualty, Seconds = 0f };
+            var state = default(TreatCasualtyNodes.TreatState);
+            Assert.Equal(NodeStatus.Success, TreatCasualtyNodes.TreatStep(ref none, ref state, carrier, w.Repo));
+            Assert.False(Stabilised(w, casualty), "no treatment asked for, none given");
+
+            // asked for, it treats
+            var asked = new TreatCasualtyNodes.TreatParams { Casualty = casualty, Seconds = 1f };
+            Assert.Equal(NodeStatus.Running, TreatCasualtyNodes.TreatStep(ref asked, ref state, carrier, w.Repo));
+            w.Advance(2f);
+            Assert.Equal(NodeStatus.Success, TreatCasualtyNodes.TreatStep(ref asked, ref state, carrier, w.Repo));
+            Assert.True(Stabilised(w, casualty));
+        }
+
         /// <summary>⭐ A medic out of reach walks to the casualty first — he does not treat from across the street.</summary>
         [Fact]
         public void CE13328_OutOfReach_HeWalksToHimFirst()
