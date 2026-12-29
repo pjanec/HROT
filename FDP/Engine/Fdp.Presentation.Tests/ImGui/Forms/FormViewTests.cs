@@ -49,6 +49,60 @@ public sealed class FormViewTests : IDisposable
         },
     };
 
+    /// <summary>⭐ CE-18109 — a form with a <see cref="FieldKind.Choice"/>, to rail the open combo's rows.</summary>
+    private static readonly FormDecl ChoiceForm = new()
+    {
+        Id = "rail-choice", Title = "Unit", Requires = new[] { typeof(EntityInfo) },
+        Fields = new[]
+        {
+            new FormField
+            {
+                Label = "Weapon", Kind = FieldKind.Choice, Attribute = "Health.Current",
+                Choices = new[] { "Rifle", "M72 LAW", "NLAW" },
+            },
+        },
+    };
+
+    private void ChoiceFrames(FormView view, IReadOnlyList<Entity> sel, int n)
+    {
+        using var imgui = new ImGuiTestFixture();
+        for (int f = 0; f < n; f++)
+        {
+            imgui.NewFrame();
+            ImGuiNET.ImGui.Begin("D1");
+            view.Draw(ChoiceForm, _world, sel, editable: true);
+            ImGuiNET.ImGui.End();
+            imgui.Render();
+        }
+    }
+
+    /// <summary>
+    /// ⭐⭐ <b>CE-18109</b> — with no combo open the rows are EMPTY, never null. 📌 A walk reads this list to decide whether
+    /// a pick is open, so "empty" has to be a real answer rather than a crash.
+    /// </summary>
+    [Fact]
+    public void CE18109_WithNoComboOpen_TheChoiceRowsAreEmpty()
+    {
+        var a = Unit("Alpha 1-1", 50);
+        var view = new FormView { CaptureLayout = true };
+        ChoiceFrames(view, new[] { a }, 3);
+        Assert.NotNull(view.ChoiceRows);
+        Assert.Empty(view.ChoiceRows);
+    }
+
+    /// <summary>
+    /// ⭐⭐⭐ <b>CE-18109</b> — the rows are captured ONLY while <see cref="FormView.CaptureLayout"/> is on, like every other
+    /// rect list on this view. ⛔ A production frame pays nothing for the walker's convenience.
+    /// </summary>
+    [Fact]
+    public void CE18109_WithoutCaptureLayout_NoRowsAreRecorded()
+    {
+        var a = Unit("Alpha 1-1", 50);
+        var view = new FormView { CaptureLayout = false };
+        ChoiceFrames(view, new[] { a }, 3);
+        Assert.Empty(view.ChoiceRows);
+    }
+
     private void Frames(FormView view, IReadOnlyList<Entity> sel, int n, bool editable = true)
     {
         using var imgui = new ImGuiTestFixture();
