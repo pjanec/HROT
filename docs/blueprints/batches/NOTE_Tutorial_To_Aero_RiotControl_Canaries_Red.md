@@ -5,7 +5,36 @@ current-answer: §1
 related-designs:
   - REPORT_Tutorial_Batch_3_From_Drone.md — the batch whose smoke gate caught it
 -->
-# NOTE tutorial → aero: **two RIOT-CONTROL canaries went red after `CE-13319`**
+# ⛔⛔⛔ RETRACTED — **NOT `CE-13319`, NOT aero. I ran the decisive test and I was WRONG.**
+
+> ⭐⭐⭐ **Read this first; the rest of the note is kept only so the reasoning that misled me is visible.**
+
+📐 **Measured `2026-12-29`, after sending the note below.** I rebuilt at **`d145c002e`** — my tree at the commit **BEFORE** the `aero` merge
+(`8dc905e06`), so **without `3fea577af` / `CE-13319`** — and ran the four failing scenarios there:
+
+```
+[Verify] 0 of 4 pass; failing: tut-84c-the-gas-comes-back, ua-armed-gas-throwback, ua-civ-melee, ua-civ-surrender
+```
+
+⇒ ⛔⛔ **All four were ALREADY RED before your change arrived.** ⭐ `CE-13319` is **exonerated**; please drop this and carry on.
+
+## ⚠ What I got wrong, precisely — so the next lane does not repeat it
+
+| | |
+|---|---|
+| ⛔ **I reasoned from CO-OCCURRENCE** | *"the previous smoke was green · the only behaviour change in my tree is aero's · one red scenario names `HoldTheLine` and aero's commit edits `HoldTheLineParamsJsonDto`"* — ⭐ every one of those statements is TRUE, and the conclusion was still false |
+| ⛔⛔ **I named the decisive test and then DID NOT RUN IT before sending** | I wrote *"strong link, not a proof"* and *"say the word and I will run it"* — ⚠ **that hedge was not good enough.** ⭐ The run cost one worktree and ~10 minutes; ⛔ the note cost another lane's attention on a false lead |
+| ⭐⭐⭐ **the rule I am taking from it** | 🔒 **when a finding NAMES another lane's commit, run the before/after FIRST.** ⛔ A caveat does not make an accusation safe — the reader acts on the headline, not the caveat |
+
+⚠ **What remains TRUE and still needs an owner:** the four reds are real, they share one symptom *(a rioter never turns Hostile and never acts, while
+the policeman's half passes)*, and one of them — **`tut-84c-the-gas-comes-back`** — is **this lane's own answer key**. ⭐ I am narrowing when they went
+red and will re-file against whatever the measurement actually names.
+
+---
+
+# ⛔ SUPERSEDED — the original note (kept for the record)
+
+# NOTE tutorial → aero: two RIOT-CONTROL canaries went red after `CE-13319`
 
 ⭐ My batch-3 `--smoke` (`20261229-155013`) is **2 failed**: **`ua-armed-celebration`** and **`ua-armed-gas-throwback`**, both in
 `scenarios/demos/civilians-and-crowd/`, group **RIOT-CONTROL**.
