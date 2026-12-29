@@ -463,6 +463,8 @@ are in §Concepts 8 and 9; "Keyed" names the key *concept* only. Roots scanned: 
 | `Hrot.NED.Descriptors.EntityPlaceRequest` | descriptor | yes: entity id | S | Hrot.Network.NED | A brain's ask to PUT a body at a point and facing (CE-6512, training §48): position, yaw, `Seq` — the Brain group's, applied once per `Seq` by the node that owns the body's `SimTransform`. Reliable, transient-local, keep-last 1 |
 | `Hrot.NED.Descriptors.EntityAirWatch` | descriptor | yes: entity id | S | Hrot.Network.NED | A soldier's "watching the sky" mark (CE-13030, Drone_War §6.2a): `On` — the Brain group's, written by his brain; the perception node shortens an aircraft's acquisition dwell for him. Reliable, transient-local, keep-last 1 |
 | `Hrot.NED.Descriptors.EntityFibreOpticShare` | descriptor | yes: entity id | S | Hrot.Network.NED | The scenario's fibre-optic share on the World Environment (CE-6569): the Brain group's, applied on every other node, so a drone's brain elsewhere reads it (`dtFibreOpticShare` 277). Reliable, transient-local, keep-last 1 |
+| `Hrot.NED.Descriptors.EntityGameplaySettings` | descriptor | yes: entity id | S | Hrot.Network.NED | The scenario's gameplay settings on the World Environment (CE-6677, `dtGameplaySettings` 285): `RespawnDelaySeconds` — the Brain group's, applied on every other node. Reliable, transient-local, keep-last 1 |
+| `Hrot.NED.Descriptors.EntityLiquidStream` | descriptor | yes: entity id | S | Hrot.Network.NED | A unit's flame / water stream (CE-3909, `dtLiquidStream` 284): active, kind, mount, arc origin and velocity, where it ends and after how long — Muscle group: traced by the muscle, sent on change, every node draws from these numbers. Reliable, transient-local, keep-last 1 |
 | `Hrot.NED.Descriptors.EntityStowedAboard` | descriptor | yes: entity id | S | Hrot.Network.NED | The ship a squad's men are still aboard (CE-13110, naval §10.10): the ship's network id - Brain group, authored in the scenario; the commander's feed and the strength colour read it on other nodes. Removal of the mark is not carried yet (CE-13111). Reliable, transient-local, keep-last 1 |
 | `Hrot.NED.Descriptors.EntityLethalitySettings` | descriptor | yes: entity id | S | Hrot.Network.NED | The scenario's lethality scales on the World Environment (CE-6016, devices §3.13h): `DroneEnduranceScale`, `ArmourScale` (≤ 0 = 1) — the Brain group's, applied on every other node so the muscle resolving damage reads what the brain drains the battery by. Reliable, transient-local, keep-last 1 |
 | `Hrot.NED.Descriptors.EntityBridgeCarried` | descriptor | yes: entity id | S | Hrot.Network.NED | A bridge engineer's span and its lay / recover order (CE-4693 BL-S3, `dtBridgeCarried` 247) - Brain group, its brain writes it; the mover reads the order. *(Row added by behaviors at CE-2505: the reflection rail found it undocumented.)* |
@@ -791,6 +793,8 @@ or its number differs.
 | 281 | `dtDisplaySlot` | `Hrot.NED.Descriptors.EntityDisplaySlot` | CE-19004 |
 | 282 | `dtDiveOrder` | `Hrot.NED.Descriptors.EntityDiveOrder` | CE-19010 |
 | 283 | `dtHullState` | `Hrot.NED.Descriptors.EntityHullState` | CE-19010 |
+| 284 | `dtLiquidStream` | `Hrot.NED.Descriptors.EntityLiquidStream` | CE-3909: a unit's flame / water stream, the Muscle → every node |
+| 285 | `dtGameplaySettings` | `Hrot.NED.Descriptors.EntityGameplaySettings` | CE-6677: the scenario's gameplay settings, the Brain → every node |
 
 ## SUMO traffic — a separate protocol on the same domain
 
