@@ -1479,7 +1479,7 @@ has no count today, so `RaiseRequest`'s count rides the report), the incident ma
 advanced by reports, with timeouts), the scene commanders as roles (IR-41), a fire in the picture raising the fire request (SD-12), and aero's `SecureScene.Secure`
 flag folded in (`NOTE_Aero_To_Behaviors_Scene_Secure_Wiring`). Scenario `ir-command-handover`.
 
-### 21.5 Row 4 slice B — the incident picture and the incident machine (CE-13315, SD-10 / SD-11, IR-20 / IR-24 / IR-41) *(behaviors, `2026-12-29`; build-state: READY-TO-BUILD)*
+### 21.5 Row 4 slice B — the incident picture and the incident machine (CE-13315, SD-10 / SD-11, IR-20 / IR-24 / IR-41) *(behaviors, `2026-12-29`; build-state: BUILT `8dc74f2ccc` — as-built at the end of this section)*
 
 **INVENTORY** *(graph `.*Incident.*` → nothing; grep)*: `StaffSystems.Fold` (`:758`) — THE place a report lands in a commander's picture; a Request report already
 carries `Count` / `Wia` / `Kia` (`CommandReport`), which the fold DROPS today · `SubordinateRow.Progress` (`CommandComponents.cs:49`) — the latest PROGRESS per roster
@@ -1526,6 +1526,17 @@ classDiagram
 IncidentPicture.State`) · the first group on scene leads, then the police group (`field IncidentPicture.LeadService`) · the casualties are counted
 (`IncidentPicture.Casualties` ≥ the call's 4) · the state never goes back. ⚠ CE-2633 (the stalled last stretch) holds the vehicles 45–80 m out, so `OnSceneM` is 60
 and the police car reaches it; the ambulance's own arrival waits on CE-2633 or slice C's RVP.
+
+**As built `2026-12-29`** (`8dc74f2ccc`; `ir-command-handover` 7/7 — Called 38.5 s, police lead 38.75 s, Working 158.75 s by the standoff, casualties 4) — deviations:
+
+| as built | why |
+|---|---|
+| `IncidentPicture` id **387** (a freed id) | behaviors' block 418–433 is full; 393 is aero's `CordonState` |
+| an extra `MergeMetres` on the picture | the fold (FDP toolkit) cannot read the HQ's params — the HQ's brain copies `incidentMergeM` there |
+| a near request MOVES the point to its own | the latest caller's fix is the best; a far one still does not |
+| any commander receiving a Casevac / Police / FireService request gets a picture | the toolkit cannot see `SupportCommand`; it is inert elsewhere (only the HQ advances it) |
+| ⚠ **known limit**: `CommandPicture` holds 6 subordinate rows | a police group arriving with all 6 taken gets no row ⇒ its `ObjectiveSecure` is not seen and only the standoff applies |
+| one state step per tick | Called → Dispatched → Assessing → Securing can pass in a few ticks when police are on scene at once (this scenario) — the rows check the states that last |
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
