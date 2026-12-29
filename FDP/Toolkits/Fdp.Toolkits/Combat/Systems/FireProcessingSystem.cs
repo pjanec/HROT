@@ -365,6 +365,23 @@ namespace Fdp.Toolkit.Combat.Systems
                 if (discharger) velocity = ArcLaunch(origin, DischargerPoint(ground, targetPos, firedMount!, pellets, 0), muzzle, high: false);
                 else if (pellets > 1) velocity = PelletVelocity(aimedVelocity, pattern, ordinal, pellets, 0);
 
+                // ⭐⭐ CE-4784 (D-194) / CE-13341 (R-4458) — which rounds fly the POINT MASS (gravity + G7 drag): a HUMAN-aimed round, and EVERY round of a
+                //   tank gun or an autocannon (they are artillery; D-199's "AI rounds stay straight" is now about small arms) — a single round whose
+                //   ammo × weapon states a G7 coefficient, not a missile, not an arc round
+                bool cannon = firedMount?.Category is Fdp.Toolkit.Tkb.Domain.WeaponCategory.TankGun or Fdp.Toolkit.Tkb.Domain.WeaponCategory.Autocannon;
+                float g7 = (evt.Human != 0 || cannon) && pellets <= 1 && missile == null && (warheadBits & WarheadRound.Arc) == 0 && firedMount != null
+                           && repo.HasSingletonManaged<ITkbDatabase>()
+                    ? Fdp.Toolkit.Combat.PointMass.G7BcOf(repo.GetSingletonManaged<ITkbDatabase>(), firedMount, roundType == ammo ? ammo : mountAmmo) : 0f;
+                float dragK = Fdp.Toolkit.Combat.PointMass.DragK(g7);
+                // ⭐ CE-13341 — the AI gunner AIMS for the drop (the fire-control computer): superelevation for the target's range, on top of the spread.
+                //   ⛔ A human's round is left as he held it (the trainee aims)
+                if (g7 > 0f && evt.Human == 0)
+                {
+                    var toTarget = targetPos - (Vector3)muzzlePos;
+                    float incline = MathF.Atan2(toTarget.Z, MathF.Sqrt(toTarget.X * toTarget.X + toTarget.Y * toTarget.Y));
+                    velocity = HitModel.Pitch(velocity, Fdp.Toolkit.Combat.PointMass.AimAngle(velocity.Length(), dragK, toTarget.Length(), incline));
+                }
+
                 // 1. Spawn the bullet entity.
                 var bullet = repo.CreateEntity();
 
@@ -419,14 +436,11 @@ namespace Fdp.Toolkit.Combat.Systems
                     RangeLimitM      = pellets > 1 && firedMount != null && firedMount.Category != Fdp.Toolkit.Tkb.Domain.WeaponCategory.SmokeDischarger
                                        ? firedMount.Range : 0f,   // ⭐ CE-2436 AU-7 — a pellet is spent past its range; ⭐ CE-4670 — a discharger's Range is where it BURSTS (its fuze), never a limit
                 };
-                // ⭐⭐ SD-S7 R-2 (CE-4784; §3.13g-B2 B2-6, D-194 / D-199) — a HUMAN-aimed single round whose ammo × weapon states a G7 coefficient flies the POINT-MASS
-                //   trajectory (gravity + drag); every other round — every AI round — is untouched (Flight 0)
-                if (evt.Human != 0 && pellets <= 1 && missile == null && (warheadBits & WarheadRound.Arc) == 0 && firedMount != null
-                    && repo.HasSingletonManaged<ITkbDatabase>()
-                    && Fdp.Toolkit.Combat.PointMass.G7BcOf(repo.GetSingletonManaged<ITkbDatabase>(), firedMount, roundType == ammo ? ammo : mountAmmo) is > 0f and var bc)
+                // ⭐⭐ SD-S7 R-2 (CE-4784) / CE-13341 — the point-mass round (decided above); every other round is untouched (Flight 0)
+                if (g7 > 0f)
                 {
                     projectile.Flight = 1;
-                    projectile.DragK = Fdp.Toolkit.Combat.PointMass.DragK(bc);
+                    projectile.DragK = dragK;
                     projectile.TrueVelocity = velocity;
                 }
                 repo.AddComponent(bullet, projectile);

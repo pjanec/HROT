@@ -306,6 +306,9 @@ namespace Fdp.Toolkit.Combat.Systems
                 }
                 float total = fragDamage + blastDamage;
                 if (!split && total > 0f) repo.Bus.Publish(new DamageAssessedEvent { HitEntity = e, TotalDamage = total, Effect = dmgEffect, Source = evt.Shooter, OriginalSource = evt.OriginalShooter });   // ⭐ CE-3237 (B-15, DS-1) — every burst event names who fired it
+                // ⭐ CE-13339 — a burst that HURT a HULL put it under fire (only a man in the near-miss ring was stamped): the stamp is how a
+                //   sensed Hit is told from a bump (VehicleCrewNodes.SmokeByThreat) — a shell bursting beside a tank still makes its crew smoke.
+                if (total > 0f && !split && !IsPerson(repo, e)) HitModel.StampUnderFire(repo, e, HitModel.Now(repo));   // a man: the near-miss ring above governs his suppression (CE-4584)
                 // ⭐ CE-3219 (civilians B-1, CV-6) — a STUN burst stuns everyone its blast reaches, for its EffectSeconds scaled by the same blast
                 //   fall-off, barrier and shadow (a wall between a man and the flash spares him). Health is untouched; the owner stores it.
                 float stunSeconds = w.Kind == Fdp.Toolkit.Tkb.Domain.WarheadKind.Stun ? w.EffectSeconds * blastFall * barrier * shadow : 0f;

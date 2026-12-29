@@ -413,9 +413,9 @@ namespace Fdp.Toolkit.Physics.Tests
             Assert.Equal(wholeSide * 0.2f, Assess(tank, VehiclePart.Gun, Facing.Side, penetration: 300f, damage: 100f), 3);
         }
 
-        private Entity Armed(long type)
+        private Entity Armed(long type, float health = 1000f)
         {
-            var e = Body(type, health: 1000f);
+            var e = Body(type, health: health);
             _world.AddComponent(e, new ActorCapabilityState { Capabilities = ActorCapabilities.CanMove | ActorCapabilities.CanShoot });
             return e;
         }
@@ -441,8 +441,10 @@ namespace Fdp.Toolkit.Physics.Tests
             Apply(b, VehiclePart.Gun, 150f);
             Assert.Equal(ActorCapabilities.CanMove, _world.GetComponentRO<ActorCapabilityState>(b).Capabilities);
             var c = Armed(Tank);
-            Apply(c, VehiclePart.Hull, 400f);             // the hull has no effect: health only
+            Apply(c, VehiclePart.Hull, 200f);             // level 51, under the hull's 60: health only
             Assert.Equal(ActorCapabilities.CanMove | ActorCapabilities.CanShoot, _world.GetComponentRO<ActorCapabilityState>(c).Capabilities);
+            Apply(c, VehiclePart.Hull, 100f);             // ⭐ CE-13340 (R-263) — level 77: the crew compartment struck ⇒ it can no longer fight (firepower), it still drives
+            Assert.Equal(ActorCapabilities.CanMove, _world.GetComponentRO<ActorCapabilityState>(c).Capabilities);
         }
 
         // ── ⭐⭐ CE-4670 (vehicle appearance VA-S1, VA-7) — the kill KIND, decided once on the hit that kills ─────────────────────────────
@@ -652,11 +654,62 @@ namespace Fdp.Toolkit.Physics.Tests
             Assert.Equal(0f, _world.GetComponentRO<Health>(tank).Current);
             Assert.Equal(DestructionKind.Catastrophic, _world.GetComponentRO<Health>(tank).Destruction);
 
+            // ⭐ CE-13340 (R-263) — ⛔ SUPERSEDED "the same damage on the HULL ⇒ alive": the hull is the crew compartment — 650 (level 166, past its 110) destroys
+            //   the tank, KNOCKED OUT (its ammunition is in the turret, so no brew-up)
             var hull = Armed(Tank);
             Apply(hull, VehiclePart.Hull, 650f);
-            Apply(hull, VehiclePart.Hull, 200f);
-            Assert.Equal(150f, _world.GetComponentRO<Health>(hull).Current, 3);
-            Assert.Equal(DestructionKind.None, _world.GetComponentRO<Health>(hull).Destruction);
+            Assert.Equal(0f, _world.GetComponentRO<Health>(hull).Current);
+            Assert.Equal(DestructionKind.KnockedOut, _world.GetComponentRO<Health>(hull).Destruction);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13340</c> (R-263, 🔒 user: <i>"it takes 3 shots to kill the T-72"</i> · <i>"after the first shock, T72 still is healthy enough to aim at the Abrams and
+        /// fire back"</i> · <i>"including the damage model, which counts with compartments"</i>) — the T-72 (2500 health, its carousel in the HULL — NedTkbCatalog's stowage): ONE
+        /// M1 APFSDS penetration (1200 ⇒ level 123) through the HULL destroys it, Catastrophic; through the TURRET it can no longer fire but still drives; on a track it is
+        /// the mobility kill (as before). 🔴 Red-proof: the Tank profile's hull stage removed ⇒ the T-72 survives the hull hit with 1300 health.
+        /// </summary>
+        [Fact]
+        public void CE13340_OneM1RoundThroughAT72sHull_DestroysIt_ThroughItsTurret_ItCannotFire()
+        {
+            const long T72Like = 61;
+            var t = Type(T72Like, new DISEntityType { Kind = 1, Domain = 1, Category = 1 });
+            t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 2500f, ArmorFront = 500f, ArmorSide = 250f, ArmorRear = 150f, ArmorTop = 40f,
+                                                       AmmoStowage = new() { VehiclePart.Hull, VehiclePart.Turret } });
+            _db.Register(t);
+
+            var hull = Armed(T72Like, 2500f);
+            Apply(hull, VehiclePart.Hull, 1200f);
+            Assert.Equal(0f, _world.GetComponentRO<Health>(hull).Current);
+            Assert.Equal(DestructionKind.Catastrophic, _world.GetComponentRO<Health>(hull).Destruction);
+
+            var turret = Armed(T72Like, 2500f);
+            Apply(turret, VehiclePart.Turret, 1200f);
+            Assert.True(_world.GetComponentRO<Health>(turret).Current > 0f);
+            Assert.Equal(ActorCapabilities.CanMove, _world.GetComponentRO<ActorCapabilityState>(turret).Capabilities);
+
+            var track = Armed(T72Like, 2500f);
+            Apply(track, VehiclePart.RunningGearL, 1200f);
+            Assert.Equal(ActorCapabilities.CanShoot, _world.GetComponentRO<ActorCapabilityState>(track).Capabilities);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13340</c> — a type with NO ammunition in the hull (the class Tank: the M1's bustle): a T-72 round through its hull (1100 of 3000 ⇒ level 94) is a crew hit —
+        /// it can no longer fight, alive; a second one knocks it out (KnockedOut, never a brew-up). 🔴 Red-proof: the hull's first stage removed ⇒ it still shoots.
+        /// </summary>
+        [Fact]
+        public void CE13340_AHullHitOnATankWithoutHullAmmunition_IsACrewHit_ThenKnockedOut()
+        {
+            const long M1Like = 62;
+            var t = Type(M1Like, new DISEntityType { Kind = 1, Domain = 1, Category = 1 });
+            t.AddDescriptor(new CombatPlatformDefDto { MaxHealth = 3000f, ArmorFront = 600f, ArmorSide = 300f, ArmorRear = 150f, ArmorTop = 50f });
+            _db.Register(t);
+            var m1 = Armed(M1Like, 3000f);
+            Apply(m1, VehiclePart.Hull, 1100f);
+            Assert.True(_world.GetComponentRO<Health>(m1).Current > 0f);
+            Assert.Equal(ActorCapabilities.CanMove, _world.GetComponentRO<ActorCapabilityState>(m1).Capabilities);
+            Apply(m1, VehiclePart.Hull, 1100f);
+            Assert.Equal(0f, _world.GetComponentRO<Health>(m1).Current);
+            Assert.Equal(DestructionKind.KnockedOut, _world.GetComponentRO<Health>(m1).Destruction);
         }
 
         /// <summary>
