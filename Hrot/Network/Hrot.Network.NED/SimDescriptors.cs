@@ -1382,6 +1382,8 @@ namespace Hrot.NED.Descriptors
         /// <summary>A searchlight's azimuth / elevation relative to the hull (rad).</summary>
         public float SearchAz;
         public float SearchEl;
+        /// <summary>⭐ CE-13297 — an emergency vehicle: bit 0 the beacon is lit, bit 1 the siren sounds, bit 2 the crew's beacon switch. Appended.</summary>
+        public byte Emergency;
     }
 
     // ⭐ CE-8001 (CE-4616 ST-0 ③, RV-10; docs/designs/aggregate-units/DESIGN_Stochastic_Units_And_Resolution.md) — a stochastic unit's state,

@@ -929,6 +929,8 @@ namespace Hrot.Map.Common
         public const long Sound_WeaponPistol = 7393;
         public const long Sound_WeaponSniper = 7394;
         public const long Sound_WeaponHowitzer = 7395;
+        /// <summary>⭐ CE-13297 — an emergency vehicle's siren loop. Id 7396 checked free on every lane `2026-12-29`.</summary>
+        public const long Sound_Siren = 7396;
         public const long Sound_Wind = 7361;
         public const long Sound_Birds = 7362;
         public const long Sound_Insects = 7363;
