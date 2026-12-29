@@ -925,12 +925,12 @@ sequenceDiagram
 ```
 *What the picture shows: one operator order to one removal; the only new decision is when a vehicle counts as home.*
 
-⭐ **As built, the pad (CE-3921, backend `2026-12-29`).** `DroneStrikeGroups.TryPadOf` = the pad's local point from `DroneHqs.LaunchPointOf`, `StationPadDto.HeightM` above the
-station's ground; `DroneStrikeGroups.Launch` starts each AIRCRAFT item there (a group of aircraft only starts there too), `ShipToShore.TryRecover` takes it as home.
+⭐ **As built, the pad (CE-3921, backend `2026-12-29`).** `DroneStrikeGroups.TryPadOf` = the pad's local point from `DroneHqs.LaunchPointOf`, at the roof's height (CE-3922, below);
+ `DroneStrikeGroups.Launch` starts each AIRCRAFT item there (a group of aircraft only starts there too), `ShipToShore.TryRecover` takes it as home.
 | detail | ⭐ as built |
 |---|---|
 | "idle at the pad" | landed (`FlightState.Airborne` 0), at rest, its order's destination and itself within 6 m of the pad on the ground plane (the height is not tested: it sets down on whatever roof is there) |
-| `HeightM` vs the roof | the stations' 10 m is a starter value; `living-town`'s hospital roof is 7 m, so the helicopter appears 3 m over it, hovering, and lands on the roof when ordered down |
+| the pad's height (CE-3922, `2026-12-29`) | the surface under the pad point — the building's roof (`TerrainWorld.SurfaceZ` asked from far above, as a rotorcraft lands); `HeightM` only where nothing stands more than 1 m over the station (no terrain, bare ground). On `living-town` the helicopter stands on the 7 m roof. ⛔ Superseded: "`HeightM` above the station's ground; appears 3 m over the roof" |
 | more than one aircraft | spaced 1.5 m like drones (the stocks hold one helicopter each) — ⚠ two would overlap |
 
 Proof `scenarios/demos/living-city/lc-station-heli-launch`, rails `DroneStrikeGroupsTests.CE3921_*`, `ShipToShoreTests.CE3921_*`.

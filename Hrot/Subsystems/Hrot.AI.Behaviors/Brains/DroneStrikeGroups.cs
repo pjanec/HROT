@@ -28,15 +28,27 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>
         /// ⭐ <c>CE-3921</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.2) — the ONE "where does a STATION's AIRCRAFT start and land":
-        /// its roof pad (<c>StationDto.Pad</c>: a local point, <c>HeightM</c> above the station's ground). False — the bay — for anything else: not a station, no pad.
+        /// its roof pad (<c>StationDto.Pad</c>: a local point). False — the bay — for anything else: not a station, no pad.
+        /// <para>⭐ <c>CE-3922</c> — the pad's HEIGHT is the surface under that point (the building's roof: <c>TerrainWorld.SurfaceZ</c> asked from far above,
+        /// the rule a rotorcraft lands by). Only with nothing raised there (no terrain, or bare ground) is it the type's <c>HeightM</c> above the station.</para>
         /// </summary>
         internal static bool TryPadOf(EntityRepository world, Entity hq, out Vector3 pad)
         {
             pad = default;
             if (!Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>()?.Pad is not { } p) return false;
-            pad = DroneHqs.LaunchPointOf(world, hq, p.ForwardM, p.LeftM) + new Vector3(0f, 0f, p.HeightM);
+            pad = DroneHqs.LaunchPointOf(world, hq, p.ForwardM, p.LeftM);
+            float ground = pad.Z, height = ground + p.HeightM;
+            if (world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() && world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is { } terrain)
+            {
+                float surface = terrain.SurfaceZ(pad.X, pad.Y, ground + PadSearchM, Fdp.Toolkit.Terrain.DoorStates.Of(world));
+                if (surface > ground + PadRaisedM) height = surface;
+            }
+            pad.Z = height;
             return true;
         }
+
+        /// <summary>⭐ <c>CE-3922</c> — how far above the station a pad's roof is searched for (m), and how high a surface there must be to be a roof at all.</summary>
+        private const float PadSearchM = 1000f, PadRaisedM = 1f;
 
         /// <summary>⭐ <c>CE-3921</c> — is <paramref name="type"/> an aircraft (its type's locomotion moves in the air)?</summary>
         private static bool IsAircraftType(EntityRepository world, long type)

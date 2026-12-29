@@ -70,13 +70,18 @@
       "before": "launch+3"
     },
     {
-      "name": "it starts over the roof pad, not at the bay",
+      "name": "it starts on the roof pad, not at the bay",
       "on": "field",
       "who": "Hospital strike 1 #1",
       "path": "SimTransform.Position.2",
       "op": ">",
-      "value": 9.0,
+      "value": 6.8,
       "also": [
+        {
+          "path": "SimTransform.Position.2",
+          "op": "<",
+          "value": 7.5
+        },
         {
           "path": "SimTransform.Position.0",
           "op": ">",
