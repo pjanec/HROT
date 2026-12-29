@@ -1167,6 +1167,19 @@ cluster run carries it exactly as a unit's own request.*
 | `Police` APPENDED to `RequestKind` | reuse `Reinforce` for police — `SupportCommandBehavior.KindOf` would hand a police call to infantry |
 | the attack by existing carriers | a new self-detonating charge — §3.9 says compose first |
 
+⭐ **As built `c0c1dc3a9b` (the `RaiseRequest` prerequisite, the worker; reviewed).** `ReportInjection.InjectTo` (`Inject` now ends in it — one publisher);
+`RequestKind.Police = 9` (appended; no `switch` over the enum anywhere, so no arm was needed); `Verbs/ServiceVerbs.cs` `RaiseRequest` (found by its
+`[SharedAiAction]`, checked through `IActionArgsCheck`); its sentence (`ActionSentence`) and a "Services ▸ Raise an emergency call when …" gallery entry.
+Rails `ScenarioRulesTests.CE13314_*` (three) + the sentence rail, red-proved; ScenarioRules / ReportInjection / ParallelBrainsDeterminism 235/235, the
+Rules classes 222/222 under `xvfb-run -a`. Deviations, kept: the verb is `VerbNoState` (Success at once ⇒ fires once, as every one-shot verb); the publish
+runs in the serial follow-up after the brains' phase (as `Malfunction`) — a failure found only there is the trigger's failure reason; a kind given as a
+number is refused.
+
+| ⚠ found for row 4 (CE-13315) | |
+|---|---|
+| the head count is not kept | `PendingRequest` has no count; `StaffSystems.Fold` keeps `Count` only for `FireSupport` (as `Rounds`) ⇒ "Casevac ×4" reaches the picture as ONE request. The number is on the report and in `SquadReportLog`. ⇒ row 4's `IncidentPicture` (SD-10) folds the count, or `PendingRequest` gains one |
+| requests can be pushed out | `CommandPicture` holds 4 requests, oldest dropped first; nothing answers `Police` yet ⇒ row 4's HQ must consume them |
+
 ### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: READY-TO-BUILD — R-4456; waits on backend CE-13308 `PanicRun`, CE-13310 the shelter query)*
 
 **INVENTORY** *(queries run, beside §20's)*: `Fear` (`Creatures/CreatureComponents.cs:23`) keeps where / when the last fright came from, NOT its class — two
