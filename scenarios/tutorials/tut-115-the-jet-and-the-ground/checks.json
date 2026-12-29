@@ -1,0 +1,185 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T115_The_Jet_And_The_Ground.md - built in the editor UI only on air-range.",
+  "runFor": 150,
+  "golden": false,
+  "anchors": {
+    "leg1": {
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        -1400,
+        -3000
+      ],
+      "within": 400
+    },
+    "leg1end": {
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        -100,
+        -3000
+      ],
+      "within": 400
+    },
+    "leg2": {
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        2500,
+        -1680
+      ],
+      "within": 400
+    },
+    "leg2end": {
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        2500,
+        -1020
+      ],
+      "within": 400
+    },
+    "leg3": {
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        -100,
+        300
+      ],
+      "within": 400
+    },
+    "leg3end": {
+      "on": "near",
+      "who": "F-16C Fighting Falcon 1",
+      "point": [
+        -1400,
+        300
+      ],
+      "within": 400
+    }
+  },
+  "expect": [
+    {
+      "name": "jet 1 is never lost",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    },
+    {
+      "name": "jet 1 flies the whole route without ground-collision avoidance",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "FighterPilotState.GcasCount",
+        "op": ">",
+        "value": 0
+      }
+    },
+    {
+      "name": "leg 1 holds 550 m (never below \u00b115)",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 535
+      },
+      "after": "leg1",
+      "before": "leg1end"
+    },
+    {
+      "name": "leg 1 holds 550 m (never above \u00b115)",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 565
+      },
+      "after": "leg1",
+      "before": "leg1end"
+    },
+    {
+      "name": "leg 2 holds 426 m (never below \u00b115)",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 411
+      },
+      "after": "leg2",
+      "before": "leg2end"
+    },
+    {
+      "name": "leg 2 holds 426 m (never above \u00b115)",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 441
+      },
+      "after": "leg2",
+      "before": "leg2end"
+    },
+    {
+      "name": "leg 3 holds 626 m (never below \u00b115)",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "SimTransform.Position.2",
+        "op": "<",
+        "value": 611
+      },
+      "after": "leg3",
+      "before": "leg3end"
+    },
+    {
+      "name": "leg 3 holds 626 m (never above \u00b115)",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 1",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 641
+      },
+      "after": "leg3",
+      "before": "leg3end"
+    },
+    {
+      "name": "jet 2 flies beyond the map edge",
+      "on": "near",
+      "who": "F-16C Fighting Falcon 2",
+      "point": [
+        6000,
+        -2000
+      ],
+      "within": 1000
+    },
+    {
+      "name": "jet 2 never needs ground-collision avoidance",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 2",
+        "path": "FighterPilotState.GcasCount",
+        "op": ">",
+        "value": 0
+      }
+    },
+    {
+      "name": "jet 2 is never lost",
+      "never": {
+        "on": "field",
+        "who": "F-16C Fighting Falcon 2",
+        "path": "Health.Current",
+        "op": "<=",
+        "value": 0
+      }
+    }
+  ]
+}

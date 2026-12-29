@@ -315,6 +315,20 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, DroneStocks.CountOf(Stock(station), TkbEntityTypes.Truck_Ambulance));
         }
 
+        /// <summary>⭐ <c>CE-6704</c> — an order with no type sends the station's first stocked one. 🔴 Red-proof: the default removed ⇒ Failure.</summary>
+        [Fact]
+        public void CE6704_AStationLaunchWithNoType_SendsItsFirstStockedType()
+        {
+            var station = Post(fpv: 0, recon: 0);
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = TkbEntityTypes.Truck_Ambulance, Count = 2 } } }));
+            var block = default(StationLaunchBehavior.Blackboard);
+            var order = default(StationLaunchParams);
+            StationLaunchBehavior.Resolve(in order, ref block, _w, station);
+
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block.Launch, station, _w));
+            Assert.Equal(1, DroneStocks.CountOf(Stock(station), TkbEntityTypes.Truck_Ambulance));
+        }
+
         /// <summary>
         /// ⭐ <c>CE-3921</c> (Urban Incident §19.2) — a station's AIRCRAFT starts at its roof pad (the pad's local point, <c>HeightM</c> above the station), its
         /// vehicle at the bay; a group of aircraft only starts at the pad too. 🔴 Red-proof (compiles): <c>Launch</c> ignoring the pad ⇒ the helicopter at the bay.
