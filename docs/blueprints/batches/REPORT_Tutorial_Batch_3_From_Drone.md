@@ -18,7 +18,7 @@ related-designs:
 | row | design | models | walk |
 |---|---|---|---|
 | **T89** Pilots and radars (CE-13259) | ✅ | ⚠ **3/4** | ✅ 89.1–89.3 |
-| **T90** Damage at sea (CE-13260) | ✅ | ✅ **4/4 · 25 rows** | ⚠ **90.1 walked; 90.2 blocked on `CE-18092`** (a rocketeer is a man + kit) |
+| **T90** Damage at sea (CE-13260) | ✅ | ✅ **4/4 · 25 rows** | ⚠ **90.1 walked; 90.2 blocked on `CE-18109`** (the Weapon combo) — ⛔ I first wrote `CE-18092` **without measuring**; corrected |
 | **T91** Loading, recovering and range (CE-13261) | ✅ | ✅ **5/5 · 32 rows** | ✅ 91.1–91.2 |
 | **T92** Rams and crushes (CE-13262) | ✅ | ✅ **4/4 · 16 rows** | ✅ 92.1–92.2 |
 
@@ -77,4 +77,4 @@ is wrong. ⭐ Unexplained ≠ broken.
 
 ## 6 · ⏳ Remaining
 
-⭐ **T90's take 90.2 only** — blocked on **`CE-18092`** *(equip a man with a LAW)*, a gap this lane already owns. ⛔ Nothing else.
+⭐ **T90's take 90.2 only** — blocked on **`CE-18109`** *(the Unit form's `Weapon` combo publishes no popup)*. ⚠ I first named `CE-18092` from memory; ⭐ measuring the form showed `Weapon` and `In hand` are right there and the obstacle is the COMBO, whose fix is the recipe already proven twice. ⛔ Nothing else outstanding.

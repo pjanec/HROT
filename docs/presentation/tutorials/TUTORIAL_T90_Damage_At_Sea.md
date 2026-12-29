@@ -60,12 +60,20 @@ the naval breach is modelled elsewhere or as data. ⛔ Not established which —
 
 ⭐ And **`M72 LAW` places as an ENTITY of its own** (`TKB 605`) — ⇒ ⭐⭐ **a weapon is a thing on the ground; a rocketeer is a MAN PLUS THAT KIT.**
 
-⇒ ⏳ **What remains for this row:** equip a rifleman with the LAW, then fire at the craft and read `buildingBreaches` for a `frame/` hole.
-⭐⭐ **That is the `DeviceEquip.KitOf` + `HrotForms.DeviceName` surface — already filed as `CE-18092`** *(the order-param render path)*, so this take is
-**blocked on a gap this lane already owns**, ⛔ not on anything unknown.
+⇒ ⏳ **What remains for this row:** give a rifleman the LAW, then fire at the craft and read `buildingBreaches` for a `frame/` hole.
 
-⚠ **Said plainly:** T90's four models are **4/4** and its lesson is proved by them; ⛔ what is unfinished is the **hand-built** half of the row, and
-the reason is named rather than left as *"⏳"*.
+⛔⛔ **CORRECTED — I first wrote that this is blocked on `CE-18092`. It is NOT, and I had not measured it.** `CE-18092` is about an **order's `Mount`
+being a bare number**; equipping a man is a different surface. 📐 **Measured:** a man's **Unit** form carries **`Weapon`** and **`In hand`** fields
+(with `Posture · Aimed at · Strength · Rounds · Skill · Bravery …`) ⇒ ⭐ **the editor CAN give him the LAW** — the walk simply cannot drive the control:
+clicking `Weapon` *(x 1777–1942, y 218)* changes nothing in the published model, and the form's six `List...` buttons sit far below *(y 602–1070)*, in
+another section.
+
+⇒ ⭐⭐⭐ **The real blocker is `CE-18109`** — a `FieldKind.Choice` combo whose popup publishes nothing. ⭐ And the fix is already proven twice
+*(the Home runway pick, the tool strip's families)*: **publish the open menu's rows with their rectangles.**
+
+⚠ **Said plainly because I wrote the wrong blocker into a design and a report:** the first claim named a plausible row from memory instead of opening
+the form. ⭐ One `GET /panels` would have answered it, and did.
+
 
 
 ⚠ **All four models are on `coast`** — the 2 × 2 km terrain that loads in 24–62 s. ⭐ **Not a free choice to change:** the lesson needs open water and a
