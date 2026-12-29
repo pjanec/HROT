@@ -83,7 +83,10 @@ showed it ⇒ ⛔ not a guess about a type name — **a measured runtime value**
 
 ⚠ **Mixed terrains:** `harbour-yard` (the quay), `air-range` (the two flights), `coast` (`nav-unreachable`). ⭐ Three of the five are small;
 ⛔ `coast` is the slow one, shared with T90 — ⭐ so run T90 and this row's `coast` take together rather than paying the load twice.
-⛔⛔ **CORRECTED — the `terrain: None` I flagged was MY OWN READER, not the scenario.** The file keys its sections **`Header` / `Entities`
-(capitalised)** where my probe read `header` / `entities`, so a field that is present read as absent. ⭐ The run settles it: the log says
-*"terrain 'coast'"*. ⚠ **The habit:** ⛔ a scenario-file probe must not assume one casing — ⭐ and *"recorded rather than assumed"* saved this from
-reaching a lane as a false defect report, which is exactly what that discipline is for.
+⛔⛔ **CORRECTED TWICE — and the second correction is the useful one.**
+⭐ First: the `terrain: None` I flagged was **my own reader**, not the scenario — the run's log says *"terrain 'coast'"*.
+⛔ But my first correction said the file *"keys its sections `Header`/`Entities` (capitalised)"*, which implied a convention. ⚠ **That was wrong too.**
+📐 **Measured across every `scenarios/**/scenario.json`: 801 use `header`/`entities`, 216 use `Header`/`Entities`.**
+⇒ ⭐⭐⭐ **BOTH casings are real in this repo, so a scenario probe must accept EITHER** — ⛔ picking one and treating the other as absent is how a present
+field reads as missing. 📌 The same shape bit the panel dump, whose keys are camel-cased.
+⭐ And the habit still held: *"recorded rather than assumed"* kept this from reaching a lane as a false defect report.
