@@ -66,6 +66,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-3470 — a gunner's DeployWeapon reads the weapon system's deploy state; written only outside the phase (WeaponDeploySystem, and the
             //   gunner's own deploy as a follow-up) ⇒ a declared read, served from the tick-start view
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.WeaponSystemState>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.DroneStock>();   // ⭐ CE-13315 — the dispatch HQ asks which station holds a vehicle (written only by DroneStrikeGroupSystem and the launch follow-up, outside the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.CargoRig>();   // ⭐ CE-13164 — AssembleAfterDrop waits until its dropped vehicles are de-rigged (written only by CargoRigSystem and the cargo descent, outside the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.FightingPositionOccupant>();   // ⭐ CE-13017 — a march sends its men out of their fighting positions (written by FightingPositionOccupancySystem, outside the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Traffic.TrafficDemand>();   // ⭐ CE-9010 — a convoy lead asks whether SUMO traffic runs (nobody writes it in the phase)
