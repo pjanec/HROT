@@ -30,6 +30,22 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⭐ **GATE: `Hrot.SimHost.Tests` 1501 passed / 4 failed / 1 skipped — DELTA ZERO**, the same four named failures at base `b043a276a` in a clean worktree (`EntityCreationPackRails` ×2, `ShippedTreesAreCSharpTests(DangerCrossing)`, `UrbanCombatCatalogRails`). `wire-id-check`, `tracker-counts`, `mermaid-check` (33/33) all 0.
 
+**IN PROGRESS — Living City S4's MEDICS** *(`2026-12-29`; [handoff](HANDOFF_Coordinator_To_Aero_Living_City_S4_Medics.md), scope FROZEN at `f311840e35`; started marker pushed)*. Rows **CE-13328** `TreatCasualty` + the squad medic · **CE-13329** `MedicalResponse` search → triage → treat (`ir-medics-treat`) · **CE-13330** stretcher to the ambulance (⏳ waits on drone's CE-15035).
+
+⭐⭐ **CE-13328 DESIGNED** — [§20.1a](../../designs/urban-incident/DESIGN_Urban_Incident_Response.md), diagrams in, `build-state: READY-TO-BUILD`. The inventory found the step genuinely missing (`CasualtyCareBehavior` covers, runs and carries — no treatment phase) and settled the one real question:
+
+| ⛔ "Stabilised" has NO representation today | measured |
+|---|---|
+| an `InjuryState` value | ⛔ impossible: `InjuryState` is DERIVED from Health and never stored (`Injury.cs:17`) |
+| removing `BleedOut` | ⛔ stops nothing: it is only the accumulator, re-added next frame (`BleedOutSystem.cs:42-46`) |
+| calling `Revive` | ⛔ it sets Health = Max — it HEALS. ⚠ And it would empty row 3: a healed man walks, so nobody is left to stretcher |
+
+⭐ **Decision: `EffectState.Stabilised`, an APPENDED byte** — the exact `BurningUntil` precedent (CE-4635): no new component, no new id, and it rides `dtEffectState` to every node. `BleedOutSystem` honours it in its existing chain, so a stabilised man is still Incapacitated and still needs a stretcher but no longer bleeds toward death. ⭐ Written through the HEALTH OWNER (a `$stabilise` patch beside `$revive`, RV-4) — ⛔ never a medic writing another man's component.
+
+⏳ **Next:** build CE-13328 (the appended byte, `CombatLife.Stabilise`, the `$stabilise` patch, the `TreatCasualty` node, and `CasualtyCare` treating before it carries), rails red-proved; then CE-13329 and `ir-medics-treat`.
+
+⛔ **HISTORY — the cordon batch (CE-13319 / CE-13320 / CE-14040), DONE:**
+
 ✅✅ **CE-13319 DONE — `ir-police-cordon` 10/10 PASS, golden captured.** A constable stands on every road into the cordon (6 s · 28.5 s · 29 s · 39.25 s), the plan is the four roads plus four fills, every post is held and the scene is secure at 40 s. Rails `RoadCrossingsGeneratorTests` 11/11 · `SecureSceneBehaviorTests` 10/10, each red-proved by its own compiling mutation.
 
 ⭐⭐ **`CE-14040` CLOSED by coordinator's [STEER](STEER_Coordinator_To_Aero_CE14040_The_Snapshot_Allowlist.md) — and MY OWN INFERENCE ABOUT IT WAS WRONG.** The EQS solver reads a **SoD snapshot that copies only an ALLOWLIST of singletons** (`EntityRepository.Sync.cs`): `ICoverProvider` is on it, the road graph was not — **which is the whole reason cover answered from that view and the roads did not**. One line fixes it (`SyncSingletonById(source, GlobalComponentIds.RoadNetworkHolder)`), taken here as a named cross-lane edit into `Fdp.Core`, railed on a real snapshot and red-proved by deleting the line.
