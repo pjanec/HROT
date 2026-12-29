@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-11-30 (DCP-S1, DCP-S2 built)
+updated: 2026-12-29 (DCP-8: a review / replay holds the device clock — CE-3907)
 build-state: BUILT — DCP-S1 and DCP-S2 (user, `2026-11-30`: "approved … yes write as a design" — R-3120)
-current-answer: §2 (the diagrams) · §3 (the decisions DCP-1 … DCP-7) · §5 (the slices and their scenarios)
+current-answer: §2 (the diagrams) · §3 (the decisions DCP-1 … DCP-8) · §5 (the slices and their scenarios)
 stale-below: nothing yet
 known-rot: none
 known-conflict: AMENDS `DESIGN_Simulated_Devices.md` D-115 (LASE in pause was QUEUED; now it lights a Preview at once — DCP-2) and its R6-4 line "the device ticks on SIM time" (the INPUT timers move to the device clock — DCP-4); that doc carries a pointer here
@@ -82,7 +82,19 @@ classDiagram
     }
     DeviceTickSystem *-- DeviceClock
     DeviceTickSystem *-- DeviceInputMerge
+    class ReplayState {
+      <<existing world flag + DCP-8>>
+      IsActive(world)
+      ExpectReturn(world, L)  «review handler»
+      LastReturn(world)
+    }
+    class LivePointGate {
+      <<existing rule, shared with the recorder>>
+      Arrived(TotalTime, L)  «3 frames at L, bounded»
+    }
     DeviceClock ..> GlobalTime : reads TotalTime, DeltaTime, TimeScale
+    DeviceClock ..> ReplayState : holds
+    DeviceClock *-- LivePointGate
     DeviceInputMerge ..> DeviceClock
     DeviceInputEncoder ..> DeviceClock : same process only
     DesignatorBehavior ..> GlobalTime : sim time (duty cycle)
@@ -149,6 +161,7 @@ wall clock; DCP-6 makes the merge's window wall-equivalent so it stays heard at 
 | **DCP-5** | ⭐ **the paused step:** live = the wall delta since the last frame (`Stopwatch`, capped 0.25 s); a VERIFY run = 1/60 s per paused frame on EVERY device clock of the process (`DeviceClock.RunPausedStep`, set by `ScenarioVerification` at its first frame, cleared at `Finish`; a clock's own `FixedPauseStep` — a rail's — wins). ⚠ AS BUILT: first set per world (the input world only) — 📌 coordinator `e1dede9f5` measured that with input entering the presentation world A the node's merge then stepped on the wall in a pause (`tr-device-replica-drop` red); one process-wide value makes the worlds agree by construction | ⚠ measured: `GlobalTime.UnscaledDeltaTime` is **0 in pause** (`SteppingTimeController.cs:107`) — no wall delta exists in the world. A fixed step makes `atPausedFrame: N` = N/60 device seconds, reproducible |
 | **DCP-6** | ⭐ **the signal window is wall-equivalent:** `SignalSeconds × Rate`, `Rate = TimeScale` while advancing (≥ 1), 1 in pause | a REMOTE encoder heals every 1 s of WALL; at 4× sim, 2 sim seconds = 0.5 wall s ⇒ a healthy replica would flicker "no signal" |
 | **DCP-7** | ⭐ **ONE owner, ONE advancer:** `DeviceClock.Of(world)`; the world's device tick advances it (`Advance(w, this, deviceTick: true)` — always takes it over); a world with NO device tick (the editor of a `--mode all` run: the devices tick on another node) is advanced by the first station host that asks (the verifier, else a scripted station), once per frame — any other caller is a no-op. In-process encoders (`ScriptedStation`, `ReplicaFeeds`) read it by default; the merge is bound to it by the device tick unless a rail set its own clock. A backwards jump (load / seek) ⇒ `Merge.ForgetAll`, and an encoder whose clock went back heals at once | *"one owner per piece of state"*. ⚠ AS BUILT: the advancer rule was added after 📌 the live `tr-device-replica-drop` failed — the editor's clock stood at 0 in a cluster run, so the fake replica's encoder never healed |
+| **DCP-8** | ⭐ **a review / replay HOLDS the device clock** (`CE-3907`, `2026-12-29`; agreed with ui): `DeviceClock` itself (so the device tick and the verify driver get it by construction) does not move while `ReplayState.IsActive`, and after a review not until the sim time has STOOD at the live point (`ReplayState.ExpectReturn`, set by `ReferenceReviewHandler` before the replay is torn down; `LivePointGate`, the recorder's own rule). Then it resumes from the held value. A load / seek is neither ⇒ still reports going back ⇒ `ForgetAll`. The controller sets the flag BEFORE it installs the replay module | the flag alone is not enough: it clears at `FinalizeReview`, and the master snaps the clock back to L only after Commit (📌 CE-3329: the first frame after the return carries L, the next ones the review's clock) ⇒ backwards ⇒ every hearing stamp forgotten |
 
 **Rejected:** sim time for the input timers — a held field never lets go in pause, a dropped replica never reads no signal · wall everywhere — a
 verify run is not reproducible and the timers ignore the sim rate · keeping LASE queued — the user ruled the beam lights · a general pause queue for

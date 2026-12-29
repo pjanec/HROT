@@ -374,7 +374,11 @@ scripted stations keep encoding into A each frame (`ScenarioVerification.cs:2708
 person's station) while a review shows A — buffered, or the review keeps the A→S input hop live — decided with ui (owner of the review); ⛔ never by sending
 the station to S (that skips A's bus, the CE-1993 trap this section closed).
 
+✅ Fixed `2026-12-29` (CE-3907, see §8.1a): the device clock is held through a review.
+
 ### 8.1a Measured — the gap is NOT lost input; the hearing state is forgotten on the return *(ui, `2026-12-29`; CE-6671 / CE-3907)*
+
+✅ **FIXED at the cause `2026-12-29` (backend, CE-3907):** a review no longer moves the device clock ([DCP-8](designs/devices/DESIGN_Device_Clock_And_Pause.md)) ⇒ nothing is forgotten on the return. The H5 "not carried" exemption below is ui's to remove.
 
 ⛔ SUPERSEDES the cause given above (input encoded into A during the review) **for the headless editor tier**, the only one measured. Repro: T76's `checks.json` plus
 `"review": {"at": 12.3}` (a temporary copy, temporary log lines, both removed).
