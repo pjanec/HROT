@@ -428,8 +428,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 | 4 | CE-13290 S0 grammar | backend | ✅ `34c5779050` + `ad7be60bd8` (an unresolved door / building / edge fails, never passes vacuously) |
 | 3 | CE-13292 vehicles through a Garage door | behaviors | ✅ `e13789873b` (merged `4143888f5b`) |
 | 12 | CE-13301 `--macro` tier | behaviors | ✅ `8783d57a10` |
-| 5 + 7 | CE-13294 station types · CE-13296 new types | backend | ⏳ IN PROGRESS — ids 176, 177, 427–429, 660–663 (§19.1) |
+| 5 + 7 | CE-13294 station types · CE-13296 new types | backend | ✅ `c038f2058e` (ids 176, 177, 427–429, 660–663; note to behaviors + unreal-ig) |
+| — | a station is not a drone target (follow-up of 5 + 7) · 9 CE-13298 closures · 8 CE-13297 beacon | backend | ⏳ IN PROGRESS |
 | 6 | CE-13295 launch and recovery | behaviors | after 5 + 7 |
-| 8–11 | beacon · closures · roof landing · population | backend | queued |
+| 10–11 | roof landing · population | backend | queued (designs next) |
 
 Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).
