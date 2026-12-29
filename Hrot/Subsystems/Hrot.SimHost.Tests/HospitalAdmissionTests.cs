@@ -1,0 +1,178 @@
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Motion;
+using Fdp.Toolkit.Replication.Components;
+using Hrot.Map.Common;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13348</c> (<c>R-4456</c>; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §10, §16) — **THE ONE ADMISSION**, the step
+    /// every carrier ends with: the ambulance's <c>EmergencyRun</c> Home leg and the air ambulance on the roof alike.
+    /// <para>🔒 User, <c>2026-12-29</c>: <i>"Can't we do it the same way like the drone station counts its drone and how police station counts its police
+    /// cars?"</i> · <i>"we do not need new component … we need to save component IDs."</i> ⇒ a hospital's beds are a <see cref="DroneStock"/> keyed by
+    /// PRIORITY, exactly as a vehicle station holds its cars. ⛔ No new component.</para>
+    /// 🔴 Red-proofs (compiling mutations): <c>TryTake</c> ignored (admit regardless) ⇒ the full-hospital row red · the dead admitted ⇒ the dead row red ·
+    /// the bed key made a TKB type ⇒ the "a bed is not a vehicle" row red.
+    /// </summary>
+    public sealed class HospitalAdmissionTests
+    {
+        private const long HospitalType = 9101, ManType = 9102, AmbulanceType = 9103;
+
+        private static EntityRepository World(int bedsP1 = 2, int bedsP2 = 4, int bedsP3 = 6)
+        {
+            var w = new EntityRepository();
+            HrotSharedComponentRegistry.RegisterAll(w);
+            Hrot.CGF.CgfComponentRegistry.RegisterAll(w);
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var hospital = new Fdp.Interfaces.TkbTemplate("test hospital", HospitalType);
+            hospital.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.HospitalDto { BedsP1 = bedsP1, BedsP2 = bedsP2, BedsP3 = bedsP3 });
+            db.Register(hospital);
+            db.Register(new Fdp.Interfaces.TkbTemplate("test man", ManType));
+            db.Register(new Fdp.Interfaces.TkbTemplate("test ambulance", AmbulanceType));
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            return w;
+        }
+
+        private static Entity Hospital(EntityRepository w, Vector3 at)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)HospitalType });
+            return e;
+        }
+
+        private static Entity Carrier(EntityRepository w, Vector3 at, params Entity[] aboard)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)AmbulanceType });
+            var buf = new PassengerBuffer();
+            for (int i = 0; i < aboard.Length; i++) buf.Passengers[i] = aboard[i];
+            buf.Count = aboard.Length;
+            w.AddComponent(e, buf);
+            return e;
+        }
+
+        private static Entity Man(EntityRepository w, Vector3 at, int hp)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)ManType });
+            w.AddComponent(e, new Health { Current = hp, Max = 100 });
+            w.AddComponent(e, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            return e;
+        }
+
+        // ───────────────────────── the ambulance path ─────────────────────────
+
+        /// <summary>⭐ A P1 carried to a hospital is ADMITTED: he leaves the scene and a P1 bed is taken.</summary>
+        [Fact]
+        public void CE13348_AP1CarriedToAHospital_IsAdmitted_AndAP1BedIsTaken()
+        {
+            var w = World(bedsP1: 2);
+            var h = Hospital(w, new Vector3(100, 100, 0));
+            var hurt = Man(w, new Vector3(100, 100, 0), hp: 10);
+            Assert.Equal(InjuryState.Incapacitated, Injury.StateOf(w, hurt));   // ⛔ the guard: he must really be a P1
+            var amb = Carrier(w, new Vector3(103, 100, 0), hurt);
+
+            Assert.Equal(2, HospitalAdmission.FreeBeds(w, h, 1));
+            Assert.Equal(1, HospitalAdmission.AdmitFrom(w, amb, h));
+            Assert.Equal(1, HospitalAdmission.FreeBeds(w, h, 1));               // ⭐ one bed gone
+            Assert.False(w.IsAlive(hurt));                                       // ⭐ he has left the scene
+            Assert.Equal(4, HospitalAdmission.FreeBeds(w, h, 2));                // ⛔ a P1 never took a P2 bed
+        }
+
+        /// <summary>⭐⭐ The FULL hospital — the case the handoff asked to be named: he STAYS ABOARD and nobody is admitted, so the run can drive on.</summary>
+        [Fact]
+        public void CE13348_AFullHospital_AdmitsNobody_AndHeStaysAboard()
+        {
+            var w = World(bedsP1: 1);
+            var h = Hospital(w, new Vector3(100, 100, 0));
+            var first = Man(w, new Vector3(100, 100, 0), hp: 10);
+            var second = Man(w, new Vector3(100, 100, 0), hp: 10);
+            var amb = Carrier(w, new Vector3(103, 100, 0), first, second);
+
+            Assert.Equal(1, HospitalAdmission.AdmitFrom(w, amb, h));             // ⭐ the one bed is taken
+            Assert.Equal(0, HospitalAdmission.FreeBeds(w, h, 1));
+            Assert.False(w.IsAlive(first));
+            Assert.True(w.IsAlive(second));                                      // ⛔ the second STAYS ABOARD — never dropped in the car park
+
+            Assert.Equal(0, HospitalAdmission.AdmitFrom(w, amb, h));             // ⭐ and asking again admits nobody
+            Assert.True(w.IsAlive(second));
+        }
+
+        /// <summary>⛔ The DEAD are not admitted: a body takes no bed and is no admission.</summary>
+        [Fact]
+        public void CE13348_TheDead_AreNotAdmitted_AndTakeNoBed()
+        {
+            var w = World(bedsP1: 2);
+            var h = Hospital(w, new Vector3(100, 100, 0));
+            var body = Man(w, new Vector3(100, 100, 0), hp: 0);
+            Assert.Equal(InjuryState.Dead, Injury.StateOf(w, body));
+            var amb = Carrier(w, new Vector3(103, 100, 0), body);
+
+            Assert.Equal(0, HospitalAdmission.AdmitFrom(w, amb, h));
+            Assert.Equal(2, HospitalAdmission.FreeBeds(w, h, 1));
+            Assert.True(w.IsAlive(body));                                        // ⭐ he stays aboard, for the mortuary, not a ward
+        }
+
+        // ───────────────────────── one concept, not two ─────────────────────────
+
+        /// <summary>
+        /// ⭐⭐ 🔒 The user's correction: a hospital counts beds the way a station counts its cars — ⭐ the beds live in a <see cref="DroneStock"/>,
+        /// ⛔ NOT in a component of their own. ⚠ And a bed key is NEGATIVE, so it can never collide with a vehicle's TKB type in the same map.
+        /// </summary>
+        [Fact]
+        public void CE13348_TheBedsAreTheStationStock_AndABedKeyIsNeverAVehicleType()
+        {
+            var w = World(bedsP1: 2, bedsP2: 4, bedsP3: 6);
+            var h = Hospital(w, new Vector3(100, 100, 0));
+            var hurt = Man(w, new Vector3(100, 100, 0), hp: 10);
+            var amb = Carrier(w, new Vector3(103, 100, 0), hurt);
+            HospitalAdmission.AdmitFrom(w, amb, h);
+
+            // ⭐ the live state is the ORDINARY station stock component — the same one a police station uses for its cars
+            Assert.True(w.HasComponent<DroneStock>(h));
+            var stock = w.GetComponentRO<DroneStock>(h);
+            Assert.Equal(1, DroneStocks.CountOf(in stock, HospitalAdmission.BedKeyP1));
+            Assert.Equal(4, DroneStocks.CountOf(in stock, HospitalAdmission.BedKeyP2));
+
+            // ⛔ a bed key is never a TKB type: every one is negative, and TKB types are positive
+            Assert.True(HospitalAdmission.BedKeyP1 < 0 && HospitalAdmission.BedKeyP2 < 0 && HospitalAdmission.BedKeyP3 < 0);
+            Assert.True(HospitalType > 0);
+        }
+
+        // ───────────────────────── the helicopter path ─────────────────────────
+
+        /// <summary>⭐ The air ambulance calls the SAME step on the roof — ⛔ never a second unload per vehicle kind (§21.8).</summary>
+        [Fact]
+        public void CE13348_TheAirAmbulanceOnTheRoof_CallsTheSameAdmission()
+        {
+            var w = World(bedsP2: 3);
+            var roof = Hospital(w, new Vector3(100, 100, 12f));                  // the hospital's roof pad
+            var hurt = Man(w, new Vector3(100, 100, 12f), hp: 40);
+            Assert.Equal(InjuryState.Wounded, Injury.StateOf(w, hurt));          // a P2
+            var heli = Carrier(w, new Vector3(101, 100, 12f), hurt);
+
+            Assert.Equal(1, HospitalAdmission.AdmitFrom(w, heli, roof));
+            Assert.Equal(2, HospitalAdmission.FreeBeds(w, roof, 2));
+            Assert.False(w.IsAlive(hurt));
+        }
+
+        /// <summary>⭐ A carrier finds its hospital by being AT it; one far away finds none.</summary>
+        [Fact]
+        public void CE13348_AHospitalIsFoundOnlyWhenTheCarrierIsAtIt()
+        {
+            var w = World();
+            var h = Hospital(w, new Vector3(100, 100, 0));
+            Assert.Equal(h, HospitalAdmission.HospitalAt(w, new Vector3(110, 100, 0)));
+            Assert.True(HospitalAdmission.HospitalAt(w, new Vector3(400, 100, 0)).IsNull);
+        }
+    }
+}

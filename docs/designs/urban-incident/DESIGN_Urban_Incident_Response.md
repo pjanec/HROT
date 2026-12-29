@@ -807,6 +807,41 @@ succeeds with the beacon out). ⭐ **Why this and not "keep the leg across a re-
 a late order, a vehicle spawned at its RVP, a reload — and it makes the legs **positional rather than historical**. ⛔ Keeping the leg in `Resolve` would
 make the run's state depend on how the order arrived, judged by comparing an RVP "within a few metres": a second mechanism for one outcome.
 
+## 16c. `HospitalAdmission` — **the ONE admission every carrier ends with** *(ship, `2026-12-29`, `R-4456`; `CE-13348`)*
+
+<!-- build-state: BUILT -->
+
+🔒 §21.8: *"a hospital is `Home` with an unload"* — ⛔ never a second unload per vehicle kind, never a second hospital concept. ⭐ The ambulance's
+`EmergencyRun` Home leg and the air ambulance on the roof call the **same** `HospitalAdmission.AdmitFrom`.
+
+### ⭐⭐ A hospital counts its beds the way every other station counts its vehicles
+
+🔒 **User, `2026-12-29`:** *"Can't we do it the same way like the drone station counts its drone and how police station counts its police cars?"* ·
+*"we do not need new component. The TKB is fine, you can do as many DTOs as you want, but we need to save component IDs."*
+
+⛔ **A first build added a `HospitalBeds` component and spent component id 242 on it. That was wrong and is reverted; the id is given back.**
+📐 `StationDto`'s own doc already said it: *"What it holds is its `Gen.DroneStock`"* — a police station and a fire station count their cars with that
+component today (`StationLaunchBehavior:71`).
+
+| ⭐ as built | |
+|---|---|
+| **capacity** — type data | `HospitalDto` (`CE-13294`), already existed: `BedsP1 / P2 / P3` |
+| **free beds** — live state | an ordinary **`DroneStock`** on the hospital entity, keyed by **priority** |
+| **the keys** | `BedKeyP1 = −1`, `P2 = −2`, `P3 = −3` — ⛔ **negative on purpose**: a TKB type is positive, so a bed key can never collide with a vehicle's in the same stock |
+| **admitting** | `DroneStocks.TryTake(key, 1)` — the same call a station makes for a car |
+| ⭐ **components touched** | `DroneStock`, `PassengerBuffer`, `SimTransform` — ⛔ **no new component, no new id** |
+
+| ⚠ the case the handoff asked to be named | |
+|---|---|
+| **a FULL hospital** | `TryTake` fails ⇒ the casualty **stays aboard**, nobody is admitted, and the run drives on to the next hospital. ⛔ He is never admitted into a bed that does not exist, and never dropped in the car park |
+| **the DEAD** | never admitted and take no bed — a body stays aboard, for the mortuary rather than a ward |
+
+🔒 **The generalisable rule this cost me a revert to learn:** ⭐ **a DTO is free; a component id is not.** ⚠ I had the TYPE half right (`HospitalDto`) and
+added the LIVE half as a new component, when an existing component already modelled *"how many of resource X are left"*.
+
+📐 **And it corrected a census of mine:** `ComponentIdCatalogueTests` **prints** the free ids — **17 free in 0–495** (8, 18, 19, 242–255, 280), with
+**496–511 held back as the test-only range**. ⛔ `CE-16028` had claimed *"5 free: 18, 19, 506, 507, 508"*; 506–508 were never usable production ids.
+
 ## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`)*
 
 <!-- build-state: READY-TO-BUILD (R-4456) -->
