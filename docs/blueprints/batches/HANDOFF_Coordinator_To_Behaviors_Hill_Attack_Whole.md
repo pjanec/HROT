@@ -12,7 +12,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → behaviors: the WHOLE hill attack, one lane — ridge, behaviour, smoke, compartment damage, tank ballistics (`2026-12-29`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `4169965b58`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 ⭐ **Replaces** [the peek-never-crest steer](STEER_Coordinator_To_Behaviors_Hill_Attack_Peek_Never_Crest.md) (never merged by this lane — rule 1a): its
 three rows are here, row 2 sharpened by the ridge measurement.
