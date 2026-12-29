@@ -14,8 +14,8 @@ related-designs:
 | # | step | state |
 |---|---|---|
 | 1–2 | the net from the generator, committed, referenced | ✅ `7ae24889c6` — netconvert on the same road graph, `sumoNet { file, anchor 1000,1000 }`; world / roads byte-identical; preview unchanged |
-| 3 | every bay and apron within SUMO's snap radius, a rail | 🔨 worker (`TrafficRoadPoint.Near` on the committed net); measured: doors 9.8 m, aprons 1.8 m |
-| 4 | the nine `lc-*` scenarios; `lc-beacon` on SUMO | queued after step 3 (no builds while the worker builds) |
+| 3 | every bay and apron within SUMO's snap radius, a rail | ✅ `1b53a8e01a` (worker): `CE13307_EveryBayAndApronOfLivingTown_IsWithinSumosSnapRadius`, red-proved. Was: 🔨 worker (`TrafficRoadPoint.Near` on the committed net); measured: doors 9.8 m, aprons 1.8 m |
+| 4 | the nine `lc-*` scenarios; `lc-beacon` on SUMO | ⚠ 9 / 9 PASS on the netted town — but `lc-beacon` is NOT handed to SUMO (no take / refuse logged, the 8 s hold, GOLDEN same) ⇒ CE-5524 → backend, NOTE_Terrain_To_Backend_Lc_Beacon_Never_Handed_To_Sumo (`751ef1a53f`). 🔨 `--smoke` before hand-back |
 
 ### ✅ DONE `2026-12-29` — idle, waiting for a handoff. HANDOFF_Coordinator_To_Terrain_Own_Reds_After_S1 (dispatched `c4304237d9`; started `2c1e104dd4`, merged coordinator)
 | # | row | state |
