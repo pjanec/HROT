@@ -1,0 +1,73 @@
+{
+ "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a720.4 (CE-13311, IR-6) - a burst lights the burnable rooms within its warhead's ignition reach; the house-fire model (CE-3906) spreads them.",
+ "runFor": 70,
+ "golden": false,
+ "expect": [
+  {
+   "name": "the charge bursts",
+   "on": "blast",
+   "n": 1
+  },
+  {
+   "name": "the room within the burst's reach burns (house C, east)",
+   "on": "fire",
+   "point": [
+    237.5,
+    260.5,
+    1
+   ],
+   "within": 1,
+   "before": 5
+  },
+  {
+   "name": "the room beyond the reach is not lit (house C, west)",
+   "never": {
+    "on": "fire",
+    "point": [
+     232.5,
+     260.5,
+     1
+    ],
+    "within": 1
+   },
+   "before": 20
+  },
+  {
+   "name": "the room upstairs is beyond the reach too",
+   "never": {
+    "on": "fire",
+    "point": [
+     234.8,
+     260.5,
+     4
+    ],
+    "within": 1
+   },
+   "before": 20
+  },
+  {
+   "name": "a house beyond the reach never burns (house A)",
+   "never": {
+    "on": "fire",
+    "point": [
+     105,
+     260.5,
+     1
+    ],
+    "within": 6
+   }
+  },
+  {
+   "name": "the fire spreads up the stair by the house-fire model",
+   "on": "fire",
+   "point": [
+    234.8,
+    260.5,
+    4
+   ],
+   "within": 1,
+   "after": 25,
+   "before": 60
+  }
+ ]
+}

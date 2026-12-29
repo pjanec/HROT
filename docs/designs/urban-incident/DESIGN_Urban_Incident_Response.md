@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
+updated: 2026-12-29 (§20.4 S3 row 4, CE-13311) · 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
 build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
 current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ · ⭐ §19 the station as a terrain building + station entity, the HQ macro, scene commanders; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
 stale-below: §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
@@ -1100,7 +1100,7 @@ Rails: `EmbarkNodesTests.CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_An
 `BodyPartReplicationTests.CE4628_TheDemeanour_ReachesTheOtherNode_KindModeFearAndAnger`. ⚠ The loader still walks to the boarding point beside the hull, not to
 the rear doors.
 
-### 20.2 S3 row 3 — the shelter keeps away from the blast and from burning buildings *(backend, `2026-12-29`; CE-13310; build-state: BUILT — R-4456, SD-4)*
+### 20.3 S3 row 3 — the shelter keeps away from the blast and from burning buildings *(backend, `2026-12-29`; CE-13310; build-state: BUILT — R-4456, SD-4)*
 
 **Proven solution** (cover / shelter selection in games and crowd sims): hard-filter hazardous candidates on the query that scores them, with a fallback when
 all are hazardous. Adopted as two more EQS filter tests; a burning building is excluded outright (entering one is never right).
@@ -1150,9 +1150,70 @@ sequenceDiagram
 **Owed by behaviors (CE-13312):** ask the shelter with the blast as the aim's point — `new ThreatAim(Entity.Null, 1, fear.FrightFrom)` instead of
 `default` in `CivilianBehavior.Panic` (and re-point when a new blast frightens him). Until then the burning-building filter is live and the blast filter is idle.
 
+### 20.4 S3 row 4 — a burst lights the rooms near it *(backend, `2026-12-29`; CE-13311; build-state: BUILT — R-4456, IR-6)*
+
+**INVENTORY** *(`search_graph name_pattern=".*(BuildingFire|RoomFire|Ignit).*"` + grep; ⚠ coverage cannot be checked through the CLI)*: ONE house-fire model —
+`BuildingFires` (CE-3906, R-3135, [Flame Weapons §10](../weapons/DESIGN_Flame_Weapons.md)), its one event `BuildingFireEvent`, its one writer `BuildingDamageSystem.ApplyFire`
+(one fire per room), its spread `FireSpreadSystem`. Igniters: the flame (`StructureFlameSystem`), napalm (`NapalmSystem`), the spread. No burst-to-fire path before this.
+
+| # | decision (as built) |
+|---|---|
+| F-1 | `WarheadDto.IgnitesWithinM` (appended TKB field, no component, nothing new on the wire): 0 = lights nothing |
+| F-2 | set on ONE munition, the explosive charge (6043 — the vest, IED and car-bomb load): **10 m, a starter value** (`MunitionTkbCatalog.ChargeIgnitesWithinM`). A grenade, a shell and the sea drone charge state none |
+| F-3 | a room's VOLUME = its corner quad (0.4 m inside the walls) from its floor to the next level (else 3 m); within reach in plan and height together. Walls do not shield |
+| F-4 | "burnable" = any indoor room (`BuildingFires.Burnable`, R-3135); a roof or yard is never lit |
+| F-5 | the shared igniter `BuildingFires.IgniteWithin`, called by `AreaEffectSystem` for each LOCAL burst (the SimHost that owns it; never in a replay, never a remote one) |
+
+```mermaid
+classDiagram
+  direction LR
+  class WarheadDto { <<existing>> +float IgnitesWithinM «new» }
+  class AreaEffectSystem { <<existing>> +IgniteRooms «new» }
+  class BuildingFires { <<existing, the one rule>> +IgniteWithin «new» +DistanceToRoom «new» +TryOfRoom }
+  class BuildingFireEvent { <<existing>> }
+  class BuildingDamageSystem { <<existing, the one writer>> ApplyFire per room }
+  class FireSpreadSystem { <<existing>> portals, stair, vent }
+  AreaEffectSystem --> WarheadDto : reads
+  AreaEffectSystem --> BuildingFires
+  BuildingFires --> BuildingFireEvent
+  BuildingFireEvent --> BuildingDamageSystem
+  BuildingDamageSystem <.. FireSpreadSystem : the lit rooms spread
+```
+*What the picture shows:* the burst is only a fourth igniter; no second fire model, record or writer.
+
+```mermaid
+sequenceDiagram
+  participant CH as ChargeSystem (charge's owner node)
+  participant AE as AreaEffectSystem
+  participant BF as BuildingFires
+  participant BD as BuildingDamageSystem
+  participant SP as FireSpreadSystem
+  CH->>AE: DetonationNotification (local)
+  AE->>BF: IgniteWithin(burst, warhead reach)
+  loop each indoor room within reach
+    BF-->>BD: BuildingFireEvent
+  end
+  BD->>BD: room already holds a fire? else append to the record
+  SP->>BD: later — the stair at 30 s, an open door at 60 s
+```
+*What the picture shows:* the reach is applied once, at the burst; everything after it is the existing spread.
+
+```mermaid
+graph TD
+  subgraph SIM["SimHost DamageAssessmentModule, each frame, in order"]
+    AE["AreaEffectSystem (burst + ignition)"] --> SP["FireSpreadSystem"] --> BD["BuildingDamageSystem (writes the fire)"]
+  end
+  BRAIN["CGF brain node"] -.->|"never runs any of these"| SIM
+```
+*What the picture shows:* producer and writer are in one module on the muscle node — nothing crosses a node and no brain reads terrain.
+
+**Proved:** rails `RoomFireTests.CE13311_*` (the room within the reach lights, the one beyond and the one upstairs do not; no reach ⇒ nothing; an outdoor level never),
+red-proved by three compiling mutations (never called · the distance ignored · the indoor test dropped). Scenario `ir-blast-fire` (`living-town`, a timed charge 9.9 m
+east of house C): the east room at 3.25 s, the west room and upstairs not, house A never, upstairs at 34.25 s by the stair.
+
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
-### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: READY-TO-BUILD — R-4456; waits on backend CE-13308 `PanicRun`, CE-13310 the shelter query)*
+### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: BUILT `2026-12-29` — R-4456; as-built table at the end of this section; scenario `ir-blast-civilians`)*
 
 **INVENTORY** *(queries run, beside §20's)*: `Fear` (`Creatures/CreatureComponents.cs:23`) keeps where / when the last fright came from, NOT its class — two
 padding bytes left · `CivilianFearSystem.cs:90` writes `FrightFrom` / `HeardAt` from the heard sound, which knows its `SoundSourceClass` · the HSM guards
@@ -1337,6 +1398,19 @@ number is refused.
 | the head count is not kept | `PendingRequest` has no count; `StaffSystems.Fold` keeps `Count` only for `FireSupport` (as `Rounds`) ⇒ "Casevac ×4" reaches the picture as ONE request. The number is on the report and in `SquadReportLog`. ⇒ row 4's `IncidentPicture` (SD-10) folds the count, or `PendingRequest` gains one |
 | requests can be pushed out | `CommandPicture` holds 4 requests, oldest dropped first; nothing answers `Police` yet ⇒ row 4's HQ must consume them |
 
+**As built `2026-12-29`** *(`8bf658ec7a`, `e35e348675`; the live run's fixes below)* — the table holds, plus what `ir-blast-civilians` found in a REAL run
+(the unit rails had injected the fright, so none of these showed there):
+
+| found live | root cause | fix |
+|---|---|---|
+| nobody heard the bomb | a charge's burst had no carry — its "shooter" is the carrier, a man with no burst | `CE-2628`: the munition states its own carry ([Sensing §8.2](../../DESIGN_Thermal_And_Acoustic_Sensing.md)) |
+| the Neutral crowd still heard nothing | the hearing's own-side rule dropped the Neutral bomber's blast | `CE-2629`: a civilian hears his own side's LOUD sounds — one rule, `AcousticPerception.HisOwnSide` |
+| far men sheltered beside the blast | crowd contagion copied the neighbour's fright POINT but zeroed its CLASS ⇒ "not a blast" ⇒ the SD-3 run-until-clear gate let go | `CrowdSystem` copies the class with the point (rail `CrowdSystemTests.CE13312_CaughtFear_KeepsTheFrightsClass_…`) |
+| five of eight men 30–36 m off got up Alarmed and stayed | the 2–4 s drop faded the blast's 0.66 below panic 0.6 before the getting-up guards read it | `DropState.Peak` — he gets up with the highest fear he reached while down (rail `CE13312_HeGetsUp_WithTheFearTheBlastGaveHim_…`) |
+| — | SD-4 | the shelter ask carries the blast as its point (`BlastAim`, context slot 1 — backend's CE-13310 NOTE); a new blast that moves it re-asks |
+
+⭐ The scenario's "nobody far runs toward the blast" holds for the FLIGHT (burst +3 … +20 s) — the diagram's onlookers return afterwards, by design.
+
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
@@ -1364,7 +1438,7 @@ classDiagram
   class RoadCrossingsGenerator { <<NEW, FDP Spatial/Eqs>> where the road graph crosses the outer ring }
   class RoadGraphIndex { <<existing>> Navigation/RoadGraphIndex.cs }
   class CoverPointsGenerator { <<existing>> the generator PATTERN copied }
-  class IncidentPicture { <<existing, IR-20>> the report path — scene secure }
+  class IncidentPicture { <<NOT BUILT — behaviors S3 CE-13315>> the report path — scene secure }
   SecureSceneBehavior --> SecureSceneState
   SecureSceneBehavior ..> FindRoadCrossings : asks ONCE
   FindRoadCrossings --> RoadCrossingsGenerator
@@ -1409,6 +1483,104 @@ graph TD
 ```
 *What the picture shows that the prose hid: the generator runs in the **EQS solver on the SimHost**, never in the brain's phase — and the SUMO closure enters
 through a seam `BridgeClosureSystem` **already consumes**, so row 2 adds a source and never a second writer.*
+
+#### 22.1a As built — the ROAD-CROSSINGS half *(aero, `2026-12-29`; the EQS half of CE-13319; `SecureSceneBehavior` is still ⏳ NOT BUILT)*
+
+⭐ **Built:** `RoadCrossingsGenerator` + the `FindRoadCrossings` template, both in `FDP/Toolkits/Fdp.Toolkits/Spatial/Eqs/RoadCrossings.cs` — the one NEW mechanism
+of row 1; everything else in §22.1's class diagram already existed. Rails: `RoadCrossingsGeneratorTests.CE13319_*` (9), plus the template's id in the shared
+`StarterTemplate_BlueprintIdIsTheHashOfItsAssetId` theory.
+
+| the diagram said | as built — unchanged unless the row says otherwise |
+|---|---|
+| `RoadCrossingsGenerator --> RoadGraphIndex : reads the roads ON THE SIMHOST` | ⚠ **deviation, kept:** it reads the `RoadNetworkHolder` singleton and LEASES the blob, walking `Segments` directly. `RoadGraphIndex` is a per-node *adjacency* index (CSR of incident segments, junction radii) — it answers *"what meets at this node"*, and a ring crossing is a *segment* question, so the index adds nothing to walk. The SimHost half of the claim stands: the holder is the node's graph, read in the solver, never in the brain (R-3151) |
+| `..> CoverPointsGenerator : same shape` | ✅ `IEqsGenerator` implemented directly, candidates written into the solver's span, zero allocation, no LINQ |
+| the ask is ONCE | ✅ the template is anchored on **slot 1** (the scene — an entity or the ask's `ContextPoint1`), `SearchRadius` = the outer ring; no scene ⇒ **−1**, not 0, so the solver publishes nothing rather than "no roads" |
+
+⭐ **Three facts the design did not carry, measured while building:**
+
+| | |
+|---|---|
+| ⭐⭐ **a sample landing EXACTLY on the ring is ONE crossing** | 📌 counting "on the ring" as outside emitted the crossing **twice** (a 200 m arm sampled every 5 m is crossed at exactly 50 m) — **two posts on one road**, a realism defect. Inside is `gap <= 0` on both sides of the step. ⚠ It was HIDDEN by the separation dedupe and only a mutation found it, so `CE13319_ASampleLandingOnTheRing_IsOneCrossingNotTwo` pins it with the dedupe **off** |
+| ⭐ **the cheap reject is the Bézier HULL box**, not the chord | a Hermite segment never leaves the box of `P0, P0 + T0/3, P1 − T1/3, P1`; a box wholly inside the cordon or wholly beyond it cannot cross ⇒ one clamp-and-compare per segment on a 19 000-segment graph. Measured independent of the sampling guard (a mutation making it always pass changes no answer) |
+| ⭐ **two carriageways 10 m apart are ONE road in** | `MinSeparationMetres` (10 m) — otherwise a dual carriageway gets two posts facing the same way |
+
+⛔ **`DefencePosts` / `DefencePlan.Step` were examined and NOT extended** (the seam law asks why): they are the squad DEFENCE's post table and planner — windows,
+roofs, frames, set-back, hunters, shoot-and-move, a 900-line staged ask machine. The cordon's rule is "one post per road in, facing out", so `SecureScene` reuses
+`HoldTheLineBehavior` and `CoveragePosts` as §22.1 draws it, and takes nothing from `DefencePosts`. ⚠ If the cordon ever needs men ASSIGNED to posts by coverage,
+`DefencePlan.PickAll`'s nearest-free assignment is the piece to lift — not the table.
+
+#### 22.1a-bis ⚠ A PREMISE OF §22.1 MEASURES FALSE — `IncidentPicture` is NOT built *(aero, `2026-12-29`; R-106)*
+
+📐 **Measured** (`scripts/find.sh IncidentPicture`): **zero code hits** — every hit is in `docs/`. §22.1's class diagram labels it `<<existing, IR-20>>`; that
+label was **wrong** and is corrected above. It is **behaviors' S3 row CE-13315** (the dispatch HQ), dispatched `2026-12-28` and not yet landed — §18.1 moved the
+picture onto the HQ, and the [S4 handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md) itself says the HQ "orders the cordon
+later and reads its report".
+
+⇒ **R-106: the item is not stopped, the blocked PART is.** Everything in §22.1 except the last arrow is unaffected — the rings, the ask, the gap fill, the posts,
+the facing, and knowing that every post is held.
+
+| the reporting half, as built now | why not the alternatives |
+|---|---|
+| ⭐ **`SecureScene` sets `Secure` in its OWN state** once every post is held, and that is what `ir-police-cordon` checks | — |
+| ⛔ build a minimal `IncidentPicture` here | **a second producer of one piece of state** (ruling 9, R-132) — behaviors owns it, and two copies of a shared picture is exactly the disease |
+| ⛔ wait for CE-13315 | the protocol forbids waiting; the rest of the row is buildable today |
+
+⭐ **When behaviors lands CE-13315, the publish is ONE line** from the same `Secure` flag — a NOTE goes to that lane so the wiring is theirs to finish, not a
+second mechanism of mine.
+
+#### 22.1b How a post is GIVEN and FACED — the commander→member seam, measured *(aero, `2026-12-29`; build-state: READY-TO-BUILD — R-4456)*
+
+⚠ **§22.1's class diagram draws `SecureSceneBehavior --> HoldTheLineBehavior : one per post, facing OUT` and says nothing about HOW.** Three things were
+measured before writing any of it, and two of them change what gets built.
+
+| the question | measured | consequence |
+|---|---|---|
+| how does a commander make a subordinate run a named behaviour? | **`AssignTacticalIntentEvent`** — `{ Entity = member, IntentId = "<BehaviorName>", JsonParams, Origin = BehaviorOrigin.Superior }`, published on the bus (`HillAttackCommanderNodes.cs:155` is the precedent: dispatch, then watch `BehaviorState.ActiveBehaviorHash` for the run to start) | ⭐ a **bus publish**, so the cross-entity effect is a command, never a direct write — the parallel rule is met by construction |
+| does `HoldTheLine` carry a post, or a facing? | ⛔ **neither.** `HoldTheLineParamsJsonDto` is `Reach` + `Hold` only; the post is "where he stood when the behaviour started" (`HoldTheLineBehavior.cs:82`) | ⇒ the man is MOVED to his crossing first, and the behaviour is assigned on arrival; **the facing must come from somewhere else** |
+| what makes a posted man FACE a direction? | **`SetEngagementAreaEvent`** with `Origin = Superior` — the one seam a commander already uses for a member's sector (`SquadManeuverRunner.Sector`, CE-2302 / DA-24) | ⭐ "facing out" = an arc centred on the OUTWARD bearing (scene → his post). ⛔ No new facing mechanism |
+
+⛔⛔ **REJECTED: posting the men with a squad play's `MemberOrderKind.Watch`** *(it looked right — `MemberOrder` already carries `Point` + `Sector`, and `SquadDefend`
+posts its men exactly so)*. 🔴 **The one fact that killed it: `EscalationLadder.Watch` has exactly ONE production caller — `HoldTheLineBehavior.cs:90`.** A
+`Watch`-posted policeman therefore **never warns anybody**; the gate's own ladder (`AimAndFireExecutor.cs:791`) applies only when he is already FIRING. ⇒ a cordon
+of `Watch` posts would stand silent, and *"a civilian walking in is warned and turns away"* is an expect row of `ir-police-cordon`. **§22.1's diagram was right.**
+
+```mermaid
+sequenceDiagram
+  participant P as police commander (SecureScene)
+  participant E as EQS (FindRoadCrossings, SimHost)
+  participant B as the bus
+  participant M as policeman i
+  P->>E: ask ONCE — scene in slot 1, radius = the outer ring
+  E-->>P: the crossings, nearest first
+  P->>P: CoveragePosts fills any gap wider than the SOP's
+  loop one per post, while he has no post
+    P->>B: AssignTacticalIntent MoveToLocation(post i), Origin Superior
+    B->>M: he walks to the crossing
+    M-->>P: within PostRadius of it
+    P->>B: AssignTacticalIntent HoldTheLine, Origin Superior
+    P->>B: SetEngagementArea arc round the OUTWARD bearing, Origin Superior
+    B->>M: he holds the post, facing out, warning what he sees
+  end
+  P->>P: every post held?
+  P->>B: scene secure (PD-6)
+```
+*What the picture shows that the prose hid: **two assignments per man, not one** — the move must finish before `HoldTheLine` starts, because the behaviour takes
+his post from where he is standing. And the facing is a THIRD message, on the sector seam, not a parameter of the behaviour.*
+
+```mermaid
+graph TD
+  SS[SecureScene on the commander] -->|AssignTacticalIntentEvent| BUS[the bus]
+  SS -->|SetEngagementAreaEvent| BUS
+  BUS --> ING[the behaviour ingress] --> MAN[policeman: MoveToLocation, then HoldTheLine]
+  MAN --> LAD["EscalationLadder.Watch — HoldTheLine's ONLY production caller"]
+  SS -.->|"rejected: a Watch order never reaches the ladder"| LAD
+  style LAD fill:#fdd
+```
+*What the picture shows that the prose hid: the warning ladder hangs off **one** behaviour. Any post route that does not end in `HoldTheLine` is a silent cordon,
+whatever else it gets right.*
+
+⭐ **Still to decide when built, and small:** the outward arc's half-width, and whether `Hold` (how far he may be drawn off, default 3 m) wants a cordon value.
+Both are SOP params with a PLAN §7 default, per the handoff.
 
 ### 22.2 Row 2 — inside the cordon (CE-13320, PD-5) *(build-state: READY-TO-BUILD — R-4456)*
 

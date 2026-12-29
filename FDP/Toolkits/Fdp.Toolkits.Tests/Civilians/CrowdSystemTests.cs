@@ -236,6 +236,26 @@ namespace Fdp.Toolkit.Civilians.Tests
             Assert.Equal(0f, Fr(w, calmNear).Value);   // a man who shows nothing spreads nothing
         }
 
+        /// <summary>⭐ <c>CE-13312</c> (SD-3) — fear caught from a neighbour brings the fright's CLASS with its place: a man who heard the blast himself
+        /// and then catches his neighbour's copy of it still knows it was a blast (and runs clear of it). 🔴 Red-proof: zero the class on contagion
+        /// (the first build) ⇒ he forgets the blast — 📌 ir-blast-civilians: the far men sheltered beside it.</summary>
+        [Fact]
+        public void CE13312_CaughtFear_KeepsTheFrightsClass_ABlastStaysABlast()
+        {
+            var w = World();
+            var crowds = new CrowdSystem();
+            var src = Civ(w, 0, 0, CivilianMode.Panic, 1f);
+            Fr(w, src).FrightFrom = new Vector3(-50, 0, 0);
+            Fr(w, src).HasFrightFrom = 1;
+            Fr(w, src).LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            var near = Civ(w, 8, 0);
+            Fr(w, near).LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;   // he heard it too
+            Civ(w, 0, 10);
+            for (int i = 0; i < 20; i++) Frame(w, crowds);
+            Assert.Equal(1, Fr(w, near).HasFrightFrom);
+            Assert.Equal((byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion, Fr(w, near).LastClass);
+        }
+
         [Fact]
         public void CE2237_TwoFrightenedNeighbours_DoNotHoldEachOtherFrightened_TheirFearStillFades()
         {

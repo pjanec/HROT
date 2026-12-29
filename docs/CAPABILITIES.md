@@ -1027,6 +1027,7 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
 | ✅ | the emergency beacon and siren: switched on by the crew, or lit and sounding while driving with priority | `lc-beacon` |
 | ✅ | a helicopter lands on a flat roof and lifts off again | `lc-roof-landing` |
 | ✅ | a population area fills its outline with civilians who stay inside it | `lc-population` |
+| ✅ | a bomb sets the rooms near it alight, and the fire spreads through the house | `ir-blast-fire` |
 | ⏳ | driving out of a house garage through its door; a station launching and recovering its vehicle and crew (behaviors lane) | `lc-garage-drive`, `lc-station-launch` |
 
 ## 13. Built but not shown, and not built yet

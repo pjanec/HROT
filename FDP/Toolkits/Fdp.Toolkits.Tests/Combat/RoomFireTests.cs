@@ -2,11 +2,17 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Fdp.Core;
+using Fdp.Interfaces;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Combat.Systems;
 using Fdp.Toolkit.Perception.Signatures;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Terrain;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Combat.Contracts;
+using Fdp.Toolkit.Combat.Events;
+using Fdp.Toolkit.Tkb;
+using Fdp.Toolkit.Tkb.Domain;
 using Xunit;
 
 namespace Fdp.Toolkit.Tests.Combat
@@ -99,6 +105,65 @@ namespace Fdp.Toolkit.Tests.Combat
             Assert.DoesNotContain(up.Step(125.0), e => up.RoomOfEvent(in e) == up._up);
             Assert.Contains(up.Step(131.0), e => up.RoomOfEvent(in e) == up._up);
             up.Dispose();
+        }
+
+        /// <summary>A burst at <paramref name="at"/> of a warhead with <paramref name="reach"/>, through the area effect system; the rooms it asked alight.</summary>
+        private BuildingFireEvent[] Burst(Vector3 at, float reach)
+        {
+            const long Charge = 6043;
+            var db = new TkbDatabase();
+            var round = new TkbTemplate("charge", Charge) { DisType = new DISEntityType { Kind = 2 } };
+            round.AddDescriptor(new WarheadDto { Kind = WarheadKind.HighExplosive, BlastInjuryRadiusM = 1f, IgnitesWithinM = reach });
+            db.Register(round);
+            _w.SetSingletonManaged<ITkbDatabase>(db);
+            _w.RegisterComponent<Health>();
+            _w.RegisterEvent<DetonationNotification>();
+            _w.RegisterEvent<DamageAssessedEvent>();
+            _w.RegisterEvent<DoorCommandEvent>();
+            _w.Bus.Publish(new DetonationNotification { HitX = at.X, HitY = at.Y, HitZ = at.Z, Ammo = Charge });
+            _w.Bus.SwapBuffers();
+            new AreaEffectSystem().Execute(_w, 0.016f);
+            _w.Bus.SwapBuffers();
+            return _w.ReadEvents<BuildingFireEvent>().ToArray();
+        }
+
+        /// <summary>
+        /// ⭐⭐ CE-13311 (IR-6) — a burst 1 m off the east room's volume with a 2 m ignition reach lights THAT room and not the west room beyond it (nor the room
+        /// upstairs); the same burst with no reach lights nothing. 🔴 Red-proof: the reach unread (ignition never called) ⇒ nothing lit; the room's distance ignored ⇒
+        /// the far room lit too.
+        /// </summary>
+        [Fact]
+        public void CE13311_ABurstLightsTheRoomWithinItsIgnitionReach_AndNotOneBeyond()
+        {
+            var east = _l.Rooms[_east];
+            float maxX = MathF.Max(MathF.Max(east.C0.X, east.C1.X), MathF.Max(east.C2.X, east.C3.X));
+            var at = new Vector3(maxX + 1f, east.Centre.Y, east.FloorZ + 0.5f);
+
+            var lit = Burst(at, 2f).Select(e => RoomOfEvent(in e)).ToArray();
+            Assert.Contains(_east, lit);
+            Assert.DoesNotContain(_west, lit);
+            Assert.DoesNotContain(_up, lit);
+            Assert.True(BuildingFires.DistanceToRoom(_l, _l.Rooms[_west], at) > 2f);
+        }
+
+        /// <summary>⭐ CE-13311 — a warhead with no ignition reach lights nothing, however close.</summary>
+        [Fact]
+        public void CE13311_AWarheadWithNoIgnitionReach_LightsNothing()
+            => Assert.Empty(Burst(new Vector3(_l.Rooms[_east].Centre, _l.Rooms[_east].FloorZ + 0.5f), 0f));
+
+        /// <summary>⭐ CE-13311 — a huge reach lights every INDOOR room in it and never a non-burnable one (the roof level, outdoors).
+        /// 🔴 Red-proof: the indoor test dropped ⇒ the roof counted.</summary>
+        [Fact]
+        public void CE13311_ANonBurnableRoom_IsNeverLit()
+        {
+            var at = new Vector3(_l.Rooms[_east].Centre, _l.Rooms[_east].FloorZ + 0.5f);
+            Assert.Contains(_l.Rooms, r => !r.Indoors && BuildingFires.DistanceToRoom(_l, r, at) < 20f);   // something non-burnable IS in reach
+            var lit = Burst(at, 20f);
+            int indoors = 0;
+            foreach (var r in _l.Rooms) if (r.Indoors) indoors++;
+            Assert.Equal(indoors, lit.Count(e => e.Building == _house));
+            Assert.All(lit, e => Assert.True(BuildingFires.TryOfRoom(_t, e.Building, BuildingLayoutCache.Of(_t, e.Building),
+                BuildingFires.RoomOf(BuildingLayoutCache.Of(_t, e.Building), new Vector3(e.X, e.Y, e.Z)), 0, 1f, out _)));
         }
 
         /// <summary>
