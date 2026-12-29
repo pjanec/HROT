@@ -1045,3 +1045,52 @@ paged) · grep of `CivilianBehavior.cs`, `CivilianFearSystem.cs`, `EnterableShel
 Unconscious); `CarryMode.Stretcher` shows `Wounded.Stretcher`; `Medic.Treat` waits for HROT's `Treating` gesture; the police car's and ambulance's beacon flashes
 on HROT's `LightKind`. ⇒ HROT owes: the `Treating` gesture, the stretcher's position for a carried man, the ambulance openings, and triage kinds if the
 look should differ by category (IR-8 says no colour tags yet).
+
+## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
+
+### 21.2 Row 2 — the walking wounded (CE-13313, SD-5) *(build-state: READY-TO-BUILD — R-4456)*
+
+**INVENTORY** *(queries run)*: `search_graph name_pattern ".*(Marker|PointMarker|Waypoint|RefKey).*(Find|Nearest|Lookup|Index|Of).*" label Method` → no marker
+lookup · grep `TkbEntityTypes.Point` → editor-only readers (`NamedPointGizmo`, `CanvasMapPickAdapter`) · `EntitiesInRadiusGenerator` walks the collider grid
+(`SpatialHashSystem.cs:115`, `PhysicsCollider` only) ⇒ a Point marker is NOT in it · `CoverPointsGenerator.cs:64` builds a query inside `Generate` (the
+precedent) · `EqsSolverSystem.cs:202` solves in parallel ⇒ a generator holds no per-instance cache · `StanceId` has no sitting ⇒ he waits crouched.
+
+```mermaid
+classDiagram
+  direction LR
+  class CivilianBehavior { <<existing>> +Casualty(p, ws) — CHANGED: Wounded walks, Incapacitated lies }
+  class WoundedState { <<NEW, in both blackboards>> +EqsSensorHandle Sensor +byte Asked, Answered, Moving, Arrived +Vector3 Goal }
+  class CivilianParams { <<existing, appended>> +WoundedWalkSpeed 0.8 +CollectionSearchMetres 300 +ClearOfBlastMetres 60 }
+  class FindCollectionPoint { <<NEW EQS template>> }
+  class CollectionPointGenerator { <<NEW, FDP Spatial/Eqs>> Point markers (8816) labelled CCS… within the radius, nearest first }
+  class Injury { <<existing>> StateOf: Ok · Wounded · Incapacitated · Dead }
+  class LocomotionMoveTo { <<existing>> }
+  CivilianBehavior --> WoundedState
+  CivilianBehavior --> Injury : Wounded ⇒ walk, else lie
+  CivilianBehavior ..> FindCollectionPoint : asks once
+  FindCollectionPoint --> CollectionPointGenerator
+  CivilianBehavior --> LocomotionMoveTo : 0.8 m/s
+```
+*What the picture shows that the prose hid: the casualty state does not grow a second machine — one activity branches on the injury the type already
+separates, and the collection point is an EQS answer (solved where the world is), not a scan the brain does.*
+
+```mermaid
+sequenceDiagram
+  participant A as Casualty activity (brain, per man)
+  participant E as EQS (FindCollectionPoint)
+  participant L as LocomotionMoveTo
+  A->>A: Injury.StateOf — Incapacitated / Dead ⇒ lie prone (as today), done
+  A->>E: Wounded: ask once (ContextSlot0 = self, radius 300 m)
+  E-->>A: the nearest CCS marker's point — or none
+  A->>A: none ⇒ goal = 60 m from Fear.FrightFrom, straight away (no source ⇒ he stays)
+  A->>L: walk to the goal, 0.8 m/s, standing
+  L-->>A: arrived ⇒ crouch, wait (Running)
+  A->>A: each tick: worse (Incapacitated) ⇒ stop, lie
+```
+*What the picture shows: one round trip at the start, then a plain walk — and a man who gets worse on the way lies down where he is.*
+
+| decision | rejected — one line |
+|---|---|
+| the CCS is an EQS answer | a brain-side scan of every Point marker — a query per man in the parallel phase |
+| one activity, branching on `InjuryState` | a new HSM state — the `Wounded` guard, the reaction HSM and its edge rail would all have to learn it |
+| no CCS ⇒ walk clear of the blast (SD-3's 60 m), then wait | stand where he is — the scenario's "the Wounded walk away" row could never hold |
