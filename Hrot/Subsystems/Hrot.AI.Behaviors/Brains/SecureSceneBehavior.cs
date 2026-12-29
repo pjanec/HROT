@@ -12,7 +12,7 @@ using Fdp.Toolkit.Behavior.Events;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Spatial.Eqs;
 using FDP.Eqs;
-using Hrot.AI.Behaviors.Components;
+using Hrot.Map.Common.Components;
 using Hrot.Map.Definitions.Behavior;
 
 namespace Hrot.AI.Behaviors.Brains

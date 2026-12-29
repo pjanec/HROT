@@ -7,7 +7,7 @@ using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Behavior.Events;
 using Hrot.AI.Behaviors.Brains;
-using Hrot.AI.Behaviors.Components;
+using Hrot.Map.Common.Components;
 using Hrot.Map.Definitions.Behavior;
 using Xunit;
 

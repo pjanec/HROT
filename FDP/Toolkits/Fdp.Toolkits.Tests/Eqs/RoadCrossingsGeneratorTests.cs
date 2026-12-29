@@ -170,29 +170,34 @@ namespace Fdp.Toolkit.Tests.Eqs
         }
 
         /// <summary>
-        /// ⭐⭐ THE PATH PRODUCTION ACTUALLY TAKES: the road graph comes from the <c>ZoneEnvironmentData</c> ECS singleton — what
-        /// <c>CarKinematicsSystem</c>, <c>PathfindingSolverSystem</c> and <c>GroundSurfaces</c> read — with NO <c>RoadNetworkHolder</c> at all.
-        /// 📌 ir-police-cordon measured the cost of reading the holder first: ZERO crossings in a live editor run, so the cordon ringed the
-        /// whole circle geometrically and posted not one road.
-        /// 🔴 Red-proof (compiles): drop the singleton arm and read only the holder ⇒ 0 crossings here.
+        /// ⭐⭐ THE PATH PRODUCTION TAKES, and the one <c>CE-14040</c> opened: the road graph reaches an EQS solve because the
+        /// <c>RoadNetworkHolder</c> is on the SoD snapshot's singleton ALLOWLIST (<c>FDP/Engine/Fdp.Core/EntityRepository.Sync.cs</c>) — the
+        /// same list that carries <c>ICoverProvider</c>, which is why COVER answered from a solve and the roads did not.
+        /// 📌 Before that line a live editor run answered ZERO crossings on every tick and the cordon posted not one road.
+        /// 🔴 Red-proof (compiles): remove the <c>RoadNetworkHolder</c> line from the allowlist ⇒ this answers "no graph".
+        /// ⚠ SUPERSEDED: a rail here read the graph from <c>ZoneEnvironmentData</c>. That was aero's own wrong inference — the source was
+        /// never the problem (coordinator's STEER, measured).
         /// </summary>
         [Fact]
-        public void CE13319_TheRoadGraph_ComesFromTheZoneEnvironmentSingleton_WithNoHolder()
+        public void CE14040_TheRoadGraph_IsOnTheSolverSnapshotsSingletonAllowlist()
         {
-            using var w = new EntityRepository();
-            w.RegisterComponent<SimTransform>();
+            using var live = new EntityRepository();
+            live.RegisterComponent<SimTransform>();
             var roads = TestTownRoads.Build();
-            w.SetSingleton(new ZoneEnvironmentData { RoadNetwork = roads });
+            using var holder = new RoadNetworkHolder(roads, takeOwnership: true);
+            live.SetSingletonManaged(holder);
+            var self = live.CreateEntity();
+            live.AddComponent(self, new SimTransform { Position = new Vector3(200f, 120f, 0f), Rotation = Quaternion.Identity });
 
-            var self = w.CreateEntity();
-            w.AddComponent(self, new SimTransform { Position = new Vector3(200f, 120f, 0f), Rotation = Quaternion.Identity });
+            using var snapshot = new EntityRepository();
+            snapshot.SyncFrom(live);   // what the EQS solver reads: only the allowlisted singletons travel (SyncFrom borrows them)
+
             var sensor = Ask(self, new Vector3(200f, 200f, 0f), 50f);
             Span<EqsResult> found = stackalloc EqsResult[32];
-
-            int n = new RoadCrossingsGenerator().Generate(self, ref sensor, w, found);
-            roads.Dispose();
+            int n = new RoadCrossingsGenerator().Generate(self, ref sensor, snapshot, found);
 
             Assert.Equal(4, n);
+            Assert.Equal(0, found[0].Flags & RoadCrossingsGenerator.FlagNoRoadGraph);
         }
 
         /// <summary>
