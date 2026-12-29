@@ -2517,3 +2517,40 @@ sequenceDiagram
 | ⚠ **three preconditions worth knowing** (each cost real time) | a casualty needs `Health.Max` **and** `InjuryThresholds` or `Injury.StateOf` reads him **Ok** — `Current` alone is not a casualty; the person-carrier profile is **declared only on soldier types**, so a civilian paramedic (1101) cannot lift anyone today; and a casualty must still be ALIVE when the carry is ordered — a wound survivable at t=0 may not be at t=45 |
 
 | ⚠ seats | the 427 has **two** PASSENGER seats (its pilot and crewman sit in Crew seats, which no hold counts). A casualty and his bearer fill it ⇒ a third man cannot board, and a Pickup hold naming a party of three never releases. 📌 That is why this scenario sends ONE bearer |
+
+## 24. Police patrols — the cars that are already out *(drone, `2026-12-29`; R-4456; CE-13316, IR-26 / SD-13; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_Patrols_And_Stretcher_Load.md))*
+
+### 24.1 INVENTORY — measured `2026-12-29` *(grep + call-site reads; ⚠ the codebase-memory graph was not consulted, so coverage is not graph-confirmed)*
+
+| the handoff's hint | what is actually there |
+|---|---|
+| ⛔ *"a generic patrol behaviour may already exist (`BehaviorRegistry` names one) — extend it, never a second"* | 📐 **It does not.** The three hits are a **doc-comment example** (`BehaviorRegistry.cs:149`, *"e.g. `FleeToSafety` or `Patrol`"*), an **FDP examples scenario** (`MissionCommandScenario`) and an **FBT visual demo**. ⛔ `BehaviorNames` has no patrol, and the curated registrar has none. ⇒ this builds the FIRST one, not a second |
+| the road target | ⭐ **`RoadPointsGenerator`** exists (`Spatial/Eqs/SceneTemplates.cs`, CE-13321) with `BeyondMetres` / `DepthMetres` / `HullLengths`; `FindRendezvous` already uses it. ⇒ a patrol needs a TEMPLATE over it, not a new generator |
+| driving in traffic | ⭐ `RoadUse.InTraffic` / `InTrafficPriority` (`RoutePlanner`, `LightRuleSystem`) — a move carries it, nothing new |
+| asking EQS from a behaviour | ⭐ **`SquadManeuverRunner.AskTerrainAll`** — ONE ask, never per frame; returns false until it answers. 📌 `SecureSceneBehavior` (aero, CE-13319) is the model, including its lesson: *"no road graph yet" is NOT a plan — ask again* |
+| the dispatch | ⭐ `SupportCommandBehavior` + `EmergencyDispatch.HqFor` (drone, CE-13333) — the HQ is recognised by its `SupportCommand` SOP |
+| the fallback launch | ⭐ `StationLaunch` (CE-13295) |
+| the beacon | ⭐ `LightRuleSystem` CE-13297 — beacon = the crew's switch OR a priority drive; the siren follows. ⇒ a patrol answering a call drives `InTrafficPriority` and the beacon comes on BY ITSELF |
+
+### 24.2 The shape
+
+```mermaid
+stateDiagram-v2
+    [*] --> Patrolling
+    Patrolling --> Patrolling: arrived ⇒ ask EQS for the next road point in the district
+    Patrolling --> Answering: the HQ sends him (nearest FREE car, within PatrolAnswerSeconds)
+    Answering --> Patrolling: released at the scene
+    note right of Answering
+        InTrafficPriority ⇒ the beacon
+        and siren come on by themselves
+        (CE-13297) — nothing new here.
+    end note
+```
+*What the picture shows that prose hid: there is no "go on patrol" and "answer a call" pair of behaviours — answering is the SAME car changing its target and its road use.*
+
+| | |
+|---|---|
+| **the district** | `PatrolRadiusMetres` 400 m round HIS station (SD-13) — the whole of `living-town` |
+| **each leg** | an EQS ask over `RoadPointsGenerator` centred on the station; ⛔ never the point he has just left |
+| **who answers** | the HQ picks the nearest FREE patrol car that can reach the scene within `PatrolAnswerSeconds` 240 s; else the station launches one (`StationLaunch`) |
+| **the scenario** | `ir-patrol`: two cars patrol in traffic and never leave their district · a call near one sends THAT car, the other keeps patrolling · with both too far the station launches |
