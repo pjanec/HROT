@@ -56,31 +56,14 @@ namespace Fdp.Toolkit.Spatial.Eqs
             var order = EqsContext.SelfPosition(repo, observer, sensor, out var selfPos) ? new Vector2(selfPos.X, selfPos.Y) : anchor;
             var world = Fdp.Toolkit.World.WorldQuery.Of(view);
 
-            // ⭐⭐ THE SOURCE IS `ZoneEnvironmentData`, the ECS singleton — what `CarKinematicsSystem`, `PathfindingSolverSystem` and
-            //   `GroundSurfaces` all read. 📌 Measured by ir-police-cordon: reading the `RoadNetworkHolder` FIRST answered ZERO crossings
-            //   in a live editor run (the cordon then ringed the whole circle geometrically, 6 posts, no road posted). The holder is the
-            //   holder's own words a "thread-safe PROJECTION ... for consumers that cannot reach the ZoneEnvironmentData ECS singleton",
-            //   published for BACKGROUND readers; the solver's view carries the unmanaged singleton, not necessarily the managed one.
-            //   ⇒ the singleton first, the holder (leased, because a terrain commit may replace it) as the fallback.
-            var roads = repo.HasSingleton<global::CarKinem.Road.ZoneEnvironmentData>()
-                ? repo.GetSingleton<global::CarKinem.Road.ZoneEnvironmentData>().RoadNetwork
-                : default;
-            using var lease = roads.Segments.IsCreated || !repo.HasSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()
-                ? default(global::CarKinem.Road.RoadNetworkHolder.Lease?)
-                : repo.GetSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()!.Borrow();
-            if (lease is { } held) roads = held.Value;
-            // ⭐ "this node has NO road graph" and "no road crosses the ring" are different answers, and a cordon must not treat them alike:
-            //   the first is a node that cannot know the roads, the second is open ground. The flag rides on the answer (§22.1e).
-            if (!roads.Segments.IsCreated || roads.Segments.Length == 0)
-            {
-                if (candidates.Length > 0)
-                {
-                    candidates[0] = new EqsResult { EntityId = 0, PositionX = anchorPos.X, PositionY = anchorPos.Y, PositionZ = anchorPos.Z,
-                                                    Flags = FlagNoRoadGraph, FlagsMeaningful = FlagNoRoadGraph };
-                    return 1;
-                }
-                return 0;
-            }
+            // ⭐⭐ THE GRAPH COMES FROM THE `RoadNetworkHolder`, LEASED — and it reaches an EQS solve because `CE-14040` put it on the SoD
+            //   snapshot's singleton allowlist (`EntityRepository.Sync.cs`). ⛔ NOT `ZoneEnvironmentData`: that is the in-world readers' copy of
+            //   one blob and is not synced to a snapshot; the holder is the one meant for a background reader, and its LEASE survives a terrain
+            //   republish mid-solve (CE-3128). 📌 Before the allowlist line, this answered zero crossings on every tick of a live editor run.
+            if (!repo.HasSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()) return NoGraph(anchorPos, candidates);
+            using var lease = repo.GetSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()!.Borrow();
+            var roads = lease.Value;
+            if (!roads.Segments.IsCreated || roads.Segments.Length == 0) return NoGraph(anchorPos, candidates);
 
             Span<float> d2s = stackalloc float[candidates.Length];
             float sep2 = MinSeparationMetres * MinSeparationMetres;
@@ -114,6 +97,16 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 }
             }
             return count;
+        }
+
+        /// <summary>⭐ The ONE "this node has no road graph" answer: a single candidate at the anchor carrying <see cref="FlagNoRoadGraph"/>.
+        /// ⛔ Never 0 — a reader must be able to tell IGNORANCE from "no road crosses the ring", which is open ground and a real answer.</summary>
+        private static int NoGraph(Vector3 anchor, Span<EqsResult> candidates)
+        {
+            if (candidates.Length == 0) return 0;
+            candidates[0] = new EqsResult { EntityId = 0, PositionX = anchor.X, PositionY = anchor.Y, PositionZ = anchor.Z,
+                                            Flags = FlagNoRoadGraph, FlagsMeaningful = FlagNoRoadGraph };
+            return 1;
         }
 
         /// <summary>How many samples a segment of <paramref name="length"/> metres gets.</summary>
