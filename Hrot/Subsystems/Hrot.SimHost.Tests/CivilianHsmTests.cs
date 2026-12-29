@@ -181,6 +181,102 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.Mode is CivilianMode.Alarmed or CivilianMode.Panic, $"{w.Mode}");
         }
 
+        // ── ⭐ CE-13313 (Urban Incident §21.2, SD-5) — the walking wounded ──────────────────────────────────────────────────
+
+        /// <summary>The solver's answer for his collection-point ask, written on the child sensor (this world runs no solver).</summary>
+        private static void AnswerCollectionPoint(World w, Vector3 at)
+        {
+            var asked = Entity.Null;
+            foreach (var e in w.Repo.Query().With<Fdp.Toolkit.Spatial.Eqs.EqsSensor>().With<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>().Build())
+                if (w.Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(e) is { } sensor && sensor.ContextSlot0 == w.Unit
+                    && sensor.BlueprintId == Fdp.Toolkit.Spatial.Eqs.FindCollectionPoint.BlueprintId) asked = e;
+            Assert.False(asked.IsNull, "he asked for a collection point");
+            ref var buffer = ref w.Repo.GetComponentRW<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(asked);
+            buffer.GetSpanRW()[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = at.X, PositionY = at.Y, PositionZ = at.Z };
+            buffer.Count = 1;
+            buffer.LastUpdateTick = 1;
+        }
+
+        private static unsafe MoveToParams Walk(World w)
+        {
+            var loco = w.Loco;
+            Assert.Equal(NavigationConstants.ActionIdMoveTo, loco.ActiveAction);
+            return *(MoveToParams*)loco.Params;
+        }
+
+        private static World Hurt(float health)
+        {
+            var w = new World();
+            w.Start();
+            for (int i = 0; i < 4; i++) w.Tick();
+            w.Health(health);
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal("Casualty", w.State());
+            return w;
+        }
+
+        /// <summary>⭐ A wounded man walks, standing, at 0.8 m/s to the collection point the query answered, and waits there crouched.
+        /// 🔴 Red-proof (compiles): the walk issued at <c>WalkSpeed</c> ⇒ 1.4 m/s ⇒ red.</summary>
+        [Fact]
+        public void CE13313_AWoundedMan_WalksToTheCollectionPoint_AndWaitsThereCrouched()
+        {
+            var w = Hurt(40f);
+            AnswerCollectionPoint(w, new Vector3(130f, 240f, 0f));
+            for (int i = 0; i < 4; i++) w.Tick();
+            var walk = Walk(w);
+            Assert.Equal((130f, 240f), (walk.Destination.X, walk.Destination.Y));
+            Assert.Equal(CivilianBehavior.DefaultWoundedWalkSpeed, walk.Speed, 3);
+            Assert.Equal(StanceId.Standing, w.Stance);
+            Assert.Equal(CivilianMode.Casualty, w.Mode);
+
+            w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;   // he is there
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal(StanceId.Crouched, w.Stance);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+            Assert.Equal("Casualty", w.State());
+        }
+
+        /// <summary>⭐ No collection point answered ⇒ he walks to the point 60 m from the fright, straight away; with no fright he crouches where he is.
+        /// 🔴 Red-proof (compiles): the point 60 m from HIM instead ⇒ (100, 260) ⇒ red.</summary>
+        [Fact]
+        public void CE13313_WithNoCollectionPoint_HeWalksClearOfTheBlast()
+        {
+            var w = new World();
+            w.Start();
+            for (int i = 0; i < 4; i++) w.Tick();
+            Heard(w, new Vector3(100f, 180f, 0f));                       // 20 m south of him (100, 200)
+            w.Health(40f);
+            w.Run(CivilianBehavior.ShelterWaitSeconds + 0.5);
+            var walk = Walk(w);
+            Assert.Equal(100f, walk.Destination.X, 2);
+            Assert.Equal(180f + CivilianBehavior.DefaultClearOfBlastMetres, walk.Destination.Y, 2);
+
+            var quiet = Hurt(40f);
+            quiet.Run(CivilianBehavior.ShelterWaitSeconds + 0.5);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, quiet.Loco.ActiveAction);
+            Assert.Equal(StanceId.Crouched, quiet.Stance);
+        }
+
+        /// <summary>⭐ An incapacitated man lies and asks nothing; a wounded one who gets worse on the way stops and lies.
+        /// 🔴 Red-proof (compiles): the injury tested only before the ask ⇒ the worse man walks on ⇒ red.</summary>
+        [Fact]
+        public void CE13313_AnIncapacitatedMan_Lies_AlsoWhenHeGetsWorseOnTheWay()
+        {
+            var down = Hurt(20f);
+            down.Run(CivilianBehavior.ShelterWaitSeconds + 0.5);
+            Assert.Equal(StanceId.Prone, down.Stance);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, down.Loco.ActiveAction);
+
+            var w = Hurt(40f);
+            AnswerCollectionPoint(w, new Vector3(130f, 240f, 0f));
+            for (int i = 0; i < 4; i++) w.Tick();
+            Walk(w);
+            w.Health(20f);
+            for (int i = 0; i < 4; i++) w.Tick();
+            Assert.Equal(StanceId.Prone, w.Stance);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+        }
+
         // ── ⭐ CE-2322 (AQ97 D, R-2062) — a civilian's fear reacts on ANY task ─────────────────────────────────────────────────
 
         /// <summary>
@@ -313,7 +409,7 @@ namespace Hrot.SimHost.Tests
                 Assert.Equal("Alarmed", w.State());
             }
 
-            w.Health(40f);   // below the default WoundedBelow (0.6)
+            w.Health(20f);   // incapacitated (below 0.3) — ⭐ CE-13313: a merely wounded man walks to a collection point
             for (int i = 0; i < 3; i++) w.Tick();
             Assert.Equal("Casualty", w.State());
             Assert.Equal(CivilianMode.Casualty, w.Mode);
@@ -367,7 +463,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("Panic", w.State());   // a second panic starts afresh: waits again
             for (int i = 0; i < 400 && w.State() == "Panic"; i++) w.Tick();
             Assert.Equal("Cower", w.State());
-            w.Health(40f);
+            w.Health(20f);
             for (int i = 0; i < 3; i++) w.Tick();
             Assert.Equal("Casualty", w.State());
             Assert.False(Effects.IsCowering(w.Repo, w.Unit));
