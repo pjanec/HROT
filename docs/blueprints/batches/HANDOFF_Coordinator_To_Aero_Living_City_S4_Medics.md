@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: Living City S4's medics, in parallel (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"Chexk lanes some are idle , many just running canaries and doing nothing, slowing down the progress"*.
+Dispatched at `f311840e35`. 🔒 User, `2026-12-29`: *"Chexk lanes some are idle , many just running canaries and doing nothing, slowing down the progress"*.
 Your cordon is done (CE-13319, CE-13320, CE-14040) — thank you.
 
 **What it is:** the paramedics at a scene — they search, triage, kneel and treat (Unreal's kneel-and-treat clips play on HROT's `Treating` gesture), and later

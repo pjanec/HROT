@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF coordinator → ui: tutorial batch 12 — T106 and T107, take these IN ORDER
 
-Dispatched at `<DISPATCH>` on `coordinator`. 🔒 User, `2026-12-29`: *"Chexk lanes some are idle , many just running canaries and doing nothing, slowing down
+Dispatched at `f311840e35` on `coordinator`. 🔒 User, `2026-12-29`: *"Chexk lanes some are idle , many just running canaries and doing nothing, slowing down
 the progress"* — ui has been idle since 06:59. These two rows move from the tutorial lane's unstarted batch 11 (rule 1a); ids unchanged. ⭐ Merge `coordinator`
 first; set each row's PLAN §2e cell to 🔨 / ✅. Scope frozen at the dispatch sha. ⛔ R-4445: no FPV / bomber / swarm content.
 ⚠ **Canaries:** run your own answer keys while walking; `--smoke` ONCE, in the BACKGROUND, before you report the batch — never between rows, never as a wait.

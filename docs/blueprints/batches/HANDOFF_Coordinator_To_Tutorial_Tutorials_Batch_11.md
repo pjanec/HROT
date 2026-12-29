@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF coordinator → tutorial: tutorial batch 11 — take these IN ORDER
 
-Dispatched at `<DISPATCH>` on `coordinator` — ⚠ RE-DISPATCHED (rule 1a, unstarted: no T103–T107 commit on `tutorial`): rows 4–5 (T106, T107) MOVED to the ui lane ([batch 12](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_12.md)); 🔒 user, `2026-12-29`: *"Chexk lanes some are idle"*. Was: `c3f1a9ee94`. Your batch 10 is closed (smoke 75/75). 🔒 User, `2026-12-27`: *"Has tutor finished?"* — and the standing
+Dispatched at `f311840e35` on `coordinator` — ⚠ RE-DISPATCHED (rule 1a, unstarted: no T103–T107 commit on `tutorial`): rows 4–5 (T106, T107) MOVED to the ui lane ([batch 12](HANDOFF_Coordinator_To_Ui_Tutorials_Batch_12.md)); 🔒 user, `2026-12-29`: *"Chexk lanes some are idle"*. Was: `c3f1a9ee94`. Your batch 10 is closed (smoke 75/75). 🔒 User, `2026-12-27`: *"Has tutor finished?"* — and the standing
 `2026-12-24`: *"propose tutorials now the ui and tutrial lanes will pick it using their hourly wakeups"*. ⭐ Merge `coordinator` first; start each row
 yourself, setting its PLAN §2e cell to 🔨 / ✅. Scope frozen at the dispatch sha. ⛔ R-4445: no FPV / bomber / swarm content.
 ⭐ Finish recording CE-18102 / CE-18031 / CE-18103 (your open gaps) first if they are yours to build (R-18000); the T96 re-walk waits on CE-18102.
