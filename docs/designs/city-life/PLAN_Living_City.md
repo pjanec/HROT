@@ -128,7 +128,7 @@ small `test-town` terrain, or a new small one — never a big city (CLAUDE.md).
 |---|---|---|
 | S0 | — | — |
 | S1 | PL-13, PL-14, PL-15, PL-16, PL-17 · IR-10, IR-19, IR-22, IR-25, IR-29, IR-30, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38 | IR-10 (Part 1) |
-| S2 | PL-1…PL-5, PL-12, PL-18, PL-19 · IR-26 | — |
+| S2 | PL-1…PL-5, PL-12, PL-18, PL-19 · IR-26 | ✅ **all of them — S2's decisions approved `2026-12-29` (R-4455)**; the car trip's open ends in City §8.1 |
 | S3 | IR-17, IR-20, IR-24 (as revised in §18.2) | IR-1…IR-16 (R-4452) |
 | S4 | IR-18, IR-23, IR-27, IR-28 | IR-8, IR-9, IR-13…IR-15 |
 | S5 | PL-6…PL-11 · IR-21 | — |

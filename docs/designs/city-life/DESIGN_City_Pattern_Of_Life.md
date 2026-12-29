@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
-build-state: DESIGN — decisions PL-1…PL-20 (§5, §8) await the user; parked until the user picks it up (with the urban incident work, or later)
+build-state: S2 rows APPROVED (R-4455: PL-1…PL-5, PL-12, PL-18, PL-19) — READY-TO-BUILD once §8.1's gaps are in the S2 handoffs; PL-6…PL-11, PL-20 await the user
 current-answer: §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
 stale-below: nothing
 known-rot: none
@@ -251,6 +251,52 @@ the street only ever sees cars driving. SUMO drives the long middle; our own pat
 | **PL-18** | households and cars | a household on the civilian's `Home`: its garage, its car type, who drives; a schedule's "work" / "shop" trip makes the car (car + driver, one request), the return trip removes it | SUMO-only cars — no car ever leaves a house |
 | **PL-19** | SUMO parking | car parks' bays become SUMO `ParkingArea`s; SUMO's background cars park and leave there (`ParkingController`, today unused) | our own parking for SUMO cars — a duplicate |
 | **PL-20** | vehicle lifts | ⏳ later (Buried_Buildings TR-7) — ramps first | now — a car park works with ramps |
+
+### 8.1 The car trip end to end — house garage → SUMO → car park, and back *(2026-12-29, R-4455; measured)*
+
+> 🔒 **User, `2026-12-29`:** *"is that already clear how to hand the car create in family house garage to SUMO and drive it to a shopping mall and then park it in
+> shopping mall parking lot or underground garage (might need special parking brain - HROT car maybe) and than the reverse operation"*
+
+**Measured — what carries the middle today:** a move with `RoadUse.InTraffic` asks `NavigationMode.Traffic` (`MoveToExecutor.cs:63`); every such body becomes a
+hand-over and SUMO spawns its shadow AT THE BODY'S POSITION (`TrafficHandover.cs` `Gather`); a destination off the net is sent as the nearest road point
+(`TrafficRoadPoint.Near`, CE-9020), and at that point the move is rewritten as our own path to the real destination (`MoveToExecutor.TryDriveOn`, `:186`/`:223`).
+SUMO runs only when the scenario has `TrafficDemand` (AQ93; CE-5524). ⇒ **the long middle and the far end's drive-on are BUILT; the near end is not.**
+
+```mermaid
+sequenceDiagram
+  participant H as household (on Home)
+  participant T as CarTrip brain (NEW, behaviors)
+  participant M as MoveToExecutor (existing)
+  participant S as SUMO (existing)
+  participant B as BayRegistry (NEW, backend)
+  H->>T: 09:10 shop trip - car and driver made in the garage bay, door shut
+  T->>M: leg 1 own path to the road point at the driveway (NEW drive-on, G1)
+  M->>M: Garage door opens (CE-13292), drives out
+  T->>T: shuts the door behind (G5, the station rule shared)
+  T->>B: reserve a free bay in the mall car park
+  T->>M: leg 2 MoveTo InTraffic to the car park ENTRANCE road point (G2)
+  M->>S: hand-over, SUMO drives the city
+  S-->>M: arrival at the entrance, TryDriveOn (existing)
+  T->>M: leg 3 own path up the ramp to the bay approach, then straight in (G4)
+  T->>H: parked - car and driver removed on the deck, household records car at bay N (G6)
+  Note over H,B: 11:40 the reverse - made at bay N, own path down to the entrance, InTraffic to the driveway road point, own path to the door, door opens, in, door shuts, removed
+```
+*What the picture shows: SUMO only ever drives road to road; every metre off the road (driveway, ramp, deck, bay) is our own path, and the hand-overs sit at named road
+points, never wherever the car happens to stand. Each appearance and removal is behind a shut door or on a deck.*
+
+| # | gap (measured) | ⭐ lean | rejected — one line |
+|---|---|---|---|
+| **G1** | ⛔ a car starting OFF the road (a garage, a deck) is handed to SUMO where it stands; SUMO refuses beyond its snap radius, the body holds 8 s (`TrafficShadowFollowSystem.RefusedHoldSeconds`) and then drives the WHOLE move on our own path — never in SUMO | the near-end mirror of `TryDriveOn` in `MoveToExecutor`: an in-traffic move whose start is off the net first drives our own path to the start's road point (`TrafficRoadPoint.Near` on the start), then hands over — generic, so a convoy leaving a yard gets it too | the trip brain issuing a separate first leg — every other in-traffic mover would still be refused |
+| **G2** | ⛔ the far-end road point is the road nearest the DESTINATION — for a bay on an upper deck that may be the wrong street, not the car park's entrance | a building with a vehicle entrance records it (the car-park / underground templates mark the ramp foot's road point; a house garage its driveway); a destination inside it snaps to that entrance | nearest road to the bay — measured wrong-side risk |
+| **G3** | ⛔ bays are not data (the car-park template has decks and ramps, no bay list) and nothing owns occupancy | ONE `BayRegistry` derived at load per car park / underground garage / house garage: bays with their approach point and axis; reserve / release; HROT cars use it. SUMO's own parking (PL-19) stays on ROAD-LEVEL `ParkingArea`s (street and surface lots) — SUMO does not model decks — so no bay has two owners | SUMO `ParkingArea`s on the decks too — two owners of one bay |
+| **G4** | ⛔ `NavigationIntent` has no final heading — a car "arrives" at a bay in any heading | the park move: path to the bay's approach point, then a straight leg along the bay axis (the `DeckApproach` shape, `Navigation/DeckApproach.cs`), reverse-in allowed by `ReverseAllowed`; the reverse is the same out | a free-form manoeuvre planner — not needed for straight bays |
+| **G5** | ⚠ only the station recovery shuts its bay door (`ShipToShore.CloseBayDoor`, `:296`) | that helper moves to one shared place; the trip brain and the station recovery both call it — a car that opened a Garage door shuts it behind | a second close-door rule for houses — duplicate |
+| **G6** | ⛔ no record of where a household's car is | an UNMANAGED component on the Home (recorded): state (home / out / parked), the car park and bay, since when; the trip brain reads and writes it | keep the parked car as an entity — a car park full of entities the trainee never sees |
+| **G7** | the driver at the mall | v1: removed with the car on the deck, made again with it for the return; a pedestrian at the car park's people exit only near the trainee (PL-12's radius) | always a walker — past the measured civilian ceiling |
+
+⭐ **The "special parking brain" is the CarTrip brain (behaviors) on an ordinary HROT car**, orchestrating the legs above with the existing MoveTo; the engine gains
+three generic pieces (backend: G1 drive-on, G2 entrance snap, G3 bay registry) and one shared helper (G5). ⚠ A scenario with no `TrafficDemand` still works: the
+whole trip is our own path (AQ93's rule), just without SUMO's traffic.
 
 **Scenarios added:** `pl-carpark-ramp` (a car drives up the inner ramp to an upper bay and is removed there — the rail test-town never had) ·
 `pl-underground` (a car created on an underground level drives out up the ramp) · `pl-house-garage` (at 07:40 a car leaves a house garage — the door opens,
