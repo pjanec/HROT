@@ -1671,7 +1671,7 @@ nothing)* · the solver snapshot's component mask *(components are snapshotable 
 `CE13329_TheQueryAnswersOnTheSolversSnapshot`)* · a zero search radius from unresolved params *(the trace shows `search=100` throughout)*.
 ⚠ A fourth, *"stepping breaks it"*, was **my own instrument lying**: `POST /sim/step {"steps":300}` advanced 0.05 s, not 5 s.
 
-### 21.8 S4 row 3 — THE STRETCHER AND THE AMBULANCE *(aero, `2026-12-29`; CE-13330, MD-4; build-state: READY-TO-BUILD)*
+### 21.8 S4 row 3 — THE STRETCHER AND THE AMBULANCE *(aero, `2026-12-29`; CE-13330, MD-4; build-state: BUILT)*
 
 **INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI)*: `search_graph ".*(Stretcher|Ambulance|EmergencyRun).*"`
 (53 hits) · `scripts/find.sh EmergencyRun` · greps for the carry, embark and opening seams.
@@ -1721,6 +1721,26 @@ an AMBULANCE holds its stand until `CarriesCasualty` is true, then drives to `Ho
 ⭐ Rails in the feature's own suite (T-1): `EmergencyRunTests` **14/14**, the hold red-proved — only the ambulance rail reddens, the fire-engine
 one stays green. ⭐ Cross-lane into ship's file, with [a note](../../blueprints/batches/NOTE_Aero_To_Ship_EmergencyRun_Waits_For_Its_Casualty.md).
 
+#### ✅ AS-BUILT, the whole row *(`2026-12-29`)* — `ir-triage-transport` PASSES 7/7
+
+⭐ **The run, measured:** the ambulance reaches its stand at **47.5 s** · the bearer takes the casualty off his feet at **22 s** · the casualty is
+**in the ambulance at 59 s** · it reaches the hospital at **96.25 s** · he is still aboard at the end. ⭐ The bearer's order comes from a **Trigger
+entity authored in the scenario** (CE-2618), never a `do` row — the sibling `ir-air-ambulance` pattern.
+
+⭐⭐ **Nothing was built for the medics' side at all**: `StretcherToVehicle` (CE-13318, S5 PD-3) already does *take him → carry him → seat him in
+the vehicle → board it*, and its own doc-comment says why it exists — `LoadCasualty` returns Success at once to a bearer carrying nobody, and
+`CarryCasualty` ends by putting the man DOWN. ⇒ the ONE thing this row built is the ambulance's wait (above).
+
+| ⚠ what the scenario taught, and it is about the GRAMMAR, not the engine | |
+|---|---|
+| ⛔⛔ **an `embark` cue CANNOT name the vehicle** — `AnchorBook.EmbarkHolds` is only *"has `IsEmbarkedTag`"* | ⇒ it is TRUE the moment a bearer lifts the man onto his own back, because **a person carrier is an embark too**. 📌 My first rows read *"loaded aboard the ambulance (t 22 s)"* while the ambulance was still ~100 m away, and I nearly filed a teleport defect against `LoadCasualty` |
+| ⭐ **the fix is a `close` cue naming the ambulance** (`{"on":"close","who":"Casualty","from":"Ambulance","m":3}`) | ⇒ the realism row *"the casualty is not in the ambulance before it has reached its stand"* PASSES — **59 s after 47.5 s**, so there was never a teleport. ⭐ `LoadCasualty`'s reach check (`Embarkation.BoardingRange`) was right all along |
+| ⭐ the `embark` row is KEPT, worded as what it really says | *"the casualty is taken off his feet by the bearer"* |
+
+⚠ **One row I could NOT write honestly on this map:** *"it never nears the hospital before the casualty is aboard"* — the ambulance's **bay is 25 m
+from the hospital** (`Home` is both), so the row trips at t 0 and again as the route passes. ⛔ Rather than bend the geometry to suit a row, the wait
+is proved where it is exact: the **unit rail** `CE13330_AnAmbulanceWaitsAtItsStandUntilTheCasualtyIsAboard`, red-proved.
+
 | ⭐ the decisions this row still owns | lean |
 |---|---|
 | **who ends `Working`** — the ambulance cannot see a blackboard | ⭐ the PASSENGER is the signal: `Working` ends when the casualty is aboard (`IsEmbarkedTag` + a seat on this vehicle). ⛔ Never a timer |
@@ -1729,6 +1749,47 @@ one stays green. ⭐ Cross-lane into ship's file, with [a note](../../blueprints
 
 ⚠ **`ir-triage-transport` is this row's proof** (R-4277), and its rows are the handoff's: *the worst casualty is stretchered by two medics · the rear
 doors open, he is loaded, they shut · it drives with priority · he is unloaded at the hospital.*
+
+### 22.3 CE-13320's last piece — THE EXPLICIT WARNING, and why it is two halves *(aero, `2026-12-29`; build-state: BUILT)*
+
+**INVENTORY** *(graph + grep)*: `CivilianMode.Dispersing` was **declared** (`CivilianState.cs:27`) and **read** (`CrowdSystem.ShowsFear`) and
+⛔ **never SET anywhere in production** — the civilian brain sets all twelve other modes and not this one · `UtteranceKind.Warning` existed with
+`Utterances.Say` / `Of` / `Addressed` · ⛔ **nothing scanned for a shout within earshot** — `Addressed` filters on the TARGET, which a warning
+shouted at a crowd does not have.
+
+```mermaid
+sequenceDiagram
+    participant C as Cordon (SecureScene)
+    participant S as Sentry (HoldTheLine, Warn=1)
+    participant U as Utterance (his own)
+    participant O as Onlooker (CivilianHsm)
+    C->>S: HoldTheLine { Reach, Hold, Warn: true }
+    loop while he holds the post
+        S->>S: a civilian within WarnMetres?
+        S->>U: Say(Warning) — a SELF-write, at most every WarnEverySeconds
+    end
+    O->>U: HeardWithin(Warning, 25 m) — the nearest speaker
+    O->>O: WarnedOff: stamp WHERE it came from
+    O->>O: Dispersing — walk straight away from him
+    O->>O: Dispersed: 35 m away, or 20 s after the last shout ⇒ Routine
+```
+
+⭐⭐ **The shape that matters: the sentry SAYS, the civilian HEARS and acts.** ⛔ Nobody reaches into a civilian and pushes him — both sides write
+only their own entity, which is what the parallel rule asks for and also what makes it realistic (a man who does not hear the shout does not move).
+
+| ⭐ decision | why |
+|---|---|
+| **hearing is SHARED** — `Utterances.HeardWithin` lives beside `Of` and `Addressed` | ⛔ hearing a shout is not a civilian idea; a soldier or a rioter hears the same way. A private copy in one brain would be the second implementation |
+| **the warning is a FLAG on `HoldTheLine`**, not a new behaviour | ⭐ the posted constable is the man who is actually standing there. `Warn = 0` leaves every other user of `HoldTheLine` exactly as it was — railed |
+| **`Dispersing` is its own mode, not `Panic`** | ⭐ he is not afraid, he is COMPLYING — and `CrowdSystem.ShowsFear` already counted `Dispersing`, so the engine was waiting for it |
+| **he gives up after `DisperseSeconds`** | ⛔ a wall or a crowd can stop a man making the distance; he must not walk away for ever |
+
+⚠ **A defect the rails caught before any scenario did:** the sentry's cool-down blocked his FIRST shout, because `now - LastWarned` is 0 at sim
+time 0 — a sentry posted at the start of a run would have stood mute. ⇒ an explicit `HasWarned` flag.
+
+⭐ **Rails `CordonWarningTests` 4/4, three red-proved** (the earshot test, the `Warn` flag, the direction stamp).
+⭐ **`ir-police-cordon` 12/12** — the two new rows are realism: *an onlooker near a post is warned off and disperses* (t 24.25 s) and *he ends
+FURTHER from the post than he started* (t 180 s).
 
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 

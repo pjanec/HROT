@@ -125,5 +125,36 @@ namespace Fdp.Toolkit.Civilians
             }
             return kind != UtteranceKind.UtterNone;
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13320</c> (aero, 2026-12-29; Living City S4, the cordon's explicit warning — 📄 docs/designs/urban-incident/
+        /// DESIGN_Urban_Incident_Response.md §22.3) — IS ANYBODY WITHIN EARSHOT SAYING <paramref name="kind"/>? The nearest such speaker wins,
+        /// so a man warned by two policemen turns away from the closer one.
+        ///
+        /// <para>⭐ It lives HERE, beside <see cref="Of"/> and <see cref="Addressed"/>, because hearing a shout is not a civilian idea: a
+        /// soldier, a rioter or a bystander all hear the same way. ⛔ A private copy in one brain would be the second implementation.</para>
+        ///
+        /// <para>⚠ An utterance ADDRESSED to somebody else is still HEARD — a warning shouted at the crowd is heard by all of it; that is why
+        /// this does not filter on <see cref="Utterance.Target"/> the way <see cref="Addressed"/> does.</para>
+        /// </summary>
+        public static bool HeardWithin(ISimulationView view, Entity listener, UtteranceKind kind, float metres, double now, out Entity speaker)
+        {
+            speaker = Entity.Null;
+            if (view is EntityRepository repo && !repo.IsComponentTypeRegistered<Utterance>()) return false;
+            if (!view.IsAlive(listener) || !view.HasComponent<SimTransform>(listener)) return false;
+            var ear = view.GetComponentRO<SimTransform>(listener).Position;
+            float best = metres * metres;
+            foreach (var e in view.Query().With<Utterance>().With<SimTransform>().Build())
+            {
+                if (e == listener) continue;   // ⛔ his own shout is not news to him
+                ref readonly var u = ref view.GetComponentRO<Utterance>(e);
+                if (u.Kind != kind || now >= u.Until) continue;
+                var at = view.GetComponentRO<SimTransform>(e).Position;
+                float d2 = (at.X - ear.X) * (at.X - ear.X) + (at.Y - ear.Y) * (at.Y - ear.Y);
+                if (d2 > best) continue;
+                best = d2; speaker = e;
+            }
+            return !speaker.IsNull;
+        }
     }
 }
