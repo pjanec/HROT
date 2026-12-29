@@ -92,6 +92,67 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
+        // ───────────────────────── the ambulance's wait for its casualty (CE-13330) ─────────────────────────
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13330</c> (MD-4, §21.8) — AN AMBULANCE HOLDS ITS STAND UNTIL ITS CASUALTY IS ABOARD, then drives. ⭐ The PASSENGER is
+        /// the signal, never a timer and never a blackboard the vehicle cannot see: the medics stretcher him in, `CarriesCasualty` turns true,
+        /// and only then does the run leave for the hospital.
+        /// 🔴 Red-proof (compiles): drop the WaitsForCasualty hold ⇒ it leaves the scene empty on its first tick at the stand.
+        /// </summary>
+        [Fact]
+        public void CE13330_AnAmbulanceWaitsAtItsStandUntilTheCasualtyIsAboard()
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            w.AddComponent(v, new PassengerBuffer());
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0),
+                Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCasualty = 1,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Working };
+
+            for (int i = 0; i < 20; i++)
+                Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.Working, s.Leg);   // ⛔ still at the scene after 20 ticks — nobody is aboard
+
+            // ⭐ the casualty is stretchered aboard: an INCAPACITATED passenger, which is what CarriesCasualty reads
+            var casualty = w.CreateEntity();
+            w.AddComponent(casualty, new SimTransform { Position = new Vector3(200, 0, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(casualty, new Fdp.Toolkit.Combat.Components.Health { Current = 20f, Max = 100f });
+            w.AddComponent(casualty, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f, BleedPerSecond = 0.01f });
+            var buffer = w.GetComponentRO<PassengerBuffer>(v);
+            buffer.Passengers[0] = casualty;
+            buffer.Count = 1;
+            w.SetComponent(v, buffer);
+
+            Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);   // ⭐ now it goes
+            Assert.Equal(1, s.CarriesCasualty);                               // ⭐ and it knows it carries one (the home leg is decided here)
+        }
+
+        /// <summary>
+        /// ⛔⛔ <c>CE-13330</c> — A FIRE ENGINE IS UNTOUCHED: a run that loads nobody (<c>WaitsForCasualty = 0</c>) leaves its stand as it always
+        /// did. 📌 Without this the hold would freeze every fire engine at the scene for ever — the reason the wait is a FLAG and not the default.
+        /// </summary>
+        [Fact]
+        public void CE13330_ARunThatLoadsNobody_LeavesItsStandAsBefore()
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0),
+                Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1, WaitsForCasualty = 0,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Working };
+
+            Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToExitRoad, s.Leg);
+            Assert.Equal(0, s.CarriesCasualty);
+        }
+
         /// <summary>⭐ <c>CE-13315</c> slice C — a vehicle re-ordered while it stands ON its RVP (the HQ calling it in: the run restarts at OutOfBay) passes the
         /// legs whose goal it is already at, without a move, and goes on to its stand. 🔴 Red-proof (compiles): the "already there" pass dropped ⇒ it asks a
         /// move to where it stands, stays on OutOfBay (📌 ir-command-handover: the ambulance never went in).</summary>
