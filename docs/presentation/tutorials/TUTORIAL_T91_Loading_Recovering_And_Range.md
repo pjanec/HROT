@@ -52,6 +52,27 @@ find what opens it (a View/toolbar toggle — `main_toolbar` lists an `EditorToo
 ⭐ **This also explains 89.3's single row honestly:** the Home runway pick offered only *"none"* on `air-range` **and** on `airfield` because
 ⭐ **neither terrain has a runway drawn on it** — ⛔ not because the list was broken.
 
+### ✅ 91.2 — **the runway is drawn, and the aircraft takes it as home** *(walked `2026-12-29`; built CE-18110)*
+
+⭐⭐ **The whole chain now runs through the UI, and every step is READ from a published model rather than hoped for:**
+
+| step | what the walk reads |
+|---|---|
+| `POST /panels/terrain_tools/focus` | the strip opens (`isOpen: true`) |
+| `GET /panels/terrain_tools` | ⭐⭐ **9 families with labels, rects and members** — `Wood · Trees · Walls · Obstacles · Earthworks · Buildings · Water · Scatter`, plus the **Select** tile, correctly **lit while nothing is armed** |
+| the **Earthworks** tile's published **bar** rect | ⭐⭐ **17 rows**, each with its own rectangle — `Level · Raise · Lower · Ditch · Anti-tank ditch · Berm · Foxhole · Dugout · Side dugout · Buried room · Tunnel · Vehicle tunnel · Underground post · … · Bunker · **Runway**` |
+| click the **Runway** row's rect | ⭐⭐⭐ **`anyToolArmed: True`, Earthworks lit** — ⛔ the first time a walk can **CONFIRM an arming** instead of inferring it from whether an entity appeared |
+| two map clicks, then `Return` | ⭐ a new entity: **`Runway`** |
+| the F-16's **Home runway** pick | ⭐⭐⭐ now offers **`Runway · 09/27 (900 m)`** — ⭐ the editor names it by **heading and length** |
+| click that row's rect | ⭐⭐ **`preview: "Runway · 09/27 (900 m)", isSet: true`** |
+
+⇒ ⭐⭐⭐ **This is the row's central lesson made walkable.** ⛔ Before today the walk could not see the palette, could not tell an armed tool from a dead
+click, and could not read what the aircraft chose. ⭐ Three gaps, all filed and all built: **CE-18105** *(the Home runway view publishes)* and
+**CE-18110** *(a strip publishes its tiles, its ▾ bar's rect, its open family's rows, and whether a tool is armed)*.
+
+⚠ **One measured detail that cost a round:** ⛔ clicking just right of a family tile does **not** open it — ⭐ the ▾ bar is a separate hit zone, which is
+why the tile publishes `barX…barY2` of its own.
+
 ## 2 · ⭐⭐ INVENTORY
 
 ⭐ **To be run before the walk:** `.*ReturnToBase.*` / `.*Recover.*` / `.*Berth.*` / `.*Moor.*`, `Class` **and** `Interface`.
