@@ -118,7 +118,23 @@ namespace Fdp.Toolkit.Perception.Signatures
             if (repo.Bus.IsRegistered<DetonationNotification>())
                 foreach (ref readonly var det in view.ReadEvents<DetonationNotification>())
                 {
-                    if (det.IsInnerPart || !repo.IsAlive(det.Shooter) || !repo.HasComponent<AcousticEmitter>(det.Shooter)) continue;   // ⭐ CE-3802
+                    if (det.IsInnerPart) continue;   // ⭐ CE-3802
+                    var burstAt = new System.Numerics.Vector3(det.HitX, det.HitY, det.HitZ);
+                    bool stamped = repo.IsAlive(det.Shooter) && repo.HasComponent<AcousticEmitter>(det.Shooter)
+                                && repo.GetComponentRO<AcousticEmitter>(det.Shooter).DetonationAudibleRange > 0f;
+                    // ⭐ CE-2628 (Living City SD-2/SD-3) — a munition that bursts with no launcher's report (a CHARGE: its "shooter" is whoever
+                    //   set it off or carries it, a man with no burst) states its own carry in its type's signature (Q95 A: a burst's
+                    //   signature is its munition). 🔴 Before: every charge burst was silent — no civilian, no soldier heard a bomb.
+                    if (!stamped)
+                    {
+                        float own = MunitionBurstCarry(repo, det.Ammo);
+                        if (own > 0f)
+                            ring.Append(repo.IsAlive(det.Shooter)
+                                ? Emission(repo, det.Shooter, SoundKind.Detonation, (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion, burstAt, own, ring.Now, det.Ammo, 0)
+                                : new SoundEmission { Kind = (byte)SoundKind.Detonation, Class = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion,
+                                                      At = burstAt, Carry = own, Time = (SimInstant)ring.Now, Signature = det.Ammo });
+                    }
+                    if (!repo.IsAlive(det.Shooter) || !repo.HasComponent<AcousticEmitter>(det.Shooter)) continue;
                     ref var a = ref repo.GetComponentRW<AcousticEmitter>(det.Shooter);
                     a.DetonationTimeLeft = SoundLingerSeconds;
                     a.DetonationX = det.HitX; a.DetonationY = det.HitY; a.DetonationZ = det.HitZ;
@@ -242,6 +258,13 @@ namespace Fdp.Toolkit.Perception.Signatures
                 Force  = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(source) ? (byte)repo.GetComponentRO<EntityInfo>(source).ForceId : (byte)0,
                 Kind   = (byte)kind, Class = cls, At = at, Carry = carry, Time = (SimInstant)time, Signature = signature, Family = family,
             };
+
+        /// <summary>⭐ CE-2628 — how far a munition's OWN burst carries (its type's <c>SignaturesDto.Acoustic.DetonationAudibleRange</c>); 0 when it
+        /// states none (every launched round: its launcher's emitter carries the burst, CE-3278).</summary>
+        public static float MunitionBurstCarry(EntityRepository repo, long ammo)
+            => ammo != 0 && Fdp.Toolkit.Combat.Munitions.DbOf(repo) is { } db && db.TryGetByType(ammo, out var t) && t != null
+               && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.SignaturesDto>()?.Acoustic is { DetonationAudibleRange: > 0f } ac
+                ? ac.DetonationAudibleRange : 0f;
 
         // ⭐ Q95 A — a shot's signature is the weapon's TKB type (a crewed weapon's round names the weapon, WS-3)
         private static long TypeOf(EntityRepository repo, Entity e)
