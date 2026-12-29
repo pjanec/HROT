@@ -144,6 +144,10 @@ namespace Hrot.AI.Behaviors.Brains
         public byte SlotStepped;
         /// <summary>⭐ <c>CE-13337</c> — the turret-down → hull-down steps this climb took (the crest masked the gun).</summary>
         public int HullDownSteps;
+        /// <summary>⭐ <c>CE-2635</c> — 1 once this exposure shifted its fire to another target (once: the next death backs it off).</summary>
+        public byte Shifted;
+        /// <summary>⭐ <c>CE-2635</c> — how far along the lane (m) the hull was when it first saw with the bore masked (the turret-down → hull-down creep's start).</summary>
+        public float HullDownFrom;
     }
 
     /// <summary>
@@ -537,10 +541,21 @@ namespace Hrot.AI.Behaviors.Brains
                 Withdraw(ref ws, in p, ref mem, self, world, now);
                 return;
             }
+            // ⭐ CE-2635 — the end of a hull-down step: the aimed fire still runs with the lay it kept — back to Engaging, no fresh StartFire, no
+            //   second exposure counted (it is the same exposure, one step further up)
+            bool layRunning = Lane(in p) && ws.Creeping == 4;   // ⭐ CE-2635 — the creep to hull down started the lay: the exposure begins now, the fire already runs
+            if (Lane(in p) && ws.HullDownSteps > 0 && ws.Creeping == 3)
+            {
+                ws.Creeping = 1;
+                ws.ExposedAt = (SimInstant)now;   // MaskedSince reads only the holds AFTER the step
+                ws.Phase = VehiclePhase.Engaging;
+                return;
+            }
             // at the firing point: the exposure is real — count it, heat the point, set the budget
             ws.ExposedAt = (SimInstant)now;
             ws.FiredHere = 0;   // ⭐ CE-4700
             ws.LostSightSince = (SimInstant)0;   // ⭐ CE-2579
+            ws.Shifted = 0;   // ⭐ CE-2635
             ws.ExposedTick = Fdp.Toolkit.Perception.PerceptionClock.Now(world);   // ⭐ CE-3292 — compared with LastSeenTick
             ws.ExposuresHere++;
             ws.Exposures++;
@@ -552,6 +567,7 @@ namespace Hrot.AI.Behaviors.Brains
             //   enough to fire ONCE: never below my own aim time + FireOnceMarginSeconds. A threat that saw me first still sends me back at once.
             //   📐 Live ua-technical-scoot: 0.7 × the M1's aim cut the ATGM technical to 0.56 s against its 1.5 s Kornet — it never fired.
             if (ws.Initiative == 1) ws.Budget = MathF.Max(ws.Budget, FireOnceSeconds(world, self, in threat));
+            if (layRunning) { ws.Creeping = 1; ws.Phase = VehiclePhase.Engaging; return; }   // ⭐ CE-2635 — no fresh StartFire: the lay keeps running
             if (!StartFire(ref ws, in p, self, world, in threat))
             {
                 ws.PhaseUntil = (SimInstant)(now + MathF.Max(p.WatchSeconds, AcquireSeconds(world, self, in threat) + 1f));   // ⭐ CE-2432 — long enough to see him at this range
@@ -623,6 +639,18 @@ namespace Hrot.AI.Behaviors.Brains
         /// the step's arrival radius (m: a short, exact move).</summary>
         public const float HullDownStepMetres = 3f, HullDownArrivalMetres = 0.8f;
         public const int HullDownSteps = 3;
+
+        /// <summary>⭐ <c>CE-2635</c> — the furthest (m) the turret-down → hull-down creep goes past the first sight before it stops anyway (the steps then).</summary>
+        public const float HullDownMaxMetres = 9f;
+
+        /// <summary>⭐ <c>CE-2635</c> — the muscle reports the crest masking the main gun's bore on the turret task (<see cref="WeaponTaskFailure.Masked"/>,
+        /// judged every tick by <c>WeaponTaskDispatcherSystem</c> with the live terrain — R-2037: the brain reads the answer, never the terrain).</summary>
+        private static bool BoreMasked(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<WeaponTaskStatus>()) return false;
+            var part = TurretParts.Find(world, self, 0);
+            return !part.IsNull && world.HasComponent<WeaponTaskStatus>(part) && world.GetComponentRO<WeaponTaskStatus>(part).Reason == WeaponTaskFailure.Masked;
+        }
 
         /// <summary>⭐ <c>CE-13337</c> — this run's lane start: the ordered one, shifted across the lane by <see cref="VehicleFightFromCoverState.LaneShift"/>.</summary>
         internal static Vector2 LaneStartOf(in VehicleFightFromCoverParams p, in VehicleFightFromCoverState ws)
@@ -791,8 +819,15 @@ namespace Hrot.AI.Behaviors.Brains
             var dir = Vector2.Normalize(p.LaneDir);
             var laneStart = LaneStartOf(in p, in ws);   // ⭐ CE-13337 — the ordered lane, or the one slot step beside it
             float past = Vector2.Dot(at - laneStart, dir);
-            // ⭐ CE-13337 (R-4457) — the gun is ALREADY laid on the target during the climb: the hide's T4 track (Hidden) keeps running on the drive
-            //   until StartFire takes the gun (rail CE13337_TheGunIsLaidOnTheTarget_DuringTheClimb), so the round goes soon after the stop.
+            // ⭐⭐ CE-2635 — the gun TRACKS the target through the climb (the hide's T4 track, kept ticking here — the real executor needs the call every
+            //   tick; ⛔ an earlier cut trusted the test fake, which ran on by itself): the turret task stays live, so the muscle's bore-masked answer is
+            //   current at the first sight, and the gun is laid on the target when the hull reaches hull down
+            if (ws.Creeping < 3 && !threat.IsPoint && !threat.Entity.IsNull)   // ⛔ not while a fire action runs (3: a step, 4: the hull-down creep)
+            {
+                if (ws.Track.Target != threat.Entity) TrackTargetNodes.Stop(ref ws.Track, self, world);
+                ws.Track.Target = threat.Entity;
+                TrackTargetNodes.TrackTarget(ref ws.Track, self, world);
+            }
             // ⭐⭐⭐ R-4457 — the FIRST tick it sees its target the hull stops, and it never moves forward again in this run. ⛔ SUPERSEDES CE-2619 (a gun out
             //   of arc let the hull creep on until it bore — it crested into full view, 📐 ua-hill-attack).
             //   ⭐ CE-13337 — except on the way BACK DOWN to the next slot's lane start: it still sees from the crest it is leaving.
@@ -805,7 +840,42 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Success;
             }
             bool backingDown = ws.SlotStepped == 1 && ws.Creeping == 0;
-            if (!backingDown && StopIfSees(ref ws, self, world, in threat, at3)) return NodeStatus.Success;
+            if (ws.Creeping == 4)
+            {
+                // ⭐⭐ CE-2635 — TURRET DOWN → HULL DOWN with the lay running: creep on until the muscle says the bore CLEARS the crest, stop right there
+                //   (or after HullDownMaxMetres); the aimed fire started at first sight goes when its lock completes
+                if (!BoreMasked(world, self) || past - ws.HullDownFrom >= HullDownMaxMetres)
+                {
+                    global::Hrot.AI.Behaviors.Logging.BehaviorLog.Debug(self, world, "CE-2635 hull down after " + (past - ws.HullDownFrom).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m");
+                    LocomotionMoveTo.Stop(world, self);
+                    ws.FiringPoint = at3;
+                    return NodeStatus.Success;
+                }
+                return LocomotionMoveTo.Status(world, self) == NodeStatus.Running ? NodeStatus.Running : NodeStatus.Success;
+            }
+            if (!backingDown)
+            {
+                var seen = SeenTarget(world, self, in threat);
+                if (!seen.IsNull)
+                {
+                    if (BoreMasked(world, self))
+                    {
+                        // ⭐⭐ CE-2635 (user: "aim and fire in less than 4 seconds") — the commander SEES but the crest masks the bore: the gunner starts his
+                        //   lay NOW, at turret down (the enemy sees a sensor at most), and the hull creeps on to hull down — never a stop-aim-step loop
+                        TrackTargetNodes.Stop(ref ws.Track, self, world);
+                        ws.Fire = default;
+                        PostureNodes.Fire(world, self, ref ws.Fire, p.FireCooldownSeconds, p.RoundsPerExposure, seen);
+                        ws.Creeping = 4;
+                        ws.HullDownFrom = past;
+                        global::Hrot.AI.Behaviors.Logging.BehaviorLog.Debug(self, world, "CE-2635 turret down: sees, bore masked — lay starts, creep to hull down");
+                        return NodeStatus.Running;
+                    }
+                    global::Hrot.AI.Behaviors.Logging.BehaviorLog.Debug(self, world, "CE-2635 sees with the bore clear: stop");
+                    LocomotionMoveTo.Stop(world, self);
+                    ws.FiringPoint = at3;
+                    return NodeStatus.Success;
+                }
+            }
             // ⭐⭐⭐ R-2180 (user, 2026-12-28) — VISION ONLY: the hull goes on until it SEES its target (StopIfSees above), then aims, fires its one
             //   round and backs. 🔒 "The tank should be going as far until it sees the targets below the hill … There is no extra waiting on the
             //   top. This is all controlled by the vision to the target, nothing else." · "Of course, this only makes sense if there is any target."
@@ -878,7 +948,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var dir = Vector2.Normalize(p.LaneDir);
                 var here = world.GetComponentRO<SimTransform>(self).Position;
                 var step = new Vector2(here.X, here.Y) + dir * HullDownStepMetres;
-                PostureNodes.StopFiring(world, self, ref ws.Fire);
+                // ⭐ CE-2635 — the aimed fire is NOT stopped: it holds Masked while the hull moves and keeps its lay (the executor's Masked hold)
                 ws.Creeping = 3;   // ⭐ CE-13337 — a hull-down step (lane only; 2 is the non-lane turning leg): its arrival is the stop (sight is already had)
                 ws.FiringPoint = new Vector3(step.X, step.Y, 0f);
                 ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, ws.FiringPoint, p.CreepSpeed, HullDownArrivalMetres,
@@ -915,6 +985,19 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     PositionHeat.Add(ref mem, ws.FiringPoint, Rules(in p).BurnHeat, now, Rules(in p), exposure: false);
                     Withdraw(ref ws, in p, ref mem, self, world, now);
+                    return;
+                }
+            }
+            // ⭐⭐ CE-2635 — SHIFT FIRE: before its first round the lane run's target died (a mate's round got there first) — the gunner lays on the other
+            //   enemy he sees instead of backing off unfired (📐 ua-hill-attack: Tank 3 was laying on the T-72 Tank 1 killed 0.3 s before its lock)
+            if (Lane(in p) && done && !hit && !guiding && ws.FiredHere == 0 && ws.Shifted == 0 && !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, ws.Fire.Threat))
+            {
+                var next = SeenTarget(world, self, in threat);
+                if (!next.IsNull && next != ws.Fire.Threat)
+                {
+                    ws.Shifted = 1;
+                    ws.Fire = default;
+                    PostureNodes.Fire(world, self, ref ws.Fire, p.FireCooldownSeconds, p.RoundsPerExposure, next);
                     return;
                 }
             }
