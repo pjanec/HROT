@@ -32,6 +32,26 @@ be**, and the behaviour does the rest. ⭐ T8a found it for an APC's men; this r
 
 ⇒ ⭐ **Nothing to report to another lane.**
 
+## 3a · Takes — ⏳ in progress
+
+### ⭐⭐ 91.1 — **where a runway actually comes from** *(walked `2026-12-29`)*
+
+⭐ T89's fix (CE-18105) made the **Home runway** pick readable; this row then asked the obvious next question — *how do you give the aircraft a
+runway to choose?* ⭐⭐ The answer was **not** where it looked:
+
+| tried | what the editor said |
+|---|---|
+| **Add Entity ▸ Map Graphics…** | ⭐ a **Grid** picker, **15 kinds** — `Minefield · Route · Air Arena · Area · Deploy Role · Fire Line · Ladder · Lift car · Point · Population area · Spawn Area · Stone Source · Terrain Zone · Train car · Weather Region` ⇒ ⛔ **no Runway** |
+| the feature's own suite | ⭐⭐⭐ **`TheRunwayAuthoringTests` settles it**: the runway is in the **Earthworks palette** of the TERRAIN editor — `TerrainPickCatalog.FeaturePicks()`, group `Earthworks`, shape `Line`, icon `terrain/runway` ⇒ ⭐ **a runway is TERRAIN, not a map graphic** |
+| `GET /panels/terrain_tools` | ⭐ *"instrumented but has published no model — its window is probably closed"* — ⭐⭐ the API says exactly why, instead of a bare 404 |
+| `POST /perspective {"name":"Terrain"}` | ⛔ *"'Terrain' is not a perspective any registered window claims. Claimed: **[BTree, Blueprint, HSM, Review, Scenario]**. A perspective exists because a window claims it, so this list is derived, not configured."* |
+
+⇒ ⭐⭐ **So there is no Terrain perspective to switch to:** `terrain_tools` is a WINDOW inside the Scenario perspective, and the walk's next step is to
+find what opens it (a View/toolbar toggle — `main_toolbar` lists an `EditorToolbars` entry). ⛔ **Not yet established**, and recorded rather than guessed.
+
+⭐ **This also explains 89.3's single row honestly:** the Home runway pick offered only *"none"* on `air-range` **and** on `airfield` because
+⭐ **neither terrain has a runway drawn on it** — ⛔ not because the list was broken.
+
 ## 2 · ⭐⭐ INVENTORY
 
 ⭐ **To be run before the walk:** `.*ReturnToBase.*` / `.*Recover.*` / `.*Berth.*` / `.*Moor.*`, `Class` **and** `Interface`.

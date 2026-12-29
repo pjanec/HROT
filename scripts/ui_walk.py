@@ -122,8 +122,18 @@ class Walk:
         time.sleep(0.8)
 
     def menu_at(self, x, y, *labels):
-        """Right-click the ground; an EMPTY menu means the click landed nowhere."""
-        self.map_click(x, y, "right")
+        """Right-click the ground; an EMPTY menu means the click landed nowhere.
+
+        ⭐ The first right-click after a `pose` is sometimes swallowed (measured 2026-12-29, T91's walk:
+        the same call fails then succeeds unchanged). ⚠ That is THIS HARNESS racing the camera, not an
+        editor defect, so the click is retried up to three times before the error is raised — and the
+        error still names what the menu DID offer."""
+        for attempt in range(3):
+            self.map_click(x, y, "right")
+            time.sleep(0.6)
+            if self.menu_items():
+                break
+            time.sleep(1.0)
         for label in labels:
             self.choose(label)
 
