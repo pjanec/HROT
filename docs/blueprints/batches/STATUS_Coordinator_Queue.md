@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-29` — aero's blocker CE-14040 answered** ([STEER](STEER_Coordinator_To_Aero_CE14040_The_Snapshot_Allowlist.md)): the EQS solver's snapshot copies an allowlist of singletons (`EntityRepository.Sync.cs:203-233`) and `RoadNetworkHolder` is not on it, while `ICoverProvider` is. Aero adds the one line (a cross-lane edit into `Fdp.Core`, named) with a rail, then finishes the cordon; backend's `RoadPointsGenerator` reuses it.
+
 ⭐ **`2026-12-29` — drone's S5 rows done** (CE-13317 watch orbit BUILT, `ir-helicopters`; CE-13318 the air ambulance's flying half, `ir-air-ambulance` 6/6, as a route with two holds — no new flying code). Its stretcher half is BLOCKED on **CE-15035** (a carry ordered from a trigger never picks the man up; `CarryCasualty` too), which also blocks S4's medics → [STEER](STEER_Coordinator_To_Drone_CE15035_Before_The_Flight_Reds.md): after D-1 (GCAS, CE-15036), CE-15035 before the rest of the flight reds.
 
 ⭐ **`2026-12-29` — backend finished S3 → dispatched [S4's scene-plan queries](HANDOFF_Coordinator_To_Backend_Living_City_S4_Scene_Queries.md)** (CE-13321…CE-13323; PLAN §9 SP-1…SP-6): the EQS pieces and templates for the rendezvous point, casualty clearing station, vehicle / engine stands and landing site, reusing aero's road-crossings query; plus the pre-existing EQS golden reds.
