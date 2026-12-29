@@ -88,6 +88,12 @@ public sealed class GroupTransform
             Fdp.Core.CommandHierarchy.UnitRoster.CollectMembers(_repo, e, under, seen);
             foreach (var m in under) if (IsMember(m)) list.Add(m);
         }
+        if (_withMembers)   // ⭐ CE-6695 — a station's BUILDING brings its post (a move; a rotate leaves it)
+        {
+            var posts = new List<Entity>();
+            for (int i = 0; i < list.Count; i++) Hrot.UI.Common.AddEntity.StationBirth.PostsOf(_repo, list[i], posts);
+            foreach (var p in posts) if (IsMember(p) && seen.Add(p)) list.Add(p);
+        }
         return list;
     }
 

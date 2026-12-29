@@ -93,7 +93,7 @@ namespace Fdp.Toolkit.Behavior.Devices
                 if (info.Behavior.IsEmpty) continue;
                 var record = ParamsOf(repo, e);
                 // ⭐ a refused start is retried only when its run or its params record changes (CE-6672: a fixed value starts it)
-                if (_refusedAtInstance.TryGetValue(e.Index, out var at) && at.Instance == b.InstanceId && ReferenceEquals(at.Params, record)) continue;
+                if (_refusedAtInstance.TryGetValue(e.Index, out var at) && at.Instance == b.InstanceId && Equals(at.Params, record)) continue;
                 string name = info.Behavior.ToString();   // a start is rare (a new device, a finish): the string is fine here
                 // ⭐ CE-4735 (training §16 E-42) — started WITH its params (validated when it was made), else empty
                 string json = record?.Json ?? "{}";
@@ -156,7 +156,7 @@ namespace Fdp.Toolkit.Behavior.Devices
         {
             var record = ParamsOf(repo, e);
             if (!_startedWith.TryGetValue(e.Index, out var had)) { _startedWith[e.Index] = record; return; }   // started by no tick of ours: adopted as it is
-            if (ReferenceEquals(had, record)) return;
+            if (Equals(had, record)) return;   // ⭐ CE-6671 — by VALUE: a restore (a review return) gives a NEW record object holding the same params, which is no change
             _startedWith[e.Index] = record;   // judged once, whatever the outcome
             var behavior = repo.GetComponentRO<DeviceInfo>(e).Behavior;
             if (behavior.IsEmpty) return;

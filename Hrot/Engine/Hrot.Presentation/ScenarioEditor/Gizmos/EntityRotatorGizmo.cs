@@ -245,6 +245,14 @@ namespace Hrot.ScenarioEditor.Gizmos
                 return;
             }
 
+            // ⭐ CE-6696 — a placed house / tree / clutter item has the same two homes: the Terrain tab's one heading write (which also swings a station's post)
+            if (_repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.TerrainFeature>() && _repo.HasComponent<Fdp.Toolkit.Terrain.TerrainFeature>(_entity)
+                && Hrot.UI.Common.AddEntity.TerrainFeatureOps.HasHeading(_repo.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(_entity).Kind))
+            {
+                Hrot.UI.Common.AddEntity.TerrainFeatureOps.SetHeading(_repo, _entity, _currentYawRad * 180f / MathF.PI - 90f);
+                return;
+            }
+
             // ⭐⭐⭐ Axis-B: route through the shared writer when one was supplied.
             //    ⭐ It converts via the installer's own HeadingDegToRotation — ⛔ NOT a second copy of the
             //      compass convention — and decides owned-vs-unowned itself.
