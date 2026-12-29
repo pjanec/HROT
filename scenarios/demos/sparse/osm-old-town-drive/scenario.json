@@ -1,0 +1,52 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "osm-two-insets",
+    "description": "What: On osm-two-insets (Štěchovice and Hradištko on the Vltava, an OSM coarse area with two 1 m insets) an M1 tank stands in Štěchovice's southern old town (294, 662) and is ordered to the north bank of the Kocába (265, 835): up the old town's south main road — 5.4 m between two junctions 28 m apart — and over the Kocába bridge. Before CE-5523 the junctions were flat plates that squeezed the rise into ~21° (no vehicle navmesh for 6 m), and before CE-5521 the bridge's deck did not reach the road, so no vehicle could leave the old town. Judge: (P1) its plan is whole and ends at the north bank, no longer than 400 m; (F1) it reaches the north bank within 15 m; (F2) its move reports Arrived; (R1) its move never fails; (R2) it drives up the south main road (within 6 m of (278, 686)); (R3) it crosses the bridge (within 6 m of (271, 760)). CE-5523 (G-21b, R-5086), CE-5521."
+  },
+  "entities": {
+    "5bb30000-0000-4000-8000-000000000201": {
+      "SimTransform": {
+        "Position": [
+          294,
+          662,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 100
+      },
+      "EntityInfo": {
+        "Name": "Blue Tank",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "MoveToLocation",
+        "Params": {
+          "arrivalRadius": 12,
+          "target": [
+            265,
+            835,
+            0
+          ]
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}
