@@ -1163,3 +1163,82 @@ cluster run carries it exactly as a unit's own request.*
 | ⭐ the step (S4) | `TreatCasualty`, ONE node: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time (an SOP param, IR-23) · then the Stabilise interaction to his Health owner (the revive path, Injury §9) · gesture cleared |
 | ⭐ its users | the civil medic `MedicalResponse` (S4, §3.2) AND the squad medic `CasualtyCare` (treat before the carry) — ⛔ never two treatment steps |
 | ⭐ the look | HROT sends ONE `Treating` byte; Unreal picks among its kneel-and-treat clips per medic (seeded by id, as `Wounded.Lying.<id % 6>`), so each clip unreal-ig adds works with no HROT change. Treatment-specific clips (CPR / bandage) later = appended gesture values, only if wanted |
+
+## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
+
+### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
+
+**INVENTORY** *(queries run; ⚠ `check_index_coverage` is not available through the CLI, so "missing" is "not found by these")*:
+`search_graph name_pattern ".*HoldTheLine.*" label Class` → **6** (`HoldTheLineBehavior` + its `Params` / `Blackboard` / `State` / `JsonDto` + its test) ·
+`".*CoveragePost.*"` → **4**, `CoveragePosts` a static class, **6 in-edges** · `".*RoadClosure.*"` → **0 in the graph**, but grep finds
+`IRoadClosureSource` consumed by `BridgeClosureSystem.cs:72, :146` — ⚠ **the graph missed an interface the grep has**, so both were run ·
+`".*(RoadNet|RoadGraph|SumoNet|RoadIndex).*" label Class` → `RoadGraphIndex` (`Navigation/RoadGraphIndex.cs:17-71`), `RoadGraphNavigator` (23 in-edges) ·
+`".*(Cordon|Checkpoint|Picket).*"` → **527, all documentation sections — no code** ⇒ nothing to extend, this is new ·
+`".*(RoadCrossing|RoadsIn|RoadEntry).*"` → **1, an unrelated test** ⇒ **no road-crossings query exists**.
+📌 **And `BridgeClosureTests.cs:227` already writes `new IRoadClosureSource[] { cordon }`** — a cordon source was anticipated by the seam's own test.
+
+⛔ **`FormationType.Ring` does NOT exist** (`FormationEnums.cs:6` — `Column, Wedge, Line, Custom`), and it is a **`CarKinem` VEHICLE** formation.
+⇒ §3.3's assumption is **false and unnecessary**: the posts come from the query, so no formation is involved. *(The handoff asked for this measurement first.)*
+
+```mermaid
+classDiagram
+  direction LR
+  class SecureSceneBehavior { <<NEW>> plans the rings, claims a post per crossing, reports scene secure }
+  class SecureSceneState { <<NEW blackboard>> +EqsSensorHandle Crossings +Vector3 Inner Outer +byte Asked Answered Posted Secure }
+  class HoldTheLineBehavior { <<existing>> HoldTheLineBehavior.cs — a man holds a post FACING OUT }
+  class CoveragePosts { <<existing, CE-2373>> CoveragePosts.cs — greedy posts whose views UNION to an area }
+  class FindRoadCrossings { <<NEW EQS template>> }
+  class RoadCrossingsGenerator { <<NEW, FDP Spatial/Eqs>> where the road graph crosses the outer ring }
+  class RoadGraphIndex { <<existing>> Navigation/RoadGraphIndex.cs }
+  class CoverPointsGenerator { <<existing>> the generator PATTERN copied }
+  class IncidentPicture { <<existing, IR-20>> the report path — scene secure }
+  SecureSceneBehavior --> SecureSceneState
+  SecureSceneBehavior ..> FindRoadCrossings : asks ONCE
+  FindRoadCrossings --> RoadCrossingsGenerator
+  RoadCrossingsGenerator --> RoadGraphIndex : reads the roads ON THE SIMHOST (R-3151)
+  RoadCrossingsGenerator ..> CoverPointsGenerator : same shape
+  SecureSceneBehavior --> CoveragePosts : gaps over 60 m
+  SecureSceneBehavior --> HoldTheLineBehavior : one per post, facing OUT
+  SecureSceneBehavior --> IncidentPicture : reports secure (PD-6)
+```
+*What the picture shows that the prose hid: **nothing about standing on a post is new.** `HoldTheLine` already holds one facing out and `CoveragePosts`
+already chooses posts that cover an area — the only new code is **where the roads cross the ring**, and that is an EQS answer because a brain may not read
+terrain (R-3151). ⛔ No formation appears anywhere.*
+
+```mermaid
+sequenceDiagram
+  participant P as police commander (brain)
+  participant E as EQS (FindRoadCrossings, SimHost)
+  participant M as each policeman
+  participant I as IncidentPicture
+  P->>P: inner from hazards and casualties, outer = inner + SOP margin (IR-18)
+  P->>E: ask ONCE for the crossings of the outer ring
+  E-->>P: crossing points, nearest first
+  P->>P: CoveragePosts fills any gap over 60 m
+  loop one per post
+    P->>M: take this post (HoldTheLine, facing OUT)
+    M-->>P: held
+  end
+  P->>I: scene secure (PD-6) — only once EVERY post is held
+```
+*What the picture shows that the prose hid: the ask is **once**, not per frame, and `scene secure` is gated on **every** post being held — so a cordon with one
+unmanned crossing never reports secure.*
+
+```mermaid
+graph TD
+  subgraph "who runs it each frame"
+    BP[BrainPhase, per entity, parallel] --> SB[SecureSceneBehavior]
+    EQ[EqsSolverSystem on the SimHost] --> RG[RoadCrossingsGenerator]
+  end
+  SB -. "asks, does not read terrain (R-3151)" .-> EQ
+  BC[BridgeClosureSystem] --> SRC["IRoadClosureSource[] — row 2 adds the cordon"]
+  style SRC fill:#cfc
+```
+*What the picture shows that the prose hid: the generator runs in the **EQS solver on the SimHost**, never in the brain's phase — and the SUMO closure enters
+through a seam `BridgeClosureSystem` **already consumes**, so row 2 adds a source and never a second writer.*
+
+### 22.2 Row 2 — inside the cordon (CE-13320, PD-5) *(build-state: READY-TO-BUILD — R-4456)*
+
+⭐ **The one writer**: the cordon implements **`IRoadClosureSource`** and is handed to `BridgeClosureSystem` through its existing `sources` list
+(`BridgeClosureSystem.cs:146`) — 📌 the seam's own test already names a `cordon`. ⛔ **Never a second closure writer** (CE-13298, `Ground_Patches §10`).
+⭐ A warned civilian disperses through the civilian machine S3 extends (§20) — ⛔ **never a second civilian machine**.
