@@ -859,6 +859,22 @@ namespace Hrot.SimHost.Tests
             var l = Assert.Single(owner.Bus.Read<Fdp.Toolkit.Behavior.LightsRequestEvent>().ToArray());
             Assert.Equal((ownersTank, ownersCdr, Fdp.Toolkit.Behavior.Components.LightDiscipline.Convoy, true), (l.Vehicle, l.Actor, l.Discipline, l.IsRemote));
 
+            // ⭐ CE-13297 — the beacon switch is the same case with its appended byte
+            var beaconWriter = new CapturingWriter<EntityInteractionRequest>();
+            Assert.True(Fdp.Toolkit.Behavior.VehicleRequests.SwitchBeacon(brain, brainsTank, on: true, brainsCdr));
+            brain.Bus.SwapBuffers();
+            new InteractionEgressTranslator(beaconWriter, brainMap).ScanAndPublish(brain);
+            var beacon = Assert.Single(beaconWriter.Written);
+            Assert.Equal((EInteractionKind.LightsRequest, (byte)Fdp.Toolkit.Behavior.BeaconSwitch.On), (beacon.Payload.Kind, beacon.Payload.LightsRequest.Beacon));
+            using (var cmd = new EntityCommandBuffer())
+            {
+                new InteractionIngressTranslator(participant: null, ownerMap).ProcessSample(in beacon, cmd);
+                cmd.Playback(owner);
+            }
+            owner.Bus.SwapBuffers();
+            var b = Assert.Single(owner.Bus.Read<Fdp.Toolkit.Behavior.LightsRequestEvent>().ToArray());
+            Assert.Equal((ownersTank, Fdp.Toolkit.Behavior.BeaconSwitch.On, true), (b.Vehicle, b.Beacon, b.IsRemote));
+
             var ownersWriter = new CapturingWriter<EntityInteractionRequest>();
             Fdp.Toolkit.Behavior.VehicleRequests.HeadOut(owner, ownersTank, ownersCdr, @out: false);
             Fdp.Toolkit.Behavior.VehicleRequests.SwitchLights(owner, ownersTank, Fdp.Toolkit.Behavior.Components.LightDiscipline.Normal);

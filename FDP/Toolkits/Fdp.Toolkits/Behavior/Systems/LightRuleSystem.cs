@@ -3,6 +3,7 @@ using Fdp.Core;
 using Fdp.Interfaces;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Perception.Signatures;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Tkb.Domain;
@@ -33,6 +34,9 @@ namespace Fdp.Toolkit.Behavior.Systems
 
         /// <summary>The rule is evaluated this often (s of sim time).</summary>
         public const double StepSeconds = 0.5;
+
+        /// <summary>⭐ CE-13297 — the siren sounds only while the vehicle moves faster than this (m/s).</summary>
+        public const float SirenMovingMps = 0.5f;
 
         private static readonly long LightsKey = Fdp.Toolkit.Replication.Extensions.OwnershipExtensions.PackKey(DescriptorOrdinal, 0);
 
@@ -77,26 +81,58 @@ namespace Fdp.Toolkit.Behavior.Systems
                 if (!tkb.TryGetByType(repo.GetComponentRO<TkbIdentity>(v).TkbType, out var type)) continue;
                 var lights = VehicleLightsCatalog.Of(type);
                 if (lights.Length == 0 || !Fdp.Toolkit.Replication.Extensions.AuthorityExtensions.HasAuthority(repo, v, LightsKey)) continue;
-                var discipline = repo.HasComponent<VehicleLights>(v) ? repo.GetComponentRO<VehicleLights>(v).Discipline : LightDiscipline.Normal;
-                uint mask = Evaluate(repo, v, lights, discipline, sources);
+                bool has = repo.HasComponent<VehicleLights>(v);
+                var discipline = has ? repo.GetComponentRO<VehicleLights>(v).Discipline : LightDiscipline.Normal;
+                byte emergency = EmergencyOf(repo, v, type, discipline, has ? repo.GetComponentRO<VehicleLights>(v).Emergency : (byte)0);
+                uint mask = Evaluate(repo, v, lights, discipline, sources, emergency);
 
-                if (!repo.HasComponent<VehicleLights>(v))
+                if (!has)
                 {
-                    repo.AddComponent(v, new VehicleLights { OnMask = mask, Discipline = discipline, Since = now });   // its final value (D-31)
+                    repo.AddComponent(v, new VehicleLights { OnMask = mask, Discipline = discipline, Since = now, Emergency = emergency });   // its final value (D-31)
                     continue;
                 }
-                if (repo.GetComponentRO<VehicleLights>(v).OnMask == mask) continue;
+                ref readonly var cur = ref repo.GetComponentRO<VehicleLights>(v);
+                if (cur.OnMask == mask && cur.Emergency == emergency) continue;
+                bool masked = cur.OnMask != mask;
                 ref var rw = ref repo.GetComponentRW<VehicleLights>(v);
-                rw.OnMask = mask;
-                rw.Since = now;
+                rw.Emergency = emergency;
+                if (masked) { rw.OnMask = mask; rw.Since = now; }
             }
         }
 
-        private static uint Evaluate(EntityRepository repo, Entity v, LightDto[] lights, LightDiscipline discipline, bool sources)
+        /// <summary>⭐ CE-13297 (§6g) — the emergency byte of a vehicle: only a type carrying <c>Gen.EmergencyService</c>; beacon = the crew's switch OR a priority
+        /// drive; siren = the beacon AND moving with priority. A blackout (or switched off) shows and sounds nothing; the switch is kept.</summary>
+        private static byte EmergencyOf(EntityRepository repo, Entity v, TkbTemplate type, LightDiscipline discipline, byte previous)
+        {
+            if (type.GetDescriptor<EmergencyServiceDto>() == null) return 0;
+            byte result = (byte)(previous & VehicleLights.BeaconSwitchBit);
+            if (discipline is LightDiscipline.Blackout or LightDiscipline.Off) return result;
+            bool priority = DrivingWithPriority(repo, v);
+            if (result != 0 || priority) result |= VehicleLights.BeaconBit;
+            if (priority && repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(v))
+            {
+                var velocity = repo.GetComponentRO<SimVelocity>(v).Linear;
+                if (velocity.X * velocity.X + velocity.Y * velocity.Y > SirenMovingMps * SirenMovingMps) result |= VehicleLights.SirenBit;
+            }
+            return result;
+        }
+
+        /// <summary>A move with <see cref="RoadUse.InTrafficPriority"/> that is not finished.</summary>
+        private static bool DrivingWithPriority(EntityRepository repo, Entity v)
+        {
+            if (!repo.IsComponentTypeRegistered<NavigationIntent>() || !repo.HasComponent<NavigationIntent>(v)) return false;
+            ref readonly var intent = ref repo.GetComponentRO<NavigationIntent>(v);
+            if (intent.Mode == NavigationMode.None || NavigationConstants.RoadUseOf(intent.Flags) != RoadUse.InTrafficPriority) return false;
+            if (!repo.IsComponentTypeRegistered<NavigationStatus>() || !repo.HasComponent<NavigationStatus>(v)) return true;
+            ref readonly var status = ref repo.GetComponentRO<NavigationStatus>(v);
+            return status.IntentId != intent.IntentId || status.Result == NavigationResult.InProgress;
+        }
+
+        private static uint Evaluate(EntityRepository repo, Entity v, LightDto[] lights, LightDiscipline discipline, bool sources, byte emergency)
         {
             bool engine = sources && repo.HasComponent<HeatSource>(v) && repo.GetComponentRO<HeatSource>(v).State is HeatSourceState.Idle or HeatSourceState.Running;
             bool dark = Fdp.Toolkit.Perception.Sensors.PerceptionWeather.TrySample(repo, v, out var w) && w.RelativeLight < DarkBelow;
-            return MaskOf(lights, discipline, dark, engine);
+            return MaskOf(lights, discipline, dark, engine, (emergency & VehicleLights.BeaconBit) != 0);
         }
 
         /// <summary>⭐ VA-3 — a station's switch: set the discipline of a vehicle whose lights this node owns, and its mask by the rule at once (added with its
@@ -111,31 +147,44 @@ namespace Fdp.Toolkit.Behavior.Systems
                 if (!OwnsLights(repo, v) || !repo.HasComponent<TkbIdentity>(v) || !tkb.TryGetByType(repo.GetComponentRO<TkbIdentity>(v).TkbType, out var type)) continue;
                 var lights = VehicleLightsCatalog.Of(type);
                 if (lights.Length == 0) continue;
-                uint mask = Evaluate(repo, v, lights, req.Discipline, sources);
-                Requests++;
-                if (!repo.HasComponent<VehicleLights>(v))
+                bool has = repo.HasComponent<VehicleLights>(v);
+                var discipline = has ? repo.GetComponentRO<VehicleLights>(v).Discipline : LightDiscipline.Normal;
+                byte previous = has ? repo.GetComponentRO<VehicleLights>(v).Emergency : (byte)0;
+                if (req.Beacon == BeaconSwitch.Keep) discipline = req.Discipline;
+                else
                 {
-                    repo.AddComponent(v, new VehicleLights { OnMask = mask, Discipline = req.Discipline, Since = now });
+                    if (type.GetDescriptor<EmergencyServiceDto>() == null) continue;
+                    previous = (byte)(req.Beacon == BeaconSwitch.On ? previous | VehicleLights.BeaconSwitchBit : previous & ~VehicleLights.BeaconSwitchBit);
+                }
+                byte emergency = EmergencyOf(repo, v, type, discipline, previous);
+                uint mask = Evaluate(repo, v, lights, discipline, sources, emergency);
+                Requests++;
+                if (!has)
+                {
+                    repo.AddComponent(v, new VehicleLights { OnMask = mask, Discipline = discipline, Since = now, Emergency = emergency });
                     continue;
                 }
                 ref var rw = ref repo.GetComponentRW<VehicleLights>(v);
-                rw.Discipline = req.Discipline;
+                rw.Discipline = discipline;
+                rw.Emergency = emergency;
                 if (rw.OnMask != mask) { rw.OnMask = mask; rw.Since = now; }
             }
         }
 
         /// <summary>⭐ The rule, pure (the test seam): which of <paramref name="lights"/> are on under <paramref name="discipline"/>, darkness and the engine.</summary>
-        public static uint MaskOf(LightDto[] lights, LightDiscipline discipline, bool dark, bool engine)
+        /// <param name="beacon">⭐ CE-13297 — the emergency beacon is lit: its group is on with the engine off too.</param>
+        public static uint MaskOf(LightDto[] lights, LightDiscipline discipline, bool dark, bool engine, bool beacon = false)
         {
             uint mask = 0;
-            if (!engine || discipline is LightDiscipline.Blackout or LightDiscipline.Off) return 0;
+            if (discipline is LightDiscipline.Blackout or LightDiscipline.Off) return 0;
             for (int i = 0; i < lights.Length && i < 32; i++)
             {
                 bool on = lights[i].Kind switch
                 {
-                    LightKind.Head or LightKind.Tail => dark && discipline == LightDiscipline.Normal,
-                    LightKind.Convoy => dark && discipline == LightDiscipline.Convoy,
-                    LightKind.Nav or LightKind.AntiCollision => true,
+                    LightKind.EmergencyBeacon => beacon,
+                    LightKind.Head or LightKind.Tail => engine && dark && discipline == LightDiscipline.Normal,
+                    LightKind.Convoy => engine && dark && discipline == LightDiscipline.Convoy,
+                    LightKind.Nav or LightKind.AntiCollision => engine,
                     _ => false,   // brake derived; interior, searchlight, landing ⏳
                 };
                 if (on) mask |= 1u << i;

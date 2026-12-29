@@ -149,6 +149,127 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.IsComponentTypeRegistered<Home>());
         }
 
+        /// <summary>A population area: an L-shaped outline (the notch is the top right quarter of its box) — <paramref name="count"/> civilians of two types.</summary>
+        private static (EntityRepository W, Entity Area) Crowd(ushort count, string behavior = "CivilianHsm")
+        {
+            var (w, area) = World(AnimalSpecies.Cattle, count);
+            ref var a = ref w.GetComponentRW<AnimalArea>(area);
+            a.Kind = AreaPopulationKind.Civilian;
+            a.Type0 = (TkbTypeId)TkbEntityTypes.Civilian_AdultMale;
+            a.Type2 = (TkbTypeId)TkbEntityTypes.Civilian_AdultFemale;
+            a.Behavior = new FixedString32(behavior);
+            w.SetManagedComponent(area, new EditablePolyline { Points = L });
+            return (w, area);
+        }
+
+        private static float Dist(Vector2[] o, Vector2 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < o.Length; i++)
+            {
+                Vector2 a = o[i], ab = o[(i + 1) % o.Length] - a;
+                best = MathF.Min(best, Vector2.Distance(p, a + ab * Math.Clamp(Vector2.Dot(p - a, ab) / ab.LengthSquared(), 0f, 1f)));
+            }
+            return best;
+        }
+
+        private static readonly Vector2[] L = { new(-20, -20), new(20, -20), new(20, 0), new(0, 0), new(0, 20), new(-20, 20) };
+
+        /// <summary>
+        /// ⭐ <c>CE-13300</c> (docs/DESIGN_Scenario_Macros.md §19.7) — a CIVILIAN area populates its count of people of its types, every one INSIDE the
+        /// (concave) outline, types alternating, each carrying the area's behaviour, neutral, named, transient; no herd or flock state; once.
+        /// 🔴 Red-proofs: placement in the bounding box ⇒ men in the L's notch ⇒ red; only the first type dealt ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13300_ACivilianArea_PopulatesPeopleInsideAConcaveOutline_TypesAlternating_WithItsBehaviour()
+        {
+            var (w, area) = Crowd(30);
+            var sys = new AnimalAreaSystem();
+            var asked = Frame(w, sys);
+            Assert.Equal(30, asked.Length);
+            var local = new Vector2[30];
+            for (int i = 0; i < 30; i++)
+            {
+                var r = asked[i];
+                Assert.Equal(i % 2 == 0 ? TkbEntityTypes.Civilian_AdultMale : TkbEntityTypes.Civilian_AdultFemale, (long)r.TkbType);
+                Assert.True(r.IsTransient);
+                var at = (Vector3)r.InitialComponents.OfType<SimTransform>().Single().Position;
+                local[i] = new Vector2(at.X - 100f, at.Y);
+                Assert.True(Fdp.Toolkit.Terrain.PolygonMath.Contains(L, local[i]), $"civilian {i + 1} outside the outline at {local[i]}");
+                var task = r.InitialComponents.OfType<Fdp.Toolkit.Behavior.Components.UnitIntent>().Single().Behavior!;
+                Assert.Equal("CivilianHsm", task.Name);
+                // ⭐ CE-3919 — his wander disc stays inside the outline: the radius is at most his distance to the nearest edge (default 12 m)
+                float radius = System.Text.Json.JsonDocument.Parse(task.Params).RootElement.GetProperty("WanderRadius").GetSingle();
+                Assert.InRange(radius, 0.05f, AnimalAreaSystem.CivilianWanderRadiusM);
+                Assert.True(Dist(L, local[i]) >= AnimalAreaSystem.BodyClearanceM - 0.001f, $"civilian {i + 1} on the edge at {local[i]}");
+                for (int k = 0; k < 64; k++)
+                {
+                    float ang = k * MathF.Tau / 64f;
+                    var edge = local[i] + new Vector2(MathF.Cos(ang), MathF.Sin(ang)) * MathF.Max(radius - 0.1f, 0f);
+                    Assert.True(Fdp.Toolkit.Terrain.PolygonMath.Contains(L, edge), $"civilian {i + 1} at {local[i]} wanders out of the outline ({radius} m)");
+                }
+                var info = r.InitialComponents.OfType<EntityInfo>().Single();
+                Assert.Equal(($"Pasture {i + 1}", ForceId.Neutral), (info.Name.ToString(), info.ForceId));
+                Assert.Empty(r.InitialComponents.OfType<Home>());
+                Assert.Empty(r.InitialComponents.OfType<FlockState>());
+            }
+            Assert.Equal(30, asked.Select(r => r.InitialComponents.OfType<EntityGuid>().Single().Value).Distinct().Count());
+            Assert.True(w.HasComponent<AnimalAreaPopulated>(area));
+            Assert.False(w.HasComponent<HerdState>(area));
+            Assert.False(w.HasComponent<Group>(area));
+            Assert.Empty(Frame(w, sys));
+            w.Dispose();
+
+            var (plain, _) = Crowd(2, behavior: "");   // no behaviour named ⇒ the type's own default (nothing added)
+            Assert.All(Frame(plain, new AnimalAreaSystem()), r => Assert.Empty(r.InitialComponents.OfType<Fdp.Toolkit.Behavior.Components.UnitIntent>()));
+            plain.Dispose();
+        }
+
+        /// <summary>⭐ <c>CE-13300</c> — ONE total across every civilian area (R-3029, <see cref="AnimalAreaSystem.MaxCivilians"/>): the excess is not asked for.
+        /// An animal area does not count. 🔴 Red-proof: no cap ⇒ 400 asked ⇒ red.</summary>
+        [Fact]
+        public void CE13300_TheCivilianCap_IsOneTotalAcrossAllAreas()
+        {
+            var (w, first) = Crowd(200);
+            var cows = w.CreateEntity();
+            w.AddComponent(cows, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            w.AddComponent(cows, new AnimalArea { Species = AnimalSpecies.Cattle, Count = 7, Seed = 1 });
+            var second = w.CreateEntity();
+            w.AddComponent(second, new SimTransform { Position = new Vector3(300, 0, 0), Rotation = Quaternion.Identity });
+            var a = w.GetComponentRO<AnimalArea>(first);
+            w.AddComponent(second, a);
+            w.SetManagedComponent(second, new EditablePolyline { Points = L });
+            var asked = Frame(w, new AnimalAreaSystem());
+            Assert.Equal(AnimalAreaSystem.MaxCivilians, asked.Count(r => (long)r.TkbType != TkbEntityTypes.Animal_Cattle));
+            Assert.Equal(7, asked.Count(r => (long)r.TkbType == TkbEntityTypes.Animal_Cattle));
+            Assert.True(w.HasComponent<AnimalAreaPopulated>(second));
+            w.Dispose();
+        }
+
+        /// <summary>⭐ <c>CE-13300</c> — the civilian fields are AUTHORED: a scenario saves and loads them (kind, types, behaviour).</summary>
+        [Fact]
+        public void CE13300_ACivilianAreasFields_AreSavedAndLoadedByAScenario()
+        {
+            var (w, area) = Crowd(30);
+            var serializer = new ScenarioSerializerBuilder("TestSubsystem").Build();
+            var dom = serializer.Serialize(w, new ScenarioHeader("TestSubsystem"));
+            var into = new EntityRepository();
+            into.RegisterComponent<SimTransform>();
+            into.RegisterComponent<AnimalArea>();
+            into.RegisterComponent<EntityGuid>();
+            into.RegisterComponent<EntityInfo>();
+            into.RegisterManagedComponent<EditablePolyline>();
+            serializer.Deserialize(into, dom);
+            var loaded = new System.Collections.Generic.List<AnimalArea>();
+            foreach (var e in into.Query().With<AnimalArea>().Build()) loaded.Add(into.GetComponentRO<AnimalArea>(e));
+            var x = w.GetComponentRO<AnimalArea>(area);
+            var y = Assert.Single(loaded);
+            Assert.Equal((AreaPopulationKind.Civilian, x.Count, x.Seed), (y.Kind, y.Count, y.Seed));
+            Assert.Equal((x.Type0, x.Type1, x.Type2, x.Type3), (y.Type0, y.Type1, y.Type2, y.Type3));
+            Assert.Equal("CivilianHsm", y.Behavior.ToString());
+            w.Dispose(); into.Dispose();
+        }
+
         [Fact]
         public void CE4623_ARestoredArea_AndAReplay_NeverRepopulate_AFlockAreaAsksForOneFlock()
         {

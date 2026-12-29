@@ -1,0 +1,60 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: a police car starting on the north loop road drives up the car park's vehicle ramp to a bay on the upper deck (CE-13293, vehicleRamps; docs/DESIGN_Building_Interiors.md §3m, DESIGN_City_Pattern_Of_Life PL-15). The car park stands at (62, 256.5) on living-town; its deck is 3 m up, the ramp runs along the east wall (x 91). The bay is at (72, 276.5) on the deck; the order is the car's own mission plan. Judge: the car is near the bay within 60 s and its height there is above 2.5 m (it is on the deck, not under it). Check: scripts/scenario-regression.sh lc-carpark-ramp"
+ },
+ "entities": {
+  "1c000002-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     69,
+     245,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 166
+   },
+   "EntityInfo": {
+    "Name": "Car",
+    "ForceId": "Neutral"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "1c000000-0000-4000-8000-000000000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         72,
+         276.5,
+         3.0
+        ],
+        "Speed": 4.0,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -429,8 +429,13 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 | 3 | CE-13292 vehicles through a Garage door | behaviors | ✅ `e13789873b` (merged `4143888f5b`) |
 | 12 | CE-13301 `--macro` tier | behaviors | ✅ `8783d57a10` |
 | 5 + 7 | CE-13294 station types · CE-13296 new types | backend | ✅ `c038f2058e` (ids 176, 177, 427–429, 660–663; note to behaviors + unreal-ig) |
-| — | a station is not a drone target (follow-up of 5 + 7) · 9 CE-13298 closures · 8 CE-13297 beacon | backend | ⏳ IN PROGRESS |
+| — | a station is not a drone target | backend | ✅ `e103feb3dc` |
+| 9 | CE-13298 one closed-road set | backend | ✅ `feabf631a2` |
+| 8 | CE-13297 beacon and siren | backend | ✅ `2370952893` (IDL: one field appended per topic; note to the gateway) |
 | 6 | CE-13295 launch and recovery | behaviors | after 5 + 7 |
-| 10–11 | roof landing · population | backend | queued (designs next) |
+| 10 | CE-13299 roof landing | backend | ✅ `61513a790b` (no motion change: the landing already asks Surface) |
+| 11 | CE-13300 population area | backend | ✅ `e75afbff36` (`Preset` saved but inert — DECISIONS_Backend.md) |
+| S1 scenarios | lc-door-kinds · lc-carpark-ramp · lc-underground · lc-new-types · lc-beacon · lc-roof-landing · lc-population | backend | ⏳ IN PROGRESS |
+| smoke | `--smoke` once before the hand-back | backend | after the scenarios |
 
 Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).

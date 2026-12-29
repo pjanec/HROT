@@ -321,9 +321,9 @@ namespace Hrot.Map.Common.Replication.Interactions
             actor:       static (in Fdp.Toolkit.Behavior.LightsRequestEvent e) => e.Actor,
             isRemote:    static (in Fdp.Toolkit.Behavior.LightsRequestEvent e) => e.IsRemote,
             ownsTarget:  static (repo, vehicle) => Fdp.Toolkit.Behavior.Systems.LightRuleSystem.OwnsLights(repo, vehicle),
-            toPayload:   static (in Fdp.Toolkit.Behavior.LightsRequestEvent e) => new InteractionPayload { LightsRequest = new LightsRequestInteractionPayload { Discipline = (byte)e.Discipline } },
+            toPayload:   static (in Fdp.Toolkit.Behavior.LightsRequestEvent e) => new InteractionPayload { LightsRequest = new LightsRequestInteractionPayload { Discipline = (byte)e.Discipline, Beacon = (byte)e.Beacon } },
             fromPayload: static (Entity target, Entity actor, in InteractionPayload p)
-                => new Fdp.Toolkit.Behavior.LightsRequestEvent { Vehicle = target, Actor = actor, Discipline = (Fdp.Toolkit.Behavior.Components.LightDiscipline)p.LightsRequest.Discipline, IsRemote = true });
+                => new Fdp.Toolkit.Behavior.LightsRequestEvent { Vehicle = target, Actor = actor, Discipline = (Fdp.Toolkit.Behavior.Components.LightDiscipline)p.LightsRequest.Discipline, Beacon = (Fdp.Toolkit.Behavior.BeaconSwitch)p.LightsRequest.Beacon, IsRemote = true });
 
         /// <summary>⭐ CE-19001 — an entity's coloured display smoke, switched by the node that moves it.</summary>
         public static readonly IInteractionCodec DisplaySmoke = new InteractionCodec<Fdp.Toolkit.Motion.DisplaySmokeRequestEvent>(

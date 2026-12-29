@@ -441,32 +441,40 @@ command missile then loses the tank by the existing rule (`GuidedRoundSystem`: a
 
 ⭐⭐ **CE-2575 (`2026-12-15`, behaviors, R-2174) — a FIGHT may HOLD the crew's smoke.** `FiringPositionMemory.HoldSmoke`, set from the fight's own `VehicleFightFromCoverParams.HoldSmoke` while it runs and cleared when it ends; `SmokeByThreat` honours it first (no salvo for a launch or a hit). The hill attack's hull-down run sets it: its cover is the crest it reverses behind (sight breaks in about a second), and a screen over the crest only blinds the platoon's next pair. 🔒 User: *"the hill attack behavior sets a no-smoke flag which is honored by the usual smoke-firing reflex"*. Rail `VehicleCrewNodesTests.CE2575_*` (red-proved).
 
-## 6g. The emergency beacon and siren *(backend, `2026-12-29`; CE-13297; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.5 D-20 / D-21; Urban Incident §3.5, IR-10)*
+## 6g. The emergency beacon and siren *(backend, `2026-12-29`; CE-13297; build-state: BUILT `2026-12-29` — R-4453, PLAN_Living_City §6.5 D-20 / D-21; Urban Incident §3.5, IR-10)*
 
 ```mermaid
 classDiagram
-  class VehicleLights { <<existing component, topic 244>> OnMask · Discipline · Since · SearchAz · SearchEl · +Emergency byte APPENDED (bit 0 beacon, bit 1 siren) }
+  class VehicleLights { <<existing component, topic 244>> OnMask · Discipline · Since · SearchAz · SearchEl · +Emergency byte APPENDED (bit 0 beacon, bit 1 siren, bit 2 crew switch) }
   class LightKind { <<enum>> ... Landing = 8 · +EmergencyBeacon = 9 }
   class LightDto { socket light_emergency for EmergencyBeacon }
-  class EmergencyRequestEvent { <<NEW request, as LightsRequestEvent>> vehicle · beacon on/off }
+  class LightsRequestEvent { <<existing request, extended>> vehicle · discipline · +Beacon Keep/On/Off }
+  class SoundSources { <<map audio>> a Siren loop while bit 1 is set }
   class LightRuleSystem { <<the ONE writer>> beacon = switched on OR driving InTrafficPriority · siren = beacon AND moving with priority }
   class EmergencyServiceDto { <<CE-13296>> only these types carry a beacon }
-  EmergencyRequestEvent ..> LightRuleSystem : to the dtVehicleLights owner
+  LightsRequestEvent ..> LightRuleSystem : to the dtVehicleLights owner
+  SoundSources ..> VehicleLights : reads the siren bit
   LightRuleSystem --> VehicleLights : writes on a change
   LightRuleSystem ..> EmergencyServiceDto
   LightDto --> LightKind
 ```
-*What the picture shows: the beacon is one more light group and one appended byte on the existing lights topic; the switch is a request to the same owner as the
-lights switch, so `LightRuleSystem` stays the only writer.*
+*What the picture shows: the beacon is one more light group and one appended byte on the existing lights topic; the switch is the same request the
+lights switch uses, so `LightRuleSystem` stays the only writer.*
 
 | | rule |
 |---|---|
 | wire | `Emergency` (byte) APPENDED at the end of `VehicleLights` — nothing reordered; the IDL regenerated; `wire-id-check.py --ref origin/<lane>` for every lane |
-| beacon | on while the vehicle is switched on (the request) OR drives with `RoadUse.InTrafficPriority` |
-| siren | on while the beacon is on AND it moves with priority; off once it stops |
-| sound | a per-vehicle siren, played from the vehicle while the siren bit is set (the existing vehicle sound path) |
+| beacon | on while the vehicle is switched on (bit 2, the request; engine off too) OR has an unfinished move with `RoadUse.InTrafficPriority` · ⭐ `CE-3918` (`2026-12-29`): a traffic leg that ends short (or no traffic at all) goes on as our own path WITH the priority road use kept, so the beacon and siren stay on (⛔ SUPERSEDED: the drive-on stepped priority down to `StronglyPrefer` and both went dark) |
+| siren | on while it has such a priority move AND moves faster than 0.5 m/s; off once it stops |
+| blackout | `Discipline` Blackout / Off: neither lit nor sounding; the switch is kept |
+| types | only a type carrying `Gen.EmergencyService`; it gets light group id 9 `EmergencyBeacon` (socket `light_emergency`) beside its class's groups |
+| request | `LightsRequestEvent.Beacon` (Keep · On · Off; not Keep ⇒ the discipline is ignored) — the existing interaction kind 16 with one appended byte; `VehicleRequests.SwitchBeacon` |
+| sound | `SoundSynth.Siren` (sound type 7396, a generated two-tone placeholder, heard to 600 m), a loop of its own beside the engine in `SoundSources`; a model / file replaces it |
 | DIS | ⚠ the mapping lives in the gateway (pjanec/SimNetGateway): two rows added to `docs/reference/NED_DDS_Protocol.md`'s lights table + a NOTE for the gateway; the S1 proof reads the HROT field (D-21) |
 | ⛔ | `light_beacon` stays the aircraft anti-collision socket |
+
+⏳ **Proof:** rails `CE13297_*` (the rule, the translator byte, the request, the siren loop). The `lc-beacon` scenario is not built: its terrain `living-town` is on
+`coordinator` / `terrain`, not yet on `backend`, and it also needs an operator way to switch the beacon and a check that reads the byte.
 
 ## 7. The shared LOOK library — every renderer derives the same picture *(CE-4671, `2026-11-18`)*
 

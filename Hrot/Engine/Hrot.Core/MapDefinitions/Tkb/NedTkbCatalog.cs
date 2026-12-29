@@ -2549,7 +2549,15 @@ namespace Hrot.Map.Definitions.Tkb
             static SeatDto Sit(Fdp.Toolkit.Behavior.Components.SeatRole role, float x, float y, float z, long startWith = 0L)
                 => new() { Role = role, X = x, Y = y, Z = z, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = startWith };
             void Emergency(long type, Fdp.Toolkit.Tkb.Domain.EmergencyService service)
-                => tkbDb.GetByType(type)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = service });
+            {
+                var t = tkbDb.GetByType(type)!;
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = service });
+                // ⭐ CE-13297 (§6g) — its beacon: one more light group beside its class's (id 9, merged by id), ⛔ not the aircraft's light_beacon
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleLightsDto
+                {
+                    Lights = { new() { Id = 9, Kind = Fdp.Toolkit.Tkb.Domain.LightKind.EmergencyBeacon, Socket = "light_emergency" } },
+                });
+            }
 
             // ── the ground vehicles: a van's box (Sprinter class), a soft skin, a driver and his partner up front ──
             void Van(long type, string name, string color, float mass, float length, float width, float height, Fdp.Toolkit.Tkb.Domain.CarrierDefDto seats)

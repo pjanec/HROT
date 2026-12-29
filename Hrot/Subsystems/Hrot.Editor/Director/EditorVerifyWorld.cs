@@ -103,6 +103,11 @@ namespace Hrot.Editor.Director
         public string? SetComponent(int networkId, string component, JsonObject patch)
             => Service.EditEntityComponent(networkId, component, patch.DeepClone()).error;
 
+        /// <summary>⭐ Living City S1 — through the debug service (the sim world's bus, as an operator's order).</summary>
+        public string? Door(string building, string door, Fdp.Toolkit.Terrain.DoorVerb verb) => Service.SendDoorCommand(building, door, verb);
+
+        public string? Beacon(int networkId, bool on) => Service.SwitchBeacon(networkId, on);
+
         /// <summary>⭐ CE-3494 F3 — the <c>POST /orders</c> service, one item.</summary>
         public string? Order(int networkId, JsonObject order)
         {

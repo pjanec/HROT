@@ -99,6 +99,26 @@ namespace Hrot.Editor.DebugApi
             return (new JsonObject { ["results"] = results }, null);
         }
 
+        /// <summary>⭐ Living City S1 (verify <c>door</c> do-row) — an operator's door command: a <c>DoorCommandEvent</c> with no actor to the door entity of
+        /// <c>&lt;terrain&gt;/&lt;building&gt;/&lt;door&gt;</c>; the door's owner applies it (<c>DoorCommandSystem</c>). Null when sent.</summary>
+        public string? SendDoorCommand(string building, string door, Fdp.Toolkit.Terrain.DoorVerb verb)
+        {
+            if (!_world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) return "no terrain is loaded";
+            var terrain = _world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()!;
+            var entity = Fdp.Toolkit.Terrain.TerrainObjects.Find(_world, Fdp.Toolkit.Terrain.TerrainObjects.DoorKey(terrain.Name, building, door));
+            if (entity.IsNull) return $"no door '{door}' in building '{building}'";
+            if (!_world.Bus.IsRegistered<Fdp.Toolkit.Terrain.DoorCommandEvent>()) return "this world takes no door commands";
+            _world.Bus.Publish(new Fdp.Toolkit.Terrain.DoorCommandEvent { Door = entity, Verb = verb, Actor = Entity.Null });
+            return null;
+        }
+
+        /// <summary>⭐ Living City S1 (verify <c>lights</c> do-row) — an operator's beacon switch (<c>VehicleRequests.SwitchBeacon</c>). Null when asked.</summary>
+        public string? SwitchBeacon(int networkId, bool on)
+        {
+            if (!_entityMap.TryGetEntity(networkId, out var unit) || !_world.IsAlive(unit)) return $"no entity {networkId}";
+            return Fdp.Toolkit.Behavior.VehicleRequests.SwitchBeacon(_world, unit, on) ? null : "this world takes no light requests";
+        }
+
         private OrderResult IssueOrder(int networkId, JsonNode? body)
         {
             var orders = Orders();

@@ -4,6 +4,7 @@ using Fdp.Interfaces;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Behavior.Systems;
+using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.Perception.Signatures;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Tkb;
@@ -108,6 +109,98 @@ namespace Fdp.Toolkit.Behavior.Tests
             Step();
             Assert.Equal(0u, _w.GetComponentRO<VehicleLights>(heli).OnMask);
             Assert.Equal(_t, _w.GetComponentRO<VehicleLights>(heli).Since);
+
+            for (int i = 0; i < 5; i++) Step();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 50; i++) Step();
+            Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        private const long Ambulance = 402, Van = 403;
+
+        /// <summary>A van's lights with and without the emergency service (its beacon group, id 9).</summary>
+        private void RegisterEmergencyTypes()
+        {
+            _w.RegisterComponent<NavigationIntent>();
+            _w.RegisterComponent<NavigationStatus>();
+            _w.RegisterComponent<SimVelocity>();
+            var db = (TkbDatabase)_w.GetSingletonManaged<ITkbDatabase>()!;
+            foreach (var (name, type, emergency) in new[] { ("Ambulance", Ambulance, true), ("Van", Van, false) })
+            {
+                var t = new TkbTemplate(name, type) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 1 } };
+                t.AddDescriptor(new VehicleLightsDto { Lights = { new LightDto { Id = 9, Kind = LightKind.EmergencyBeacon, Socket = "light_emergency" } } });
+                if (emergency) t.AddDescriptor(new EmergencyServiceDto { Service = EmergencyService.Ambulance });
+                db.Register(t);
+            }
+        }
+
+        private Entity Drive(long type, RoadUse use, float speed)
+        {
+            var e = Put(type, HeatSourceState.Running);
+            _w.AddComponent(e, new NavigationIntent { Mode = NavigationMode.PathToPoint, IntentId = 1, Flags = NavigationConstants.WithRoadUse(0, use) });
+            _w.AddComponent(e, new NavigationStatus { IntentId = 1, Result = NavigationResult.InProgress });
+            _w.AddComponent(e, new SimVelocity { Linear = new System.Numerics.Vector3(speed, 0f, 0f) });
+            return e;
+        }
+
+        /// <summary>
+        /// ⭐ CE-13297 (§6g) — beacon = switched on OR driving with priority; siren = that AND moving with priority; only an emergency-service type; a blackout
+        /// shows nothing and keeps the switch; the steady frame allocates nothing. 🔴 Red-proofs: the moving test dropped ⇒ the stopped one sounds; the service
+        /// test dropped ⇒ the plain van flashes.
+        /// </summary>
+        [Fact]
+        public void CE13297_TheBeaconAndSiren_SwitchOrPriorityDrive_EmergencyTypesOnly()
+        {
+            RegisterEmergencyTypes();
+            var moving = Drive(Ambulance, RoadUse.InTrafficPriority, 10f);
+            var stopped = Drive(Ambulance, RoadUse.InTrafficPriority, 0f);
+            var normal = Drive(Ambulance, RoadUse.InTraffic, 10f);
+            var parked = Put(Ambulance, HeatSourceState.Off);
+            var plain = Drive(Van, RoadUse.InTrafficPriority, 10f);
+            Step();
+
+            var tank = LightsOf(Ambulance);
+            uint beaconBit = 1u << Array.FindIndex(tank, l => l.Kind == LightKind.EmergencyBeacon);
+            var m = _w.GetComponentRO<VehicleLights>(moving);
+            Assert.True(m.Beacon && m.Siren && (m.OnMask & beaconBit) != 0);
+            var s = _w.GetComponentRO<VehicleLights>(stopped);
+            Assert.True(s.Beacon && !s.Siren);
+            Assert.Equal((byte)0, _w.GetComponentRO<VehicleLights>(normal).Emergency);
+            Assert.Equal((byte)0, _w.GetComponentRO<VehicleLights>(parked).Emergency);
+            Assert.Equal((byte)0, _w.GetComponentRO<VehicleLights>(plain).Emergency);
+
+            // the crew's switch: at once, engine off too; a plain van ignores it
+            Assert.True(VehicleRequests.SwitchBeacon(_w, parked, on: true));
+            VehicleRequests.SwitchBeacon(_w, plain, on: true);
+            _w.Bus.SwapBuffers();
+            _sys.Execute(_w, 0f);
+            _w.Bus.SwapBuffers();
+            var p = _w.GetComponentRO<VehicleLights>(parked);
+            Assert.True(p.Beacon && !p.Siren && (p.OnMask & beaconBit) != 0);
+            Assert.Equal(LightDiscipline.Normal, p.Discipline);
+            Assert.Equal((byte)0, _w.GetComponentRO<VehicleLights>(plain).Emergency);
+
+            // the drive ends: the priority beacon and siren go out, the switched one stays
+            _w.SetComponent(moving, new NavigationStatus { IntentId = 1, Result = NavigationResult.Arrived });
+            Step();
+            Assert.Equal((byte)0, _w.GetComponentRO<VehicleLights>(moving).Emergency);
+            Assert.True(_w.GetComponentRO<VehicleLights>(parked).Beacon);
+
+            VehicleRequests.SwitchLights(_w, parked, LightDiscipline.Blackout);
+            _w.Bus.SwapBuffers();
+            _sys.Execute(_w, 0f);
+            _w.Bus.SwapBuffers();
+            Assert.False(_w.GetComponentRO<VehicleLights>(parked).Beacon);
+            VehicleRequests.SwitchLights(_w, parked, LightDiscipline.Normal);
+            _w.Bus.SwapBuffers();
+            _sys.Execute(_w, 0f);
+            _w.Bus.SwapBuffers();
+            Assert.True(_w.GetComponentRO<VehicleLights>(parked).Beacon);   // the switch was kept
+            VehicleRequests.SwitchBeacon(_w, parked, on: false);
+            _w.Bus.SwapBuffers();
+            _sys.Execute(_w, 0f);
+            _w.Bus.SwapBuffers();
+            Assert.Equal((byte)0, _w.GetComponentRO<VehicleLights>(parked).Emergency);
 
             for (int i = 0; i < 5; i++) Step();
             long before = GC.GetAllocatedBytesForCurrentThread();

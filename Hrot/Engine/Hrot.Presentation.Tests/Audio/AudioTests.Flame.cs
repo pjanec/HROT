@@ -104,6 +104,24 @@ public sealed partial class AudioTests
         Assert.True(SoundTkbCatalog.SoundOf(null, TkbEntityTypes.Sound_FlameRoar) is { Loop: true, Synth: SoundSynth.FlameRoar });
     }
 
+    /// <summary>⭐ CE-13297 — a police car whose siren sounds (<c>VehicleLights</c>) is held as a Siren loop, standing still and past its engine's reach; it stops the frame
+    /// the siren goes out. 🔴 Red-proof: the siren block dropped from <c>Movers</c> ⇒ never heard.</summary>
+    [Fact]
+    public void CE13297_ASoundingSirenIsHeldAsALoop_AndStopsWhenItGoesOut()
+    {
+        var (world, tkb) = World();
+        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>()) world.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>();
+        var me = Unit(world, TkbEntityTypes.Infantry_Rifleman, Vector3.Zero);
+        var car = Unit(world, TkbEntityTypes.Car_DefenderPolice, new Vector3(300f, 0f, 0f));
+        world.AddComponent(car, new Fdp.Toolkit.Behavior.Components.VehicleLights { Emergency = Fdp.Toolkit.Behavior.Components.VehicleLights.BeaconBit | Fdp.Toolkit.Behavior.Components.VehicleLights.SirenBit });
+        var (layer, output) = Listening(world, tkb, me);
+        for (int i = 0; i < 30; i++) layer.Update(0.016f);
+        Assert.Contains(output.Looping, v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_Siren);
+        world.SetComponent(car, new Fdp.Toolkit.Behavior.Components.VehicleLights { Emergency = Fdp.Toolkit.Behavior.Components.VehicleLights.BeaconBit });
+        for (int i = 0; i < 3; i++) layer.Update(0.016f);
+        Assert.DoesNotContain(output.Looping, v => v.Clip % 1_000_000 == TkbEntityTypes.Sound_Siren);
+    }
+
     private static long FrameBytes(bool flamer, out bool held)
     {
         var (world, tkb) = World();
