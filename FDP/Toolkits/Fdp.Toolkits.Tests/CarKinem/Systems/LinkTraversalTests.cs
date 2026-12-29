@@ -19,6 +19,40 @@ namespace CarKinem.Tests.Systems
     /// </summary>
     public class LinkTraversalTests
     {
+        /// <summary>
+        /// ⭐⭐ <c>CE-16040</c> — 🔒 the USER, watching the Unreal render of a man boarding from the water AND of a man already aboard walking up to a gunner
+        /// seat: <i>"much steeper climb would be apreaciated in both cases as there is no visual ramp"</i>; the men were <i>"float-walking"</i>.
+        /// 📐 The old path rose over a QUARTER OF THE WHOLE SPAN, so the longer the crossing the shallower the ramp. This pins that the rise now happens
+        /// within a SHORT FIXED DISTANCE whatever the span — ⭐ measured at the moment he reaches the top of the climb.
+        /// </summary>
+        [Theory]
+        [InlineData(1.0f)]    // a man at the hull — the short case, which always looked fine
+        [InlineData(4.0f)]    // ⭐ the GUNNER SEAT case the user saw aboard: a few metres across, and it float-walked
+        [InlineData(16.0f)]   // the long case measured in a live run (CE-16039)
+        public void CE16040_AnOverSideClimb_RisesWhereHeIs_WhateverTheSpan(float spanM)
+        {
+            var from = new Vector3(0f, 0f, 0f);
+            var to = new Vector3(spanM, 0f, 2.0f);
+            var c = LinkTraversals.Begin(TraversalKind.OverSide, from, to, 0, 0f)!.Value;
+
+            // the top of the climb: the first t at which he has the full rise
+            float topT = 0f;
+            for (float t = 0f; t <= 1.0001f; t += 0.005f)
+                if (LinkTraversals.At(in c, t).Z >= to.Z - 1e-3f) { topT = t; break; }
+            var atTop = LinkTraversals.At(in c, topT);
+
+            float acrossWhileRising = new Vector2(atTop.X - from.X, atTop.Y - from.Y).Length();
+            // ⭐ THE ASSERTION: he is still within a short distance of where he started when he is already UP.
+            Assert.True(acrossWhileRising <= LinkTraversals.ClimbSpanM + 0.05f,
+                $"CE-16040: span {spanM} m — he moved {acrossWhileRising:0.00} m across while rising 2 m (limit {LinkTraversals.ClimbSpanM} m). " +
+                "A rise spread over the span is the 'ramp at 45 degrees' with nothing under it.");
+            // ⭐ and the climb is STEEP: the rise beats the across-travel by a wide margin
+            Assert.True(2.0f / MathF.Max(acrossWhileRising, 1e-3f) >= 4f, "CE-16040: the climb must be far steeper than 45 degrees");
+            // ⚠ and he still ARRIVES — a steeper climb must not strand him short of the far end
+            Assert.Equal(to.X, LinkTraversals.At(in c, 1f).X, 2);
+        }
+
+
         private static readonly float Boards = -DitchPresets.BoardDepth;
         private const uint Infantry = (uint)NavLayerMask.Infantry;
         private const uint Climbing = Infantry | NavLayerSelection.ClimbModifier;

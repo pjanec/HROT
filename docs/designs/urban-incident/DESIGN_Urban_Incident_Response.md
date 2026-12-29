@@ -1046,7 +1046,19 @@ Unconscious); `CarryMode.Stretcher` shows `Wounded.Stretcher`; `Medic.Treat` wai
 on HROT's `LightKind`. ⇒ HROT owes: the `Treating` gesture, the stretcher's position for a carried man, the ambulance openings, and triage kinds if the
 look should differ by category (IR-8 says no colour tags yet).
 
-### 20.1 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
+### 20.1 The treating posture — ONE shared step, planned for S4 *(coordinator, `2026-12-29`; R-4456)*
+
+> 🔒 **User, `2026-12-29`:** *"unreal added another medic-kneeling-trating-wounded-laying-man animation, do you plan HROT sending the treatment animations?"* ·
+> *"no need for rush now … i just wanted to be sure you count with tha treating posture and plan behaviors that use it"*
+
+| | |
+|---|---|
+| ⛔ measured | NOTHING in HROT treats today: the squad medic (`CasualtyCareBehavior.cs`) covers, runs and carries — no kneel, no treatment phase |
+| ⭐ the step (S4) | `TreatCasualty`, ONE node: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time (an SOP param, IR-23) · then the Stabilise interaction to his Health owner (the revive path, Injury §9) · gesture cleared |
+| ⭐ its users | the civil medic `MedicalResponse` (S4, §3.2) AND the squad medic `CasualtyCare` (treat before the carry) — ⛔ never two treatment steps |
+| ⭐ the look | HROT sends ONE `Treating` byte; Unreal picks among its kneel-and-treat clips per medic (seeded by id, as `Wounded.Lying.<id % 6>`), so each clip unreal-ig adds works with no HROT change. Treatment-specific clips (CPR / bandage) later = appended gesture values, only if wanted |
+
+### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
 **Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`
 (`dtDemeanour`), so appending a value changes no wire shape. `VehicleOpenings` has ONE writer, the boarding arbiter `VehicleOpeningsSystem`; it already opens
@@ -1088,7 +1100,7 @@ Rails: `EmbarkNodesTests.CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_An
 `BodyPartReplicationTests.CE4628_TheDemeanour_ReachesTheOtherNode_KindModeFearAndAnger`. ⚠ The loader still walks to the boarding point beside the hull, not to
 the rear doors.
 
-### 20.2 S3 row 3 — the shelter keeps away from the blast and from burning buildings *(backend, `2026-12-29`; CE-13310; build-state: BUILT — R-4456, SD-4)*
+### 20.3 S3 row 3 — the shelter keeps away from the blast and from burning buildings *(backend, `2026-12-29`; CE-13310; build-state: BUILT — R-4456, SD-4)*
 
 **Proven solution** (cover / shelter selection in games and crowd sims): hard-filter hazardous candidates on the query that scores them, with a fallback when
 all are hazardous. Adopted as two more EQS filter tests; a burning building is excluded outright (entering one is never right).
@@ -1139,6 +1151,38 @@ sequenceDiagram
 `default` in `CivilianBehavior.Panic` (and re-point when a new blast frightens him). Until then the burning-building filter is live and the blast filter is idle.
 
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
+
+### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: READY-TO-BUILD — R-4456; waits on backend CE-13308 `PanicRun`, CE-13310 the shelter query)*
+
+**INVENTORY** *(queries run, beside §20's)*: `Fear` (`Creatures/CreatureComponents.cs:23`) keeps where / when the last fright came from, NOT its class — two
+padding bytes left · `CivilianFearSystem.cs:90` writes `FrightFrom` / `HeardAt` from the heard sound, which knows its `SoundSourceClass` · the HSM guards
+`Frightened` / `Panicked` / `BelowPanic` (`CivilianBehavior.cs:987, :1021, :1036`); the reaction HSM redraws the same edges and a rail holds them equal
+(`CE2322_TheReaction_HasTheHsmsFearEdges`) · row 2's `ClearOfBlast` (the point 60 m from the fright) is the SD-3 goal already built.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Routine
+  Routine --> Drop : a fresh Explosion-class fright (SD-2)
+  Alarmed --> Drop : a fresh Explosion-class fright
+  Drop --> Cower : after the seeded 2–4 s, Frozen (SD-1, 20 %, drawn once per man)
+  Drop --> Panic : after the seeded 2–4 s, Panicked and not Frozen
+  Drop --> Alarmed : after the seeded 2–4 s, below panic
+  Alarmed --> Panic : Panicked and not Frozen (CHANGED)
+  Alarmed --> Cower : Panicked and Frozen (NEW)
+  Panic --> Shelter : clear of the blast (SD-3) and a shelter answered away from it (SD-4, backend's query)
+  Panic --> Cower : no shelter
+```
+*What the picture shows that the prose hid: SD-1 and SD-2 are two small additions to the EXISTING machine — one state (`Drop`) and one guard term
+(`Frozen`) — never a second civilian machine; and the reaction HSM gets the same edges so the CE-2322 rail still holds.*
+
+| piece | ⭐ decision | rejected — one line |
+|---|---|---|
+| the fright's class | `Fear.LastClass` (a `SoundSourceClass` byte, in the padding — the size and the wire layout do not change), written beside `FrightFrom` | a second "blast" component — a per-civilian component for one byte |
+| `Drop` | prone for a seeded 2–4 s (`SimRng` by entity, `DropMinSeconds` / `DropMaxSeconds` params), entered when `LastClass == Explosion` and `LastFrightAt` is this tick's | crouch only (today's `Alarmed`) — §20: "no prone drop" |
+| `Frozen` | `SimRng(entity, salt) < FreezeShare` (0.2 param) — drawn the same every time for one man, so he freezes or flees consistently | a per-fright roll — the same man would flee one blast and freeze the next |
+| flee until clear | `Panic`'s run goal = row 2's `ClearOfBlast` (60 m from `FrightFrom`) when the fright was a blast; the fixed `FleeMetres` step otherwise | a new flee helper — `ClearOfBlast` exists |
+| shelter | the existing ask, with the blast point as the query's input (backend's CE-13310 decides the input's slot) | the brain filtering buildings — R-2037 / R-3151 |
+| `PanicRun` | the gesture while `Panic` moves (`GestureKind.PanicRun`, backend's CE-13308) | — |
 
 ### 21.2 Row 2 — the walking wounded (CE-13313, SD-5) *(build-state: BUILT `08692efc6e` — R-4456; its scenario rows with row 1's `ir-blast-civilians`)*
 
@@ -1202,7 +1246,7 @@ parallel checks. Deviations from the diagrams above, all kept:
 | ⏳ to measure | his real pace on a live node (`Injury.SpeedFactor` may slow the 0.8 m/s further) — in `ir-blast-civilians`, authored with row 1 |
 | rails changed | `CE2235_Wounded_HeLiesDown` and `CE2236_PanickedWithNoShelter`'s end now use health 20 (incapacitated): at 40 he is only wounded and walks. ⚠ the first rail's NAME still says "Wounded" (a cosmetic rename — Roslyn's, not done) |
 
-### 21.3 Row 3 — the attack macros, and the `RaiseRequest` they need (CE-13314, LC-2, §3.9, SD-9) *(build-state: READY-TO-BUILD — R-4456)*
+### 21.3 Row 3 — the attack macros, and the `RaiseRequest` they need (CE-13314, LC-2, §3.9, SD-9) *(build-state: BUILT — R-4456; the civilian-reaction rows join with row 1)*
 
 ⚠ **Order inside the lane:** Scenario Macros M9 — *"LC-2 waits on `RaiseRequest` (S3)"*, and `RaiseRequest` is row 4's (CE-13315). It needs nothing from backend,
 so it is built FIRST, as row 3's prerequisite; the rest of row 4 (the HQ's picture and machine) stays row 4.
@@ -1259,6 +1303,27 @@ cluster run carries it exactly as a unit's own request.*
 | `Police` APPENDED to `RequestKind` | reuse `Reinforce` for police — `SupportCommandBehavior.KindOf` would hand a police call to infantry |
 | the attack by existing carriers | a new self-detonating charge — §3.9 says compose first |
 
+⭐ **As built (the first macro, `incident-ram-then-blast` + `scenarios/tests/ir-ram-then-blast` 6/6 on `living-town`).** Deviations from the table above, each
+measured:
+
+| | as built — and the measurement that forced it |
+|---|---|
+| the detonation | ⛔ `TriggerIed` never fires on civilians: `KillZone.Hostile` (`TriggerIedBehavior.cs:117`) is THE side rule — *"another force, not a neutral one"*. ⇒ composed (§3.9): the driver WEARS the charge (seat 3, the `ua-armed-bomber` vest) and a 'Detonate' Trigger `Order`s him to `DetonateCharge` when the ram ends |
+| "when the ram ends" | ⛔ `TaskFinished` task 0 does not see a plain `Behavior` slot end ⇒ the car runs a ONE-task `MissionPlan` (`RamTarget`), watched as task 1 |
+| the impact | ✅ `RamTarget` at a point drives THROUGH the people (gives way to no one): a civilian is hurt at 9.5 s, the car within 3 m of the point at 10 s, the burst at 10.75 s |
+| the call | `TaskFinished` (the same event) + `delay` 15 s ⇒ `RaiseRequest` Casevac ×4, then Police — both reach the HQ at 25.03 s (`report` rows). ⛔ Keyed on the driver's death first: he SURVIVES his own charge inside the car (CE-2625, backend) |
+| the HQ | ⛔ a `^hq` in a step is never bound (CE-2626, the macro engine) ⇒ the macro names `@Dispatch` (an outside key, the `control/counter-attack` precedent); ⚠ SD-9's `EntityLink` parameter returns with CE-2626 — a one-word switch |
+| the picture row | the HQ's `SupportCommand` takes requests out of `CommandPicture.Requests` ⇒ the scenario checks the REPORTS (both calls), not a picture slot |
+
+⭐ **As built (the other two macros, `incident-bomb` + `incident-car-bomb`; `scenarios/tests/ir-bomb-macros` 6/6).** `incident-bomb` is the table's row
+as written (a three-task `MissionPlan`: pace, `MoveToLocation @Blast`, `DetonateCharge`; the call on `TaskFinished` task 3). `incident-car-bomb` deviates:
+
+| | as built — and why |
+|---|---|
+| ⭐ NEW act `Detonate { charge }` (`Verbs/ServiceVerbs.cs`, its sentence in `ActionSentence`) | a parked car bomb has NO carrier: `DetonateCharge` needs a wearer and no trigger man fires on civilians (`KillZone.Hostile`) — §3.9's "compose first" has nothing to compose. The act is `Charges.Ask(charge, by: none)` — the ONE charge path, its "no one (a timer)" form — in the serial follow-up; usable by an instructor too |
+| the fuse | a 'Fuse' Trigger: `ScenarioTime ≥ 0` + `fireIfTrueWhenArmed` (CE-4166 — "already true when armed is NOT an edge, unless opted in") + `delay` 20 s ⇒ 20 s after the macro starts, wherever it is inserted |
+| the call | on the Fuse Trigger's `ObjectiveStatus.State == Achieved` (the phase-trigger pattern), `delay` 15 s |
+
 ⭐ **As built `c0c1dc3a9b` (the `RaiseRequest` prerequisite, the worker; reviewed).** `ReportInjection.InjectTo` (`Inject` now ends in it — one publisher);
 `RequestKind.Police = 9` (appended; no `switch` over the enum anywhere, so no arm was needed); `Verbs/ServiceVerbs.cs` `RaiseRequest` (found by its
 `[SharedAiAction]`, checked through `IActionArgsCheck`); its sentence (`ActionSentence`) and a "Services ▸ Raise an emergency call when …" gallery entry.
@@ -1272,34 +1337,197 @@ number is refused.
 | the head count is not kept | `PendingRequest` has no count; `StaffSystems.Fold` keeps `Count` only for `FireSupport` (as `Rounds`) ⇒ "Casevac ×4" reaches the picture as ONE request. The number is on the report and in `SquadReportLog`. ⇒ row 4's `IncidentPicture` (SD-10) folds the count, or `PendingRequest` gains one |
 | requests can be pushed out | `CommandPicture` holds 4 requests, oldest dropped first; nothing answers `Police` yet ⇒ row 4's HQ must consume them |
 
-### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: READY-TO-BUILD — R-4456; waits on backend CE-13308 `PanicRun`, CE-13310 the shelter query)*
+## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
-**INVENTORY** *(queries run, beside §20's)*: `Fear` (`Creatures/CreatureComponents.cs:23`) keeps where / when the last fright came from, NOT its class — two
-padding bytes left · `CivilianFearSystem.cs:90` writes `FrightFrom` / `HeardAt` from the heard sound, which knows its `SoundSourceClass` · the HSM guards
-`Frightened` / `Panicked` / `BelowPanic` (`CivilianBehavior.cs:987, :1021, :1036`); the reaction HSM redraws the same edges and a rail holds them equal
-(`CE2322_TheReaction_HasTheHsmsFearEdges`) · row 2's `ClearOfBlast` (the point 60 m from the fright) is the SD-3 goal already built.
+### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
+
+**INVENTORY** *(queries run; ⚠ `check_index_coverage` is not available through the CLI, so "missing" is "not found by these")*:
+`search_graph name_pattern ".*HoldTheLine.*" label Class` → **6** (`HoldTheLineBehavior` + its `Params` / `Blackboard` / `State` / `JsonDto` + its test) ·
+`".*CoveragePost.*"` → **4**, `CoveragePosts` a static class, **6 in-edges** · `".*RoadClosure.*"` → **0 in the graph**, but grep finds
+`IRoadClosureSource` consumed by `BridgeClosureSystem.cs:72, :146` — ⚠ **the graph missed an interface the grep has**, so both were run ·
+`".*(RoadNet|RoadGraph|SumoNet|RoadIndex).*" label Class` → `RoadGraphIndex` (`Navigation/RoadGraphIndex.cs:17-71`), `RoadGraphNavigator` (23 in-edges) ·
+`".*(Cordon|Checkpoint|Picket).*"` → **527, all documentation sections — no code** ⇒ nothing to extend, this is new ·
+`".*(RoadCrossing|RoadsIn|RoadEntry).*"` → **1, an unrelated test** ⇒ **no road-crossings query exists**.
+📌 **And `BridgeClosureTests.cs:227` already writes `new IRoadClosureSource[] { cordon }`** — a cordon source was anticipated by the seam's own test.
+
+⛔ **`FormationType.Ring` does NOT exist** (`FormationEnums.cs:6` — `Column, Wedge, Line, Custom`), and it is a **`CarKinem` VEHICLE** formation.
+⇒ §3.3's assumption is **false and unnecessary**: the posts come from the query, so no formation is involved. *(The handoff asked for this measurement first.)*
 
 ```mermaid
-stateDiagram-v2
-  [*] --> Routine
-  Routine --> Drop : a fresh Explosion-class fright (SD-2)
-  Alarmed --> Drop : a fresh Explosion-class fright
-  Drop --> Cower : after the seeded 2–4 s, Frozen (SD-1, 20 %, drawn once per man)
-  Drop --> Panic : after the seeded 2–4 s, Panicked and not Frozen
-  Drop --> Alarmed : after the seeded 2–4 s, below panic
-  Alarmed --> Panic : Panicked and not Frozen (CHANGED)
-  Alarmed --> Cower : Panicked and Frozen (NEW)
-  Panic --> Shelter : clear of the blast (SD-3) and a shelter answered away from it (SD-4, backend's query)
-  Panic --> Cower : no shelter
+classDiagram
+  direction LR
+  class SecureSceneBehavior { <<NEW>> plans the rings, claims a post per crossing, reports scene secure }
+  class SecureSceneState { <<NEW blackboard>> +EqsSensorHandle Crossings +Vector3 Inner Outer +byte Asked Answered Posted Secure }
+  class HoldTheLineBehavior { <<existing>> HoldTheLineBehavior.cs — a man holds a post FACING OUT }
+  class CoveragePosts { <<existing, CE-2373>> CoveragePosts.cs — greedy posts whose views UNION to an area }
+  class FindRoadCrossings { <<NEW EQS template>> }
+  class RoadCrossingsGenerator { <<NEW, FDP Spatial/Eqs>> where the road graph crosses the outer ring }
+  class RoadGraphIndex { <<existing>> Navigation/RoadGraphIndex.cs }
+  class CoverPointsGenerator { <<existing>> the generator PATTERN copied }
+  class IncidentPicture { <<existing, IR-20>> the report path — scene secure }
+  SecureSceneBehavior --> SecureSceneState
+  SecureSceneBehavior ..> FindRoadCrossings : asks ONCE
+  FindRoadCrossings --> RoadCrossingsGenerator
+  RoadCrossingsGenerator --> RoadGraphIndex : reads the roads ON THE SIMHOST (R-3151)
+  RoadCrossingsGenerator ..> CoverPointsGenerator : same shape
+  SecureSceneBehavior --> CoveragePosts : gaps over 60 m
+  SecureSceneBehavior --> HoldTheLineBehavior : one per post, facing OUT
+  SecureSceneBehavior --> IncidentPicture : reports secure (PD-6)
 ```
-*What the picture shows that the prose hid: SD-1 and SD-2 are two small additions to the EXISTING machine — one state (`Drop`) and one guard term
-(`Frozen`) — never a second civilian machine; and the reaction HSM gets the same edges so the CE-2322 rail still holds.*
+*What the picture shows that the prose hid: **nothing about standing on a post is new.** `HoldTheLine` already holds one facing out and `CoveragePosts`
+already chooses posts that cover an area — the only new code is **where the roads cross the ring**, and that is an EQS answer because a brain may not read
+terrain (R-3151). ⛔ No formation appears anywhere.*
 
-| piece | ⭐ decision | rejected — one line |
-|---|---|---|
-| the fright's class | `Fear.LastClass` (a `SoundSourceClass` byte, in the padding — the size and the wire layout do not change), written beside `FrightFrom` | a second "blast" component — a per-civilian component for one byte |
-| `Drop` | prone for a seeded 2–4 s (`SimRng` by entity, `DropMinSeconds` / `DropMaxSeconds` params), entered when `LastClass == Explosion` and `LastFrightAt` is this tick's | crouch only (today's `Alarmed`) — §20: "no prone drop" |
-| `Frozen` | `SimRng(entity, salt) < FreezeShare` (0.2 param) — drawn the same every time for one man, so he freezes or flees consistently | a per-fright roll — the same man would flee one blast and freeze the next |
-| flee until clear | `Panic`'s run goal = row 2's `ClearOfBlast` (60 m from `FrightFrom`) when the fright was a blast; the fixed `FleeMetres` step otherwise | a new flee helper — `ClearOfBlast` exists |
-| shelter | the existing ask, with the blast point as the query's input (backend's CE-13310 decides the input's slot) | the brain filtering buildings — R-2037 / R-3151 |
-| `PanicRun` | the gesture while `Panic` moves (`GestureKind.PanicRun`, backend's CE-13308) | — |
+```mermaid
+sequenceDiagram
+  participant P as police commander (brain)
+  participant E as EQS (FindRoadCrossings, SimHost)
+  participant M as each policeman
+  participant I as IncidentPicture
+  P->>P: inner from hazards and casualties, outer = inner + SOP margin (IR-18)
+  P->>E: ask ONCE for the crossings of the outer ring
+  E-->>P: crossing points, nearest first
+  P->>P: CoveragePosts fills any gap over 60 m
+  loop one per post
+    P->>M: take this post (HoldTheLine, facing OUT)
+    M-->>P: held
+  end
+  P->>I: scene secure (PD-6) — only once EVERY post is held
+```
+*What the picture shows that the prose hid: the ask is **once**, not per frame, and `scene secure` is gated on **every** post being held — so a cordon with one
+unmanned crossing never reports secure.*
+
+```mermaid
+graph TD
+  subgraph "who runs it each frame"
+    BP[BrainPhase, per entity, parallel] --> SB[SecureSceneBehavior]
+    EQ[EqsSolverSystem on the SimHost] --> RG[RoadCrossingsGenerator]
+  end
+  SB -. "asks, does not read terrain (R-3151)" .-> EQ
+  BC[BridgeClosureSystem] --> SRC["IRoadClosureSource[] — row 2 adds the cordon"]
+  style SRC fill:#cfc
+```
+*What the picture shows that the prose hid: the generator runs in the **EQS solver on the SimHost**, never in the brain's phase — and the SUMO closure enters
+through a seam `BridgeClosureSystem` **already consumes**, so row 2 adds a source and never a second writer.*
+
+### 22.2 Row 2 — inside the cordon (CE-13320, PD-5) *(build-state: READY-TO-BUILD — R-4456)*
+
+⭐ **The one writer**: the cordon implements **`IRoadClosureSource`** and is handed to `BridgeClosureSystem` through its existing `sources` list
+(`BridgeClosureSystem.cs:146`) — 📌 the seam's own test already names a `cordon`. ⛔ **Never a second closure writer** (CE-13298, `Ground_Patches §10`).
+⭐ A warned civilian disperses through the civilian machine S3 extends (§20) — ⛔ **never a second civilian machine**.
+
+| **where they come from (IR-27, PD-2)** | its pad (`DroneStrikeGroups` CE-3921's launch point) · a news station for 429 · else the nearest map edge |
+| **the news helicopter keeps clear** | its orbit centre is offset ≥ 300 m from the police orbit's and it flies higher — a param, not a new rule |
+| **neither lands** | the watch orbit never issues a Ground point; landing is row 2's and the station's |
+| **scenario** | `ir-helicopters` on `living-town`, realism rows first |
+
+## 23. S5 — the helicopters *(drone, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_S5_Helicopters.md))*
+
+### 23.1 INVENTORY — measured `2026-12-29` *(⚠ grep + call-site reads; the codebase-memory graph held only a stale scratchpad project and its query timed out, so **coverage could not be graph-confirmed**)*
+
+| asked | found |
+|---|---|
+| what flies a helicopter | **`RotorcraftModel`** (`FDP/Toolkits/Fdp.Toolkits/Motion/RotorcraftModel.cs`) — a point mass that hovers, climbs, flies an `AirPath` route, and **lands on a point** (`LandOnPointM`, `NavigationPhase.Landed`, CE-3778) |
+| the orbit IR-21 names | ⛔ **`AirFollower.OrbitCenter` is written ONLY by `FixedWingModel`** (`FixedWingModel.cs`, `.Display.cs` — the two producers). `RotorcraftModel` never reads or writes it |
+| what the drones actually orbit with | ⭐⭐ **`AirAttackNodes.SearchCircle` — "the ONE search circle"**, used by `DroneReconBehavior:149`, `DroneFpvHuntBehavior:239`, `DroneBomberRaidBehavior:138`, each with `AirAttackNodes.CircleArrivalM(radius)` and a plain `LocomotionMoveTo` |
+| where an aircraft starts / lands | **`DroneStrikeGroups`** CE-3921 — *"the ONE 'where does a STATION's AIRCRAFT start and land'"*, with `IsAircraft(type)` |
+| the station's send | **`StationLaunchBehavior`** (CE-13295) — a station post sends vehicles out |
+| the types | 427 air ambulance · 428 police helicopter · 429 news helicopter, each with an `EmergencyServiceDto` (§19.1, CE-13296) |
+
+### 23.2 ⚠ IR-21's premise measured FALSE for a rotorcraft — and the intent survives
+
+⛔ **§18 M5 revised IR-21 to *"a thin behaviour over the EXISTING `AirFollower` orbit — no new orbit code"*.** 📐 That is **not buildable for a helicopter**: `AirFollower.OrbitCenter` is a **`FixedWingModel`** construct (its post-route hold circle), and a helicopter runs `RotorcraftModel`, which never touches it. ⚠ The named precedent does not support it either — **`DroneRecon` does not use `AirFollower`'s orbit**; it flies `SearchCircle` points.
+
+⭐ **The intent — "no new orbit code" — is met by the OTHER existing piece:** the watch orbit issues `LocomotionMoveTo` at `AirAttackNodes.SearchCircle(at, centre, radius)`, exactly as the three drone behaviours do. ⛔ No second orbit implementation (CLAUDE.md *shared, never duplicated*); ⭐ and it works for **any** locomotion, which `AirFollower`'s does not. 📄 Recorded as a premise correction in [`DECISIONS_Drone` §8](../../blueprints/batches/DECISIONS_Drone.md).
+
+### 23.3 Row 1 — the watch orbit (CE-13317, PD-1, IR-21 / IR-27) *(build-state: BUILT — R-4456; `WatchOrbitBehavior` + `WatchOrbitBehaviorTests`, 6 rails, 3 mutations red-proved)*
+
+```mermaid
+classDiagram
+    class WatchOrbitBehavior {
+        <<new, CE-13317>>
+        +Tick(world, self) NodeStatus
+        -StageToScene / StageOrbit / StageHome
+    }
+    class WatchOrbitParams {
+        <<new, unmanaged>>
+        +Entity Scene
+        +float RadiusM
+        +float HeightAgl
+        +float StandoffM
+        +byte Stage
+        +Vector3 Home
+    }
+    class AirAttackNodes {
+        <<exists>>
+        +SearchCircle(at, centre, radius) Vector2
+        +CircleArrivalM(radius) float
+    }
+    class LocomotionMoveTo {
+        <<exists>>
+        +Issue(world, self, to, speed, arrive, source) bool
+    }
+    class DroneStrikeGroups {
+        <<exists, CE-3921>>
+        +IsAircraft(type) bool
+        +LaunchPointOf(world, hq, forward) Vector3
+    }
+    class RotorcraftModel {
+        <<exists>> flies the point it is given
+    }
+    WatchOrbitBehavior --> WatchOrbitParams : reads
+    WatchOrbitBehavior --> AirAttackNodes : the ONE circle
+    WatchOrbitBehavior --> LocomotionMoveTo : issues
+    WatchOrbitBehavior --> DroneStrikeGroups : home / launch point
+    LocomotionMoveTo --> RotorcraftModel : the model flies it
+```
+*What the picture shows that the prose hid: the new boxes are TWO (a behaviour and its params); every other box already exists, and no orbit maths is among the new ones.*
+
+```mermaid
+sequenceDiagram
+    participant T as Trigger / mission plan
+    participant B as WatchOrbitBehavior
+    participant C as AirAttackNodes.SearchCircle
+    participant M as LocomotionMoveTo → RotorcraftModel
+    T->>B: start (Scene, Radius, Height, Standoff)
+    B->>B: Stage = ToScene
+    B->>M: Issue(scene + height)
+    M-->>B: Arrived
+    B->>B: Stage = Orbit
+    loop every tick while orbiting
+        B->>C: SearchCircle(at, scene, radius)
+        C-->>B: the next point on the circle
+        B->>M: Issue(point, CircleArrivalM(radius))
+    end
+    T->>B: released / scene cleared
+    B->>B: Stage = Home
+    B->>M: Issue(home = its pad, else the map edge it entered by)
+```
+*What the picture shows: the orbit is a per-tick re-issue of ONE move to a circle point — there is no orbit state to own, which is why no new orbit code is needed.*
+
+```mermaid
+graph TD
+    P[living-town scenario · Trigger entity] -->|starts| B[WatchOrbitBehavior]
+    B -->|per tick, BrainPhase| L[LocomotionMoveTo]
+    L --> R[RotorcraftModel · AirMotionSystem]
+    H[S3 dispatch HQ · CE-13315, behaviors] -.->|later, same entry| B
+    style H stroke-dasharray: 5 5
+```
+*What the picture shows: the dashed edge is NOT built here — the HQ orders these later through the same entry (behaviors' S3), so this row must not grow its own dispatch.*
+
+| | |
+|---|---|
+| ⛔ measured | NOTHING in HROT treats today: the squad medic (`CasualtyCareBehavior.cs`) covers, runs and carries — no kneel, no treatment phase |
+| ⭐ the step (S4) | `TreatCasualty`, ONE node: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time (an SOP param, IR-23) · then the Stabilise interaction to his Health owner (the revive path, Injury §9) · gesture cleared |
+| ⭐ its users | the civil medic `MedicalResponse` (S4, §3.2) AND the squad medic `CasualtyCare` (treat before the carry) — ⛔ never two treatment steps |
+| ⭐ the look | HROT sends ONE `Treating` byte; Unreal picks among its kneel-and-treat clips per medic (seeded by id, as `Wounded.Lying.<id % 6>`), so each clip unreal-ig adds works with no HROT change. Treatment-specific clips (CPR / bandage) later = appended gesture values, only if wanted |
+
+#### 23.3a As-built *(drone, `2026-12-29`)*
+
+| the design said | ⭐ as built |
+|---|---|
+| a behaviour + params over the ONE search circle | ⭐ exactly that: `WatchOrbitBehavior` (`Hrot.AI.Behaviors/Brains/`) + `WatchOrbitParams` + `WatchOrbitOrder`, registered as `BehaviorNames.WatchOrbit`, `Classes = { Helicopter, Uav }`. **No orbit maths of its own** — one `LocomotionMoveTo.Issue` per steer at an `AirAttackNodes.SearchCircle` point |
+| the standoff keeps two watchers apart | ⭐ `CentreOf` pushes the orbit CENTRE off the scene along a bearing **fixed by the machine** (the golden angle on its entity index), so it is stable tick to tick and two machines differ. ⚠ Not in the design's words — the design said only "offset ≥ 300 m"; a per-machine STABLE bearing is what stops the centre wandering between ticks |
+| it never lands | ⭐ a rail pins it (`ItNeverIssuesAGroundPoint_SoItNeverLands`) — no stage ever issues a ground point |
+| the rails | 6, in `Hrot.SimHost.Tests/WatchOrbitBehaviorTests.cs` (the feature's own suite, newly created — T-1: no watch-orbit suite existed). Red-proved by 3 compiling mutations: orbit at the centre ⇒ the circle rail reds · ignore the standoff ⇒ the PD-1 rail reds · descend to the ground ⇒ the never-lands rail reds. Green under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` |
+| ⏳ **not yet** | the `ir-helicopters` scenario on `living-town` (the R-4277 proof) and the IR-27 start (pad / news station / map edge) — the behaviour takes its home from where it starts, so the scenario places it |

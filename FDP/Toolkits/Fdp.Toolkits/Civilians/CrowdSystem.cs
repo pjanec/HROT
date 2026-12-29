@@ -480,6 +480,7 @@ namespace Fdp.Toolkit.Civilians
                     {
                         fear.FrightFrom = src.FrightFrom;
                         fear.HasFrightFrom = 1;
+                        fear.LastClass = 0;   // ⭐ CE-13312 — caught, not heard: the class of an older fright does not describe this place
                     }
                 }
             }

@@ -1,0 +1,168 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: Living City LC-2 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3; CE-13314) - a CAR BOMB: a parked car (key @BombCar) with a charge in its cargo; 20 s after the macro starts its 'Fuse' Trigger sets the charge off by no one (a timer: the Detonate act - no trigger man fires on civilians). When the Fuse has fired, the 'Emergency call' Trigger raises Casevac x4 and Police at the car 15 s later. The call goes to the dispatch HQ keyed @Dispatch (an outside key, resolved through the world as control/counter-attack's @CounterAttackFrom is); SD-9's EntityLink parameter returns when a '^param' inside a trigger step is bound (CE-2626). Judge: inserted among people, one blast at the car at 20 s, people hurt, two requests reach the HQ.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  }
+ },
+ "entities": {
+  "13314300-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1002
+   },
+   "EntityInfo": {
+    "Name": "Parked car",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "BombCar"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "13314300-0000-4000-8000-000000000002"
+    ],
+    "Seats": [
+     4
+    ]
+   }
+  },
+  "13314300-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 618
+   },
+   "EntityInfo": {
+    "Name": "Car charge",
+    "ForceId": "Neutral"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13314300-0000-4000-8000-000000000001",
+    "Seat": 4
+   }
+  },
+  "13314300-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Fuse",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Fuse"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 0
+     },
+     "delay": 20,
+     "do": [
+      {
+       "act": "Detonate",
+       "args": {
+        "charge": "13314300-0000-4000-8000-000000000002"
+       }
+      }
+     ],
+     "fireIfTrueWhenArmed": true
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13314300-0000-4000-8000-000000000004": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Emergency call",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Emergency call"
+     },
+     "when": {
+      "$type": "OnEntity",
+      "ref": "13314300-0000-4000-8000-000000000003",
+      "predicate": {
+       "$type": "PropertyMatch",
+       "componentType": "ObjectiveStatus",
+       "propertyPath": "State",
+       "operator": "Equals",
+       "predicate": {
+        "$type": "Numeric",
+        "minValue": 2,
+        "maxValue": 2
+       }
+      }
+     },
+     "delay": 15,
+     "do": [
+      {
+       "act": "RaiseRequest",
+       "args": {
+        "to": "@Dispatch",
+        "kind": "Casevac",
+        "count": 4,
+        "at": "@BombCar"
+       }
+      },
+      {
+       "act": "RaiseRequest",
+       "args": {
+        "to": "@Dispatch",
+        "kind": "Police",
+        "count": 1,
+        "at": "@BombCar"
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

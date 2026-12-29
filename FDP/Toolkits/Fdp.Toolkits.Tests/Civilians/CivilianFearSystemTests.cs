@@ -105,6 +105,23 @@ namespace Fdp.Toolkit.Civilians.Tests
             Assert.True(w.HasComponent<Creatures.Fear>(partial) && w.HasComponent<Home>(partial) && w.HasComponent<GroupMember>(partial));
         }
 
+        /// <summary>⭐ <c>CE-13312</c> — a heard fright keeps its class, and a blast heard in the same tick as shots stays the fright (class and place).
+        /// 🔴 Red-proof (compiles): the last sound heard overwriting the blast ⇒ SmallArms ⇒ red.</summary>
+        [Fact]
+        public void CE13312_AHeardFright_KeepsItsClass_AndABlastOutranksTheShotsOfItsTick()
+        {
+            var w = World();
+            var man = Person(w, Vector3.Zero);
+            var other = Person(w, Vector3.Zero);
+            w.Bus.Publish(new SoundContactEvent { Observer = man, X = 20, Y = 0, SourceClass = (byte)SoundSourceClass.Explosion });
+            w.Bus.Publish(new SoundContactEvent { Observer = man, X = 0, Y = 50, SourceClass = (byte)SoundSourceClass.SmallArms });
+            w.Bus.Publish(new SoundContactEvent { Observer = other, X = 0, Y = 50, SourceClass = (byte)SoundSourceClass.SmallArms });
+            Frame(w);
+            var fear = w.GetComponentRO<Creatures.Fear>(man);
+            Assert.Equal(((byte)SoundSourceClass.Explosion, 20f), (fear.LastClass, ((Vector3)fear.FrightFrom).X));
+            Assert.Equal((byte)SoundSourceClass.SmallArms, w.GetComponentRO<Creatures.Fear>(other).LastClass);
+        }
+
         [Fact]
         public void CE2235_AShotFrightens_ANearOneMoreThanAFarOne_AndFootstepsNot()
         {
