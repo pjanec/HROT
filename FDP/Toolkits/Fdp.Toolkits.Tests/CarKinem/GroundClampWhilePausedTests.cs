@@ -46,6 +46,37 @@ namespace Fdp.Toolkit.Tests.CarKinemRails
             Assert.Equal(0f, w.GetComponentRO<SimTransform>(onGround).Position.Z);
         }
 
+        /// <summary>⭐ <c>CE-6707</c> — a man out of his depth stays on the water's surface in a paused world; a vehicle there still goes to the bed.
+        /// 🔴 Red-proof: <c>SwimmersSurface</c> not applied ⇒ the man lies on the bed.</summary>
+        [Fact]
+        public void CE6707_APersonOutOfHisDepth_StaysOnTheSurface_WhilePaused()
+        {
+            using var w = new EntityRepository();
+            w.RegisterComponent<SimTransform>(); w.RegisterComponent<SimVelocity>(); w.RegisterComponent<VehicleState>();
+            w.RegisterComponent<VehicleParams>(); w.RegisterComponent<NavState>();
+            w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-100,-100,100,100],\"groundZ\":-15},\"features\":["
+                + "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"water\":\"sea\",\"level\":0,\"label\":\"sea\"},"
+                + "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-90,-90],[90,-90],[90,90],[-90,90],[-90,-90]]]}}]}", "sea"));
+
+            Entity Body(VehicleClass c)
+            {
+                var e = w.CreateEntity();
+                w.AddComponent(e, new SimTransform { Position = new Vector3(10, 10, 0f), Rotation = Quaternion.Identity });
+                w.AddComponent(e, new SimVelocity()); w.AddComponent(e, new VehicleState());
+                w.AddComponent(e, new VehicleParams { Class = c }); w.AddComponent(e, new NavState());
+                w.SetAuthority<SimTransform>(e, true);
+                return e;
+            }
+            var man = Body(VehicleClass.Pedestrian);
+            var car = Body(VehicleClass.PersonalCar);
+            var system = new GroundClampWhilePausedSystem();
+            w.Tick(); system.Execute(w, 0f);
+            Assert.Equal(0f, w.GetComponentRO<SimTransform>(man).Position.Z);
+            Assert.Equal(-15f, w.GetComponentRO<SimTransform>(car).Position.Z);
+        }
+
         /// <summary>
         /// ⭐ <c>CE-3702</c> — while the world's terrain is SETTLING (the predicate answers true) a body below the surface is NOT moved on a paused frame (a man authored in a room that is not baked yet keeps his z); with it false the clamp lands him
         /// as ever (CE-3293 S5). 🔴 Red-proof: the predicate not consulted ⇒ he is lifted to the ground.
