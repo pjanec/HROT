@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: hospital admission — the one hand-over the ambulance AND the air ambulance end with (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `bb34250ce4`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 🔒 User, `2026-12-29`: *"Drone doesn't want to continue … He says it should be aerolane, but aerolane says it should be backend lane, and backend
 lane is occupied, Ship is free."* ⭐ The piece three lanes were passing between them is this one: nothing admits a casualty at a hospital.
