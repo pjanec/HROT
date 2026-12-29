@@ -268,7 +268,7 @@ first item that needs nothing from anyone; the scenarios come last, once the ter
 | **SD-13** | patrol (IR-26): a police car's district = `PatrolRadiusMetres` 400 m round its station (the whole of `living-town`); each leg's road target from an EQS query solved on the SimHost (a road point in the district, not the last one), driven `InTraffic` (SD-8 gets it onto the road); the HQ sends the nearest FREE patrol car if it reaches the scene within `PatrolAnswerSeconds` 240 s, else the police station launches one | IR-26; R-3151 |
 | **SD-14** | every S3 scenario on `living-town`; the attack and the call come from the LC-2 macros or Trigger entities — ⛔ never a timed `do` row (CE-2618); judged by realism rows first (R-3130) | R-4277, R-3130 |
 
-## 8. S4 / S5 pieces built IN PARALLEL with S3 — drone and ship *(2026-12-29; R-4456; user: "we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to give it to drone lane or ship lane")*
+## 8. S4 / S5 pieces built IN PARALLEL with S3 — drone and aero (the cordon re-dispatched from ship, user `2026-12-29`) *(2026-12-29; R-4456; user: "we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to give it to drone lane or ship lane")*
 
 ⭐ Each is a library behaviour that does NOT wait on S3's dispatch HQ: it is started by a Trigger entity / mission plan in its own scenario now, and the HQ
 (CE-13315) orders it later through the same entry. ⛔ No timed `do` row carries the story (CE-2618).

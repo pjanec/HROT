@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-29` — the S4 cordon handoff (CE-13319 / CE-13320) RE-DISPATCHED from ship to AERO** (user: "please retarget the ship handoff to aero"; rule 1a — ship had not merged `0ef05c3afd`): [HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon](HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md).
+
 ⭐ **`2026-12-29` — S4 / S5 pieces dispatched to idle lanes, in parallel with S3 (R-4456; user: "feel free to give it to drone lane or ship lane")**: drone CE-13317 / CE-13318 (the watch orbit and the air ambulance), ship CE-13319 / CE-13320 (the police cordon). Defaults PLAN §8 PD-1…PD-7. Fire response stays with behaviors (CE-2615's code); medics and the emergency run wait on S3.
 
 ⭐ **`2026-12-29` 11:04 hourly check** — merged backend 4, behaviors 7, unreal-ig 2; no conflicts; checks OK, 903/903 rulings. **S3 started on both lanes.** behaviors started at 2b0fd8c432 and designed rows 2 (walking wounded, §21.2) and 3 (§21.3: `RaiseRequest` built first, then the three attack macros); rows 1, 4 and 5 wait on backend's 1–3. backend: CE-3924 (unreal-ig's city models: ambulance rear doors, police cruiser 178, paramedic 1118) done, smoke 76/76, then started S3 at f523d4c55f. Its ambulance doors overlap S3 row 1's SD-7, so CE-13308 shrinks to the gestures. unreal-ig: U-70, shocked casualties stagger, the wounded limp, a man falling while moving lies face down — these fit SD-5's walking wounded.
