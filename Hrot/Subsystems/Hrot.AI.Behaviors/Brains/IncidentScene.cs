@@ -40,7 +40,17 @@ namespace Hrot.AI.Behaviors.Brains
             if (picture.HasRvp == 0)
             {
                 var station = StationNear(world, self, null, picture.Point);
-                var config = Sensor(FindRendezvous.BlueprintId, self, picture.Point, p.OuterRingM, station);
+                // ⭐ an EMPTY answer (no road in the band — a small town under a large ring) asks again with a smaller ring, down to the hazard's
+                //   MinRingM, before the incident point stands in: staging AT the blast is what C1 forbids (📌 ir-command-handover: ring 150 on
+                //   living-town answered nothing and the ambulance staged 30 m from the bomb)
+                float ring = System.MathF.Max(MinRingM, p.OuterRingM * System.MathF.Pow(RingShrink, picture.RvpTries));
+                var config = Sensor(FindRendezvous.BlueprintId, self, picture.Point, ring, station);
+                if (!late && picture.RvpTries < MaxRvpTries && ring > MinRingM && EmptyAnswer(world, self, RendezvousSite))
+                {
+                    EqsChildSensor.Destroy(world, EqsChildSensor.Find(world, self, RendezvousSite));
+                    picture.RvpTries++;
+                    return;
+                }
                 if (Answer(world, self, RendezvousSite, in config, late, out var child))
                 {
                     picture.Rvp = picture.Point;
@@ -75,6 +85,18 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (late && Ready(in picture))
                 Fdp.Core.Logging.FdpLog<IncidentPicture>.Warn($"Incident scene: not every place was answered in {p.SceneWaitSeconds.Seconds:0} s - the incident point stands in. (entity {self.Index})");
+        }
+
+        /// <summary>⭐ The rendezvous's re-asks: each try shrinks the ring by <see cref="RingShrink"/>, never below <see cref="MinRingM"/> (the hazard).</summary>
+        public const float RingShrink = 0.6f, MinRingM = 25f;
+        public const byte MaxRvpTries = 3;
+
+        /// <summary>The site answered, with no place in it.</summary>
+        private static bool EmptyAnswer(EntityRepository world, Entity self, int site)
+        {
+            var child = EqsChildSensor.Find(world, self, site);
+            return !child.IsNull && world.HasComponent<EqsCognitiveBuffer>(child)
+                && world.GetComponentRO<EqsCognitiveBuffer>(child) is { IsReady: true, Count: <= 0 };
         }
 
         private static EqsSensor Sensor(uint blueprint, Entity self, Vector3 scene, float ring, Entity toward)

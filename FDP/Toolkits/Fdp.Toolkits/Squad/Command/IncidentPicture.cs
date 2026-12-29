@@ -42,6 +42,8 @@ namespace Fdp.Toolkit.Squad.Command
         public SimInstant SceneAskedAt;
         /// <summary>1 once the ambulances waiting at the rendezvous were called in.</summary>
         public byte AmbulancesCalledIn;
+        /// <summary>⭐ <c>CE-13315</c> slice C — how many times an empty rendezvous answer was asked again with a smaller ring (<c>IncidentScene</c>).</summary>
+        public byte RvpTries;
     }
 
     /// <summary>⭐ <c>CE-13315</c> — how a request report lands in the incident picture.</summary>

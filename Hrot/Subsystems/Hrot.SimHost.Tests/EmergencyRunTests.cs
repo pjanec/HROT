@@ -92,6 +92,25 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
+        /// <summary>⭐ <c>CE-13315</c> slice C — a vehicle re-ordered while it stands ON its RVP (the HQ calling it in: the run restarts at OutOfBay) passes the
+        /// legs whose goal it is already at, without a move, and goes on to its stand. 🔴 Red-proof (compiles): the "already there" pass dropped ⇒ it asks a
+        /// move to where it stands, stays on OutOfBay (📌 ir-command-handover: the ambulance never went in).</summary>
+        [Fact]
+        public void CE13315_ReorderedOnItsRvp_ItPassesTheLegsItIsAt_AndGoesToItsStand()
+        {
+            var w = World();
+            var rvp = new Vector3(100, 0, 0);
+            var v = Vehicle(w, rvp + new Vector3(2, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = rvp, Stand = new Vector3(200, 0, 0), ExitRoad = rvp, Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 1,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.OutOfBay };
+            for (int i = 0; i < 4 && s.Leg != (byte)EmergencyRunBehavior.Leg.ToStand; i++)
+                Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
         // ───────────────────────── the home leg (CE-13325) ─────────────────────────
 
         /// <summary>⭐ §18.2's revised <c>IR-28</c>, the decision §16's diagram got wrong: priority home ONLY with a casualty aboard; empty, it drives in

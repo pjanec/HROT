@@ -5969,6 +5969,36 @@ namespace Hrot.SimHost.Tests
         /// ⭐⭐ <c>CE-13315</c> §21.6 — the scene plan never answers: after <c>SceneWaitSeconds</c> the rendezvous and the stand are the incident point and the
         /// run goes. 🔴 Red-proof (compiles): the give-up dropped ⇒ no run at all.
         /// </summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> §21.6 — an EMPTY rendezvous answer (no road in the band) is asked again with a smaller ring, and the next answer is the
+        /// rendezvous — never the blast point. 🔴 Red-proof (compiles): the re-ask dropped ⇒ the empty answer makes the incident point the rendezvous
+        /// (📌 ir-command-handover: ring 150 on living-town answered nothing and the ambulance staged 30 m from the bomb).
+        /// </summary>
+        [Fact]
+        public void CE13315_AnEmptyRendezvousAnswer_IsAskedAgainWithASmallerRing()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var (_, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(4);
+            var repo = p.S.Repo;
+            var first = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(repo, p.S.Commander, IncidentScene.RendezvousSite);
+            float ring0 = repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(first).SearchRadius;
+            AnswerScene(p, IncidentScene.RendezvousSite);                                   // answered, nothing in it
+            p.Ticks(3);
+            var again = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(repo, p.S.Commander, IncidentScene.RendezvousSite);
+            Assert.False(again.IsNull, "asked again");
+            Assert.True(repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(again).SearchRadius < ring0 - 1f, "with a smaller ring");
+            var rvp = Blast + new Vector3(0f, -90f, 0f);
+            AnswerScene(p, IncidentScene.RendezvousSite, rvp);
+            AnswerScene(p, IncidentScene.PoliceStandSite, Blast + new Vector3(10f, 0f, 0f));
+            p.Ticks(3);
+            AnswerScene(p, IncidentScene.AmbulanceStandSite, Blast + new Vector3(-20f, 0f, 0f));
+            p.Ticks(4);
+            Near(rvp, RunTo(p, police).Rvp, "rvp");
+        }
+
         [Fact]
         public void CE13315_NoScenePlanAnswer_TheIncidentPointStandsIn()
         {

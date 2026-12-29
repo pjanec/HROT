@@ -100,7 +100,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13315</c> (§21.5) — the incident SOP's defaults.</summary>
         public const float DefaultOnSceneMetres = 60f, DefaultStandoffSeconds = 120f, DefaultNoPoliceSeconds = 300f;
         /// <summary>⭐ <c>CE-13315</c> slice C — the outer ring and the wait for the scene plan.</summary>
-        public const float DefaultOuterRingMetres = 150f, DefaultSceneWaitSeconds = 10f;
+        public const float DefaultOuterRingMetres = 60f,   // ⭐ measured: backend's ir-scene-queries asks living-town at 60; 150 answered nothing on a town
+             DefaultSceneWaitSeconds = 10f;
         /// <summary>⭐ <c>CE-13315</c> — a station of the same service is not ordered again before this (s).</summary>
         public const float LaunchRetrySeconds = 30f;
         /// <summary>⭐ <c>CE-13315</c> — the drive to a call: m/s and how near counts as there (m).</summary>
