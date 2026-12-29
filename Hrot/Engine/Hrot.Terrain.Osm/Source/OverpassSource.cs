@@ -30,9 +30,9 @@ public sealed class OverpassSource : IOsmSource
     /// <summary>⭐ CE-5520 — the keys a <see cref="OsmQuery.Full"/> query asks for: everything the rules read (⚠ amenity / shop / public_transport are the points of
     /// interest's, CE-13304).</summary>
     public static readonly string[] FullKeys = { "highway", "railway", "building", "building:part", "entrance", "landuse", "natural", "barrier", "waterway", "aeroway",
-                                                 "amenity", "shop", "public_transport" };
+                                                 "amenity", "shop", "public_transport", "place" };   // ⭐ "place": CoastlineRules reads place=island / islet (CE-5502) — never asked for until CE-5520
     /// <summary>R-5083 — the coarse area's keys: no buildings and nothing that only the 1 m ground holds.</summary>
-    public static readonly string[] CoarseKeys = { "highway", "railway", "landuse", "natural", "waterway", "barrier", "aeroway" };
+    public static readonly string[] CoarseKeys = { "highway", "railway", "landuse", "natural", "waterway", "barrier", "aeroway", "place" };   // "place": the islands (CE-5502)
 
     public static string BuildQuery(GeoBox b, OsmQuery kind)
     {

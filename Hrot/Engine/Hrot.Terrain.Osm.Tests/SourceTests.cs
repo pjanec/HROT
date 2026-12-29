@@ -173,7 +173,7 @@ public class OverpassTests
         string q = OverpassSource.BuildQuery(Fx.Box, OsmQuery.Coarse);
         foreach (var key in new[] { "building", "building:part", "entrance", "amenity", "shop", "public_transport" })
             Assert.DoesNotContain($"nwr[\"{key}\"];", q);
-        foreach (var key in new[] { "highway", "railway", "landuse", "natural", "waterway", "barrier", "aeroway" })
+        foreach (var key in new[] { "highway", "railway", "landuse", "natural", "waterway", "barrier", "aeroway", "place" })   // ⭐ place: CoastlineRules's place=island / islet (CE-5502)
             Assert.Contains($"nwr[\"{key}\"];", q);
         Assert.Contains("out meta;\n>;\nout meta qt;", q);
     }
