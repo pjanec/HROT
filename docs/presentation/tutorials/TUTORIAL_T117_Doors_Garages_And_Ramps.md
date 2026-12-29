@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-29
-current-answer: §1 what it teaches · §2 the takes · §3 weak spots
+current-answer: walked early, DEFERRED until the Living City closes (STEER_Coordinator_To_Ui_Batch_13_Deferred.md) · §1 what it teaches · §2 the takes · §3 weak spots
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R107 (this row, CE-13346)
   - docs/designs/city-life/DESIGN_Living_Town.md — the town, the car park and the underground garage (Living City S1)
