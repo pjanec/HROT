@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-29` 17:40 lane sweep** (user: "Check lanes issue handoffs"): working — behaviors (CE-13315 slice B BUILT, `ir-command-handover` 7/7; next row 5 patrol), backend (the blockers), drone (CE-13333 witness call built), ship (fire response merged), tutorial (T92 walked), ui (batch 12, started 16:05), aero (medics CE-13329), terrain (own rows). Idle: **unreal-ig** (since 11:37) → [Living City visuals](HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals.md): CE-13306 part B doors, CE-13335 PanicRun / PhoneCall clips, CE-13336 night (R-5085, Unreal's picture).
+
 ⭐ **`2026-12-29` — backend idle (scene queries reported) → [the open engine rows](HANDOFF_Coordinator_To_Backend_Living_City_Blockers.md)**: ① CE-2633 a priority drive to an off-road point stalls at the road's end (critical path: the HQ dispatch and the emergency run), ② CE-2630 a blast breaks stepped repeatability, ③ CE-3926 `FlameRangeM` JsonIgnored. **ship**: its fire-response handoff (16:50) is not yet merged — its last commit 16:44 — relayed via the user.
 
 ⭐ **`2026-12-29` — drone idle → [S5 witness calls](HANDOFF_Coordinator_To_Drone_Living_City_S5_Witness_Calls.md)** (CE-13333 / CE-13334, PL-8, PLAN §13): civilians who heard the blast phone the HQ themselves; the attack macros get `call: none`; the many-callers dedupe waits on behaviors' slice B.

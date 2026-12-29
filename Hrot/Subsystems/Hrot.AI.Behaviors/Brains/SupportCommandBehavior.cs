@@ -38,6 +38,11 @@ namespace Hrot.AI.Behaviors.Brains
         public SimDuration DroneStrikeDelaySeconds;
         /// <summary>⭐ <c>CE-13315</c> — the radius (m) within which the HQ takes its force's unsubordinated station posts under itself.</summary>
         public float ServiceAreaM;
+        /// <summary>⭐ <c>CE-13315</c> (§21.5) — the incident SOP: how near the point a vehicle is on scene (m); how long the police secure it before work starts,
+        /// and how long work waits for police that do not come (s); how far a request may be and still move the point (m).</summary>
+        public float OnSceneM;
+        public SimDuration StandoffSeconds, NoPoliceSeconds;
+        public float IncidentMergeM;
     }
 
     /// <summary>⭐ <c>CE-2312</c> — what the HQ keeps: the answers it gave, the air-defence strikes it ordered (a test / diagnostics probe).</summary>
@@ -89,6 +94,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float DefaultDroneStrikeDelaySeconds = 45f;
         /// <summary>⭐ <c>CE-13315</c> — the default service area (m).</summary>
         public const float DefaultServiceAreaMetres = 3000f;
+        /// <summary>⭐ <c>CE-13315</c> (§21.5) — the incident SOP's defaults.</summary>
+        public const float DefaultOnSceneMetres = 60f, DefaultStandoffSeconds = 120f, DefaultNoPoliceSeconds = 300f;
         /// <summary>⭐ <c>CE-13315</c> — a station of the same service is not ordered again before this (s).</summary>
         public const float LaunchRetrySeconds = 30f;
         /// <summary>⭐ <c>CE-13315</c> — the drive to a call: m/s and how near counts as there (m).</summary>
@@ -113,6 +120,10 @@ namespace Hrot.AI.Behaviors.Brains
                 Reserve = authored.Reserve,
                 DroneStrikeDelaySeconds = authored.DroneStrikeDelaySeconds > 0f ? authored.DroneStrikeDelaySeconds : DefaultDroneStrikeDelaySeconds,
                 ServiceAreaM = authored.ServiceAreaM > 0f ? authored.ServiceAreaM : DefaultServiceAreaMetres,
+                OnSceneM = authored.OnSceneM > 0f ? authored.OnSceneM : DefaultOnSceneMetres,
+                StandoffSeconds = authored.StandoffSeconds > 0f ? authored.StandoffSeconds : DefaultStandoffSeconds,
+                NoPoliceSeconds = authored.NoPoliceSeconds > 0f ? authored.NoPoliceSeconds : DefaultNoPoliceSeconds,
+                IncidentMergeM = authored.IncidentMergeM > 0f ? authored.IncidentMergeM : IncidentPictureOps.DefaultMergeMetres,
             };
             block.State = default;
         }
@@ -214,6 +225,7 @@ namespace Hrot.AI.Behaviors.Brains
             FireService(ref ws, self, world);   // ⭐ CE-2615
             Emergency(ref ws, self, world, RequestKind.Casevac, EmergencyService.Ambulance, SupportAsset.Ambulance, now);   // ⭐ CE-13315
             Emergency(ref ws, self, world, RequestKind.Police, EmergencyService.Police, SupportAsset.Police, now);   // ⭐ CE-13315
+            IncidentMachine.Advance(in p, in ws, self, world, now);   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
             return NodeStatus.Running;
         }
 
@@ -332,7 +344,7 @@ namespace Hrot.AI.Behaviors.Brains
             return !first.IsNull && w.IsAlive(first) && ServiceOf(w, first) != null ? first : Entity.Null;
         }
 
-        private static EmergencyServiceDto? ServiceOf(EntityRepository w, Entity a)
+        internal static EmergencyServiceDto? ServiceOf(EntityRepository w, Entity a)
             => CombatTkb.TryGetTemplate(w, a, out var t) ? t.GetDescriptor<EmergencyServiceDto>() : null;
 
         /// <summary>⭐ <c>CE-13315</c> — the HQ takes under it every live station post of its force within <c>ServiceAreaM</c> that has no commander yet
@@ -734,5 +746,21 @@ namespace Hrot.AI.Behaviors.Orders
         /// <summary>⭐ <c>CE-13315</c> — the radius (m) within which the HQ takes its force's unsubordinated station posts (0 ⇒ 3000).</summary>
         [System.Text.Json.Serialization.JsonPropertyName("serviceAreaM")]
         public float ServiceAreaM;
+
+        /// <summary>⭐ <c>CE-13315</c> (§21.5) — a responder's vehicle this near the incident's point is on scene (m; 0 ⇒ 60).</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("onSceneM")]
+        public float OnSceneM;
+
+        /// <summary>⭐ <c>CE-13315</c> — how long the police secure the scene before work starts without their report (s; 0 ⇒ 120).</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("standoffSeconds")]
+        public float StandoffSeconds;
+
+        /// <summary>⭐ <c>CE-13315</c> — how long work waits for police that do not come (s; 0 ⇒ 300).</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("noPoliceSeconds")]
+        public float NoPoliceSeconds;
+
+        /// <summary>⭐ <c>CE-13315</c> — a request farther than this from the incident's point does not move it (m; 0 ⇒ 300).</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("incidentMergeM")]
+        public float IncidentMergeM;
     }
 }

@@ -1,0 +1,121 @@
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Core.CommandHierarchy;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Squad.Command;
+using Fdp.Toolkit.Tkb.Domain;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13315</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5, IR-24 / IR-41) — the HQ's incident machine: Called →
+    /// Dispatched → Assessing → Securing → Working, one step per tick, never back. "On scene" is the HQ's own knowledge of where its vehicles are (a roster
+    /// group's vehicle within <c>OnSceneM</c> of the point). The first group on scene leads, then the police; each service's first group on scene is its
+    /// scene commander, replaced by the next one on scene when it is destroyed or leaves the roster. Writes only the HQ's own <see cref="IncidentPicture"/>.
+    /// </summary>
+    public static class IncidentMachine
+    {
+        public static void Advance(in SupportCommandParams p, in SupportCommandState ws, Entity self, EntityRepository world, SimInstant now)
+        {
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
+            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            picture.MergeMetres = p.IncidentMergeM;
+
+            if (picture.State == IncidentState.Called)
+            {
+                if (ws.EmergencyJobs + ws.StationLaunches + ws.FireJobs > 0) Enter(ref picture, IncidentState.Dispatched, now);
+                return;
+            }
+
+            Leads(ref picture, self, world, p.OnSceneM);
+            switch (picture.State)
+            {
+                case IncidentState.Dispatched:
+                    if (picture.HasLead != 0) Enter(ref picture, IncidentState.Assessing, now);
+                    break;
+                case IncidentState.Assessing:
+                    if (picture.PoliceLeadNetId != 0) Enter(ref picture, IncidentState.Securing, now);
+                    else if (now - picture.StateSince >= (p.NoPoliceSeconds > p.StandoffSeconds ? p.NoPoliceSeconds : p.StandoffSeconds))
+                        Enter(ref picture, IncidentState.Working, now);
+                    break;
+                case IncidentState.Securing:
+                    if (PoliceReportedSecure(in picture, self, world)) { picture.Secure = 1; Enter(ref picture, IncidentState.Working, now); }
+                    else if (now - picture.StateSince >= p.StandoffSeconds) Enter(ref picture, IncidentState.Working, now);
+                    break;
+                case IncidentState.Working:
+                    if (picture.Secure == 0 && PoliceReportedSecure(in picture, self, world)) picture.Secure = 1;
+                    break;
+            }
+        }
+
+        private static void Enter(ref IncidentPicture picture, IncidentState state, SimInstant now)
+        {
+            picture.State = state;
+            picture.StateSince = now;
+        }
+
+        private static bool PoliceReportedSecure(in IncidentPicture picture, Entity self, EntityRepository world)
+        {
+            if (picture.PoliceLeadNetId == 0 || !world.HasComponent<CommandPicture>(self)) return false;
+            ref readonly var command = ref world.GetComponentRO<CommandPicture>(self);
+            int row = CommandPictureOps.RowOf(command, picture.PoliceLeadNetId);
+            return row >= 0 && command.Subordinates.Items[row].Progress == ProgressKind.ObjectiveSecure;
+        }
+
+        /// <summary>Keeps each service's scene commander and the incident's lead: a held one stays while its group is in the roster with a live vehicle.</summary>
+        private static void Leads(ref IncidentPicture picture, Entity self, EntityRepository world, float onScene)
+        {
+            if (!world.HasComponent<UnitRoster>(self)) return;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            bool police = false, fire = false, ambulance = false;   // the held one is still there
+            int newPolice = 0, newFire = 0, newAmbulance = 0;       // the first on scene of each, should it not be
+            int first = 0;                                          // the first on scene of any service
+            EmergencyService firstService = default;
+            bool leadThere = false;
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g)) continue;
+                var v = SupportCommandBehavior.VehicleOf(world, g);
+                if (v.IsNull || !CombatLife.IsAlive(world, v)) continue;
+                var service = SupportCommandBehavior.ServiceOf(world, v)!.Service;
+                if (service is not (EmergencyService.Police or EmergencyService.Fire or EmergencyService.Ambulance)) continue;
+                int id = CommandPictureOps.NetIdOf(world, g);
+                if (id == picture.PoliceLeadNetId) police = true;
+                if (id == picture.FireLeadNetId) fire = true;
+                if (id == picture.AmbulanceLeadNetId) ambulance = true;
+                if (id == picture.LeadNetId) leadThere = true;
+                if (!world.HasComponent<SimTransform>(v)) continue;
+                var at = world.GetComponentRO<SimTransform>(v).Position;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.Point.X, picture.Point.Y)) > onScene) continue;
+                if (first == 0) { first = id; firstService = service; }
+                if (service == EmergencyService.Police) { if (newPolice == 0) newPolice = id; }
+                else if (service == EmergencyService.Fire) { if (newFire == 0) newFire = id; }
+                else if (newAmbulance == 0) newAmbulance = id;
+            }
+            if (!police) picture.PoliceLeadNetId = newPolice;
+            if (!fire) picture.FireLeadNetId = newFire;
+            if (!ambulance) picture.AmbulanceLeadNetId = newAmbulance;
+
+            // IR-41: the police take over; else the lead stays; else the same service's next, else whoever is on scene
+            if (picture.PoliceLeadNetId != 0) SetLead(ref picture, EmergencyService.Police, picture.PoliceLeadNetId);
+            else if (picture.HasLead != 0 && leadThere) return;
+            else
+            {
+                int same = picture.HasLead == 0 ? 0
+                    : picture.LeadService == EmergencyService.Fire ? picture.FireLeadNetId
+                    : picture.LeadService == EmergencyService.Ambulance ? picture.AmbulanceLeadNetId : 0;
+                if (same != 0) SetLead(ref picture, picture.LeadService, same);
+                else if (first != 0) SetLead(ref picture, firstService, first);
+                else { picture.HasLead = 0; picture.LeadNetId = 0; picture.LeadService = default; }
+            }
+        }
+
+        private static void SetLead(ref IncidentPicture picture, EmergencyService service, int netId)
+        {
+            picture.HasLead = 1;
+            picture.LeadService = service;
+            picture.LeadNetId = netId;
+        }
+    }
+}
