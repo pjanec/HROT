@@ -936,7 +936,39 @@ sequenceDiagram
 Proof `scenarios/demos/living-city/lc-station-heli-launch`, rails `DroneStrikeGroupsTests.CE3921_*`, `ShipToShoreTests.CE3921_*`.
 
 
-#### CE-3922 as built: the muscle resolves the pad (backend, `2026-12-29`)
+#### CE-3922 revised: the brain ASKS the EQS for the pad's surface *(backend, `2026-12-29`; user: "yes, replace it with the EQS query"; build-state: READY-TO-BUILD)*
+
+🔒 User, `2026-12-29`: *"information about a terrain are usually retrieved by brain using an EQS query. components are used for stuff that change at runtime per entity."*
+⇒ the pad's height is a static terrain fact: the brain asks the EQS (solved on the SimHost, `EqsModule.ForTerrainHost`, `SimHostCapabilities.cs:79`) — the R-4405 / R-4431
+pattern (R-4431 superseded a replicated runway entity the same way). ⛔ SUPERSEDES the as-built below (`StationPadSurface`, component 29, `dtStationPad` 286, `StationPadSystem` — removed).
+
+```mermaid
+sequenceDiagram
+  participant L as StationLaunch (brain, the station)
+  participant C as EqsChildSensor (the AirfieldUse.Ask shape)
+  participant S as EqsSolverSystem (SimHost)
+  participant G as PadSurfaceGenerator (NEW, one point)
+  L->>C: Ensure(station, FindPadSurface, context = the station)
+  C->>S: the query (the station's pose)
+  S->>G: Generate: the pad's local point, height FROM ABOVE (TerrainWorld.SurfaceZ, the rotorcraft landing rule)
+  G-->>S: one EqsResult (PositionX/Y/Z = the roof)
+  S-->>C: EqsCognitiveBuffer IsReady
+  C-->>L: the pad point, the sensor destroyed, kept on the station's blackboard
+  L->>L: launch the aircraft at it (DroneStrikeGroups.Launch), the recovery reads the same kept point
+```
+*What the picture shows: one round trip (ask → wait → decide, R-2037) per launch; the only new piece is a one-point generator that places its point from above — every
+standard generator places at the anchor's height, which for a station on the ground is the street, not the roof (`PointPatternGenerators.cs:54`).*
+
+| | ⭐ rule |
+|---|---|
+| the query | `FindPadSurface`: `PadSurfaceGenerator` (the station's `StationDto.Pad` local point → world, height = `SurfaceZ(x, y, ground + 1000)`) — no tests, one candidate |
+| the wait | the launch waits for the answer (≈ one 10 Hz solve); no answer within a few seconds ⇒ the type's `HeightM` (logged once) |
+| the recovery | reads the point kept with the launch — no second query |
+| parallel | the sensor is created / destroyed where `AirfieldUse.Ask` does it (check its phase; never a structural change inside the parallel phase) |
+| removed | `StationPadSurface`, `StationPadSystem`, `dtStationPad` 286 and their translator / rails (nothing persists them) |
+
+#### ⛔ HISTORY — CE-3922 as built first: the muscle resolved the pad into a component (backend, `2026-12-29`, superseded the same day)
+
 
 ```mermaid
 graph TD
