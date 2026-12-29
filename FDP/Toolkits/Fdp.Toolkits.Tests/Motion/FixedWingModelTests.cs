@@ -580,5 +580,28 @@ namespace Fdp.Toolkit.Tests.Motion
             Fly(jet, flat, 1);
             Assert.Equal(0, _w.GetComponent<FighterPilotState>(jet).Inbound);
         }
+        /// <summary>
+        /// ⭐⭐ <c>CE-15036</c> (the smoke flight reds, D-1) — WHAT AN INVERTED RECOVERY COSTS, so a scenario cannot ask GCAS to fire where there is no
+        /// danger. 📐 Measured: inverted, 60° nose-down at 400 m/s, the F-16's straight recovery bottoms out ~1085 m below where it began ⇒ from
+        /// 3 000 m it clears the 150 m floor by 1 860 m (GCAS must NOT fire — nothing is wrong), and only below ~1 235 m does the recovery fail to
+        /// clear (GCAS must fire). ⛔ `ac-gcas-inverted` used to start at 3 000 m and expect `GcasCount ≥ 1`: an expectation no correct GCAS could meet.
+        /// </summary>
+        [Theory]
+        [InlineData(3094.9f, 2010f)]   // the old scenario's height — safe by 1 860 m
+        [InlineData(1500f, 415f)]
+        [InlineData(1094.9f, 10f)]     // the height the scenario uses now — the recovery does NOT clear the floor
+        public void CE15036_AnInvertedDive_CostsAboutElevenHundredMetresToRecover(float startZ, float expectedClearance)
+        {
+            var l = FighterLimits.Of(FlightParams.From(F16));
+            var rot = new Quaternion(0.866f, 0f, -0.5f, 0f);          // inverted, 60° nose-down (ac-gcas-inverted's own attitude)
+            var fwd = Steer3D.Forward(rot);
+            Assert.InRange(fwd.Z, -0.90f, -0.84f);                     // it really is 60° nose-down
+            var b = new FlightBody { Pos = new Vector3(-2000f, -3000f, startZ), Vel = fwd * 400f, Rot = rot };
+            float clearance = Gcas.RecoveryClearance(b, in l, l.MaxG, 1f, null, 0f);
+            Assert.InRange(clearance, expectedClearance - 60f, expectedClearance + 60f);
+            // and the rule that follows: GCAS takes the stick exactly when that recovery would not clear the floor
+            Assert.Equal(clearance < Gcas.DefaultFloorM, startZ < 1235f);
+        }
+
     }
 }
