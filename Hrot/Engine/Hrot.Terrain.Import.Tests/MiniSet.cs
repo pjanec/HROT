@@ -8,6 +8,8 @@ public sealed class MiniSet
     public double MinX = -100, MinY = -100, MaxX = 100, MaxY = 100;
     public double AnchorX, AnchorY;
     public bool Net;
+    /// <summary>⭐ CE-5133 — the net's plain files (nodes, edges) as the synth writes them; with <see cref="Net"/> false they are a set whose netconvert never ran.</summary>
+    public bool PlainRoads;
     /// <summary>⭐ CE-4403 — a net of the rail's own (written when <see cref="Net"/> is set), in input coordinates; null = the one-lane default.</summary>
     public string? NetXml;
     public Func<double, double, float> Ground = (x, y) => (float)(10 + 0.01 * x);
@@ -58,6 +60,12 @@ public sealed class MiniSet
         if (Sand != null) GeoJsonWriter.WriteAreas(Path.Combine(dir, InputSetLayout.Sand), Sand);
         if (Piers != null) { Directory.CreateDirectory(Path.Combine(dir, "bridges")); GeoJsonWriter.WritePiers(Path.Combine(dir, InputSetLayout.Piers), Piers); }
         if (GroundGeoJson != null) { Directory.CreateDirectory(Path.Combine(dir, "ground")); File.WriteAllText(Path.Combine(dir, InputSetLayout.Ground), GroundGeoJson); }
+        if (PlainRoads)
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "roads"));
+            File.WriteAllText(Path.Combine(dir, InputSetLayout.RoadsNodes), "<nodes/>\n");
+            File.WriteAllText(Path.Combine(dir, InputSetLayout.RoadsEdges), "<edges/>\n");
+        }
         if (Net)
         {
             Directory.CreateDirectory(Path.Combine(dir, "roads"));

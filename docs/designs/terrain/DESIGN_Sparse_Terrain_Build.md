@@ -262,6 +262,12 @@ and the outer bake are built only where the navmesh is built (§4.1a of the load
 
 ⭐ Roads need SUMO's `netconvert`: `scripts/install-sumo.sh` (installed on this VM `2026-12-24`); a bridge reaches the importer as a road edge flagged `bridge` in the net.
 
+📌 **As built (`CE-5133`, terrain `2026-12-29`) — a missing netconvert is LOUD at the IMPORTER, the one place every source passes.** A set with road PLAIN files
+(`roads/roads.nod.xml` / `.edg.xml`) and no `roads.net.xml` gets one sentence, `Netconvert.NoRoadNetWarning` (also in the generator's warning): the import report,
+a `warnings` row in the written `terrain.json` (`TerrainDefinition.Warnings`, empty when absent) and a log `Warn`. ⛔ Never a throw (a machine without SUMO imports
+these sets). An OSM import cannot leave plain files without a net (`NetconvertRoadBuilder` writes the net itself and the pipeline removes `roads/` on failure — it
+warns itself); `ArchipelagoSynth` builds through that builder too and keeps its own line. The scenario suite's VOID reason is still open.
+
 ## 7. The feature scenarios *(written first per stage; every row in the existing grammar, DESIGN_Scenario_Regression §3 — rows the grammar cannot say are rails, §8)*
 
 ⭐ Pass 3 (review 2b): each row names a cue that EXISTS, and each stage's scenario FAILS today. ⚠ `land` is 2-D (`BridgeLaying.InWater`, `BridgeLaying.cs:179`): a truck on a deck reads `water` ⇒ every `never land is water` row near a bridge carries `while far <bridge> 40 m`. ⚠ A soldier sees 150 m (`UrbanCombatTkbCatalog.cs:57`) ⇒ a far-sight row uses a long-range sensor and a POSITIVE control. ⭐ Pass 5: *`while far` X 40 m* below is shorthand for `"while": {"on": "far", "who": <the SAME single unit>, "point": [x, y], "m": 40}`, written ONE ROW PER UNIT (`far` holds when SOME unit of `who` is far, so a convoy row would break while one truck is on the deck); the same goes for `still … while near` over a squad. ⛔ There is no `any: [cue, cue]` combinator (`any` is a quantifier) — an "or" is an anchor + `unless` / `if` (`ScenarioChecks.cs`).

@@ -28,7 +28,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
         return new Fdp.Toolkit.Terrain.OverlayBridge(d.Id, true, segs.ToArray(), edges);
     }
 
-    public const int Revision = 15;   // ⭐ CE-5108 (bumped by backend, CE-3854) — 15: a stream's bed and banks are 1 : 5; an existing import (1 : 3 brooks) must re-import
+    public const int Revision = 16;   // ⭐ CE-5521 (terrain) — 16: a deck at a bridged chain's end starts on the bank road beyond its line (Štěchovice's old town cut off); an existing import must re-import · was 15: ⭐ CE-5108 (bumped by backend, CE-3854) — 15: a stream's bed and banks are 1 : 5; an existing import (1 : 3 brooks) must re-import
     // ⭐ CE-5098 — 14: a sparse terrain writes hrot.outer.seaLevel (the sea round the insets)
     // ⭐ CE-5104 — 13: a sea keeps its islands and bathymetry (only the surface posts are carved; an island is cut out of the polygon)
     // 12: ⭐ CE-5095 — 12: a sparse terrain's steepest-slope store (<name>.outer.steep, hrot.outer.steep)
@@ -103,6 +103,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
 
             // the net is copied UNCHANGED (D1) and placed by an anchor: terrain local = net − anchor, anchor = sumoAnchor + the corner (I-a)
             string? netFile = null, roadsFile = null;
+            var terrainWarnings = new List<string>();   // written into terrain.json (CE-5133)
             double ax = m.AnchorX + swX, ay = m.AnchorY + swY;
             List<TerrainWoods.RoadSegment> roads = new();
             var segmentsOfEdge = new Dictionary<string, List<int>>(StringComparer.Ordinal);   // ⭐ CE-11075 — each SUMO edge's road-graph segments
@@ -114,6 +115,13 @@ public sealed partial class TerrainImporter : ITerrainImporter
                 // ⭐ CE-6001 (§18k) — and the VEHICLES' road network from the same net, so a bridge (T-7a) has road nodes to snap to
                 roadsFile = name + ".roads.json";
                 File.WriteAllText(Path.Combine(tmp, roadsFile), NetRoadNetwork.Read(net, ax, ay, segmentsOfEdge).ToJsonString(), new System.Text.UTF8Encoding(false));
+            }
+            // ⭐ CE-5133 — the plain files without a net: the generator's netconvert was missing (or failed). ⛔ Never a throw (a machine without SUMO imports these sets)
+            else if (set.Has(InputSetLayout.RoadsEdges) || set.Has(InputSetLayout.RoadsNodes))
+            {
+                rep.Warnings.Add(Netconvert.NoRoadNetWarning);
+                terrainWarnings.Add("no road net: " + Netconvert.NoRoadNetWarning);
+                Fdp.Core.Logging.FdpLog<TerrainImporter>.Warn($"[Terrain import] '{name}': {Netconvert.NoRoadNetWarning}");
             }
             else rep.Warnings.Add("the input set has no roads/roads.net.xml — the terrain has no SUMO net");
             progress?.Report(new ImportProgress("roads", 1));
@@ -223,7 +231,7 @@ public sealed partial class TerrainImporter : ITerrainImporter
 
             string worldFile = name + ".world.geojson";
             TerrainFolderWriter.WriteWorld(Path.Combine(tmp, worldFile), Describe(set), width, height, heightsFile, water, veg.Woods, built, walls, veg.LoneTrees, entrances, bridgeParts, earthworks, bridgePiers, sparseGround, builtUp, sand, scrub, pois);
-            TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows);
+            TerrainFolderWriter.WriteTerrainJson(Path.Combine(tmp, "terrain.json"), name, worldFile, m.Frame, swX, swY, netFile, ax, ay, roadsFile, Hrot.Terrain.InputSet.Manifest.Sha256(set.PathOf(InputSetLayout.Manifest)), Revision, bridgeRows, terrainWarnings);
             progress?.Report(new ImportProgress("write", 1));
             Stage("write");
             ct.ThrowIfCancellationRequested();

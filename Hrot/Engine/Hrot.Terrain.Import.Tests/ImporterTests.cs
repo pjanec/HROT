@@ -126,18 +126,26 @@ public class ImporterTests : IDisposable
         var world = Env.Load(folder, "synth");
         var input = InputSetReader.Open(set);
         var (info, z) = HeightsGrid.ReadAll(set);
+        // ⭐ CE-5513 — the ROADS level the ground under them and their skirts (CE-4403; the net exists where netconvert is installed): the importer's own
+        //   levelling, run over the set's heights, says which posts it moves — those are the corridor rails' to check, never a copy of its widths
+        var roadLevelled = z.ToArray();
+        if (input.RoadsNet is string net)
+            Corridors.Apply(new PostGrid(roadLevelled, info.Cols, info.Rows, info.OriginX - input.Manifest.MinX, info.OriginY - input.Manifest.MinY, info.CellSize),
+                            net, input.Manifest.AnchorX + input.Manifest.MinX, input.Manifest.AnchorY + input.Manifest.MinY, Array.Empty<BuiltBuilding>(), new ImportReport());
         int compared = 0;
-        foreach (var (c, r) in new[] { (3, 3), (60, 70), (100, 20), (info.Cols - 2, info.Rows - 2), (40, 40) })
+        foreach (var (c, r) in new[] { (3, 3), (60, 70), (100, 20), (info.Cols - 2, info.Rows - 2), (40, 40), (info.Cols / 4, info.Rows / 4), (info.Cols * 3 / 4, info.Rows / 4),
+                     (info.Cols / 4, info.Rows * 3 / 4), (info.Cols * 3 / 4, info.Rows * 3 / 4), (info.Cols - 2, 3), (3, info.Rows - 2) })
         {
             double x = info.OriginX + c * info.CellSize - input.Manifest.MinX, y = info.OriginY + r * info.CellSize - input.Manifest.MinY;
             // ⭐ CE-4403 (P-1) — a house's PAD cuts the ground under it and its skirt (≤ 3 m deep, ≤ 4.5 m wide): those posts are the pad rails' to check
             if (world.Buildings.Any(b => b.Footprint.Length > 2 && BreachRule.DistanceToFootprint(b.Footprint, new Vector2((float)x, (float)y)) < 5f)) continue;
             // ⭐ CE-13092 — the water's BED is carved under a water polygon: those posts are the bed rails' (WaterBedImportTests) to check
             if (Fdp.Toolkit.Terrain.TerrainWater.Of(world).Contains(new Vector2((float)x, (float)y))) continue;
+            if (roadLevelled[r * info.Cols + c] != z[r * info.Cols + c]) continue;   // ⭐ CE-5513 — a road levelled it
             Assert.Equal(z[r * info.Cols + c], world.Grid()!.Sample((float)x, (float)y), 2);
             compared++;
         }
-        Assert.True(compared >= 3, $"only {compared} sample posts lie clear of every pad");
+        Assert.True(compared >= 3, $"only {compared} sample posts lie clear of every pad and road");
         Assert.Equal(1f, world.Grid()!.CellSize);
     }
 
@@ -514,6 +522,26 @@ public class ImporterTests : IDisposable
         Assert.DoesNotContain(world.Buildings, b => b.Label.StartsWith("osm-bridge/rail", StringComparison.Ordinal));
         foreach (var (x, y, z) in NetPoints(folder).Where(p => MathF.Abs(p.Y) < 3))
             Assert.True(z >= G(x, y) - 0.15f, $"the bridged lane at x {x:F1} is {G(x, y) - z:F2} m under the ground");
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-5521</c> (DESIGN_Terrain_OSM_Bridges D-3a) — netconvert ends a bridged edge where its APPROACH begins, so the bank road a deck must land on lies
+    /// BEYOND the bridged line, and the line's first sample may already lie down the bank. 📐 Štěchovice's <c>26476508</c>: the levelled approach at 204.58 m, the
+    /// bridged edge's first sample ~2 m lower ⇒ the deck landed under the road and the south town was cut off for men and vehicles. Here, straight on
+    /// <see cref="Bridges.Spans"/>: the bank road at 14 m before the line (x &lt; 0), the line's first sample at 12.8 m, a gully, the far bank. The deck reaches
+    /// past the line onto the road and starts at the ROAD's height. 🔴 Mutations: the margin clamped at the line ⇒ the deck starts at x 0; the bank height not
+    /// taken from the road ⇒ the deck starts 1.2 m under it.
+    /// </summary>
+    [Fact]
+    public void CE5521_ADeckAtTheChainsEnd_StartsOnTheApproachRoad_BeyondItsLine()
+    {
+        var line = new[] { new Vector2(0f, 0f), new Vector2(90f, 0f) };
+        static float Ground(Vector2 p) => p.X < 0f ? 14f : p.X >= 80f ? 14f : MathF.Max(2f, MathF.Max(12.8f - p.X * 1.2f, 14f - (80f - p.X) * 1.2f));
+        var spans = Bridges.Spans(line, Ground);
+        var (deck, s, z) = spans[0];
+        Assert.True(deck[0].X < -1f, $"the deck starts at x {deck[0].X:F2}, not on the road beyond the line");
+        Assert.InRange(z[0], 13.85f, 14.15f);                                       // on the road's height, never under it
+        Assert.True(z[1] >= 13.85f, $"at the line's start the deck is {14f - z[1]:F2} m under the road (it plunges from the road to the first sample)");
     }
 
     /// <summary>
@@ -1229,6 +1257,30 @@ public class ImporterTests : IDisposable
         Assert.Equal(4.8f, opening.Width, 0.01f);
         Assert.Equal(2.4f, opening.HeadZ - opening.SillZ, 0.01f);
         Assert.True(imp.LastReport!.NavmeshTiles > 0);
+    }
+
+
+    /// <summary>⭐ <c>CE-5133</c> — road plain files with no net say so, loudly and in the same words: the report, a <c>warnings</c> row in terrain.json, the
+    /// definition's <c>Warnings</c>; a set WITH its net says nothing. 🔴 Red-proof: the importer ignoring the plain files ⇒ the generic "no SUMO net" line.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CE5133_PlainRoadFilesWithoutANet_AreSaidLoudly(bool net)
+    {
+        var mini = new MiniSet { PlainRoads = true, Net = net };
+        var (folder, _, rep) = await Import(mini);
+        var def = TerrainDefinitionParser.Parse(File.ReadAllText(Path.Combine(folder, "terrain.json")));
+        if (net)
+        {
+            Assert.DoesNotContain(rep.Warnings, x => x.StartsWith("NO ROAD NET", StringComparison.Ordinal));
+            Assert.Empty(def.Warnings);
+        }
+        else
+        {
+            Assert.Contains(Netconvert.NoRoadNetWarning, rep.Warnings);
+            Assert.Equal(new[] { "no road net: " + Netconvert.NoRoadNetWarning }, def.Warnings);
+            Assert.StartsWith("NO ROAD NET — the input set has road plain files but no roads.net.xml", Netconvert.NoRoadNetWarning);
+        }
     }
 
 }
