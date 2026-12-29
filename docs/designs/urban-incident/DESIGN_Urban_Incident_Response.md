@@ -1164,7 +1164,7 @@ parallel checks. Deviations from the diagrams above, all kept:
 | ⏳ to measure | his real pace on a live node (`Injury.SpeedFactor` may slow the 0.8 m/s further) — in `ir-blast-civilians`, authored with row 1 |
 | rails changed | `CE2235_Wounded_HeLiesDown` and `CE2236_PanickedWithNoShelter`'s end now use health 20 (incapacitated): at 40 he is only wounded and walks. ⚠ the first rail's NAME still says "Wounded" (a cosmetic rename — Roslyn's, not done) |
 
-### 21.3 Row 3 — the attack macros, and the `RaiseRequest` they need (CE-13314, LC-2, §3.9, SD-9) *(build-state: READY-TO-BUILD — R-4456)*
+### 21.3 Row 3 — the attack macros, and the `RaiseRequest` they need (CE-13314, LC-2, §3.9, SD-9) *(build-state: BUILT — R-4456; the civilian-reaction rows join with row 1)*
 
 ⚠ **Order inside the lane:** Scenario Macros M9 — *"LC-2 waits on `RaiseRequest` (S3)"*, and `RaiseRequest` is row 4's (CE-13315). It needs nothing from backend,
 so it is built FIRST, as row 3's prerequisite; the rest of row 4 (the HQ's picture and machine) stays row 4.
@@ -1232,6 +1232,15 @@ measured:
 | the call | `TaskFinished` (the same event) + `delay` 15 s ⇒ `RaiseRequest` Casevac ×4, then Police — both reach the HQ at 25.03 s (`report` rows). ⛔ Keyed on the driver's death first: he SURVIVES his own charge inside the car (CE-2625, backend) |
 | the HQ | ⛔ a `^hq` in a step is never bound (CE-2626, the macro engine) ⇒ the macro names `@Dispatch` (an outside key, the `control/counter-attack` precedent); ⚠ SD-9's `EntityLink` parameter returns with CE-2626 — a one-word switch |
 | the picture row | the HQ's `SupportCommand` takes requests out of `CommandPicture.Requests` ⇒ the scenario checks the REPORTS (both calls), not a picture slot |
+
+⭐ **As built (the other two macros, `incident-bomb` + `incident-car-bomb`; `scenarios/tests/ir-bomb-macros` 6/6).** `incident-bomb` is the table's row
+as written (a three-task `MissionPlan`: pace, `MoveToLocation @Blast`, `DetonateCharge`; the call on `TaskFinished` task 3). `incident-car-bomb` deviates:
+
+| | as built — and why |
+|---|---|
+| ⭐ NEW act `Detonate { charge }` (`Verbs/ServiceVerbs.cs`, its sentence in `ActionSentence`) | a parked car bomb has NO carrier: `DetonateCharge` needs a wearer and no trigger man fires on civilians (`KillZone.Hostile`) — §3.9's "compose first" has nothing to compose. The act is `Charges.Ask(charge, by: none)` — the ONE charge path, its "no one (a timer)" form — in the serial follow-up; usable by an instructor too |
+| the fuse | a 'Fuse' Trigger: `ScenarioTime ≥ 0` + `fireIfTrueWhenArmed` (CE-4166 — "already true when armed is NOT an edge, unless opted in") + `delay` 20 s ⇒ 20 s after the macro starts, wherever it is inserted |
+| the call | on the Fuse Trigger's `ObjectiveStatus.State == Achieved` (the phase-trigger pattern), `delay` 15 s |
 
 ⭐ **As built `c0c1dc3a9b` (the `RaiseRequest` prerequisite, the worker; reviewed).** `ReportInjection.InjectTo` (`Inject` now ends in it — one publisher);
 `RequestKind.Police = 9` (appended; no `switch` over the enum anywhere, so no arm was needed); `Verbs/ServiceVerbs.cs` `RaiseRequest` (found by its

@@ -1,0 +1,214 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: Living City LC-2 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3; CE-13314) - a BOMB: a civilian (key @Bomber, Neutral) with a charge hidden in his vest idles 3 s, walks 25 m ahead to @Blast and sets it off (DetonateCharge - the ua-armed-bomber composition). When his detonation task ends, the 'Emergency call' Trigger raises Casevac x4 and Police 15 s later. The call goes to the dispatch HQ keyed @Dispatch (an outside key, resolved through the world as control/counter-attack's @CounterAttackFrom is); SD-9's EntityLink parameter returns when a '^param' inside a trigger step is bound (CE-2626). Judge: inserted beside a crowd 25 m ahead, one blast there, people hurt, two requests reach the HQ.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  }
+ },
+ "entities": {
+  "13314200-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Bomber",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "Bomber"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "13314200-0000-4000-8000-000000000002"
+    ],
+    "Seats": [
+     3
+    ]
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13314200-0000-4000-8000-000000000901",
+       "executingEngine": "",
+       "behaviorName": "CivilianHsm",
+       "behaviorParams": {
+        "WanderRadius": 0.1,
+        "PauseMinSeconds": 30,
+        "PauseMaxSeconds": 60
+       },
+       "triggers": [
+        {
+         "type": "TimerElapsed",
+         "params": "3"
+        }
+       ]
+      },
+      {
+       "taskId": "13314200-0000-4000-8000-000000000902",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "speed": 1.4,
+        "arrivalRadius": 1,
+        "target": "@Blast"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      },
+      {
+       "taskId": "13314200-0000-4000-8000-000000000903",
+       "executingEngine": "",
+       "behaviorName": "DetonateCharge",
+       "behaviorParams": {
+        "Seconds": 1
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "13314200-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 618
+   },
+   "EntityInfo": {
+    "Name": "Vest",
+    "ForceId": "Neutral"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13314200-0000-4000-8000-000000000001",
+    "Seat": 3
+   }
+  },
+  "13314200-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     25,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Blast point",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "Blast"
+   }
+  },
+  "13314200-0000-4000-8000-000000000004": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Emergency call",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Emergency call"
+     },
+     "when": {
+      "$type": "TaskFinished",
+      "Unit": {
+       "NetworkId": 0,
+       "Ref": "13314200-0000-4000-8000-000000000001"
+      },
+      "Task": 3
+     },
+     "delay": 15,
+     "do": [
+      {
+       "act": "RaiseRequest",
+       "args": {
+        "to": "@Dispatch",
+        "kind": "Casevac",
+        "count": 4,
+        "at": "@Blast"
+       }
+      },
+      {
+       "act": "RaiseRequest",
+       "args": {
+        "to": "@Dispatch",
+        "kind": "Police",
+        "count": 1,
+        "at": "@Blast"
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

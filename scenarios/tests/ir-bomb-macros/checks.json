@@ -1,0 +1,63 @@
+{
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3 (CE-13314) - the LC-2 bomb and car-bomb macros and their emergency calls",
+  "runFor": 60,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the bomb bursts in the Square",
+      "on": "blast",
+      "n": 1,
+      "where": {
+        "burst.1": [
+          ">",
+          140
+        ]
+      }
+    },
+    {
+      "name": "the car bomb bursts at the car",
+      "on": "blast",
+      "where": {
+        "burst.1": [
+          "<",
+          130
+        ]
+      }
+    },
+    {
+      "name": "someone in the Square is hurt",
+      "on": "field",
+      "who": "*Square civilian",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 100,
+      "after": "the bomb bursts in the Square"
+    },
+    {
+      "name": "someone in the street is hurt",
+      "on": "field",
+      "who": "*Street civilian",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 100,
+      "after": "the car bomb bursts at the car"
+    },
+    {
+      "name": "the Bomber dies",
+      "on": "field",
+      "who": "Bomber",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0,
+      "after": "the bomb bursts in the Square"
+    },
+    {
+      "name": "four calls reach the HQ",
+      "on": "report",
+      "by": "Emergency call",
+      "target": "Emergency dispatch",
+      "is": "Request",
+      "n": 4
+    }
+  ]
+}
