@@ -119,3 +119,27 @@ public static class TrafficRoadPoint
         return false;
     }
 }
+
+/// <summary>⭐ <c>CE-13309</c> (📄 DESIGN_City_Pattern_Of_Life.md §8.1.1) — <see cref="IRoadNetSnap"/> over the terrain's parsed SUMO net: a vehicle farther than
+/// <see cref="TrafficRoadPoint.SnapRadius"/> from a lane drives to the nearest road point first. The lane heading toward the destination wins, as for the far end.
+/// Closed edges (CE-13298) are not known here (the brain's node may not run SUMO).</summary>
+public sealed class TrafficRoadSnap : Fdp.Toolkit.Terrain.IRoadNetSnap
+{
+    private readonly NetworkModel _model;
+    private readonly SumoNetPlacement _placement;
+
+    public TrafficRoadSnap(NetworkModel model, SumoNetPlacement placement) { _model = model; _placement = placement; }
+
+    public bool TryRoadStart(Vector2 at, Vector2 toward, out Vector2 road, out float snapMetres)
+    {
+        road = at;
+        snapMetres = (float)TrafficRoadPoint.SnapRadius;
+        var (nx, ny) = _placement.ToNet(at.X, at.Y);
+        if (!TrafficRoadPoint.NearestOnNet(_model, nx, ny, 0, 0, out _, out _, out double nearest) || nearest <= TrafficRoadPoint.SnapRadius) return false;
+        var (tx, ty) = _placement.ToNet(toward.X, toward.Y);
+        TrafficRoadPoint.NearestOnNet(_model, nx, ny, tx - nx, ty - ny, out double rx, out double ry, out _);
+        var (lx, ly) = _placement.ToLocal(rx, ry);
+        road = new Vector2((float)lx, (float)ly);
+        return true;
+    }
+}

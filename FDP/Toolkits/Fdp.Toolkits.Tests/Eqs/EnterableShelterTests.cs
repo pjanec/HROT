@@ -103,6 +103,67 @@ namespace Fdp.Toolkit.Spatial.Eqs.Tests
         /// <summary>The civilian's shelter search radius (<c>CivilianBehavior.DefaultShelterSearchRadius</c>, Hrot.AI.Behaviors — not referenced here).</summary>
         private const float CivilianShelterRadius = 80f;
 
+        /// <summary>⭐ <c>CE-13310</c> (SD-4; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §20.2) — the shipped shelter template: the house nearest a
+        /// blast is not chosen while another clears the distance, is kept when none does, and is never chosen while it burns. 🔴 Red-proof: drop either test from the
+        /// template ⇒ House A comes back.</summary>
+        [Fact]
+        public void CE13310_TheShelter_KeepsAwayFromTheBlast_AndFromABurningHouse()
+        {
+            var w = BtRange();
+            using var repo = new EntityRepository();
+            repo.RegisterComponent<SimTransform>();
+            repo.RegisterComponent<Fdp.Toolkit.Perception.Signatures.FireState>();
+            repo.RegisterComponent<GlobalTime>();
+            repo.SetSingleton(new GlobalTime { TotalTime = 100.0 });
+            repo.SetSingletonManaged(w);
+            var self = repo.CreateEntity();
+            repo.AddComponent(self, new SimTransform { Position = new Vector3(105, 90, 0), Rotation = Quaternion.Identity });
+            var houseA = w.Buildings.Single(b => b.Label == "House A");
+            var template = FindEnterableShelter.Build(null!);
+            var away = template.FilterExpensive!.OfType<AwayFromBlastTest>().Single();
+
+            var sensor = new EqsSensor { SearchRadius = 60f, ContextSlot0 = self };
+            var all = new EqsResult[32];
+            int n = new EnterableDoorGenerator().Generate(self, ref sensor, repo, all);
+            bool InA(EqsResult r) => PolygonMath.Contains(houseA.Footprint, new Vector2(r.PositionX, r.PositionY));
+            var intoA = all.Take(n).First(InA);
+            var blast = new Vector3(intoA.PositionX, intoA.PositionY, 0f);
+            float clearOfA = all.Take(n).Where(InA).Max(r => Vector2.Distance(new Vector2(r.PositionX, r.PositionY), new Vector2(blast.X, blast.Y))) + 1f;
+            Assert.True(all.Take(n).Any(r => !InA(r) && Vector2.Distance(new Vector2(r.PositionX, r.PositionY), new Vector2(blast.X, blast.Y)) >= clearOfA), "another house clears it");
+
+            EqsResult[] Ask(float clear, bool withBlast)
+            {
+                away.ClearOfBlastMetres = clear;
+                var carrier = repo.CreateEntity();
+                var c = all.Take(n).ToArray();
+                var s = sensor;
+                if (withBlast) { s.ContextPoint1 = blast; s.ContextPointMask = EqsSensor.Point1Bit; }
+                EqsFilters.Run(template, carrier, ref s, repo, c);
+                repo.DestroyEntity(carrier);
+                return c.Where(r => r.EntityId != -1L).ToArray();
+            }
+
+            Assert.Contains(Ask(clearOfA, withBlast: false), InA);                       // no blast: House A is a shelter
+            var kept = Ask(clearOfA, withBlast: true);
+            Assert.NotEmpty(kept);
+            Assert.DoesNotContain(kept, InA);                                           // another clears it: never the bombed one
+            Assert.Contains(Ask(10_000f, withBlast: true), InA);                          // nothing clears it: a man still hides
+
+            var holder = repo.CreateEntity();
+            var room = Door(w, "bt-range/House A/front").Center;                          // a fire across the house from the door he would use
+            room += Vector2.Normalize(Fdp.Toolkit.Terrain.BuildingFires.Extent(houseA).Centre - room) * 1.5f;
+            Assert.True(PolygonMath.Contains(houseA.Footprint, room));
+            Assert.All(all.Take(n).Where(InA), r => Assert.True(Vector2.Distance(new Vector2(r.PositionX, r.PositionY), room) > 0.5f + Fdp.Toolkit.Combat.FireZones.KeepOutM,
+                "outside the fire's circle — only the whole-building rule rejects it"));
+            repo.AddComponent(holder, new SimTransform { Position = new Vector3(room, 0f), Rotation = Quaternion.Identity });
+            var fire = new Fdp.Toolkit.Perception.Signatures.FireState();
+            fire.TryAdd(new Fdp.Toolkit.Perception.Signatures.FireSpot(0f, 0f, 1f, 0.5f, (SimInstant)50.0, 600f, 1f), 100.0);
+            repo.AddComponent(holder, fire);
+            var burning = Ask(10_000f, withBlast: false);
+            Assert.NotEmpty(burning);
+            Assert.DoesNotContain(burning, InA);                                        // burning: never, whatever else
+        }
+
         [Fact]
         public void CE2236_TheIndoorTest_KnowsInFromOut_AndTheTemplateIdIsTheCanonicalOne()
         {

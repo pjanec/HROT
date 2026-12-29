@@ -103,6 +103,71 @@ namespace Fdp.Toolkit.Navigation.Tests.ExecutorTests
             Assert.Equal((uint)NavLayerMask.Vehicle, world.GetComponent<NavigationIntent>(entity).LayerMask);
         }
 
+        // ── CE-13309 (G1): off the road net — drive our own path onto it, THEN hand over ────────────
+
+        /// <summary>A road along y = 50; a lane takes a vehicle within 10 m.</summary>
+        private sealed class RoadAlongY50 : Fdp.Toolkit.Terrain.IRoadNetSnap
+        {
+            public bool TryRoadStart(Vector2 at, Vector2 toward, out Vector2 road, out float snapMetres)
+            {
+                snapMetres = 10f;
+                road = new Vector2(at.X, 50f);
+                return MathF.Abs(at.Y - 50f) > 10f;
+            }
+        }
+
+        /// <summary>
+        /// ⭐ CE-13309 (📄 DESIGN_City_Pattern_Of_Life.md §8.1.1) — an in-traffic move from off the net first goes to the road point on our own path; the Traffic
+        /// intent is written only on arrival there (or when that leg fails). On the net it is handed over at once; the far end's drive-on never snaps again.
+        /// 🔴 Red-proof: skip the drive-on in WriteIntent ⇒ Mode is Traffic from the bay.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13309_InTrafficFromOffTheNet_DrivesToTheRoadFirst_ThenHandsOver()
+        {
+            foreach (var legResult in new[] { NavigationResult.Arrived, NavigationResult.FailedUnreachable })
+            {
+                var (world, entity, channel) = BuildWorld(new Vector2(300f, 60f), arrivalRadius: 8f, speed: 15f);
+                var terrain = new Fdp.Toolkit.Terrain.TerrainWorld();
+                terrain.AttachRoadNet(new RoadAlongY50());
+                world.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+                world.SetSingletonManaged(terrain);
+                if (!world.IsComponentTypeRegistered<SimTransform>()) world.RegisterComponent<SimTransform>();
+                world.AddComponent(entity, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+                ref var p = ref Unsafe.AsRef<MoveToParams>(Unsafe.AsPointer(ref channel.Params[0]));
+                p.Flags = NavigationConstants.WithRoadUse(0, RoadUse.InTrafficPriority);
+                world.SetComponent(entity, channel);
+                var executor = new MoveToExecutor();
+
+                executor.OnEnter(entity, ref channel, world);
+                var leg = world.GetComponent<NavigationIntent>(entity);
+                Assert.Equal(NavigationMode.PathToPoint, leg.Mode);
+                Assert.Equal<Vector3>(new Vector3(0f, 50f, 0f), leg.FinalDestination);
+                Assert.Equal(5f, leg.ArrivalRadius);   // half the snap radius, so the arrival is near enough a lane
+
+                world.SetComponent(entity, new SimTransform { Position = new Vector3(0f, 48f, 0f), Rotation = Quaternion.Identity });
+                world.SetComponent(entity, new NavigationStatus { IntentId = leg.IntentId, Result = legResult });
+                executor.Execute(entity, ref channel, world, 0.1f);
+                var handed = world.GetComponent<NavigationIntent>(entity);
+                Assert.Equal(NodeStatus.Running, channel.Status);
+                Assert.Equal(NavigationMode.Traffic, handed.Mode);
+                Assert.Equal<Vector3>(new Vector3(300f, 60f, 0f), handed.FinalDestination);
+                Assert.True(handed.IntentId > leg.IntentId);
+
+                // the far end (CE-9020) — SUMO ends short, still off the net: our own path to the destination, no second access leg
+                world.SetComponent(entity, new SimTransform { Position = new Vector3(200f, 0f, 0f), Rotation = Quaternion.Identity });
+                world.SetComponent(entity, new NavigationStatus { IntentId = handed.IntentId, Result = NavigationResult.Arrived });
+                executor.Execute(entity, ref channel, world, 0.1f);
+                var far = world.GetComponent<NavigationIntent>(entity);
+                Assert.Equal(NavigationMode.PathToPoint, far.Mode);
+                Assert.Equal<Vector3>(new Vector3(300f, 60f, 0f), far.FinalDestination);
+
+                // on the net: handed over at once
+                world.SetComponent(entity, new SimTransform { Position = new Vector3(0f, 55f, 0f), Rotation = Quaternion.Identity });
+                executor.OnEnter(entity, ref channel, world);
+                Assert.Equal(NavigationMode.Traffic, world.GetComponent<NavigationIntent>(entity).Mode);
+            }
+        }
+
         // ── Test 2: Execute returns Success when status is Arrived ────────────────────────────────
 
         /// <summary>

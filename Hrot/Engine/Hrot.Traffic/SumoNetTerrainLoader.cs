@@ -50,6 +50,7 @@ public sealed class SumoNetTerrainLoader : ITerrainContentLoader
         bool flat = TrafficDrape.IsFlat(model);
         Func<float, float, float>? drape = flat ? world.GroundHeightAt : null;
         AttachBeyond(world, model, placement, flat);
+        world.AttachRoadNet(new TrafficRoadSnap(model, placement));   // ⭐ CE-13309 (G1) — a move in traffic from off the net drives here first
         var roads = TrafficRoadScene.Build(model, placement, world.BoundsMin, world.BoundsMax, drape);
         FdpLog<SumoNetTerrainLoader>.Info($"[Traffic] '{terrainName}': road scene built in {sw.ElapsedMilliseconds} ms — {roads.TriangleCount} triangles, "
           + $"{roads.Signals.Count} signal heads{(flat ? ", flat net laid on the terrain's ground (R-4030)" : "")}.");
