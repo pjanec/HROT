@@ -221,6 +221,7 @@ namespace Fdp.Core
             SyncSingletonById(source, GlobalComponentIds.EqsResultPool);
             SyncSingletonById(source, GlobalComponentIds.IEqsTemplateRegistry);
             SyncSingletonById(source, GlobalComponentIds.ICoverProvider);
+            SyncSingletonById(source, GlobalComponentIds.RoadNetworkHolder); // ⭐ CE-14040 (aero, 2026-12-29; coordinator STEER) — a ROAD-AWARE EQS template (FindRoadCrossings, the police cordon) answered nothing because the graph was not on the snapshot; the HOLDER, not ZoneEnvironmentData: its lease survives a terrain republish mid-solve
             SyncSingletonById(source, GlobalComponentIds.INavmeshProvider); // NavmeshSamplesGenerator / NavmeshReachableTest
             SyncSingletonById(source, GlobalComponentIds.RaycastBatchData); // AccurateLineOfSightTest ring-buffer reads
             SyncSingletonById(source, GlobalComponentIds.EqsSolverGlobalState); // per-tick accurate-LOS ray budget

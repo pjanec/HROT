@@ -5,7 +5,7 @@
   "steps": 2401,
   "times": {
     "flies: Viper": 0,
-    "GCAS takes the stick": 5
+    "GCAS takes the stick": 0.25
   },
   "shots": [],
   "blasts": [],
@@ -17,7 +17,7 @@
           "position": [
             -2000,
             -3000,
-            3094.9
+            1294.9
           ],
           "health": 400,
           "visible": {
@@ -74,7 +74,7 @@
             "Roe": "b23a785496f51560",
             "SensorMount": "65514b8a7320953d",
             "SimTier": "365b00ecaf6d39dc",
-            "SimTransform": "7fbf119516634abc",
+            "SimTransform": "26619858ad2d4a96",
             "SimVelocity": "ba742926cf1a26b3",
             "SopState": "b2b3b2f540cfc379",
             "TargetMemory": "236b0dd577e0138f",
@@ -93,16 +93,16 @@
       "units": {
         "Viper": {
           "position": [
-            -994.016,
-            -2999.856,
-            1366.351
+            -534.6,
+            -2970.301,
+            196.644
           ],
           "health": 400,
           "visible": {
             "EntityInfo.ForceId": "Friend",
             "FighterPilotState.GcasCount": 1,
             "Health.Current": 400,
-            "NavigationStatus.Phase": "Following",
+            "NavigationStatus.Phase": "Idle",
             "WeaponPosture": {
               "Kind": "AtEase",
               "Target": "null",
@@ -117,7 +117,7 @@
             }
           },
           "components": {
-            "AcousticEmitter": "ec898506604468ab",
+            "AcousticEmitter": "445f328d6c2f45fb",
             "ActionStatus": "88f697cab6962087",
             "ActiveSensorTracks": "b0438f6fac96a015",
             "ActorCapabilityState": "c96ce970ba4444ef",
@@ -133,12 +133,12 @@
             "EntityAppearance": "125402fd454dbb05",
             "EntityGuid": "3658093d43c347ca",
             "EntityInfo": "35a32858fc3d8f5a",
-            "FighterPilotState": "9cb479255de33902",
+            "FighterPilotState": "74a04ad424f8e52a",
             "FlightParams": "c730460e2f485f7f",
-            "FlightState": "c96fe60e7ad00b4d",
+            "FlightState": "d191d486c3609b32",
             "Health": "c5964e9a88a3c077",
             "HeatSource": "8f53f042070728fb",
-            "HeatTrack": "3a358ce38d81c452",
+            "HeatTrack": "379d1723793362e1",
             "InteractionChannel": "c36eb62a5ca3f850",
             "KnownCombatantList": "a13c63e63cdb9166",
             "Locomotion": "0552def1230a5c6d",
@@ -148,7 +148,7 @@
             "MissionPlanQueue": "c9922549cfdc31e6",
             "NavigationApplied": "5eec4bf1c7ce98ba",
             "NavigationIntent": "cb87ce7dca739ed9",
-            "NavigationStatus": "ee25993f067e4145",
+            "NavigationStatus": "3e379155351ff643",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "498d873e8ef64c47",
             "PendingNetworkAck": "4541f2b8ef5997af",
@@ -161,15 +161,15 @@
             "Roe": "b23a785496f51560",
             "SensorMount": "65514b8a7320953d",
             "SimTier": "365b00ecaf6d39dc",
-            "SimTransform": "437c5f2d3c219fa0",
-            "SimVelocity": "4d1644c53144e852",
+            "SimTransform": "8fb35bfe7048cf09",
+            "SimVelocity": "1fe6ed855a2e7f24",
             "SopStartRecord": "ba6dd5f8e6acf8b9",
             "SopState": "41a934be77523244",
             "TargetMemory": "236b0dd577e0138f",
             "ThermalState": "4f42a4749b71102a",
             "TkbIdentity": "a0cd58c9669d4ff7",
             "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleLights": "9e8f892f5553db1c",
+            "VehicleLights": "11e7af6b0121affb",
             "VisualData": "aafd8e2499406d58",
             "WeaponAmmo": "adf86d7245c17910",
             "WeaponChannel": "c36eb62a5ca3f850",
@@ -184,9 +184,9 @@
       "units": {
         "Viper": {
           "position": [
-            568.6,
-            -2999.948,
-            484.625
+            906.771,
+            -3000.118,
+            794.952
           ],
           "health": 400,
           "visible": {
@@ -208,7 +208,7 @@
             }
           },
           "components": {
-            "AcousticEmitter": "bfa695d6b11d48cb",
+            "AcousticEmitter": "a2069b74247b3754",
             "ActionStatus": "88f697cab6962087",
             "ActiveSensorTracks": "b0438f6fac96a015",
             "ActorCapabilityState": "c96ce970ba4444ef",
@@ -224,12 +224,12 @@
             "EntityAppearance": "125402fd454dbb05",
             "EntityGuid": "3658093d43c347ca",
             "EntityInfo": "35a32858fc3d8f5a",
-            "FighterPilotState": "ede9b4a642c28c75",
+            "FighterPilotState": "31d135c70a6268bc",
             "FlightParams": "c730460e2f485f7f",
-            "FlightState": "91a7705cb62d3725",
+            "FlightState": "36ce86cbc1ddbde8",
             "Health": "c5964e9a88a3c077",
             "HeatSource": "8f53f042070728fb",
-            "HeatTrack": "04804c4c3588f642",
+            "HeatTrack": "d9bf97f2c8fe1395",
             "InteractionChannel": "c36eb62a5ca3f850",
             "KnownCombatantList": "a13c63e63cdb9166",
             "Locomotion": "0552def1230a5c6d",
@@ -252,15 +252,15 @@
             "Roe": "b23a785496f51560",
             "SensorMount": "65514b8a7320953d",
             "SimTier": "365b00ecaf6d39dc",
-            "SimTransform": "8da7fc41739cfd87",
-            "SimVelocity": "d9d508a12d255342",
+            "SimTransform": "7576e2ff5f0b482f",
+            "SimVelocity": "d93ef34f085ba971",
             "SopStartRecord": "ba6dd5f8e6acf8b9",
             "SopState": "52ced82b488c8f92",
             "TargetMemory": "236b0dd577e0138f",
             "ThermalState": "4f42a4749b71102a",
             "TkbIdentity": "a0cd58c9669d4ff7",
             "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleLights": "9e8f892f5553db1c",
+            "VehicleLights": "11e7af6b0121affb",
             "VisualData": "aafd8e2499406d58",
             "WeaponAmmo": "adf86d7245c17910",
             "WeaponChannel": "c36eb62a5ca3f850",
@@ -275,14 +275,14 @@
       "units": {
         "Viper": {
           "position": [
-            2194.978,
-            -3070.32,
-            329.801
+            756.503,
+            -3351.637,
+            1787.591
           ],
           "health": 400,
           "visible": {
             "EntityInfo.ForceId": "Friend",
-            "FighterPilotState.GcasCount": 2,
+            "FighterPilotState.GcasCount": 1,
             "Health.Current": 400,
             "NavigationStatus.Phase": "Following",
             "WeaponPosture": {
@@ -299,7 +299,7 @@
             }
           },
           "components": {
-            "AcousticEmitter": "94316545ba3e188e",
+            "AcousticEmitter": "f2238861220129dd",
             "ActionStatus": "88f697cab6962087",
             "ActiveSensorTracks": "b0438f6fac96a015",
             "ActorCapabilityState": "c96ce970ba4444ef",
@@ -315,12 +315,12 @@
             "EntityAppearance": "125402fd454dbb05",
             "EntityGuid": "3658093d43c347ca",
             "EntityInfo": "35a32858fc3d8f5a",
-            "FighterPilotState": "76f05b44cc3c41e3",
+            "FighterPilotState": "b641f04eba55505b",
             "FlightParams": "c730460e2f485f7f",
-            "FlightState": "262a0a485e5d8337",
+            "FlightState": "ffec6ae901823b6b",
             "Health": "c5964e9a88a3c077",
             "HeatSource": "8f53f042070728fb",
-            "HeatTrack": "325f63dbd5fb4b35",
+            "HeatTrack": "0e753411ef9e1b6e",
             "InteractionChannel": "c36eb62a5ca3f850",
             "KnownCombatantList": "a13c63e63cdb9166",
             "Locomotion": "0552def1230a5c6d",
@@ -343,15 +343,15 @@
             "Roe": "b23a785496f51560",
             "SensorMount": "65514b8a7320953d",
             "SimTier": "365b00ecaf6d39dc",
-            "SimTransform": "b67ca2c7c7872700",
-            "SimVelocity": "a3bea09a6bd3789c",
+            "SimTransform": "62dda14eba76da34",
+            "SimVelocity": "53c790e256e6fca2",
             "SopStartRecord": "ba6dd5f8e6acf8b9",
             "SopState": "071aa1d1cf4a1b54",
             "TargetMemory": "236b0dd577e0138f",
             "ThermalState": "4f42a4749b71102a",
             "TkbIdentity": "a0cd58c9669d4ff7",
             "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleLights": "9e8f892f5553db1c",
+            "VehicleLights": "11e7af6b0121affb",
             "VisualData": "aafd8e2499406d58",
             "WeaponAmmo": "adf86d7245c17910",
             "WeaponChannel": "c36eb62a5ca3f850",
@@ -366,14 +366,14 @@
       "units": {
         "Viper": {
           "position": [
-            2801.938,
-            -3136.613,
-            1352.255
+            101.676,
+            -3278.721,
+            1189.518
           ],
           "health": 400,
           "visible": {
             "EntityInfo.ForceId": "Friend",
-            "FighterPilotState.GcasCount": 2,
+            "FighterPilotState.GcasCount": 1,
             "Health.Current": 400,
             "NavigationStatus.Phase": "Following",
             "WeaponPosture": {
@@ -390,7 +390,7 @@
             }
           },
           "components": {
-            "AcousticEmitter": "5d81f013257c6592",
+            "AcousticEmitter": "fafe3e626fdfb671",
             "ActionStatus": "88f697cab6962087",
             "ActiveSensorTracks": "b0438f6fac96a015",
             "ActorCapabilityState": "c96ce970ba4444ef",
@@ -406,12 +406,12 @@
             "EntityAppearance": "125402fd454dbb05",
             "EntityGuid": "3658093d43c347ca",
             "EntityInfo": "35a32858fc3d8f5a",
-            "FighterPilotState": "a620199441f10ec4",
+            "FighterPilotState": "bf2f40318d672925",
             "FlightParams": "c730460e2f485f7f",
-            "FlightState": "d9f9b632e9393784",
+            "FlightState": "73936c646b973c11",
             "Health": "c5964e9a88a3c077",
             "HeatSource": "8f53f042070728fb",
-            "HeatTrack": "61eeb66e253e9cdf",
+            "HeatTrack": "84856b51c1bf4bf2",
             "InteractionChannel": "c36eb62a5ca3f850",
             "KnownCombatantList": "a13c63e63cdb9166",
             "Locomotion": "0552def1230a5c6d",
@@ -434,15 +434,15 @@
             "Roe": "b23a785496f51560",
             "SensorMount": "65514b8a7320953d",
             "SimTier": "365b00ecaf6d39dc",
-            "SimTransform": "a2677a3491b47195",
-            "SimVelocity": "28304afbe419cd03",
+            "SimTransform": "78d80d265b62f9b7",
+            "SimVelocity": "ccfab48be27d7d8d",
             "SopStartRecord": "ba6dd5f8e6acf8b9",
             "SopState": "546c35de098547a4",
             "TargetMemory": "236b0dd577e0138f",
             "ThermalState": "4f42a4749b71102a",
             "TkbIdentity": "a0cd58c9669d4ff7",
             "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleLights": "9e8f892f5553db1c",
+            "VehicleLights": "11e7af6b0121affb",
             "VisualData": "aafd8e2499406d58",
             "WeaponAmmo": "adf86d7245c17910",
             "WeaponChannel": "c36eb62a5ca3f850",
@@ -457,9 +457,9 @@
       "units": {
         "Viper": {
           "position": [
-            1976.615,
-            -3121.048,
-            1445.191
+            -558.972,
+            -2780.699,
+            364.412
           ],
           "health": 400,
           "visible": {
@@ -481,7 +481,7 @@
             }
           },
           "components": {
-            "AcousticEmitter": "5b9f5d73d8c97dfa",
+            "AcousticEmitter": "2655569d4ae550ad",
             "ActionStatus": "88f697cab6962087",
             "ActiveSensorTracks": "b0438f6fac96a015",
             "ActorCapabilityState": "c96ce970ba4444ef",
@@ -497,12 +497,12 @@
             "EntityAppearance": "125402fd454dbb05",
             "EntityGuid": "3658093d43c347ca",
             "EntityInfo": "35a32858fc3d8f5a",
-            "FighterPilotState": "c21cde1a6b039fda",
+            "FighterPilotState": "c5fa435f655dec8d",
             "FlightParams": "c730460e2f485f7f",
-            "FlightState": "4b97393e4ebca7ea",
+            "FlightState": "12fff7b9a38ce385",
             "Health": "c5964e9a88a3c077",
             "HeatSource": "8f53f042070728fb",
-            "HeatTrack": "5a98f62b443253e8",
+            "HeatTrack": "f7a5b91f79a69984",
             "InteractionChannel": "c36eb62a5ca3f850",
             "KnownCombatantList": "a13c63e63cdb9166",
             "Locomotion": "0552def1230a5c6d",
@@ -525,15 +525,15 @@
             "Roe": "b23a785496f51560",
             "SensorMount": "65514b8a7320953d",
             "SimTier": "365b00ecaf6d39dc",
-            "SimTransform": "d07dd87401d1da39",
-            "SimVelocity": "f61c186ff23c904e",
+            "SimTransform": "554f1a6c433e219a",
+            "SimVelocity": "760259dc5775aaca",
             "SopStartRecord": "ba6dd5f8e6acf8b9",
             "SopState": "b1bec6fc82f83aa3",
             "TargetMemory": "236b0dd577e0138f",
             "ThermalState": "4f42a4749b71102a",
             "TkbIdentity": "a0cd58c9669d4ff7",
             "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleLights": "9e8f892f5553db1c",
+            "VehicleLights": "11e7af6b0121affb",
             "VisualData": "aafd8e2499406d58",
             "WeaponAmmo": "adf86d7245c17910",
             "WeaponChannel": "c36eb62a5ca3f850",
@@ -548,100 +548,9 @@
       "units": {
         "Viper": {
           "position": [
-            936.705,
-            -3064.808,
-            832.881
-          ],
-          "health": 400,
-          "visible": {
-            "EntityInfo.ForceId": "Friend",
-            "FighterPilotState.GcasCount": 2,
-            "Health.Current": 400,
-            "NavigationStatus.Phase": "Following",
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "a4163fc915a94adb",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "c96ce970ba4444ef",
-            "AirCombatSteer": "7943a42db90bdbd7",
-            "BehaviorState": "03a6fc5adbe92090",
-            "BlueprintAssignments": "f6514fdda0984bf2",
-            "BlueprintBlackboard256": "70b26ef2fc2bae85",
-            "BrainDiagnostics": "2ecb33202630ee7c",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "3b43ddcd1376a498",
-            "CullingState": "9c97051fd4b28240",
-            "DroneBattery": "754363a98cad99b7",
-            "EntityAppearance": "125402fd454dbb05",
-            "EntityGuid": "3658093d43c347ca",
-            "EntityInfo": "35a32858fc3d8f5a",
-            "FighterPilotState": "294fe74b34dccf5b",
-            "FlightParams": "c730460e2f485f7f",
-            "FlightState": "890e51c687f9f0a2",
-            "Health": "c5964e9a88a3c077",
-            "HeatSource": "8f53f042070728fb",
-            "HeatTrack": "b666a96a5939d66d",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "Locomotion": "0552def1230a5c6d",
-            "LocomotionChannel": "c36eb62a5ca3f850",
-            "MapDisplayComponent": "cd112677ba9e9000",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavigationApplied": "5eec4bf1c7ce98ba",
-            "NavigationIntent": "cb87ce7dca739ed9",
-            "NavigationStatus": "ee25993f067e4145",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "498d873e8ef64c47",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "31c131a9f9cbab5d",
-            "PhysicsCollider": "e335eed6db671d26",
-            "PreviousCapabilities": "c96ce970ba4444ef",
-            "RadarSignature": "3fb1e23688133fbf",
-            "RadioLink": "70ed5996d150eee7",
-            "ResolvedStyle": "c58932ed5da1f213",
-            "Roe": "b23a785496f51560",
-            "SensorMount": "65514b8a7320953d",
-            "SimTier": "365b00ecaf6d39dc",
-            "SimTransform": "f8d9b7d22b8e7d29",
-            "SimVelocity": "f01cfe53347648a5",
-            "SopStartRecord": "ba6dd5f8e6acf8b9",
-            "SopState": "5fe218e453c2614f",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "4f42a4749b71102a",
-            "TkbIdentity": "a0cd58c9669d4ff7",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleLights": "9e8f892f5553db1c",
-            "VisualData": "aafd8e2499406d58",
-            "WeaponAmmo": "adf86d7245c17910",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "a622b3e983cd999c"
-          }
-        }
-      }
-    },
-    {
-      "t": 35,
-      "units": {
-        "Viper": {
-          "position": [
-            -373.329,
-            -2994.298,
-            335.237
+            -1434.686,
+            -2032.435,
+            277.501
           ],
           "health": 400,
           "visible": {
@@ -663,7 +572,7 @@
             }
           },
           "components": {
-            "AcousticEmitter": "a2c2e4a55225059d",
+            "AcousticEmitter": "dc1629c9df310936",
             "ActionStatus": "88f697cab6962087",
             "ActiveSensorTracks": "b0438f6fac96a015",
             "ActorCapabilityState": "c96ce970ba4444ef",
@@ -675,16 +584,16 @@
             "BrainInterrupts": "00fc813433b81130",
             "BrainJournal": "3b43ddcd1376a498",
             "CullingState": "9c97051fd4b28240",
-            "DroneBattery": "029b33cfce22529b",
+            "DroneBattery": "754363a98cad99b7",
             "EntityAppearance": "125402fd454dbb05",
             "EntityGuid": "3658093d43c347ca",
             "EntityInfo": "35a32858fc3d8f5a",
-            "FighterPilotState": "936a3366968366a3",
+            "FighterPilotState": "a0d902cba5199678",
             "FlightParams": "c730460e2f485f7f",
-            "FlightState": "91e94f714b03f438",
+            "FlightState": "aafd333b3e59605a",
             "Health": "c5964e9a88a3c077",
             "HeatSource": "8f53f042070728fb",
-            "HeatTrack": "491aad63669920d7",
+            "HeatTrack": "cd0735ba9ac49535",
             "InteractionChannel": "c36eb62a5ca3f850",
             "KnownCombatantList": "a13c63e63cdb9166",
             "Locomotion": "0552def1230a5c6d",
@@ -707,15 +616,15 @@
             "Roe": "b23a785496f51560",
             "SensorMount": "65514b8a7320953d",
             "SimTier": "365b00ecaf6d39dc",
-            "SimTransform": "86116d0d5c79ede6",
-            "SimVelocity": "e393df61a544ff9f",
+            "SimTransform": "aa4733d58237e6fd",
+            "SimVelocity": "17d9fed4cadbcec5",
             "SopStartRecord": "ba6dd5f8e6acf8b9",
-            "SopState": "40139bf368b98f66",
+            "SopState": "5fe218e453c2614f",
             "TargetMemory": "236b0dd577e0138f",
             "ThermalState": "4f42a4749b71102a",
             "TkbIdentity": "a0cd58c9669d4ff7",
             "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleLights": "9e8f892f5553db1c",
+            "VehicleLights": "11e7af6b0121affb",
             "VisualData": "aafd8e2499406d58",
             "WeaponAmmo": "adf86d7245c17910",
             "WeaponChannel": "c36eb62a5ca3f850",
@@ -726,18 +635,18 @@
       }
     },
     {
-      "t": 40,
+      "t": 35,
       "units": {
         "Viper": {
           "position": [
-            -1601.832,
-            -3000.432,
-            242.25
+            -1634.802,
+            -1792.389,
+            1002.509
           ],
           "health": 400,
           "visible": {
             "EntityInfo.ForceId": "Friend",
-            "FighterPilotState.GcasCount": 4,
+            "FighterPilotState.GcasCount": 3,
             "Health.Current": 400,
             "NavigationStatus.Phase": "Following",
             "WeaponPosture": {
@@ -754,7 +663,7 @@
             }
           },
           "components": {
-            "AcousticEmitter": "f802d82212b111a1",
+            "AcousticEmitter": "c212b42247c71156",
             "ActionStatus": "88f697cab6962087",
             "ActiveSensorTracks": "b0438f6fac96a015",
             "ActorCapabilityState": "c96ce970ba4444ef",
@@ -766,16 +675,16 @@
             "BrainInterrupts": "00fc813433b81130",
             "BrainJournal": "3b43ddcd1376a498",
             "CullingState": "9c97051fd4b28240",
-            "DroneBattery": "38f64dfdea7b4699",
+            "DroneBattery": "029b33cfce22529b",
             "EntityAppearance": "125402fd454dbb05",
             "EntityGuid": "3658093d43c347ca",
             "EntityInfo": "35a32858fc3d8f5a",
-            "FighterPilotState": "37656721a4da6a4c",
+            "FighterPilotState": "90f6e8eb58975677",
             "FlightParams": "c730460e2f485f7f",
-            "FlightState": "23140127f182c332",
+            "FlightState": "db1d803e83b28961",
             "Health": "c5964e9a88a3c077",
             "HeatSource": "8f53f042070728fb",
-            "HeatTrack": "c09d25e72cdcfcd0",
+            "HeatTrack": "903494cc7934b6bd",
             "InteractionChannel": "c36eb62a5ca3f850",
             "KnownCombatantList": "a13c63e63cdb9166",
             "Locomotion": "0552def1230a5c6d",
@@ -798,15 +707,106 @@
             "Roe": "b23a785496f51560",
             "SensorMount": "65514b8a7320953d",
             "SimTier": "365b00ecaf6d39dc",
-            "SimTransform": "c2aca05b606791c5",
-            "SimVelocity": "c38532acfd145b75",
+            "SimTransform": "cf4586b8f843894b",
+            "SimVelocity": "97c605cd51c7050a",
+            "SopStartRecord": "ba6dd5f8e6acf8b9",
+            "SopState": "40139bf368b98f66",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "4f42a4749b71102a",
+            "TkbIdentity": "a0cd58c9669d4ff7",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "11e7af6b0121affb",
+            "VisualData": "aafd8e2499406d58",
+            "WeaponAmmo": "adf86d7245c17910",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "a622b3e983cd999c"
+          }
+        }
+      }
+    },
+    {
+      "t": 40,
+      "units": {
+        "Viper": {
+          "position": [
+            -1069.482,
+            -2276.82,
+            787.059
+          ],
+          "health": 400,
+          "visible": {
+            "EntityInfo.ForceId": "Friend",
+            "FighterPilotState.GcasCount": 3,
+            "Health.Current": 400,
+            "NavigationStatus.Phase": "Following",
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "936f71bd112530f0",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "c96ce970ba4444ef",
+            "AirCombatSteer": "7943a42db90bdbd7",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BlueprintAssignments": "f6514fdda0984bf2",
+            "BlueprintBlackboard256": "70b26ef2fc2bae85",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "3b43ddcd1376a498",
+            "CullingState": "9c97051fd4b28240",
+            "DroneBattery": "38f64dfdea7b4699",
+            "EntityAppearance": "125402fd454dbb05",
+            "EntityGuid": "3658093d43c347ca",
+            "EntityInfo": "35a32858fc3d8f5a",
+            "FighterPilotState": "bb3136629913bf58",
+            "FlightParams": "c730460e2f485f7f",
+            "FlightState": "c76c177fe0c2d1fa",
+            "Health": "c5964e9a88a3c077",
+            "HeatSource": "8f53f042070728fb",
+            "HeatTrack": "d7593989a155f404",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "Locomotion": "0552def1230a5c6d",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "cd112677ba9e9000",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavigationApplied": "5eec4bf1c7ce98ba",
+            "NavigationIntent": "cb87ce7dca739ed9",
+            "NavigationStatus": "ee25993f067e4145",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "31c131a9f9cbab5d",
+            "PhysicsCollider": "e335eed6db671d26",
+            "PreviousCapabilities": "c96ce970ba4444ef",
+            "RadarSignature": "3fb1e23688133fbf",
+            "RadioLink": "70ed5996d150eee7",
+            "ResolvedStyle": "c58932ed5da1f213",
+            "Roe": "b23a785496f51560",
+            "SensorMount": "65514b8a7320953d",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "d1680672af20f65a",
+            "SimVelocity": "9565f09ea98b1974",
             "SopStartRecord": "ba6dd5f8e6acf8b9",
             "SopState": "f38687d6225a44c6",
             "TargetMemory": "236b0dd577e0138f",
             "ThermalState": "4f42a4749b71102a",
             "TkbIdentity": "a0cd58c9669d4ff7",
             "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleLights": "9e8f892f5553db1c",
+            "VehicleLights": "11e7af6b0121affb",
             "VisualData": "aafd8e2499406d58",
             "WeaponAmmo": "adf86d7245c17910",
             "WeaponChannel": "c36eb62a5ca3f850",
@@ -818,7 +818,7 @@
     }
   ],
   "verdicts": {
-    "GCAS takes the stick": 5,
+    "GCAS takes the stick": 0.25,
     "Viper is never lost": null
   }
 }

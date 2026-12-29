@@ -40,6 +40,10 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// <summary>At most this many samples per segment, so one long motorway link cannot dominate the solve.</summary>
         public const int MaxSamples = 64;
 
+        /// <summary>⭐ §4.2 flag bit 10 <c>NoRoadGraph</c>: the node has NO road graph at all, so "no crossing" is IGNORANCE, not open ground.
+        /// The single answer carrying it stands at the anchor; a reader plans nothing from it. ⛔ Never set beside a real crossing.</summary>
+        public const short FlagNoRoadGraph = 1 << 10;
+
         /// <inheritdoc/>
         public int Generate(Entity observer, ref EqsSensor sensor, ISimulationView view, Span<EqsResult> candidates)
         {
@@ -47,17 +51,19 @@ namespace Fdp.Toolkit.Spatial.Eqs
             if (!EqsContext.AnchorPosition(view, observer, sensor, AnchorSlot, out var anchorPos)) return -1;
             float ring = sensor.SearchRadius;
             if (ring <= 0f) return 0;
-            if (!repo.HasSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()) return 0;
-
             var anchor = new Vector2(anchorPos.X, anchorPos.Y);
             // the self orders the answer (the sequence's "nearest first"); with no placed self the ring centre does
             var order = EqsContext.SelfPosition(repo, observer, sensor, out var selfPos) ? new Vector2(selfPos.X, selfPos.Y) : anchor;
             var world = Fdp.Toolkit.World.WorldQuery.Of(view);
 
-            // ⭐ lease the graph for the whole walk — a terrain commit may publish a new one meanwhile (RoadNetworkHolder's own rule)
+            // ⭐⭐ THE GRAPH COMES FROM THE `RoadNetworkHolder`, LEASED — and it reaches an EQS solve because `CE-14040` put it on the SoD
+            //   snapshot's singleton allowlist (`EntityRepository.Sync.cs`). ⛔ NOT `ZoneEnvironmentData`: that is the in-world readers' copy of
+            //   one blob and is not synced to a snapshot; the holder is the one meant for a background reader, and its LEASE survives a terrain
+            //   republish mid-solve (CE-3128). 📌 Before the allowlist line, this answered zero crossings on every tick of a live editor run.
+            if (!repo.HasSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()) return NoGraph(anchorPos, candidates);
             using var lease = repo.GetSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()!.Borrow();
             var roads = lease.Value;
-            if (!roads.Segments.IsCreated || roads.Segments.Length == 0) return 0;
+            if (!roads.Segments.IsCreated || roads.Segments.Length == 0) return NoGraph(anchorPos, candidates);
 
             Span<float> d2s = stackalloc float[candidates.Length];
             float sep2 = MinSeparationMetres * MinSeparationMetres;
@@ -91,6 +97,16 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 }
             }
             return count;
+        }
+
+        /// <summary>⭐ The ONE "this node has no road graph" answer: a single candidate at the anchor carrying <see cref="FlagNoRoadGraph"/>.
+        /// ⛔ Never 0 — a reader must be able to tell IGNORANCE from "no road crosses the ring", which is open ground and a real answer.</summary>
+        private static int NoGraph(Vector3 anchor, Span<EqsResult> candidates)
+        {
+            if (candidates.Length == 0) return 0;
+            candidates[0] = new EqsResult { EntityId = 0, PositionX = anchor.X, PositionY = anchor.Y, PositionZ = anchor.Z,
+                                            Flags = FlagNoRoadGraph, FlagsMeaningful = FlagNoRoadGraph };
+            return 1;
         }
 
         /// <summary>How many samples a segment of <paramref name="length"/> metres gets.</summary>

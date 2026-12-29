@@ -1,0 +1,241 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13318 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a723.4, PD-3, IR-27) - the AIR AMBULANCE RUN, the FLYING half. The air ambulance (427) stands on the hospital's roof pad and flies its route to the helicopter landing site (the Point marker 'HLS' @hls at (150, 110)), sets down there and WAITS: a Pickup hold on the route, released only when the party it names is aboard. A Trigger orders the medic aboard once the machine is down; the hold then releases and the helicopter flies back to the hospital ROOF pad (7 m), lands, and holds on an Unload hold until everyone live is off. NOTHING here is new flying code - the route, the two holds and their release are the engine's own (AirHolds.ShouldRelease, wired into every FollowRoute). Judge: it lands AT the site and not short of it, it does NOT leave before the party is aboard, it returns and sets down on the ROOF and not in the street, and the medic is off again at the hospital. Fail: it leaves the site empty, never lands, lands in the street, or never returns. \u26a0 NOT PROVED HERE: the two-man STRETCHER load of a casualty (PD-3's other half). Measured 2026-12-29: a carry behaviour ORDERED FROM A TRIGGER never picks the man up - the proven library CarryCasualty fails the same way, while an Embark ordered by the SAME trigger works, and the same carry behaviour AUTHORED at t=0 does pick him up. Filed for the behaviours lane; the casualty rows join this scenario when it lands. Check: scripts/scenario-regression.sh ir-air-ambulance"
+ },
+ "entities": {
+  "13318000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     92.8,
+     73.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   }
+  },
+  "13318000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     82.8,
+     73.5,
+     7.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 427
+   },
+   "EntityInfo": {
+    "Name": "Air ambulance",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "heli"
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Params": {
+     "routeEntityId": "13318000-0000-4000-8000-000000000020",
+     "Speed": 12
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13318000-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     82.8,
+     73.5,
+     7.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Ambulance route",
+    "ForceId": "Neutral"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 82.8,
+      "Y": 73.5,
+      "Z": 7.0,
+      "TargetSpeed": 12,
+      "HeightAgl": 30
+     },
+     {
+      "X": 150.0,
+      "Y": 110.0,
+      "Z": 0.0,
+      "TargetSpeed": 12,
+      "HeightAgl": 0,
+      "Kind": "Ground",
+      "Hold": "Pickup",
+      "HoldUnit": "@party"
+     },
+     {
+      "X": 82.8,
+      "Y": 73.5,
+      "Z": 7.0,
+      "TargetSpeed": 12,
+      "HeightAgl": 0,
+      "Kind": "Ground",
+      "Hold": "Unload"
+     }
+    ],
+    "IsLoop": false
+   }
+  },
+  "13318000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     110.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "HLS",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hls"
+   }
+  },
+  "13318000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     158.0,
+     114.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Casualty",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "party"
+   },
+   "Health": {
+    "Current": 8.0,
+    "Max": 100.0
+   }
+  },
+  "13318000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     156.0,
+     114.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Medic",
+    "ForceId": "Neutral"
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13318000-0000-4000-8000-000000000010",
+    "Designation": "Bearer"
+   }
+  },
+  "13318000-0000-4000-8000-000000000030": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Load when it is down",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the medic boards once the machine is on the ground",
+      "subject": "13318000-0000-4000-8000-000000000012"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 45
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "13318000-0000-4000-8000-000000000012",
+        "behavior": "Embark",
+        "params": {
+         "vehicle": "@heli",
+         "speed": 2.5
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

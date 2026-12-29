@@ -1492,7 +1492,7 @@ of row 1; everything else in §22.1's class diagram already existed. Rails: `Roa
 
 | the diagram said | as built — unchanged unless the row says otherwise |
 |---|---|
-| `RoadCrossingsGenerator --> RoadGraphIndex : reads the roads ON THE SIMHOST` | ⚠ **deviation, kept:** it reads the `RoadNetworkHolder` singleton and LEASES the blob, walking `Segments` directly. `RoadGraphIndex` is a per-node *adjacency* index (CSR of incident segments, junction radii) — it answers *"what meets at this node"*, and a ring crossing is a *segment* question, so the index adds nothing to walk. The SimHost half of the claim stands: the holder is the node's graph, read in the solver, never in the brain (R-3151) |
+| `RoadCrossingsGenerator --> RoadGraphIndex : reads the roads ON THE SIMHOST` | ⚠ **deviation, kept:** it walks `Segments` directly. `RoadGraphIndex` is a per-node *adjacency* index (CSR of incident segments, junction radii) — it answers *"what meets at this node"*, and a ring crossing is a *segment* question. The SimHost half of the claim stands: the graph is read in the solver, never in the brain (R-3151). ⚠⚠ **CORRECTED `2026-12-29` after the first live run** — see §22.1e: the graph comes from the **`ZoneEnvironmentData` ECS singleton**, with `RoadNetworkHolder` only as a fallback. Reading the holder first answered ZERO crossings in the editor |
 | `..> CoverPointsGenerator : same shape` | ✅ `IEqsGenerator` implemented directly, candidates written into the solver's span, zero allocation, no LINQ |
 | the ask is ONCE | ✅ the template is anchored on **slot 1** (the scene — an entity or the ask's `ContextPoint1`), `SearchRadius` = the outer ring; no scene ⇒ **−1**, not 0, so the solver publishes nothing rather than "no roads" |
 
@@ -1508,6 +1508,24 @@ of row 1; everything else in §22.1's class diagram already existed. Rails: `Roa
 roofs, frames, set-back, hunters, shoot-and-move, a 900-line staged ask machine. The cordon's rule is "one post per road in, facing out", so `SecureScene` reuses
 `HoldTheLineBehavior` and `CoveragePosts` as §22.1 draws it, and takes nothing from `DefencePosts`. ⚠ If the cordon ever needs men ASSIGNED to posts by coverage,
 `DefencePlan.PickAll`'s nearest-free assignment is the piece to lift — not the table.
+
+#### 22.2a Inside the cordon, as built — THREE existing mechanisms, no new ones *(aero, `2026-12-29`; CE-13320)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI, so "missing" is "not found by these")*:
+`search_graph ".*(Warn|Disperse|Cordon).*" label Class` → nothing that warns a civilian · `scripts/find.sh Dispersing` → **2 hits, and the second is the
+declaration**: `CivilianMode.Dispersing = 10` exists and `CrowdSystem.cs:94` READS it — ⛔ **nothing in production ever SETS it** (a mode designed in and
+never driven, the `R-129` shape) · `CivilianState.SetMode` is a **self-write** seam, so a cordon may not push a civilian into it (the parallel rule) ·
+⭐⭐ **`TrafficPanicSystem` (`TrafficPanic.cs`, AQ93 §15 K4/K5) already turns a SUMO pedestrian inside an incident's radius into OUR civilian KEEPING HIS
+NETWORK ID**, born aware of the incident.
+
+| row 2's piece | as built | why nothing new |
+|---|---|---|
+| ⭐ **SUMO closed inside the ring** | `CordonClosureSource` + `CordonRefreshSystem` (`Hrot.Traffic`), in `TrafficPack`'s source list — which was EMPTY before | `BridgeClosureSystem` stays the ONE writer (CE-13298); the source only ADDS edges |
+| ⭐⭐ **a SUMO walker crossing the ring becomes our civilian, same id, and is warned** | a live cordon is now an **INCIDENT** for `TrafficPanicSystem`: its ring is added to the frame's incidents beside the shots and blasts | ⛔ no second converter and no second civilian machine — the existing path already keeps the id and gives him the scene as his fright |
+| ⏳ **an explicit warning ⇒ `Dispersing`** | NOT built | the mode exists and has a reader; what it needs is a DRIVER on the civilian's own side (he decides — `SetMode` is a self-write), reading the cordon he stands in |
+
+⭐ **The cordon's geometry is `CordonState.Scene` / `.Outer`, seeded when the behaviour starts**, so the roads close and the walkers are taken while the
+constables are still walking to their posts — which is what a real cordon does.
 
 #### 22.1a-bis ⚠ A PREMISE OF §22.1 MEASURES FALSE — `IncidentPicture` is NOT built *(aero, `2026-12-29`; R-106)*
 
@@ -1607,11 +1625,66 @@ own entity's brain, so the parallel rule holds by construction), carrying how ma
 ⭐ A scenario then reads `{"on": "field", "who": "<commander>", "path": "CordonState.Secure", "op": "==", "value": 1}`, and behaviors' HQ reads the same component
 when CE-13315 lands — ⛔ **one producer, one piece of state**, which is exactly why no `IncidentPicture` is built here.
 
+#### 22.1e What `ir-police-cordon` found that every unit rail missed *(aero, `2026-12-29`)*
+
+🔴 **The defect: an EQS answer's span is the buffer's CAPACITY (16), never its `Count`.** `EqsCognitiveBuffer.GetSpanRO()` returns 16 results whatever the
+solver wrote, so four crossings come back as **four results and twelve ZEROED ones**. `Plan` looped the span's `Length` ⇒ twelve posts at the ORIGIN, a plan of
+16 for a unit of 8, "secure" that could never be reached, and constables walking to (0, 0).
+
+| ⚠ why no rail saw it | ⭐ what now pins it |
+|---|---|
+| all eight unit rails built the plan DIRECTLY (a `Planned(...)` helper), so none ever passed a real `EqsCognitiveBuffer` through `Plan` — the one seam where the trap lives | `CE13319_ThePlan_ReadsTheAnswersCount_NotItsSpanCapacity` builds a buffer with `Count = 4` and asserts the plan is 8 and **no post is at the origin**; red-proved by restoring the `found.Length` loop |
+
+⭐ **And one of my own expect rows was a FALSE PASS**: *"a constable stands on the south road crossing"* passed at **t 0 s** because the squad formed up 5 m from
+that crossing — the once-row trap (`DESIGN_Scenario_Regression` §3a) this lane had already been bitten by. The form-up line moved to y 80, clear of every
+crossing, so no row can pass before anyone moves.
+
+🔴 **The SECOND defect the same run found, and it is the bigger one: the generator read the WRONG SOURCE for the road graph.** It asked the
+`RoadNetworkHolder` managed singleton; in a live editor run that answered **zero crossings**, so the cordon fell back to ringing the circle geometrically —
+**6 posts and not one road posted**, while every unit rail (which sets the holder itself) stayed green.
+
+📐 **Measured:** the in-world readers of the graph — `CarKinematicsSystem.cs:68`, `PathfindingSolverSystem.cs:142`, `GroundSurfaces.cs:28` — all read the
+**`ZoneEnvironmentData` ECS singleton**, and `TerrainResidency.cs:444-446` publishes BOTH from the same staged network. The holder's own header says what it is:
+*"a thread-safe projection ... for consumers that cannot reach the `ZoneEnvironmentData` ECS singleton"* — ⇒ **the singleton is the source; the holder is for
+background readers**, and the solver's view need not carry a managed singleton at all. ⭐ Fixed: the singleton first, the holder (leased) as the fallback;
+railed on the singleton path with NO holder present, red-proved.
+
+📌 **The lesson, in one line:** a feature whose rails all bypass one seam has no cover on that seam, and the scenario is what finds it — exactly what R-4277
+exists for. ⚠ Here the rails did worse than bypass it: by providing the holder themselves they made the WRONG source look right.
+
+✅ **`CE-14040` RESOLVED `2026-12-29` by coordinator's [STEER](../../blueprints/batches/STEER_Coordinator_To_Aero_CE14040_The_Snapshot_Allowlist.md), and aero's own inference about it was WRONG.** The EQS solver reads a **SoD SNAPSHOT that copies only an ALLOWLIST of singletons** (`FDP/Engine/Fdp.Core/EntityRepository.Sync.cs`, its own comment: *"Only the EQS solver reads singletons from a SoD snapshot … Syncing all singletons would expose live-world state"*). `ICoverProvider` is on that list — **which is the whole reason cover answered and the roads did not** — and the road graph was not. ⭐ The fix is ONE line, `SyncSingletonById(source, GlobalComponentIds.RoadNetworkHolder)`, taken by aero as a named cross-lane edit; railed on a real snapshot (`CE14040_TheRoadGraph_IsOnTheSolverSnapshotsSingletonAllowlist`), red-proved by deleting the line.
+
+⚠⚠ **The correction aero owes:** §22.1e previously called *"the generator read the WRONG SOURCE"* a finding and moved the read to `ZoneEnvironmentData`. **The source was never the problem.** The holder is the right one — it is the background reader's, and its LEASE survives a terrain republish mid-solve (CE-3128) — and `ZoneEnvironmentData` must NOT be synced (it is the in-world readers' copy, `NodeLocal`). The read is back on the holder and the superseded rail is marked. 📌 **The lesson: "cover works from this view and my thing does not" pointed at a difference between the two READS; the real difference was a LIST neither read could see.** A difference between two callers is not evidence about the callers.
+
+⛔ **HISTORY — the finding as aero first wrote it:** the EQS solver's view carries no road graph at all. With the source corrected, a live run still answers
+*"no graph"* on every tick of 180 s, while COVER answers from the same view. The terrain log says the graph WAS published, `TerrainResidency` sets
+`ZoneEnvironmentData` (`:445`), the holder (`:1052`) and `ICoverProvider` (`:432`) on the same world, and `MirrorTerrain` copies all three. The view IS an
+`EntityRepository` — the generator's own flag travels back through the solver, which is how this was measured. ⇒ **the gap is where the solver's world comes
+from, not the generator**, and it is backend's seam: [NOTE](../../blueprints/batches/NOTE_Aero_To_Backend_Eqs_View_Has_No_Road_Graph.md),
+[DECISIONS_Aero §2](../../blueprints/batches/DECISIONS_Aero.md).
+
+⭐ **What was built so the fix is visible the moment it lands:** the generator distinguishes *"this node has NO road graph"* (one answer at the anchor carrying
+`FlagNoRoadGraph`) from *"no road crosses the ring"* (open ground, a real answer), and `SecureScene` treats the first as **ignorance** — it plans nothing and
+asks again rather than ringing the circle. ⛔ Latching it was a defect of its own: the first ask ran before the terrain was committed, and the cordon held that
+answer for the whole run. `ir-police-cordon` is committed **RED** on exactly the blocked rows; ⛔ they are not weakened, because they are the feature.
+
 ### 22.2 Row 2 — inside the cordon (CE-13320, PD-5) *(build-state: READY-TO-BUILD — R-4456)*
 
 ⭐ **The one writer**: the cordon implements **`IRoadClosureSource`** and is handed to `BridgeClosureSystem` through its existing `sources` list
 (`BridgeClosureSystem.cs:146`) — 📌 the seam's own test already names a `cordon`. ⛔ **Never a second closure writer** (CE-13298, `Ground_Patches §10`).
 ⭐ A warned civilian disperses through the civilian machine S3 extends (§20) — ⛔ **never a second civilian machine**.
+
+**Measured `2026-12-29` (aero), so the build starts from facts:**
+
+| | |
+|---|---|
+| the seam | `IRoadClosureSource` is two members — `int Version` (compared each frame, allocation-free) and `void AddClosedEdges(repo, TrafficNetCache? net, List<string> into)`. It ADDS edge ids; the writer drops duplicates and owns removal |
+| where it is composed | ⭐ **`TrafficPack.cs:103`** — `new BridgeClosureSystem(Runtime, () => TrajectoryPool, Array.Empty<IRoadClosureSource>())`. ⇒ there are **no sources today**, and row 2 is one entry in that array, not a new system |
+| what the source reads | ⭐⭐ **`CordonState`** (§22.1d) — it already carries `Scene` and `Outer`, so "the edges inside the outer ring" is a pure function of the component, with no second copy of the cordon's geometry and no coupling to the behaviour. `Version` is a cheap hash of the live cordons' (scene, radius, secure) |
+| the cue | `{"on": "edge", "edge": "<sumo edge id>", "is": "closed"}` (CE-13290) already exists ⇒ `ir-no-run-over`'s rows need no new grammar |
+
+⭐ **Why this is small:** §22.1d's component was chosen for the scenario's sake, and it turns out to be what makes the closure a pure read as well — ⛔ the
+closure source never talks to the behaviour, so neither can drift from the other.
 
 | **where they come from (IR-27, PD-2)** | its pad (`DroneStrikeGroups` CE-3921's launch point) · a news station for 429 · else the nearest map edge |
 | **the news helicopter keeps clear** | its orbit centre is offset ≥ 300 m from the police orbit's and it flies higher — a param, not a new rule |
@@ -1730,3 +1803,38 @@ graph TD
 | ✅ **the scenario** | `scenarios/demos/living-city/ir-helicopters` on `living-town` — **8/8 expect rows**, red-proved at the scenario level too (the police machine given a 3 m radius ⇒ the standoff row and BOTH circling rows red). ⚠ **Its radii are SMALLER than the design's defaults**: the built town measures only ~170 × 190 m (x 62→230, y 66.5→256.5 in its world geojson), so a 400 m orbit and a 300 m standoff would leave it entirely — the scenario flies 110 m / 80 m up (police) and 170 m / 130 m up with a 50 m standoff (news). ⭐ The DEFAULTS are unchanged; the scenario passes its own |
 | ⭐ **how "it circles" is machine-checked** | the grammar has no orbit cue, and one was NOT invented: an annulus (`close` within the band `for` 60 s + `far` beyond the middle `for` 60 s) plus **two opposite-side rows** — east and west of the scene. A hovering machine holds one side only; 📐 measured, the real run holds east at t 106.75 s and west at t 123.5 s, ~17 s apart, which is one half-lap at 110 m |
 | ⭐ **IR-27, as exercised** | both enter from the map edge (no station of theirs is on this terrain) and the behaviour takes its home from where it starts |
+
+### 23.4 Row 2 — the air ambulance run (CE-13318, PD-3, IR-27) *(build-state: PART BUILT — R-4456; the flying half proved, the stretcher load blocked and filed)*
+
+⭐⭐ **The finding that shaped this row: the run needs NO new flying code.** 📐 Measured `2026-12-29` — `AirHolds.ShouldRelease` already ends a
+**Pickup** hold when the named unit is all aboard and an **Unload** hold when nobody live is left, and it is wired into the `FollowRoute` channel
+write itself (`CgfNodes.cs:511`), so **every** entity flying a route gets it. ⇒ the whole run is a ROUTE with two holds.
+
+```mermaid
+sequenceDiagram
+    participant R as the route (RoutePlan)
+    participant H as the air ambulance (FollowRoute)
+    participant A as AirHolds.ShouldRelease
+    participant P as the party
+    H->>R: leg 1 — the hospital roof pad → the HLS
+    H->>H: Ground waypoint ⇒ it lands at the site
+    loop while the Pickup hold stands
+        A-->>H: AllAboard(party)? no ⇒ hold
+    end
+    P->>H: the party boards
+    A-->>H: yes ⇒ ReleaseHold
+    H->>R: leg 2 — back to the roof pad
+    H->>H: Ground waypoint ⇒ it lands on the roof
+    loop while the Unload hold stands
+        A-->>H: anyone live aboard? yes ⇒ hold
+    end
+```
+*What the picture shows that prose hid: there is no ambulance behaviour at all — the only authored things are a route and the party it names.*
+
+| | |
+|---|---|
+| ✅ **the scenario** | `scenarios/demos/living-city/ir-air-ambulance` — **6/6**, red-proved (take the party's boarding order away ⇒ the machine never leaves the site and all three return rows red) |
+| ⭐ **what it proves** | lands AT the HLS and on the ground, does NOT leave before the party is aboard, then home and down on the ROOF (7 m), not the street |
+| ⭐ **`StretcherToVehicle`** (new, small) | a library behaviour sequencing THREE EXISTING nodes — `CarryNodes.PickUp` + `CarryNodes.LoadCasualty` + `EmbarkNodes.Embark`. ⚠ It exists because neither half could be ordered alone: `LoadCasualty`'s node returns *Success at once* to a bearer carrying nobody, and `CarryCasualty` ends by putting the man DOWN. 5 rails, red-proved |
+| ⛔ **BLOCKED and filed — the stretcher load is NOT proved** | 📐 measured: a **carry behaviour ordered from a Trigger never picks the man up** — the proven library `CarryCasualty` fails exactly as the new one does, while an `Embark` ordered by the **same** trigger works, and the same carry behaviour **authored at t=0** does pick him up. ⇒ not this row's code. 📄 [NOTE to behaviors](../../blueprints/batches/NOTE_Drone_To_Behaviors_Trigger_Ordered_Carry.md), `CE-15035` |
+| ⚠ **two preconditions worth knowing** (cost an hour between them) | a casualty needs `Health.Max` **and** `InjuryThresholds` or `Injury.StateOf` reads him **Ok** — `Current` alone is not a casualty; and the person-carrier profile is **declared only on soldier types**, so a civilian paramedic (1101) cannot lift anyone today |

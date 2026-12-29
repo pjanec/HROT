@@ -168,4 +168,48 @@ namespace Hrot.AI.Behaviors.Brains
                     .Action(bb => bb.Load, CarryNodes.LoadCasualty)
                     .Action(bb => bb.Board, EmbarkNodes.Embark));
     }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13318</c> (Living City S5 row 2, PD-3; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §23.4) — <c>StretcherToVehicle</c>, a library
+    /// behaviour: a bearer walks to a man who is DOWN, takes him, carries him to the vehicle, seats him in it and boards it himself.
+    /// <para>⭐ THREE EXISTING NODES, no new mechanism — <see cref="CarryNodes.PickUp"/> (<c>CarryCasualty</c>'s own first node), then
+    /// <see cref="CarryNodes.LoadCasualty"/> and <see cref="EmbarkNodes.Embark"/> (exactly <c>LoadCasualty</c>'s pair).</para>
+    /// <para>⚠ WHY IT EXISTS — measured: <c>LoadCasualty</c>'s node returns <i>Success at once</i> to a bearer carrying nobody, and
+    /// <c>CarryCasualty</c> ends by putting the man DOWN at a point. So neither could be ordered to a stretcher party standing over a
+    /// casualty at a landing site; this one can, and it is what the air ambulance's Pickup hold waits for.</para>
+    /// </summary>
+    public static class StretcherToVehicleBehavior
+    {
+        public struct StretcherToVehicleBlackboard
+        {
+            public PickUpNodeParams Take;
+            public LoadCasualtyNodeParams Load;
+            public EmbarkNodeParams Board;
+        }
+
+        [BehaviorResolver(BehaviorNames.StretcherToVehicle)]
+        public static void Resolve(in StretcherToVehicleParamsJsonDto authored, ref StretcherToVehicleBlackboard block, EntityRepository world, Entity self)
+        {
+            var vehicle = authored.Vehicle.Ref.Resolve(world);
+            block.Take = new PickUpNodeParams
+            {
+                Casualty = authored.Casualty.Ref.Resolve(world),
+                // ⭐ a stretcher party CARRIES by default; Seated means DRAGGED (PickUpNodeParams), which is the wrong picture for a medical lift
+                Mode = authored.Drag ? Fdp.Toolkit.Behavior.Components.CarryMode.Seated : Fdp.Toolkit.Behavior.Components.CarryMode.Carried,
+                Speed = authored.Speed,
+            };
+            block.Load = new LoadCasualtyNodeParams { Vehicle = vehicle, Speed = authored.Speed };
+            block.Board = new EmbarkNodeParams { Vehicle = vehicle, Speed = authored.Speed };
+        }
+
+        [Behavior(BehaviorNames.StretcherToVehicle, Classes = new[] { "Infantry", "SecurityForce", "Civilian" }, Params = typeof(StretcherToVehicleParamsJsonDto),
+                  Categories = BehaviorCategory.Infantry | BehaviorCategory.Civilian, Description = "Picks a casualty up and loads him into a vehicle.")]
+        [BTreeDefinition(BehaviorNames.StretcherToVehicle, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(StretcherToVehicleBlackboard))]
+        public static BTreeBuilder<StretcherToVehicleBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<StretcherToVehicleBlackboard, BTreeContext>()
+                .Sequence(seq => seq
+                    .Action(bb => bb.Take, CarryNodes.PickUp)
+                    .Action(bb => bb.Load, CarryNodes.LoadCasualty)
+                    .Action(bb => bb.Board, EmbarkNodes.Embark));
+    }
 }

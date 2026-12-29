@@ -1,0 +1,318 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13319 (Living City S4, PD-4; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md 22.1) - a police cordon round an incident at the central junction (150, 150) of living-town. The commander 'Police cordon' runs SecureScene with an inner ring of 30 m and an outer ring of 50 m: it asks the EQS once for the roads that cross the outer ring (four, on the two streets through the junction), fills any stretch of ring longer than 60 m with a post of its own, sends a constable to each post and tells him to HOLD it facing out, and reports the scene secure only once EVERY post is held. Judge: a constable stands on each of the four road crossings (150, 100), (150, 200), (100, 150) and (200, 150); every post is on the 50 m ring; the cordon's own CordonState says it has more posts than the four roads (the gaps were filled) and Secure becomes 1; no constable is left standing where the squad formed up (they form up at y 80, well clear of every crossing, so no row can pass before they move). Fail: a road is left unposted, a man holds a post he never walked to, the cordon reports secure with a post unmanned, or the men never leave. Check: scripts/scenario-regression.sh ir-police-cordon"
+ },
+ "entities": {
+  "13319000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     110.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 302
+   },
+   "EntityInfo": {
+    "Name": "Police cordon",
+    "ForceId": "Friend"
+   },
+   "RefKey": {
+    "Value": "cordon"
+   },
+   "Behavior": {
+    "Name": "SecureScene",
+    "Params": {
+     "Inner": 30.0,
+     "OuterMargin": 20.0,
+     "MaxGap": 60.0,
+     "Speed": 3.0,
+     "scene": [
+      150.0,
+      150.0,
+      0.0
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13319000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     136.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     140.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     144.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 3",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     148.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 4",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     152.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 5",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000015": {
+   "SimTransform": {
+    "Position": [
+     156.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 6",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000016": {
+   "SimTransform": {
+    "Position": [
+     160.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 7",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  },
+  "13319000-0000-4000-8000-000000000017": {
+   "SimTransform": {
+    "Position": [
+     164.0,
+     80.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1202
+   },
+   "EntityInfo": {
+    "Name": "Constable 8",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "13319000-0000-4000-8000-000000000001",
+    "Designation": "Rifleman"
+   }
+  }
+ }
+}
