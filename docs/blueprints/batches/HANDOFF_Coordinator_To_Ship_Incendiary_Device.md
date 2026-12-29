@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: a small incendiary, so a fire-rescue scenario can exist (`2026-12-29`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. **After CE-13348** (hospital admission).
+Dispatched at `f3b2f50ede`. Your scope is FROZEN at that sha. **After CE-13348** (hospital admission).
 
 ⭐ Your own lean (DECISIONS_Ship §1), accepted: today exactly one warhead lights a room (`IgnitesWithinM`, the 8 kg charge,
 `MunitionTkbCatalog.cs:169`) and it kills the man it should trap — so `ir-fire-rescue` cannot be staged. ⭐ The catalogue is backend's; backend is
