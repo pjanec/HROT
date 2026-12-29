@@ -111,6 +111,64 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(SecureSceneBehavior.MaxPosts, ws.Count);
         }
 
+        /// <summary>
+        /// ⛔⛔ THE DEFECT <c>ir-police-cordon</c> FOUND, pinned: an EQS answer's span is always the buffer's CAPACITY (16), never its
+        /// <c>Count</c> — four crossings come back as four results and TWELVE ZEROED ones. Plan must read <c>Count</c>.
+        /// 📌 Looping the span's Length planted 12 posts at the origin: the cordon demanded 16 men for 8, never reported secure, and the
+        /// constables walked to (0, 0). Every unit rail passed, because they all built the plan directly.
+        /// 🔴 Red-proof (compiles): loop <c>found.Length</c> instead of <c>answered</c> ⇒ 16 posts, 12 of them at the origin.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13319_ThePlan_ReadsTheAnswersCount_NotItsSpanCapacity()
+        {
+            var p = Params(inner: 30f, margin: 20f);   // the ring ir-police-cordon uses: 50 m, quarter arcs of 78.5 m ⇒ one fill each
+            float outer = SecureSceneBehavior.Outer(in p);
+            Assert.Equal(50f, outer);
+            var ws = default(SecureSceneBehavior.SecureSceneState);
+            ws.Scene = Vector3.Zero;
+
+            var answers = default(Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer);
+            answers.Count = 4;   // four crossings; the other twelve slots of the span are zero
+            var span = answers.GetSpanRO();
+            Assert.Equal(16, span.Length);   // the trap itself: the span is the capacity
+            var results = System.Runtime.InteropServices.MemoryMarshal.CreateSpan(
+                ref System.Runtime.CompilerServices.Unsafe.As<Fdp.Toolkit.Spatial.Eqs.EqsResultArray, Fdp.Toolkit.Spatial.Eqs.EqsResult>(ref answers.Results), 16);
+            float[,] roads = { { outer, 0f }, { 0f, outer }, { -outer, 0f }, { 0f, -outer } };
+            for (int k = 0; k < 4; k++)
+                results[k] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = roads[k, 0], PositionY = roads[k, 1], PositionZ = 0f };
+
+            SecureSceneBehavior.Plan(ref p, ref ws, in answers, outer);
+
+            Assert.Equal(8, ws.Count);   // 4 roads + 4 fills — ⛔ never 16
+            for (int k = 0; k < ws.Count; k++)
+                Assert.InRange(new Vector2(ws.PostX[k], ws.PostY[k]).Length(), outer - 0.5f, outer + 0.5f);   // ⛔ none at the origin
+        }
+
+        /// <summary>
+        /// ⭐⭐ THE DEFECT THE LIVE RUN FOUND: an ask that comes back "this node has NO road graph" is NOT a plan — nothing is posted and the
+        /// cordon asks again. 📌 ir-police-cordon's first ask ran BEFORE the terrain was committed; latching that answer left the cordon with
+        /// nothing posted for the whole run while the roads sat right there.
+        /// 🔴 Red-proof (compiles): return true from the no-graph arm ⇒ Plan reports a plan and the commander never asks again.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13319_AnAnswerSayingTheresNoRoadGraph_IsNotAPlan()
+        {
+            var p = Params(inner: 30f, margin: 20f);
+            var ws = default(SecureSceneBehavior.SecureSceneState);
+            ws.Scene = Vector3.Zero;
+
+            var answers = default(Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer);
+            answers.Count = 1;
+            var results = System.Runtime.InteropServices.MemoryMarshal.CreateSpan(
+                ref System.Runtime.CompilerServices.Unsafe.As<Fdp.Toolkit.Spatial.Eqs.EqsResultArray, Fdp.Toolkit.Spatial.Eqs.EqsResult>(ref answers.Results), 16);
+            results[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { Flags = Fdp.Toolkit.Spatial.Eqs.RoadCrossingsGenerator.FlagNoRoadGraph,
+                                                                 FlagsMeaningful = Fdp.Toolkit.Spatial.Eqs.RoadCrossingsGenerator.FlagNoRoadGraph };
+
+            Assert.False(SecureSceneBehavior.Plan(ref p, ref ws, in answers, SecureSceneBehavior.Outer(in p)));
+            Assert.Equal(0, ws.Count);        // ⛔ the circle is NOT ringed out of ignorance
+            Assert.Equal(1, ws.NoRoadGraph);
+        }
+
         // ── the posting half: a repository, a commander with a roster, and the bus ──────────────────────────────
 
         private sealed class Cordon : IDisposable
