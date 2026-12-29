@@ -75,8 +75,16 @@ public sealed record ToolStripPanelViewModel(
     string PanelId, string PanelKind, string Title, bool AnyToolArmed,
     string Orientation, IReadOnlyList<ToolStripTileViewModel> Tiles) : IPanelViewModel
 {
+    /// <summary>⭐ CE-18110 — the rows of the family whose popup is OPEN this frame, each with its rectangle; empty
+    /// when none is open. ⛔ Without these a walk cannot pick a member: the popup is a transient ImGui window that
+    /// the host does not list.</summary>
+    public IReadOnlyList<ToolStripRowViewModel> OpenRows { get; init; } = Array.Empty<ToolStripRowViewModel>();
+
     public JsonNode Dump() => PanelDump.Of(this);
 }
+
+/// <summary>⭐ One row of an OPEN family popup: its label, whether it is the chosen one, and its rectangle.</summary>
+public sealed record ToolStripRowViewModel(string Owner, string Label, bool Chosen, float X, float Y, float X2, float Y2);
 
 public abstract class ToolStripWindow : ManagedWindow
 {
@@ -167,6 +175,7 @@ public abstract class ToolStripWindow : ManagedWindow
         LastOrientation = ToolStripLayout.Compute(count, tile, spacing, Gui.GetContentRegionAvail(), _positions, out _, _widths);
         var origin = Gui.GetCursorPos();
         _tiles.Clear();
+        OpenFamilyRows.Clear();
         if (lead == 1) { Gui.SetCursorPos(origin + _positions[0]); DrawEntry(SelectEntry, tile, scale, null); Record(SelectEntry); }
         for (int i = 0; i < entries.Count; i++)
         {
@@ -202,7 +211,22 @@ public abstract class ToolStripWindow : ManagedWindow
         if (!PanelSnapshot.CaptureEnabled) return;
         PanelSnapshot.Register(new ToolStripPanelViewModel(
             Id, "tool-strip", Title, AnyToolArmed?.Invoke() ?? false,
-            LastOrientation.ToString(), _tiles.ToArray()));
+            LastOrientation.ToString(), _tiles.ToArray())
+        {
+            OpenRows = Rows(),
+        });
+    }
+
+    private static ToolStripRowViewModel[] Rows()
+    {
+        if (OpenFamilyRows.Count == 0) return Array.Empty<ToolStripRowViewModel>();
+        var rows = new ToolStripRowViewModel[OpenFamilyRows.Count];
+        for (int i = 0; i < OpenFamilyRows.Count; i++)
+        {
+            var (owner, label, chosen, min, max) = OpenFamilyRows[i];
+            rows[i] = new ToolStripRowViewModel(owner, label, chosen, min.X, min.Y, max.X, max.Y);
+        }
+        return rows;
     }
 
     /// <summary>The pin does not fit beside a narrow strip's title.</summary>
@@ -236,6 +260,10 @@ public abstract class ToolStripWindow : ManagedWindow
         return clicked;
     }
 
+    /// <summary>⭐ CE-18110 — the rows of an OPEN family, as the frame drew them, so a walk clicks a published rect
+    /// instead of driving a transient ImGui popup (the recipe that beat the combo on the Home runway view).</summary>
+    internal static readonly List<(string Owner, string Label, bool Chosen, Vector2 Min, Vector2 Max)> OpenFamilyRows = new();
+
     private static void DrawEntry(ToolStripEntry e, Vector2 tile, float scale, Action? disarm)
     {
         bool lit = e.IsLit?.Invoke() ?? false;
@@ -258,6 +286,7 @@ public abstract class ToolStripWindow : ManagedWindow
                     Gui.TextColored(fam[i].Glyph.Color, fam[i].Glyph.Glyph);
                     Gui.SameLine();
                     bool picked = Gui.MenuItem(fam[i].Label, null, i == sel);
+                    OpenFamilyRows.Add((e.Tooltip, fam[i].Label, i == sel, Gui.GetItemRectMin(), Gui.GetItemRectMax()));
                     if (Gui.IsItemHovered() && fam[i].Tooltip.Length > 0) Gui.SetTooltip(fam[i].Tooltip);
                     Gui.PopID();
                     if (picked) e.Pick(i);

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Fdp.Presentation.WindowManager;
 using Xunit;
 
@@ -52,6 +53,40 @@ public class ToolStripPublishesTests
         Assert.Equal("terrain_tools", vm.PanelId);
         Assert.Equal("tool-strip", vm.PanelKind);
         Assert.Single(vm.Tiles);
+    }
+
+    /// <summary>
+    /// ⭐⭐⭐ <b>The rows of an OPEN family.</b> Picking a member means clicking inside a transient ImGui popup that
+    /// the host does not even list among its windows — so the walk needs the ROW's own rectangle. 📌 This is the
+    /// same recipe that beat the combo on the Home runway view (CE-18109's note).
+    /// </summary>
+    [Fact]
+    public void AnOpenFamilyPublishesItsRowsWithRectangles()
+    {
+        var vm = new ToolStripPanelViewModel("terrain_tools", "tool-strip", "Terrain", false, "Row",
+            Array.Empty<ToolStripTileViewModel>())
+        {
+            OpenRows = new[]
+            {
+                new ToolStripRowViewModel("Earthworks", "Ditch", false, 10, 100, 200, 118),
+                new ToolStripRowViewModel("Earthworks", "Runway", true, 10, 118, 200, 136),
+            },
+        };
+        Assert.Equal(2, vm.OpenRows.Count);
+        var runway = vm.OpenRows.Single(r => r.Label == "Runway");
+        Assert.True(runway.Chosen);
+        Assert.Equal("Earthworks", runway.Owner);
+        Assert.Equal((10f, 118f, 200f, 136f), (runway.X, runway.Y, runway.X2, runway.Y2));
+    }
+
+    /// <summary>⭐ With no family open the list is empty — ⛔ never null, so a reader need not special-case it.</summary>
+    [Fact]
+    public void WithNoFamilyOpenTheRowsAreEmpty()
+    {
+        var vm = new ToolStripPanelViewModel("terrain_tools", "tool-strip", "Terrain", false, "Row",
+            Array.Empty<ToolStripTileViewModel>());
+        Assert.NotNull(vm.OpenRows);
+        Assert.Empty(vm.OpenRows);
     }
 
     /// <summary>⭐ The dump is what <c>GET /panels</c> serves. ⚠ Its keys are camel-cased (that trap cost a red
