@@ -1837,6 +1837,9 @@ namespace Hrot.Map.Common.Tests
                 Assert.True(a.FiringBand != SoundBand.Unset, $"{t.Name}'s shot has no band");
             }
             Assert.Null(A(TkbEntityTypes.WeaponSystem_ExplosiveCharge));
+            // ⭐ CE-2628 — but its MUNITION bursts audibly: a charge's carrier states no burst, so the round carries its own (Living City SD-2)
+            Assert.True(A(TkbEntityTypes.Munition_ExplosiveCharge) is { DetonationAudibleRange: > 0f, DetonationClass: SoundSourceClass.Explosion }, "a charge bursts unheard");
+            Assert.True(A(TkbEntityTypes.Munition_SeaDroneCharge)!.DetonationAudibleRange > A(TkbEntityTypes.Munition_ExplosiveCharge)!.DetonationAudibleRange);
             Assert.Equal(SoundFamily.Mortar, A(TkbEntityTypes.WeaponSystem_Mortar81)!.Family);
             Assert.Equal(SoundFamily.Gun, A(TkbEntityTypes.WeaponSystem_Howitzer105)!.Family);
             Assert.Equal(SoundFamily.Gun, A(TkbEntityTypes.Sph_M109)!.Family);

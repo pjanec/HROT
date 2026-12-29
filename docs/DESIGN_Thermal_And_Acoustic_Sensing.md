@@ -649,6 +649,13 @@ round bursts must state `DetonationAudibleRange` — BR-14 had left it 0 (fixed,
 intermittently on a 541-entity scene (`CE-3279`); a sound that lingers 0.5 s is lost with a skipped solve — §6 B's *"last serial it
 heard"* (not built) is the robust form.
 
+⭐ **`2026-12-29` — a CHARGE's burst was silent (`CE-2628`, behaviors; found by Living City's `ir-blast-civilians`).** A charge never fires, so
+`Charges.Detonate` names its carrier (or whoever set it off) as the shooter — a man whose emitter states no burst — and the charge type
+itself carries no report (BR-14). ⇒ no listener ever heard a bomb. ⭐ **As built:** a munition that bursts with no launcher's report states its
+OWN carry in its type's `SignaturesDto.Acoustic.DetonationAudibleRange` (`MunitionTkbCatalog.OwnBurstCarries`: the 8 kg charge 6 km, the
+250 kg sea-drone charge 10 km — STARTER values); `SoundEmissionSystem` falls back to it (`MunitionBurstCarry`) only when the shooter's emitter
+states no burst, as an Explosion where it burst. ⛔ A shooter that states a burst keeps it (CE-3278) — never a second sound.
+
 ### 8.3 `CE-3282` — the LOSSLESS RING: a short sound is never missed *(backend, `2026-10-20`; Q95 C, approved; build-state: BUILT)*
 
 🔒 **User, `2026-10-20`:** *"Short loud sounds might need different hear sensor machinery (hearing module might need to buffer sound related
