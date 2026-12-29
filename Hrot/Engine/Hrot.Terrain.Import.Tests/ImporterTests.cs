@@ -525,30 +525,23 @@ public class ImporterTests : IDisposable
     }
 
     /// <summary>
-    /// ⭐⭐ <c>CE-5521</c> (DESIGN_Terrain_OSM_Bridges D-3a) — netconvert ends a bridged edge where its APPROACH edge begins, so the bank the deck must land on lies
-    /// BEYOND the bridged line: 📐 Štěchovice's <c>26476508</c> — the levelled approach at 204.58 m ended at the edge's start, the ground there already 1.2 m down the
-    /// bank, and the deck landed 1.2 m under the road: the south town cut off for men and vehicles. Here: a level approach road (x −70 … −20) on a plateau at 14 m
-    /// whose bank falls away 1 m before the bridged edge (x −20 … 70) begins. The deck's end meets the ROAD's height, and the step from the road onto it is small.
-    /// 🔴 Mutation: the margin clamped at the line's start again ⇒ the deck starts ~1.2 m under the road.
+    /// ⭐⭐ <c>CE-5521</c> (DESIGN_Terrain_OSM_Bridges D-3a) — netconvert ends a bridged edge where its APPROACH begins, so the bank road a deck must land on lies
+    /// BEYOND the bridged line, and the line's first sample may already lie down the bank. 📐 Štěchovice's <c>26476508</c>: the levelled approach at 204.58 m, the
+    /// bridged edge's first sample ~2 m lower ⇒ the deck landed under the road and the south town was cut off for men and vehicles. Here, straight on
+    /// <see cref="Bridges.Spans"/>: the bank road at 14 m before the line (x &lt; 0), the line's first sample at 12.8 m, a gully, the far bank. The deck reaches
+    /// past the line onto the road and starts at the ROAD's height. 🔴 Mutations: the margin clamped at the line ⇒ the deck starts at x 0; the bank height not
+    /// taken from the road ⇒ the deck starts 1.2 m under it.
     /// </summary>
     [Fact]
-    public async Task CE5521_ADeckAtTheChainsEnd_ReachesOntoTheApproachRoad_BeyondItsEdge()
+    public void CE5521_ADeckAtTheChainsEnd_StartsOnTheApproachRoad_BeyondItsLine()
     {
-        static float Profile(double x, double y)
-            => (float)(x <= -21 ? 14 : x >= 55 ? 14 : Math.Max(2, Math.Max(14 - (x + 21) * 1.2, 14 - (55 - x) * 1.2)));   // a plateau, a gully, the far bank
-        const string net = "<net version=\"1.20\"><location netOffset=\"0,0\"/>" +
-            "<edge id=\"approach\" from=\"a\" to=\"b\" type=\"highway.residential\"><lane id=\"approach_0\" index=\"0\" width=\"5\" shape=\"-70,0 -20,0\"/></edge>" +
-            "<edge id=\"br\" from=\"b\" to=\"c\" type=\"highway.residential\"><lane id=\"br_0\" index=\"0\" width=\"5\" shape=\"-20,0 70,0\"/><param key=\"bridge\" value=\"yes\"/></edge>" +
-            "<junction id=\"a\" type=\"dead_end\" x=\"-70\" y=\"0\"/><junction id=\"b\" type=\"priority\" x=\"-20\" y=\"0\"/><junction id=\"c\" type=\"dead_end\" x=\"70\" y=\"0\"/></net>\n";
-        var mini = new MiniSet { Ground = Profile, Net = true, NetXml = net };
-        var (_, world, rep) = await Import(mini);
-        float Deck(double x) => world.DeckSurfaceAt((float)(x - mini.MinX), (float)(0 - mini.MinY), null);
-        float G(double x) => world.Grid()!.Sample((float)(x - mini.MinX), (float)(0 - mini.MinY));
-        Assert.True(rep.Bridges >= 1, "the gully is bridged");
-        float road = G(-21);                                                         // the approach road just before the joint (its corridor levelled)
-        Assert.False(float.IsNaN(Deck(-19.5)), "the deck reaches the bridged edge's start");
-        Assert.True(MathF.Abs(Deck(-19.5) - road) < 0.35f, $"the deck at the edge's start is {road - Deck(-19.5):F2} m under the approach road");
-        Assert.True(Deck(10) - G(10) > 3f, "a deck over the gully");
+        var line = new[] { new Vector2(0f, 0f), new Vector2(90f, 0f) };
+        static float Ground(Vector2 p) => p.X < 0f ? 14f : p.X >= 80f ? 14f : MathF.Max(2f, MathF.Max(12.8f - p.X * 1.2f, 14f - (80f - p.X) * 1.2f));
+        var spans = Bridges.Spans(line, Ground);
+        var (deck, s, z) = spans[0];
+        Assert.True(deck[0].X < -1f, $"the deck starts at x {deck[0].X:F2}, not on the road beyond the line");
+        Assert.InRange(z[0], 13.85f, 14.15f);                                       // on the road's height, never under it
+        Assert.True(z[1] >= 13.85f, $"at the line's start the deck is {14f - z[1]:F2} m under the road (it plunges from the road to the first sample)");
     }
 
     /// <summary>
