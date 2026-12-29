@@ -183,7 +183,7 @@ namespace Hrot.SimHost.Tests
                 if (ArcBelowX is { } arc && Repo.GetComponentRO<SimTransform>(Self).Position.X < arc
                     && !(ArcBearsOffLaneY is { } oy && MathF.Abs(Repo.GetComponentRO<SimTransform>(Self).Position.Y) >= oy))   // ⭐ CE-13337 — the next slot's ground lets it bear
                 { row.ActionId = CombatConstants.ActionIdAimAndFire; row.Reason = ActionReason.OutOfArc; row.At = (SimInstant)Time; ch.Status = NodeStatus.Failure; return; }
-                if (Masked) { row.Reason = ActionReason.Masked; row.At = (SimInstant)Time; return; }   // ⭐ CE-2218 — the muzzle line runs into a wall: held
+                if (Masked || (MaskedBelowX is { } mx && Repo.GetComponentRO<SimTransform>(Self).Position.X < mx)) { row.Reason = ActionReason.Masked; row.At = (SimInstant)Time; return; }   // ⭐ CE-2218 — the muzzle line runs into a wall: held
                 if (Aims) { row.Reason = ActionReason.Aiming; return; }   // ⭐ CE-4700 — still aiming / locking: no round yet
                 row.Reason = Guiding ? ActionReason.Guiding : ActionReason.Firing;
                 if (Guiding) return;   // a round in flight: the next is not granted
@@ -200,6 +200,8 @@ namespace Hrot.SimHost.Tests
             public float? ArcBelowX;
             /// <summary>⭐ CE-13337 — the gun DOES bear (ArcBelowX notwithstanding) once the hull stands this far (m) off the ordered lane: the next slot's ground.</summary>
             public float? ArcBearsOffLaneY;
+            /// <summary>⭐ CE-13337 — the crest masks the gun (the muscle refuses Masked) while the hull is short of this x: it sees before it can fire.</summary>
+            public float? MaskedBelowX;
 
             /// <summary>⭐ CE-4700 — the weapon is still aiming (a missile locking): no round leaves.</summary>
             public bool Aims;
@@ -377,6 +379,48 @@ namespace Hrot.SimHost.Tests
             Assert.InRange(widest, 10f, VehicleFightFromCoverNodes.NextSlotMetres + 1.5f);   // one slot beside, no further
             Assert.Equal(1, d.AimedRounds);
             Assert.Equal(NodeStatus.Success, status);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13337</c> (R-4457) — TURRET DOWN → HULL DOWN: it SEES at x 70 but the crest masks its gun until x 74 (📐 the ridge: eye 2.5 m over, bore
+        /// 2.2 m into the ground): it steps on <see cref="VehicleFightFromCoverNodes.HullDownStepMetres"/> at a time, fires its ONE round where the gun
+        /// clears, and never goes further. 🔴 Red-proof: the step branch removed ⇒ CE-2218's masked burn withdraws it unfired.
+        /// </summary>
+        [Fact]
+        public void CE13337_TheCrestMasksTheGun_ItStepsToHullDown_FiresOnce_NoFurther()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.MaskedBelowX = 74f;
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 2400 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
+            }
+            Assert.Equal(1, d.AimedRounds);
+            Assert.InRange(furthest, 74f, 74f + VehicleFightFromCoverNodes.HullDownStepMetres + 0.6f);
+            Assert.Equal(NodeStatus.Success, status);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> — a crest that masks the gun for good: at most <see cref="VehicleFightFromCoverNodes.HullDownSteps"/> steps, then the out-of-arc
+        /// fallback (one slot step, then back) — never a creep over the ridge. 🔴 Red-proof: no step limit ⇒ the hull passes x 80.
+        /// </summary>
+        [Fact]
+        public void CE13337_ACrestThatMasksForGood_LimitedSteps_ThenItBacksOffUnfired()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.Masked = true;
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 3000 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
+            }
+            Assert.Equal(0, d.AimedRounds);
+            Assert.True(furthest <= 70f + VehicleFightFromCoverNodes.HullDownSteps * VehicleFightFromCoverNodes.HullDownStepMetres + 1.5f, $"x {furthest:F1}");
         }
 
         /// <summary>

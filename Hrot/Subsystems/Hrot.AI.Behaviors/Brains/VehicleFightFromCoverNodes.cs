@@ -101,7 +101,7 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public VehiclePhase Phase;
         /// <summary>1 while a move this node issued runs · 1 = the withdraw mode resolved to Scoot · 1 while waiting for a hide ·
-        /// ⭐ CE-2230 1 once a lane exposure creeps (past the approach).</summary>
+        /// ⭐ CE-2230 1 once a lane exposure creeps (past the approach) · ⭐ CE-13337 3 on a lane run's turret-down → hull-down step (2 is the non-lane turning leg, CE-2431).</summary>
         public byte Moving, Scoot, Waiting, Creeping, Told;
         /// <summary>⭐ R-2086 (A) — this exposure began with the INITIATIVE: I saw the target before any dangerous threat could see me
         /// (<c>SeenSince</c> was still 0 when I arrived or stopped on first sight) ⇒ the budget never cuts it below my own aim + a margin.</summary>
@@ -142,6 +142,8 @@ namespace Hrot.AI.Behaviors.Brains
         public float LaneShift;
         /// <summary>⭐ <c>CE-13337</c> — 1 once this run took its one sideways slot step.</summary>
         public byte SlotStepped;
+        /// <summary>⭐ <c>CE-13337</c> — the turret-down → hull-down steps this climb took (the crest masked the gun).</summary>
+        public int HullDownSteps;
     }
 
     /// <summary>
@@ -471,7 +473,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (Lane(in p))
             {
                 // ⭐ CE-2230 — the lane: out to its start at the approach speed; Exposing creeps on from there until it SEES its target
-                ws.LaneShift = 0f; ws.SlotStepped = 0;   // ⭐ CE-13337 — a fresh run takes its ordered lane
+                ws.LaneShift = 0f; ws.SlotStepped = 0; ws.HullDownSteps = 0;   // ⭐ CE-13337 — a fresh run takes its ordered lane
                 ws.FiringPoint = new Vector3(p.LaneStart.X, p.LaneStart.Y, 0f);
                 ws.Creeping = 0;
                 ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, ws.FiringPoint, p.ApproachSpeed, ArrivalRadius, onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
@@ -597,6 +599,31 @@ namespace Hrot.AI.Behaviors.Brains
         /// first saw its target: about a slot pitch (the platoon's tank spacing is 20 m), never forward.</summary>
         public const float NextSlotMetres = 15f;
 
+        /// <summary>⭐ <c>CE-13337</c> — the one sideways step to the next slot (once per run): back down to a lane start <see cref="NextSlotMetres"/> to the side
+        /// and climb again. False when it was taken already (or the move cannot be issued).</summary>
+        private static bool StepToTheNextSlot(ref VehicleFightFromCoverState ws, in VehicleFightFromCoverParams p, Entity self, EntityRepository world)
+        {
+            if (ws.SlotStepped != 0) return false;
+            ws.SlotStepped = 1;
+            ws.HullDownSteps = 0;
+            ws.LaneShift = SideStep(in p, self, world);
+            var start = LaneStartOf(in p, in ws);
+            ws.FiringPoint = new Vector3(start.X, start.Y, 0f);
+            ws.Creeping = 0;
+            ws.SeenSince = (SimInstant)0;
+            PostureNodes.StopFiring(world, self, ref ws.Fire);
+            ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, ws.FiringPoint, p.ApproachSpeed, ArrivalRadius, reverseAllowed: true,
+                                                      onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
+            if (ws.Moving != 1) return false;
+            ws.Phase = VehiclePhase.Exposing;
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13337</c> — one turret-down → hull-down step (m) · at most this many before the spot counts as one the gun cannot fire from ·
+        /// the step's arrival radius (m: a short, exact move).</summary>
+        public const float HullDownStepMetres = 3f, HullDownArrivalMetres = 0.8f;
+        public const int HullDownSteps = 3;
+
         /// <summary>⭐ <c>CE-13337</c> — this run's lane start: the ordered one, shifted across the lane by <see cref="VehicleFightFromCoverState.LaneShift"/>.</summary>
         internal static Vector2 LaneStartOf(in VehicleFightFromCoverParams p, in VehicleFightFromCoverState ws)
         {
@@ -639,6 +666,10 @@ namespace Hrot.AI.Behaviors.Brains
                 return false;
             }
         }
+
+        /// <summary>⭐ <c>CE-13337</c> — the weapon's last stamped reason, for the cold-path log lines.</summary>
+        private static string WeaponReason(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<ActionStatus>() && world.HasComponent<ActionStatus>(self) ? world.GetComponentRO<ActionStatus>(self).Weapon.Reason.ToString() : "-";
 
         /// <summary>⭐ <c>CE-2619</c> — the aimed-fire executor's own answer (its status row): the gun refused this target OUT OF ARC (the row
         /// <see cref="PeekAndFireNodes.Guiding"/> reads).</summary>
@@ -765,6 +796,14 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐⭐ R-4457 — the FIRST tick it sees its target the hull stops, and it never moves forward again in this run. ⛔ SUPERSEDES CE-2619 (a gun out
             //   of arc let the hull creep on until it bore — it crested into full view, 📐 ua-hill-attack).
             //   ⭐ CE-13337 — except on the way BACK DOWN to the next slot's lane start: it still sees from the crest it is leaving.
+            if (ws.Creeping == 3)   // ⭐ CE-13337 — a hull-down step: its arrival is the stop (it already sees)
+            {
+                var st = LocomotionMoveTo.Status(world, self);
+                if (st == NodeStatus.Running) return NodeStatus.Running;
+                LocomotionMoveTo.Stop(world, self);
+                ws.FiringPoint = at3;
+                return NodeStatus.Success;
+            }
             bool backingDown = ws.SlotStepped == 1 && ws.Creeping == 0;
             if (!backingDown && StopIfSees(ref ws, self, world, in threat, at3)) return NodeStatus.Success;
             // ⭐⭐⭐ R-2180 (user, 2026-12-28) — VISION ONLY: the hull goes on until it SEES its target (StopIfSees above), then aims, fires its one
@@ -825,6 +864,38 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-2218 (backend's handoff: "a shooter held Masked should move") — the gun holds MASKED: its round would stop in the
             //   wall or bank in front of the muzzle, so this firing point cannot shoot that target. Burn it and go; the next choice
             //   moves on. The one reader is PeekAndFire's (a stamped reason from THIS exposure only).
+            // ⭐⭐ CE-13337 (R-4457) — TURRET DOWN → HULL DOWN: a LANE run whose gun is held MASKED before its first round (the crest in front of the bore —
+            //   LineOfFire.CrestMasked: the commander sees over the ridge before the gun can) steps on HullDownStepMetres at a time, at most HullDownSteps,
+            //   and tries again — the doctrine's move from the spot that SEES to the one that FIRES, the turret alone showing (📐 the ridge model: the bore
+            //   clears ~5 m past first sight, where a T-72 sees only the top 0.6 m). Past the steps it is the out-of-arc case: the next slot once, then back.
+            //   ⭐ The muscle's hold reaches the run as Masked on the weapon row: a turret task's WeaponTaskFailure.Masked, a per-shot round's refusal hold.
+            bool gunHeld = Lane(in p) && !guiding && !hit && ws.FiredHere == 0
+                           && PeekAndFireNodes.MaskedSince(world, self, ws.ExposedAt);
+            if (gunHeld && ws.HullDownSteps < HullDownSteps && world.HasComponent<SimTransform>(self))
+            {
+                ws.HullDownSteps++;
+                global::Hrot.AI.Behaviors.Logging.BehaviorLog.Debug(self, world, "CE-13337 crest masks the gun: hull-down step " + ws.HullDownSteps + " (weapon " + WeaponReason(world, self) + ")");
+                var dir = Vector2.Normalize(p.LaneDir);
+                var here = world.GetComponentRO<SimTransform>(self).Position;
+                var step = new Vector2(here.X, here.Y) + dir * HullDownStepMetres;
+                PostureNodes.StopFiring(world, self, ref ws.Fire);
+                ws.Creeping = 3;   // ⭐ CE-13337 — a hull-down step (lane only; 2 is the non-lane turning leg): its arrival is the stop (sight is already had)
+                ws.FiringPoint = new Vector3(step.X, step.Y, 0f);
+                ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, ws.FiringPoint, p.CreepSpeed, HullDownArrivalMetres,
+                                                          onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
+                if (ws.Moving == 1) { ws.Phase = VehiclePhase.Exposing; return; }
+            }
+            if (gunHeld)
+            {
+                // the steps are spent and the crest still masks the gun: as a gun out of arc — the next slot once, then back
+                global::Hrot.AI.Behaviors.Logging.BehaviorLog.Debug(self, world, "CE-13337 the crest still masks the gun after the steps");
+                PositionHeat.Add(ref mem, ws.FiringPoint, Rules(in p).BurnHeat, now, Rules(in p), exposure: false);
+                if (StepToTheNextSlot(ref ws, in p, self, world)) return;
+                var at = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : ws.FiringPoint;
+                CommandNodes.ReportProgress(world, self, Fdp.Toolkit.Squad.Command.ProgressKind.TaskFailed, at);
+                Withdraw(ref ws, in p, ref mem, self, world, now);
+                return;
+            }
             if (!guiding && PeekAndFireNodes.MaskedSince(world, self, ws.ExposedAt))
             {
                 PositionHeat.Add(ref mem, ws.FiringPoint, Rules(in p).BurnHeat, now, Rules(in p), exposure: false);
@@ -853,20 +924,9 @@ namespace Hrot.AI.Behaviors.Brains
             //   on until the gun bore and crested into full view — 🔒 user: "They go too far … not be seen in full").
             if (Lane(in p) && done && !hit && !guiding && ws.FiredHere == 0 && GunRefusedOutOfArc(world, self))
             {
+                global::Hrot.AI.Behaviors.Logging.BehaviorLog.Debug(self, world, "CE-13337 the gun cannot bear (out of arc) from here");
                 PositionHeat.Add(ref mem, ws.FiringPoint, Rules(in p).BurnHeat, now, Rules(in p), exposure: false);
-                if (ws.SlotStepped == 0)
-                {
-                    ws.SlotStepped = 1;
-                    ws.LaneShift = SideStep(in p, self, world);
-                    var start = LaneStartOf(in p, in ws);
-                    ws.FiringPoint = new Vector3(start.X, start.Y, 0f);
-                    ws.Creeping = 0;
-                    ws.SeenSince = (SimInstant)0;
-                    PostureNodes.StopFiring(world, self, ref ws.Fire);
-                    ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, ws.FiringPoint, p.ApproachSpeed, ArrivalRadius, reverseAllowed: true,
-                                                              onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
-                    if (ws.Moving == 1) { ws.Phase = VehiclePhase.Exposing; return; }
-                }
+                if (StepToTheNextSlot(ref ws, in p, self, world)) return;
                 Vector3 here = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : ws.FiringPoint;
                 CommandNodes.ReportProgress(world, self, Fdp.Toolkit.Squad.Command.ProgressKind.TaskFailed, here);
                 Withdraw(ref ws, in p, ref mem, self, world, now);

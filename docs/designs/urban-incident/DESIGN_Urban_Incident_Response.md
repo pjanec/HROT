@@ -796,6 +796,17 @@ written (`R-4212`).*
 
 ⭐ **As-built, the priority leg stuck in traffic** *(CE-2633, backend `2026-12-29`)* — the cars abandoned at the burst block SUMO's one lane each way and everything queues behind them. A priority vehicle whose shadow stands 10 s leaves the traffic and drives on by its own planner, beacon and siren on ([Q93 §14](../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md), `TrafficShadowFollowSystem.PriorityStallSeconds`). Applies to `ToRvp` and `HomePriority` alike; `ToStand` is already our own path.
 
+### ✅ `CE-13315` slice C AS BUILT — **a leg already reached is PASSED** *(behaviors, cross-lane; ship's answer `2026-12-29`)*
+
+⛔ **The defect was mine.** `EmergencyRunBehavior.Resolve` starts `block = default`, so the dispatch HQ calling a STAGED vehicle in — a second order
+raising `CalledIn` — put it back on `Leg.OutOfBay`, whose goal is the RVP it already stands on. 📐 Measured on `ir-command-handover`: the traffic move to
+its own position **failed**, and the retry ran for ever; the ambulance never went in.
+
+⭐ **As built (behaviors):** before a leg's move is issued, a vehicle within `ArriveM` of that leg's goal **advances to the next leg** (and at `Done`,
+succeeds with the beacon out). ⭐ **Why this and not "keep the leg across a re-order"** (ship's decision): passing a reached leg is right for EVERY cause —
+a late order, a vehicle spawned at its RVP, a reload — and it makes the legs **positional rather than historical**. ⛔ Keeping the leg in `Resolve` would
+make the run's state depend on how the order arrived, judged by comparing an RVP "within a few metres": a second mechanism for one outcome.
+
 ## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`)*
 
 <!-- build-state: READY-TO-BUILD (R-4456) -->
