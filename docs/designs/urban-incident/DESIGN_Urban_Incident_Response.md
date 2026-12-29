@@ -1094,3 +1094,60 @@ sequenceDiagram
 | the CCS is an EQS answer | a brain-side scan of every Point marker — a query per man in the parallel phase |
 | one activity, branching on `InjuryState` | a new HSM state — the `Wounded` guard, the reaction HSM and its edge rail would all have to learn it |
 | no CCS ⇒ walk clear of the blast (SD-3's 60 m), then wait | stand where he is — the scenario's "the Wounded walk away" row could never hold |
+
+### 21.3 Row 3 — the attack macros, and the `RaiseRequest` they need (CE-13314, LC-2, §3.9, SD-9) *(build-state: READY-TO-BUILD — R-4456)*
+
+⚠ **Order inside the lane:** Scenario Macros M9 — *"LC-2 waits on `RaiseRequest` (S3)"*, and `RaiseRequest` is row 4's (CE-13315). It needs nothing from backend,
+so it is built FIRST, as row 3's prerequisite; the rest of row 4 (the HQ's picture and machine) stays row 4.
+
+**INVENTORY** *(queries run)*: grep the Trigger verbs (`Brains/Objectives/Verbs/*.cs`, `[SharedAiAction]` on `ScenarioVerbs`) → 18 verbs, no `RaiseRequest`, no
+`Detonate` · `ReportInjection.Inject` (`Squad/Command/ReportInjection.cs:121`) — the ONE "a report as if this unit sent it" path, but it needs the sender's
+`UnitSubordinate` (a Trigger has none) · `StaffSystems.Fold` (`:757`) puts ANY `Request` into the addressee's `CommandPicture.Requests`, sender or not ·
+`RequestKind` (`CommandReports.cs:59`) has `Casevac` and `FireService`, no `Police` · `CommandReport` carries `At`, `Count`, `Wia`, `Kia` ·
+`DetonateCharge` runs on the CARRIER (Infantry / Civilian / USV, `DetonateChargeBehavior.cs:48`); `TriggerIed` and `RamTarget` exist (`cp-vbied`,
+`ua-armed-bomber`, `cp-ram-barrier`) · the `when` grammar has `Lifecycle` and `TaskFinished` (`SearchPredicateDto.cs:40, :60`).
+
+```mermaid
+classDiagram
+  direction LR
+  class RaiseRequestParams { <<NEW verb params>> +EntityLink To (the HQ) +FixedString32 Kind (a RequestKind name) +EntityLink At (a marker) +int Count +byte Wia, Kia }
+  class ScenarioVerbs { <<existing, partial>> +RaiseRequest(p, s) — NEW, Success once sent }
+  class ReportInjection { <<existing>> +Inject(world, unit, report) +InjectTo(world, from, to, report) — NEW, Inject routes through it }
+  class StaffSystems { <<existing>> Fold — the Request lands in the HQ's CommandPicture }
+  class RequestKind { <<existing, APPENDED>> +Police = 9 }
+  class RuleGallery { <<existing, presentation>> +"Raise an emergency call when …" — NEW entry }
+  ScenarioVerbs --> RaiseRequestParams
+  ScenarioVerbs ..> ReportInjection : InjectTo(trigger, HQ, Request)
+  ReportInjection ..> StaffSystems : SquadReportNotification (bridged across nodes)
+```
+*What the picture shows that the prose hid: the call is ONE more verb over the ONE report path — `InjectTo` is the explicit-addressee form of `Inject`,
+not a second publisher; and the HQ's existing inbox already takes a Request from a non-subordinate.*
+
+| macro (`macros/inject/…`) | composition (each place a local `@Key` marker, never a literal point; the HQ an `EntityLink` parameter `@HQ`) |
+|---|---|
+| `incident-bomb` | a Civilian (1101) carrying a hidden 618 charge walks to `@Blast` and `DetonateCharge`s (the `ua-armed-bomber` composition) · a Trigger: when his task is finished ⇒ `RaiseRequest` Casevac (Count = `casualties` param, default 4) + Police to `@HQ` at `@Blast` |
+| `incident-car-bomb` | a parked car (1002) with a 618 charge, and a hidden trigger man (`TriggerIed`, kill zone `killZone` m) out of sight · the same call Trigger when the charge is gone |
+| `incident-ram-then-blast` | a car on `RamTarget` toward `@Target` with a driver on `TriggerIed` (the `cp-vbied` composition) — §3.9: compose first, a "detonate on impact" param only if this cannot express it · the same call Trigger |
+
+```mermaid
+sequenceDiagram
+  participant A as attacker (macro entity)
+  participant T as the call Trigger (macro entity)
+  participant R as ReportInjection.InjectTo
+  participant H as the HQ (StaffSystems.Fold)
+  A->>A: walks / drives to @Blast · the charge goes off (existing behaviours)
+  T->>T: when: the attacker's task finished / the charge gone
+  T->>R: RaiseRequest Casevac ×N at @Blast, To = @HQ
+  T->>R: RaiseRequest Police at @Blast, To = @HQ
+  R->>H: SquadReportNotification (FromUnit = the Trigger, Synthetic)
+  H->>H: CommandPicture.Requests += the two requests
+```
+*What the picture shows: the attack is entirely existing behaviours; the only new thing on the path is the call — and it rides the report wire, so a
+cluster run carries it exactly as a unit's own request.*
+
+| decision | rejected — one line |
+|---|---|
+| `InjectTo` beside `Inject` (Inject calls it) | a Trigger-only publisher — B2 rejected writing the picture directly, and a second report path would drift |
+| `RaiseRequest` built before the macros | macros with a hand-made call (an `Order` to a station) — IR-7: it skips the HQ's "first free asset" |
+| `Police` APPENDED to `RequestKind` | reuse `Reinforce` for police — `SupportCommandBehavior.KindOf` would hand a police call to infantry |
+| the attack by existing carriers | a new self-detonating charge — §3.9 says compose first |
