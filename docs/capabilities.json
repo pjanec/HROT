@@ -6773,6 +6773,22 @@
      ]
     }
    ]
+  },
+  {
+   "id": "EMERGENCY-STATIONS",
+   "feature": "Emergency stations",
+   "description": "A station sends a vehicle out with its crew and takes it back into its stock.",
+   "mechanism": "vehicles",
+   "capabilities": [
+    {
+     "id": "CITY-STATION-LAUNCH-RECOVER",
+     "capability": "A station launches an ambulance with its crew; back at its bay it goes into the stock and the bay door shuts",
+     "mechanism": "vehicles",
+     "scenarios": [
+      "scenarios/tests/lc-station-launch"
+     ]
+    }
+   ]
   }
  ]
 }

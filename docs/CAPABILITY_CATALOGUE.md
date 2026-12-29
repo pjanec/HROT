@@ -12,7 +12,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 
 | mechanism | feature | what | capabilities | small |
 |---|---|---|---|---|
-| aggregates | `AGG-COMBAT` | Aggregate units fighting | 8 | 5 |
+| aggregates | `AGG-COMBAT` | Aggregate units fighting | 8 | 6 |
 | aggregates | `AGG-COMMAND-MARCH` | Commanding and marching aggregate units | 5 | 5 |
 | aggregates | `AGG-SPLIT-MERGE` | Units switching between aggregate and individual men | 7 | 6 |
 | air | `AIR-COMBAT` | Fighter air combat and missile defence | 12 | 9 |
@@ -72,7 +72,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | terrain-change | `DESTRUCTIBLE-BUILDINGS` | Destroying buildings and walls | 8 | 8 |
 | terrain-change | `GROUND-CHANGE` | Breaching, cutting and shaping the ground | 9 | 8 |
 | terrain-change | `MINEFIELDS` | Minefields and mine clearing | 12 | 8 |
-| terrain-change | `TERRAIN-SCALE` | Large and sparse terrains | 10 | 7 |
+| terrain-change | `TERRAIN-SCALE` | Large and sparse terrains | 11 | 7 |
 | training | `DRONE-COURSE` | Drone operator training course | 8 | 7 |
 | training | `EPISODES-EVALUATION` | Per-trainee course attempts and verdicts | 9 | 9 |
 | training | `FIRE-CONTROL-COURSE` | Vehicle fire-control course | 7 | 7 |
@@ -80,8 +80,8 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | training | `SHOT-SCORING` | Shot recording and target scoring | 8 | 8 |
 | training | `STATION-UI-DEBRIEF` | Trainee station screens and debrief | 5 | 5 |
 | training | `TRAINEE-CHECK-IN` | A trainee checks in at a station | 12 | 11 |
-| training | `TRAINING-PLANS` | Training plans, progression and navigation exercises | 7 | 6 |
-| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 15 | 9 |
+| training | `TRAINING-PLANS` | Training plans, progression and navigation exercises | 7 | 7 |
+| vehicles-riding | `BOAT-BOARDING` | Boarding, leaving and landing from boats | 15 | 10 |
 | vehicles-riding | `CONVOYS-TRAFFIC` | Convoys and road traffic | 8 | 7 |
 | vehicles-riding | `CREW-CABIN` | A crew trains in a shared vehicle cabin | 10 | 10 |
 | vehicles-riding | `MOVING-PLATFORMS` | Riding moving decks, lifts and trains | 9 | 9 |
@@ -90,6 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
+| vehicles | `EMERGENCY-STATIONS` | Emergency stations | 1 | 1 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -97,7 +98,7 @@ Stochastic units detect, fire on each other, defend, take area fire, spend ammun
 
 - ⚠ `GROUND-AGG-BATTALION-FIGHT` — A battalion of stochastic companies fights another to an end with base-of-fire support and the HQ hearing of losses · `agg-battalion-fight`, `tut-43-battalion-fight`
 - ⚠ `GROUND-AGG-BREAK-CONTACT` — A stochastic unit with no order that is fired on breaks contact by its SOP and withdraws away from the enemy · `agg-break-contact`, `tut-43-battalion-fight`
-- ⚠ `GROUND-AGG-DEFEND-HOLD-FIRE` — A defending stochastic unit holds its ground and fires only once the attacker is inside weapon reach · `agg-defend-fires`, `tut-43-battalion-fight`
+- `GROUND-AGG-DEFEND-HOLD-FIRE` — A defending stochastic unit holds its ground and fires only once the attacker is inside weapon reach · `agg-defend-fires`, `tut-43-battalion-fight`, `agg-hold-fire-lifts-on-contact`
 - `GROUND-AGG-AGGREGATE-FIREFIGHT` — Two stochastic units fire on each other so both take losses and suppression, and the weaker side breaks first · `agg-platoon-duel`, `agg-hold-fire`, `tut-73-units-that-fight-as-one`, `tut-73b-out-of-ammunition` …
 - `GROUND-AGG-AMMO-EXPENDITURE` — A stochastic unit expends its ammunition, stops firing when empty and reports ammunition Black · `agg-out-of-ammo`, `tut-73-units-that-fight-as-one`, `tut-73b-out-of-ammunition`, `tut-73c-dug-in` …
 - `GROUND-AGG-PREPARED-DEFENCE` — A prepared or fortified stochastic defender takes losses more slowly than a less prepared one · `agg-prepared-defence`, `tut-73-units-that-fight-as-one`, `tut-73b-out-of-ammunition`, `tut-73c-dug-in` …
@@ -118,7 +119,7 @@ Aggregate units take orders by kind, march by road on time, retry routes, report
 
 A unit held as one stochastic aggregate splits into squads and men near the enemy and merges back, keeping order and losses.
 
-- `GROUND-AGG-SPLIT-ON-CONTACT` — A stochastic unit de-aggregates into physical men, one level at a time, when an enemy enters the resolution band · `agg-platoon-splits-into-squads`, `agg-split-keeps-order`, `agg-split-on-contact`
+- `GROUND-AGG-SPLIT-ON-CONTACT` — A stochastic unit de-aggregates into physical men, one level at a time, when an enemy enters the resolution band · `agg-platoon-splits-into-squads`, `agg-split-keeps-order`, `agg-split-on-contact`, `agg-hold-fire-split`
 - `GROUND-AGG-FORCED-HANDOVER` — An enemy very close forces an immediate de-aggregation that skips planning, before any stochastic fire · `agg-forced-handover`
 - `GROUND-AGG-MERGE-BACK` — Physical men merge back into stochastic units when contact ends or the instructor pins it, keeping every loss · `agg-merge-back`, `agg-platoon-merges-back`
 - `GROUND-AGG-ORDER-SURVIVES-RESOLUTION` — A unit keeps its order across split and merge, re-resolved to the play of its new resolution · `agg-commanded-split`, `agg-merge-keeps-order`, `agg-platoon-splits-into-squads`, `agg-split-keeps-order`
@@ -299,8 +300,8 @@ Operator and LLM commander orders, multi-leg mission plans, attack and hold-fire
 - ⚠ `GROUND-LLM-COMMANDER` — A scripted or LLM commander seat commands a company or platoon, reacting to reports by running plays and ordering subordinates · `llm-company-aggregated`, `llm-platoon-attack`, `llm-platoon-duel`
 - ⚠ `GROUND-LLM-SIDE-ISOLATION` — Two opposing commander seats each receive reports only from their own side's subordinates · `llm-platoon-duel`
 - `GROUND-CMD-OPERATOR-ORDER-TIMING` — An operator order given while paused takes effect on the next step · `intent-order-while-paused`
-- `GROUND-CMD-ORDER-HOLDS-PLAN` — An operator order holds the unit's mission plan until Resume restarts it at the held task · `plan-held-by-order`
-- `GROUND-CMD-MISSION-LEGS` — A unit runs a multi-leg mission plan combined with its combat posture · `ua-universal-soldier`, `test-move`
+- `GROUND-CMD-ORDER-HOLDS-PLAN` — An operator order holds the unit's mission plan until Resume restarts it at the held task · `plan-held-by-order`, `tut-113b-the-mission-plan-held`
+- `GROUND-CMD-MISSION-LEGS` — A unit runs a multi-leg mission plan combined with its combat posture · `ua-universal-soldier`, `test-move`, `tut-113-the-mission-plan`
 - `GROUND-CMD-ATTACK-ORDER` — A direct attack order on a man, vehicle or squad is carried through without the contact reaction pausing it · `ia-attack-order-live`, `va-attack-order-live`, `uf-corner-assault`
 - `FRONT-ATTACK-ORDER` — Riflemen ordered to attack open fire on their target · `front-foxhole-vs-rifle`
 - `TERRAIN-HOLD-FIRE-HONOURED` — A man ordered to hold fire never shoots even while under fire. · `gw-shoot-the-window`
@@ -365,10 +366,10 @@ A trainee picks up and works devices by buttons, sensor modes and HUDs, ranges a
 
 Physical replica inputs drive devices and are monitored, and injected malfunctions change what devices show and accept.
 
-- `TRAINING-DEVICE-REPLICA-INPUT` — A physical-replica input source drives its device and outranks a scripted source. · `tr-device-replica-input`, `wm-replica-no-banner`
-- `TRAINING-DEVICE-REPLICA-DROP` — A silent replica is detected as no signal (also in pause), reported lost and reported back. · `tr-device-replica-drop`
+- `TRAINING-DEVICE-REPLICA-INPUT` — A physical-replica input source drives its device and outranks a scripted source. · `tr-device-replica-input`, `wm-replica-no-banner`, `tut-111-replicas-and-malfunctions`
+- `TRAINING-DEVICE-REPLICA-DROP` — A silent replica is detected as no signal (also in pause), reported lost and reported back. · `tr-device-replica-drop`, `tut-111-replicas-and-malfunctions`
 - `TRAINING-MALF-LIFECYCLE` — A device malfunction started by trigger or instructor lasts its time or until repaired, and the device records who started it. · `mf-instructor-repair`, `mf-instructor-start`, `mf-passes`, `tut-41-faults-and-the-instructor`
-- `TRAINING-MALF-REFUSE` — A device refuses a malfunction kind its type does not list. · `mf-refused-kind`, `wm-not-listed`
+- `TRAINING-MALF-REFUSE` — A device refuses a malfunction kind its type does not list. · `mf-refused-kind`, `wm-not-listed`, `tut-111-replicas-and-malfunctions`
 - `TRAINING-MALF-DEVICE-EFFECT` — Video loss, input fault and power loss change what a device shows and accepts, and a power cycle clears a power loss. · `mf-device-video-loss`, `mf-input-fault`, `mf-power-cycle`, `tut-41-faults-and-the-instructor`
 - `TRAINING-HEART-RATE` — A heart-rate belt reading rises and lags with the trainee's movement. · `mk-combat-check`, `dv-heartrate-fake`, `mk-stress`, `tut-58-running-a-course`
 
@@ -661,10 +662,10 @@ Wounded men drop out and are cared for, leaders are replaced, and health and ner
 - `PEOPLE-CASUALTY-CARE` — A squad medic carries a casualty to cover under covering fire · `casualty-care`, `tut-25-the-wounded`
 - `GROUND-INF-CASUALTY-DEFERRED` — A squad under heavy fire postpones rescue until the fire dies down · `ua-casualty-care-heavy`
 - `GROUND-INF-LEADER-SUCCESSION` — The next man takes command when the squad leader goes down · `ua-casualty-care-leader`
-- `GROUND-INF-REVIVE` — A killed soldier can be revived to full health with movement and fire restored · `ua-revive`
-- `GROUND-INF-POSTURE-BY-HEALTH` — A soldier chooses fight or defend posture from his health without flickering · `ua-posture`, `ua-three-hosts`
+- `GROUND-INF-REVIVE` — A killed soldier can be revived to full health with movement and fire restored · `ua-revive`, `tut-112-nerve-bravery-and-the-wounded`
+- `GROUND-INF-POSTURE-BY-HEALTH` — A soldier chooses fight or defend posture from his health without flickering · `ua-posture`, `ua-three-hosts`, `tut-112-nerve-bravery-and-the-wounded`
 - `GROUND-INF-TEMPERAMENT-AGGRESSION` — Bravery changes how aggressively a soldier attacks · `ts-aggression`
-- `GROUND-INF-STRESS-BREAK` — Soldiers under fire break, surrender or hold according to nerve, resolve and obedience · `ts-fire-discipline`, `ts-house-defenders`, `ts-three-defenders`, `uf-squad-under-fire`
+- `GROUND-INF-STRESS-BREAK` — Soldiers under fire break, surrender or hold according to nerve, resolve and obedience · `ts-fire-discipline`, `ts-house-defenders`, `ts-three-defenders`, `uf-squad-under-fire` …
 
 ## `SOLDIERS-VS-DRONES` — Soldiers reacting to drones
 
@@ -880,6 +881,7 @@ Large towns, front lines and battles load, and units cross seams between fine in
 - `SEA-SPARSE-WATER-PORTAL` — A boat's single route crosses between the fine harbour inset and the coarse open sea through a water portal · `sp-boat-leaves-the-inset`, `sp-carrier-off-the-inset`, `ar-loads`, `tut-62-the-big-map` …
 - `SEA-SPARSE-TERRAIN-HEIGHTS` — Units stand at the correct ground height in both fine insets and the coarse outer · `sp-two-insets-stand`
 - `SEA-SPARSE-WALK-ACROSS-PORTAL` — Infantry walk from a fine inset out onto the coarse outer and back on one route · `sp-walk-out-of-the-village`, `ar-lipe-village`, `tut-62-the-big-map`, `tut-62b-out-of-the-harbour`
+- ⚠ `SEA-OSM-TWO-INSETS-DRIVE` — An OSM terrain made by the wizard as a 20 m coarse area with two 1 m insets: a vehicle drives from one inset to the other across the outer (CE-5517, DESIGN_Terrain_From_OSM §15) · `osm-two-insets-drive`
 - ⚠ `SEA-CROSS-BY-BRIDGE-OUTER` — A vehicle plans across the coarse outer terrain and crosses a river by its bridge · `sp-cross-country-bridge`, `tut-62-the-big-map`, `tut-62b-out-of-the-harbour`
 - `SEA-SPARSE-COVER-OUTER` — A man takes cover behind terrain on the coarse outer ground · `sp-cover-out-there`, `tut-62-the-big-map`, `tut-62b-out-of-the-harbour`
 - `PEOPLE-TOWN-LOADS` — A large hand-planned town terrain loads and units stand on it · `town-loads`
@@ -919,11 +921,11 @@ Courses run as episodes inside a scenario, giving each trainee their own fair at
 
 A cabin gunner engages course targets from a weapon station, scored for leads, exposures, no-fire and procedure.
 
-- `TRAINING-FC-CONSOLE-FIRE` — A cabin gunner lays a remote weapon station and hits parked trucks and window targets with auto bursts. · `fc-debrief-c6`, `fc-static`, `fc-windows`
-- `TRAINING-FC-MOVERS` — A gunner must lead a crossing vehicle, and tracking error is measured. · `fc-movers`, `fc-tracking-record`
+- `TRAINING-FC-CONSOLE-FIRE` — A cabin gunner lays a remote weapon station and hits parked trucks and window targets with auto bursts. · `fc-debrief-c6`, `fc-static`, `fc-windows`, `tut-108-the-fire-control-course`
+- `TRAINING-FC-MOVERS` — A gunner must lead a crossing vehicle, and tracking error is measured. · `fc-movers`, `fc-tracking-record`, `tut-108-the-fire-control-course`
 - `TRAINING-FC-COURSE-TARGETS` — A fire-control course inserts its targets and tracks a figure row for each. · `fc-course-smoke-l1`, `fc-course-smoke-l2`, `fc-course-smoke-l3`, `tut-40-fire-control-course`
 - `TRAINING-FC-EXPOSURE` — Windows of visibility of a target passing behind cover are recorded, and whether they were used. · `fc-console-exposure-record`, `fc-exposure-record`, `fc-fleeting`
-- `TRAINING-FC-NOFIRE` — Hitting a neutral vehicle counts as a no-fire violation and fails the course. · `fc-nofire`, `fc-nofire-record`
+- `TRAINING-FC-NOFIRE` — Hitting a neutral vehicle counts as a no-fire violation and fails the course. · `fc-nofire`, `fc-nofire-record`, `tut-108-the-fire-control-course`
 - `TRAINING-FC-PROCEDURE` — The console refuses arming during self-test and the procedure-order error is scored. · `fc-procedure`, `fc-procedure-record`, `tut-40-fire-control-course`
 - `TRAINING-FC-VEHICLE-RECORD` — A rifle round at a vehicle is recorded as a figure hit or a miss on its hull plane. · `fc-nofire-record`, `fc-vehicle-record`
 
@@ -957,11 +959,11 @@ Every round is recorded and scored on faces, figures and pop-up targets, with ma
 
 A trainee logs in, starts a step, and reviews a marksmanship or fire-control debrief and replay.
 
-- `TRAINING-UI-LOGIN` — A trainee logs in, starts a step through the station screens, and logs out; a wrong PIN is refused. · `tr-start-self-training`, `tr-station-screens`, `tr-station-screens-bad-pin`
-- `TRAINING-UI-WATCH-REPLAY` — From a debrief a trainee replays the run, or seeks to one shot, and returns. · `tr-mk-engage-watch`, `tr-mk-watch-replay`, `tr-watch-replay`
-- `TRAINING-UI-DEBRIEF-MK` — The marksmanship debrief shows targets, holes, per-figure marks and indicators. · `tr-mk-debrief`, `tr-mk-debrief-holes`, `tr-mk-engage-debrief`, `tr-station-episode-step`
-- `TRAINING-UI-DEBRIEF-FC` — The fire-control debrief opens with the run's rounds and hits. · `fc-debrief-c6`
-- `TRAINING-UI-EPISODE-STEP` — A course step chosen on the station runs as an episode and saves exactly one attempt at debrief close. · `tr-mk-watch-replay`, `tr-station-episode-step`
+- `TRAINING-UI-LOGIN` — A trainee logs in, starts a step through the station screens, and logs out; a wrong PIN is refused. · `tr-start-self-training`, `tr-station-screens`, `tr-station-screens-bad-pin`, `tut-109-the-trainees-station`
+- `TRAINING-UI-WATCH-REPLAY` — From a debrief a trainee replays the run, or seeks to one shot, and returns. · `tr-mk-engage-watch`, `tr-mk-watch-replay`, `tr-watch-replay`, `tut-109-the-trainees-station`
+- `TRAINING-UI-DEBRIEF-MK` — The marksmanship debrief shows targets, holes, per-figure marks and indicators. · `tr-mk-debrief`, `tr-mk-debrief-holes`, `tr-mk-engage-debrief`, `tr-station-episode-step` …
+- `TRAINING-UI-DEBRIEF-FC` — The fire-control debrief opens with the run's rounds and hits. · `fc-debrief-c6`, `tut-108-the-fire-control-course`
+- `TRAINING-UI-EPISODE-STEP` — A course step chosen on the station runs as an episode and saves exactly one attempt at debrief close. · `tr-mk-watch-replay`, `tr-station-episode-step`, `tut-109-the-trainees-station`
 
 ## `TRAINEE-CHECK-IN` — A trainee checks in at a station
 
@@ -987,10 +989,10 @@ Plans unlock steps on GO and gate retries, and navigation attempts pass only thr
 - `TRAINING-PLAN-PUBLISH` — An admin drafts, validates and publishes training plans and an instructor releases steps. · `tr-plan-publish`, `tut-39-training-plan-operations`
 - `TRAINING-PLAN-UNLOCK` — A GO earns a level and unlocks the next steps of a training plan. · `tr-mk-plan-unlock`, `tr-nav-level-unlock`, `tr-nav-level2-go`, `tut-39-training-plan-operations`
 - `TRAINING-PLAN-GATE` — After a failed rehearsal, a cool-down and owed training runs block a retry. · `tr-mk-plan-nogo-cooldown`, `tr-mk-plan-retraining`, `tr-nav-nogo-cooldown`, `tr-nav-retraining-gate` …
-- `TRAINING-PLAN-ADVICE` — The plan recommends steps, fades proficiency over time and can force the recommendation. · `tr-nav-guided`, `tr-nav-proficiency-fade`
-- `TRAINING-NAV-CHECKPOINTS` — A navigation step is GO only when all checkpoints are reached in order within the limit. · `tr-nav-early-checkpoint`, `tr-nav-go`, `tr-nav-level2-go`, `tr-nav-order`
-- ⚠ `TRAINING-NAV-FORBIDDEN` — Entering a forbidden area fails the navigation attempt. · `tr-nav-forbidden-area`, `tr-nav-level2-go`
-- `TRAINING-NAV-GIVE-UP` — Giving up records an aborted attempt that unlocks nothing. · `tr-nav-give-up`
+- `TRAINING-PLAN-ADVICE` — The plan recommends steps, fades proficiency over time and can force the recommendation. · `tr-nav-guided`, `tr-nav-proficiency-fade`, `tut-110-land-navigation-training`
+- `TRAINING-NAV-CHECKPOINTS` — A navigation step is GO only when all checkpoints are reached in order within the limit. · `tr-nav-early-checkpoint`, `tr-nav-go`, `tr-nav-level2-go`, `tr-nav-order` …
+- `TRAINING-NAV-FORBIDDEN` — Entering a forbidden area fails the navigation attempt. · `tr-nav-forbidden-area`, `tr-nav-level2-go`, `tut-110-land-navigation-training`, `tut-110b-the-forbidden-area`
+- `TRAINING-NAV-GIVE-UP` — Giving up records an aborted attempt that unlocks nothing. · `tr-nav-give-up`, `tut-110-land-navigation-training`
 
 ## `BOAT-BOARDING` — Boarding, leaving and landing from boats
 
@@ -998,7 +1000,7 @@ Troops and vehicles board and leave boats and ships over quays, ramps and sides,
 
 - ⚠ `SEA-SHIP-LOADS-AT-QUAY` — Troops board a ship from a quay over a ramp and sail away with it · `os-carrier-loads`, `os-carrier-sails`
 - `SEA-BOARD-BOAT-FROM-BEACH` — Soldiers wade and swim out to a boat and climb over its side · `nv-board-speedboat`, `tut-50-boarding-by-sea`
-- ⚠ `SEA-JET-SKI-RIDE` — A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899) · `nv-jet-ski-ride`
+- `SEA-JET-SKI-RIDE` — A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899) · `nv-jet-ski-ride`, `nv-jet-ski-carves`, `nv-jet-ski-carve-g`
 - ⚠ `SEA-TANKER-HOLDS-COURSE` — A 322 m crude tanker works up to its service speed and holds a straight course on the open sea (CE-3908) · `nv-tanker-holds-course`
 - `SEA-PATROL-BOAT-ENGAGES` — An 18 m patrol boat runs a leg at 30 kn, then its 12.7 mm bow turret engages a hostile boat (CE-3908) · `nv-patrol-boat-engages`
 - `SEA-BOARD-CRAFT-OVER-RAMP` — Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full · `nv-board-and-stand`, `tut-50-boarding-by-sea`
@@ -1117,3 +1119,9 @@ Boats run rivers and harbours, ships take open-sea routes, avoid each other, doc
 - ⚠ `SEA-SHIP-BERTHS-ASTERN` — A large ship swings on the spot and berths stern-first at a quay, then leaves ahead · `os-cinderella-berths-astern`, `tut-79-ships-at-sea`, `tut-79b-stern-to-the-quay`, `tut-79c-out-of-the-berth`
 - `SEA-USV-CREWLESS-SAIL` — A sea drone with nobody aboard (Magura V5 / V5 carrier / V7) sails an ordered point and stops there without grounding · `usv-boats-sail`, `tut-28-sea-drones`
 - `SEA-USV-PLANS-WAIT` — Crewless boats coordinate by mission plans that wait for each other's legs · `usv-plans-wait`, `tut-55-harbour-attack`
+
+## `EMERGENCY-STATIONS` — Emergency stations
+
+A station sends a vehicle out with its crew and takes it back into its stock.
+
+- `CITY-STATION-LAUNCH-RECOVER` — A station launches an ambulance with its crew; back at its bay it goes into the stock and the bay door shuts · `lc-station-launch`

@@ -427,6 +427,99 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13295</c> (Urban Incident §19.3) — a STATION's ambulance back at its bay (destination there, at rest, only its seat-preset crew — the paramedic in a
+        /// passenger seat) goes into the stock, is removed with its crew, and the bay's Garage door is told to close. Not: 10 m out, still moving, or with a
+        /// patient in the back. 🔴 Red-proof (compiles): <c>StationRecoverMetres</c> = the boats' 60 m ⇒ the one 10 m out is taken back.
+        /// </summary>
+        [Fact]
+        public void CE13295_AStationsVehicleBackAtItsBay_GoesIntoTheStock_WithItsCrew_AndTheBayShuts()
+        {
+            const long StationType = 7601, VanType = 7602;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)_w.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!;
+            var stationTkb = new Fdp.Interfaces.TkbTemplate("TestStation", StationType);
+            stationTkb.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { BayForwardM = 3.5f });
+            stationTkb.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 3.5f });
+            db.Register(stationTkb);
+            var vanTkb = new Fdp.Interfaces.TkbTemplate("TestVan", VanType);
+            var carrier = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto();
+            carrier.Seats.Add(new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = SeatRole.Driver, StartWith = Man });
+            carrier.Seats.Add(new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = SeatRole.Passenger, StartWith = Man });
+            carrier.Seats.Add(new Fdp.Toolkit.Tkb.Domain.SeatDto { Role = SeatRole.Passenger });
+            vanTkb.AddDescriptor(carrier);
+            db.Register(vanTkb);
+
+            var terrain = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                { "type": "FeatureCollection", "features": [ { "type": "Feature", "properties": { "kind": "building", "label": "hospital",
+                  "building": { "footprint": [[0,0],[12,0],[12,10],[0,10]], "storeys": [ { "height": 3, "walls": [
+                    { "from": [0,0], "to": [12,0], "thickness": 0.3, "material": "brick", "openings": [
+                      { "kind": "door", "at": 1, "width": 1, "doorId": "main" },
+                      { "kind": "door", "at": 4, "width": 4.8, "headZ": 2.4, "doorId": "bay", "doorKind": "Garage" } ] },
+                    { "from": [12,0], "to": [12,10], "thickness": 0.3, "material": "brick" },
+                    { "from": [12,10], "to": [0,10], "thickness": 0.3, "material": "brick" },
+                    { "from": [0,10], "to": [0,0], "thickness": 0.3, "material": "brick" } ] } ] } },
+                  "geometry": { "type": "Point", "coordinates": [100, 100] } } ] }
+                """, "town");
+            _w.SetSingletonManaged(terrain);
+            _w.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();
+            _w.RegisterComponent<Fdp.Toolkit.Terrain.DoorState>();
+            _w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainObjectKey>();
+            _w.Bus.Register<Fdp.Toolkit.Terrain.DoorCommandEvent>();
+            var doors = terrain.Doors.Select(def =>
+            {
+                var d = _w.CreateEntity();
+                _w.AddComponent(d, new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Open });
+                _w.AddComponent(d, new Fdp.Toolkit.Terrain.TerrainObjectKey { Key = def.Key });
+                return d;
+            }).ToArray();
+            var bayDoor = doors[Enumerable.Range(0, doors.Length).Single(i => terrain.Doors[i].Key.EndsWith("/bay"))];
+
+            var station = _w.CreateEntity();
+            _w.AddComponent(station, new SimTransform { Position = new Vector3(106f, 108f, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f) });
+            _w.AddComponent(station, new TkbIdentity { TkbType = new TkbTypeId(StationType) });
+            _w.AddComponent(station, new Fdp.Toolkit.Scenario.RefKey { Value = "hospital" });
+            _w.AddComponent(station, new Health { Current = 500f, Max = 500f });
+            _w.AddComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = VanType, Count = 1 } } }));
+            var bay = new Vector3(106f, 104.5f, 0f);   // 3.5 m ahead of the post
+
+            Entity Van(Vector3 at, float speed, bool patient, out Entity[] aboard)
+            {
+                var v = _w.CreateEntity();
+                _w.AddComponent(v, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+                _w.AddComponent(v, new SimVelocity { Linear = new Vector3(speed, 0f, 0f) });
+                _w.AddComponent(v, new TkbIdentity { TkbType = new TkbTypeId(VanType) });
+                _w.AddComponent(v, new Health { Current = 320f, Max = 320f });
+                _w.AddComponent(v, new DroneHqLink { Hq = new EntityLink(new EntityRef(8300)) });
+                _w.AddComponent(v, new NavigationIntent { FinalDestination = bay });
+                _w.AddComponent(v, new NavigationStatus());
+                aboard = new Entity[patient ? 3 : 2];
+                var seats = new PassengerBuffer();
+                for (int i = 0; i < aboard.Length; i++)
+                {
+                    aboard[i] = _w.CreateEntity();
+                    seats.Passengers[i] = aboard[i];
+                }
+                _w.AddComponent(v, seats);
+                return v;
+            }
+            _w.AddComponent(station, new NetworkIdentity { Value = 8300 });
+
+            var far = Van(bay + new Vector3(0f, -10f, 0f), 0f, false, out _);
+            var moving = Van(bay, 2f, false, out _);
+            var loaded = Van(bay, 0f, true, out _);
+            var back = Van(bay, 0f, false, out var crew);
+            Assert.False(ShipToShore.TryRecover(_w, far));
+            Assert.False(ShipToShore.TryRecover(_w, moving));
+            Assert.False(ShipToShore.TryRecover(_w, loaded));
+            Assert.True(ShipToShore.TryRecover(_w, back));
+
+            Assert.Equal(2, DroneStocks.CountOf(_w.GetComponentRO<DroneStock>(station), VanType));
+            Assert.All(crew.Append(back), e => Assert.True(!_w.IsAlive(e) || _w.GetLifecycleState(e) == EntityLifecycle.TearDown));
+            _w.Bus.SwapBuffers();
+            var close = Assert.Single(_w.Bus.Read<Fdp.Toolkit.Terrain.DoorCommandEvent>().ToArray());
+            Assert.Equal((bayDoor, Fdp.Toolkit.Terrain.DoorVerb.Close), (close.Door, close.Verb));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-13112</c> (A5, R-4) — the landing force asks ONCE (a Lift up its chain, at the lane), not again within the re-ask time; a squad out of its boat is
         /// sent INLAND to its beach exit (40 m past the lane along the run-in); done only when every squad is there. 🔴 Red-proof: no move inland ⇒ never sent, never done.
         /// </summary>

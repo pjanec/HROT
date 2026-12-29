@@ -282,6 +282,36 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13295</c> — <c>StationLaunch</c>: a station with two ambulances in stock sends one — asked once (one group, one vehicle linked to it), the stock
+        /// falls to 1; a type it does not hold (or more than it holds) fails with nothing changed. 🔴 Red-proof (compiles): <c>Asked</c> not set ⇒ a second ask.
+        /// </summary>
+        [Fact]
+        public void CE13295_AStationLaunches_OneVehicleOfItsStock_AskedOnce()
+        {
+            var station = Post(fpv: 0, recon: 0);
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = TkbEntityTypes.Truck_Ambulance, Count = 2 } } }));
+            var block = default(StationLaunchBehavior.Blackboard);
+            var order = System.Text.Json.JsonSerializer.Deserialize<StationLaunchParams>("{\"Type\":176}", Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            StationLaunchBehavior.Resolve(in order, ref block, _w, station);
+
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block.Launch, station, _w));
+            Assert.Equal(1, DroneStocks.CountOf(Stock(station), TkbEntityTypes.Truck_Ambulance));
+            var asked = Asked();
+            Assert.Equal(2, asked.Length);
+            Assert.Single(asked, r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad);
+            var vehicle = Assert.Single(asked, r => (long)r.TkbType == TkbEntityTypes.Truck_Ambulance);
+            Assert.Contains(vehicle.InitialComponents!, c => c is DroneHqLink);
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block.Launch, station, _w));
+            Assert.Empty(Asked());
+
+            var tooMany = new StationLaunchBehavior.LaunchState { Type = TkbEntityTypes.Truck_Ambulance, Count = 2 };
+            var none = new StationLaunchBehavior.LaunchState { Type = TkbEntityTypes.Car_NewsVan, Count = 1 };
+            Assert.Equal(Fbt.NodeStatus.Failure, StationLaunchBehavior.Launch(ref tooMany, station, _w));
+            Assert.Equal(Fbt.NodeStatus.Failure, StationLaunchBehavior.Launch(ref none, station, _w));
+            Assert.Equal(1, DroneStocks.CountOf(Stock(station), TkbEntityTypes.Truck_Ambulance));
+        }
+
+        /// <summary>
         /// ⭐⭐ DW-28 — TWO requests ⇒ TWO groups at once: nothing is assigned while they do not exist here; once they do, each group gets ITS drones (and only its) and its
         /// play, and the wait is over. 🔴 Red-proof: assigning without waiting for every drone ⇒ red.
         /// </summary>
