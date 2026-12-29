@@ -1325,6 +1325,16 @@ void UHrotDpsWorld::OnVehicleLook(const FHrotDpsSample& S)
 			if (!E.bHasOpening0 || O.TargetProgress != E.Open0Target) Count(O.TargetProgress > 0.5f ? TEXT("opening 0: lowering") : TEXT("opening 0: raising"));
 			E.bHasOpening0 = true; E.Open0Target = O.TargetProgress; E.Open0ChangedAt = O.ChangedAt; E.Open0Seconds = O.Seconds;
 		}
+	for (uint32 I = 0; I < D.Openings._length; ++I)   // U-68: every opening by its id (the ambulance's rear doors: one per leaf)
+	{
+		const auto& O = D.Openings._buffer[I];
+		FEnt::FOpenIn& Q = E.Opens.FindOrAdd(O.OpeningId);
+		if (Q.Target != O.TargetProgress && O.OpeningId != 0) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): opening %d -> %.2f over %.1f s"), D.EntityId, *E.Name, O.OpeningId, O.TargetProgress, O.Seconds);
+		Q.Target = O.TargetProgress; Q.ChangedAt = O.ChangedAt; Q.Seconds = O.Seconds;
+	}
+	if (D.LightMask != E.LightMask) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): lights mask %08X"), D.EntityId, *E.Name, D.LightMask);
+	E.LightMask = D.LightMask;   // U-68: ApplyLights turns it into the kit's light kinds (the beacon)
+	ApplyLights(E);
 	ApplyBridgeLayer(E);
 	ApplyDamage(E);
 }
@@ -2252,6 +2262,7 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 	E.Actor = A;
 	++Spawned;
 	if (E.BridgeLayer != 0) ApplyBridgeLayer(E);   // T-083: its VehicleLook came before its body
+	E.LightMaskShown = 0xFFFFFFFFu; ApplyLights(E);   // U-68: a body spawned after its VehicleLook gets its lights
 }
 
 float UHrotDpsWorld::FlyOutSpeedMps(uint8 Category)
@@ -3410,6 +3421,46 @@ void UHrotDpsWorld::TickOpenings(double SimNow)
 		E.Open0Shown = P;
 		V->SetOpen(P);
 	}
+	for (TPair<int32, FEnt>& It : Ents)   // U-68: every other opening by its id (opening 0 is the one above)
+	{
+		FEnt& E = It.Value;
+		if (E.Opens.Num() == 0) continue;
+		AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get());
+		if (!V) continue;
+		for (TPair<int32, FEnt::FOpenIn>& O : E.Opens)
+		{
+			if (O.Key == 0) continue;
+			FEnt::FOpenIn& Q = O.Value;
+			const double F = Q.Seconds > 0 ? FMath::Clamp((SimNow - Q.ChangedAt) / Q.Seconds, 0.0, 1.0) : 1.0;
+			const float P = float(FMath::Lerp(1.0 - Q.Target, double(Q.Target), F));
+			if (FMath::Abs(P - Q.Shown) < 0.002f) continue;
+			Q.Shown = P;
+			V->SetOpening(O.Key, P);
+		}
+	}
+}
+
+// U-68 (user 2026-12-29: "i will need it to be flashing when HROT says so"): VehicleLook.LightMask -> the kit's light kinds. Bit i is the type's
+// light group i, and WHICH group is the emergency beacon is the TYPE's (HROT Gen.Lights: Id, Kind, Socket - Urban Incident IR-10's new
+// EmergencyBeacon kind). ⏳ the gateway does not send a type's light groups yet (DPS_TkbType) - until it does, LightGroupKinds is empty and
+// nothing is switched: the client never guesses a bit (it never masks HROT's state either way)
+void UHrotDpsWorld::ApplyLights(FEnt& E)
+{
+	AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get());
+	if (!V || E.LightMask == E.LightMaskShown) return;
+	const TArray<FName>* Kinds = LightGroupKinds.Find(E.TypeId);
+	if (!Kinds)
+	{
+		if (E.LightMask != 0) { static TSet<int64> Told; if (!Told.Contains(E.TypeId)) { Told.Add(E.TypeId); UE_LOG(LogHrotDpsWorld, Warning, TEXT("type %lld: lights mask %08X but its light groups are not on the wire (DPS_TkbType) - not shown"), E.TypeId, E.LightMask); } }
+		return;
+	}
+	E.LightMaskShown = E.LightMask;
+	for (const FName& K : V->KitLightKinds())
+	{
+		bool bOn = false;
+		for (int32 G = 0; G < Kinds->Num() && G < 32; ++G) bOn |= (*Kinds)[G] == K && (E.LightMask & (1u << G)) != 0;
+		if (V->SetLightKindOn(K, bOn)) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle (%s): %s %s"), *E.Name, *K.ToString(), bOn ? TEXT("on") : TEXT("off"));
+	}
 }
 
 void UHrotDpsWorld::TickWaves(double SimNow)
@@ -4028,6 +4079,11 @@ void UHrotDpsWorld::DefaultLife()
 	// U-62 (2026-12-27, user: "we need firefighter character"): HROT's FIREFIGHTER (TKB 1117, CE-3902) - "Character (Type Fire Fighter)" (LokitoBlu, CC-BY), rigged
 	// on Mixamo, our clips retargeted onto it (Anims_Firefighter); a civilian by DIS, so routed by TYPE before the crowd bodies
 	if (!PersonKitsByType.Contains(1117)) PersonKitsByType.Add(1117, TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/DA_Person_Firefighter.DA_Person_Firefighter"))));
+	// U-68 (2026-12-29, user: "few more soldier variation characters"): HROT's SECURITY police (TKB 1201 shield, 1202 baton, 1203 less-lethal launcher,
+	// CE-2239) - "Swat" (doctortex, CC-BY), Mixamo-rigged in its file. The other new bodies (UkrSoldier, RusSoldier, Marine, Sailor, SoldierB, Doctor)
+	// have kits but no HROT type to route them by yet (NOTE_UnrealIg_To_Backend_City_Models)
+	for (const int64 T : { 1201, 1202, 1203 })
+		if (!PersonKitsByType.Contains(T)) PersonKitsByType.Add(T, TSoftObjectPtr<UHrotPersonKit>(FSoftObjectPath(TEXT("/Game/Hrot/People/DA_Person_Swat.DA_Person_Swat"))));
 	// U-39 — HROT's BOATS (CE-13094, NOTE_Backend_To_UnrealIg_Boat_Types): 124 Swift (PCF), 125 CB90, 126 landing craft (LCM, its ramp = opening 0),
 	// 127 speedboat - the kits' frame is HROT's (mid-length, mid-beam, the water line); seats in HROT's order
 	auto Boat = [](const TCHAR* Name) { return TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/Boats/%s.%s"), Name, Name))); };

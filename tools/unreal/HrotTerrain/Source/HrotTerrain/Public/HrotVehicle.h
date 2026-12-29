@@ -55,6 +55,14 @@ struct FHrotVehiclePart
 	/** U-49 / CE-13145 (aero: "gear and wheels from FlightState.Airborne") - LANDING GEAR: hidden while the vehicle flies (retracted), shown on
 	 *  the ground (the C-130's main tyres; a gear cut out of a merged model) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") bool bGear = false;
+	/** U-68 — which of HROT's openings (VehicleLook.Openings, by OpeningId) turns this hinged part: the ambulance's two rear doors are 0 and 1 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") int32 Opening = 0;
+	/** U-68 — a GLOWING part (a beacon's lens): while its light kind is on it glows in GlowColour (M_HrotBeacon), flashing at FlashHz (0 = steady)
+	 *  from FlashPhase (0..1 of a period: two lenses at 0 and 0.5 alternate); off, it shows its own material. None = an ordinary part */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FName LightKind;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FLinearColor GlowColour = FLinearColor(0.f, 0.2f, 1.f);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float FlashHz = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float FlashPhase = 0.f;
 };
 
 /** U-52b — a LIGHT inside the vehicle (user, the Cinderella: "There is no inner floor shown" - her garage is a closed box, unlit it drew black):
@@ -67,6 +75,11 @@ struct FHrotVehicleLight
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float Intensity = 5000.f;   // candela (Unreal's point light units)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float Radius = 2500.f;   // attenuation radius, cm
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FLinearColor Colour = FLinearColor(1.f, 0.95f, 0.85f);
+	/** U-68 — a light switched by HROT: lit only while its light KIND is on (AHrotVehicle::SetLightKindOn; the emergency beacon = "Beacon"),
+	 *  flashing at FlashHz from FlashPhase (as FHrotVehiclePart). None = lit always (the U-52b deck light) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") FName LightKind;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float FlashHz = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float FlashPhase = 0.f;
 };
 
 UCLASS(BlueprintType)
@@ -170,6 +183,15 @@ public:
 	/** U-39 — how far the kit's hinged parts are open, 0 (closed, as modelled) .. 1 (OpenAngle): a landing craft's ramp lowered */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Vehicle") float Open = 0.f;
 	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") void SetOpen(float NewOpen);
+	/** U-68 — one opening's progress 0..1 (HROT's OpeningId; 0 is Open) — a part turns by its own Opening's */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") void SetOpening(int32 OpeningId, float Progress);
+	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") float GetOpening(int32 OpeningId) const;
+	/** U-68 — a light kind on or off (HROT's light group of that kind, VehicleLook.LightMask): the kit's lights and glowing parts of that kind;
+	 *  a flashing one makes the actor tick while lit. Returns true when it changed */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") bool SetLightKindOn(FName Kind, bool bOn);
+	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") bool IsLightKindOn(FName Kind) const { return LightKindsOn.Contains(Kind); }
+	/** the kit's light kinds (its lights' and glowing parts'), so a host knows which HROT groups it can show */
+	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") TArray<FName> KitLightKinds() const;
 	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") void SetFlying(bool bNewFlying);
 	/** flying (HROT's VehicleLook.Airborne) and gliding (at speed, not climbing): applied only when either changes */
 	UFUNCTION(BlueprintCallable, Category = "HROT|Vehicle") void SetFlight(bool bNewFlying, bool bNewGliding);
@@ -216,6 +238,13 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UFXSystemComponent>> DamageFx;
 	UPROPERTY(Transient) TObjectPtr<class UHrotFlamethrower> Flame;
 	EHrotVehicleDamage Shown = EHrotVehicleDamage::Intact;
+	TMap<int32, float> Openings;   // U-68: opening id -> progress (0 mirrors Open)
+	TSet<FName> LightKindsOn;      // U-68
+	UPROPERTY(Transient) TArray<TObjectPtr<class UMaterialInstanceDynamic>> GlowMids;   // per PartComps index (null = not a glowing part)
+	TArray<int32> LightOfComp;     // LightComps[i] is Kit->Lights[LightOfComp[i]]
+	double FlashClock = 0.0;
+	bool bFlashing = false;        // a lit light kind flashes: the actor ticks
+	void ApplyLights();            // U-68: lights and glowing parts by LightKindsOn and the flash phase
 	float FlapClock = 0.f;
 	bool bGliding = false;
 	float GlideBlend = 0.f;   // 0 = beating, 1 = gliding

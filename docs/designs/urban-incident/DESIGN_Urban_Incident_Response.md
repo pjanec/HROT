@@ -988,7 +988,7 @@ CE-3922 was first built (`d7180f016b`) as a muscle-written component `StationPad
 | the play | S1: the launch carries NO play; the scenario's operator `do` rows order the vehicle out and back (D-25: nothing orders a station until the S3 HQ) | a mission plan authored for the vehicle: it does not exist at load — its name is made at launch (`DroneNameOf`) |
 
 ⭐ **As built `66b8e9f8cb` (row 6, `2026-12-29`; CE-13295).** `StationLaunch` (`Brains/StationLaunchBehavior.cs`, params {Type, Count}) asks `DroneStrikeGroups.Request` with no play;
-`ShipToShore.TryRecover` takes a station's vehicle (`StationRecoverMetres` 6, rest < 0.5 m/s, landed) and `CloseBayDoor` shuts the Garage door nearest the bay.
+`ShipToShore.TryRecover` takes a station's vehicle (`StationRecoverMetres` 6, rest < 0.5 m/s, landed) and ~~`CloseBayDoor` shuts the Garage door nearest the bay~~ asks the EQS which door shuts the bay (CE-2624, below).
 Proof `scenarios/tests/lc-station-launch`, rails `DroneStrikeGroupsTests.CE13295_*` / `ShipToShoreTests.CE13295_*`. Deviations and findings:
 
 | | ⭐ as built / measured |
@@ -996,6 +996,25 @@ Proof `scenarios/tests/lc-station-launch`, rails `DroneStrikeGroupsTests.CE13295
 | crew on board | the recovery is blocked by a live rider in a seat with NO preset (a patient), not by every passenger seat — the ambulance's paramedic sits in a passenger seat |
 | the pad (CE-3921, backend `2026-12-29`) | ✅ built: an AIRCRAFT (its type's locomotion moves in the air) starts at, and is recovered LANDED within `StationRecoverMetres` of, the pad — `DroneStrikeGroups.TryPadOf` is the one rule for both; vehicles keep the bay; drones and boats unchanged; no door is shut after an aircraft. ⛔ Superseded: "launched at, and recovered to, the BAY point" |
 | D-25 "the group under the station" | ⛔ NOT done: `DroneStrikeGroupSystem.Settle` subordinates the vehicles to their GROUP only; the group has no superior |
+| ⭐ the shut door ASKED, not looked up (CE-2624, behaviors `2026-12-29`; R-2037 / R-3151) | ⛔ SUPERSEDED: `CloseBayDoor` walked the BRAIN's `TerrainWorld` (`Doors`, `Panels[..].Building`, `DoorKindOf`). ⭐ Now the recovery asks `FindBayDoor` (`BayDoorGenerator`, FDP `Spatial/Eqs/BayDoor.cs`: the Garage door of the station's building nearest `DroneHqs.BayPointOf`, one ENTITY result — the door itself) through a child sensor on the station (`ShipToShore.AskBayDoor`, site `BayDoorSite`); `ShipToShoreSystem` shuts the named door on the answer (`ShutBayDoorWhenAnswered`, a `DoorCommandEvent` Close) and removes the sensor — the pending sensor IS the state, no component. `DroneHqs.BayPointOf` is the one bay rule (`TryRecover` and the generator) |
 | ⚠ the door's reach | a vehicle stopped farther than half its length + 1 m from a closed door never gets it opened (`DoorPassageSystem.ReachOf`; the car brakes short of it). The station template's bay point must lie within that of the door; the scenario's post stands 3.5 m behind a bay point 3.5 m inside |
 | ✅ the post (CE-3920, backend `2026-12-29`) | a station is a MARKER: its types have no `WithPhysics` (no `VehicleParams` / locomotion ⇒ no hull, no avoidance) and no `WithCombat` (the combat translator gives every combat platform a collider, 2.5 m by default) ⇒ no body, no health, a round passes it; `Gen.Body.Geometry` keeps its 0.6 × 0.6 × 1.2 m size. ⛔ Superseded: "a physical body — the scenario orders the ambulance 1.5 m short"; it now goes to the bay point itself |
+
+```mermaid
+sequenceDiagram
+  participant R as ShipToShore.TryRecover (brain)
+  participant C as child sensor on the station (BayDoorSite)
+  participant S as EqsSolverSystem (where the terrain is)
+  participant G as BayDoorGenerator (FindBayDoor)
+  participant Y as ShipToShoreSystem (brain, serial)
+  participant D as DoorCommandSystem (the door's owner)
+  R->>R: vehicle home: stock +1, vehicle and crew removed
+  R->>C: AskBayDoor — EqsChildSensor.Ensure(ContextSlot0 = station)
+  S->>G: Generate — the station's building (StationSites) · Garage doors · nearest DroneHqs.BayPointOf
+  G-->>S: ONE entity result: the door entity
+  S-->>C: EqsCognitiveBuffer IsReady (network id → local entity across nodes)
+  Y->>C: ShutBayDoorWhenAnswered — read, Destroy
+  Y->>D: DoorCommandEvent Close (Door = the answer)
+```
+*What the picture shows that the prose hid: the brain never names a door from terrain — it names the station, the solver names the door, and the one round trip (≈ one 10 Hz EQS cycle) is why the door shuts a moment after the vehicle is taken back.*
 

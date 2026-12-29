@@ -110,6 +110,11 @@ def main(JOB):
             p.set_editor_property("hinge_pivot", unreal.Vector(*m.get("hingePivot", (0, 0, 0))))
             p.set_editor_property("hinge_axis", unreal.Vector(*m.get("hingeAxis", (0, 1, 0))))
         if m.get("gear"): p.set_editor_property("gear", True)   # U-49 / CE-13145: landing gear, hidden while the vehicle flies
+        if "opening" in m: p.set_editor_property("opening", int(m["opening"]))   # U-68: which HROT opening (OpeningId) turns this hinged part
+        if m.get("lightKind"):   # U-68: a glowing lens (the beacon's): lit while HROT's light group of that kind is on, flashing
+            p.set_editor_property("light_kind", m["lightKind"])
+            p.set_editor_property("glow_colour", unreal.LinearColor(*m.get("glowColour", (0, 0.2, 1)), 1))
+            p.set_editor_property("flash_hz", float(m.get("flashHz", 0))); p.set_editor_property("flash_phase", float(m.get("flashPhase", 0)))
         t = T(loc, rot)
         if m.get("scale"): t.scale3d = unreal.Vector(m["scale"], m["scale"], m["scale"])
         if m.get("scale3"): t.scale3d = unreal.Vector(*m["scale3"])   # U-39: a vendor Blueprint's mirrored part (scale -1 on one axis)
@@ -153,6 +158,9 @@ def main(JOB):
             L = unreal.HrotVehicleLight(); L.set_editor_property("at", unreal.Vector(*d["at"]))
             L.set_editor_property("intensity", float(d.get("intensity", 5000))); L.set_editor_property("radius", float(d.get("radius", 2500)))
             if d.get("colour"): L.set_editor_property("colour", unreal.LinearColor(*d["colour"], 1))
+            if d.get("lightKind"):   # U-68: switched by HROT (the beacon), flashing
+                L.set_editor_property("light_kind", d["lightKind"]); L.set_editor_property("flash_hz", float(d.get("flashHz", 0)))
+                L.set_editor_property("flash_phase", float(d.get("flashPhase", 0)))
             Ls.append(L)
         kit.set_editor_property("lights", Ls)
     sk = JOB.get("skinned")   # a skinned body (U-17l: the motorcycle): {"mesh", "loc", "rot", "scale"}

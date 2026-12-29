@@ -361,6 +361,10 @@ private:
 		bool bClimbBlendIn = false, bClimbBlendOut = false, bClimbDrawn = false; FVector ClimbBlendFrom = FVector::ZeroVector; float ClimbBlendAlpha = 0.f; double ClimbBlendStart = 0.0;
 		float SwimPitch = 0.f;   // U-43: a swimmer's body tilted head-up (deg) - a soldier in kit swims head up, legs low   // U-43: where his hips were drawn on his last seat (world cm) - over a boat's side he starts from there
 		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;
+		// U-68: EVERY opening by HROT's OpeningId (the ambulance's two rear doors) - a kit part turns by its own (FHrotVehiclePart.Opening)
+		struct FOpenIn { float Target = 0.f, Seconds = 0.f, Shown = -1.f; double ChangedAt = 0; };
+		TMap<int32, FOpenIn> Opens;
+		uint32 LightMask = 0, LightMaskShown = 0xFFFFFFFFu;   // U-68: VehicleLook.LightMask (bit i = the type's light group i)
 		bool bLadderLinked = false;
 		FVector3d LadderFoot = FVector3d::ZeroVector, LadderTop = FVector3d::ZeroVector;
 		// U-18h — an animal: Animal's state, its flock's birds
@@ -666,6 +670,9 @@ private:
 	void UpdateCrews();
 	TSet<int32> CrewScratch;   // reused: no allocation in the steady state
 	void ApplyDamage(FEnt& E);
+	void ApplyLights(FEnt& E);   // U-68: VehicleLook.LightMask -> the kit's light kinds (the beacon)
+	/** U-68: per type, light group i's kind ("Beacon" ...) - filled from DPS_TkbType once the gateway sends a type's groups (⏳ not on the wire yet) */
+	TMap<int64, TArray<FName>> LightGroupKinds;
 	bool HoldsTube(const FEnt& E, double Real) const;
 	AActor* SpawnPerson(FEnt& E, const FTransform& At);
 	void ApplyPerson(FEnt& E, double SimNow, double Dt);

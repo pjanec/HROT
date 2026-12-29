@@ -299,9 +299,11 @@ def step():
                 ft.set_firing(bool(f.get("firing", True))); S.setdefault("flames", {})[v["label"]] = ft
                 log(f"{v['label']}: flamethrower on {parent.get_name()} socket {f.get('socket', 'None')}")
         for v in JOB["vehicles"]:   # ⭐ riders (U-17j): "ride": {"mount": <label>, "seat": n} — seated in play, as HROT would
-            if v["label"] in S["v"] and ("open" in v or v.get("aimSeats")):   # U-39: a kit's hinged parts (a ramp) / its seat guns aimed at a point
+            if v["label"] in S["v"] and ("open" in v or v.get("aimSeats") or v.get("openings") or v.get("lightsOn")):   # U-39: a kit's hinged parts (a ramp) / its seat guns aimed at a point
                 a = S["v"][v["label"]]
                 if "open" in v: a.set_open(float(v["open"]))
+                for k, p in (v.get("openings") or {}).items(): a.set_opening(int(k), float(p))   # U-68: {"<OpeningId>": progress} (the ambulance's rear doors)
+                for k in v.get("lightsOn") or []: log(f"{v['label']}: light kind {k} on -> {a.set_light_kind_on(k, True)} (kit kinds {list(a.kit_light_kinds())})")   # U-68: the beacon
                 for g in v.get("aimSeats") or []:
                     log(f"{v['label']}: seat {g['seat']} gun aimed -> {a.aim_seat_gun(int(g['seat']), unreal.Vector(*g['at']))}")
             if v.get("ride") and v["label"] in S["v"]:
