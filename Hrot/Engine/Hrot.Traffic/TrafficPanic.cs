@@ -98,6 +98,16 @@ public sealed class TrafficPanicSystem : IEcsModuleSystem
         if (world.Bus.IsRegistered<DetonationNotification>())
             foreach (var blast in world.ReadEvents<DetonationNotification>())
                 if (!blast.IsInnerPart) Add(net.Placement, new Vector3(blast.HitX, blast.HitY, blast.HitZ), demand.BlastRadius);   // ⭐ CE-3802
+        // ⭐⭐ CE-13320 (PD-5; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.2a) — A POLICE CORDON IS AN INCIDENT TOO:
+        //   a SUMO walker inside the ring is given up and becomes OUR civilian KEEPING HIS NETWORK ID, born aware of the scene — which is
+        //   exactly "a walker crossing the ring becomes our civilian and is warned". ⛔ No second converter and no second civilian machine:
+        //   the shot/blast path already does all of it, so the cordon only adds its ring to the frame's incidents.
+        if (world.IsComponentTypeRegistered<Hrot.Map.Common.Components.CordonState>())
+            foreach (var e in world.Query().With<Hrot.Map.Common.Components.CordonState>().Build())
+            {
+                ref readonly var cordon = ref world.GetComponentRO<Hrot.Map.Common.Components.CordonState>(e);
+                if (cordon.Outer > 0f) Add(net.Placement, new Vector3(cordon.Scene.X, cordon.Scene.Y, cordon.Scene.Z), cordon.Outer);
+            }
         double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
         if (_runtime.Current is not null)   // no SUMO running ⇒ no pedestrian to frighten (and nothing queued for later)
         {

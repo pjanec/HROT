@@ -1509,6 +1509,24 @@ roofs, frames, set-back, hunters, shoot-and-move, a 900-line staged ask machine.
 `HoldTheLineBehavior` and `CoveragePosts` as §22.1 draws it, and takes nothing from `DefencePosts`. ⚠ If the cordon ever needs men ASSIGNED to posts by coverage,
 `DefencePlan.PickAll`'s nearest-free assignment is the piece to lift — not the table.
 
+#### 22.2a Inside the cordon, as built — THREE existing mechanisms, no new ones *(aero, `2026-12-29`; CE-13320)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI, so "missing" is "not found by these")*:
+`search_graph ".*(Warn|Disperse|Cordon).*" label Class` → nothing that warns a civilian · `scripts/find.sh Dispersing` → **2 hits, and the second is the
+declaration**: `CivilianMode.Dispersing = 10` exists and `CrowdSystem.cs:94` READS it — ⛔ **nothing in production ever SETS it** (a mode designed in and
+never driven, the `R-129` shape) · `CivilianState.SetMode` is a **self-write** seam, so a cordon may not push a civilian into it (the parallel rule) ·
+⭐⭐ **`TrafficPanicSystem` (`TrafficPanic.cs`, AQ93 §15 K4/K5) already turns a SUMO pedestrian inside an incident's radius into OUR civilian KEEPING HIS
+NETWORK ID**, born aware of the incident.
+
+| row 2's piece | as built | why nothing new |
+|---|---|---|
+| ⭐ **SUMO closed inside the ring** | `CordonClosureSource` + `CordonRefreshSystem` (`Hrot.Traffic`), in `TrafficPack`'s source list — which was EMPTY before | `BridgeClosureSystem` stays the ONE writer (CE-13298); the source only ADDS edges |
+| ⭐⭐ **a SUMO walker crossing the ring becomes our civilian, same id, and is warned** | a live cordon is now an **INCIDENT** for `TrafficPanicSystem`: its ring is added to the frame's incidents beside the shots and blasts | ⛔ no second converter and no second civilian machine — the existing path already keeps the id and gives him the scene as his fright |
+| ⏳ **an explicit warning ⇒ `Dispersing`** | NOT built | the mode exists and has a reader; what it needs is a DRIVER on the civilian's own side (he decides — `SetMode` is a self-write), reading the cordon he stands in |
+
+⭐ **The cordon's geometry is `CordonState.Scene` / `.Outer`, seeded when the behaviour starts**, so the roads close and the walkers are taken while the
+constables are still walking to their posts — which is what a real cordon does.
+
 #### 22.1a-bis ⚠ A PREMISE OF §22.1 MEASURES FALSE — `IncidentPicture` is NOT built *(aero, `2026-12-29`; R-106)*
 
 📐 **Measured** (`scripts/find.sh IncidentPicture`): **zero code hits** — every hit is in `docs/`. §22.1's class diagram labels it `<<existing, IR-20>>`; that
