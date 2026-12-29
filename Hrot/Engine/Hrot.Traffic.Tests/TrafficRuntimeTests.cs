@@ -303,6 +303,34 @@ public sealed class TrafficRuntimeTests
         Assert.Empty(mirror.Replicas!.Replicas);
     }
 
+    /// <summary>⭐ CE-5524 — a drive handed to traffic where there are NO traffic settings is said once (after 2 s), never per frame.</summary>
+    [Fact]
+    public void CE5524_ADriveWithNoTrafficSettings_IsSaidOnce()
+    {
+        LoadDemoCity(out var world);
+        using var _ = world;
+        RegisterReplicaComponents(world);
+        world.RegisterComponent<TrafficDemand>();
+        world.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+        using var runtime = new TrafficRuntime(Options());
+        var mirror = new TrafficMirrorSystem(runtime, participant: null, entityMap: null, localNodeId: 1);
+        var target = new NLog.Targets.MemoryTarget("ce5524") { Layout = "${message}" };
+        var previous = NLog.LogManager.Configuration;
+        var config = new NLog.Config.LoggingConfiguration();
+        config.AddRule(NLog.LogLevel.Info, NLog.LogLevel.Fatal, target, typeof(TrafficMirrorSystem).FullName!);
+        NLog.LogManager.Configuration = config;
+        try
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic });
+            Frame(world, mirror, runtime, 10.0);
+            Assert.Empty(target.Logs);   // the settings may still be arriving
+            for (int i = 1; i <= 40; i++) Frame(world, mirror, runtime, 10.0 + i * 0.25);
+            Assert.Single(target.Logs, l => l.Contains("no traffic session"));
+        }
+        finally { NLog.LogManager.Configuration = previous; }
+    }
+
     /// <summary>N2 — the cluster's allocator is main-thread only (DdsIdAllocator is not thread-safe): SUMO steps on ANOTHER thread
     /// here, and every allocation still happens on the thread that runs the mirror.</summary>
     [Fact]

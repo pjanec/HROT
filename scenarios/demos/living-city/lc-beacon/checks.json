@@ -1,5 +1,5 @@
 {
- "$doc": "lc-beacon — VehicleLights.Emergency bits: 1 beacon, 2 siren, 4 the crew's switch.",
+ "$doc": "lc-beacon — VehicleLights.Emergency bits: 1 beacon, 2 siren, 4 the crew's switch. 'Never drives without its siren' starts at 2 s: SUMO takes the drive at about 1 s and the light rule is evaluated every 0.5 s (CE-5524).",
  "runFor": 45,
  "$doOrdersAreOperatorInputs": "the operator switching a parked car's beacon on is the thing under test",
  "golden": {
@@ -101,7 +101,16 @@
      }
     ]
    },
-   "after": 1
+   "after": 2
+  },
+  {
+   "name": "Police 2 drives on SUMO (its body follows the car SUMO holds for it)",
+   "on": "field",
+   "who": "Police 2",
+   "path": "TrafficShadowFollow.Seen",
+   "op": "==",
+   "value": 1,
+   "before": 20
   },
   {
    "name": "Police 2 reaches the end of its road",

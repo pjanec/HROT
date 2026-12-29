@@ -174,6 +174,9 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
             _replicas?.Clear();
             _replicas = new TrafficReplicas(world, _entityMap, _localNodeId);
             _replicaWorld = world;
+            _intents = null;
+            _noSessionSaid = false;
+            _noSessionSince = double.NaN;
         }
         // ⭐ R-3052 (B2) — the world was put back (a load, a checkpoint restore, or the recording restored into it — the replicas are
         //   recorded): the book is re-keyed from the world's TrafficCar entities ONCE, and this frame reconciles them with the wire.
@@ -204,7 +207,7 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
                     own = null;
                 }
             }
-            else _runtime.Request(null);
+            else { _runtime.Request(null); NoteNoSession(world, now); }
         }
         if (!ReferenceEquals(own, _adopted)) { _adopted = own; _lastResolved = double.NaN; }
         if (step == TrafficDemand.Default.StepSeconds && TryAnyDemand(world, out var anyDemand) && anyDemand.StepSeconds > 0f)
@@ -303,6 +306,35 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
         }
         _frame.Fill(_cars, _isEntity!, _lights, _peds, _isPedEntity);
         world.SetSingletonManaged(_frame);
+    }
+
+    /// <summary>How long (sim s) a drive must wait with no traffic settings before it is said — a settings entity still arriving is not reported.</summary>
+    private const double NoSessionSaySeconds = 2.0;
+    [Fdp.Core.WorldDerived("rebuilt with the replica book when the world changes")]
+    private EntityQuery? _intents;
+    [Fdp.Core.WorldDerived("diagnostic latch, cleared when the world changes")]
+    private bool _noSessionSaid;
+    [Fdp.Core.WorldDerived("when the unserved drive was first seen, cleared when the world changes")]
+    private double _noSessionSince = double.NaN;
+
+    /// <summary>
+    /// ⭐ <c>CE-5524</c> (AQ93 §12.1: no <c>TrafficDemand</c>, no SUMO) — a drive handed to traffic on a world with a net but NO traffic settings goes on its
+    /// executor's own path after the hold; said ONCE per world, so a scenario's author is not left reading an 8 s wait.
+    /// </summary>
+    private void NoteNoSession(EntityRepository world, double now)
+    {
+        if (_noSessionSaid || !world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() || TryAnyDemand(world, out _)) return;
+        _intents ??= world.Query().With<Fdp.Toolkit.Navigation.NavigationIntent>().Build();
+        foreach (var e in _intents)
+        {
+            if (world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).Mode != Fdp.Toolkit.Navigation.NavigationMode.Traffic) continue;
+            if (double.IsNaN(_noSessionSince)) _noSessionSince = now;
+            if (now - _noSessionSince < NoSessionSaySeconds) return;
+            _noSessionSaid = true;
+            Fdp.Core.Logging.FdpLog<TrafficMirrorSystem>.Info("[Traffic] no traffic session (no TrafficDemand): a drive handed to traffic goes on its own path");
+            return;
+        }
+        _noSessionSince = double.NaN;
     }
 
     private Func<TrafficCarPose, bool>? _isEntity;
