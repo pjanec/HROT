@@ -696,6 +696,9 @@ namespace Fdp.Toolkit.Terrain
             return m;
         }
 
+        /// <summary>⭐ <c>CE-13291</c> — door <paramref name="door"/>'s kind, read from its opening (the one source).</summary>
+        public TerrainDoorKind DoorKindOf(int door) => Panels[Doors[door].Panel].Openings[Doors[door].Opening].DoorKind;
+
         /// <summary>The index of the door whose terrain-object key is <paramref name="key"/>, or −1.</summary>
         public int DoorIndexOf(string key) => _doorIndex.Value.TryGetValue(key, out int i) ? i : -1;
 

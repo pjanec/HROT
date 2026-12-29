@@ -6,7 +6,7 @@ namespace Fdp.Toolkit.Terrain
 {
     /// <summary>One opening of a panel, in the panel's list order (the wire's <c>WindowDamage.Opening</c>).</summary>
     /// <param name="DoorIndex">⭐ CE-11133 — a MOVING building's door: its index in the layout (a client keys the live door <c>frame/&lt;vehicle network id&gt;/&lt;DoorIndex&gt;</c>, <c>FrameDoors.KeyOf</c>); −1 otherwise.</param>
-    public sealed record OpeningRecord(int Index, string Kind, float At, float Width, float Sill, float Head, bool Glazed, string? DoorKey, string? DoorId, int DoorIndex = -1, string? DoorKind = null);
+    public sealed record OpeningRecord(int Index, string Kind, float At, float Width, float Sill, float Head, bool Glazed, string? DoorKey, string? DoorId, int DoorIndex = -1, string DoorKind = "Single");
 
     /// <summary>One wall panel of a group, at its <see cref="BuildingPanelIndex"/> rank (the wire's <c>BuildingDamage.Panel</c> / <c>WindowDamage.Panel</c>).</summary>
     /// <param name="Merged">⭐ CE-11133 — a moving building's wall that IS the vehicle's hull: the vehicle's model draws it, a client must NOT (its openings still say where the vehicle's own are).</param>
@@ -50,8 +50,7 @@ namespace Fdp.Toolkit.Terrain
                     string? id = null;
                     if (op.DoorKey != null) { int slash = op.DoorKey.LastIndexOf('/'); id = slash >= 0 ? op.DoorKey.Substring(slash + 1) : op.DoorKey; }
                     openings[o] = new OpeningRecord(o, op.Kind switch { TerrainOpeningKind.Door => "door", TerrainOpeningKind.Window => "window", _ => "gap" },
-                                                    op.At, op.Width, op.SillZ, op.HeadZ, op.Glazed, op.DoorKey, id, op.DoorKey != null ? world.DoorIndexOf(op.DoorKey) : -1,
-                                                    op.Kind == TerrainOpeningKind.Door ? op.DoorKind.ToString() : null);   // ⭐ CE-13291 (D-11)
+                                                    op.At, op.Width, op.SillZ, op.HeadZ, op.Glazed, op.DoorKey, id, op.DoorKey != null ? world.DoorIndexOf(op.DoorKey) : -1, op.DoorKind.ToString());
                 }
                 panels.Add(new PanelRecord(rank, p.A, p.B, p.BaseZ, p.TopZ, p.Thickness, p.Storey, p.Material?.Name ?? "", openings, p.Merged));
             }

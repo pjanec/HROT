@@ -89,15 +89,16 @@ public sealed class FrameInteriorLayer3D : ISceneLayer, IDisposable
         var local = pose.Pieces.Local;
         if (local.Doors.Count == 0) return;
         var leaves = local.DoorLeaves;
-        Span<(Vector3 Centre, Quaternion Rotation, Vector3 Half)> boxes = stackalloc (Vector3, Quaternion, Vector3)[DoorLeaf3D.MaxBoxes];
         for (int d = 0; d < local.Doors.Count && d < leaves.Count; d++)
         {
             var state = pose.Doors is { } doors && d < doors.Count ? doors[d] : local.Doors[d].Initial;
             if (leaves[d].Footprint.Length < 4 || DoorLeaf3D.TargetAngle(state) is not { } target) continue;
-            int count = DoorLeaf3D.Boxes(leaves[d], local.Doors[d].Kind, _swing.Angle(pose.Entity, target, simTime, d), boxes);   // ⭐ CE-13291 D-10
-            for (int i = 0; i < count; i++)
+            float angle = _swing.Angle(pose.Entity, target, simTime, d);
+            var kind = local.DoorKindOf(d);   // ⭐ CE-13291 — one or two leaves, or a roll-up panel
+            for (int part = 0; part < DoorLeaf3D.PartCount(kind); part++)
             {
-                var model = Matrix4x4.CreateScale(boxes[i].Half * 2f) * Matrix4x4.CreateFromQuaternion(boxes[i].Rotation) * Matrix4x4.CreateTranslation(boxes[i].Centre) * body;
+                var (centre, rotation, half) = DoorLeaf3D.Box(leaves[d], angle, kind, part);
+                var model = Matrix4x4.CreateScale(half * 2f) * Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(centre) * body;
                 DrawLeaf(DoorLeaf3D.ColourOf(state), HrotToRaylib.ModelFromHrot(model));
                 LeavesDrawn++;
             }

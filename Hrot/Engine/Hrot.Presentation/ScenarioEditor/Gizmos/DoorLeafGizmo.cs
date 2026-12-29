@@ -9,7 +9,7 @@ namespace Hrot.ScenarioEditor.Gizmos;
 /// <summary>
 /// ⭐ <c>CE-3117</c> — the <b>doors</b> debug layer (📄 docs/DESIGN_Terrain_Combat_Tuning.md §5a): each door's leaf as a short line
 /// from its hinge — along the wall when closed or locked, swung 90° when open — coloured by its live state (grey closed, green open,
-/// purple locked, red ✕ destroyed). ⭐ CE-13291 D-10 — drawn by the door's KIND (<see cref="Segments"/>). The leaf geometry is the terrain's (<see cref="TerrainWorld.DoorLeaves"/>, index-aligned with
+/// purple locked, red ✕ destroyed). The leaf geometry is the terrain's (<see cref="TerrainWorld.DoorLeaves"/>, index-aligned with
 /// <see cref="TerrainWorld.Doors"/>); the state is <see cref="DoorStates.Of(ISimulationView, TerrainWorld)"/>, i.e. the recorded
 /// <c>DoorState</c> of each door entity, so replay shows it too wherever the terrain is loaded (the Replay Browser: <c>CE-3118</c>).
 /// Toggled by the <c>Doors</c> bit of the layer control.
@@ -52,65 +52,60 @@ public sealed class DoorLeafGizmo : IGlobalStatelessGizmo
         if (mapView is { Active: true } && mapView.MetresPerPixel > MaxMetresPerPixel) return;
         var states = DoorStates.Of(repo, world);
         var leaves = world.DoorLeaves;
-        Span<(Vector2 From, Vector2 To)> segments = stackalloc (Vector2, Vector2)[MaxSegments];
         for (int i = 0; i < world.Doors.Count && i < leaves.Count; i++)
         {
             var fp = leaves[i].Footprint;
             if (fp.Length < 4) continue;
             var (hinge, closedTip) = Leaf(fp);
+            var kind = world.DoorKindOf(i);
             float z = leaves[i].BaseZ;
             var h3 = new Vector3(hinge, z);
             if (mapView != null && !mapView.Contains(h3)) continue;
-            if (states[i] == TerrainDoorState.Destroyed)
+            switch (states[i])
             {
-                var mid = new Vector3((hinge + closedTip) * 0.5f, z);
-                draw.DrawLine(mid + new Vector3(-0.4f, -0.4f, 0), mid + new Vector3(0.4f, 0.4f, 0), DestroyedColor, 2.5f, layer: DebugTraceLayers.Doors);
-                draw.DrawLine(mid + new Vector3(-0.4f, 0.4f, 0), mid + new Vector3(0.4f, -0.4f, 0), DestroyedColor, 2.5f, layer: DebugTraceLayers.Doors);
-                continue;
+                case TerrainDoorState.Open:
+                    for (int part = 0; part < OpenLineCount(kind); part++)
+                    {
+                        var (from, to) = OpenLine(hinge, closedTip, kind, part);
+                        draw.DrawLine(new Vector3(from, z), new Vector3(to, z), OpenColor, 3f, layer: DebugTraceLayers.Doors);
+                    }
+                    break;
+                case TerrainDoorState.Locked:
+                    draw.DrawLine(h3, new Vector3(closedTip, z), LockedColor, 3f, layer: DebugTraceLayers.Doors);
+                    break;
+                case TerrainDoorState.Destroyed:
+                    var mid = new Vector3((hinge + closedTip) * 0.5f, z);
+                    draw.DrawLine(mid + new Vector3(-0.4f, -0.4f, 0), mid + new Vector3(0.4f, 0.4f, 0), DestroyedColor, 2.5f, layer: DebugTraceLayers.Doors);
+                    draw.DrawLine(mid + new Vector3(-0.4f, 0.4f, 0), mid + new Vector3(0.4f, -0.4f, 0), DestroyedColor, 2.5f, layer: DebugTraceLayers.Doors);
+                    break;
+                default:
+                    draw.DrawLine(h3, new Vector3(closedTip, z), ClosedColor, 3f, layer: DebugTraceLayers.Doors);
+                    break;
             }
-            int count = Segments(fp, world.Doors[i].Kind, states[i], segments);
-            for (int s = 0; s < count; s++)
-                draw.DrawLine(new Vector3(segments[s].From, z), new Vector3(segments[s].To, z), ColorOf(states[i]), 3f, layer: DebugTraceLayers.Doors);
         }
-    }
-
-    /// <summary>The most lines <see cref="Segments"/> writes.</summary>
-    public const int MaxSegments = 2;
-
-    /// <summary>How far inside an open Garage door's line is drawn (m).</summary>
-    public const float GarageOpenInset = 1f;
-
-    /// <summary>
-    /// ⭐ CE-13291 D-10 (📄 docs/DESIGN_Building_Interiors.md §3m.6) — the lines of a standing door by kind and state, written into <paramref name="into"/>
-    /// (at least <see cref="MaxSegments"/>); returns the count. The one shape both <see cref="Draw"/> and <see cref="DoorPickGizmo"/> use. Single: the leaf,
-    /// along the wall or swung open. Double: two half leaves from the two jambs. Garage: the whole opening, moved <see cref="GarageOpenInset"/> to +n when
-    /// open. Locked: the whole opening, every kind. ⛔ Hot path: no allocation.
-    /// </summary>
-    public static int Segments(Vector2[] fp, TerrainDoorKind kind, TerrainDoorState state, Span<(Vector2 From, Vector2 To)> into)
-    {
-        var (hinge, closedTip) = Leaf(fp);
-        bool open = state == TerrainDoorState.Open;
-        if (kind == TerrainDoorKind.Double && state != TerrainDoorState.Locked)
-        {
-            var mid = (hinge + closedTip) * 0.5f;
-            var swung = OpenTip(hinge, mid) - hinge;   // half the width, toward +n
-            into[0] = (hinge, open ? hinge + swung : mid);
-            into[1] = (closedTip, open ? closedTip + swung : mid);
-            return 2;
-        }
-        if (kind == TerrainDoorKind.Garage && open)
-        {
-            var inward = OpenTip(hinge, closedTip) - hinge;
-            inward *= GarageOpenInset / inward.Length();
-            into[0] = (hinge + inward, closedTip + inward);
-            return 1;
-        }
-        into[0] = (hinge, open ? OpenTip(hinge, closedTip) : closedTip);
-        return 1;
     }
 
     /// <summary>The hinge and the closed tip of a leaf footprint built as <c>{ p0−n, p1−n, p1+n, p0+n }</c> (<c>BuildDoorLeaves</c>).</summary>
     public static (Vector2 Hinge, Vector2 ClosedTip) Leaf(Vector2[] fp) => ((fp[0] + fp[3]) * 0.5f, (fp[1] + fp[2]) * 0.5f);
+
+    /// <summary>The length (m) of the tick an open Garage door leaves at each jamb: the panel is rolled up, so the doorway is clear in plan.</summary>
+    public const float GarageTick = 0.3f;
+
+    /// <summary>⭐ CE-13291 — how many lines an OPEN door of <paramref name="kind"/> draws.</summary>
+    public static int OpenLineCount(TerrainDoorKind kind) => kind == TerrainDoorKind.Single ? 1 : 2;
+
+    /// <summary>⭐ CE-13291 — line <paramref name="part"/> of an OPEN door in plan: a Single leaf swung from its hinge; a Double's two half leaves, each from its own jamb to the same side;
+    /// a Garage's two jamb ticks.</summary>
+    public static (Vector2 From, Vector2 To) OpenLine(Vector2 hinge, Vector2 closedTip, TerrainDoorKind kind, int part)
+    {
+        if (kind == TerrainDoorKind.Single) return (hinge, OpenTip(hinge, closedTip));
+        var d = closedTip - hinge;
+        var side = new Vector2(-d.Y, d.X);
+        var jamb = part == 0 ? hinge : closedTip;
+        if (kind == TerrainDoorKind.Double) return (jamb, jamb + side * 0.5f);
+        float width = d.Length();
+        return (jamb, jamb + (width > 0f ? side / width * GarageTick : Vector2.Zero));
+    }
 
     /// <summary>The tip of the leaf swung 90° on its hinge (to the footprint's +n side).</summary>
     public static Vector2 OpenTip(Vector2 hinge, Vector2 closedTip)

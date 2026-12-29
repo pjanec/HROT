@@ -54,6 +54,9 @@ public sealed class PickerRequest
     /// </summary>
     public string? InitialSelectionId { get; init; }
 
+    /// <summary>⭐ CE-6694 — when <see cref="InitialSelectionId"/> selects nothing, the NEWEST recent entry this accepts is pre-selected instead; null = no fallback.</summary>
+    public Func<PickerEntry, bool>? RecentFallback { get; init; }
+
     /// <summary>Layout to use for rendering items.</summary>
     public PickerLayout Layout { get; init; } = PickerLayout.Standard;
 

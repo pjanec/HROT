@@ -50,19 +50,17 @@ public sealed class EntityPartPicker : IPicker3D
         var end = origin + direction * maxDistance;
         float best = maxDistance;
         OwnRide(world, _bodies.FirstPerson, _own);
-        Span<(Vector3 Centre, Quaternion Rotation, Vector3 Half)> boxes = stackalloc (Vector3, Quaternion, Vector3)[DoorLeaf3D.MaxBoxes];
         foreach (var e in _query!)
         {
             if (_own.Contains(e)) continue;   // ⭐ CE-1080 — never the operator's own body; ⭐ CE-1307 — nor the vehicle he rides, nor what rides it
-            int count = _bodies.TryGetBoxes(world, e, tkb, boxes);
-            if (count == 0) continue;   // not drawn ⇒ not aimed at
+            if (!_bodies.TryGetBox(world, e, tkb, out var centre, out var rotation, out var half)) continue;   // not drawn ⇒ not aimed at
             float t;
             if (BodyPartRay.TryHit(world, e, origin, end, _scratch, out var part, out bool hasParts)) t = part.T * maxDistance;
             else if (hasParts) continue;   // through the gap between his arm and his chest
             else if (IsDrawnAsPerson(tkb, world, e)
                      && BodyPartRay.Person(world, e, world.GetComponentRO<SimTransform>(e), 0f, origin, end, out var p) == BodyPartTest.Hit)
                 t = p.T * maxDistance;   // a figure the sim does not mark a pedestrian here (no VehicleParams on this node)
-            else if (!IsDrawnAsPerson(tkb, world, e) && NearestBox(origin, direction, boxes[..count], out float tb)) t = tb;
+            else if (!IsDrawnAsPerson(tkb, world, e) && RayBox.Intersect(origin, direction, centre, rotation, half, out float tb)) t = tb;
             else continue;
             if (t > best) continue;
             best = t;
@@ -70,14 +68,6 @@ public sealed class EntityPartPicker : IPicker3D
             hit = new PickResult(origin + direction * t, PickKind.Entity, t, net);
         }
         return hit.Kind == PickKind.Entity;
-    }
-
-    private static bool NearestBox(Vector3 origin, Vector3 direction, ReadOnlySpan<(Vector3 Centre, Quaternion Rotation, Vector3 Half)> boxes, out float t)
-    {
-        t = float.MaxValue;
-        for (int i = 0; i < boxes.Length; i++)
-            if (RayBox.Intersect(origin, direction, boxes[i].Centre, boxes[i].Rotation, boxes[i].Half, out float at) && at < t) t = at;
-        return t < float.MaxValue;
     }
 
     /// <summary>
