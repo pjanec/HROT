@@ -2422,11 +2422,17 @@ void UHrotDpsWorld::OnTerrainPart(const FHrotDpsSample& S)
 	const FString Tpl = UTF8_TO_TCHAR(D.Template);
 	const bool bBunker = D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding && Tpl == TEXT("bunker");   // U-34: the room has no material, only its template
 	const bool bBuried = D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuried;   // U-35: a buried volume - the landscape's cut, the room's ceiling
-	const bool bDrawn = !D.GroundRelative && (!Mat.IsEmpty() || bBunker || bBuried) && D.Points._length >= 3
-		&& (D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindSlab || D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindRamp
-			|| D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding || bBuried);
+	const bool bDeckKind = D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindSlab || D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindRamp;
+	const FString Structure = UTF8_TO_TCHAR(D.Structure);
+	// U-67 (user: "only the pylon is rendered from the bridge"): a bridge's slab and ramps arrive GROUND-RELATIVE (DPS guide, DD-036: "Z ... the height
+	// ABOVE THE GROUND under that point when GroundRelative (a bridge's slab and ramps, as Deck)") - they were dropped here, so only the pier drew
+	const bool bDeck = bDeckKind && !Structure.IsEmpty();
+	const bool bDrawn = (!D.GroundRelative || bDeckKind) && (!Mat.IsEmpty() || bBunker || bBuried || bDeck) && D.Points._length >= 3
+		&& (bDeckKind || D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding || bBuried);
 	if (!bDrawn) { if (TerrainParts.Remove(Label)) PartsChangedAt = RealNow(); Count(TEXT("terrain part: not drawn")); return; }
-	FPartIn P; P.Kind = uint8(D.Kind); P.Height = D.Height; P.BaseZ = D.BaseZ; P.Material = Mat; P.Template = Tpl;
+	FPartIn P; P.Kind = uint8(D.Kind); P.Height = D.Height; P.BaseZ = D.BaseZ; P.Material = Mat; P.Template = Tpl; P.Structure = Structure; P.bGroundRel = D.GroundRelative;
+	if (bDeck) UE_LOG(LogHrotDpsWorld, Display, TEXT("bridge part %s (%s): %s, %d points, %s, material '%s'"), *Label, *Structure,
+		D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindSlab ? TEXT("slab") : TEXT("ramp"), int32(D.Points._length), D.GroundRelative ? TEXT("ground-relative") : TEXT("absolute"), *Mat);
 	for (uint32 I = 0; I < D.Points._length; ++I) P.Points.Add(FVector3d(D.Points._buffer[I].X, D.Points._buffer[I].Y, D.Points._buffer[I].Z));
 	const bool bNet = P.Material == TEXT("anti-drone-net");
 	TerrainParts.Add(Label, MoveTemp(P));
@@ -2809,8 +2815,8 @@ void UHrotDpsWorld::TickParts(double)
 	TSet<FString> Paneled;
 	for (const TPair<FString, FBuildingIn>& It : BuildingPanels) if (!It.Value.Label.StartsWith(TEXT("frame/"))) Paneled.Add(It.Value.Label);
 	struct FSec { TArray<FVector> V; TArray<int32> T; TArray<FVector> N; TArray<FVector2D> UV; };
-	constexpr int32 NSec = 11;
-	FSec Sec[NSec];   // 0 floor, 1 roof (the ground's look), 2 net, 3 other, 4 camouflage net, 5 a bunker's plank walls (U-34); U-37 walls: 6 brick, 7 plaster (concrete), 8 old plaster (any other), 9 glass, 10 window frame
+	constexpr int32 NSec = 13;
+	FSec Sec[NSec];   // 0 floor, 1 roof (the ground's look), 2 net, 3 other, 4 camouflage net, 5 a bunker's plank walls (U-34); U-37 walls: 6 brick, 7 plaster (concrete), 8 old plaster (any other), 9 glass, 10 window frame; U-67: 11 a bridge deck's top, 12 its concrete
 	auto SlotOf = [](const FString& M) { return M == TEXT("boards") ? 0 : (M == TEXT("branches") || M == TEXT("log-earth")) ? 1 : M == TEXT("anti-drone-net") ? 2 : M == TEXT("camo-net") ? 4 : 3; };
 	// U-33: a net is a SHEET (UVs in metres: the material's lattice at true scale), never a box; the vertex at HROT (x, y, z)
 	auto Vtx = [this](FSec& S, const FVector3d& Q, double U, double Vv, const FVector& Nrm)
@@ -2876,7 +2882,7 @@ void UHrotDpsWorld::TickParts(double)
 		for (const FHitResult& H : Hits) if (Cast<ALandscapeProxy>(H.GetActor())) { OutZ = H.ImpactPoint.Z + GroundChangeCmAt(H.ImpactPoint); return true; }
 		return false;
 	};
-	int32 Nets = 0, Torn = 0, Bunkers = 0, Buried = 0;
+	int32 Nets = 0, Torn = 0, Bunkers = 0, Buried = 0, BridgeParts = 0;
 	for (const TPair<FString, FPartIn>& It : TerrainParts)
 	{
 		const FPartIn& P = It.Value;
@@ -3013,8 +3019,37 @@ void UHrotDpsWorld::TickParts(double)
 			for (const FVector3d& Q : P.Points) { Top.Add(FVector3d(Q.X, Q.Y, P.BaseZ + FMath::Max(P.Height, 0.02f))); Bot.Add(FVector3d(Q.X, Q.Y, P.BaseZ)); }
 		else
 		{
-			const double Th = P.Material == TEXT("boards") ? 0.05 : 0.3;
-			for (const FVector3d& Q : P.Points) { Top.Add(Q); Bot.Add(FVector3d(Q.X, Q.Y, Q.Z - Th)); }
+			const bool bBridge = !P.Structure.IsEmpty();
+			const double Th = P.Material == TEXT("boards") ? 0.05 : bBridge ? 0.6 : 0.3;   // U-67: a bridge deck 0.6 m (its pier stops 0.6 m under the top, DESIGN_Terrain_OSM_Bridges §9)
+			bool bLost = false;
+			for (const FVector3d& Q : P.Points)
+			{
+				FVector3d T = Q;
+				if (P.bGroundRel)   // U-67: the height above the drawn ground under the point (the landscape + the scenario's reshaping)
+				{
+					double Gz = 0.0;
+					if (!GroundCmAt(Q, Gz)) { bLost = true; break; }
+					T.Z = (Gz - OriginCm.Z) / 100.0 + Q.Z;
+				}
+				Top.Add(T); Bot.Add(FVector3d(T.X, T.Y, T.Z - Th));
+			}
+			if (bLost) { UE_LOG(LogHrotDpsWorld, Warning, TEXT("bridge part %s: no ground under a corner - not drawn"), *It.Key); continue; }
+			if (bBridge)
+			{
+				// the deck's top dark asphalt, its sides and underside concrete - the offline bridges' two materials (hrot_add_bridges.py)
+				if (Top.Num() > 1 && Top[0].Equals(Top.Last())) { Top.Pop(); Bot.Pop(); }
+				if (Top.Num() < 3) continue;
+				double A2 = 0; for (int32 I = 0; I < Top.Num(); ++I) { const FVector3d& a = Top[I]; const FVector3d& b = Top[(I + 1) % Top.Num()]; A2 += a.X * b.Y - b.X * a.Y; }
+				if (A2 < 0) { Algo::Reverse(Top); Algo::Reverse(Bot); }
+				for (int32 I = 1; I + 1 < Top.Num(); ++I) { Tri1(Sec[11], Top[0], Top[I], Top[I + 1], true); Tri1(Sec[12], Bot[0], Bot[I], Bot[I + 1], false); }
+				for (int32 I = 0; I < Top.Num(); ++I) { const int32 J = (I + 1) % Top.Num(); Quad2(Sec[12], Bot[I], Bot[J], Top[J], Top[I]); }
+				FVector3d Mid = FVector3d::ZeroVector; for (const FVector3d& Q : Top) Mid += Q; Mid /= Top.Num();
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("bridge part %s drawn: top z %.2f .. %.2f m, centre HROT (%.1f, %.1f) = Unreal %s"), *It.Key,
+					FMath::Min(FMath::Min(Top[0].Z, Top[1].Z), Top[2].Z), FMath::Max(FMath::Max(Top[0].Z, Top[1].Z), Top[2].Z), Mid.X, Mid.Y,
+					*HrotDpsMotion::ToUnreal(Mid, OriginCm).ToString());
+				++BridgeParts;
+				continue;
+			}
 		}
 		if (Top.Num() > 1 && Top[0].Equals(Top.Last())) { Top.Pop(); Bot.Pop(); }
 		if (Top.Num() < 3) continue;
@@ -3136,7 +3171,8 @@ void UHrotDpsWorld::TickParts(double)
 		TEXT("/Game/Hrot/M_HrotNet.M_HrotNet"), TEXT("/Game/Hrot/M_HrotPartOther.M_HrotPartOther"), TEXT("/Game/Hrot/M_HrotCamoNet.M_HrotCamoNet"),   // U-33: the nets masked
 		TEXT("/Game/Fab/Megascans/Surfaces/Wooden_Planks_ub1obimfw/Medium/ub1obimfw_tier_2/Materials/MI_ub1obimfw.MI_ub1obimfw"),   // U-34: a bunker's plank walls
 		TEXT("/Game/Hrot/MI_Hrot_Brick.MI_Hrot_Brick"), TEXT("/Game/Hrot/MI_Hrot_Plaster.MI_Hrot_Plaster"), TEXT("/Game/Hrot/MI_Hrot_OldPlaster.MI_Hrot_OldPlaster"),   // U-37: the look level's house walls (hrot_look.step_buildings)
-		TEXT("/Game/Hrot/M_HrotGlass.M_HrotGlass"), TEXT("/Game/Hrot/M_HrotFrame.M_HrotFrame") };
+		TEXT("/Game/Hrot/M_HrotGlass.M_HrotGlass"), TEXT("/Game/Hrot/M_HrotFrame.M_HrotFrame"),
+		TEXT("/Game/Hrot/M_HrotBridgeDeck.M_HrotBridgeDeck"), TEXT("/Game/Hrot/M_HrotBridgeConcrete.M_HrotBridgeConcrete") };   // U-67
 	int32 Tris = 0;
 	for (int32 K = 0; K < NSec; ++K)
 	{
@@ -3160,8 +3196,8 @@ void UHrotDpsWorld::TickParts(double)
 	PartsActor = A;
 	for (const TPair<FString, FPartIn>& It : TerrainParts)
 		if (It.Value.Template == TEXT("bunker") && !BuriedOwners.Contains(It.Key) && !Paneled.Contains(It.Key)) { FString Key = It.Key; Key.RemoveFromEnd(TEXT("/0")); DressBunker(A, Key, It.Value); }
-	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays, %d bunkers, %d buried volumes, %d buried buildings); building panels: %d samples, %d labels, %d walls, %d openings, %d walkables, %d ladders"),
-		TerrainParts.Num(), Tris, Nets, Torn, Bunkers, Buried, BuriedOwners.Num(), BuildingPanels.Num(), Paneled.Num(), PanelWalls, PanelOpenings, PanelWalks, PanelLadders);
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain parts: %d drawn, %d triangles (%d net parts, %d torn bays, %d bunkers, %d buried volumes, %d buried buildings, %d bridge parts); building panels: %d samples, %d labels, %d walls, %d openings, %d walkables, %d ladders"),
+		TerrainParts.Num(), Tris, Nets, Torn, Bunkers, Buried, BuriedOwners.Num(), BridgeParts, BuildingPanels.Num(), Paneled.Num(), PanelWalls, PanelOpenings, PanelWalks, PanelLadders);
 	Count(TEXT("terrain parts drawn"));
 }
 

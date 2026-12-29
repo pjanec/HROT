@@ -124,7 +124,7 @@ void AHrotDpsGameMode::StartPlay()
 			FVector P; FQuat Q; int32 Dom = 0;
 			if (!Cam || !FW || !FW->PoseNow(FollowId, P, Q, Dom)) return;
 			Cam->Follow(FollowId, 40.f); *bDone = true;
-			UE_LOG(LogHrotDpsGame, Display, TEXT("HROT IG: following entity %d (-HrotIgFollow)"), FollowId);
+			UE_LOG(LogHrotDpsGame, Display, TEXT("HROT IG: following entity %d (-HrotIgFollow) at %s facing yaw %.0f"), FollowId, *P.ToString(), Q.Rotator().Yaw);
 		}), 1.0f, true);
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("HrotIgFollowFirst")))   // a live check without a station view: follow the first unit with a body

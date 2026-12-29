@@ -1443,6 +1443,9 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
             //   for the same reason.
             // ⭐ CE-1437 (AQ108 §2.10) — NOT registered here any more: this host offers its transport + choice (IProvidesRunControls) and
             //   LocalWindowController.ComposeRunControls registers the ONE toolbar entry for the process, by rule.
+            // ⭐ CE-6668 (R-1071) — a Save with half-built rules says so (the editor registers the same section)
+            if (_scenarioSession != null && _behaviorRegistry != null && _context != null)
+                Hrot.Editor.AiShared.Scenarios.SaveWarningStatusBarSection.Register(windowManager.StatusBar, _scenarioSession, _context.World, _behaviorRegistry, "Scenario");
             // ⭐ CE-4097 part two (AQ108 D11) — the status-bar note while a Preview / Live run goes (the editor registers the same section)
             if (_clusterTimeAdapter != null)
                 Hrot.UI.Common.Panels.RunNoteStatusBarSection.Register(windowManager.StatusBar, _clusterTimeAdapter, "Scenario");
@@ -2111,7 +2114,8 @@ public sealed class CgfSubsystem : ISubsystem, Hrot.Training.Station.IProvidesTr
             router:       router,
             hasInventory: () => _clusterTimeAdapter?.RunChoice?.Gate.HasInventory ?? true,   // ⭐ CE-1442
             runChoice:    () => _clusterTimeAdapter?.RunChoice,   // ⭐ CE-4141 — Open and go live
-            paramEditService: () => _facetEditService);   // ⭐ AQ108 D24 — the Run setup's typed param rows
+            paramEditService: () => _facetEditService,   // ⭐ AQ108 D24 — the Run setup's typed param rows
+            currentAsset: () => Hrot.Editor.AiShared.Browser.CurrentPickerAsset.For(windowManager.CurrentPerspective, _aiDocumentManager, _scenarioSession?.LoadedScenarioName, catalog));   // ⭐ CE-6694
 
         // ⭐⭐ The New-Asset flow: recipe picker → Save-As browser for the name/folder → the ONE
         //    create-core. ⚠ `_assetCreateController` is non-null here because WireAssetCreation runs
