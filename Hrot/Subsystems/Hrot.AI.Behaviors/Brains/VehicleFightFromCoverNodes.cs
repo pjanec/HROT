@@ -997,12 +997,42 @@ namespace Hrot.AI.Behaviors.Brains
                 if (threatAt is { } t && minRange > 0f && new Vector2(at.X - t.X, at.Y - t.Y).Length() < minRange) continue;
                 if (PositionHeat.IsBurnedAt(ref mem, at, now, rules)) continue;
                 if (PeekAndFireNodes.ClaimedByAFriend(world, self, at, now)) continue;
+                if (FriendStandsOn(world, self, at, MathF.Max(rules.MatchRadius, ArrivalRadius))) continue;   // ⭐ CE-2619 — a hull's length, at least the arrival radius
                 float score = r.Score - PositionHeat.Penalty(ref mem, at, now, rules);
                 if (score <= best) continue;   // ties keep the sensor's order
                 best = score;
                 point = at;
             }
             return !float.IsNegativeInfinity(best);
+        }
+
+        /// <summary>⭐ <c>CE-2619</c> — a living friend (not riding aboard: his carrier is the body that counts) stands within <paramref name="radius"/>
+        /// (this hull's length, at least <see cref="ArrivalRadius"/>: arrived there, it would stand on him) of <paramref name="at"/>. 📐 <c>ua-hill-attack</c>: each T-72's best hide was the OTHER T-72's own spot — the claims
+        /// (<see cref="PeekAndFireNodes.ClaimedByAFriend(EntityRepository, Entity, Vector3, double)"/>) cover where a friend is GOING, not where he
+        /// IS — so they swapped places through each other and the collision cost both 82 % of their health. The men's per-frame grid
+        /// (the men's grid, <c>UnderFire.AnyMan</c>) answers it; a friend's position is a stable read here (motion writes it, no brain does).</summary>
+        internal static bool FriendStandsOn(EntityRepository world, Entity self, Vector3 at, float radius)
+        {
+            if (!world.IsComponentTypeRegistered<EntityInfo>() || !world.HasComponent<EntityInfo>(self)) return false;
+            var test = new SpotTest
+            {
+                World = world, Self = self, Force = world.GetComponentRO<EntityInfo>(self).ForceId, At = at, R2 = radius * radius,
+                Embarked = world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(),
+            };
+            return global::Hrot.AI.Behaviors.Brains.UnderFire.AnyMan(world, new Vector2(at.X, at.Y), radius, ref test);
+        }
+
+        private struct SpotTest : Fdp.Toolkit.Spatial.FrameEntityGrid.ICandidateTest
+        {
+            public EntityRepository World; public Entity Self; public ForceId Force; public Vector3 At; public float R2; public bool Embarked;
+            public bool Test(Entity e)
+            {
+                if (e.Equals(Self) || !World.IsAlive(e) || World.GetComponentRO<EntityInfo>(e).ForceId != Force) return false;
+                if (Embarked && World.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e)) return false;
+                if (Fdp.Toolkit.Combat.Injury.StateOf(World, e) >= Fdp.Toolkit.Combat.InjuryState.Incapacitated) return false;
+                var d = World.GetComponentRO<SimTransform>(e).Position - At;
+                return d.X * d.X + d.Y * d.Y < R2;
+            }
         }
 
         /// <summary>The hide sensor always; the firing-point sensor while hidden or about to expose — both at the freshest evidence (D14).</summary>
