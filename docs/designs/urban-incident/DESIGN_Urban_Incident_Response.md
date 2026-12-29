@@ -1623,8 +1623,16 @@ and the threat layer outranks the task layer. ⭐ Any scene with armed responder
 
 | finding | state |
 |---|---|
-| ⛔ **Both medics pick the SAME casualty** (measured: both walked to Down 2 at (144, 146)) — there is no claiming, so two medics can work one man while another bleeds | `CE-14042`, open. ⭐ It still passes here because the second medic re-asks and the first has stabilised his man by then — ⚠ that is luck of timing, not a design |
+| ✅ **Both medics picked the SAME casualty** (measured: both walked to Down 2) | **FIXED `2026-12-29` — `CE-14042`.** ⭐ `CasualtyClaim`, the `CoverClaim` pattern: the claim lives on the CLAIMER (a SELF-write, which the parallel rule allows), the triage query hides a claimed man from the OTHER medics, my own claim never hides my own man, and `ClaimSeconds` lapses it so a medic who never arrives reserves nobody for ever. 📐 Measured gain: the last casualty reached at **44.5 s instead of 54 s** |
 | ⚠ **Casualties bleed while they wait**: measured health 20 → 11 and 50 → 18 over a minute, and in one free-running editor pass **Hurt 1 bled to death before a medic reached him** | realistic, and the reason triage exists — ⭐ but it means the outcome depends on how many medics the scene has. Noted in §21.6; ⛔ no row asserts all four survive by a fixed time |
+
+### 21.7c ⚠ WHAT CLAIMING CHANGED IN THE SCENARIO — **a row that was never realism** *(R-3130)*
+
+📌 With claiming the row *"Down 1 (incapacitated) is stabilised before Hurt 1 (wounded)"* went red: **Hurt 1 at 30.5 s, Down 1 at 30.75 s.**
+⛔ **That is not a regression — the row was asserting something only ONE medic can give.** ⭐ Once a medic has CLAIMED Down 1, the other medic
+rightly moves to the next UNCLAIMED man, and the worst man available to *him* may be wounded. ⇒ by R-3130 the row was reworded to the realism it
+stood for: **both incapacitated men are stabilised before the LAST wounded man**, which is what triage with two medics actually promises.
+⚠ The per-medic realism — *each takes the worst man available to him* — is what the generator's own rails assert.
 
 ⛔ **HISTORY — the three theories this replaced, each disproved by measurement:** the one-empty-answer latch *(fixed and railed, but it changed
 nothing)* · the solver snapshot's component mask *(components are snapshotable by default — railed:

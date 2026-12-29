@@ -45,6 +45,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
             fires.Clear();
             FireZones.Collect(view, FireZones.NowOf(view), fires);
 
+            double now = Fdp.Toolkit.Time.SimClock.NowOf(view);
             float limit = sensor.SearchRadius * sensor.SearchRadius;
             Span<long> keys = stackalloc long[candidates.Length];   // (tier, distance) packed, ascending
             int count = 0;
@@ -56,6 +57,9 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 var state = Injury.StateOf(repo, e, in health);
                 // ⛔ the dead are passed by; a man who is Ok is no casualty
                 if (state != InjuryState.Incapacitated && state != InjuryState.Wounded) continue;
+                // ⛔⛔ CE-14042 — another medic is already on his way to him: the next man has nobody. (The claim lives on the CLAIMER,
+                //   so this reads the medics, not the casualties — the CoverClaim pattern.)
+                if (ClaimedByAnother(repo, self, e, now)) continue;
                 // ⛔ someone has already stabilised him — the next man has not
                 if (repo.IsComponentTypeRegistered<EffectState>() && repo.HasComponent<EffectState>(e)
                     && repo.GetComponentRO<EffectState>(e).Stabilised != 0) continue;
@@ -74,6 +78,21 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 candidates[i] = new EqsResult { EntityId = (long)e.PackedValue, PositionX = at.X, PositionY = at.Y, PositionZ = at.Z };
             }
             return count;
+        }
+
+        /// <summary>⛔ <c>CE-14042</c> — is another medic already coming for this man? A live claim on ANY other entity takes him out of
+        /// the answer, so the second medic goes to the next casualty instead of doubling up.</summary>
+        private static bool ClaimedByAnother(EntityRepository repo, Entity self, Entity casualty, double now)
+        {
+            if (!repo.IsComponentTypeRegistered<CasualtyClaim>()) return false;
+            long want = (long)casualty.PackedValue;
+            foreach (var medic in repo.Query().With<CasualtyClaim>().Build())
+            {
+                if (medic == self) continue;   // ⭐ my own claim never hides my own man from me
+                ref readonly var claim = ref repo.GetComponentRO<CasualtyClaim>(medic);
+                if (claim.Casualty == want && claim.Until > now) return true;
+            }
+            return false;
         }
 
         /// <summary>⭐ The triage order in one comparable number: the TIER dominates (incapacitated before wounded), distance breaks the tie.</summary>

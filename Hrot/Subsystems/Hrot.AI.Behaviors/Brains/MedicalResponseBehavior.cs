@@ -7,6 +7,7 @@ using Fbt.Kernel;
 using Fdp.Core;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Combat.Components;
 using Fdp.Toolkit.Spatial.Eqs;
 using FDP.Eqs;
 using Hrot.Map.Definitions.Behavior;
@@ -33,6 +34,10 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>How far round the scene he looks for casualties (m); 0 keeps this.</summary>
         public const float DefaultSearchMetres = 120f;
+
+        /// <summary>⛔ <c>CE-14042</c> — how long a medic's claim on a casualty holds (s) before it lapses, so a medic who never arrives
+        /// does not reserve a man for ever. Comfortably longer than a walk across a scene plus a treatment.</summary>
+        public const float ClaimSeconds = 60f;
 
         /// <summary>How long he waits for an answer before trying again (s).</summary>
         public const float AskTimeoutSeconds = 5f;
@@ -134,6 +139,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (status == NodeStatus.Success && ws.Treated < byte.MaxValue) ws.Treated++;
                 ws.CasualtyPacked = 0;          // ⭐ treated, or he is gone: ask again — he is stabilised now, so the answer skips him
                 ws.Treating = default;
+                Unclaim(world, self);           // ⭐ CE-14042 — my claim dies with my interest in him
                 return NodeStatus.Running;
             }
 
@@ -167,7 +173,29 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ the top of the triage: the ask already put him there
             ws.CasualtyPacked = found[0].EntityId;
             ws.Treating = default;
+            Claim(world, self, ws.CasualtyPacked, now);   // ⭐⭐ CE-14042 — so a second medic goes to the NEXT man, not to mine
             return NodeStatus.Running;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14042</c> — MARK THE MAN AS MINE, on MYSELF (the <c>CoverClaim</c> pattern), so the triage answer hides him from the
+        /// other medics. ⭐ A SELF-write, which the parallel rule allows; ⛔ the casualty is never written here.
+        /// ⭐ The claim is re-stamped every time he is re-taken, and <see cref="ClaimSeconds"/> expires it if the medic never arrives.
+        /// </summary>
+        private static void Claim(EntityRepository world, Entity self, long casualty, double now)
+        {
+            if (!world.IsComponentTypeRegistered<CasualtyClaim>()) return;
+            var claim = new CasualtyClaim { Casualty = casualty, Until = now + ClaimSeconds, Since = now };
+            // ⭐ the parallel rule: a component is ADDED with its final value, never added and then written
+            if (world.HasComponent<CasualtyClaim>(self)) world.SetComponent(self, claim);
+            else world.AddComponent(self, claim);
+        }
+
+        /// <summary>⛔ Drops my claim, so the man I am leaving is offered to the next medic at once.</summary>
+        private static void Unclaim(EntityRepository world, Entity self)
+        {
+            if (!world.IsComponentTypeRegistered<CasualtyClaim>() || !world.HasComponent<CasualtyClaim>(self)) return;
+            world.SetComponent(self, default(CasualtyClaim));
         }
 
         /// <summary>Leaving the scene (a new order): the ask and the kneeling stop.</summary>
@@ -175,6 +203,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Deactivate_Respond(ref MedicalResponseParams p, ref MedicalResponseState ws, Entity self, EntityRepository world)
         {
             TreatCasualtyNodes.Leave(world, self, ref ws.Treating);
+            Unclaim(world, self);   // ⭐ CE-14042 — a medic pulled off the scene releases his man to the others
             Drop(world, ref ws);
             ws = default;
         }

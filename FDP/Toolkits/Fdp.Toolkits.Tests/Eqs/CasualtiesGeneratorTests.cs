@@ -23,6 +23,7 @@ namespace Fdp.Toolkit.Tests.Eqs
             _w.RegisterComponent<Health>();
             _w.RegisterComponent<InjuryThresholds>();
             _w.RegisterComponent<EffectState>();
+            _w.RegisterComponent<CasualtyClaim>();
         }
 
         public void Dispose() => _w.Dispose();
@@ -92,6 +93,54 @@ namespace Fdp.Toolkit.Tests.Eqs
             Assert.Equal((long)live.PackedValue, found[0].EntityId);
             Assert.NotEqual((long)dead.PackedValue, found[0].EntityId);
             Assert.NotEqual((long)treated.PackedValue, found[0].EntityId);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-14042</c> — A MAN ANOTHER MEDIC HAS TAKEN IS NOT OFFERED, so a second medic goes to the NEXT casualty instead of
+        /// doubling up on the first. 📌 Measured in `ir-medics-treat` before this existed: both paramedics walked to the same man while
+        /// another bled.
+        /// 🔴 Red-proof (compiles): drop the ClaimedByAnother test ⇒ the claimed man is offered again and both medics take him.
+        /// </summary>
+        [Fact]
+        public void CE14042_AManAnotherMedicHasTaken_IsNotOffered()
+        {
+            var mine = Man(0f, Max);
+            var other = Man(1f, Max);
+            var taken = Man(10f, 20f);
+            var free = Man(30f, 20f);
+
+            _w.AddComponent(other, new CasualtyClaim { Casualty = (long)taken.PackedValue, Until = 60.0, Since = 0.0 });
+
+            var sensor = Ask(mine, Vector3.Zero, 200f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            int n = new CasualtiesGenerator().Generate(mine, ref sensor, _w, found);
+
+            Assert.Equal(1, n);
+            Assert.Equal((long)free.PackedValue, found[0].EntityId);   // ⭐ the next man, not the taken one
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-14042</c> — but MY OWN claim never hides my own man from me (I must keep finding him to finish), and a LAPSED claim frees
+        /// him for everyone: a medic who never arrives does not reserve a casualty for ever.
+        /// </summary>
+        [Fact]
+        public void CE14042_MyOwnClaimDoesNotHideHim_AndALapsedClaimFreesHim()
+        {
+            var mine = Man(0f, Max);
+            var other = Man(1f, Max);
+            var him = Man(10f, 20f);
+
+            _w.AddComponent(mine, new CasualtyClaim { Casualty = (long)him.PackedValue, Until = 60.0, Since = 0.0 });
+            var sensor = Ask(mine, Vector3.Zero, 200f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            Assert.Equal(1, new CasualtiesGenerator().Generate(mine, ref sensor, _w, found));
+            Assert.Equal((long)him.PackedValue, found[0].EntityId);
+
+            // another medic's claim that has LAPSED (Until 0 at sim time 0) hides nobody
+            _w.SetComponent(mine, default(CasualtyClaim));
+            _w.AddComponent(other, new CasualtyClaim { Casualty = (long)him.PackedValue, Until = 0.0, Since = 0.0 });
+            Assert.Equal(1, new CasualtiesGenerator().Generate(mine, ref sensor, _w, found));
+            Assert.Equal((long)him.PackedValue, found[0].EntityId);
         }
 
         /// <summary>⛔ Out of the scene's radius is out of the answer — a medic at THIS incident does not wander to the next one.</summary>

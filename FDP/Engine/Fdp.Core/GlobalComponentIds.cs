@@ -1806,5 +1806,9 @@ namespace Fdp.Core
         /// block, and 450–459 / 460–475 / 476–495 belong to traffic / ui / the coordinator. ⭐ It is the ONE producer of "scene secure":
         /// behaviors' <c>IncidentPicture</c> (CE-13315) reads it rather than a second copy being written here.</summary>
         public const int CordonState = 393;
+
+        /// <summary>⭐ <c>CE-14042</c> (aero, 2026-12-29) — the casualty a MEDIC has taken, so a second medic skips him and goes to the next
+        /// man. The <c>CoverClaim</c> pattern: the claim lives on the CLAIMER, with an expiry, and the triage query reads it.</summary>
+        public const int CasualtyClaim = 458;
     }
 }

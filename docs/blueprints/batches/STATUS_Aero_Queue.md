@@ -78,9 +78,11 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⛔ **Three theories disproved on the way, each by measurement, none of them the cause:** the one-empty-answer latch (CE-13319's shape — real, fixed, railed, and it changed nothing) · the solver snapshot's component mask (components are snapshotable by default; railed) · a zero search radius from unresolved params (the trace shows `search=100` throughout). ⚠ A fourth, *"stepping breaks it"*, was **my own instrument lying**: `POST /sim/step {"steps":300}` advanced 0.05 s, not 5 s — I reported that as a reproduction before checking it.
 
-📋 **`CE-14042` FILED — no claiming: both medics walked to the SAME casualty.** The scenario passes anyway because the second re-asks and the first has finished by then; that is luck of timing, not a design.
+✅ **`CE-14042` DONE — CLAIMING.** `CasualtyClaim` (id 458), the `CoverClaim` pattern: the claim lives on the CLAIMER, so it is a **self-write** the parallel rule allows; the triage query hides a claimed man from the OTHER medics; my own claim never hides my own man; `ClaimSeconds` lapses it so a medic who never arrives reserves nobody. 📐 **Measured gain: the last casualty reached at 44.5 s instead of 54 s**, `ir-medics-treat` **9/9**, golden re-captured. Rails 9/9, red-proved.
 
-⏳ **Next:** CE-14042 (claiming), then CE-13330 (stretcher to the ambulance, waits on drone CE-15035) and the CE-13320 remainder.
+⚠ **Claiming turned one row red, and that row was never realism (R-3130).** *"Down 1 (incapacitated) before Hurt 1 (wounded)"* — measured Hurt 1 at 30.5 s, Down 1 at 30.75 s. ⛔ Not a regression: once a medic has CLAIMED Down 1, the other medic rightly goes to the next UNCLAIMED man, and the worst man available to *him* may be wounded. ⭐ Reworded to what triage with two medics actually promises: **both incapacitated are stabilised before the LAST wounded man**. §21.7c.
+
+⏳ **Next:** CE-13330 (stretcher to the ambulance — ⭐ UNBLOCKED: drone REFUTED and closed CE-15035, "the casualty had bled out, there is no defect") and the CE-13320 remainder.
 
 ⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
 
