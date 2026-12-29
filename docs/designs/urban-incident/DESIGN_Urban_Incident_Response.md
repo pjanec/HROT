@@ -1286,3 +1286,104 @@ number is refused.
 |---|---|
 | the head count is not kept | `PendingRequest` has no count; `StaffSystems.Fold` keeps `Count` only for `FireSupport` (as `Rounds`) ⇒ "Casevac ×4" reaches the picture as ONE request. The number is on the report and in `SquadReportLog`. ⇒ row 4's `IncidentPicture` (SD-10) folds the count, or `PendingRequest` gains one |
 | requests can be pushed out | `CommandPicture` holds 4 requests, oldest dropped first; nothing answers `Police` yet ⇒ row 4's HQ must consume them |
+
+## 22. S5 — the helicopters *(drone, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_S5_Helicopters.md))*
+
+### 22.1 INVENTORY — measured `2026-12-29` *(⚠ grep + call-site reads; the codebase-memory graph held only a stale scratchpad project and its query timed out, so **coverage could not be graph-confirmed**)*
+
+| asked | found |
+|---|---|
+| what flies a helicopter | **`RotorcraftModel`** (`FDP/Toolkits/Fdp.Toolkits/Motion/RotorcraftModel.cs`) — a point mass that hovers, climbs, flies an `AirPath` route, and **lands on a point** (`LandOnPointM`, `NavigationPhase.Landed`, CE-3778) |
+| the orbit IR-21 names | ⛔ **`AirFollower.OrbitCenter` is written ONLY by `FixedWingModel`** (`FixedWingModel.cs`, `.Display.cs` — the two producers). `RotorcraftModel` never reads or writes it |
+| what the drones actually orbit with | ⭐⭐ **`AirAttackNodes.SearchCircle` — "the ONE search circle"**, used by `DroneReconBehavior:149`, `DroneFpvHuntBehavior:239`, `DroneBomberRaidBehavior:138`, each with `AirAttackNodes.CircleArrivalM(radius)` and a plain `LocomotionMoveTo` |
+| where an aircraft starts / lands | **`DroneStrikeGroups`** CE-3921 — *"the ONE 'where does a STATION's AIRCRAFT start and land'"*, with `IsAircraft(type)` |
+| the station's send | **`StationLaunchBehavior`** (CE-13295) — a station post sends vehicles out |
+| the types | 427 air ambulance · 428 police helicopter · 429 news helicopter, each with an `EmergencyServiceDto` (§19.1, CE-13296) |
+
+### 22.2 ⚠ IR-21's premise measured FALSE for a rotorcraft — and the intent survives
+
+⛔ **§18 M5 revised IR-21 to *"a thin behaviour over the EXISTING `AirFollower` orbit — no new orbit code"*.** 📐 That is **not buildable for a helicopter**: `AirFollower.OrbitCenter` is a **`FixedWingModel`** construct (its post-route hold circle), and a helicopter runs `RotorcraftModel`, which never touches it. ⚠ The named precedent does not support it either — **`DroneRecon` does not use `AirFollower`'s orbit**; it flies `SearchCircle` points.
+
+⭐ **The intent — "no new orbit code" — is met by the OTHER existing piece:** the watch orbit issues `LocomotionMoveTo` at `AirAttackNodes.SearchCircle(at, centre, radius)`, exactly as the three drone behaviours do. ⛔ No second orbit implementation (CLAUDE.md *shared, never duplicated*); ⭐ and it works for **any** locomotion, which `AirFollower`'s does not. 📄 Recorded as a premise correction in [`DECISIONS_Drone` §8](../../blueprints/batches/DECISIONS_Drone.md).
+
+### 22.3 Row 1 — the watch orbit (CE-13317, PD-1, IR-21 / IR-27) *(build-state: READY-TO-BUILD — R-4456)*
+
+```mermaid
+classDiagram
+    class WatchOrbitBehavior {
+        <<new, CE-13317>>
+        +Tick(world, self) NodeStatus
+        -StageToScene / StageOrbit / StageHome
+    }
+    class WatchOrbitParams {
+        <<new, unmanaged>>
+        +Entity Scene
+        +float RadiusM
+        +float HeightAgl
+        +float StandoffM
+        +byte Stage
+        +Vector3 Home
+    }
+    class AirAttackNodes {
+        <<exists>>
+        +SearchCircle(at, centre, radius) Vector2
+        +CircleArrivalM(radius) float
+    }
+    class LocomotionMoveTo {
+        <<exists>>
+        +Issue(world, self, to, speed, arrive, source) bool
+    }
+    class DroneStrikeGroups {
+        <<exists, CE-3921>>
+        +IsAircraft(type) bool
+        +LaunchPointOf(world, hq, forward) Vector3
+    }
+    class RotorcraftModel {
+        <<exists>> flies the point it is given
+    }
+    WatchOrbitBehavior --> WatchOrbitParams : reads
+    WatchOrbitBehavior --> AirAttackNodes : the ONE circle
+    WatchOrbitBehavior --> LocomotionMoveTo : issues
+    WatchOrbitBehavior --> DroneStrikeGroups : home / launch point
+    LocomotionMoveTo --> RotorcraftModel : the model flies it
+```
+*What the picture shows that the prose hid: the new boxes are TWO (a behaviour and its params); every other box already exists, and no orbit maths is among the new ones.*
+
+```mermaid
+sequenceDiagram
+    participant T as Trigger / mission plan
+    participant B as WatchOrbitBehavior
+    participant C as AirAttackNodes.SearchCircle
+    participant M as LocomotionMoveTo → RotorcraftModel
+    T->>B: start (Scene, Radius, Height, Standoff)
+    B->>B: Stage = ToScene
+    B->>M: Issue(scene + height)
+    M-->>B: Arrived
+    B->>B: Stage = Orbit
+    loop every tick while orbiting
+        B->>C: SearchCircle(at, scene, radius)
+        C-->>B: the next point on the circle
+        B->>M: Issue(point, CircleArrivalM(radius))
+    end
+    T->>B: released / scene cleared
+    B->>B: Stage = Home
+    B->>M: Issue(home = its pad, else the map edge it entered by)
+```
+*What the picture shows: the orbit is a per-tick re-issue of ONE move to a circle point — there is no orbit state to own, which is why no new orbit code is needed.*
+
+```mermaid
+graph TD
+    P[living-town scenario · Trigger entity] -->|starts| B[WatchOrbitBehavior]
+    B -->|per tick, BrainPhase| L[LocomotionMoveTo]
+    L --> R[RotorcraftModel · AirMotionSystem]
+    H[S3 dispatch HQ · CE-13315, behaviors] -.->|later, same entry| B
+    style H stroke-dasharray: 5 5
+```
+*What the picture shows: the dashed edge is NOT built here — the HQ orders these later through the same entry (behaviors' S3), so this row must not grow its own dispatch.*
+
+| | |
+|---|---|
+| **where they come from (IR-27, PD-2)** | its pad (`DroneStrikeGroups` CE-3921's launch point) · a news station for 429 · else the nearest map edge |
+| **the news helicopter keeps clear** | its orbit centre is offset ≥ 300 m from the police orbit's and it flies higher — a param, not a new rule |
+| **neither lands** | the watch orbit never issues a Ground point; landing is row 2's and the station's |
+| **scenario** | `ir-helicopters` on `living-town`, realism rows first |
