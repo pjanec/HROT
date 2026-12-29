@@ -1112,6 +1112,27 @@ graph TD
 | the treatment time | an SOP param with a PLAN §11 default (MD-1); the scenario's realism row is the CROUCH + `Treating` for that time, not the number |
 | does a stabilised man ever bleed again? | ⭐ lean: no, until something wounds him afresh — `Revive` already clears `EffectState` wholesale, so a later revive resets it for free |
 
+#### 20.1b As built *(aero, `2026-12-29`; CE-13328 — the TREATMENT STEP built, the squad-medic wiring still open)*
+
+| built | where |
+|---|---|
+| ⭐ `EffectState.Stabilised`, the appended byte | `Combat/Effects.cs`; the wire grew at the end too (`EntityEffectState.Stabilised`, both translators) — the `BurningUntil` precedent exactly |
+| ⭐ the bleed model honours it | `BleedOutSystem` — one clause in its existing `bleeding &=` chain |
+| ⭐ the ONE body `CombatLife.Stabilise` | beside `Revive`; refuses the dead and says why; ⛔ adds `EffectState` WITH its final value (the parallel rule) |
+| ⭐ the `$stabilise` patch | `StabiliseEdits`, intercepted beside `$revive` in `UpdateEntityAttributeRequestSystem` — no new wire type, no new verb vocabulary |
+| ⭐ `TreatCasualtyNodes.Treat` | walks to his side · `LookRequest.AtEntity` to face him · `Crouched` + `Treating` for the treatment time · stabilises · clears the gesture. ⛔ The dead are passed by |
+| ⭐ the write is a FOLLOW-UP | the casualty is ANOTHER entity, so inside the parallel phase it is queued on the batch (`BatchContext.Later`) and played serially — the `ReturnToBase` rearm precedent |
+
+⭐ **Rails `TreatCasualtyTests` 6/6**, four of them red-proved by their own compiling mutation: the treatment time removed · `Revive` in place of `Stabilise`
+(⭐ which reddens the *"still needs a stretcher"* row — the proof that heal ≠ stabilise is not a matter of opinion) · the `Stabilised` clause dropped from the
+bleed model · the dead no longer passed by.
+
+⏳ **Still open on CE-13328: the SQUAD medic treating BEFORE he carries.** 📐 Measured: `CasualtyCareBehavior` is a PLAY with phases — `OrderFor` returns
+`MemberOrderKind.CarryCasualty` at `PhaseGo` (`:190-193`) and `AdvanceTo` at `PhaseRecall`. ⇒ the treat step is a PHASE before `PhaseGo`, not a line in a node,
+and it belongs with that play's own state machine rather than bolted beside it.
+
+
+
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
 **Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`

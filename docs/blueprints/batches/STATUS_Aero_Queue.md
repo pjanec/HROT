@@ -42,7 +42,17 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⭐ **Decision: `EffectState.Stabilised`, an APPENDED byte** — the exact `BurningUntil` precedent (CE-4635): no new component, no new id, and it rides `dtEffectState` to every node. `BleedOutSystem` honours it in its existing chain, so a stabilised man is still Incapacitated and still needs a stretcher but no longer bleeds toward death. ⭐ Written through the HEALTH OWNER (a `$stabilise` patch beside `$revive`, RV-4) — ⛔ never a medic writing another man's component.
 
-⏳ **Next:** build CE-13328 (the appended byte, `CombatLife.Stabilise`, the `$stabilise` patch, the `TreatCasualty` node, and `CasualtyCare` treating before it carries), rails red-proved; then CE-13329 and `ir-medics-treat`.
+⭐⭐ **CE-13328 — THE TREATMENT STEP BUILT.** `EffectState.Stabilised` (appended, wire grown at the end, both translators) · `BleedOutSystem` honours it · the ONE body `CombatLife.Stabilise` beside `Revive` · the `$stabilise` patch intercepted beside `$revive` · `TreatCasualtyNodes.Treat` — walks to his side, faces him (`LookRequest.AtEntity`), `Crouched` + `Treating` for the treatment time, stabilises, clears the gesture, ⛔ passes the dead by. ⭐ The stabilise is a FOLLOW-UP (`BatchContext.Later`) because the casualty is another entity — the parallel rule, the `ReturnToBase` rearm precedent.
+
+⭐ **Rails `TreatCasualtyTests` 6/6, four red-proved by their own compiling mutation:** the treatment time removed · **`Revive` in place of `Stabilise`** (⭐ which reddens the *"he still needs a stretcher"* row — heal ≠ stabilise is now machine-checked, not an opinion) · the `Stabilised` clause dropped from the bleed model · the dead no longer passed by. ⚠ A fifth attempt (`if (false)`) would not compile under warnings-as-errors and was redone as `< 0.0`.
+
+⏳ **Still open on CE-13328:** the SQUAD medic treating BEFORE he carries. 📐 Measured: `CasualtyCareBehavior` is a PLAY with phases — `OrderFor` returns `CarryCasualty` at `PhaseGo` (`:190-193`) — so the treat step is a PHASE before it, belonging to that play's own state machine, not a line bolted beside it.
+
+⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
+
+⏳ **Then:** CE-13329 `MedicalResponse` (search → triage → treat) and `ir-medics-treat`.
+
+⛔ **HISTORY:** build CE-13328 (the appended byte, `CombatLife.Stabilise`, the `$stabilise` patch, the `TreatCasualty` node, and `CasualtyCare` treating before it carries), rails red-proved; then CE-13329 and `ir-medics-treat`.
 
 ⛔ **HISTORY — the cordon batch (CE-13319 / CE-13320 / CE-14040), DONE:**
 
