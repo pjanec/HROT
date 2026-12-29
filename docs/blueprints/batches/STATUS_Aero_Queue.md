@@ -641,3 +641,24 @@ session: write the probe with `atEnd`, verify its geometry against a moment whos
 
 📐 A live trace showed it never chased the deck at all: it had **lost its home**, which stayed where she had lain. Behind that, three more: a spot fixed in the world, braking that
 trails a moving point, and (CE-14037) a helicopter destroyed as it lifted off a deck under way. All four are fixed. 📄 [§77](../../designs/naval/DESIGN_Shipboard_Aviation.md)
+
+## `2026-12-29` — TOOK Living City S4's police cordon (coordinator, R-4456); the chase proof is PARKED COMPLETE
+
+⭐ **Started** at coordinator `fb48bd364` (rule 1b marker pushed). Rows **CE-13319** (`SecureScene`) and **CE-13320** (inside the cordon).
+
+| the handoff asked | |
+|---|---|
+| *"finish or park [the chase red proof] by your own judgement and say which"* | ✅ **PARKED COMPLETE**: `ar-speedboat-chase` is a finished red proof — four distance/speed combinations, and `DX1` rules out perception (the pursuer SEES her at 4.75 s and still never comes) ⇒ the gap is the behaviour, and the pursuit item (`DESIGN_Fast_Craft_Racing_And_Pursuit` R2) has its evidence. ⛔ Nothing left to run on it |
+
+### ⭐ Row 1's flagged measurement, done before any design
+
+🔒 The handoff: *"⚠ Measure first whether `FormationType.Ring` exists (§3.3 assumed it)"*.
+📐 **It does NOT.** `FormationEnums.cs:6` — `Column, Wedge, Line, Custom`, and ⛔ **it is a `CarKinem` (VEHICLE) formation**, so it was never the mechanism for
+infantry posts. ⇒ ⭐ **the handoff's own fallback stands: posts come from the road-crossings query and need no formation.** §3.3's assumption is recorded false.
+
+### ⚠ Carried in, from behaviors' note (not mine to fix in this batch, but NOT forgotten)
+
+| | |
+|---|---|
+| ⭐ **CE-2618 found a real defect in my showcase work**: my `do` orders played only under `--verify`, so **in Unreal nothing moved** — the scenarios passed while being inert when watched. ⭐ Behaviors converted them to Triggers and added a rail that fails any new scenario doing the same | 🔒 **a lesson for me**: green rows did not mean the scene worked |
+| ⚠ **open asks**: `ar-speedboat-duel` — *"the ships do not move… I would expect the ship to manoeuvre"*; `ar-airshow-over-the-bay` — turns SNAP, no coloured smoke, no figures (my committed red) | ⛔ not in this batch's scope; ⭐ listed here so they are not lost |
