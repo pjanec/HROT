@@ -880,6 +880,25 @@ CHOOSER that drives built parts through one order seam.*
 | **FR-4** | water: nearest a casualty → a spread path toward people → the rest | ⭐ the order is the realism; an engine that soaks the easiest room first is what a viewer calls wrong |
 | **FR-5** | every action is an ORDER through `CommandOrders` | ⛔ a second firefight behaviour would be the duplicate ruling 9 forbids |
 
+### ✅ `FR-4` AS BUILT — **the water order lives in the ROOM PICK, not in the play** *(ship, `2026-12-29`)*
+
+⛔ **This DEVIATES from the section above**, which put *"which room"* among the things the play chooses. 📐 The measurement that moved it:
+`FirefightBehavior:126` gives **every crewman the SAME order json** (the house), and each man then picks his own room in `ExtinguishBehavior` stage 0.
+⇒ ⭐ a rule placed in that pick is followed by **every firefighter whoever ordered him — and by the engine's monitor, which calls the same chooser** —
+⛔ whereas a play ordering each man a different room would be a **second order source for one man**, flapping against `Firefight`'s own loop each tick.
+
+| ⭐ as built | |
+|---|---|
+| `ExtinguishBehavior.PriorityFire(world, now, house, radius, from, out fire)` | the rank: ① a spot within `CasualtyReachM` (**15 m**, SP-2's danger radius) of a **casualty**, nearest first · ② else nearest any live **person** · ③ else nearest the man — ⭐ which is exactly the old `NearestFire`, so a house with nobody near behaves as before |
+| both callers moved to it | `ExtinguishBehavior` stage 0 **and** `FirefightBehavior`'s monitor — ⭐ one rule, both places, by construction |
+| ⭐ hot path (`R-2084`) | the people are collected **once** into a `[ThreadStatic]` buffer. ⚠ A first draft re-ran the ECS query **inside** the spot loop — O(spots × people) queries per man per tick — and was fixed before any rail was written |
+| ⚠ a passenger's injury is a **read** | `Injury.StateOf` (derived from `Health`), never a write (`R-4212`) |
+
+🔴 **And the rail for it was VACUOUS until a guard was added.** The staged casualty had `Health 5` but **no `InjuryThresholds`**, so `Injury.StateOf` read him
+**`Ok`** — an ordinary person — and rank ② picked the same spot: the row passed whether or not rank ① worked at all. ⭐ The guard
+(`Assert.True(Injury.StateOf(…) is Incapacitated or Wounded)`) **failed loudly**, the fixture now stages real thresholds, and a hale person stands by the
+rival spot so only rank ① can move the water. ⚠ **Third time today this shape appeared; first time it was caught before the commit.**
+
 | row | scenario | the realism rows |
 |---|---|---|
 | `CE-13331` | `ir-blast-fire` (response half) | the engine stops on its stand, never over a lying man or on the ambulance lane · water goes first on the room nearest a casualty · the fire is out room by room |
