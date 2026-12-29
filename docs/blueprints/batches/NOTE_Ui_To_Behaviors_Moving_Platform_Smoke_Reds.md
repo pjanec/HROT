@@ -8,7 +8,7 @@ related-designs:
 # NOTE — ui → behaviors: CE-3425 (`f67953e04f`) reds five moving-platform scenarios *(cc coordinator, which merged it)*
 
 `f67953e04f` (*CE-3425: 1 000 men measured on Windows — three regressions fixed*) fails five scenarios that pass at its parent `24ec65db70`:
-`gb-man-overboard` · `gw-gangway-boards` · `mb-c130-board` · `nv-carrier-heli-ride` · `nv-ship-smoke` (two are smoke canaries or more; all five are units on ships, a gangway or a C-130).
+`gb-man-overboard` · `gw-gangway-boards` · `mb-c130-board` · `nv-carrier-heli-ride` · `nv-ship-smoke` (all five are in the smoke set; all are units on ships, a gangway or a C-130).
 
 | evidence (`2026-12-28/29`) | result |
 |---|---|
