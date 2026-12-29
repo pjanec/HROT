@@ -38,6 +38,13 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
         }
     }
 
+    /// <summary>⭐ <c>CE-13314</c> (§21.3) — <c>Detonate</c>'s params: the CHARGE to set off — by no one (a timer, a remote: <see cref="Fdp.Toolkit.Combat.Charges.Ask"/>'s "no one").</summary>
+    public struct DetonateParams : IActionArgsCheck
+    {
+        public EntityLink Charge;
+        public readonly string? Check(JsonObject args) => null;
+    }
+
     internal static class RaiseRequestKinds
     {
         public static string Names => string.Join(", ", Enum.GetNames<RequestKind>(), 1, Enum.GetNames<RequestKind>().Length - 1);
@@ -80,6 +87,23 @@ namespace Hrot.AI.Behaviors.Brains.Objectives.Verbs
             RuleAfterPhase.Run(world, self, w =>
             {
                 if (ReportInjection.InjectTo(w, self, to, report) is { } why) ActionFailure.Set(w, self, why);
+            });
+            return NodeStatus.Success;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13314</c> (§21.3) — sets a placed charge off by no one (a timer or a remote — a parked car bomb: no trigger man fires on civilians,
+        /// <c>KillZone.Hostile</c>, and <c>DetonateCharge</c> needs a wearer). The ONE charge path: <see cref="Fdp.Toolkit.Combat.Charges.Ask"/>, in the serial
+        /// follow-up after the brains' phase (a bus publish). Instant: Success once asked; Failure when the link does not name a charge here.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus Detonate(ref DetonateParams p, ref VerbNoState s, Entity self, EntityRepository world)
+        {
+            var charge = p.Charge.Ref.Resolve(world);
+            if (charge.IsNull || !world.IsAlive(charge) || !Fdp.Toolkit.Combat.Charges.IsCharge(world, charge)) return Fail(world, self, "the charge was not found");
+            RuleAfterPhase.Run(world, self, w =>
+            {
+                if (!Fdp.Toolkit.Combat.Charges.Ask(w, charge, Entity.Null)) ActionFailure.Set(w, self, "this node cannot set charges off");
             });
             return NodeStatus.Success;
         }

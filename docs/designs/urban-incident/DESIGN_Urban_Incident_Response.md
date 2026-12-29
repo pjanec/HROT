@@ -1046,7 +1046,19 @@ Unconscious); `CarryMode.Stretcher` shows `Wounded.Stretcher`; `Medic.Treat` wai
 on HROT's `LightKind`. ⇒ HROT owes: the `Treating` gesture, the stretcher's position for a carried man, the ambulance openings, and triage kinds if the
 look should differ by category (IR-8 says no colour tags yet).
 
-### 20.1 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
+### 20.1 The treating posture — ONE shared step, planned for S4 *(coordinator, `2026-12-29`; R-4456)*
+
+> 🔒 **User, `2026-12-29`:** *"unreal added another medic-kneeling-trating-wounded-laying-man animation, do you plan HROT sending the treatment animations?"* ·
+> *"no need for rush now … i just wanted to be sure you count with tha treating posture and plan behaviors that use it"*
+
+| | |
+|---|---|
+| ⛔ measured | NOTHING in HROT treats today: the squad medic (`CasualtyCareBehavior.cs`) covers, runs and carries — no kneel, no treatment phase |
+| ⭐ the step (S4) | `TreatCasualty`, ONE node: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time (an SOP param, IR-23) · then the Stabilise interaction to his Health owner (the revive path, Injury §9) · gesture cleared |
+| ⭐ its users | the civil medic `MedicalResponse` (S4, §3.2) AND the squad medic `CasualtyCare` (treat before the carry) — ⛔ never two treatment steps |
+| ⭐ the look | HROT sends ONE `Treating` byte; Unreal picks among its kneel-and-treat clips per medic (seeded by id, as `Wounded.Lying.<id % 6>`), so each clip unreal-ig adds works with no HROT change. Treatment-specific clips (CPR / bandage) later = appended gesture values, only if wanted |
+
+### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
 **Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`
 (`dtDemeanour`), so appending a value changes no wire shape. `VehicleOpenings` has ONE writer, the boarding arbiter `VehicleOpeningsSystem`; it already opens
@@ -1087,43 +1099,6 @@ behaviors' S3 (the panic run, the medic).
 Rails: `EmbarkNodesTests.CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_AndDrivingOffShutsThem`; the two gesture bytes in
 `BodyPartReplicationTests.CE4628_TheDemeanour_ReachesTheOtherNode_KindModeFearAndAnger`. ⚠ The loader still walks to the boarding point beside the hull, not to
 the rear doors.
-
-### 20.2 The treating posture — ONE shared step, planned for S4 *(coordinator, `2026-12-29`; R-4456)*
-
-> 🔒 **User, `2026-12-29`:** *"unreal added another medic-kneeling-trating-wounded-laying-man animation, do you plan HROT sending the treatment animations?"* ·
-> *"no need for rush now … i just wanted to be sure you count with tha treating posture and plan behaviors that use it"*
-
-| | |
-|---|---|
-| ⛔ measured | NOTHING in HROT treats today: the squad medic (`CasualtyCareBehavior.cs`) covers, runs and carries — no kneel, no treatment phase |
-| ⭐ the step (S4) | `TreatCasualty`, ONE node: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time (an SOP param, IR-23) · then the Stabilise interaction to his Health owner (the revive path, Injury §9) · gesture cleared |
-| ⭐ its users | the civil medic `MedicalResponse` (S4, §3.2) AND the squad medic `CasualtyCare` (treat before the carry) — ⛔ never two treatment steps |
-| ⭐ the look | HROT sends ONE `Treating` byte; Unreal picks among its kneel-and-treat clips per medic (seeded by id, as `Wounded.Lying.<id % 6>`), so each clip unreal-ig adds works with no HROT change. Treatment-specific clips (CPR / bandage) later = appended gesture values, only if wanted |
-
-⭐ **As built (the first macro, `incident-ram-then-blast` + `scenarios/tests/ir-ram-then-blast` 6/6 on `living-town`).** Deviations from the table above, each
-measured:
-
-| | as built — and the measurement that forced it |
-|---|---|
-| the detonation | ⛔ `TriggerIed` never fires on civilians: `KillZone.Hostile` (`TriggerIedBehavior.cs:117`) is THE side rule — *"another force, not a neutral one"*. ⇒ composed (§3.9): the driver WEARS the charge (seat 3, the `ua-armed-bomber` vest) and a 'Detonate' Trigger `Order`s him to `DetonateCharge` when the ram ends |
-| "when the ram ends" | ⛔ `TaskFinished` task 0 does not see a plain `Behavior` slot end ⇒ the car runs a ONE-task `MissionPlan` (`RamTarget`), watched as task 1 |
-| the impact | ✅ `RamTarget` at a point drives THROUGH the people (gives way to no one): a civilian is hurt at 9.5 s, the car within 3 m of the point at 10 s, the burst at 10.75 s |
-| the call | `TaskFinished` (the same event) + `delay` 15 s ⇒ `RaiseRequest` Casevac ×4, then Police — both reach the HQ at 25.03 s (`report` rows). ⛔ Keyed on the driver's death first: he SURVIVES his own charge inside the car (CE-2625, backend) |
-| the HQ | ⛔ a `^hq` in a step is never bound (CE-2626, the macro engine) ⇒ the macro names `@Dispatch` (an outside key, the `control/counter-attack` precedent); ⚠ SD-9's `EntityLink` parameter returns with CE-2626 — a one-word switch |
-| the picture row | the HQ's `SupportCommand` takes requests out of `CommandPicture.Requests` ⇒ the scenario checks the REPORTS (both calls), not a picture slot |
-
-⭐ **As built `c0c1dc3a9b` (the `RaiseRequest` prerequisite, the worker; reviewed).** `ReportInjection.InjectTo` (`Inject` now ends in it — one publisher);
-`RequestKind.Police = 9` (appended; no `switch` over the enum anywhere, so no arm was needed); `Verbs/ServiceVerbs.cs` `RaiseRequest` (found by its
-`[SharedAiAction]`, checked through `IActionArgsCheck`); its sentence (`ActionSentence`) and a "Services ▸ Raise an emergency call when …" gallery entry.
-Rails `ScenarioRulesTests.CE13314_*` (three) + the sentence rail, red-proved; ScenarioRules / ReportInjection / ParallelBrainsDeterminism 235/235, the
-Rules classes 222/222 under `xvfb-run -a`. Deviations, kept: the verb is `VerbNoState` (Success at once ⇒ fires once, as every one-shot verb); the publish
-runs in the serial follow-up after the brains' phase (as `Malfunction`) — a failure found only there is the trigger's failure reason; a kind given as a
-number is refused.
-
-| ⚠ found for row 4 (CE-13315) | |
-|---|---|
-| the head count is not kept | `PendingRequest` has no count; `StaffSystems.Fold` keeps `Count` only for `FireSupport` (as `Rounds`) ⇒ "Casevac ×4" reaches the picture as ONE request. The number is on the report and in `SquadReportLog`. ⇒ row 4's `IncidentPicture` (SD-10) folds the count, or `PendingRequest` gains one |
-| requests can be pushed out | `CommandPicture` holds 4 requests, oldest dropped first; nothing answers `Police` yet ⇒ row 4's HQ must consume them |
 
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
@@ -1221,7 +1196,7 @@ parallel checks. Deviations from the diagrams above, all kept:
 | ⏳ to measure | his real pace on a live node (`Injury.SpeedFactor` may slow the 0.8 m/s further) — in `ir-blast-civilians`, authored with row 1 |
 | rails changed | `CE2235_Wounded_HeLiesDown` and `CE2236_PanickedWithNoShelter`'s end now use health 20 (incapacitated): at 40 he is only wounded and walks. ⚠ the first rail's NAME still says "Wounded" (a cosmetic rename — Roslyn's, not done) |
 
-### 21.3 Row 3 — the attack macros, and the `RaiseRequest` they need (CE-13314, LC-2, §3.9, SD-9) *(build-state: READY-TO-BUILD — R-4456)*
+### 21.3 Row 3 — the attack macros, and the `RaiseRequest` they need (CE-13314, LC-2, §3.9, SD-9) *(build-state: BUILT — R-4456; the civilian-reaction rows join with row 1)*
 
 ⚠ **Order inside the lane:** Scenario Macros M9 — *"LC-2 waits on `RaiseRequest` (S3)"*, and `RaiseRequest` is row 4's (CE-13315). It needs nothing from backend,
 so it is built FIRST, as row 3's prerequisite; the rest of row 4 (the HQ's picture and machine) stays row 4.
@@ -1278,7 +1253,39 @@ cluster run carries it exactly as a unit's own request.*
 | `Police` APPENDED to `RequestKind` | reuse `Reinforce` for police — `SupportCommandBehavior.KindOf` would hand a police call to infantry |
 | the attack by existing carriers | a new self-detonating charge — §3.9 says compose first |
 
+⭐ **As built (the first macro, `incident-ram-then-blast` + `scenarios/tests/ir-ram-then-blast` 6/6 on `living-town`).** Deviations from the table above, each
+measured:
 
+| | as built — and the measurement that forced it |
+|---|---|
+| the detonation | ⛔ `TriggerIed` never fires on civilians: `KillZone.Hostile` (`TriggerIedBehavior.cs:117`) is THE side rule — *"another force, not a neutral one"*. ⇒ composed (§3.9): the driver WEARS the charge (seat 3, the `ua-armed-bomber` vest) and a 'Detonate' Trigger `Order`s him to `DetonateCharge` when the ram ends |
+| "when the ram ends" | ⛔ `TaskFinished` task 0 does not see a plain `Behavior` slot end ⇒ the car runs a ONE-task `MissionPlan` (`RamTarget`), watched as task 1 |
+| the impact | ✅ `RamTarget` at a point drives THROUGH the people (gives way to no one): a civilian is hurt at 9.5 s, the car within 3 m of the point at 10 s, the burst at 10.75 s |
+| the call | `TaskFinished` (the same event) + `delay` 15 s ⇒ `RaiseRequest` Casevac ×4, then Police — both reach the HQ at 25.03 s (`report` rows). ⛔ Keyed on the driver's death first: he SURVIVES his own charge inside the car (CE-2625, backend) |
+| the HQ | ⛔ a `^hq` in a step is never bound (CE-2626, the macro engine) ⇒ the macro names `@Dispatch` (an outside key, the `control/counter-attack` precedent); ⚠ SD-9's `EntityLink` parameter returns with CE-2626 — a one-word switch |
+| the picture row | the HQ's `SupportCommand` takes requests out of `CommandPicture.Requests` ⇒ the scenario checks the REPORTS (both calls), not a picture slot |
+
+⭐ **As built (the other two macros, `incident-bomb` + `incident-car-bomb`; `scenarios/tests/ir-bomb-macros` 6/6).** `incident-bomb` is the table's row
+as written (a three-task `MissionPlan`: pace, `MoveToLocation @Blast`, `DetonateCharge`; the call on `TaskFinished` task 3). `incident-car-bomb` deviates:
+
+| | as built — and why |
+|---|---|
+| ⭐ NEW act `Detonate { charge }` (`Verbs/ServiceVerbs.cs`, its sentence in `ActionSentence`) | a parked car bomb has NO carrier: `DetonateCharge` needs a wearer and no trigger man fires on civilians (`KillZone.Hostile`) — §3.9's "compose first" has nothing to compose. The act is `Charges.Ask(charge, by: none)` — the ONE charge path, its "no one (a timer)" form — in the serial follow-up; usable by an instructor too |
+| the fuse | a 'Fuse' Trigger: `ScenarioTime ≥ 0` + `fireIfTrueWhenArmed` (CE-4166 — "already true when armed is NOT an edge, unless opted in") + `delay` 20 s ⇒ 20 s after the macro starts, wherever it is inserted |
+| the call | on the Fuse Trigger's `ObjectiveStatus.State == Achieved` (the phase-trigger pattern), `delay` 15 s |
+
+⭐ **As built `c0c1dc3a9b` (the `RaiseRequest` prerequisite, the worker; reviewed).** `ReportInjection.InjectTo` (`Inject` now ends in it — one publisher);
+`RequestKind.Police = 9` (appended; no `switch` over the enum anywhere, so no arm was needed); `Verbs/ServiceVerbs.cs` `RaiseRequest` (found by its
+`[SharedAiAction]`, checked through `IActionArgsCheck`); its sentence (`ActionSentence`) and a "Services ▸ Raise an emergency call when …" gallery entry.
+Rails `ScenarioRulesTests.CE13314_*` (three) + the sentence rail, red-proved; ScenarioRules / ReportInjection / ParallelBrainsDeterminism 235/235, the
+Rules classes 222/222 under `xvfb-run -a`. Deviations, kept: the verb is `VerbNoState` (Success at once ⇒ fires once, as every one-shot verb); the publish
+runs in the serial follow-up after the brains' phase (as `Malfunction`) — a failure found only there is the trigger's failure reason; a kind given as a
+number is refused.
+
+| ⚠ found for row 4 (CE-13315) | |
+|---|---|
+| the head count is not kept | `PendingRequest` has no count; `StaffSystems.Fold` keeps `Count` only for `FireSupport` (as `Rounds`) ⇒ "Casevac ×4" reaches the picture as ONE request. The number is on the report and in `SquadReportLog`. ⇒ row 4's `IncidentPicture` (SD-10) folds the count, or `PendingRequest` gains one |
+| requests can be pushed out | `CommandPicture` holds 4 requests, oldest dropped first; nothing answers `Police` yet ⇒ row 4's HQ must consume them |
 
 ## 22. S5 — the helicopters *(drone, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Drone_Living_City_S5_Helicopters.md))*
 

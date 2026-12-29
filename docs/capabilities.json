@@ -6859,6 +6859,15 @@
      "scenarios": [
       "scenarios/demos/living-city/lc-station-heli-launch"
      ]
+    },
+    {
+     "id": "CITY-ATTACK-MACROS",
+     "capability": "An attack macro (car ram then blast, bomb, car bomb) placed anywhere hurts people where it goes off and calls the dispatch HQ (Casevac and Police)",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-ram-then-blast",
+      "scenarios/tests/ir-bomb-macros"
+     ]
     }
    ]
   }
