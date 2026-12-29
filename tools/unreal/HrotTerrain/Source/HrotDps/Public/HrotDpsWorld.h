@@ -353,6 +353,7 @@ private:
 		// U-46: a climb OUT of a trench drawn at the trench wall, not along HROT's straight line - the actor's offset from HROT's pose (world cm),
 		// and the lip measured once per crossing (keyed by its LinkStart): the anchor where he stands facing the wall, the lip, the drawn heights
 		FVector CrossShift = FVector::ZeroVector;
+		bool bLieShift = false;   // U-69: CrossShift holds a lying man's pelvis over HROT's point (cleared when he is no longer lying)
 		double LipFor = -1.0; FVector LipAnchor = FVector::ZeroVector; FVector LipDir = FVector::ForwardVector; double LipTopZ = 0.0;
 		FVector LastTrenchAt = FVector::ZeroVector;   // U-46: where the climb last drew his feet - held while the clip's pose still shows (the anim lags the actor)
 		double LipEnd = -1.0;   // U-46: when the measured climb ends (sim s) - the 1.5 s after it are logged (live: "teleports few meters above and then falls")
@@ -361,6 +362,10 @@ private:
 		bool bClimbBlendIn = false, bClimbBlendOut = false, bClimbDrawn = false; FVector ClimbBlendFrom = FVector::ZeroVector; float ClimbBlendAlpha = 0.f; double ClimbBlendStart = 0.0;
 		float SwimPitch = 0.f;   // U-43: a swimmer's body tilted head-up (deg) - a soldier in kit swims head up, legs low   // U-43: where his hips were drawn on his last seat (world cm) - over a boat's side he starts from there
 		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;
+		// U-68: EVERY opening by HROT's OpeningId (the ambulance's two rear doors) - a kit part turns by its own (FHrotVehiclePart.Opening)
+		struct FOpenIn { float Target = 0.f, Seconds = 0.f, Shown = -1.f; double ChangedAt = 0; };
+		TMap<int32, FOpenIn> Opens;
+		uint32 LightMask = 0, LightMaskShown = 0xFFFFFFFFu;   // U-68: VehicleLook.LightMask (bit i = the type's light group i)
 		bool bLadderLinked = false;
 		FVector3d LadderFoot = FVector3d::ZeroVector, LadderTop = FVector3d::ZeroVector;
 		// U-18h — an animal: Animal's state, its flock's birds
@@ -666,6 +671,9 @@ private:
 	void UpdateCrews();
 	TSet<int32> CrewScratch;   // reused: no allocation in the steady state
 	void ApplyDamage(FEnt& E);
+	void ApplyLights(FEnt& E);   // U-68: VehicleLook.LightMask -> the kit's light kinds (the beacon)
+	/** U-68: per type, light group i's kind ("Beacon" ...) - filled from DPS_TkbType once the gateway sends a type's groups (⏳ not on the wire yet) */
+	TMap<int64, TArray<FName>> LightGroupKinds;
 	bool HoldsTube(const FEnt& E, double Real) const;
 	AActor* SpawnPerson(FEnt& E, const FTransform& At);
 	void ApplyPerson(FEnt& E, double SimNow, double Dt);
