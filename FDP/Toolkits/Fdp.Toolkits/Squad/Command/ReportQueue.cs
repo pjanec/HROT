@@ -34,7 +34,12 @@ namespace Fdp.Toolkit.Squad.Command
         {
             if (outbox.Queued.Count >= ReportOutbox.MaxQueued)
             {
-                for (int i = 1; i < outbox.Queued.Count; i++) outbox.Queued.Items[i - 1] = outbox.Queued.Items[i];
+                // ⭐ CE-6697 — the oldest NON-REQUEST goes: a REQUEST is asked once a minute (HQ-4), so losing it loses the help; a
+                //   burst of SPOTs evicted a FireSupport before its report delay ran out. All requests ⇒ the oldest one, as before.
+                int drop = 0;
+                while (drop < outbox.Queued.Count - 1 && outbox.Queued.Items[drop].Report.Kind == ReportKind.Request) drop++;
+                if (outbox.Queued.Items[drop].Report.Kind == ReportKind.Request) drop = 0;
+                for (int i = drop + 1; i < outbox.Queued.Count; i++) outbox.Queued.Items[i - 1] = outbox.Queued.Items[i];
                 outbox.Queued.Count--;
             }
             report.Seq = ++outbox.NextSeq;

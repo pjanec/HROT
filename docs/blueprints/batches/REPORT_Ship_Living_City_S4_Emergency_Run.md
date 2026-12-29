@@ -28,7 +28,7 @@ related-designs:
 | 6 | `scripts/scenario-regression.sh ir-priority-run` | — | **1 of 1 pass** (4 / 4) |
 | 7 | `tracker-counts.py --check` | — | **OK**, 5415 rows |
 | 8 | `mermaid-check.mjs` on the design | — | **39 / 39 blocks parse** |
-| 9 | **SMOKE** (`--smoke`, R-4443) | — | ⏳ **RE-RUNNING.** ⛔ My first attempt DID NOT RUN: I launched it with `nohup … &` inside a tool call and it was killed with that call after **2 of 76** scenarios. ⚠ The row said *"running"* while nothing was running — restarted with `scripts/smoke-run.sh` (the resumable form) under the harness, which survives. Counts follow |
+| 9 | **SMOKE** (`--smoke`, R-4443) | — | ⏳ **running, VERIFIED running** — `scripts/smoke-run.sh` (resumable), **36 / 76 done, 0 red so far**. ⛔ My FIRST attempt did not run at all: `nohup … &` inside a tool call died with the call after 2 of 76, while the row said *"running"*. ⚠ And I nearly mis-reported this one too — its stdout is empty **by design** (it logs to `artifacts/smoke-v0/run.log`), which I first read as another dead run. Counts follow when it ends |
 
 ⚠ **`design-digest.py --check` reports one red — `docs/presentation/mgmt/README.md`, another lane's file, PRE-EXISTING** (it predates this batch; not touched here).
 

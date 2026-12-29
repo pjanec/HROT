@@ -251,7 +251,10 @@ namespace Fdp.Toolkit.Squad.Command
     [StructLayout(LayoutKind.Sequential)]
     public struct RelayedElementList
     {
-        public const int Capacity = 4;
+        /// <summary>⭐ CE-6697 — two flags for each of the picture's <see cref="CommandPicture.MaxElements"/>: a memory SMALLER than what can
+        /// be held forgot one element as it remembered the next, so a commander holding five launches relayed all of them every frame and
+        /// flooded its eight-slot outbox.</summary>
+        public const int Capacity = 2 * CommandPicture.MaxElements;
         public int Count;
         public RelayedElementSlots Items;
     }
