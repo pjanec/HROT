@@ -1,0 +1,155 @@
+using System.Numerics;
+using Fbt;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Navigation;
+using Hrot.AI.Behaviors.Brains;
+using Hrot.Map.Common;
+using Hrot.Map.Definitions.Behavior;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13324</c> / <c>CE-13325</c> (<c>R-4456</c>; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md **§16a**) — the emergency run's
+    /// LEG MACHINE and the two decisions §18.2's revised <c>IR-28</c> turns on: the vehicle **waits at the RVP until called in**, and it takes priority home
+    /// **only while carrying a P1 / P2**.
+    /// <para>⛔ These rails exist because §16's own sequence diagram would have produced the WRONG trip — no RVP, priority both ways. Each row below is a
+    /// thing that diagram got wrong.</para>
+    /// 🔴 Red-proofs (each a compiling mutation): <c>Next(ToRvp)</c> → <c>ToStand</c> (skipping the wait) ⇒ the staging rows red · <c>RoadUseOf</c> returning
+    /// <c>InTrafficPriority</c> for <c>Home</c> always ⇒ the empty-ambulance rows red · <c>BeaconOn</c> always true ⇒ the beacon-off row red ·
+    /// <c>RoadUseOf</c> ignoring <c>trafficRuns</c> ⇒ the no-traffic row red (the <c>CE-9010</c> stranding trap).
+    /// </summary>
+    public sealed class EmergencyRunTests
+    {
+        private static EntityRepository World()
+        {
+            var w = new EntityRepository();
+            HrotSharedComponentRegistry.RegisterAll(w);
+            Hrot.CGF.CgfComponentRegistry.RegisterAll(w);
+            return w;
+        }
+
+        private static Entity Vehicle(EntityRepository w, Vector3 at)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.AddComponent(e, new LocomotionChannel());
+            w.AddComponent(e, new BehaviorState { ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.EmergencyRun), Origin = BehaviorOrigin.Operator });
+            return e;
+        }
+
+        // ───────────────────────── the legs ─────────────────────────
+
+        /// <summary>⭐ §16a's state diagram, walked end to end: every leg has exactly one successor and the run ENDS. ⛔ A machine that cannot reach
+        /// <c>Done</c> is a vehicle that never returns to stock (<c>IR-29</c>).</summary>
+        [Fact]
+        public void CE13324_TheLegsRunFromTheBayToDoneAndEndThere()
+        {
+            var leg = EmergencyRunBehavior.Leg.OutOfBay;
+            var seen = new System.Collections.Generic.List<EmergencyRunBehavior.Leg>();
+            for (int guard = 0; guard < 32 && leg != EmergencyRunBehavior.Leg.Done; guard++)
+            {
+                seen.Add(leg);
+                leg = EmergencyRunBehavior.Next(leg);
+            }
+            Assert.Equal(EmergencyRunBehavior.Leg.Done, leg);
+            Assert.Equal(new[]
+            {
+                EmergencyRunBehavior.Leg.OutOfBay, EmergencyRunBehavior.Leg.ToRvp, EmergencyRunBehavior.Leg.AtRvp,
+                EmergencyRunBehavior.Leg.ToStand, EmergencyRunBehavior.Leg.Working, EmergencyRunBehavior.Leg.ToExitRoad,
+                EmergencyRunBehavior.Leg.Home, EmergencyRunBehavior.Leg.IntoBay,
+            }, seen);
+            // ⭐ THE ROW §16's diagram would have failed: the RVP is ON the way out, between the SUMO leg and the scene.
+            Assert.Equal(EmergencyRunBehavior.Leg.AtRvp, EmergencyRunBehavior.Next(EmergencyRunBehavior.Leg.ToRvp));
+            Assert.Equal(EmergencyRunBehavior.Leg.Done, EmergencyRunBehavior.Next(EmergencyRunBehavior.Leg.Done));
+        }
+
+        // ───────────────────────── the staging wait (CE-13324) ─────────────────────────
+
+        /// <summary>⭐ <c>ir-staging</c>'s realism row, as a rail: a vehicle that has reached the RVP and has NOT been called in STAYS there — it does not
+        /// drive into the cordon. ⛔ §16's diagram had no such state at all.</summary>
+        [Fact]
+        public void CE13324_AtTheRvpUncalled_ItWaits_AndDoesNotDriveIntoTheCordon()
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(0, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0),
+                Home = new Vector3(0, 0, 0), Speed = 12f, CalledIn = 0,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.AtRvp };
+
+            for (int i = 0; i < 20; i++)
+                Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.AtRvp, s.Leg);   // ⛔ still staged after 20 ticks
+
+            // ⭐ and the moment it is called in, it goes — on ITS OWN call, not a timer
+            p.CalledIn = 1;
+            Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
+        // ───────────────────────── the home leg (CE-13325) ─────────────────────────
+
+        /// <summary>⭐ §18.2's revised <c>IR-28</c>, the decision §16's diagram got wrong: priority home ONLY with a casualty aboard; empty, it drives in
+        /// ordinary traffic with the beacon OFF.</summary>
+        [Theory]
+        [InlineData(true,  RoadUse.InTrafficPriority, true)]    // a P1/P2 aboard: priority, beacon lit
+        [InlineData(false, RoadUse.InTraffic,         false)]   // empty: ordinary traffic, beacon OUT
+        public void CE13325_TheHomeLeg_TakesPriorityOnlyWithACasualtyAboard(bool carries, RoadUse expected, bool beacon)
+        {
+            Assert.Equal(expected, EmergencyRunBehavior.RoadUseOf(EmergencyRunBehavior.Leg.Home, carries, trafficRuns: true));
+            Assert.Equal(beacon, EmergencyRunBehavior.BeaconOn(EmergencyRunBehavior.Leg.Home, carries));
+            // ⭐ the way OUT is always priority, whoever is aboard — it is going TO the incident
+            Assert.Equal(RoadUse.InTrafficPriority, EmergencyRunBehavior.RoadUseOf(EmergencyRunBehavior.Leg.ToRvp, carries, trafficRuns: true));
+            Assert.True(EmergencyRunBehavior.BeaconOn(EmergencyRunBehavior.Leg.ToRvp, carries));
+        }
+
+        /// <summary>⭐ The legs INSIDE the cordon are our own path — the cordon closes SUMO there, so a handover would strand the vehicle.</summary>
+        [Theory]
+        [InlineData(EmergencyRunBehavior.Leg.ToStand)]
+        [InlineData(EmergencyRunBehavior.Leg.ToExitRoad)]
+        [InlineData(EmergencyRunBehavior.Leg.IntoBay)]
+        public void CE13324_TheLegsInsideTheCordonAndTheBay_AreOurOwnPath(EmergencyRunBehavior.Leg leg)
+            => Assert.Equal(RoadUse.Never, EmergencyRunBehavior.RoadUseOf(leg, carriesCasualty: true, trafficRuns: true));
+
+        /// <summary>🔴 <c>CE-9010</c>'s stranding trap: where SUMO does no work, a vehicle asked <c>InTraffic</c> is handed to NOBODY and stands still for
+        /// ever. ⭐ Every leg must fall back to our own route — ⛔ otherwise the scenarios hang on a map without traffic.</summary>
+        [Theory]
+        [InlineData(EmergencyRunBehavior.Leg.ToRvp)]
+        [InlineData(EmergencyRunBehavior.Leg.Home)]
+        public void CE13324_WhereSumoDoesNoWork_NoLegAsksForTraffic(EmergencyRunBehavior.Leg leg)
+        {
+            Assert.Equal(RoadUse.StronglyPrefer, EmergencyRunBehavior.RoadUseOf(leg, carriesCasualty: true, trafficRuns: false));
+            Assert.Equal(RoadUse.StronglyPrefer, EmergencyRunBehavior.RoadUseOf(leg, carriesCasualty: false, trafficRuns: false));
+        }
+
+        /// <summary>⭐ The beacon is OUT on an ordinary drive home and ON on every leg of the way to the scene — an empty ambulance with its beacon lit is
+        /// what a viewer notices first (<c>R-3130</c> realism).</summary>
+        [Fact]
+        public void CE13325_TheBeacon_IsOutOnlyOnTheOrdinaryDriveHome()
+        {
+            Assert.True(EmergencyRunBehavior.BeaconOn(EmergencyRunBehavior.Leg.ToRvp, false));
+            Assert.True(EmergencyRunBehavior.BeaconOn(EmergencyRunBehavior.Leg.AtRvp, false));
+            Assert.True(EmergencyRunBehavior.BeaconOn(EmergencyRunBehavior.Leg.ToStand, false));
+            Assert.False(EmergencyRunBehavior.BeaconOn(EmergencyRunBehavior.Leg.Home, false));   // ⭐ empty: OUT
+            Assert.True(EmergencyRunBehavior.BeaconOn(EmergencyRunBehavior.Leg.Home, true));     // ⭐ carrying: lit
+            Assert.False(EmergencyRunBehavior.BeaconOn(EmergencyRunBehavior.Leg.IntoBay, true)); // ⭐ parking: OUT
+        }
+
+        /// <summary>⭐ <c>CE-13325</c> — an empty vehicle carries no casualty, and the read allocates nothing (<c>R-2084</c>): an index loop over the fixed
+        /// buffer. ⚠ The injury itself is DERIVED (<c>Injury.StateOf</c> against Health), never a stored component.</summary>
+        [Fact]
+        public void CE13325_AnEmptyVehicle_CarriesNoCasualty()
+        {
+            var w = World();
+            var v = Vehicle(w, Vector3.Zero);
+            Assert.False(EmergencyRunBehavior.CarriesCasualty(w, v));          // no PassengerBuffer at all
+            w.AddComponent(v, new PassengerBuffer());
+            Assert.False(EmergencyRunBehavior.CarriesCasualty(w, v));          // an empty one
+        }
+    }
+}
