@@ -1698,6 +1698,18 @@ sequenceDiagram
     A->>C: unload there
 ```
 
+#### ⭐⭐ AS-BUILT, step 1 of the row *(`2026-12-29`)* — and the inventory got BETTER on contact
+
+⭐⭐⭐ **The load path exists too, and is ADOPTED**: `BehaviorNames.LoadCasualty` is a whole behaviour (`CarryNodes.LoadCasualty`,
+`LoadCasualtyNodeParams`), and `SquadManeuverRunner` already publishes it — *"a soldier carrying a casualty gets `LoadCasualty` while he carries
+(he seats the…)"* (`SquadManeuverRunner.cs:851,867`; `SquadEmbarkBehavior.cs:40`). ⇒ ⛔ **nothing new is needed to put a man into a vehicle.**
+
+⭐ **So the row had exactly ONE genuine gap, and it is built:** `EmergencyRunBehavior`'s `Working` leg **advanced on its first tick** — its own
+comment said *"this run holds its stand until it is released"*, but the code did not hold at all. ⇒ `EmergencyRunOrder.WaitsForCasualty`:
+an AMBULANCE holds its stand until `CarriesCasualty` is true, then drives to `Home`; ⛔ a run that loads nobody (a fire engine) is untouched.
+⭐ Rails in the feature's own suite (T-1): `EmergencyRunTests` **14/14**, the hold red-proved — only the ambulance rail reddens, the fire-engine
+one stays green. ⭐ Cross-lane into ship's file, with [a note](../../blueprints/batches/NOTE_Aero_To_Ship_EmergencyRun_Waits_For_Its_Casualty.md).
+
 | ⭐ the decisions this row still owns | lean |
 |---|---|
 | **who ends `Working`** — the ambulance cannot see a blackboard | ⭐ the PASSENGER is the signal: `Working` ends when the casualty is aboard (`IsEmbarkedTag` + a seat on this vehicle). ⛔ Never a timer |
