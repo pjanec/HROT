@@ -1,0 +1,39 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: Living City S3 row 4 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a720.4; CE-13311, IR-6) - a placed charge (the vest / IED / car-bomb load, 8 kg) goes off by its own timer at 3 s, on the ground 9.9 m east of house C's east room. Judge: the east room of house C is burning within 5 s of the start; the rooms farther than the charge's 10 m ignition reach (the west room, the room upstairs) and house A are not; within a minute the fire has spread by the house-fire model up the stair to the room above (30 s) - not lit by the burst."
+ },
+ "entities": {
+  "13311000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     249.2,
+     260.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 618
+   },
+   "EntityInfo": {
+    "Name": "Charge",
+    "ForceId": "Neutral"
+   },
+   "ChargeTimer": {
+    "DetonateAt": 3
+   }
+  }
+ }
+}

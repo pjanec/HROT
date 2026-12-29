@@ -89,6 +89,61 @@ namespace Fdp.Toolkit.Terrain
             return true;
         }
 
+        /// <summary>⭐ <c>CE-13311</c> — a room's assumed height (m) where the building has no floor above it (the volume a burst's reach is measured to).</summary>
+        public const float RoomHeightM = 3f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13311</c> (Urban Incident §20.4, IR-6) — a burst at <paramref name="at"/> sets alight every BURNABLE room whose volume (its corner quad, floor to
+        /// ceiling) lies within <paramref name="reach"/> m of it, each through <see cref="TryOfRoom"/> and the one <see cref="BuildingFireEvent"/>; walls do not shield
+        /// (a warhead's reach is a starter value). Returns the rooms asked alight (a room already holding a fire is dropped by the record's writer). 0 B per call.
+        /// </summary>
+        public static int IgniteWithin(TerrainWorld world, Vector3 at, float reach, double now, FdpEventBus bus)
+        {
+            if (reach <= 0f) return 0;
+            int lit = 0;
+            var burnable = Burnable(world);
+            var p = new Vector2(at.X, at.Y);
+            for (int k = 0; k < burnable.Count; k++)
+            {
+                int building = burnable[k];
+                var (c, r) = Extent(world.Buildings[building]);
+                if (Vector2.Distance(c, p) - r > reach) continue;
+                var layout = BuildingLayoutCache.Of(world, building);
+                for (int i = 0; i < layout.Rooms.Count; i++)
+                {
+                    var room = layout.Rooms[i];
+                    if (!room.Indoors || DistanceToRoom(layout, in room, at) > reach) continue;
+                    if (TryOfRoom(world, building, layout, i, now, 1f, out var fire)) { bus.Publish(fire); lit++; }
+                }
+            }
+            return lit;
+        }
+
+        /// <summary>The distance from <paramref name="at"/> to a room's volume: in plan to its corner quad (0 inside), in height to floor … ceiling.</summary>
+        public static float DistanceToRoom(BuildingLayout layout, in BuildingRoom room, Vector3 at)
+        {
+            var p = new Vector2(at.X, at.Y);
+            float plan;
+            Span<Vector2> quad = stackalloc Vector2[4] { room.C0, room.C1, room.C2, room.C3 };
+            bool inside = false;
+            plan = float.MaxValue;
+            for (int i = 0, j = 3; i < 4; j = i++)
+            {
+                var a = quad[j];
+                var b = quad[i];
+                if (a.Y > p.Y != b.Y > p.Y && p.X < (b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y) + a.X) inside = !inside;
+                var ab = b - a;
+                float len2 = ab.LengthSquared();
+                float t = len2 > 1e-9f ? Math.Clamp(Vector2.Dot(p - a, ab) / len2, 0f, 1f) : 0f;
+                plan = MathF.Min(plan, Vector2.Distance(p, a + ab * t));
+            }
+            if (inside) plan = 0f;
+            float ceiling = room.FloorZ + RoomHeightM;
+            if (room.Level + 1 < layout.Levels.Count) ceiling = layout.Levels[room.Level + 1];
+            float rise = at.Z < room.FloorZ ? room.FloorZ - at.Z : at.Z > ceiling ? at.Z - ceiling : 0f;
+            return MathF.Sqrt(plan * plan + rise * rise);
+        }
+
         /// <summary>The buildings of <paramref name="world"/> any of whose walls burns (built once per world — a few in any terrain).</summary>
         public static IReadOnlyList<int> Burnable(TerrainWorld world)
         {

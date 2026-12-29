@@ -468,4 +468,4 @@ Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.p
 | 1 | CE-13308 gestures PanicRun / Treating, ambulance doors on load, notes to unreal-ig (U-68 / U-69, air ambulance) | ✅ DONE `2fb825daa2` |
 | 2 | CE-13309 drive onto the road before SUMO | ✅ DONE (this commit) — `MoveToExecutor` drives our path to the road point first; `ir-station-run` PASS; 8 traffic scenarios PASS |
 | 3 | CE-13310 the shelter query keeps away from the blast and burning buildings | ✅ DONE (this commit) — behaviors passes the blast as `ThreatAim(Entity.Null, 1, FrightFrom)` (Urban §20.2); SMOKE after rows 1–3: 76/76 (+2/2 windowed), 0 VOID |
-| 4 | CE-13311 a burst ignites burnable rooms | queued |
+| 4 | CE-13311 a burst ignites burnable rooms | ✅ DONE (this commit) — the explosive charge lights every indoor room within 10 m; `ir-blast-fire` PASS; report [REPORT_Backend_To_Coordinator_Living_City_S3](REPORT_Backend_To_Coordinator_Living_City_S3.md) |

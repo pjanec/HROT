@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
+updated: 2026-12-29 (§20.4 S3 row 4, CE-13311) · 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
 build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
 current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ · ⭐ §19 the station as a terrain building + station entity, the HQ macro, scene commanders; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
 stale-below: §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
@@ -1149,6 +1149,67 @@ sequenceDiagram
 
 **Owed by behaviors (CE-13312):** ask the shelter with the blast as the aim's point — `new ThreatAim(Entity.Null, 1, fear.FrightFrom)` instead of
 `default` in `CivilianBehavior.Panic` (and re-point when a new blast frightens him). Until then the burning-building filter is live and the blast filter is idle.
+
+### 20.4 S3 row 4 — a burst lights the rooms near it *(backend, `2026-12-29`; CE-13311; build-state: BUILT — R-4456, IR-6)*
+
+**INVENTORY** *(`search_graph name_pattern=".*(BuildingFire|RoomFire|Ignit).*"` + grep; ⚠ coverage cannot be checked through the CLI)*: ONE house-fire model —
+`BuildingFires` (CE-3906, R-3135, [Flame Weapons §10](../weapons/DESIGN_Flame_Weapons.md)), its one event `BuildingFireEvent`, its one writer `BuildingDamageSystem.ApplyFire`
+(one fire per room), its spread `FireSpreadSystem`. Igniters: the flame (`StructureFlameSystem`), napalm (`NapalmSystem`), the spread. No burst-to-fire path before this.
+
+| # | decision (as built) |
+|---|---|
+| F-1 | `WarheadDto.IgnitesWithinM` (appended TKB field, no component, nothing new on the wire): 0 = lights nothing |
+| F-2 | set on ONE munition, the explosive charge (6043 — the vest, IED and car-bomb load): **10 m, a starter value** (`MunitionTkbCatalog.ChargeIgnitesWithinM`). A grenade, a shell and the sea drone charge state none |
+| F-3 | a room's VOLUME = its corner quad (0.4 m inside the walls) from its floor to the next level (else 3 m); within reach in plan and height together. Walls do not shield |
+| F-4 | "burnable" = any indoor room (`BuildingFires.Burnable`, R-3135); a roof or yard is never lit |
+| F-5 | the shared igniter `BuildingFires.IgniteWithin`, called by `AreaEffectSystem` for each LOCAL burst (the SimHost that owns it; never in a replay, never a remote one) |
+
+```mermaid
+classDiagram
+  direction LR
+  class WarheadDto { <<existing>> +float IgnitesWithinM «new» }
+  class AreaEffectSystem { <<existing>> +IgniteRooms «new» }
+  class BuildingFires { <<existing, the one rule>> +IgniteWithin «new» +DistanceToRoom «new» +TryOfRoom }
+  class BuildingFireEvent { <<existing>> }
+  class BuildingDamageSystem { <<existing, the one writer>> ApplyFire per room }
+  class FireSpreadSystem { <<existing>> portals, stair, vent }
+  AreaEffectSystem --> WarheadDto : reads
+  AreaEffectSystem --> BuildingFires
+  BuildingFires --> BuildingFireEvent
+  BuildingFireEvent --> BuildingDamageSystem
+  BuildingDamageSystem <.. FireSpreadSystem : the lit rooms spread
+```
+*What the picture shows:* the burst is only a fourth igniter; no second fire model, record or writer.
+
+```mermaid
+sequenceDiagram
+  participant CH as ChargeSystem (charge's owner node)
+  participant AE as AreaEffectSystem
+  participant BF as BuildingFires
+  participant BD as BuildingDamageSystem
+  participant SP as FireSpreadSystem
+  CH->>AE: DetonationNotification (local)
+  AE->>BF: IgniteWithin(burst, warhead reach)
+  loop each indoor room within reach
+    BF-->>BD: BuildingFireEvent
+  end
+  BD->>BD: room already holds a fire? else append to the record
+  SP->>BD: later — the stair at 30 s, an open door at 60 s
+```
+*What the picture shows:* the reach is applied once, at the burst; everything after it is the existing spread.
+
+```mermaid
+graph TD
+  subgraph SIM["SimHost DamageAssessmentModule, each frame, in order"]
+    AE["AreaEffectSystem (burst + ignition)"] --> SP["FireSpreadSystem"] --> BD["BuildingDamageSystem (writes the fire)"]
+  end
+  BRAIN["CGF brain node"] -.->|"never runs any of these"| SIM
+```
+*What the picture shows:* producer and writer are in one module on the muscle node — nothing crosses a node and no brain reads terrain.
+
+**Proved:** rails `RoomFireTests.CE13311_*` (the room within the reach lights, the one beyond and the one upstairs do not; no reach ⇒ nothing; an outdoor level never),
+red-proved by three compiling mutations (never called · the distance ignored · the indoor test dropped). Scenario `ir-blast-fire` (`living-town`, a timed charge 9.9 m
+east of house C): the east room at 3.25 s, the west room and upstairs not, house A never, upstairs at 34.25 s by the stair.
 
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
