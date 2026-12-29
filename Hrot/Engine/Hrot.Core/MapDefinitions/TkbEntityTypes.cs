@@ -218,6 +218,11 @@ namespace Hrot.Map.Common
         /// <summary>⭐ <c>CE-19037</c> (docs/designs/naval/DESIGN_Demo_Sea_Drones_Attack_A_Harbour.md §3; user, 2026-12-25) — a SEA DRONE's charge, 250 kg, in its hold: a charge as 618, too heavy to carry.
         /// ⛔ A permanent wire value (629 measured free on every origin branch, 2026-12-25).</summary>
         public const long WeaponSystem_SeaDroneCharge = 629;
+
+        /// <summary>⭐ <c>CE-13349</c> (ship, <c>2026-12-29</c>; 📄 docs/blueprints/batches/DECISIONS_Ship.md §1) — an INCENDIARY DEVICE (arson /
+        /// molotov size): it lights the room it is in and hurts almost nobody. ⭐ It exists because the only room-igniting munition was the 8 kg
+        /// charge, which KILLS the man a fire-rescue scenario means to trap (measured four placements) — so no rescue could be staged at all.</summary>
+        public const long WeaponSystem_IncendiaryDevice = 632;
         /// <summary>⭐ <c>CE-19040</c> — two crewed guns: the 88 mm Flak on a pedestal, the 152 mm M-10 howitzer. ⛔ Permanent (630, 631 measured free, 2026-12-25).</summary>
         public const long WeaponSystem_Flak88 = 630;
         public const long WeaponSystem_HowitzerM10 = 631;
@@ -659,6 +664,9 @@ namespace Hrot.Map.Common
         public const long Munition_ExplosiveCharge = 6043;
         /// <summary>⭐ <c>CE-19037</c> — the sea drone charge's burst (the library's <c>"250 kg sea drone charge"</c>). ⛔ Permanent (6076 measured free on every origin branch, 2026-12-25).</summary>
         public const long Munition_SeaDroneCharge = 6076;
+
+        /// <summary>⭐ <c>CE-13349</c> — the incendiary device's load: it IGNITES like the charge and blasts like almost nothing.</summary>
+        public const long Munition_IncendiaryDevice = 6084;   // ⚠ 6077-6080 are the Flak 88 / howitzer / Hedp rounds, declared on ONE multi-constant line that a per-constant scan misses
         /// <summary>⭐ <c>CE-19040</c> — the rounds of the Flak 88, the M-10 and the Fennek's grenade launcher. ⛔ Permanent (6077–6080 measured free, 2026-12-25).</summary>
         public const long Munition_88mmHe = 6077, Munition_88mmAp = 6078, Munition_152mmHowitzerHe = 6079, Munition_40mmHedp = 6080;
         /// <summary>⭐ <c>CE-3901</c> (flame §9 W-7) — the WATER of a fire hose (a hand line) and of a fire engine's roof monitor. ⛔ Permanent wire values (6081, 6082 measured free on every origin branch, 2026-12-27).</summary>

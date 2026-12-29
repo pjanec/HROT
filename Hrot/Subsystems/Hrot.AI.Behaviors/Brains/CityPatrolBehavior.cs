@@ -105,14 +105,21 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
 
             var best = answers.GetSpanRO();
+            var fallback = Vector3.Zero;
+            bool hasFallback = false;
             for (int i = 0; i < answers.Count && i < 16; i++)
             {
                 var point = new Vector3(best[i].PositionX, best[i].PositionY, best[i].PositionZ);
                 if (Flat(point, p.Station) > radius) continue;                               // ⛔ never out of his district
-                if (ws.HasLast != 0 && Flat(point, ws.Last) <= SameSpotM) continue;          // ⛔ never the corner he has just left
+                if (!hasFallback) { fallback = point; hasFallback = true; }                  // the best one in his district, whatever else
+                if (ws.HasLast != 0 && Flat(point, ws.Last) <= SameSpotM) continue;          // ⭐ prefer not the corner he has just left
                 ws.Leg = point; ws.HasLeg = 1;
                 break;
             }
+            // ⭐⭐ "not where I have just been" is a PREFERENCE, not a rule. 📐 Measured (patrol-probe): on a short street every candidate is within
+            //    SameSpotM of the last leg, nothing was chosen, and the car PARKED FOR GOOD after one leg. A patrol does not stop because the only
+            //    road near is the one he was on — he drives it again, and his memory of the last leg is cleared so the next ask is free.
+            if (ws.HasLeg == 0 && hasFallback) { ws.Leg = fallback; ws.HasLeg = 1; ws.HasLast = 0; }
             if (ws.HasLeg == 0) return NodeStatus.Running;
 
             float speed = p.Speed > 0f ? p.Speed : 0f;

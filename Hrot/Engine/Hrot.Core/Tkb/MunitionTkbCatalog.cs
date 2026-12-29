@@ -45,6 +45,8 @@ namespace Hrot.Core.Tkb
         public const string ExplosiveChargeName = "8 kg demolition charge";
         /// <summary>⭐ <c>CE-19037</c> — a sea drone's charge (its library entry's name).</summary>
         public const string SeaDroneChargeName = "250 kg sea drone charge";
+        /// <summary>⭐ <c>CE-13349</c> — the incendiary device (arson / molotov size).</summary>
+        public const string IncendiaryDeviceName = "small incendiary charge";   // ⚠ distinct from the DEVICE template "Incendiary device": template names collide case-insensitively (the sea-drone pair differs the same way)
         /// <summary>⭐ <c>CE-19040</c> — the Flak 88's, the M-10's and the Fennek's rounds (their library entries' names).</summary>
         public const string He88Name = "88mm HE", Ap88Name = "88mm AP", Howitzer152HeName = "152mm howitzer HE", Hedp40Name = "40mm HEDP";
         public static readonly float[] Howitzer152RangesKm = { 3.5f, 5.0f, 6.5f, 8.0f, 9.7f, 11.2f, 12.4f };
@@ -147,6 +149,17 @@ namespace Hrot.Core.Tkb
         /// <summary>⭐ <c>CE-13311</c> (Urban Incident §20.4, IR-6) — the explosive charge's ignition reach (m): a starter value, tuning starts here.</summary>
         public const float ChargeIgnitesWithinM = 10f;
 
+        /// <summary>
+        /// ⭐ <c>CE-13349</c> (ship, <c>2026-12-29</c>) — the INCENDIARY DEVICE's numbers. 🔒 It exists because the 8 kg charge was the ONLY thing that
+        /// lit a room, and it kills the man a fire-rescue scenario means to trap: measured on <c>ir-blast-fire</c> / <c>ir-fire-rescue</c> at 2.8 m, at
+        /// 16 m, and UPSTAIRS at z 4, at both 15 hp and 100 hp — dead every time, and the dead are not casualties (DECISIONS_Ship §1).
+        /// <para>⭐ <see cref="IncendiaryIgnitesWithinM"/> is a FEW METRES, not the charge's ten: it sets the room it is in alight, not the house.
+        /// ⭐ <see cref="IncendiaryBlastInjuryRadiusM"/> is under a man's arm span, so someone 3 m away is untouched — ⛔ which is the whole point: a
+        /// casualty must be able to lie beside the fire and LIVE to be rescued.</para>
+        /// ⚠ Starter values, as <see cref="ChargeIgnitesWithinM"/> is: tuning starts here.
+        /// </summary>
+        public const float IncendiaryIgnitesWithinM = 3f, IncendiaryBlastInjuryRadiusM = 0.5f, IncendiaryBlastLethalRadiusM = 0.2f;
+
         /// <summary>Registers the munition types. ⚠ Once per database (<c>TkbDatabase.Register</c> throws on a duplicate).</summary>
         public static void RegisterAll(ITkbDatabase tkb)
         {
@@ -167,7 +180,15 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-3233 (B-11b, §7.13 ST-8) — the charge: anti-personnel, its numbers the library's by name (calibre fields 0, R-3011)
             Register(tkb, ExplosiveChargeName, TkbEntityTypes.Munition_ExplosiveCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_ExplosiveCharge),   // no entry: a demolition charge — battlefield support, no calibre
                      LibraryWarhead(ExplosiveChargeName) is { } charge ? charge with { IgnitesWithinM = ChargeIgnitesWithinM } : null);   // ⭐ CE-13311 (IR-6) — the vest / IED / car-bomb load lights rooms
-            Register(tkb, SeaDroneChargeName, TkbEntityTypes.Munition_SeaDroneCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_SeaDroneCharge));   // ⭐ CE-19037 — as the charge: its warhead is the library's by name
+            Register(tkb, SeaDroneChargeName, TkbEntityTypes.Munition_SeaDroneCharge, BuiltInDisTypes.Of(TkbEntityTypes.Munition_SeaDroneCharge));
+            // ⭐ CE-13349 — the incendiary: the CHARGE's warhead with a small ignition reach and almost no blast. ⛔ No new warhead KIND and no engine
+            //   code: CE-13311's ignition path already reads IgnitesWithinM, and the blast path already reads the two radii.
+            Register(tkb, IncendiaryDeviceName, TkbEntityTypes.Munition_IncendiaryDevice, BuiltInDisTypes.Of(TkbEntityTypes.Munition_IncendiaryDevice),   // ⭐ ITS OWN DIS row (R-1067): a first build passed the CHARGE's and two types shared one
+                     LibraryWarhead(ExplosiveChargeName) is { } incendiary
+                         ? incendiary with { IgnitesWithinM = IncendiaryIgnitesWithinM,
+                                             BlastInjuryRadiusM = IncendiaryBlastInjuryRadiusM,
+                                             BlastLethalRadiusM = IncendiaryBlastLethalRadiusM }
+                         : null);   // ⭐ CE-19037 — as the charge: its warhead is the library's by name
             Register(tkb, He88Name, TkbEntityTypes.Munition_88mmHe, BuiltInDisTypes.Of(TkbEntityTypes.Munition_88mmHe));   // ⭐ CE-19040
             Register(tkb, Ap88Name, TkbEntityTypes.Munition_88mmAp, BuiltInDisTypes.Of(TkbEntityTypes.Munition_88mmAp), penetrationMm: LibraryPenetration(Ap88Name), damage: LibraryDamage(Ap88Name));
             Register(tkb, Howitzer152HeName, TkbEntityTypes.Munition_152mmHowitzerHe, BuiltInDisTypes.Of(TkbEntityTypes.Munition_152mmHowitzerHe), charges: ChargesFor(Howitzer152RangesKm));
@@ -461,6 +482,7 @@ namespace Hrot.Core.Tkb
             new System.Collections.Generic.Dictionary<long, float>
             {
                 [TkbEntityTypes.Munition_ExplosiveCharge] = 6000f,
+                [TkbEntityTypes.Munition_IncendiaryDevice] = 200f,   // ⭐ CE-13349 — a bottle and a rag, not a demolition charge
                 [TkbEntityTypes.Munition_SeaDroneCharge] = 10000f,
             };
 
@@ -477,6 +499,7 @@ namespace Hrot.Core.Tkb
                 [TkbEntityTypes.Munition_SeaDroneCharge] = 500,   // ⭐ CE-19037
                 [TkbEntityTypes.Munition_88mmHe] = 60, [TkbEntityTypes.Munition_88mmAp] = 60, [TkbEntityTypes.Munition_152mmHowitzerHe] = 100, [TkbEntityTypes.Munition_40mmHedp] = 8,   // ⭐ CE-19040
                 [TkbEntityTypes.Munition_ExplosiveCharge] = 50,                                                       // ⭐ CE-3233 — the charge
+                [TkbEntityTypes.Munition_IncendiaryDevice] = 2,                                                       // ⭐ CE-13349 — the incendiary
                 [TkbEntityTypes.Munition_HmgAp] = 3,                                                                  // heavy MG
                 [TkbEntityTypes.Munition_M67Grenade] = 5,                                                             // hand grenade
                 [TkbEntityTypes.Munition_Gau8Hei] = 10, [TkbEntityTypes.Munition_Gau8Api] = 10, [TkbEntityTypes.Munition_25mmApdsT] = 20,                        // autocannon

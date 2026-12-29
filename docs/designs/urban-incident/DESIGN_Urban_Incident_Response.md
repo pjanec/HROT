@@ -2704,3 +2704,18 @@ lacked was *which* free vehicle — it took the FIRST on the roster, at any dist
 ⚠ **`ir-dispatch` is RED at this commit and it is not drone's**: *"the ambulance reaches the blast point (within 20 m) — it does not stand in the jam"* fails with
 and without this change. Measured, not assumed.
 
+### 24.5 As-built — `ir-patrol`, and the one thing it cannot yet show *(drone, `2026-12-29`; 5/5)*
+
+| ⭐ proved | |
+|---|---|
+| **the beat** | two authored cars drive their district all run and NEITHER leaves it (`PatrolRadiusMetres` 400) |
+| **the answer** | a call at 120 s is answered — a police car reaches the scene (within 40 m at 138 s) |
+| **the A/B** | with the patrol behaviour taken off the cars, **three rows fail**: the scenario depends on the feature, it does not pass on the city's own traffic |
+
+| ⚠ measured while building, and both are in the scenario's own words | |
+|---|---|
+| **two cars 12 m apart on ONE street block each other** and both sit still ⇒ the scenario starts them on DIFFERENT streets. ⭐ Traffic being realistic, not a defect | |
+| ⛔ **a car the station LAUNCHED never takes an ordered behaviour** (`CE-15038`): ordered `CityPatrol` at 30 s — to the car AND to its unit — it does not move until the HQ dispatches it at 120 s. ⇒ **the HQ can only send cars it launched, and those cannot patrol**, so *"a call near one sends THAT patrolling car"* cannot be shown yet. The scenario proves the beat and the answer SEPARATELY and says so | |
+
+| ⭐ a defect of my own, fixed | the first draft treated *"not the corner I have just left"* as a RULE: on a short street every candidate was within `SameSpotM` of the last leg, nothing was chosen, and the car **parked for good after one leg** (📐 measured). It is now a PREFERENCE — the best in-district candidate is taken anyway and the memory of the last leg cleared |
+

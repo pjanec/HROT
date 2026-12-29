@@ -11,6 +11,25 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 9. `CE-13334` (WC-5) — HOW `call: auto | none` SWITCHES THE MACRO'S OWN CALL OFF
+
+**Status: ⏳ OPEN — a decision about a SHARED macro's authoring surface, so drone will not pick it silently. Measured `2026-12-29`.**
+
+⭐ **What WC-5 asks:** the LC-2 attack macros gain `call: auto | none` (default `auto`, as built); `none` leaves the call to the witnesses — ⛔ *"never a second macro"*.
+
+📐 **The mechanism problem, measured:** a macro parameter **substitutes a VALUE** (`header.Params` + `"^name"`, types `string` · `EntityLink` · `ForceId` · `float`).
+⛔ **It cannot delete or disable an entity**, and the call is an ENTITY: `inject/incident-bomb` carries an *"Emergency call"* Trigger that raises `Casevac ×4` and `Police`
+15 s after the bomber's task ends.
+
+| the options drone measured | |
+|---|---|
+| ⭐ **A (drone's lean)** — make the trigger's `when.Unit` an `EntityLink` param: `auto` binds the bomber (today's behaviour, byte-for-byte), `none` leaves it unbound so the condition names nobody and the trigger never fires | ⭐ uses only existing machinery, no new concept, default unchanged. ⚠ `call` then reads as a LINK rather than the word *"none"* |
+| **B** — parameterise the `to:` of the two `RaiseRequest` rows: `none` binds nothing, so the addressee does not resolve | ⛔ the actions then FAIL every run (`"the addressee was not found"` → an `ActionFailure`); a normal run that logs a failure is a bad habit to teach |
+| **C** — a `startActive` / `enabled` flag on the trigger driven by the param | ⛔ `ObjectiveCommon.startActive` is a `bool?` and macro params have no bool; it would need a new param TYPE — a change to the macro system, not to one macro |
+
+⇒ ⭐ **Lean: A.** ⛔ Drone will not build it unasked: it changes the authoring surface of a macro three lanes use, and the handoff that asked for WC-5 (witness calls) is
+a different one from the macro's owner. ⭐ One word from the user or coordinator and it is a small change.
+
 ## 8. `CE-13317` — IR-21's premise measured FALSE for a rotorcraft: `AirFollower`'s orbit is FIXED-WING only
 
 **Status: ⭐ PROCEEDING on the measured correction (not blocked) — recorded here so coordinator can object. Measured `2026-12-29`.**

@@ -1,0 +1,257 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13316 (IR-26 / SD-13; \ud83d\udcc4 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a724) \u2014 THE POLICE WHO ARE ALREADY OUT. Two police cars patrol living-town from the start (CityPatrol, a 400 m district round where they came on duty); each leg is a road point from an EQS ask, driven in traffic. At 120 s a call comes in at @Scene (120, 200) and the dispatch HQ answers it. Judge: both cars DRIVE their district and neither leaves it, and the call IS answered \u2014 a police car reaches the scene. \u26a0 The two start on DIFFERENT streets on purpose: \ud83d\udcd0 measured, two cars 12 m apart on one street block each other and both sit still \u2014 traffic being realistic, not a defect. \u26a0 The answering car is one the STATION launches, not one of the two on the beat: \ud83d\udcd0 measured (CE-15038), a launched car does not take a CityPatrol order, and an authored patrol car is not on the HQ's roster, so the HQ cannot send it. Check: scripts/scenario-regression.sh ir-patrol"
+ },
+ "entities": {
+  "13315000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     92.8,
+     73.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13315000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     188,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13315000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 25,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 5
+   }
+  },
+  "13315000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13316000-0000-4000-8000-000000000050": {
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Scene",
+    "ForceId": "Neutral"
+   },
+   "SimTransform": {
+    "Position": [
+     120.0,
+     200.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "RefKey": {
+    "Value": "Scene"
+   }
+  },
+  "13316000-0000-4000-8000-000000000062": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "a call comes in near one of them",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "a call comes in near one of them"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 120
+     },
+     "do": [
+      {
+       "act": "RaiseRequest",
+       "args": {
+        "to": "@Dispatch",
+        "kind": "Police",
+        "count": 1,
+        "at": "@Scene"
+       }
+      }
+     ]
+    }
+   }
+  },
+  "13316000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     200.0,
+     157.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 400.0
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13316000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     120.0,
+     200.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol 2",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 400.0
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}
