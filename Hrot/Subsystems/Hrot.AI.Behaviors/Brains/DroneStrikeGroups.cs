@@ -22,6 +22,10 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class DroneStrikeGroups
     {
+        /// <summary>⭐ <c>CE-2622</c> — <paramref name="hq"/> is an emergency STATION (its type carries <c>StationDto</c>, CE-13294).</summary>
+        internal static bool IsStation(EntityRepository world, Entity hq)
+            => Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() != null;
+
         /// <summary>The name a strike group carries after its HQ's: how the brain recognises it (no creation result reaches the brain node), and dissolves it when empty.</summary>
         public const string Marker = " strike ";
 
@@ -263,6 +267,9 @@ namespace Hrot.AI.Behaviors.Brains
                     for (int k = 0; k < p.DroneNames.Count; k++)
                         if (world.Bus.IsRegistered<CmdAssignSubordinate>())
                             world.Bus.Publish(new CmdAssignSubordinate { Subordinate = FindDrone(world, p.DroneNames[k], force), Commander = group, Designation = TacticalDesignation.Wingman });
+                    // ⭐ CE-2622 (PLAN_Living_City D-25) — a STATION's launched group is the station's until the dispatch HQ (S3) takes it: the same event, once more
+                    if (DroneStrikeGroups.IsStation(world, hq) && world.Bus.IsRegistered<CmdAssignSubordinate>())
+                        world.Bus.Publish(new CmdAssignSubordinate { Subordinate = group, Commander = hq, Designation = TacticalDesignation.Support });
                     // ⭐ CE-13122 — a BOAT WAVE's group is a unit of boats, never an infantry squad: no squad SOP of its own (📌 sr-raid-opposed: the default squad SOP
                     //   reacted to the beach sentry — ReactToContact over BoatWave — gave the RHIBs a man's AdvanceTo / CombatPosture and they drifted back to the ship; the
                     //   men aboard keep their own squads' SOPs). Set at Superior, so the type's default cannot take it back.

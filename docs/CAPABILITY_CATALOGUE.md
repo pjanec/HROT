@@ -23,7 +23,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | air | `HELI-TROOP-LIFT` | Helicopter insertion and pilot rescue | 8 | 8 |
 | air | ⚠ `PARACHUTING` | Parachute drops | 13 | 1 |
 | animals | `ANIMALS` | Animals and hunting | 8 | 8 |
-| buildings-doors | `DOORS-UNDERGROUND` | Doors, bunkers and dugouts | 6 | 6 |
+| buildings-doors | `DOORS-UNDERGROUND` | Doors, bunkers and dugouts | 7 | 7 |
 | civilians-crowds | `CHECKPOINT-ESCALATION` | Checkpoints and escalation of force | 5 | 5 |
 | civilians-crowds | `CIVILIAN-LIFE-FEAR` | Civilians going about life and fleeing danger | 8 | 8 |
 | civilians-crowds | `RIOT-CONTROL` | Protests, riots and police lines | 8 | 8 |
@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town's services, buildings and people | 7 | 7 |
+| living-city | `LIVING-CITY` | Living City — the town's services, buildings and people | 8 | 8 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -243,6 +243,7 @@ Men open and route round doors and go down stairs into bunkers, dugouts and unde
 
 - `TERRAIN-DOORS-ROUTE-OBSTACLES` — A walking man routes round a locked door and opens a closed one to get to a room. · `bt-doors`
 - `TERRAIN-DOOR-UNLOCK-OPEN` — A behaviour unlocks and opens a door and walks through it. · `bt-doors`
+- `TERRAIN-VEHICLE-GARAGE-DOOR` — A car drives out of a house garage through its Garage door (it opens for it) and back in, and never through a Single door (CE-13292, door rule N2). · `lc-garage-drive`
 - `TERRAIN-UNDERGROUND-POST-STAIR` — A man goes down the stair into a two-storey underground post and is hidden there from an outside observer. · `ug-underground-post`
 - `FRONT-ENTER-BUNKER` — A man walks from a trench into a bunker through its door and stays below ground · `front-bunker`
 - `FRONT-ENTER-SIDE-DUGOUT` — A man goes from a trench down steps through a door into a buried side dugout · `front-side-dugout`
@@ -1131,3 +1132,4 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-BEACON-SIREN` — A crew switches the beacon on; a priority drive lights it and sounds the siren · `lc-beacon`
 - `CITY-ROOF-LANDING` — A helicopter lands on a building's flat roof and lifts off again · `lc-roof-landing`
 - `CITY-POPULATION` — A population area fills an outline with civilians who stay inside it · `lc-population`
+- `CITY-STATION-LAUNCH-RECOVER` — A station launches an ambulance with its crew; back at its bay it goes into the stock and the bay door shuts · `lc-station-launch`

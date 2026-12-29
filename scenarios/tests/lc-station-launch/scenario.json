@@ -1,0 +1,109 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13295 (Living City S1; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a719.2 / \u00a719.3) - the hospital station sends one ambulance with its crew and takes it back. The station post stands at the back of the hospital's ambulance bay (@Key 'hospital' = the building's label) with 1 ambulance in stock. At 5 s the operator orders StationLaunch: one ambulance appears at the bay with its driver and paramedic aboard and the stock falls to 0. At 15 s it is ordered to the street 40 m out (the bay's Garage door opens for it), at 45 s back to the bay. Judge: it leaves, comes back, is taken into the stock (ambulance and crew gone, stock 1 again) and the bay door is shut. Fail: no ambulance or no crew, the stock unchanged, it never leaves or returns, it is not taken back, or the door stays open. Check: checks.json"
+  },
+  "entities": {
+    "13295000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          92.8,
+          73.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 660
+      },
+      "EntityInfo": {
+        "Name": "Hospital",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital"
+      },
+      "DroneStock": {
+        "Type0": 176,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Count0": 1,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Launched": 0,
+        "Recovered": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0
+      }
+    },
+    "13295000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          92.8,
+          70.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Hospital bay",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital-bay"
+      }
+    },
+    "13295000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          58.0,
+          55.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Hospital street",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital-street"
+      }
+    }
+  }
+}

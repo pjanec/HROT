@@ -185,6 +185,88 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
         Assert.Equal(("{\"x\":1}", (string?)null), TerrainBirth.Split("{\"x\":1}"));
     }
 
+    /// <summary>⭐ CE-13305 — the Stations group lists the four, and a pick arms the point tool with the station spec and the menu's side.</summary>
+    [Fact]
+    public void CE13305_AddEntity_OffersTheStations_AndAPickArmsWithItsSide()
+    {
+        var (action, spawn, request, onChosen) = Rig();
+        Assert.True(action.Open(GlobalActionIds.AddEntityFriendly));
+        var stations = request()!.ItemsProvider().Where(e => e.Tag is EntityTypeEntry { Terrain.Kind: TerrainPickKind.Station }).ToList();
+        Assert.Equal(new[] { "Fire station", "Hospital", "News station", "Police station" }, stations.Select(e => e.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+        Assert.All(stations, e => Assert.StartsWith(TerrainPickCatalog.Stations, e.Category));
+        onChosen()!(new PickerResult(new[] { stations.Single(e => e.Name == "Hospital") }));
+        Assert.Equal($"point {TkbEntityTypes.TerrainFeature} {{\"$terrain\":\"station:hospital\",\"Affiliation\":\"FORCE_FRIENDLY\"}}", Assert.Single(spawn.Calls));
+    }
+
+    private sealed class Steps : Fdp.Toolkit.Replication.Edits.IEditStepRecorder
+    {
+        public int Depth; public readonly List<string> Outer = new();
+        public void Begin(EntityRepository repo, string label) { if (Depth++ == 0) Outer.Add(label); }
+        public void End(EntityRepository repo) => Depth--;
+        public void Cancel(EntityRepository repo) => Depth--;
+    }
+
+    /// <summary>
+    /// ⭐ CE-13305 — one click places a station's BUILDING and its POST: the building's label and the post's <c>@Key</c> are the same fresh key, the post stands just outside the bay door facing
+    /// out, and both are ONE undo step. A second click takes the next key. Every station template has a bay.
+    /// 🔴 Red-proofs (compile): the outer <c>EditSteps.Begin</c> removed ⇒ two steps; <c>Target</c> not set ⇒ the keys differ.
+    /// </summary>
+    [Fact]
+    public void CE13305_OneClick_PlacesTheBuildingAndItsPost_WithOneKey_InOneUndoStep()
+    {
+        var (ctx, _) = GhostGround();
+        foreach (var station in StationBirth.All) Assert.True(StationBirth.TryBay(ctx.Assets, station.Template, Vector2.Zero, 0f, out _, out _), station.Template + " has a bay door");
+
+        using var world = new EntityRepository();
+        world.RegisterComponent<TerrainFeature>();
+        world.RegisterComponent<Fdp.Toolkit.Scenario.RefKey>();
+        var steps = new Steps();
+        Fdp.Toolkit.Replication.Edits.EditSteps.Install(world, steps);
+        var tkb = new TkbDatabase();
+        NedTkbCatalog.RegisterAll(tkb);
+        var adapter = new Hrot.UI.Common.Adapters.ScenarioSpawnAdapter(Hrot.TestShared.TestEntityCreation.For(world, tkb), tkbDb: tkb,
+            globalGizmoManager: new Fdp.Toolkit.Diagnostics.Gizmos.Systems.GlobalGizmoManager(new Fdp.Toolkit.Diagnostics.Gizmos.DebugPrimitiveBuffer())) { TerrainContext = () => ctx };
+        var pick = TerrainPickCatalog.StationPicks().Single(p => p.Id == "hospital");
+        Assert.True(PlacementToolRegistry.ArmTerrain(adapter, pick, Hrot.Core.Mission.eForceIdentifier.FORCE_FRIENDLY));
+
+        List<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest> Click(float x, float y)
+        {
+            adapter.LastPlacementGizmo!.OnMouseEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, new Vector3(x, y, 0f));
+            world.Bus.SwapBuffers();
+            return world.Bus.ReadManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>().ToList();
+        }
+
+        var first = Click(100f, 300f);
+        Assert.Equal(2, first.Count);
+        var building = first.Single(r => r.TkbType == (Fdp.Core.TkbTypeId)TkbEntityTypes.TerrainFeature);
+        var post = first.Single(r => r.TkbType == (Fdp.Core.TkbTypeId)TkbEntityTypes.Station_Hospital);
+        var feature = building.InitialComponents!.OfType<TerrainFeature>().Single();
+        var key = post.InitialComponents!.OfType<Fdp.Toolkit.Scenario.RefKey>().Single().Value.ToString();
+        Assert.Equal("hospital-1", key);
+        Assert.Equal(key, feature.Target.ToString());
+        Assert.Equal(new[] { "Place hospital" }, steps.Outer.ToArray());
+        Assert.Equal(0, steps.Depth);
+
+        var transform = post.InitialComponents!.OfType<SimTransform>().Single();
+        var at = transform.Position;
+        var spot = new Vector2(at.X, at.Y);
+        var foot = FeatureExpander.HouseFootprint(ctx.Assets, "hospital", new Vector2(100f, 300f), feature.HeadingDeg);
+        float near = Enumerable.Range(0, foot.Length).Min(i => Distance(spot, foot[i], foot[(i + 1) % foot.Length]));
+        Assert.InRange(near, StationBirth.PostOutside - 0.01f, StationBirth.PostOutside + 0.01f);
+        var outward = Vector3.Transform(Vector3.UnitX, transform.Rotation);
+        float farther = Enumerable.Range(0, foot.Length).Min(i => Distance(spot + new Vector2(outward.X, outward.Y), foot[i], foot[(i + 1) % foot.Length]));
+        Assert.True(farther > near + 0.9f, "it faces away from its building");
+
+        Assert.Contains(Click(200f, 300f), r => r.InitialComponents!.OfType<Fdp.Toolkit.Scenario.RefKey>().Any(k => k.Value.ToString() == "hospital-2"));
+    }
+
+    private static float Distance(Vector2 p, Vector2 a, Vector2 b)
+    {
+        var d = b - a;
+        float t = Math.Clamp(Vector2.Dot(p - a, d) / d.LengthSquared(), 0f, 1f);
+        return Vector2.Distance(p, a + d * t);
+    }
+
     private (TerrainGhostContext Ctx, string Folder) GhostGround(bool allWater = false, bool roads = false)
     {
         string assets = Path.Combine(_tmp, "assets"), terrain = Path.Combine(assets, "terrain", "g");
@@ -548,7 +630,7 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
     {
         Assert.Equal(TerrainPickCatalog.Earthworks, TerrainPickCatalog.Groups[^1]);
         var earth = TerrainPickCatalog.FeaturePicks().Where(p => p.Group == TerrainPickCatalog.Earthworks).ToList();
-        Assert.Equal(new[] { "Level", "Raise", "Lower", "Crater", "Ditch", "Anti-tank ditch", "Berm", "Foxhole", "Dugout", "Side dugout", "Buried room", "Tunnel", "Vehicle tunnel", "Underground post", "Underground post (zigzag shaft)", "Bunker", "Runway" }, earth.Select(p => p.Name).ToArray());   // ⭐ CE-13045 — the bunker; ⭐ CE-3601 / CE-3603 — the tunnels (lines) and the underground post (points)
+        Assert.Equal(new[] { "Level", "Raise", "Lower", "Crater", "Ditch", "Anti-tank ditch", "Berm", "Foxhole", "Dugout", "Side dugout", "Buried room", "Tunnel", "Vehicle tunnel", "Underground post", "Underground post (zigzag shaft)", "Underground garage", "Bunker", "Runway" }, earth.Select(p => p.Name).ToArray());   // ⭐ CE-13045 — the bunker; ⭐ CE-3601 / CE-3603 — the tunnels (lines) and the underground post (points)
         Assert.Equal(TerrainShape.Line, earth.Single(p => p.Name == "Tunnel").Shape);
         Assert.Equal(TerrainShape.Point, earth.Single(p => p.Name == "Underground post").Shape);
         Assert.All(earth.Take(3), p => { Assert.Null(p.Disabled); Assert.Equal(TerrainShape.Area, p.Shape); Assert.Equal(TerrainFeature.Ground, p.FeatureKind); Assert.Equal("terrain/source", p.GlyphKey); });

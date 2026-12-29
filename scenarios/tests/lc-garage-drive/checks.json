@@ -1,0 +1,91 @@
+{
+  "$doc": "docs/DESIGN_Building_Interiors.md \u00a73m.B (CE-13292) - a vehicle passes only a Garage door; HANDOFF_Coordinator_To_Backend_Living_City_S1 scenario table",
+  "$doOrdersAreOperatorInputs": "the drive orders are the operator's (the handoff's 'ordered (operator)')",
+  "runFor": 140,
+  "golden": false,
+  "do": [
+    {
+      "name": "out",
+      "at": 5,
+      "order": {
+        "who": "Car",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "target": [
+            192.8,
+            226.5,
+            0
+          ],
+          "speed": 5,
+          "arrivalRadius": 3
+        }
+      }
+    },
+    {
+      "name": "back",
+      "at": 70,
+      "order": {
+        "who": "Car",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "target": [
+            192.8,
+            261.5,
+            0
+          ],
+          "speed": 5,
+          "arrivalRadius": 3
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the bay door opens for the car",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "is": "Open",
+      "after": "out",
+      "before": "out+30"
+    },
+    {
+      "name": "the car reaches the street point",
+      "on": "near",
+      "who": "Car",
+      "point": "@street-point",
+      "within": 4,
+      "after": "out",
+      "before": "out+60"
+    },
+    {
+      "name": "the car is back inside the bay",
+      "on": "near",
+      "who": "Car",
+      "point": "@garage-bay",
+      "within": 3,
+      "after": "back",
+      "before": "back+60"
+    },
+    {
+      "name": "the car never passes the front door (Single)",
+      "never": {
+        "on": "near",
+        "who": "Car",
+        "point": "@front-door",
+        "within": 1.5
+      }
+    },
+    {
+      "name": "the car never passes the bay-to-house door (Single)",
+      "never": {
+        "on": "near",
+        "who": "Car",
+        "point": "@house-bay-door",
+        "within": 1.5
+      }
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a719.2 / \u00a719.3 (CE-13295) - a station launches a vehicle with its crew and takes it back.",
+  "$doOrdersAreOperatorInputs": "the dispatch HQ is S3 (PLAN_Living_City)",
+  "runFor": 100,
+  "golden": false,
+  "later": [
+    "Hospital strike 1",
+    "Hospital strike 1 #1"
+  ],
+  "do": [
+    {
+      "name": "launch",
+      "at": 5,
+      "order": {
+        "who": "Hospital",
+        "kind": "behavior",
+        "behavior": "StationLaunch",
+        "params": {
+          "Type": 176,
+          "Count": 1
+        }
+      }
+    },
+    {
+      "name": "out",
+      "at": 15,
+      "order": {
+        "who": "Hospital strike 1 #1",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "target": [
+            58.0,
+            55.0,
+            0
+          ],
+          "speed": 5,
+          "arrivalRadius": 3
+        }
+      }
+    },
+    {
+      "name": "back",
+      "at": 45,
+      "order": {
+        "who": "Hospital strike 1 #1",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "target": [
+            92.8,
+            68.5,
+            0
+          ],
+          "speed": 5,
+          "arrivalRadius": 3
+        }
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the hospital's ambulance stock falls to 0",
+      "on": "field",
+      "who": "Hospital",
+      "path": "DroneStock.Count0",
+      "op": "==",
+      "value": 0,
+      "after": "launch",
+      "before": "launch+3"
+    },
+    {
+      "name": "an ambulance stands at the bay",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": "@hospital-bay",
+      "within": 3,
+      "after": "launch",
+      "before": "out"
+    },
+    {
+      "name": "its two crew are aboard",
+      "on": "aboard",
+      "who": "*",
+      "of": "Hospital strike 1 #1",
+      "how": "seated",
+      "quantifier": "atLeast:2",
+      "after": "launch",
+      "before": "out"
+    },
+    {
+      "name": "it drives out to the street",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": "@hospital-street",
+      "within": 6,
+      "after": "out",
+      "before": "back"
+    },
+    {
+      "name": "back at the bay it is taken into the stock",
+      "on": "field",
+      "who": "Hospital",
+      "path": "DroneStock.Count0",
+      "op": "==",
+      "value": 1,
+      "after": "back",
+      "before": "back+45"
+    },
+    {
+      "name": "no ambulance is left",
+      "never": {
+        "on": "exists",
+        "who": "Hospital strike 1 #1"
+      },
+      "after": "back+45"
+    },
+    {
+      "name": "the bay door is shut again",
+      "on": "door",
+      "building": "hospital",
+      "door": "bay",
+      "is": "Closed",
+      "atEnd": true
+    },
+    {
+      "name": "the stock is back at 1",
+      "on": "field",
+      "who": "Hospital",
+      "path": "DroneStock.Count0",
+      "op": "==",
+      "value": 1,
+      "atEnd": true
+    }
+  ]
+}

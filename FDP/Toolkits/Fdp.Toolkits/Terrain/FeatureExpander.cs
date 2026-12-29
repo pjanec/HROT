@@ -162,10 +162,10 @@ namespace Fdp.Toolkit.Terrain
             => Place(TerrainBuildingExpander.LocalFootprint(assets.LoadTemplate(template, "house ghost"), $"template '{template}'"), at, headingDeg);
 
         /// <summary>The Point-building feature of ONE placed house (a <see cref="TerrainFeature"/>): label <c>&lt;keyPrefix&gt;/0</c>.</summary>
-        public static JsonObject House(TerrainWorld baseWorld, TerrainAssets assets, string template, Vector2 at, float headingDeg, float pad, string keyPrefix)
+        public static JsonObject House(TerrainWorld baseWorld, TerrainAssets assets, string template, Vector2 at, float headingDeg, float pad, string keyPrefix, string? label = null)
         {
             var local = TerrainBuildingExpander.LocalFootprint(assets.LoadTemplate(template, $"feature '{keyPrefix}'"), $"template '{template}'");
-            var props = new JsonObject { ["kind"] = "building", ["template"] = template, ["rotation"] = Round(headingDeg), ["label"] = keyPrefix + "/0", ["name"] = "", ["baseZ"] = BaseZ(baseWorld, Place(local, at, headingDeg)) };
+            var props = new JsonObject { ["kind"] = "building", ["template"] = template, ["rotation"] = Round(headingDeg), ["label"] = string.IsNullOrEmpty(label) ? keyPrefix + "/0" : label, ["name"] = "", ["baseZ"] = BaseZ(baseWorld, Place(local, at, headingDeg)) };
             _ = pad;   // ⭐ CE-4597 (G-5) — a placed house ALWAYS stands on a pad at its own base; no per-house knob (the field stays unused for a house)
             props["pad"] = props["baseZ"]!.DeepClone();
             return Feature(props, new JsonObject { ["type"] = "Point", ["coordinates"] = new JsonArray(Round(at.X), Round(at.Y)) });
