@@ -168,6 +168,11 @@ namespace Hrot.SimHost.Tests
             Assert.DoesNotContain("RequestId", json);
             Assert.DoesNotContain("Clear", json);
 
+            // ⭐ CE-6668 — the "disabled" mark an edit load set is not saved either: the file keeps its format, and the next load judges the params again
+            a.Repo.SetManagedComponent(unit, new UnitIntent { Behavior = new IntentSlot { Name = "Idle", Params = "{}", DisabledBy = "why" } });
+            var disabled = new BrainSnapshotTranslator(registry).Extract(a.Repo, unit, new StubGuidResolver());
+            Assert.DoesNotContain("DisabledBy", ((System.Text.Json.Nodes.JsonNode)disabled[BrainSnapshotTranslator.BehaviorKey]).ToJsonString());
+
             UnitIntents.RequestClear(a.Repo, unit, BehaviorOrigin.Operator, System.Guid.Empty);
             Assert.False(new BrainSnapshotTranslator(registry).Extract(a.Repo, unit, new StubGuidResolver()).ContainsKey(BrainSnapshotTranslator.BehaviorKey));
         }

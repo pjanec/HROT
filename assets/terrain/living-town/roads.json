@@ -1,0 +1,530 @@
+{
+ "$meta": {
+  "docType": "Fdp.RoadNetwork",
+  "schemaVersion": 1
+ },
+ "nodes": [
+  {
+   "id": 0,
+   "position": {
+    "x": 150.0,
+    "y": 0
+   }
+  },
+  {
+   "id": 1,
+   "position": {
+    "x": 150.0,
+    "y": 55.0
+   }
+  },
+  {
+   "id": 2,
+   "position": {
+    "x": 150.0,
+    "y": 150.0
+   }
+  },
+  {
+   "id": 3,
+   "position": {
+    "x": 150.0,
+    "y": 245.0
+   }
+  },
+  {
+   "id": 4,
+   "position": {
+    "x": 150.0,
+    "y": 300.0
+   }
+  },
+  {
+   "id": 5,
+   "position": {
+    "x": 0,
+    "y": 150.0
+   }
+  },
+  {
+   "id": 6,
+   "position": {
+    "x": 55.0,
+    "y": 150.0
+   }
+  },
+  {
+   "id": 7,
+   "position": {
+    "x": 245.0,
+    "y": 150.0
+   }
+  },
+  {
+   "id": 8,
+   "position": {
+    "x": 300.0,
+    "y": 150.0
+   }
+  },
+  {
+   "id": 9,
+   "position": {
+    "x": 55.0,
+    "y": 55.0
+   }
+  },
+  {
+   "id": 10,
+   "position": {
+    "x": 245.0,
+    "y": 55.0
+   }
+  },
+  {
+   "id": 11,
+   "position": {
+    "x": 245.0,
+    "y": 245.0
+   }
+  },
+  {
+   "id": 12,
+   "position": {
+    "x": 55.0,
+    "y": 245.0
+   }
+  }
+ ],
+ "segments": [
+  {
+   "id": 0,
+   "startNodeId": 0,
+   "endNodeId": 1,
+   "controlPoints": {
+    "p0": {
+     "x": 150.0,
+     "y": 0
+    },
+    "t0": {
+     "x": 0.0,
+     "y": 55.0
+    },
+    "p1": {
+     "x": 150.0,
+     "y": 55.0
+    },
+    "t1": {
+     "x": 0.0,
+     "y": 55.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 1,
+   "startNodeId": 1,
+   "endNodeId": 2,
+   "controlPoints": {
+    "p0": {
+     "x": 150.0,
+     "y": 55.0
+    },
+    "t0": {
+     "x": 0.0,
+     "y": 95.0
+    },
+    "p1": {
+     "x": 150.0,
+     "y": 150.0
+    },
+    "t1": {
+     "x": 0.0,
+     "y": 95.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 2,
+   "startNodeId": 2,
+   "endNodeId": 3,
+   "controlPoints": {
+    "p0": {
+     "x": 150.0,
+     "y": 150.0
+    },
+    "t0": {
+     "x": 0.0,
+     "y": 95.0
+    },
+    "p1": {
+     "x": 150.0,
+     "y": 245.0
+    },
+    "t1": {
+     "x": 0.0,
+     "y": 95.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 3,
+   "startNodeId": 3,
+   "endNodeId": 4,
+   "controlPoints": {
+    "p0": {
+     "x": 150.0,
+     "y": 245.0
+    },
+    "t0": {
+     "x": 0.0,
+     "y": 55.0
+    },
+    "p1": {
+     "x": 150.0,
+     "y": 300.0
+    },
+    "t1": {
+     "x": 0.0,
+     "y": 55.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 4,
+   "startNodeId": 5,
+   "endNodeId": 6,
+   "controlPoints": {
+    "p0": {
+     "x": 0,
+     "y": 150.0
+    },
+    "t0": {
+     "x": 55.0,
+     "y": 0.0
+    },
+    "p1": {
+     "x": 55.0,
+     "y": 150.0
+    },
+    "t1": {
+     "x": 55.0,
+     "y": 0.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 5,
+   "startNodeId": 6,
+   "endNodeId": 2,
+   "controlPoints": {
+    "p0": {
+     "x": 55.0,
+     "y": 150.0
+    },
+    "t0": {
+     "x": 95.0,
+     "y": 0.0
+    },
+    "p1": {
+     "x": 150.0,
+     "y": 150.0
+    },
+    "t1": {
+     "x": 95.0,
+     "y": 0.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 6,
+   "startNodeId": 2,
+   "endNodeId": 7,
+   "controlPoints": {
+    "p0": {
+     "x": 150.0,
+     "y": 150.0
+    },
+    "t0": {
+     "x": 95.0,
+     "y": 0.0
+    },
+    "p1": {
+     "x": 245.0,
+     "y": 150.0
+    },
+    "t1": {
+     "x": 95.0,
+     "y": 0.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 7,
+   "startNodeId": 7,
+   "endNodeId": 8,
+   "controlPoints": {
+    "p0": {
+     "x": 245.0,
+     "y": 150.0
+    },
+    "t0": {
+     "x": 55.0,
+     "y": 0.0
+    },
+    "p1": {
+     "x": 300.0,
+     "y": 150.0
+    },
+    "t1": {
+     "x": 55.0,
+     "y": 0.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 8,
+   "startNodeId": 9,
+   "endNodeId": 1,
+   "controlPoints": {
+    "p0": {
+     "x": 55.0,
+     "y": 55.0
+    },
+    "t0": {
+     "x": 95.0,
+     "y": 0.0
+    },
+    "p1": {
+     "x": 150.0,
+     "y": 55.0
+    },
+    "t1": {
+     "x": 95.0,
+     "y": 0.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 9,
+   "startNodeId": 1,
+   "endNodeId": 10,
+   "controlPoints": {
+    "p0": {
+     "x": 150.0,
+     "y": 55.0
+    },
+    "t0": {
+     "x": 95.0,
+     "y": 0.0
+    },
+    "p1": {
+     "x": 245.0,
+     "y": 55.0
+    },
+    "t1": {
+     "x": 95.0,
+     "y": 0.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 10,
+   "startNodeId": 10,
+   "endNodeId": 7,
+   "controlPoints": {
+    "p0": {
+     "x": 245.0,
+     "y": 55.0
+    },
+    "t0": {
+     "x": 0.0,
+     "y": 95.0
+    },
+    "p1": {
+     "x": 245.0,
+     "y": 150.0
+    },
+    "t1": {
+     "x": 0.0,
+     "y": 95.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 11,
+   "startNodeId": 7,
+   "endNodeId": 11,
+   "controlPoints": {
+    "p0": {
+     "x": 245.0,
+     "y": 150.0
+    },
+    "t0": {
+     "x": 0.0,
+     "y": 95.0
+    },
+    "p1": {
+     "x": 245.0,
+     "y": 245.0
+    },
+    "t1": {
+     "x": 0.0,
+     "y": 95.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 12,
+   "startNodeId": 11,
+   "endNodeId": 3,
+   "controlPoints": {
+    "p0": {
+     "x": 245.0,
+     "y": 245.0
+    },
+    "t0": {
+     "x": -95.0,
+     "y": 0.0
+    },
+    "p1": {
+     "x": 150.0,
+     "y": 245.0
+    },
+    "t1": {
+     "x": -95.0,
+     "y": 0.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 13,
+   "startNodeId": 3,
+   "endNodeId": 12,
+   "controlPoints": {
+    "p0": {
+     "x": 150.0,
+     "y": 245.0
+    },
+    "t0": {
+     "x": -95.0,
+     "y": 0.0
+    },
+    "p1": {
+     "x": 55.0,
+     "y": 245.0
+    },
+    "t1": {
+     "x": -95.0,
+     "y": 0.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 14,
+   "startNodeId": 12,
+   "endNodeId": 6,
+   "controlPoints": {
+    "p0": {
+     "x": 55.0,
+     "y": 245.0
+    },
+    "t0": {
+     "x": 0.0,
+     "y": -95.0
+    },
+    "p1": {
+     "x": 55.0,
+     "y": 150.0
+    },
+    "t1": {
+     "x": 0.0,
+     "y": -95.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  },
+  {
+   "id": 15,
+   "startNodeId": 6,
+   "endNodeId": 9,
+   "controlPoints": {
+    "p0": {
+     "x": 55.0,
+     "y": 150.0
+    },
+    "t0": {
+     "x": 0.0,
+     "y": -95.0
+    },
+    "p1": {
+     "x": 55.0,
+     "y": 55.0
+    },
+    "t1": {
+     "x": 0.0,
+     "y": -95.0
+    }
+   },
+   "speedLimit": 13.9,
+   "laneWidth": 3.5,
+   "laneCount": 2
+  }
+ ],
+ "metadata": {
+  "worldBounds": {
+   "min": {
+    "x": 0,
+    "y": 0
+   },
+   "max": {
+    "x": 300.0,
+    "y": 300.0
+   }
+  },
+  "gridCellSize": 10.0
+ }
+}

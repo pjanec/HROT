@@ -118,7 +118,7 @@ namespace Fdp.Toolkit.Terrain
             {
                 Name = world.Name, SourceFolder = world.SourceFolder, SeedFolders = world.SeedFolders, BoundsMin = world.BoundsMin, BoundsMax = world.BoundsMax,
                 GroundZ = world.GroundZ, Insets = world.Insets, Warnings = warnings, Prisms = prisms, Walkables = walkables, Surfaces = world.Surfaces,
-                GroundShapes = world.GroundShapes, Runways = world.Runways, Panels = panels, Buildings = buildings, Doors = doors, Materials = world.Materials, Breaches = world.Breaches, Solids = world.Solids,
+                GroundShapes = world.GroundShapes, Runways = world.Runways, Pois = world.Pois, Panels = panels, Buildings = buildings, Doors = doors, Materials = world.Materials, Breaches = world.Breaches, Solids = world.Solids,
                 BakedCollapsed = baked, RoadCorridors = world.RoadCorridors, HeightCraters = world.HeightCraters,
                 BakedPassages = world.BakedPassages, Minefields = world.Minefields, Buried = RemapBuried(world.Buried, B),   // ⭐ CE-3593 — a removed building's volumes go with it
             };
@@ -278,6 +278,7 @@ namespace Fdp.Toolkit.Terrain
                 Walkables = walkables,
                 Surfaces = surfaces,
                 Runways = Concat(@base.Runways, overlay.Runways),   // ⭐ CE-13133
+                Pois = Concat(@base.Pois, overlay.Pois),   // ⭐ CE-13304
                 GroundShapes = Concat(@base.GroundShapes, shapes),   // ⭐ CE-4593 — the ditches' navmesh areas read them
                 OverlayWorld = overlay,   // ⭐ CE-11074 (DD-036 P-4) — the scenario's own parts stay known beside the merge
                 Panels = panels,

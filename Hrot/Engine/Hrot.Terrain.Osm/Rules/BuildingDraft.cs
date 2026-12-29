@@ -4,7 +4,7 @@ using Hrot.Terrain.InputSet;
 namespace Hrot.Terrain.Osm;
 
 /// <summary>A door or window before the ground is known: <see cref="Dz"/> is above its storey's floor.</summary>
-public sealed record DraftOpening(string Type, double X, double Y, double Heading, int Storey, double Dz);
+public sealed record DraftOpening(string Type, double X, double Y, double Heading, int Storey, double Dz, string? DoorKind = null, double? Width = null);
 
 /// <summary>
 /// A building as the rules decided it, in local metres — everything except the heights above sea level (the preview needs none; the write
@@ -66,6 +66,8 @@ public sealed class BuildingRulesResult
     public int SharedWallsByDistance { get; set; }
     public int SnappedVertices { get; set; }
     public int NoFreeWall { get; set; }
+    /// <summary>⭐ CE-13304 — garages too narrow for a vehicle door (they got a normal one).</summary>
+    public int NarrowGarages { get; set; }
     public int BrokenRings { get; set; }
 
     /// <summary>⭐ CE-4382 — per note kind (<see cref="NoteKinds"/>), the box (local metres) round everything it is about — where clicking the note zooms.</summary>
@@ -86,5 +88,6 @@ public static class NoteKinds
 {
     public const string Solid = "solid", HeightsInferred = "heights-inferred", SplitCourtyards = "split-courtyards", SharedWalls = "shared-walls",
                         Snapped = "snapped", DroppedSmall = "dropped-small", DroppedThin = "dropped-thin", DroppedAtEdge = "dropped-edge", NoWalls = "no-walls",
-                        PartsIgnored = "parts-ignored", PartsMerged = "parts-merged", NoFreeWall = "no-free-wall";
+                        PartsIgnored = "parts-ignored", PartsMerged = "parts-merged", NoFreeWall = "no-free-wall",
+                        NarrowGarage = "narrow-garage";
 }

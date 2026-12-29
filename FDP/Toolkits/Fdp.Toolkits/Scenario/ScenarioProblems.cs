@@ -26,7 +26,7 @@ namespace Fdp.Toolkit.Scenario
         RunwayNotBuilt = 7,
         /// <summary>⭐ CE-5115 (OS-R4) — a ship's authored route has a leg too shallow for it (<see cref="Fdp.Toolkit.Motion.NavalRouteCheck"/>; <c>Other</c> = the route's network id).</summary>
         ShallowRoute = 8,
-        /// <summary>⭐ CE-6636 — a rule (or unit) whose behaviour a recovery load admitted DISABLED (its params have problems; the text says which).</summary>
+        /// <summary>⭐ CE-6636 — a rule (or unit) whose behaviour an edit or recovery load admitted DISABLED (CE-6668; its params have problems; the text says which).</summary>
         DisabledByRecovery = 9,
     }
 
@@ -56,6 +56,25 @@ namespace Fdp.Toolkit.Scenario
             Disabled(world, into);
             return into.Count;
         }
+
+        /// <summary>⭐ CE-6668 (R-1071) — how many rules (units whose authored <c>UnitIntent</c> has a slot) would not run: a slot whose params the load's own
+        /// validator (<see cref="Fdp.Toolkit.Behavior.BehaviorParamsValidation"/>) refuses. A Save says this once. ⚠ Walks the world — not a per-frame call.</summary>
+        public static int IncompleteRules(EntityRepository world, Fdp.Toolkit.Behavior.BehaviorRegistry registry)
+        {
+            if (world is null) throw new ArgumentNullException(nameof(world));
+            if (registry is null) throw new ArgumentNullException(nameof(registry));
+            if (!world.TryGetTable(typeof(Fdp.Toolkit.Behavior.Components.UnitIntent), out _)) return 0;
+            int n = 0;
+            foreach (var e in world.Query().WithManaged<Fdp.Toolkit.Behavior.Components.UnitIntent>().Build())
+            {
+                var intent = ((Fdp.ModuleHost.Abstractions.ISimulationView)world).GetManagedComponentRO<Fdp.Toolkit.Behavior.Components.UnitIntent>(e);
+                if (Refused(registry, intent.Behavior) || Refused(registry, intent.Sop)) n++;
+            }
+            return n;
+        }
+
+        private static bool Refused(Fdp.Toolkit.Behavior.BehaviorRegistry registry, Fdp.Toolkit.Behavior.Components.IntentSlot? slot)
+            => slot is { Clear: false } && Fdp.Toolkit.Behavior.BehaviorParamsValidation.Validate(registry, slot.Name, slot.Params).Count > 0;
 
         private static void Disabled(EntityRepository world, List<ScenarioProblem> into)
         {
@@ -95,7 +114,7 @@ namespace Fdp.Toolkit.Scenario
                 ScenarioProblemKind.Runway => $"{who}: {RunwayText(world, p)}",
                 ScenarioProblemKind.ShallowRoute => $"{who}: {ShallowText(world, p, routes)}",
                 ScenarioProblemKind.RunwayNotBuilt => $"{who}: not built - a runway is at least 300 m long and 10 m wide",
-                ScenarioProblemKind.DisabledByRecovery => $"{RuleTitle(world, p.Culprit) ?? who}: disabled by the recovery - {DisabledText(world, p.Culprit)}",
+                ScenarioProblemKind.DisabledByRecovery => $"{RuleTitle(world, p.Culprit) ?? who}: disabled - it will not run until fixed: {DisabledText(world, p.Culprit)}",
                 _ => who,
             };
         }

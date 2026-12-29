@@ -44,6 +44,8 @@ public static class GeoJsonWriter
                     w.WriteNumber("z", o.Z);
                     w.WriteNumber("heading", o.Heading);
                     w.WriteNumber("storey", o.Storey);
+                    if (o.DoorKind != null) w.WriteString("doorKind", o.DoorKind);   // ⭐ CE-13304
+                    if (o.Width is double ow) w.WriteNumber("width", ow);
                     w.WriteEndObject();
                 }
                 w.WriteEndArray();
@@ -130,6 +132,31 @@ public static class GeoJsonWriter
                 if (p.Across is double a) w.WriteNumber("across", a);
                 if (p.Along is double l) w.WriteNumber("along", l);
                 if (p.HeadingDeg is double h) w.WriteNumber("headingDeg", h);
+                w.WriteEndObject();
+                w.WriteEndObject();
+            }
+        });
+    }
+
+    /// <summary>⭐ CE-13304 — the points of interest (<see cref="InputSetLayout.Pois"/>): a Point each, <c>properties: { poiKind, tag, name?, entrance? }</c>.</summary>
+    public static void WritePois(string path, IReadOnlyList<PoiFeature> pois)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        WriteCollection(path, null, w =>
+        {
+            foreach (var p in pois)
+            {
+                w.WriteStartObject();
+                w.WriteString("type", "Feature");
+                w.WriteStartObject("geometry");
+                w.WriteString("type", "Point");
+                w.WriteStartArray("coordinates"); w.WriteNumberValue(p.X); w.WriteNumberValue(p.Y); w.WriteEndArray();
+                w.WriteEndObject();
+                w.WriteStartObject("properties");
+                w.WriteString("poiKind", p.Kind);
+                w.WriteString("tag", p.Tag);
+                if (p.Name != null) w.WriteString("name", p.Name);
+                if (p.Entrance is { } e) { w.WriteStartArray("entrance"); w.WriteNumberValue(e.X); w.WriteNumberValue(e.Y); w.WriteEndArray(); }
                 w.WriteEndObject();
                 w.WriteEndObject();
             }

@@ -65,7 +65,30 @@ namespace Fdp.Toolkits.Tests.Scenario
 
             var p = Assert.Single(Problems());
             Assert.Equal((ScenarioProblemKind.DisabledByRecovery, rule), (p.Kind, p.Culprit));
-            Assert.Equal("QRF: disabled by the recovery - 'Trigger': when is required", ScenarioProblems.Text(_w, p, null));
+            Assert.Equal("QRF: disabled - it will not run until fixed: 'Trigger': when is required", ScenarioProblems.Text(_w, p, null));
+        }
+
+        /// <summary>⭐ CE-6668 (R-1071) — the count a Save says: units whose authored slot the load's validator refuses, one per unit; a good one and a
+        /// release (<c>Clear</c>) are not counted. 🔴 Red-proof: <c>Refused</c> returning false ⇒ 0 ⇒ red.</summary>
+        [Fact]
+        public void CE6668_IncompleteRules_CountsTheUnitsALiveLoadWouldRefuse()
+        {
+            _w.RegisterManagedComponent<Fdp.Toolkit.Behavior.Components.UnitIntent>();
+            var registry = new Fdp.Toolkit.Behavior.BehaviorRegistry();
+            Assert.Equal(0, ScenarioProblems.IncompleteRules(_w, registry));
+            var bad = _w.CreateEntity();
+            _w.SetManagedComponent(bad, new Fdp.Toolkit.Behavior.Components.UnitIntent
+            {
+                Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = "NoSuchBehaviour" },
+                Sop = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = "NorThis" },
+            });
+            var release = _w.CreateEntity();
+            _w.SetManagedComponent(release, new Fdp.Toolkit.Behavior.Components.UnitIntent
+            {
+                Behavior = new Fdp.Toolkit.Behavior.Components.IntentSlot { Name = "", Clear = true },
+            });
+
+            Assert.Equal(1, ScenarioProblems.IncompleteRules(_w, registry));
         }
 
         [Fact]

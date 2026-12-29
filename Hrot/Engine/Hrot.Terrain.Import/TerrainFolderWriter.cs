@@ -37,7 +37,8 @@ internal static class TerrainFolderWriter
                                   SparseGround? sparse = null,
                                   IReadOnlyList<IReadOnlyList<(double X, double Y)>>? builtUp = null,
                                   IReadOnlyList<IReadOnlyList<(double X, double Y)>>? sand = null,
-                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? scrub = null)
+                                  IReadOnlyList<IReadOnlyList<(double X, double Y)>>? scrub = null,
+                                  IReadOnlyList<PoiFeature>? pois = null)
     {
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16);
         using var w = new Utf8JsonWriter(fs, new JsonWriterOptions { Indented = false });
@@ -201,6 +202,14 @@ internal static class TerrainFolderWriter
                 foreach (var (x, y) in g.Points) { w.WriteStartArray(); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); }
                 w.WriteEndArray();
             });
+        // ⭐ CE-13304 (DESIGN_Terrain_From_OSM §16) — the points of interest, terrain-local
+        foreach (var p in pois ?? Array.Empty<PoiFeature>())
+            Feature(() =>
+            {
+                w.WriteString("kind", "poi"); w.WriteString("poiKind", p.Kind); w.WriteString("tag", p.Tag);
+                if (p.Name != null) w.WriteString("name", p.Name);
+                if (p.Entrance is { } e) { w.WriteStartArray("entrance"); w.WriteNumberValue(e.X); w.WriteNumberValue(e.Y); w.WriteEndArray(); }
+            }, "Point", () => { w.WriteStartArray("coordinates"); w.WriteNumberValue(p.X); w.WriteNumberValue(p.Y); w.WriteEndArray(); });
         foreach (var (x, y) in trees)
             Feature(() => w.WriteString("kind", "tree"), "Point", () => { w.WriteStartArray("coordinates"); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); });
         w.WriteEndArray();

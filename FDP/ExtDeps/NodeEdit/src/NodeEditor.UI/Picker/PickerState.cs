@@ -118,6 +118,9 @@ internal sealed class PickerState
     /// so mouse-wheel scrolling isn't snapped back on subsequent frames.</summary>
     public bool ScrollToFocus;
 
+    /// <summary>⭐ CE-6694 — frames the pre-selected row is still scrolled to: on the first frame ImGui clamps a scroll to the PREVIOUS frame's (empty) content height, so one request is lost.</summary>
+    public int RevealScrollFrames;
+
     // ── Initial selection (PickerRequest.InitialSelectionId) ─────────────────
     /// <summary>Category path whose folders the Tree layout force-opens on its next draw, then clears.</summary>
     public string? RevealCategory;
@@ -170,6 +173,7 @@ internal sealed class PickerState
         RevealCategory = Filtered[idx].Entry.Category;
         FocusLeafOnDraw = idx;
         ScrollToFocus = true;
+        RevealScrollFrames = 3;
         return true;
     }
 
@@ -370,6 +374,7 @@ internal sealed class PickerState
         FocusLeafOnDraw         = -1;
         TreeFocusRow            = 0;
         ScrollToFocus           = false;
+        RevealScrollFrames      = 0;
         Confirmed               = false;
         FocusSearchNextFrame    = true;
         IsFirstFrame            = true;

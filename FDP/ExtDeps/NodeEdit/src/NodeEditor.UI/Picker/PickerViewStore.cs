@@ -17,6 +17,7 @@ public sealed class PickerViewStore
     private readonly Dictionary<string, PickerLayout> _layouts = [];
     private readonly Dictionary<string, float> _paneWidths = [];
     private readonly Dictionary<string, float> _tileWidths = [];
+    private readonly Dictionary<string, List<string>> _openFolders = [];
 
     /// <summary>The file this store is bound to (<see cref="Load"/>); null for an in-memory store.</summary>
     public string? PersistPath { get; private set; }
@@ -57,6 +58,19 @@ public sealed class PickerViewStore
         Save();
     }
 
+    /// <summary>⭐ CE-6694 — the folders left open in <paramref name="contextKey"/>'s tree, or an empty list.</summary>
+    public IReadOnlyList<string> GetOpenFolders(string contextKey)
+        => _openFolders.TryGetValue(contextKey, out var f) ? f : Array.Empty<string>();
+
+    /// <summary>⭐ CE-6694 — remembers the open folders of <paramref name="contextKey"/> (and saves when they changed).</summary>
+    public void SetOpenFolders(string contextKey, IReadOnlyList<string> paths)
+    {
+        var next = paths.OrderBy(p => p, StringComparer.Ordinal).ToList();
+        if (next.SequenceEqual(GetOpenFolders(contextKey), StringComparer.Ordinal)) return;
+        _openFolders[contextKey] = next;
+        Save();
+    }
+
     /// <summary>
     /// The layout a picker opens in: the remembered one when it is among <paramref name="choices"/>, else <paramref name="requested"/>.
     /// No choices ⇒ always <paramref name="requested"/> (a picker that does not opt in never reads the store).
@@ -88,6 +102,7 @@ public sealed class PickerViewStore
                 Layouts = _layouts.ToDictionary(kv => kv.Key, kv => kv.Value.ToString()),
                 PaneWidths = new Dictionary<string, float>(_paneWidths),
                 TileWidths = new Dictionary<string, float>(_tileWidths),
+                OpenFolders = _openFolders.ToDictionary(kv => kv.Key, kv => kv.Value.ToList()),
             },
             Indented);
 
@@ -107,6 +122,9 @@ public sealed class PickerViewStore
         if (dto.TileWidths is not null)
             foreach (var (k, v) in dto.TileWidths)
                 if (v > 0f) _tileWidths[k] = v;
+        if (dto.OpenFolders is not null)
+            foreach (var (k, v) in dto.OpenFolders)
+                if (v is not null) _openFolders[k] = v;
     }
 
     private sealed class Dto
@@ -115,5 +133,6 @@ public sealed class PickerViewStore
         public Dictionary<string, string>? Layouts { get; set; }
         public Dictionary<string, float>? PaneWidths { get; set; }
         public Dictionary<string, float>? TileWidths { get; set; }
+        public Dictionary<string, List<string>>? OpenFolders { get; set; }
     }
 }
