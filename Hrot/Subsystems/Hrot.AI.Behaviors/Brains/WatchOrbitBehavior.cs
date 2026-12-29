@@ -12,7 +12,7 @@ using Hrot.Map.Definitions.Behavior;
 
 namespace Hrot.AI.Behaviors.Brains
 {
-    /// <summary>⭐ <c>CE-13317</c> — a watching aircraft's orbit and its working state (§22.3).</summary>
+    /// <summary>⭐ <c>CE-13317</c> — a watching aircraft's orbit and its working state (§23.3).</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct WatchOrbitParams
     {
@@ -27,7 +27,7 @@ namespace Hrot.AI.Behaviors.Brains
         public SimInstant NextSteer;
         public byte Started;
 
-        /// <summary>⭐ §22.3 — fly to the scene · orbit it · go home the way it came.</summary>
+        /// <summary>⭐ §23.3 — fly to the scene · orbit it · go home the way it came.</summary>
         public const byte StageToScene = 0, StageOrbit = 1, StageHome = 2;
         public byte Stage;
         /// <summary>Where it began — its pad, or the map edge it entered by (IR-27). It goes home to exactly this.</summary>
@@ -35,13 +35,13 @@ namespace Hrot.AI.Behaviors.Brains
     }
 
     /// <summary>
-    /// ⭐⭐ <c>CE-13317</c> (Living City S5 row 1, PD-1 / IR-21 / IR-27; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.3) — the police or news
+    /// ⭐⭐ <c>CE-13317</c> (Living City S5 row 1, PD-1 / IR-21 / IR-27; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §23.3) — the police or news
     /// helicopter that CIRCLES an incident and watches it: out to the scene, then round it at <see cref="WatchOrbitParams.RadiusM"/> and
     /// <see cref="WatchOrbitParams.HeightAgl"/>, and home again when it is released.
     /// <para>⭐⭐ <b>NO NEW ORBIT CODE</b> (ruling 9): it re-issues ONE <see cref="LocomotionMoveTo"/> per steer at a point from
     /// <see cref="AirAttackNodes.SearchCircle"/> — <i>the ONE search circle</i>, the same one <c>DroneReconBehavior</c>, <c>DroneFpvHuntBehavior</c> and
     /// <c>DroneBomberRaidBehavior</c> fly. ⛔ It does NOT use <c>AirFollower.OrbitCenter</c>: that is a <c>FixedWingModel</c> construct (its post-route hold
-    /// circle) and a helicopter runs <c>RotorcraftModel</c>, which never reads or writes it — §22.2 and DECISIONS_Drone §8 carry the measurement.</para>
+    /// circle) and a helicopter runs <c>RotorcraftModel</c>, which never reads or writes it — §23.2 and DECISIONS_Drone §8 carry the measurement.</para>
     /// <para>⭐ <b>Two watchers do not share a circle</b> (PD-1): <see cref="WatchOrbitParams.StandoffM"/> pushes the orbit CENTRE off the scene, so the news
     /// machine keeps clear of the police machine's circle and flies higher. ⛔ It never issues a ground point, so it never lands — the pad landing is row 2's.</para>
     /// <para>⭐ Parallel (R-4212): it writes only its own locomotion channel and reads only its own params and transform.</para>
@@ -78,7 +78,7 @@ namespace Hrot.AI.Behaviors.Brains
             => new BTreeBuilder<Blackboard, BTreeContext>()
                 .Action(bb => bb.Watch, Watch);
 
-        /// <summary>⭐ §22.3 — the orbit's CENTRE: the scene, pushed <see cref="WatchOrbitParams.StandoffM"/> away along a direction fixed by the machine itself,
+        /// <summary>⭐ §23.3 — the orbit's CENTRE: the scene, pushed <see cref="WatchOrbitParams.StandoffM"/> away along a direction fixed by the machine itself,
         /// so two watchers of one scene never share a circle and the offset does not wander between ticks.</summary>
         public static Vector3 CentreOf(in WatchOrbitParams p, Entity self)
         {
@@ -122,7 +122,7 @@ namespace Hrot.AI.Behaviors.Brains
             p.Stage = WatchOrbitParams.StageOrbit;
             if (now < p.NextSteer) return NodeStatus.Running;
             p.NextSteer = (SimInstant)(now + SteerPeriod);
-            // ⭐ the ONE search circle — no orbit maths here (§22.2)
+            // ⭐ the ONE search circle — no orbit maths here (§23.2)
             var next = AirAttackNodes.SearchCircle(at, centre, radius);
             return LocomotionMoveTo.Issue(world, self, new Vector3(next.X, next.Y, p.Scene.Z + height), speed,
                                           AirAttackNodes.CircleArrivalM(radius), source: MoveSource.Order)

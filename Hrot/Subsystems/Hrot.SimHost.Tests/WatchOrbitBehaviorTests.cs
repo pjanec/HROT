@@ -11,10 +11,10 @@ using Xunit;
 namespace Hrot.SimHost.Tests
 {
     /// <summary>
-    /// ⭐⭐ <c>CE-13317</c> (Living City S5 row 1, PD-1 / IR-21; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.3) — the police and news
+    /// ⭐⭐ <c>CE-13317</c> (Living City S5 row 1, PD-1 / IR-21; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §23.3) — the police and news
     /// helicopters' WATCH ORBIT. The rails prove the behaviour's GEOMETRY through the move it issues (<see cref="NavigationIntent.FinalDestination"/>), not the
     /// flight model (backend's <c>RotorcraftModelTests</c> owns that).
-    /// <para>⭐ The load-bearing one is <see cref="ItRidesTheOneSearchCircle_NeverAirFollowersFixedWingOrbit"/>: §22.2 measured that
+    /// <para>⭐ The load-bearing one is <see cref="ItRidesTheOneSearchCircle_NeverAirFollowersFixedWingOrbit"/>: §23.2 measured that
     /// <c>AirFollower.OrbitCenter</c> is written by <c>FixedWingModel</c> ALONE, so a helicopter cannot orbit by it.</para>
     /// </summary>
     public class WatchOrbitBehaviorTests
@@ -68,7 +68,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(Scene.Z + 150f, to.Z, 1f);
         }
 
-        /// <summary>⭐⭐ The load-bearing rail (§22.2) — over the scene it ORBITS: every point it is sent to lies ON the circle of its radius, and it is
+        /// <summary>⭐⭐ The load-bearing rail (§23.2) — over the scene it ORBITS: every point it is sent to lies ON the circle of its radius, and it is
         /// never the centre. ⛔ It uses the ONE search circle, so no <c>AirFollower</c> fixed-wing orbit is involved.</summary>
         [Fact]
         public void ItRidesTheOneSearchCircle_NeverAirFollowersFixedWingOrbit()

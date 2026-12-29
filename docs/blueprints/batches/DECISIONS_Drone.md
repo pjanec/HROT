@@ -20,7 +20,7 @@ related-designs:
 
 ⭐ **The lean drone is building on, because it keeps the design's INTENT exactly:** the watch orbit issues `LocomotionMoveTo` at **`AirAttackNodes.SearchCircle`** — *"the ONE search circle"*, already used by `DroneRecon`, `DroneFpvHunt` and `DroneBomberRaid`. ⇒ still **no new orbit code** (ruling 9), and it works for **any** locomotion, which `AirFollower`'s does not.
 
-⚠ **Why drone did NOT skip the row** (the handoff says a false premise ⇒ DECISIONS + skip): the premise that failed is **which existing piece to reuse**, not whether the row is buildable — and the alternative is itself an existing shared seam, so skipping would stall the batch on a detail the measurement already settles. ⛔ If coordinator disagrees, this is the one line to overturn, and the design section (§22.2) names it in the same words.
+⚠ **Why drone did NOT skip the row** (the handoff says a false premise ⇒ DECISIONS + skip): the premise that failed is **which existing piece to reuse**, not whether the row is buildable — and the alternative is itself an existing shared seam, so skipping would stall the batch on a detail the measurement already settles. ⛔ If coordinator disagrees, this is the one line to overturn, and the design section (§23.2) names it in the same words.
 
 ## 7. `CE-18033` — a fire TEAM is not an entity, so *From the ORBAT…* cannot name one. Offer a team ROW, or change the tutorial?
 

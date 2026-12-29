@@ -14,7 +14,7 @@ current-answer: §1 the queue, §2 where row 1 stands
 |---|---|
 | ✅ **design written** | [`DESIGN_Urban_Incident_Response` §22](../../designs/urban-incident/DESIGN_Urban_Incident_Response.md) — INVENTORY, the premise correction, classDiagram + sequenceDiagram + module diagram, `build-state: READY-TO-BUILD`. 26/26 mermaid blocks parse |
 | ⚠ **a premise measured FALSE** | IR-21's *"a thin behaviour over the EXISTING `AirFollower` orbit"* is **fixed-wing only** — `AirFollower.OrbitCenter` is written by `FixedWingModel` alone; a helicopter runs `RotorcraftModel`. ⭐ The intent survives on `AirAttackNodes.SearchCircle` (*the ONE search circle*, used by three drone behaviours) ⇒ still no new orbit code. 📄 [DECISIONS_Drone §8](DECISIONS_Drone.md) |
-| ⏭ **next** | build `WatchOrbitBehavior` + params against §22.3, rails red-proved under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`, then the `ir-helicopters` scenario on `living-town` |
+| ⏭ **next** | build `WatchOrbitBehavior` + params against §23.3, rails red-proved under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`, then the `ir-helicopters` scenario on `living-town` |
 | ⚠ **inventory caveat** | grep + call-site reads only — the graph held a stale project and its query timed out; re-indexing. **Coverage is not graph-confirmed** |
 
 ## 3. Merges
