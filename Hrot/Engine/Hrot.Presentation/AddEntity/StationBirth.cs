@@ -35,6 +35,21 @@ public static class StationBirth
         return null;
     }
 
+    /// <summary>
+    /// ⭐ <c>CE-6695</c> (LP-4) — adds to <paramref name="into"/> the station post(s) of <paramref name="house"/>: the entities of a station TYPE whose <c>@Key</c> is the house's label
+    /// (<see cref="TerrainFeature.Target"/>). Moving or deleting the building takes them along. ⚠ Walks the world — a user action, never per frame.
+    /// </summary>
+    public static void PostsOf(EntityRepository world, Entity house, List<Entity> into)
+    {
+        if (!world.IsAlive(house) || !world.IsComponentTypeRegistered<TerrainFeature>() || !world.IsComponentTypeRegistered<RefKey>() || !world.HasComponent<TerrainFeature>(house)) return;
+        var feature = world.GetComponentRO<TerrainFeature>(house);
+        if (feature.Kind != TerrainFeature.House || feature.Target.IsEmpty) return;
+        string key = feature.Target.ToString();
+        foreach (var e in world.Query().With<RefKey>().Build())
+            if (world.GetComponentRO<RefKey>(e).Value.ToString() == key
+                && Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, e, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() is not null) into.Add(e);
+    }
+
     /// <summary>The first free key <c>&lt;template&gt;-&lt;n&gt;</c>: no entity's <c>@Key</c>, no placed house's label, no baked building's label, not handed out this arming.</summary>
     public static string NewKey(EntityRepository world, TerrainWorld? baseWorld, string template, ISet<string> handedOut)
     {

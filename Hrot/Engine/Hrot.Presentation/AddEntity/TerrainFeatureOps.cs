@@ -221,9 +221,31 @@ public static class TerrainFeatureOps
     internal static void WriteHeading(EntityRepository world, Entity e, float degrees, string label)
         => Write(world, e, label, (w, x) =>
         {
+            SwingPosts(w, x, degrees - w.GetComponentRO<TerrainFeature>(x).HeadingDeg);   // ⭐ CE-6696 — a station's building takes its post round with it
             w.GetComponentRW<TerrainFeature>(x).HeadingDeg = degrees;
             if (w.HasComponent<SimTransform>(x)) w.GetComponentRW<SimTransform>(x).Rotation = SimMath.FromYaw((degrees + 90f) * MathF.PI / 180f);
         });
+
+    /// <summary>⭐ CE-6696 — the station post(s) of <paramref name="house"/> (<see cref="StationBirth.PostsOf"/>) swung round the building's pivot (its position) by <paramref name="deltaDeg"/>
+    /// (counter-clockwise, the feature heading's sense) and turned by the same, so the post stays at its bay and keeps facing out.</summary>
+    private static void SwingPosts(EntityRepository w, Entity house, float deltaDeg)
+    {
+        if (deltaDeg == 0f || !w.HasComponent<SimTransform>(house)) return;
+        var posts = new List<Entity>();
+        StationBirth.PostsOf(w, house, posts);
+        if (posts.Count == 0) return;
+        Vector3 pivot = w.GetComponentRO<SimTransform>(house).Position;
+        float r = deltaDeg * MathF.PI / 180f, c = MathF.Cos(r), s = MathF.Sin(r);
+        foreach (var post in posts)
+        {
+            if (!w.HasComponent<SimTransform>(post)) continue;
+            ref var tf = ref w.GetComponentRW<SimTransform>(post);
+            Vector3 at = tf.Position;
+            float dx = at.X - pivot.X, dy = at.Y - pivot.Y;
+            tf.Position = new Vector3(pivot.X + dx * c - dy * s, pivot.Y + dx * s + dy * c, at.Z);
+            tf.Rotation = SimMath.FromYaw(SimMath.ExtractYaw(tf.Rotation) + r);
+        }
+    }
 
     /// <summary>Sets the heading (degrees, normalised to 0…360) — one edit step; refused for a kind with none or no change.</summary>
     public static bool SetHeading(EntityRepository world, Entity e, float degrees)
