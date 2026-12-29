@@ -4,6 +4,7 @@ using System.Numerics;
 using Fdp.Core;
 using Fdp.ModuleHost.Abstractions;
 using Fdp.Toolkit.Animals;
+using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Creatures;
 using Fdp.Toolkit.Determinism;
 using Fdp.Toolkit.NetworkSpawning.Events;
@@ -24,7 +25,7 @@ namespace Hrot.Core.Animals
     /// GUID DERIVED from the area's GUID and the animal's slot (a replay re-derives the same ids). Then it marks the area <see cref="AnimalAreaPopulated"/> —
     /// recorded, so a restore or a replay NEVER repopulates. The area becomes the HERD entity of a herding species (its own <see cref="HerdState"/> and
     /// <see cref="Home"/>); the <see cref="HerdSystem"/> links the arriving animals to it. ⭐ Every animal's home is the area (its centre and reach,
-    /// and ENCLOSED: a pen nothing runs out of).
+    /// and ENCLOSED: a pen nothing runs out of). ⭐ <c>CE-13300</c>: an area of kind Civilian populates PEOPLE instead (<see cref="PopulateCivilians"/>).
     /// </summary>
     [UpdateInPhase(SystemPhase.Simulation)]
     [TickMode(TickPolicy.WhenTimeAdvances)]
@@ -32,6 +33,14 @@ namespace Hrot.Core.Animals
     {
         /// <summary>The most animals one area asks for (an authoring slip of 60 000 cows stops here).</summary>
         public const int MaxPerArea = 300;
+
+        /// <summary>⭐ <c>CE-13300</c> — the most civilians ALL civilian areas ask for together: the node's civilian ceiling (R-3029, 300 at ≤ 100 ms per frame).</summary>
+        public const int MaxCivilians = 300;
+
+        /// <summary>Seeded tries to find a point inside a civilian area's outline before a man is dropped.</summary>
+        private const int CivilianPlaceTries = 1000;
+
+        private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
 
         [Fdp.Core.FrameScratch("this run's owned animal areas: cleared and refilled from this frame's world")]
         private readonly List<Entity> _due = new();
@@ -56,6 +65,7 @@ namespace Hrot.Core.Animals
             IReadOnlyList<Vector2> outline = repo.HasManagedComponent<EditablePolyline>(area)
                 ? ((ISimulationView)repo).GetManagedComponentRO<EditablePolyline>(area).Points : Array.Empty<Vector2>();
             Outline(outline, out var centroid, out float radius, out var min, out var max);
+            if (a.Kind == AreaPopulationKind.Civilian) return PopulateCivilians(repo, area, in a, anchor, outline, min, max, now);   // ⭐ CE-13300
             var centre = new Vector3(anchor.X + centroid.X, anchor.Y + centroid.Y, anchor.Z);
             var home = new Home { Centre = centre, Radius = HomeRadius(outline, centroid, radius, a.Enclosed != 0), Enclosed = a.Enclosed };   // ⭐ CE-1958 — a pen: the circle INSIDE its outline
             int species = (int)a.Species;
@@ -105,6 +115,89 @@ namespace Hrot.Core.Animals
             }
             repo.AddComponent(area, new AnimalAreaPopulated { At = (SimInstant)now });
             return count;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13300</c> (docs/DESIGN_Scenario_Macros.md §19.7) — a CIVILIAN area: its count of people, types dealt round-robin over the set
+        /// <see cref="AnimalArea.Type0"/>..<c>Type3</c>, each INSIDE the outline (a hard constraint: never the circle), transient, neutral, named
+        /// "&lt;area&gt; n", with the area's behaviour as a pending <see cref="UnitIntent"/> (the way a seat preset starts a task). One total
+        /// cap across all areas (<see cref="MaxCivilians"/>). No herd or flock state. ⛔ Cold: runs once per area.
+        /// </summary>
+        private static int PopulateCivilians(EntityRepository repo, Entity area, in AnimalArea a, Vector3 anchor, IReadOnlyList<Vector2> outline,
+                                             Vector2 min, Vector2 max, double now)
+        {
+            string areaName = repo.IsComponentTypeRegistered<EntityInfo>() && repo.HasComponent<EntityInfo>(area)
+                ? repo.GetComponentRO<EntityInfo>(area).Name.ToString() : string.Empty;
+            if (areaName.Length == 0) areaName = "Civilian";
+            var types = new List<TkbTypeId>(4);
+            if (!a.Type0.IsNone) types.Add(a.Type0);
+            if (!a.Type1.IsNone) types.Add(a.Type1);
+            if (!a.Type2.IsNone) types.Add(a.Type2);
+            if (!a.Type3.IsNone) types.Add(a.Type3);
+
+            // what the areas populated before this one already asked for (recorded state, so a restore counts the same)
+            int already = 0;
+            foreach (var other in repo.Query().With<AnimalArea>().With<AnimalAreaPopulated>().Build())
+            {
+                var o = repo.GetComponentRO<AnimalArea>(other);
+                if (o.Kind == AreaPopulationKind.Civilian) already += o.Count;
+            }
+            int count = Math.Min((int)a.Count, Math.Max(0, MaxCivilians - already));
+            if (count < a.Count)
+                Log.Warn("Population area '{0}': {1} of its {2} civilians dropped — all areas together ask for at most {3} (R-3029).", areaName, a.Count - count, a.Count, MaxCivilians);
+            if (types.Count == 0 || outline.Count < 3)
+            {
+                Log.Warn("Population area '{0}' populates nobody: {1}.", areaName, types.Count == 0 ? "it names no civilian type" : "its outline has fewer than 3 points");
+                count = 0;
+            }
+            string behavior = a.Behavior.ToString();
+            if (!a.Preset.IsEmpty)
+                Log.Warn("Population area '{0}': no behaviour params presets exist — '{1}' is ignored, the behaviour runs on its defaults.", areaName, a.Preset.ToString());
+
+            Guid parent = repo.IsComponentTypeRegistered<EntityGuid>() && repo.HasComponent<EntityGuid>(area) ? repo.GetComponentRO<EntityGuid>(area).Value : Guid.Empty;
+            var rng = SimRng.FromSim(unchecked((int)a.Seed), 0x4629, 0f);
+            int asked = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (!TryPlaceInside(ref rng, outline, min, max, anchor, out var at))
+                {
+                    Log.Warn("Population area '{0}': no point inside its outline for civilian {1}.", areaName, i + 1);
+                    continue;
+                }
+                float heading = rng.NextSingle() * 360f;
+                var components = new List<object>
+                {
+                    new SimTransform { Position = at, Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, heading * MathF.PI / 180f) },
+                    new EntityGuid(EntityGuidDerivation.Derive(parent, parent == Guid.Empty ? $"civilian:{area.Index}:{i}" : $"civilian:{i}")),
+                    new EntityInfo { Name = new FixedString64($"{areaName} {i + 1}"), ForceId = ForceId.Neutral },
+                };
+                if (behavior.Length > 0)
+                    components.Add(new UnitIntent { Behavior = new IntentSlot { Name = behavior, Params = "{}", Origin = BehaviorOrigin.Superior } });
+                repo.Bus.PublishManaged(new EntityCreationRequest
+                {
+                    RequestId = EntityGuidDerivation.Derive(parent, $"civilian-request:{area.Index}:{i}"),
+                    OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
+                    TkbType = types[i % types.Count],
+                    InitType = ReliableInitType.None,
+                    IsTransient = true,   // SR-171 — the scenario keeps the AREA, never its people
+                    InitialComponents = components,
+                });
+                asked++;
+            }
+            repo.AddComponent(area, new AnimalAreaPopulated { At = (SimInstant)now });
+            return asked;
+        }
+
+        /// <summary>A seeded point inside the outline (rejection in its box); false when none was found.</summary>
+        private static bool TryPlaceInside(ref SimRng rng, IReadOnlyList<Vector2> outline, Vector2 min, Vector2 max, Vector3 anchor, out Vector3 at)
+        {
+            for (int tries = 0; tries < CivilianPlaceTries; tries++)
+            {
+                var p = new Vector2(min.X + rng.NextSingle() * (max.X - min.X), min.Y + rng.NextSingle() * (max.Y - min.Y));
+                if (PolygonMath.Contains(outline, p)) { at = new Vector3(anchor.X + p.X, anchor.Y + p.Y, anchor.Z); return true; }
+            }
+            at = default;
+            return false;
         }
 
         private static void Outline(IReadOnlyList<Vector2> pts, out Vector2 centroid, out float radius, out Vector2 min, out Vector2 max)

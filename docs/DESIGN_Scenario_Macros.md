@@ -1655,7 +1655,7 @@ stand unchanged. **Revisit only when a macro needs a COUNTED, non-crowd child as
 area — Living City S1), **ML-G5** (the `--macro` regression tier — Living City S1).
 
 
-### 19.7 ML-G4 built — the population area *(backend, `2026-12-29`; CE-13300; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.5 D-24)*
+### 19.7 ML-G4 built — the population area *(backend, `2026-12-29`; CE-13300; build-state: BUILT — R-4453, PLAN_Living_City §6.5 D-24)*
 
 ⭐ `AnimalArea` (TKB 712) is extended IN PLACE — fields APPENDED, nothing reordered (D-17: no new component) — and `AnimalAreaSystem.Populate` stays the ONE
 populating system: an animal area behaves exactly as today; a civilian area takes the second branch.
@@ -1680,3 +1680,15 @@ classDiagram
 | cap | one total across all areas against the node ceiling (R-3029); the excess is not asked for, and the log says how many were dropped |
 | names / ids | as the animals: "<area name> n", a GUID derived from the area's, `IsTransient` (the scenario keeps the AREA) |
 | proof | `lc-population` (30 civilians of two types inside the area after load; never one outside in the first 10 s) + rails |
+
+⭐ **As-built (`2026-12-29`, CE-13300):**
+
+| | |
+|---|---|
+| fields | appended to `AnimalArea`: `Kind` (`AreaPopulationKind : byte`), `Type0..Type3` (`TkbTypeId`), `Behavior`, `Preset` (`FixedString32`). Not on the wire; a scenario saves them; files without them load as animal areas |
+| brain | a named `Behavior` rides the creation request as a pending `UnitIntent` (params `{}`, Superior) — what a seat preset's `StartTask` does (`CreateEntityRequestSystem`); empty ⇒ nothing added, the type's default runs |
+| ⚠ `Preset` | **no behaviour params preset exists in the engine**: a named one is logged and ignored (DECISIONS_Backend) |
+| cap | `AnimalAreaSystem.MaxCivilians` = 300 (R-3029) across civilian areas only, counted from the areas already marked populated; animal areas neither count nor are capped by it |
+| nobody | no civilian type, or an outline of fewer than 3 points ⇒ one log line, the area is marked populated; a man with no point inside after 1000 seeded tries is dropped and logged |
+| editor | the area form still shows the animal rows only (no civilian authoring in the UI) |
+| rails | `AnimalAreaTests.CE13300_*` (inside a concave L, types alternate, behaviour; one cap across two areas; save / load) |

@@ -134,7 +134,21 @@ namespace Fdp.Toolkit.Animals
         public byte Enclosed;
         public ushort Count;
         public uint Seed;
+        /// <summary>⭐ <c>CE-13300</c> (docs/DESIGN_Scenario_Macros.md §19.7) — what the area populates: animals (every area before it) or civilians.</summary>
+        public AreaPopulationKind Kind;
+        private byte _pad0;
+        private ushort _pad1;
+        private uint _pad2;
+        /// <summary>A CIVILIAN area's types, dealt round-robin over the set ones (<see cref="TkbTypeId.None"/> = unused). Ignored by an animal area.</summary>
+        public TkbTypeId Type0, Type1, Type2, Type3;
+        /// <summary>A civilian area's behaviour, given to each man (e.g. <c>CivilianHsm</c>); empty = the type's own default.</summary>
+        public FixedString32 Behavior;
+        /// <summary>The behaviour's params preset; empty = the behaviour's defaults. ⚠ No behaviour params presets exist yet: a named one is logged and ignored.</summary>
+        public FixedString32 Preset;
     }
+
+    /// <summary>⭐ <c>CE-13300</c> — what an <see cref="AnimalArea"/> populates.</summary>
+    public enum AreaPopulationKind : byte { Animal = 0, Civilian = 1 }
 
     /// <summary>⭐ AB-9 — the area WAS populated (its animals were asked for). Recorded, so a restore or a replay sees it and never repopulates; never
     /// saved, so a scenario loaded fresh populates once.</summary>
