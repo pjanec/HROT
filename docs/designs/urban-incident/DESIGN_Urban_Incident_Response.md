@@ -1151,3 +1151,15 @@ cluster run carries it exactly as a unit's own request.*
 | `RaiseRequest` built before the macros | macros with a hand-made call (an `Order` to a station) — IR-7: it skips the HQ's "first free asset" |
 | `Police` APPENDED to `RequestKind` | reuse `Reinforce` for police — `SupportCommandBehavior.KindOf` would hand a police call to infantry |
 | the attack by existing carriers | a new self-detonating charge — §3.9 says compose first |
+
+### 20.1 The treating posture — ONE shared step, planned for S4 *(coordinator, `2026-12-29`; R-4456)*
+
+> 🔒 **User, `2026-12-29`:** *"unreal added another medic-kneeling-trating-wounded-laying-man animation, do you plan HROT sending the treatment animations?"* ·
+> *"no need for rush now … i just wanted to be sure you count with tha treating posture and plan behaviors that use it"*
+
+| | |
+|---|---|
+| ⛔ measured | NOTHING in HROT treats today: the squad medic (`CasualtyCareBehavior.cs`) covers, runs and carries — no kneel, no treatment phase |
+| ⭐ the step (S4) | `TreatCasualty`, ONE node: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time (an SOP param, IR-23) · then the Stabilise interaction to his Health owner (the revive path, Injury §9) · gesture cleared |
+| ⭐ its users | the civil medic `MedicalResponse` (S4, §3.2) AND the squad medic `CasualtyCare` (treat before the carry) — ⛔ never two treatment steps |
+| ⭐ the look | HROT sends ONE `Treating` byte; Unreal picks among its kneel-and-treat clips per medic (seeded by id, as `Wounded.Lying.<id % 6>`), so each clip unreal-ig adds works with no HROT change. Treatment-specific clips (CPR / bandage) later = appended gesture values, only if wanted |
