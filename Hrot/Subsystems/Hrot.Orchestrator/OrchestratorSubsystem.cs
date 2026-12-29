@@ -343,7 +343,8 @@ public sealed class OrchestratorSubsystem : ISubsystem, IWindowRegistrar, Hrot.P
             catalog:    catalog,
             router:     new Hrot.Editor.AiShared.Browser.AssetPickActionRouter(_ => { }, name => _scenarioSession.LoadScenario(name)),   // Open() below always passes its own onPicked
             hasInventory: () => _timeTransport?.RunChoice?.Gate.HasInventory ?? true,   // ⭐ CE-1442 — "waiting for the cluster's list…" until it arrives
-            runChoice:    () => _timeTransport?.RunChoice);   // ⭐ CE-4141 — Open and go live
+            runChoice:    () => _timeTransport?.RunChoice,   // ⭐ CE-4141 — Open and go live
+            currentAsset: () => Hrot.Editor.AiShared.Browser.CurrentPickerAsset.For("Scenario", null, _scenarioSession.LoadedScenarioName, catalog));   // ⭐ CE-6694 — this host picks scenarios only
 
         Hrot.Editor.AiShared.Scenarios.ScenarioMenuCommands.Register(
             registerCommand:    windowManager.ShellCommands.Register,

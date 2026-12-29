@@ -1,0 +1,55 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1040' height='640' viewBox='0 0 1040 640'>
+<rect x='0' y='0' width='1040' height='640' fill='#1B1B1F' rx='0' opacity='1'/>
+<text x='20' y='26' fill='#E8E8EE' font-size='14' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Open picker - opens on the current scenario  (CE-6694)</text>
+<text x='20' y='44' fill='#8A8A96' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Annotations in grey are not drawn by the app.</text>
+<rect x='20' y='56' width='1000' height='560' fill='#0F0F0F' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<rect x='20' y='56' width='1000' height='20' fill='#294A7A' rx='0' opacity='1'/>
+<text x='28' y='70' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Open Asset</text>
+<rect x='28' y='82' width='420' height='19' fill='#1D2F48' rx='0' opacity='1'/>
+<text x='33' y='96' fill='#808080' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Search</text>
+<path d='M34 113 l6 5 -6 5 z' fill='#FFFFFF'/>
+<path d='M75 373 41 407 75 373 41 407Q29 418 15 412Q1 407 0 390V280Q2 258 24 256H134Q151 257 156 271Q162 285 151 297L120 328Q174 382 256 384Q338 382 392 328Q446 274 448 192Q446 110 392 56Q338 2 256 0Q194 1 146 34Q135 42 122 40Q110 37 102 26Q94 15 96 3Q99 -10 110 -18Q173 -63 256 -64Q328 -63 385 -29Q443 5 477 63Q511 120 512 192Q511 264 477 321Q443 379 385 413Q328 447 256 448Q203 448 156 428Q110 408 75 373ZM256 320Q234 318 232 296V192Q232 182 239 175L311 103Q328 89 345 103Q359 120 345 137L280 202V296Q278 318 256 320Z' fill='#F2C033' fill-opacity='1' transform='translate(47,123.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='66' y='124' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>Recent</text>
+<path d='M34 135 l6 5 -6 5 z' fill='#FFFFFF'/>
+<path d='M89 224 0 72 89 224 0 72V352Q1 379 19 397Q37 415 64 416H182Q208 416 227 397L253 371Q272 352 299 352H416Q443 351 461 333Q479 315 480 288V256H144Q108 255 89 224ZM116 208Q126 223 144 224H544Q562 223 572 208Q580 192 572 176L460 -16Q450 -31 432 -32H32Q14 -31 4 -16Q-4 0 4 16L116 208Z' fill='#D9B46A' fill-opacity='1' transform='translate(47,145.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='66' y='146' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>My scenarios</text>
+<path d='M34 157 l6 5 -6 5 z' fill='#FFFFFF'/>
+<path d='M89 224 0 72 89 224 0 72V352Q1 379 19 397Q37 415 64 416H182Q208 416 227 397L253 371Q272 352 299 352H416Q443 351 461 333Q479 315 480 288V256H144Q108 255 89 224ZM116 208Q126 223 144 224H544Q562 223 572 208Q580 192 572 176L460 -16Q450 -31 432 -32H32Q14 -31 4 -16Q-4 0 4 16L116 208Z' fill='#D9B46A' fill-opacity='1' transform='translate(47,167.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='66' y='168' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>showcases</text>
+<path d='M32 181 l10 0 -5 6 z' fill='#FFFFFF'/>
+<path d='M89 224 0 72 89 224 0 72V352Q1 379 19 397Q37 415 64 416H182Q208 416 227 397L253 371Q272 352 299 352H416Q443 351 461 333Q479 315 480 288V256H144Q108 255 89 224ZM116 208Q126 223 144 224H544Q562 223 572 208Q580 192 572 176L460 -16Q450 -31 432 -32H32Q14 -31 4 -16Q-4 0 4 16L116 208Z' fill='#D9B46A' fill-opacity='1' transform='translate(47,189.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='66' y='190' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>demos</text>
+<path d='M52 201 l6 5 -6 5 z' fill='#FFFFFF'/>
+<path d='M89 224 0 72 89 224 0 72V352Q1 379 19 397Q37 415 64 416H182Q208 416 227 397L253 371Q272 352 299 352H416Q443 351 461 333Q479 315 480 288V256H144Q108 255 89 224ZM116 208Q126 223 144 224H544Q562 223 572 208Q580 192 572 176L460 -16Q450 -31 432 -32H32Q14 -31 4 -16Q-4 0 4 16L116 208Z' fill='#D9B46A' fill-opacity='1' transform='translate(65,211.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='84' y='212' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>air</text>
+<path d='M50 225 l10 0 -5 6 z' fill='#FFFFFF'/>
+<path d='M89 224 0 72 89 224 0 72V352Q1 379 19 397Q37 415 64 416H182Q208 416 227 397L253 371Q272 352 299 352H416Q443 351 461 333Q479 315 480 288V256H144Q108 255 89 224ZM116 208Q126 223 144 224H544Q562 223 572 208Q580 192 572 176L460 -16Q450 -31 432 -32H32Q14 -31 4 -16Q-4 0 4 16L116 208Z' fill='#D9B46A' fill-opacity='1' transform='translate(65,233.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='84' y='234' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>infantry-and-squads</text>
+<path d='M384 -28 192 27 384 -28 192 27V412L384 357V-28ZM416 -27V360V-27V360L543 410Q556 415 565 408Q575 401 576 388V53Q575 38 561 31L416 -27ZM15 353 160 411 15 353 160 411V24L33 -27Q20 -31 11 -24Q1 -17 0 -4V331Q1 346 15 353Z' fill='#7FB4E8' fill-opacity='1' transform='translate(83,255.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='102' y='256' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ia-attack-order-live</text>
+<path d='M384 -28 192 27 384 -28 192 27V412L384 357V-28ZM416 -27V360V-27V360L543 410Q556 415 565 408Q575 401 576 388V53Q575 38 561 31L416 -27ZM15 353 160 411 15 353 160 411V24L33 -27Q20 -31 11 -24Q1 -17 0 -4V331Q1 346 15 353Z' fill='#7FB4E8' fill-opacity='1' transform='translate(83,277.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='102' y='278' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ua-ambush</text>
+<rect x='32' y='284' width='412' height='22' fill='#2C3A52' rx='2' opacity='1'/>
+<path d='M384 -28 192 27 384 -28 192 27V412L384 357V-28ZM416 -27V360V-27V360L543 410Q556 415 565 408Q575 401 576 388V53Q575 38 561 31L416 -27ZM15 353 160 411 15 353 160 411V24L33 -27Q20 -31 11 -24Q1 -17 0 -4V331Q1 346 15 353Z' fill='#7FB4E8' fill-opacity='1' transform='translate(83,299.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='102' y='300' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ua-posture</text>
+<path d='M384 -28 192 27 384 -28 192 27V412L384 357V-28ZM416 -27V360V-27V360L543 410Q556 415 565 408Q575 401 576 388V53Q575 38 561 31L416 -27ZM15 353 160 411 15 353 160 411V24L33 -27Q20 -31 11 -24Q1 -17 0 -4V331Q1 346 15 353Z' fill='#7FB4E8' fill-opacity='1' transform='translate(83,321.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='102' y='322' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ua-revive</text>
+<path d='M384 -28 192 27 384 -28 192 27V412L384 357V-28ZM416 -27V360V-27V360L543 410Q556 415 565 408Q575 401 576 388V53Q575 38 561 31L416 -27ZM15 353 160 411 15 353 160 411V24L33 -27Q20 -31 11 -24Q1 -17 0 -4V331Q1 346 15 353Z' fill='#7FB4E8' fill-opacity='1' transform='translate(83,343.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='102' y='344' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ua-universal-soldier</text>
+<path d='M52 355 l6 5 -6 5 z' fill='#FFFFFF'/>
+<path d='M89 224 0 72 89 224 0 72V352Q1 379 19 397Q37 415 64 416H182Q208 416 227 397L253 371Q272 352 299 352H416Q443 351 461 333Q479 315 480 288V256H144Q108 255 89 224ZM116 208Q126 223 144 224H544Q562 223 572 208Q580 192 572 176L460 -16Q450 -31 432 -32H32Q14 -31 4 -16Q-4 0 4 16L116 208Z' fill='#D9B46A' fill-opacity='1' transform='translate(65,365.2060546875) scale(0.0244140625,-0.0244140625)'/>
+<text x='84' y='366' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>platoons-and-vehicles</text>
+<rect x='456' y='82' width='556' height='494' fill='#141418' rx='0' stroke='#3A3A44' stroke-width='1' opacity='1'/>
+<text x='468' y='106' fill='#FFFFFF' font-size='15' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>ua-posture</text>
+<text x='468' y='126' fill='#808080' font-size='12' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>side pane (unchanged)</text>
+<rect x='28' y='586' width='80' height='20' fill='#3369AD' rx='3' opacity='1'/>
+<text x='68.0' y='600.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Open</text>
+<rect x='116' y='586' width='130' height='20' fill='#23415F' rx='3' opacity='1'/>
+<text x='181.0' y='600.5' fill='#FFFFFF' font-size='13' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='middle' font-weight='normal' xml:space='preserve'>Open and go live</text>
+<text x='468' y='166' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>1. leaves inside a folder are alphabetical (no favourites / recents blocks).</text>
+<text x='468' y='180' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>2. Recent is a folder row like any other: closed by default, its state remembered,</text>
+<text x='468' y='194' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>    the newest 10 inside, amber clock icon.</text>
+<text x='468' y='208' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>3. opens on the active perspective's current asset (here: the loaded scenario):</text>
+<text x='468' y='222' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>    its folders unfolded, the row selected and scrolled into view.</text>
+<text x='468' y='236' fill='#C8C8D0' font-size='11.5' font-family='Roboto, Segoe UI, Arial, sans-serif' text-anchor='start' font-weight='normal' xml:space='preserve'>    Nothing current: the newest Recent of that kind.</text>
+</svg>

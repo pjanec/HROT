@@ -11,7 +11,7 @@ internal static class PickerTreeBuilder
         public bool IsLeaf;
         public int FilteredIndex = -1;           // leaf: index into state.Filtered ; folder: -1
         public List<Node> Folders = new();       // child folders (sorted, OrdinalIgnoreCase)
-        public List<Node> Leaves  = new();        // leaf children at this depth (in input order)
+        public List<Node> Leaves  = new();        // leaf children at this depth (in input order; by name with sortLeaves)
     }
 
     /// <summary>Build the root node. <paramref name="items"/> is the filtered list in display order;
@@ -19,7 +19,7 @@ internal static class PickerTreeBuilder
     /// Folders are created only for categories that actually contain leaves (so empty/filtered-out
     /// folders are absent). Uncategorized entries become leaves directly under the root.</summary>
     public static Node Build(IReadOnlyList<(int FilteredIndex, string? Category, string Name)> items,
-                             bool foldSingleChildFolders = false, IReadOnlyList<string>? folderOrder = null)
+                             bool foldSingleChildFolders = false, IReadOnlyList<string>? folderOrder = null, bool sortLeaves = false)
     {
         var root = new Node { Name = "" };
 
@@ -92,6 +92,9 @@ internal static class PickerTreeBuilder
         if (folderOrder is { Count: > 0 })   // ⭐ CE-4359 — the listed folders first, in that order; the rest keep their alphabetical order after them
             RankRecursive(root, folderOrder);   // ⭐ CE-4397 — an entry is a root folder's name ("demos") or a full path ("demos/air"), so a SUB-folder order is expressible too
 
+        if (sortLeaves)   // ⭐ CE-6694 — one alphabetical list per folder: the filtered order (favourites, then recents, then names) read as several lists
+            SortLeavesRecursive(root);
+
         if (foldSingleChildFolders)
             FoldRecursive(root);
 
@@ -131,6 +134,13 @@ internal static class PickerTreeBuilder
         ranked.Sort((a, b) => { int c = Rank(a).CompareTo(Rank(b)); return c != 0 ? c : alphabetical.IndexOf(a).CompareTo(alphabetical.IndexOf(b)); });
         node.Folders = ranked;
         foreach (var folder in node.Folders) RankRecursive(folder, order);
+    }
+
+    private static void SortLeavesRecursive(Node node)
+    {
+        node.Leaves.Sort(static (a, b) => { int c = string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); return c != 0 ? c : a.FilteredIndex.CompareTo(b.FilteredIndex); });
+        foreach (var folder in node.Folders)
+            SortLeavesRecursive(folder);
     }
 
     private static void SortFoldersRecursive(Node node)
