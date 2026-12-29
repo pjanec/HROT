@@ -44,8 +44,10 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ <c>CE-13290</c> (§25) — the network id of the entity whose <c>RefKey</c> is <paramref name="key"/> (<c>"@Key"</c> in a cue); null when none, or the host cannot say.</summary>
         int? KeyedUnit(string key) => null;
 
-        /// <summary>⭐ <c>CE-13290</c> — the SUMO edges closed now (<c>TrafficRuntime.ClosedEdges</c>); null when this host runs no traffic (an <c>edge</c> cue then holds nothing).</summary>
+        /// <summary>⭐ <c>CE-13290</c> — the SUMO edges closed now (<c>TrafficRuntime.ClosedEdges</c>); null when this host runs no traffic (an <c>edge</c> cue then fails its row).</summary>
         IReadOnlyList<string>? ClosedEdges() => null;
+        /// <summary>⭐ <c>CE-13290</c> — whether the SUMO network has this edge; null = no traffic network here (an <c>edge</c> row fails "no traffic").</summary>
+        bool? TrafficEdge(string id) => null;
 
         /// <summary>⭐ CE-13151 — the network ids of every unit of a TKB type, named or not (the <c>type:&lt;n&gt;</c> selector); empty where the host cannot say.</summary>
         IReadOnlyList<int> OfType(long type) => Array.Empty<int>();
@@ -319,6 +321,7 @@ namespace Hrot.Editor.Director
             // ⭐ CE-2539 — when each named man was first seen dead (a round that strikes a BODY is not a hit on a man: no friendly fire)
             if (_hitCues) foreach (var id in _nameOf.Keys) if (!_diedAt.ContainsKey(id) && HealthOf(id) is <= 0f) _diedAt[id] = rel;
             ReadRows();
+            ResolveReferences();
             for (int i = 0; i < _headingCues.Length; i++) CaptureHeading(_headingCues[i]);
             for (int i = 0; i < _growsCues.Length; i++) CaptureDistance(_growsCues[i]);
             TrackFrame();
@@ -387,6 +390,8 @@ namespace Hrot.Editor.Director
             // ⭐ CE-5103 — a route cue reads the mover's path in the world (editor tier); a host with none says so rather than failing it
             e.Cue.On == "route" && _w.World is null && _w.SimWorld is null ? new Verdict(e.Name, true, null, "skipped", Note: "the route cue is judged in the editor tier only")
             : e.Cue.On == "fire" && _w.World is null ? new Verdict(e.Name, true, null, "skipped", Note: "the fire cue is judged in the editor tier only")   // ⭐ CE-3904
+            // ⭐ CE-13290 — a reference that never resolved (a typo) FAILS the row: a `never` on it would otherwise pass vacuously
+            : UnresolvedOf(e) is { } missing ? new Verdict(e.Name, false, null, e.Never ? "never" : e.AtEnd ? "atEnd" : "once", Note: missing)
             : (e.If != null && !_times.ContainsKey(e.If)) || (e.Unless != null && _times.ContainsKey(e.Unless)) ? new Verdict(e.Name, true, null, "skipped")
             : e.AtPausedFrame is { } apf ? new Verdict(e.Name, _times.ContainsKey(e.Name), _times.TryGetValue(e.Name, out var pt) ? pt : null, $"pausedFrame:{apf}")
             : e.Never ? new Verdict(e.Name, !_broken.ContainsKey(e.Name), _broken.TryGetValue(e.Name, out var b) ? b : null, "never",
@@ -780,11 +785,72 @@ namespace Hrot.Editor.Director
             return Quantified(c.Quantifier, units, held);
         }
 
+        // ── ⭐ CE-13290 — the cues' references to the world (a building label, a door id, a SUMO edge) ──
+
+        private readonly Dictionary<CheckCue, string> _unresolved = new(ReferenceEqualityComparer.Instance);   // never resolved yet, and why
+        private readonly HashSet<CheckCue> _resolved = new(ReferenceEqualityComparer.Instance);
+        private CheckCue[]? _referenceCues;
+
+        private static void AddReferenceCues(CheckCue? c, List<CheckCue> into)
+        {
+            if (c is null) return;
+            if (c.On is "edge" or "door" || (c.On == "indoors" && c.Building != null)) into.Add(c);
+            AddReferenceCues(c.While, into);
+            AddReferenceCues(c.Inner, into);
+        }
+
+        /// <summary>Every sample, for each cue whose reference has not resolved yet: a terrain or a traffic net that arrives late resolves it then.</summary>
+        private void ResolveReferences()
+        {
+            if (_referenceCues is null)
+            {
+                var all = new List<CheckCue>();
+                foreach (var e in _checks.Expect) AddReferenceCues(e.Cue, all);
+                foreach (var a in _checks.Anchors.Values) AddReferenceCues(a, all);
+                _referenceCues = all.ToArray();
+            }
+            for (int i = 0; i < _referenceCues.Length; i++)
+            {
+                var c = _referenceCues[i];
+                if (_resolved.Contains(c)) continue;
+                if (Missing(c) is { } why) _unresolved[c] = why;
+                else { _resolved.Add(c); _unresolved.Remove(c); }
+            }
+        }
+
+        /// <summary>Why the cue's reference does not resolve now; null when it does.</summary>
+        private string? Missing(CheckCue c)
+        {
+            if (c.On == "edge")
+                return _w.TrafficEdge(c.Edge!) switch { null => $"no traffic (edge '{c.Edge}')", false => $"no SUMO edge '{c.Edge}'", _ => null };
+            if (TerrainOfWorld() is not { } terrain) return $"no terrain world here to resolve building '{c.Building}'";
+            string label = LabelOf(c.Building!);
+            bool found = false;
+            for (int i = 0; i < terrain.Buildings.Count && !found; i++) found = terrain.Buildings[i].Label == label;
+            if (!found) return $"no building '{label}' in terrain '{terrain.Name}'";
+            if (c.On != "door") return null;
+            return _w.World is { } world && world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.DoorState>()
+                   && !Fdp.Toolkit.Terrain.TerrainObjects.Find(world, Fdp.Toolkit.Terrain.TerrainObjects.DoorKey(terrain.Name, label, c.Door!)).IsNull
+                ? null : $"no door '{c.Door}' in building '{label}'";
+        }
+
+        private static string LabelOf(string key) => key.Contains('/') ? key[(key.LastIndexOf('/') + 1)..] : key;
+
+        /// <summary>The first unresolved reference a row depends on: its own cue's, or that of an anchor its window or condition names.</summary>
+        private string? UnresolvedOf(Expectation e)
+        {
+            if (_unresolved.Count == 0) return null;
+            return Of(e.Cue) ?? Anchor(e.After?.Anchor) ?? Anchor(e.Before?.Anchor) ?? Anchor(e.If) ?? Anchor(e.Unless);
+
+            string? Anchor(string? name) => name != null && _checks.Anchors.TryGetValue(name, out var a) ? Of(a) : null;
+            string? Of(CheckCue? c) => c is null ? null : _unresolved.TryGetValue(c, out var why) ? why : Of(c.While) ?? Of(c.Inner);
+        }
+
         /// <summary>⭐ <c>CE-13290</c> — <c>indoors</c>: the live unit is inside a non-solid building (<c>BuildingLayoutCache.BuildingAt</c>), the one labelled <c>building</c> when the cue names one. Editor tier only.</summary>
         private bool IndoorsHolds(CheckCue c)
         {
             if (c.Spec.Who is not { } who || TerrainOfWorld() is not { } terrain) return false;
-            string? label = c.Building is { } key && key.Contains('/') ? key[(key.LastIndexOf('/') + 1)..] : c.Building;
+            string? label = c.Building is { } key ? LabelOf(key) : null;
             int units = 0, held = 0;
             foreach (var id in UnitsNamed(who))
             {
@@ -797,10 +863,10 @@ namespace Hrot.Editor.Director
             return Quantified(c.Quantifier, units, held);
         }
 
-        /// <summary>⭐ <c>CE-13290</c> — <c>edge</c>: the SUMO edge is in the closed set (<c>closed</c>) or not (<c>open</c>). Nothing holds where no traffic runs.</summary>
+        /// <summary>⭐ <c>CE-13290</c> — <c>edge</c>: the SUMO edge is in the closed set (<c>closed</c>) or not (<c>open</c>). Nothing holds where no traffic runs or the net has no such edge.</summary>
         private bool EdgeHolds(CheckCue c)
         {
-            if (c.Edge is not { } edge || _w.ClosedEdges() is not { } closed) return false;
+            if (c.Edge is not { } edge || _w.TrafficEdge(edge) != true || _w.ClosedEdges() is not { } closed) return false;
             bool isClosed = false;
             for (int i = 0; i < closed.Count; i++) if (closed[i] == edge) { isClosed = true; break; }
             return isClosed == (c.Spec.Is?.ToString() == "closed");
@@ -810,7 +876,7 @@ namespace Hrot.Editor.Director
         private bool DoorHolds(CheckCue c)
         {
             if (c.Building is not { } key || c.Door is not { } door || _w.World is not { } world || TerrainOfWorld() is not { } terrain) return false;
-            string label = key.Contains('/') ? key[(key.LastIndexOf('/') + 1)..] : key;
+            string label = LabelOf(key);
             if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.DoorState>()) return false;
             var e = Fdp.Toolkit.Terrain.TerrainObjects.Find(world, Fdp.Toolkit.Terrain.TerrainObjects.DoorKey(terrain.Name, label, door));
             return !e.IsNull && world.HasComponent<Fdp.Toolkit.Terrain.DoorState>(e)

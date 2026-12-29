@@ -77,6 +77,7 @@ namespace Hrot.Editor.Director
         private readonly Func<System.Collections.Generic.IReadOnlyList<string>?>? _closedEdges;
         /// <summary>⭐ CE-13290 — the editor's own traffic runtime (it is its own traffic node).</summary>
         public System.Collections.Generic.IReadOnlyList<string>? ClosedEdges() => _closedEdges?.Invoke();
+        public bool? TrafficEdge(string id) => _world() is { } w && Hrot.Traffic.TrafficNetCache.Of(w) is { } net ? net.Model.EdgesById.ContainsKey(id) : null;
 
         /// <summary>⭐ CE-1996 / TI-4 — through the debug service's <c>/ui</c> handlers (the routes an agent calls), on this frame's UI thread.</summary>
         public string? Ui(UiAction ui, int? unit) => Service.RunUiAction(ui, unit);

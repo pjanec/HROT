@@ -1829,6 +1829,7 @@ world reads are a key's entity and the closed-edge set.*
 | door key | `TerrainObjects.DoorKey` (public now; the expander calls it) |
 | `edge` | `EditorVerifyWorld` gets the set from `TrafficPack.Runtime.ClosedEdges`; the cluster and recorded tiers answer null |
 | parse / judge | `ScenarioChecks.cs:1452` `ParseCue` · `ScenarioVerification.cs` `ConditionBook`: `DistanceHolds:710` · `PointOf:737` · `GrowsHolds:768` · `IndoorsHolds:784` · `EdgeHolds:801` · `DoorHolds:810` · `BearingHolds:1478` |
+| a reference that does not resolve | ⭐ an unknown `indoors` / `door` building label, door id or SUMO edge (or no traffic net) FAILS every row that reads it, the reason in the verdict's `note` — never a vacuous `never` pass (`ConditionBook.ResolveReferences` / `UnresolvedOf`; `IVerifyWorld.TrafficEdge`). Resolution is latched at the first sample that finds it |
 | rails | `ScenarioChecksTests.CE13290_*` |
 
 Rejected: a dedicated `order` cue — rows already name each other's times (`after` / `before`), and a state set's "all" says when A is done; a share-of-units

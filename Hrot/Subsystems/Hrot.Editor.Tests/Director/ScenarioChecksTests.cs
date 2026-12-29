@@ -1293,6 +1293,61 @@ public sealed class ScenarioChecksTests
         Assert.True(Of(book, "open").Ok);
     }
 
+    /// <summary>⭐ <c>CE-13290</c> — a `never` row on a building label that does not exist FAILS, naming it. 🔴 Red-proof: unresolved references ignored in Verdicts ⇒ all three green.</summary>
+    [Fact]
+    public void CE13290_ANeverOnAnUnknownBuilding_Fails()
+    {
+        using var d = new Deck();
+        d.W.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(CueHouse, "t"));
+        d.Unit(2, "Man", new Vector3(5f, 5f, 0f));
+        var book = Book("""
+            {"runFor":10,"expect":[{"name":"typo","never":{"on":"indoors","who":"Man","building":"K"}},
+              {"name":"fine","never":{"on":"indoors","who":"Man","building":"H"}}]}
+            """, d.F);
+        book.Observe(1);
+        Assert.False(Of(book, "typo").Ok);
+        Assert.Contains("no building 'K'", Of(book, "typo").Note);
+        Assert.True(Of(book, "fine").Ok);
+    }
+
+    /// <summary>⭐ <c>CE-13290</c> — a `never` on a door id that does not exist FAILS, naming it.</summary>
+    [Fact]
+    public void CE13290_ANeverOnAnUnknownDoor_Fails()
+    {
+        using var d = new Deck();
+        d.W.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(CueHouse, "t"));
+        var door = d.W.CreateEntity();
+        d.W.AddComponent(door, new Fdp.Toolkit.Terrain.DoorState { State = Fdp.Toolkit.Terrain.TerrainDoorState.Closed });
+        d.W.SetManagedComponent(door, new Fdp.Toolkit.Terrain.TerrainObjectKey { Key = "t/H/front" });
+        var book = Book("""
+            {"runFor":10,"expect":[{"name":"typo","never":{"on":"door","building":"H","door":"back","is":"Open"}},
+              {"name":"fine","never":{"on":"door","building":"H","door":"front","is":"Open"}}]}
+            """, d.F);
+        book.Observe(1);
+        Assert.False(Of(book, "typo").Ok);
+        Assert.Contains("no door 'back'", Of(book, "typo").Note);
+        Assert.True(Of(book, "fine").Ok);
+    }
+
+    /// <summary>⭐ <c>CE-13290</c> — a `never` on an edge the net has not, or where no traffic runs, FAILS with the reason.</summary>
+    [Fact]
+    public void CE13290_ANeverOnAnUnknownEdge_Fails()
+    {
+        const string json = """
+            {"runFor":10,"expect":[{"name":"typo","never":{"on":"edge","edge":"e9","is":"closed"}},
+              {"name":"fine","never":{"on":"edge","edge":"e2","is":"closed"}}]}
+            """;
+        var book = Book(json, new FakeWorld { Closed = new List<string> { "e1" } });
+        book.Observe(1);
+        Assert.False(Of(book, "typo").Ok);
+        Assert.Contains("no SUMO edge 'e9'", Of(book, "typo").Note);
+        Assert.True(Of(book, "fine").Ok);
+        var none = Book(json, new FakeWorld());
+        none.Observe(1);
+        Assert.False(Of(none, "fine").Ok);
+        Assert.Contains("no traffic", Of(none, "fine").Note);
+    }
+
     /// <summary>⭐ An ORDERING needs no cue of its own (§25): "all A before any B" = a state row with <c>quantifier: all</c>, and a <c>never</c> of B <c>before</c> it.</summary>
     [Theory]
     [InlineData(false, true)]
@@ -2917,6 +2972,8 @@ public sealed class ScenarioChecksTests
         public int? KeyedUnit(string key) => Keyed.TryGetValue(key, out var id) ? id : null;
         public List<string>? Closed;
         public IReadOnlyList<string>? ClosedEdges() => Closed;
+        public readonly HashSet<string> Edges = new() { "e1", "e2" };
+        public bool? TrafficEdge(string id) => Closed is null ? null : Edges.Contains(id);
 
         public readonly Dictionary<int, System.Numerics.Vector3> Now = new();
         public System.Numerics.Vector3? PositionNow(int id) => Now.TryGetValue(id, out var at) ? at : null;
