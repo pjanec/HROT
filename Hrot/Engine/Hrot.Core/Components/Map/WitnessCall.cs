@@ -25,7 +25,10 @@ namespace Hrot.Map.Common.Components
         public SimInstant Due;
         /// <summary>1 once <see cref="From"/> holds the blast he is going to report.</summary>
         public byte HasFrom;
-        /// <summary>1 once he has made the call: he makes it once.</summary>
+        /// <summary>1 once he has picked up the phone: he calls once.</summary>
         public byte Called;
+        /// <summary>⭐ WC-4 — when he puts the phone down. ⚠ Without it the machine left <c>Calling</c> on the SAME tick the call was sent (the
+        /// <c>Called</c> guard was already true), so the phone gesture lasted one frame and no map or IG could show a man on the phone.</summary>
+        public SimInstant Until;
     }
 }
