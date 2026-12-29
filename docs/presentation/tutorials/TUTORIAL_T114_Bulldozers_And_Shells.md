@@ -30,6 +30,16 @@ is a TERRAIN toolkit concern with its own suite** — ⛔ not a combat-damage on
 ⚠ `label:"Class"` cannot see the threshold itself; after T105 and T26 the prior is that **6.6 kg and 100 m² are DATA**, ⛔ not named types — and the
 walk should say which.
 
+### ✅ Models — **2 of 2, 11 rows**
+
+| | |
+|---|---|
+| ✅ `sc-dozer-sheds` **6/6** | ⭐ D1…D5 collapse at **7.5 · 13 · 18.5 · 24 · 29.75 s** — ⭐⭐ evenly spaced, so the blade really is *walking the row*, not flattening it at once — and the dozer ends past it at 33.25 s |
+| ✅ `sc-garage-shelled` **5/5** | the gun fires (1.47 s) → the round bursts (2 s) → **Garage 1 collapses at 2.25 s** · Shed 1 at 32.25 s · ⛔ **Solid House 1 never collapses** |
+
+⇒ ⭐⭐⭐ **The arithmetic below is CONFIRMED by the run:** the same 6.6 kg round flattens an 18 m² garage a quarter-second after bursting and leaves
+the 100 m² house standing for the whole scenario — ⭐ `7.0 kg` needed, `6.6` delivered.
+
 ### ⭐⭐⭐ The arithmetic behind the lesson — **measured, and it is exact**
 
 ⭐ **T-1 first** (`BuildingCollapseTests`, then `SolidCollapseTests`), and it saved me from writing something false:
