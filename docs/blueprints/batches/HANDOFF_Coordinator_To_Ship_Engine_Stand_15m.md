@@ -11,7 +11,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: water on a burning house knocks it down, and the engine stands 15 m off (`2026-12-29`, R-4459, R-4460)
 
-Dispatched at `<DISPATCH>` — ⚠ RE-DISPATCHED (rule 1a, unstarted: `ship` has not merged `5467f3147f`) with the user's R-4460. Your scope is FROZEN at
+Dispatched at `f00bf5af57` — ⚠ RE-DISPATCHED (rule 1a, unstarted: `ship` has not merged `5467f3147f`) with the user's R-4460. Your scope is FROZEN at
 that sha. **After CE-13348 and CE-13349.**
 
 🔒 User, `2026-12-29`: *"is 2 meters from the big fire safe?"* → *"yes, keep 15 m and give it to ship"* (R-4459) · *"We are not building firefighting
