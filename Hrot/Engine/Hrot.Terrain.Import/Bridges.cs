@@ -215,8 +215,9 @@ public static class Bridges
             }
         }
         var spans = new List<(Vector2[], float[], float[])>();
-        foreach (var (a, b, za, zb) in dips)
+        foreach (var (a, b, za0, zb0) in dips)
         {
+            float za = za0, zb = zb0;
             // ⭐ CE-5521 — a dip at the CHAIN's end reaches PAST the line onto the bank road (its last direction, extended): netconvert ends a bridged edge where the
             //   approach edge begins, so the bank the deck must land on lies beyond the line (📐 Štěchovice 26476508: the levelled approach at 204.58 m ended at the
             //   edge's start, the ground there already 1.2 m down the bank ⇒ the deck landed under the road and the south town was cut off). Clamped at the line, the
@@ -228,6 +229,10 @@ public static class Bridges
             //   overhang, no ramp down the far slope
             if (groundAt(Beyond(line, s0)) < za - MinClearance) s0 = s[a];
             if (groundAt(Beyond(line, s1)) < zb - MinClearance) s1 = s[b];
+            // ⭐ CE-5521 — and at the chain's end the dip's bank IS the bank road beyond the line: the first sample may already lie down the bank (📐 Štěchovice: 202.5 m
+            //   against the road's 204.58 m) ⇒ the deck starts at the road's height, never under it
+            if (a == 0 && s0 < 0f) za = MathF.Max(za, groundAt(Beyond(line, s0)));
+            if (b == n - 1 && s1 > total) zb = MathF.Max(zb, groundAt(Beyond(line, s1)));
             if (s[b] - s[a] < 2f * ProfileStep) continue;
             var pts = new List<Vector2> { Beyond(line, s0) };
             float run = 0f;
