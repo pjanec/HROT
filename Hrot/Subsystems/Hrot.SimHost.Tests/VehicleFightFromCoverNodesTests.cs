@@ -179,6 +179,9 @@ namespace Hrot.SimHost.Tests
                     AimedAt.Add(Unsafe.As<byte, AimAndFireParams>(ref ch.Params[0]).Target);
                 }
                 ref var row = ref Repo.GetComponentRW<ActionStatus>(Self).Weapon;
+                // ⭐ CE-2619 — the real executor's OutOfArc: the gun cannot depress onto the target while the hull is short of ArcBelowX — the action FAILS
+                if (ArcBelowX is { } arc && Repo.GetComponentRO<SimTransform>(Self).Position.X < arc)
+                { row.ActionId = CombatConstants.ActionIdAimAndFire; row.Reason = ActionReason.OutOfArc; row.At = (SimInstant)Time; ch.Status = NodeStatus.Failure; return; }
                 if (Masked) { row.Reason = ActionReason.Masked; row.At = (SimInstant)Time; return; }   // ⭐ CE-2218 — the muzzle line runs into a wall: held
                 if (Aims) { row.Reason = ActionReason.Aiming; return; }   // ⭐ CE-4700 — still aiming / locking: no round yet
                 row.Reason = Guiding ? ActionReason.Guiding : ActionReason.Firing;
@@ -191,6 +194,9 @@ namespace Hrot.SimHost.Tests
 
             /// <summary>⭐ CE-2218 — the weapon holds Masked (its round would stop in front of the muzzle).</summary>
             public bool Masked;
+
+            /// <summary>⭐ CE-2619 — the gun refuses OutOfArc (and the action fails) while the hull's X is below this (the climb's pitch).</summary>
+            public float? ArcBelowX;
 
             /// <summary>⭐ CE-4700 — the weapon is still aiming (a missile locking): no round leaves.</summary>
             public bool Aims;
@@ -337,6 +343,26 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(VehiclePhase.Engaging, d.RunUntil(VehiclePhase.Engaging, 40));
             Assert.InRange(d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X, 70f, 71.5f);   // stopped where it first saw
             NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 600 && status == NodeStatus.Running; i++) status = d.Step();
+            Assert.Equal(NodeStatus.Success, status);
+            Assert.Equal(1, d.AimedRounds);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-2619</c> (R-2180: "goes on until it sees the target, then aims and fires, only then returns") — the hull SEES its target at x 70 but its gun
+        /// refuses it OUT OF ARC until x 74 (📐 ua-hill-attack: the M1, still pitched ~11° up on the climb, could not depress its -10° gun onto a T-72 below the
+        /// crest, and backed off unfired): the run creeps on past the refusal, fires its ONE round where the gun bears, then backs. 🔴 Red-proof: the
+        /// OutOfArc branch removed ⇒ the refusal reads as done, the run withdraws, no round.
+        /// </summary>
+        [Fact]
+        public void CE2619_AGunThatCannotBearYet_CreepsOnUntilItDoes_ThenFiresOnce()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.ArcBelowX = 74f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 1200 && status == NodeStatus.Running && d.AimedRounds == 0; i++) status = d.Step();
+            Assert.Equal(1, d.AimedRounds);
+            Assert.True(d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X >= 73f, "it crept on past where its gun first refused");
             for (int i = 0; i < 600 && status == NodeStatus.Running; i++) status = d.Step();
             Assert.Equal(NodeStatus.Success, status);
             Assert.Equal(1, d.AimedRounds);
