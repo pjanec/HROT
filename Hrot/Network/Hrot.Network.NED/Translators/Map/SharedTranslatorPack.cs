@@ -337,8 +337,6 @@ namespace Hrot.Map.Common.Translators
             yield return new EntityDescentIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityCargoRigEgressTranslator(participant);   // ⭐ CE-13161 — a dropped vehicle's rig
             yield return new Hrot.Map.Common.Replication.Ingress.EntityCargoRigIngressTranslator(participant, entityMap);
-            yield return new Hrot.Map.Common.Replication.Egress.EntityStationPadEgressTranslator(participant);   // ⭐ CE-3922 — the roof under a station's pad
-            yield return new Hrot.Map.Common.Replication.Ingress.EntityStationPadIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityDisplaySmokeEgressTranslator(participant);   // ⭐ CE-19001 — coloured display smoke
             yield return new Hrot.Map.Common.Replication.Ingress.EntityDisplaySmokeIngressTranslator(participant, entityMap);
             yield return new Hrot.Map.Common.Replication.Egress.EntityDisplaySlotEgressTranslator(participant);   // ⭐ CE-19004 — a place in a display formation

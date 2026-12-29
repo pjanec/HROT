@@ -1,5 +1,6 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: docs/blueprints/batches/NOTE_Backend_To_Behaviors_Pad_Height_By_Eqs.md
 updated: 2026-12-29
 current-answer: the whole note
 related-designs:

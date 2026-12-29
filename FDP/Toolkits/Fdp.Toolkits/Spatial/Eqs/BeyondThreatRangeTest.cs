@@ -79,6 +79,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
             foreach (var entry in registry.Entries)
             {
                 if (!registry.TryGetTemplate(entry.BlueprintId, out var template)) continue;
+                if (template.Generator is ITkbAwareTest generator) generator.Tkb = tkb;   // ⭐ CE-3922 — a generator that reads the TKB
                 Inject(template.FilterCheap, tkb);
                 Inject(template.FilterExpensive, tkb);
                 Inject(template.ScoreCheap, tkb);

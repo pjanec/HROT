@@ -124,7 +124,21 @@ public sealed class EqsFlatTerrainGoldenTests
                 () => CaptureOnFlatGround(nameof(FindRunways), FindRunways.BlueprintId, 3000f, terrain: TwoRunways())),
             [FindParkingSpots.BlueprintId] = (nameof(FindParkingSpots),
                 () => CaptureOnFlatGround(nameof(FindParkingSpots), FindParkingSpots.BlueprintId, 3000f, terrain: TwoRunways())),
+            // ⭐ CE-3922 — the asker is a station with a roof pad 10 m to its left (clear of the wall): on flat ground its one point lies at Z = 0.
+            [FindPadSurface.BlueprintId] = (nameof(FindPadSurface),
+                () => CaptureOnFlatGround(nameof(FindPadSurface), FindPadSurface.BlueprintId, 25f, dressSelf: MakeSelfAPadStation)),
         };
+
+    private static void MakeSelfAPadStation(EntityRepository repo, Entity self)
+    {
+        const long StationType = 9480;
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var station = new Fdp.Interfaces.TkbTemplate("golden pad station", StationType);
+        station.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Pad = new() { LeftM = 10f, HeightM = 10f } });
+        db.Register(station);
+        repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        repo.AddComponent(self, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)StationType });
+    }
 
     private static Fdp.Toolkit.Terrain.TerrainWorld TwoRunways() => new()
     {
@@ -215,6 +229,7 @@ public sealed class EqsFlatTerrainGoldenTests
     [InlineData(nameof(FindCoverPosts))]
     [InlineData(nameof(FindRunways))]
     [InlineData(nameof(FindParkingSpots))]
+    [InlineData(nameof(FindPadSurface))]
     public void TerrainStarterTemplate_FlatTerrain_MatchesGolden(string template) => RunGoldenForTemplate(template);
 
     [Fact]
@@ -433,7 +448,7 @@ public sealed class EqsFlatTerrainGoldenTests
     /// </summary>
     private static EqsGoldenTemplate CaptureOnFlatGround(string name, uint blueprintId, float radius, ForceId? threats = null,
         ICoverProvider? cover = null, bool tankSelf = false, bool terrainCover = false, Fdp.Toolkit.Terrain.TerrainWalkable[]? walkables = null,
-        Fdp.Toolkit.Terrain.TerrainWorld? terrain = null)
+        Fdp.Toolkit.Terrain.TerrainWorld? terrain = null, Action<EntityRepository, Entity>? dressSelf = null)
     {
         using var repo = new EntityRepository();
         Hrot.SimHost.SimHostComponentRegistry.RegisterAll(repo);
@@ -469,6 +484,7 @@ public sealed class EqsFlatTerrainGoldenTests
             return e;
         }
         var self   = Unit(0, 0, ForceId.Friend);
+        dressSelf?.Invoke(repo, self);
         if (tankSelf)
         {
             repo.AddComponent(self, new global::CarKinem.Core.VehicleParams { Class = global::CarKinem.Core.VehicleClass.Tank, Length = 7f, Width = 3.6f });

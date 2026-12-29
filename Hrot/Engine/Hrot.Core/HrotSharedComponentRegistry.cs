@@ -149,7 +149,6 @@ public static class HrotSharedComponentRegistry
         world.RegisterComponent<Fdp.Toolkit.Physics.BodyParts.HitMarks>();     // ⭐ CE-3210 — where rounds struck (dtHitMarks)
         world.RegisterComponent<Fdp.Toolkit.Motion.Descent>();                  // ⭐ airborne B-1 — a man coming down (dtDescent)
         world.RegisterComponent<Fdp.Toolkit.Motion.CargoRig>();                 // ⭐ CE-13161 — a vehicle rigged for an airdrop (dtCargoRig)
-        world.RegisterComponent<Fdp.Toolkit.Terrain.StationPadSurface>();       // ⭐ CE-3922 — the roof under a station's pad (dtStationPad)
         world.RegisterComponent<Fdp.Toolkit.Motion.DisplaySmoke>();             // ⭐ CE-19001 — coloured display smoke (dtDisplaySmoke)
         world.RegisterComponent<Fdp.Toolkit.Motion.DisplaySlot>();              // ⭐ CE-19004 — a place in a display formation (dtDisplaySlot)
         world.RegisterComponent<Fdp.Toolkit.Scenario.EntityGuid>();            // ⭐ CE-4153 — the scenario file's stable entity key (dtEntityGuid)
