@@ -134,12 +134,14 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2579</c> — since when a lane exposure has NOT seen its target (0 = it sees it now): past
         /// <see cref="VehicleFightFromCoverNodes.LaneLostSightSeconds"/> the crest is dry and the run backs off.</summary>
         public SimInstant LostSightSince;
-        /// <summary>⭐ <c>CE-2619</c> (R-2180) — 1 once a lane run's gun refused its target <c>OutOfArc</c> before its first round (the hull still pitched up on
-        /// the climb cannot depress onto a target below the crest): the run creeps on and stops on sight again only past <see cref="ArcPast"/> +
-        /// <see cref="VehicleFightFromCoverNodes.ArcCreepStepMetres"/>. Cleared when the lane run starts.</summary>
-        public byte ArcHeld;
-        /// <summary>⭐ <c>CE-2619</c> — how far along the lane (m) the hull was when its gun refused.</summary>
-        public float ArcPast;
+        /// <summary>⭐⭐ <c>CE-13337</c> (R-4457) — how far (m, across the lane: + = the lane direction's left) this run's lane is shifted from the ordered one.
+        /// A gun that refused its target <c>OutOfArc</c> before the first round takes the NEXT slot along the firing line ONCE — back down to a lane
+        /// start <see cref="VehicleFightFromCoverNodes.NextSlotMetres"/> to the side, never forward. 0 = the ordered lane. Cleared when a run starts
+        /// from the hide. ⛔ SUPERSEDES CE-2619's <c>ArcHeld</c> / <c>ArcPast</c> (the hull crept ON past first sight until the gun bore — it crested
+        /// into full view).</summary>
+        public float LaneShift;
+        /// <summary>⭐ <c>CE-13337</c> — 1 once this run took its one sideways slot step.</summary>
+        public byte SlotStepped;
     }
 
     /// <summary>
@@ -198,7 +200,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ CE-2230 — the lane defaults (the hill attack's: approach 15, creep 5, overshoot 50 m — CE-174) · how far past the cap
         /// the creep's move point lies (m). ⛔ It was also "within this of the lane start the approach becomes the creep" — superseded by
         /// H-6: the creep starts AT the lane start.</summary>
-        public const float LaneApproachSpeed = 15f, LaneCreepSpeed = 5f, LaneMaxOvershootMetres = 50f, LaneCreepFromMetres = 15f;
+        public const float LaneApproachSpeed = 15f, LaneCreepSpeed = 2.5f, LaneMaxOvershootMetres = 50f, LaneCreepFromMetres = 15f;
 
         /// <summary>⭐ CE-4136 (Next_3 H-2) — how far PAST its firing point a drive-out may creep on (m), along the hide → firing point line,
         /// when it arrives (within <see cref="ArrivalRadius"/>) without seeing its target. 📐 Live <c>ua-technical-scoot</c>: the ATGM technical
@@ -469,9 +471,9 @@ namespace Hrot.AI.Behaviors.Brains
             if (Lane(in p))
             {
                 // ⭐ CE-2230 — the lane: out to its start at the approach speed; Exposing creeps on from there until it SEES its target
+                ws.LaneShift = 0f; ws.SlotStepped = 0;   // ⭐ CE-13337 — a fresh run takes its ordered lane
                 ws.FiringPoint = new Vector3(p.LaneStart.X, p.LaneStart.Y, 0f);
                 ws.Creeping = 0;
-                ws.ArcHeld = 0;   // ⭐ CE-2619
                 ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, ws.FiringPoint, p.ApproachSpeed, ArrivalRadius, onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
                 ws.SeenSince = (SimInstant)0;
                 ws.Initiative = (byte)(SeenByADangerousThreat(world, self, in p) ? 0 : 1);   // ⭐ R-2086 (a) — as the firing-point drive-out
@@ -561,15 +563,82 @@ namespace Hrot.AI.Behaviors.Brains
         /// </summary>
         private static bool StopIfSees(ref VehicleFightFromCoverState ws, Entity self, EntityRepository world, in ThreatAim threat, Vector3 at)
         {
-            var target = PeekAndFireNodes.LockTarget(world, self, in threat);
-            if (target.IsNull || !SightNow.Sees(world, self, target)) return false;
+            var target = SeenTarget(world, self, in threat);
+            if (target.IsNull) return false;
             LocomotionMoveTo.Stop(world, self);
             ws.FiringPoint = at;
             return true;
         }
 
-        /// <summary>⭐ <c>CE-2619</c> — how far (m) a lane run creeps on after its gun refused the target out of arc, before sight may stop it again.</summary>
-        public const float ArcCreepStepMetres = 3f;
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> (R-4457: "go only as far as the tank STARTS SEEING the targets") — the target this exposure stops for and fires at: the locked one
+        /// (<see cref="PeekAndFireNodes.LockTarget"/> — the assigned, else the top threat) when he sees it, else the first enemy he REMEMBERS that he sees now,
+        /// may shoot and is allowed. 📐 ua-hill-attack: Tank 2 saw one T-72 at y 188 while its top threat was the other, unseen — it drove on 12 m over the
+        /// crest. ⛔ Was: the locked target only. Null = he sees nothing he may fire at.
+        /// </summary>
+        private static unsafe Entity SeenTarget(EntityRepository world, Entity self, in ThreatAim threat)
+        {
+            var locked = PeekAndFireNodes.LockTarget(world, self, in threat);
+            if (!locked.IsNull && SightNow.Sees(world, self, locked)) return locked;
+            if (!world.HasComponent<TargetMemory>(self)) return Entity.Null;
+            ref readonly var mem = ref world.GetComponentRO<TargetMemory>(self);
+            for (int i = 0; i < mem.Count; i++)
+            {
+                if (TargetMemory.IsAnonymous(in mem, i)) continue;
+                var e = new Entity((ulong)mem.EntityIds[i]);
+                if (e == locked || !world.IsAlive(e) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(world, e)) continue;
+                if (!Fdp.Toolkit.Behavior.Components.EngagementAreas.Allows(world, self, e) || !PostureNodes.MayShoot(world, self, e)) continue;
+                if (SightNow.Sees(world, self, e)) return e;
+            }
+            return Entity.Null;
+        }
+
+        /// <summary>⭐ <c>CE-13337</c> (R-4457) — the sideways step (m) to the next slot along the firing line when the gun cannot bear from where the hull
+        /// first saw its target: about a slot pitch (the platoon's tank spacing is 20 m), never forward.</summary>
+        public const float NextSlotMetres = 15f;
+
+        /// <summary>⭐ <c>CE-13337</c> — this run's lane start: the ordered one, shifted across the lane by <see cref="VehicleFightFromCoverState.LaneShift"/>.</summary>
+        internal static Vector2 LaneStartOf(in VehicleFightFromCoverParams p, in VehicleFightFromCoverState ws)
+        {
+            if (ws.LaneShift == 0f) return p.LaneStart;
+            var dir = Vector2.Normalize(p.LaneDir);
+            return p.LaneStart + new Vector2(-dir.Y, dir.X) * ws.LaneShift;
+        }
+
+        /// <summary>⭐ <c>CE-13337</c> — which side the one slot step goes: AWAY from the nearest friend across the lane (a pair's mate fires beside it —
+        /// stepping onto its lane is how two hulls bump), the lane's left when no friend stands within <see cref="SideScanMetres"/>. Cold — once per run.</summary>
+        private static float SideStep(in VehicleFightFromCoverParams p, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<SimTransform>(self) || !world.IsComponentTypeRegistered<EntityInfo>() || !world.HasComponent<EntityInfo>(self))
+                return NextSlotMetres;
+            var at3 = world.GetComponentRO<SimTransform>(self).Position;
+            var dir = Vector2.Normalize(p.LaneDir);
+            var test = new SideTest
+            {
+                World = world, Self = self, Force = world.GetComponentRO<EntityInfo>(self).ForceId, At = new Vector2(at3.X, at3.Y),
+                Left = new Vector2(-dir.Y, dir.X), R2 = SideScanMetres * SideScanMetres, Best = float.MaxValue,
+            };
+            global::Hrot.AI.Behaviors.Brains.UnderFire.AnyMan(world, test.At, SideScanMetres, ref test);   // the test never answers yes: it scans them all
+            return test.Best == float.MaxValue || test.Across < 0f ? NextSlotMetres : -NextSlotMetres;
+        }
+
+        /// <summary>⭐ <c>CE-13337</c> — how far (m) a friend counts for the side step.</summary>
+        public const float SideScanMetres = 60f;
+
+        private struct SideTest : Fdp.Toolkit.Spatial.FrameEntityGrid.ICandidateTest
+        {
+            public EntityRepository World; public Entity Self; public ForceId Force; public Vector2 At, Left; public float R2, Best, Across;
+            public bool Test(Entity e)
+            {
+                if (e.Equals(Self) || !World.IsAlive(e) || !World.HasComponent<EntityInfo>(e) || World.GetComponentRO<EntityInfo>(e).ForceId != Force) return false;
+                var q = World.GetComponentRO<SimTransform>(e).Position;
+                var d = new Vector2(q.X, q.Y) - At;
+                float d2 = d.LengthSquared();
+                if (d2 >= R2 || d2 >= Best) return false;
+                Best = d2; Across = Vector2.Dot(d, Left);
+                return false;
+            }
+        }
 
         /// <summary>⭐ <c>CE-2619</c> — the aimed-fire executor's own answer (its status row): the gun refused this target OUT OF ARC (the row
         /// <see cref="PeekAndFireNodes.Guiding"/> reads).</summary>
@@ -689,10 +758,15 @@ namespace Hrot.AI.Behaviors.Brains
             var at3 = world.GetComponentRO<SimTransform>(self).Position;
             var at = new Vector2(at3.X, at3.Y);
             var dir = Vector2.Normalize(p.LaneDir);
-            float past = Vector2.Dot(at - p.LaneStart, dir);
-            // ⭐ CE-2619 — after the gun refused OutOfArc, sight alone does not stop the hull: it creeps ArcCreepStepMetres on (the hull levels as it crests)
-            bool mayStop = ws.ArcHeld == 0 || past >= ws.ArcPast + ArcCreepStepMetres;
-            if (mayStop && StopIfSees(ref ws, self, world, in threat, at3)) return NodeStatus.Success;
+            var laneStart = LaneStartOf(in p, in ws);   // ⭐ CE-13337 — the ordered lane, or the one slot step beside it
+            float past = Vector2.Dot(at - laneStart, dir);
+            // ⭐ CE-13337 (R-4457) — the gun is ALREADY laid on the target during the climb: the hide's T4 track (Hidden) keeps running on the drive
+            //   until StartFire takes the gun (rail CE13337_TheGunIsLaidOnTheTarget_DuringTheClimb), so the round goes soon after the stop.
+            // ⭐⭐⭐ R-4457 — the FIRST tick it sees its target the hull stops, and it never moves forward again in this run. ⛔ SUPERSEDES CE-2619 (a gun out
+            //   of arc let the hull creep on until it bore — it crested into full view, 📐 ua-hill-attack).
+            //   ⭐ CE-13337 — except on the way BACK DOWN to the next slot's lane start: it still sees from the crest it is leaving.
+            bool backingDown = ws.SlotStepped == 1 && ws.Creeping == 0;
+            if (!backingDown && StopIfSees(ref ws, self, world, in threat, at3)) return NodeStatus.Success;
             // ⭐⭐⭐ R-2180 (user, 2026-12-28) — VISION ONLY: the hull goes on until it SEES its target (StopIfSees above), then aims, fires its one
             //   round and backs. 🔒 "The tank should be going as far until it sees the targets below the hill … There is no extra waiting on the
             //   top. This is all controlled by the vision to the target, nothing else." · "Of course, this only makes sense if there is any target."
@@ -709,11 +783,11 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-2230 H-6 — the creep starts AT the lane start and runs ON the lane line. 📐 Live: started 15 m short of it, on the
             //   diagonal from the hide, and continued straight from there, a tank crested up to ~10 m beside its commanded point — so
             //   the commander's "away from where the last pair fired" did not hold on the ground.
-            bool atStart = Vector2.Distance(at, p.LaneStart) <= ArrivalRadius;
+            bool atStart = Vector2.Distance(at, laneStart) <= ArrivalRadius;
             if (ws.Creeping == 0 && (atStart || status == NodeStatus.Success))
             {
                 ws.Creeping = 1;   // the creep: a point on the lane well past the cap, so the cap — or a sight — ends it, never an arrival
-                var ahead = p.LaneStart + dir * (Math.Max(past, 0f) + p.MaxOvershootMetres + LaneCreepFromMetres + 10f);
+                var ahead = laneStart + dir * (Math.Max(past, 0f) + p.MaxOvershootMetres + LaneCreepFromMetres + 10f);
                 ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, new Vector3(ahead.X, ahead.Y, 0f), p.CreepSpeed, ArrivalRadius,
                                                           onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
                 return ws.Moving == 1 ? NodeStatus.Running : NodeStatus.Failure;
@@ -763,8 +837,8 @@ namespace Hrot.AI.Behaviors.Brains
             //   tank the defenders had time to lay on. The one sight rule is the drive-out's (StopIfSees: SightNow of the locked target).
             if (Lane(in p) && !guiding)
             {
-                var target = PeekAndFireNodes.LockTarget(world, self, in threat);
-                if (!target.IsNull && SightNow.Sees(world, self, target)) ws.LostSightSince = (SimInstant)0;
+                var target = SeenTarget(world, self, in threat);
+                if (!target.IsNull) ws.LostSightSince = (SimInstant)0;
                 else if (ws.LostSightSince == 0) ws.LostSightSince = (SimInstant)now;
                 else if (now - ws.LostSightSince >= LaneLostSightSeconds)
                 {
@@ -773,22 +847,30 @@ namespace Hrot.AI.Behaviors.Brains
                     return;
                 }
             }
-            // ⭐⭐ CE-2619 (R-2180: "goes on until it sees the target, then aims and fires, only then returns") — a LANE run whose gun refused the target
-            //   OutOfArc before its first round has not finished: 📐 ua-hill-attack, the M1 saw the T-72 from the climb, still pitched ~11° nose-up, and its
-            //   -10° gun could not depress onto a target 9 m below at 180 m — the refusal read as "done" and it backed off unfired. It creeps on (the hull
-            //   levels as it crests) and fires again; the order's own limit (MaxOvershootMetres) still ends the run.
-            if (Lane(in p) && done && !hit && !guiding && ws.FiredHere == 0 && GunRefusedOutOfArc(world, self)
-                && world.HasComponent<SimTransform>(self))
+            // ⭐⭐⭐ CE-13337 (R-4457) — a LANE run whose gun refuses its target OUT OF ARC before the first round NEVER sends the hull forward: the spot
+            //   it first saw from cannot be fought from. It backs down to a lane start one slot to the side (NextSlotMetres, away from the nearest
+            //   friend) and climbs again — ONCE; a second refusal backs it off and reports the task failed. ⛔ SUPERSEDES CE-2619's creep (the hull went
+            //   on until the gun bore and crested into full view — 🔒 user: "They go too far … not be seen in full").
+            if (Lane(in p) && done && !hit && !guiding && ws.FiredHere == 0 && GunRefusedOutOfArc(world, self))
             {
-                var dir = Vector2.Normalize(p.LaneDir);
-                var here = world.GetComponentRO<SimTransform>(self).Position;
-                ws.ArcHeld = 1;
-                ws.ArcPast = Vector2.Dot(new Vector2(here.X, here.Y) - p.LaneStart, dir);
-                var ahead = p.LaneStart + dir * (Math.Max(ws.ArcPast, 0f) + p.MaxOvershootMetres + LaneCreepFromMetres + 10f);
-                ws.Creeping = 1;
-                ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, new Vector3(ahead.X, ahead.Y, 0f), p.CreepSpeed, ArrivalRadius,
-                                                          onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
-                if (ws.Moving == 1) { ws.Phase = VehiclePhase.Exposing; return; }
+                PositionHeat.Add(ref mem, ws.FiringPoint, Rules(in p).BurnHeat, now, Rules(in p), exposure: false);
+                if (ws.SlotStepped == 0)
+                {
+                    ws.SlotStepped = 1;
+                    ws.LaneShift = SideStep(in p, self, world);
+                    var start = LaneStartOf(in p, in ws);
+                    ws.FiringPoint = new Vector3(start.X, start.Y, 0f);
+                    ws.Creeping = 0;
+                    ws.SeenSince = (SimInstant)0;
+                    PostureNodes.StopFiring(world, self, ref ws.Fire);
+                    ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, ws.FiringPoint, p.ApproachSpeed, ArrivalRadius, reverseAllowed: true,
+                                                              onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
+                    if (ws.Moving == 1) { ws.Phase = VehiclePhase.Exposing; return; }
+                }
+                Vector3 here = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : ws.FiringPoint;
+                CommandNodes.ReportProgress(world, self, Fdp.Toolkit.Squad.Command.ProgressKind.TaskFailed, here);
+                Withdraw(ref ws, in p, ref mem, self, world, now);
+                return;
             }
             // Guiding — a command missile needs its gunner: stay until it lands, unless hit
             if (hit || (!guiding && (done || overBudget || overTime || launch)))
@@ -909,8 +991,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Aimed fire at the locked, SEEN target — its tracking stops first (one weapon channel); false = nothing seen.</summary>
         private static bool StartFire(ref VehicleFightFromCoverState ws, in VehicleFightFromCoverParams p, Entity self, EntityRepository world, in ThreatAim threat)
         {
-            var target = PeekAndFireNodes.LockTarget(world, self, in threat);
-            if (target.IsNull || !SightNow.Sees(world, self, target)) return false;
+            var target = SeenTarget(world, self, in threat);
+            if (target.IsNull) return false;
             TrackTargetNodes.Stop(ref ws.Track, self, world);
             ws.Fire = default;
             PostureNodes.Fire(world, self, ref ws.Fire, p.FireCooldownSeconds, p.RoundsPerExposure, target);

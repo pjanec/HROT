@@ -531,7 +531,7 @@ namespace Hrot.AI.Behaviors.Brains
                     AttackDirY = p.AttackDirY,
                     TargetNetworkId = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(targetNetId)),
                     ApproachSpeed = 15f,
-                    CreepSpeed = 5f,   // ⭐ CE-2230 — one round per run is the tank's own doctrine now (R-2022)
+                    CreepSpeed = 2.5f,   // ⭐ CE-13337 (R-4457) — a walking-pace creep up to the crest (was 5): 📐 ua-hill-attack, at 5 m/s the hull braked ~4 m PAST its first sight · CE-2230 — one round per run is the tank's own doctrine now (R-2022)
                 };
 
                 orders[orderCount] = dto;
