@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Text.Json.Nodes;
 using Fdp.Core;
+using Fdp.Diagnostics.Contracts.Panels;
 using Fdp.Toolkit.Motion;
 using Fdp.Toolkit.Terrain;
 using Hrot.UI.Common.AddEntity;
@@ -14,6 +16,26 @@ namespace Hrot.Editor.AiShared.Shell;
 /// ⭐ <c>CE-13144</c> (docs/designs/air-attack/runway-editor.svg, "c") — the <b>Home runway</b> tab of Details for one plane that uses a runway: a pick of the scenario's runways, or none
 /// (the one it starts at). The choice is <see cref="HomeRunway"/>, written by <see cref="HomeRunwayOps"/>. A steady closed frame allocates nothing.
 /// </summary>
+/// <summary>⭐ One row of the open pick, as the frame drew it — the name and its rectangle, so a walk can CLICK it.</summary>
+public sealed record HomeRunwayRowViewModel(string Name, bool Chosen, float X, float Y, float X2, float Y2);
+
+/// <summary>
+/// ⭐⭐ <b><c>CE-18105</c></b> — the Home runway view's dump: what the frame showed, for <c>GET /panels</c> and the rails.
+/// ⭐ Published EVERY frame the view is drawn, <b>including when it does not apply</b> (<see cref="Applies"/> false) —
+/// ⛔ so a reader can tell "this unit has no home runway" from "this view published nothing", which is the distinction
+/// the walk could not make before (T89's take 89.2).
+/// ⚠ <see cref="Rows"/> is filled only while the pick is <see cref="Open"/>, because that is when the frame draws them
+/// and when the names are read.
+/// </summary>
+public sealed record HomeRunwayDetailsViewPanelViewModel(
+    string PanelId, string PanelKind, bool Applies, bool HasTarget,
+    string? Preview, bool IsSet, bool Open,
+    float PickX, float PickY, float PickX2, float PickY2,
+    IReadOnlyList<HomeRunwayRowViewModel> Rows) : IPanelViewModel
+{
+    public JsonNode Dump() => PanelDump.Of(this);
+}
+
 public sealed class HomeRunwayDetailsView : IDetailsViewInstance
 {
     private readonly Func<EntityRepository?> _world;
@@ -21,7 +43,10 @@ public sealed class HomeRunwayDetailsView : IDetailsViewInstance
     private HomeRunway _namedHome;
     private string _preview = HomeRunwayOps.None;
     private bool _open;
+    private bool _lastIsSet;
     private readonly List<string> _names = new();
+    private readonly List<HomeRunwayRowViewModel> _rows = new();
+    private readonly List<bool> _rowChosen = new();
 
     /// <summary>The screen rectangle of the pick in the last <see cref="Draw"/> (the frame rail's measure).</summary>
     public (Vector2 Min, Vector2 Max) PickRect { get; private set; }
@@ -50,13 +75,32 @@ public sealed class HomeRunwayDetailsView : IDetailsViewInstance
             : "a runway the terrain no longer has";
     }
 
+    private HomeRunwayDetailsViewPanelViewModel Publish(string idScope, bool applies, bool hasTarget)
+    {
+        var panelId = $"{idScope}/{HomeRunwayDetailsViewDescriptor.ViewId}";
+        PanelSnapshot.DeclareInstrumented(panelId);
+        var vm = new HomeRunwayDetailsViewPanelViewModel(
+            panelId, HomeRunwayDetailsViewDescriptor.ViewId, applies, hasTarget,
+            applies ? _preview : null, applies && _lastIsSet, applies && _open,
+            PickRect.Min.X, PickRect.Min.Y, PickRect.Max.X, PickRect.Max.Y,
+            applies && _open ? _rows.ToArray() : Array.Empty<HomeRunwayRowViewModel>());
+        if (PanelSnapshot.CaptureEnabled) PanelSnapshot.Register(vm);
+        return vm;
+    }
+
+    /// <summary>⭐ Test hook — the BUILD + CAPTURE half, with no ImGui context (the family shape).</summary>
+    internal HomeRunwayDetailsViewPanelViewModel SimulateDraw(string idScope, bool applies = true, bool hasTarget = true)
+        => Publish(idScope, applies, hasTarget);
+
     public void Draw(DetailsContext context, string idScope)
     {
-        if (context.Entities is not { Count: 1 } || _world() is not { } world) return;
+        bool hasTarget = context.Entities is { Count: 1 };
+        if (!hasTarget || _world() is not { } world) { Publish(idScope, applies: false, hasTarget); return; }
         var e = context.Entities[0];
-        if (!HomeRunwayOps.Applies(world, e)) return;
+        if (!HomeRunwayOps.Applies(world, e)) { Publish(idScope, applies: false, hasTarget); return; }
         var terrain = world.HasSingletonManaged<TerrainWorld>() ? world.GetSingletonManaged<TerrainWorld>() : null;
         var home = HomeRunwayOps.Read(world, e);
+        _lastIsSet = home.IsSet;
         Name(world, terrain, in home);
 
         ImGui.PushID(idScope + "/homerunway");
@@ -71,6 +115,9 @@ public sealed class HomeRunwayDetailsView : IDetailsViewInstance
             Glyph(Icons.Get(NoneIcon));
             if (ImGui.Selectable(HomeRunwayOps.None, !home.IsSet)) HomeRunwayOps.Set(world, e, default);
             RowRects.Add((ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
+            _rows.Clear();
+            _rows.Add(new HomeRunwayRowViewModel(HomeRunwayOps.None, !home.IsSet,
+                ImGui.GetItemRectMin().X, ImGui.GetItemRectMin().Y, ImGui.GetItemRectMax().X, ImGui.GetItemRectMax().Y));
             var runways = terrain is null ? null : HomeRunwayOps.Runways(world, terrain);   // ⭐ CE-6630 — the terrain's and a deck's
             for (int i = 0; runways is not null && i < _names.Count && i < runways.Count; i++)
             {
@@ -80,12 +127,15 @@ public sealed class HomeRunwayDetailsView : IDetailsViewInstance
                 if (ImGui.Selectable(_names[i], ReferenceEquals(HomeRunwayOps.Find(terrain, in home, world), r))) HomeRunwayOps.Set(world, e, HomeRunwayOps.Of(r));
                 ImGui.PopID();
                 RowRects.Add((ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
+                _rows.Add(new HomeRunwayRowViewModel(_names[i], ReferenceEquals(HomeRunwayOps.Find(terrain, in home, world), r),
+                    ImGui.GetItemRectMin().X, ImGui.GetItemRectMin().Y, ImGui.GetItemRectMax().X, ImGui.GetItemRectMax().Y));
             }
             ImGui.EndCombo();
         }
         _open = open;
         FormGrid.EndField();
         ImGui.PopID();
+        Publish(idScope, applies: true, hasTarget: true);
     }
 
     private void Names(EntityRepository w, TerrainWorld? terrain)
