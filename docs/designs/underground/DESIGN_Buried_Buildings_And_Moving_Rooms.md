@@ -907,10 +907,45 @@ destroyed frame, CE-3610).
 | the train | coupled floors MEET on 0.3 m gangway plates (the template), so a man walking between cars passes his `Aboard` from one to the other by the walker's own floor rule — no new code |
 | scenarios | `mb-lift-ride` ✅ · `mb-lift-safety` ✅ (the Stander steps in once the Rider is inside — standing in the only way in, he was pushed aside) · `mb-train` ✅ (stations are open pits with platforms; the men leave by a side DOOR first — ⚠ CE-5074) |
 | a destroyed car | ⭐ **R-5070** — held where it is as a standable wreck; a train with one destroyed car stops whole (rails `TrackMotionTests.CE5075_*`) |
-| ⏳ not built | ⚠ **CE-5074** — a move from inside a frame straight to a world goal plans on the ground's mesh, which does not know the frame: it walks into the frame's walls (leaving by a door is E4's sibling, CE-3622). ⭐ Until it is built, an idle man's restless step is HELD while he is `Aboard` (CE-2605, behaviors, [AQ103](../../blueprints/Architect_Question_103_Idle_Life.md) row B) — 📐 T17: the step led a rider with no order out through a stopped car's open door. ⚠ **CE-3610** (C6) — depenetration and items aboard open; the destroyed frame decided (R-5070, CE-5075 built) |
+| ⏳ not built | ⭐ **CE-5074 BUILT `2026-12-29` — §7.6c** (⛔ was: a move from inside a frame straight to a world goal plans on the ground's mesh, which does not know the frame: it walks into the frame's walls). ⭐ Until it is built, an idle man's restless step is HELD while he is `Aboard` (CE-2605, behaviors, [AQ103](../../blueprints/Architect_Question_103_Idle_Life.md) row B) — 📐 T17: the step led a rider with no order out through a stopped car's open door. ⚠ **CE-3610** (C6) — depenetration and items aboard open; the destroyed frame decided (R-5070, CE-5075 built) |
 
 ⭐ **CE-15027** *(drone, `2026-12-27`, tutorial T80)* — two ways a car stood open for good with its rider inside: a door reopened for a man while the car was already leaving (the call is off the queue; the open car now looks at its `Target`
 too), and a landing door that refused to shut while a man stood in its leaf (told again after `CloseAgainSeconds`).
+
+#### 7.6c AS BUILT — leaving a moving building for a goal outside it *(terrain, `2026-12-29`; CE-5074, R-5087 — user: "Yes, I'm approving lean B.")*
+
+```mermaid
+sequenceDiagram
+  participant M as a man's move (world goal)
+  participant S as PathfindingSolverSystem
+  participant F as the frame's mesh (IFrameNavmeshes)
+  participant W as the world's mesh
+  M->>S: request (start on a frame's floor, end outside its box)
+  S->>S: SolveOnFrame — both ends aboard? no
+  S->>S: TryLeaveFrame — a man, not KeepAboard, a pathsAboard template WITH doors
+  alt the frame moves (> 0.1 m/s) or every door is shut
+    S-->>M: unreachable — he stays
+  else stopped
+    loop each OPEN door that leads OUT (one side on the deck's mesh, the other outside the box)
+      S->>F: start → the doorway's inner point (0.8 m in)
+      S->>S: the outer point (0.8 m out) + round the box (grown 1 m) until the goal is in view
+      S->>W: the last corner → the goal
+    end
+    S-->>M: ONE world path (the frame leg posed once — the frame is still), the cheapest door
+  end
+```
+*What the picture shows that prose hid: the world's mesh does not know the building, so the way ROUND it is the solver's own step — without it the world leg from the
+back door ran straight back through the house (measured on the first build).*
+
+| piece | as built |
+|---|---|
+| the routing | `PathfindingSolverSystem.TryLeaveFrame`, right after `SolveOnFrame` — the sibling of CE-3874's `TryDeckExit` |
+| stopped | `FramePose.Velocity` below `FrameStoppedMps` 0.1 m/s |
+| a way out | a template door (`Pieces.Local.Doors`, its state from `FramePose.Doors`, else as authored) that is Open or Destroyed, whose two points `DoorwayStepM` 0.8 m either side of the doorway lie one ON the deck's mesh and one OUTSIDE the box (an inner door between rooms is not one) |
+| round the building | `AroundBox`: the box grown by `AroundBoxMarginM` 1 m; the shorter of the two ways past its corners until the line to the goal clears it |
+| ⛔ left as before | a move that keeps him aboard (`KeepAboard`); a template with NO doors (the LCM's open well — its bank and ramp routes; 📐 the first build broke `CE3812`'s "ordered into the water"); a vehicle |
+| ⚠ not covered | the frame starting to move while he walks out (the path was planned on a still frame); a building whose outline is not near its box (a long L-shaped one) |
+| proof | rails `PathfindingSolverSystemTests.CE5074_*` (out by the open back door past the shut front, round the house — red-proved: no exit step; a moving building ⇒ unreachable — red-proved: no stopped check) · scenario `mb-train-leave` (the four men ordered straight to the platform) |
 
 ### 7.7 Across nodes, save, and a destroyed frame (R10)
 
