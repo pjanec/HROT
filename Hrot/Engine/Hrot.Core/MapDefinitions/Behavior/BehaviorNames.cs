@@ -374,6 +374,9 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>⭐ <c>CE-13317</c> (Living City S5, PD-1 / IR-21; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §23.3) — a police or news helicopter's WATCH ORBIT over an incident: it rides the ONE search circle (<c>AirAttackNodes.SearchCircle</c>), never a second orbit.</summary>
         public const string WatchOrbit = "WatchOrbit";
+
+        /// <summary>⭐ <c>CE-13316</c> (IR-26 / SD-13; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24) — a police car PATROLS its district: road point to road point, in traffic, until the dispatch sends it somewhere.</summary>
+        public const string CityPatrol = "CityPatrol";
         /// <summary>⭐ <c>CE-13078</c> (Drone War §13, DW-18) — a drone clears a building from the air: room by room through open ways, looking (recon),
         /// or striking the first enemy it finds (an FPV).</summary>
         public const string DroneClearBuilding = "DroneClearBuilding";

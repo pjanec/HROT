@@ -2566,3 +2566,17 @@ stateDiagram-v2
 | **each leg** | an EQS ask over `RoadPointsGenerator` centred on the station; ⛔ never the point he has just left |
 | **who answers** | the HQ picks the nearest FREE patrol car that can reach the scene within `PatrolAnswerSeconds` 240 s; else the station launches one (`StationLaunch`) |
 | **the scenario** | `ir-patrol`: two cars patrol in traffic and never leave their district · a call near one sends THAT car, the other keeps patrolling · with both too far the station launches |
+
+### 24.3 As-built — the behaviour *(drone, `2026-12-29`; `build-state: BUILT` for the patrol itself; the dispatch half and `ir-patrol` still to come)*
+
+| the design said | ⭐ as built |
+|---|---|
+| a patrol behaviour, extending the generic one | ⛔ **there is no generic one** (§24.1) ⇒ `CityPatrolBehavior` is the FIRST: `BehaviorNames.CityPatrol`, `Classes = { LandPlatform }`, curated |
+| each leg from an EQS ask | ⭐ `FindPatrolRoadPoint` — a TEMPLATE over the existing `RoadPointsGenerator`, scored AWAY from the car (slot 0) so he works the district; asked ONCE per leg through `SquadManeuverRunner.AskTerrainAll`, and *"no road graph yet"* means ask again, never a plan |
+| never the point he just left | ⭐ `SameSpotM` 40 m: a candidate within that of the last leg's end is skipped |
+| never out of his district | ⭐ every candidate is checked against `PatrolRadiusMetres` round the station — which is **where he came on duty**, fixed on his first tick |
+| driven in traffic | ⭐ `LocomotionMoveTo.Issue(…, roadUse: RoadUse.InTraffic)` |
+| ⚠ **a defect caught in review** | the first draft reached the params through a **`static CityPatrolParams`**, because a shared-AI action is handed ONE blackboard slice — ⛔ every car in the parallel phase would have shared one district (R-4212). ⭐ Now ONE struct holds the params AND the working state, as `DroneReconParams` does; a rail asserts the class keeps **no mutable static**, red-proved |
+| the rails | 5 in `CityPatrolTests`, two red-proved by compiling mutations (a static field · the default district dropped). ⚠ The DRIVING is the scenario's job — a patrol needs a road graph, which a unit fixture has not got |
+| ⏭ **still to come** | the dispatch half (the HQ sending the nearest FREE car, else `StationLaunch`) and `ir-patrol` |
+
