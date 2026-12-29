@@ -23,5 +23,5 @@ with an appended `Beacon` byte (0 discipline switch · 1 beacon on · 2 beacon o
 
 ## unreal-ig
 
-The emergency types (166, 170, 176, 177, 427, 428, 429) have a light group `EmergencyBeacon` (kind 9) with socket **`light_emergency`** (a roof bar,
+The emergency types (166, 170, 176, 177, 178, 427, 428, 429) have a light group `EmergencyBeacon` (kind 9) with socket **`light_emergency`** (a roof bar,
 blue left / red right in our map). ⛔ `light_beacon` stays the aircraft anti-collision light. Flashing and the siren sound are the renderer's.

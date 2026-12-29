@@ -176,10 +176,10 @@
             "NavigationStatus": "3e379155351ff643",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "499b873e8f0289a3",
-            "PassengerBuffer": "7b7766973d4d5bb4",
+            "PassengerBuffer": "9cae1bb3bba26a5c",
             "PendingNetworkAck": "4541f2b8ef5997af",
             "PerceptionReceptor": "12fba80f161b9b29",
-            "PhysicsCollider": "2f7436147a0158f9",
+            "PhysicsCollider": "ad7f91cb560fba4c",
             "PreviousCapabilities": "c96ce970ba4444ef",
             "ResolvedStyle": "43049f24a266e8cb",
             "Roe": "b23a785496f51560",
@@ -199,198 +199,6 @@
           }
         },
         "CivilianAdultMale": {
-          "position": [
-            70,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "None",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 0
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "74853d939c621655",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorState": "6e081edcdf7aeb11",
-            "BrainDiagnostics": "2ecb33202630ee7c",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "fd594d934ee6a0fe",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "74998346b5218a53",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "8fe56550292ddb21",
-            "EntityGuid": "6849d3c6c1aec04d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "Health": "2712238ebd632aff",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb697a2f1045fe96",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "c36eb62a5ca3f850",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7535583ea7c96f92",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "eb254276adbcc26e",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "87c0eb1aba0b3a74",
-            "SimVelocity": "bf069ad2ca2ec25a",
-            "SopState": "b2b3b2f540cfc379",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #2": {
-          "position": [
-            70,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "None",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 1
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "74853d939c621655",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorState": "6e081edcdf7aeb11",
-            "BrainDiagnostics": "2ecb33202630ee7c",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "fd594d934ee6a0fe",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "8fe56550292ddb21",
-            "EntityGuid": "7f0c81f75dcbe32d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "Health": "2712238ebd632aff",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb66762f1043c1f3",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "c36eb62a5ca3f850",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7532543ea7c732ef",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "eb254276adbcc26e",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "87c0eb1aba0b3a74",
-            "SimVelocity": "bf069ad2ca2ec25a",
-            "SopState": "b2b3b2f540cfc379",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #3": {
           "position": [
             60,
             150,
@@ -486,7 +294,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #4": {
+        "CivilianAdultMale #2": {
           "position": [
             60,
             150,
@@ -582,7 +390,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #5": {
+        "CivilianAdultMale #3": {
           "position": [
             30,
             120,
@@ -678,7 +486,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #6": {
+        "CivilianAdultMale #4": {
           "position": [
             30,
             120,
@@ -774,7 +582,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #7": {
+        "CivilianAdultMale #5": {
           "position": [
             270,
             200,
@@ -870,7 +678,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #8": {
+        "CivilianAdultMale #6": {
           "position": [
             270,
             200,
@@ -966,7 +774,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #9": {
+        "CivilianAdultMale #7": {
           "position": [
             30,
             200,
@@ -1062,7 +870,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #10": {
+        "CivilianAdultMale #8": {
           "position": [
             30,
             200,
@@ -1493,6 +1301,196 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
+        "Paramedic": {
+          "position": [
+            70,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 0
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "74853d939c621655",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "6849d3c6c1aec04d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb697a2f1045fe96",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7535583ea7c96f92",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "eb254276adbcc26e",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "87c0eb1aba0b3a74",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Paramedic #2": {
+          "position": [
+            70,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 1
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "74853d939c621655",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "7f0c81f75dcbe32d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb66762f1043c1f3",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7532543ea7c732ef",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "eb254276adbcc26e",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "87c0eb1aba0b3a74",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
         "Police helicopter": {
           "position": [
             270,
@@ -1818,11 +1816,11 @@
             "NavigationStatus": "f38376dad8b48eb3",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "499b873e8f0289a3",
-            "PassengerBuffer": "7b7766973d4d5bb4",
+            "PassengerBuffer": "9cae1bb3bba26a5c",
             "PathTrace": "ffa6302729852959",
             "PendingNetworkAck": "4541f2b8ef5997af",
             "PerceptionReceptor": "12fba80f161b9b29",
-            "PhysicsCollider": "2f7436147a0158f9",
+            "PhysicsCollider": "ad7f91cb560fba4c",
             "PreviousCapabilities": "c96ce970ba4444ef",
             "ResolvedStyle": "43049f24a266e8cb",
             "Roe": "b23a785496f51560",
@@ -1836,7 +1834,7 @@
             "TkbIdentity": "4dccf1e12a6b1c90",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VehicleLights": "6a7d2f49ca88525c",
-            "VehicleOpenings": "2be883bed9aad9fa",
+            "VehicleOpenings": "1e465e1a2314a32d",
             "VehicleParams": "6603d62f4ba8bc2b",
             "VehicleState": "a0395082d18f9e9c",
             "VisualData": "bd13987289749b89",
@@ -1845,230 +1843,6 @@
           }
         },
         "CivilianAdultMale": {
-          "position": [
-            121.744,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 0
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "3bf4390cb06b84ea",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "d1e1f848f90b2446",
-            "BrainDiagnostics": "56e6314660324395",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "b60a6c023cfcede6",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "74998346b5218a53",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "6849d3c6c1aec04d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "9d38fbc5a731b18c",
-            "HeatTrack": "e2fabd604389ada9",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb697a2f1045fe96",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "f66db500f34007f0",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "5102648b27586154",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7535583ea7c96f92",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "5dbfbe1dbf4cad78",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "4519e1e9b2d00f1a",
-            "SimVelocity": "8fa1afb99d6be589",
-            "SopStartRecord": "beec4b8bd932f373",
-            "SopState": "1feb75a4cda855cb",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #2": {
-          "position": [
-            121.744,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 1
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "Phone"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "3bf4390cb06b84ea",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "1da90a22081dfd5c",
-            "BrainDiagnostics": "d2b016c205f3b432",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "b60a6c023cfcede6",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "7f0c81f75dcbe32d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "9d38fbc5a731b18c",
-            "HeatTrack": "e2fabd604389ada9",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb66762f1043c1f3",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "9c79032214702d8a",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "5102648b27586154",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7532543ea7c732ef",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "5dbfbe1dbf4cad78",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "4519e1e9b2d00f1a",
-            "SimVelocity": "8fa1afb99d6be589",
-            "SopStartRecord": "dde598e9d92b5827",
-            "SopState": "ecc1c938b23bdd98",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "49bb48256771aafc",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #3": {
           "position": [
             105.982,
             150.104,
@@ -2164,8 +1938,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "b656859e884b3abd",
             "SimVelocity": "f254142257c0df4c",
-            "SopStartRecord": "b4a9465c08233af6",
-            "SopState": "8fb4dda4218b81f6",
+            "SopStartRecord": "d8ed64bc88b41bbd",
+            "SopState": "5235c9a240debd75",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -2180,7 +1954,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #4": {
+        "CivilianAdultMale #2": {
           "position": [
             105.982,
             150.104,
@@ -2276,8 +2050,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "b656859e884b3abd",
             "SimVelocity": "f254142257c0df4c",
-            "SopStartRecord": "b3e42917142439f5",
-            "SopState": "5c10d40efa4b90ac",
+            "SopStartRecord": "dad0310a03e9f592",
+            "SopState": "8878e38784cf561b",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -2292,7 +2066,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #5": {
+        "CivilianAdultMale #3": {
           "position": [
             84.195,
             113.978,
@@ -2388,8 +2162,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "a17291e2837b6283",
             "SimVelocity": "195b86efddb50bd3",
-            "SopStartRecord": "5af488c532f617ac",
-            "SopState": "820f971ebd7386a1",
+            "SopStartRecord": "beec4b8bd932f373",
+            "SopState": "98b822ac68c83128",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -2404,7 +2178,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #6": {
+        "CivilianAdultMale #4": {
           "position": [
             84.195,
             113.978,
@@ -2500,8 +2274,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "a17291e2837b6283",
             "SimVelocity": "195b86efddb50bd3",
-            "SopStartRecord": "9e3f96b316be3133",
-            "SopState": "aefa6da9dc0332eb",
+            "SopStartRecord": "dde598e9d92b5827",
+            "SopState": "2b30785708533fa7",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -2516,7 +2290,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #7": {
+        "CivilianAdultMale #5": {
           "position": [
             215.776,
             200,
@@ -2612,8 +2386,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "71c9ccf32d06d19c",
             "SimVelocity": "bce2c453b49a0acb",
-            "SopStartRecord": "eaa029fc3d199352",
-            "SopState": "4ae3541c48c54f99",
+            "SopStartRecord": "b4a9465c08233af6",
+            "SopState": "73274b321cbf78fd",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -2628,7 +2402,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #8": {
+        "CivilianAdultMale #6": {
           "position": [
             215.776,
             200,
@@ -2724,8 +2498,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "71c9ccf32d06d19c",
             "SimVelocity": "bce2c453b49a0acb",
-            "SopStartRecord": "0959a31e7d2719f1",
-            "SopState": "f3658e8316d427aa",
+            "SopStartRecord": "b3e42917142439f5",
+            "SopState": "41dfc3e7b6e0681e",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -2740,7 +2514,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #9": {
+        "CivilianAdultMale #7": {
           "position": [
             84.224,
             200,
@@ -2836,8 +2610,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "da2d2ca835944e26",
             "SimVelocity": "988d7da5a56cedba",
-            "SopStartRecord": "6782d81717192588",
-            "SopState": "42602bf090e061e4",
+            "SopStartRecord": "5af488c532f617ac",
+            "SopState": "2d739b48dc72e270",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -2852,7 +2626,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #10": {
+        "CivilianAdultMale #8": {
           "position": [
             84.224,
             200,
@@ -2948,8 +2722,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "da2d2ca835944e26",
             "SimVelocity": "988d7da5a56cedba",
-            "SopStartRecord": "035221d61ab9ad4f",
-            "SopState": "743934f47bae0790",
+            "SopStartRecord": "9e3f96b316be3133",
+            "SopState": "b4a42a0b5b9d4e24",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -3071,7 +2845,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "24b48133b65f88a7",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "cf3bc776418e4450",
             "TkbIdentity": "d4579ed858c3d0d6",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -3332,6 +3105,210 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
+        "Paramedic": {
+          "position": [
+            121.744,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 0
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "3bf4390cb06b84ea",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "6849d3c6c1aec04d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "9d38fbc5a731b18c",
+            "HeatTrack": "e2fabd604389ada9",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb697a2f1045fe96",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7535583ea7c96f92",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "5dbfbe1dbf4cad78",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "4519e1e9b2d00f1a",
+            "SimVelocity": "8fa1afb99d6be589",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Paramedic #2": {
+          "position": [
+            121.744,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 1
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "3bf4390cb06b84ea",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "7f0c81f75dcbe32d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "9d38fbc5a731b18c",
+            "HeatTrack": "e2fabd604389ada9",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb66762f1043c1f3",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7532543ea7c732ef",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "5dbfbe1dbf4cad78",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "4519e1e9b2d00f1a",
+            "SimVelocity": "8fa1afb99d6be589",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
         "Police helicopter": {
           "position": [
             215.776,
@@ -3489,7 +3466,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "9dbfd4ca529f1de9",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "9554e2cfd99530f0",
             "TkbIdentity": "d45e9ad858c9e8b8",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -3669,11 +3645,11 @@
             "NavigationStatus": "25be26cd075be7ab",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "499b873e8f0289a3",
-            "PassengerBuffer": "7b7766973d4d5bb4",
+            "PassengerBuffer": "9cae1bb3bba26a5c",
             "PathTrace": "f87e9664f68985db",
             "PendingNetworkAck": "4541f2b8ef5997af",
             "PerceptionReceptor": "12fba80f161b9b29",
-            "PhysicsCollider": "2f7436147a0158f9",
+            "PhysicsCollider": "ad7f91cb560fba4c",
             "PreviousCapabilities": "c96ce970ba4444ef",
             "ResolvedStyle": "43049f24a266e8cb",
             "Roe": "b23a785496f51560",
@@ -3687,7 +3663,7 @@
             "TkbIdentity": "4dccf1e12a6b1c90",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VehicleLights": "6a7d2f49ca88525c",
-            "VehicleOpenings": "2be883bed9aad9fa",
+            "VehicleOpenings": "1e465e1a2314a32d",
             "VehicleParams": "6603d62f4ba8bc2b",
             "VehicleState": "7c8664ea7a3fd806",
             "VisualData": "bd13987289749b89",
@@ -3696,230 +3672,6 @@
           }
         },
         "CivilianAdultMale": {
-          "position": [
-            130.366,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 0
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "Phone"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "d9a7f93062fdaa6f",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "ded00456f445737a",
-            "BrainDiagnostics": "7753b2cff646fe4d",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "ac620e6ed2bf3ccd",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "74998346b5218a53",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "6849d3c6c1aec04d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "67e64abe92f6f3ec",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb697a2f1045fe96",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "b93221cdde71ec9b",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "f66da94ff2cfc8ef",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7535583ea7c96f92",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "ff90dd545ff1e136",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "b6550059a7645dcb",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "beec4b8bd932f373",
-            "SopState": "cfdc55fad2710cc2",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "49bb48256771aafc",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #2": {
-          "position": [
-            130.366,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 1
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "Phone"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "d9a7f93062fdaa6f",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "7c5303dc55288bf5",
-            "BrainDiagnostics": "3c2de82740acbbf9",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "ac620e6ed2bf3ccd",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "7f0c81f75dcbe32d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "67e64abe92f6f3ec",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb66762f1043c1f3",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "8f31e3ff99d1b175",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "f66da94ff2cfc8ef",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7532543ea7c732ef",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "ff90dd545ff1e136",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "b6550059a7645dcb",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "dde598e9d92b5827",
-            "SopState": "47b1fd5c9c14cac6",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "49bb48256771aafc",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #3": {
           "position": [
             108.606,
             152.593,
@@ -4015,8 +3767,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056e93816201a66b",
             "SimVelocity": "ba54325dc5b70b13",
-            "SopStartRecord": "b4a9465c08233af6",
-            "SopState": "ea7cb58dfebdc94e",
+            "SopStartRecord": "d8ed64bc88b41bbd",
+            "SopState": "7b4debffec29129f",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -4031,7 +3783,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #4": {
+        "CivilianAdultMale #2": {
           "position": [
             108.606,
             152.593,
@@ -4127,8 +3879,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056e93816201a66b",
             "SimVelocity": "ba54325dc5b70b13",
-            "SopStartRecord": "b3e42917142439f5",
-            "SopState": "7a324e7567f7f7aa",
+            "SopStartRecord": "dad0310a03e9f592",
+            "SopState": "db5f366c8d86cc55",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -4143,7 +3895,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #5": {
+        "CivilianAdultMale #3": {
           "position": [
             120,
             110,
@@ -4239,8 +3991,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "5af488c532f617ac",
-            "SopState": "92bb87015b4d11f1",
+            "SopStartRecord": "beec4b8bd932f373",
+            "SopState": "01d4efd8d120ad9c",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -4255,7 +4007,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #6": {
+        "CivilianAdultMale #4": {
           "position": [
             120,
             110,
@@ -4351,8 +4103,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "9e3f96b316be3133",
-            "SopState": "29e788049d35653d",
+            "SopStartRecord": "dde598e9d92b5827",
+            "SopState": "2c65e346c0ffd881",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -4367,7 +4119,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #7": {
+        "CivilianAdultMale #5": {
           "position": [
             200,
             200,
@@ -4463,8 +4215,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "eaa029fc3d199352",
-            "SopState": "f7a3b981a3278f3b",
+            "SopStartRecord": "b4a9465c08233af6",
+            "SopState": "bd7f0daaf573065f",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -4479,7 +4231,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #8": {
+        "CivilianAdultMale #6": {
           "position": [
             200,
             200,
@@ -4575,8 +4327,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "0959a31e7d2719f1",
-            "SopState": "8d215d54382e1c0a",
+            "SopStartRecord": "b3e42917142439f5",
+            "SopState": "6af844d853fee26e",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -4591,7 +4343,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #9": {
+        "CivilianAdultMale #7": {
           "position": [
             100,
             200,
@@ -4687,8 +4439,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "6782d81717192588",
-            "SopState": "b6443c602fceeac1",
+            "SopStartRecord": "5af488c532f617ac",
+            "SopState": "f9355b7b29b7cefd",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -4703,7 +4455,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #10": {
+        "CivilianAdultMale #8": {
           "position": [
             100,
             200,
@@ -4799,8 +4551,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "035221d61ab9ad4f",
-            "SopState": "7206e88944fc83de",
+            "SopStartRecord": "9e3f96b316be3133",
+            "SopState": "620576b5daca51a2",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -4922,7 +4674,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "24b48133b65f88a7",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "cf3bc776418e4450",
             "TkbIdentity": "d4579ed858c3d0d6",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -5181,6 +4932,210 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
+        "Paramedic": {
+          "position": [
+            130.366,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 0
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "d9a7f93062fdaa6f",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "6849d3c6c1aec04d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "67e64abe92f6f3ec",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb697a2f1045fe96",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7535583ea7c96f92",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "ff90dd545ff1e136",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "b6550059a7645dcb",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Paramedic #2": {
+          "position": [
+            130.366,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 1
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "d9a7f93062fdaa6f",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "7f0c81f75dcbe32d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "67e64abe92f6f3ec",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb66762f1043c1f3",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7532543ea7c732ef",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "ff90dd545ff1e136",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "b6550059a7645dcb",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
         "Police helicopter": {
           "position": [
             200,
@@ -5336,7 +5291,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "9dbfd4ca529f1de9",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "9554e2cfd99530f0",
             "TkbIdentity": "d45e9ad858c9e8b8",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -5516,11 +5470,11 @@
             "NavigationStatus": "25be26cd075be7ab",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "499b873e8f0289a3",
-            "PassengerBuffer": "7b7766973d4d5bb4",
+            "PassengerBuffer": "9cae1bb3bba26a5c",
             "PathTrace": "f87e9664f68985db",
             "PendingNetworkAck": "4541f2b8ef5997af",
             "PerceptionReceptor": "12fba80f161b9b29",
-            "PhysicsCollider": "2f7436147a0158f9",
+            "PhysicsCollider": "ad7f91cb560fba4c",
             "PreviousCapabilities": "c96ce970ba4444ef",
             "ResolvedStyle": "43049f24a266e8cb",
             "Roe": "b23a785496f51560",
@@ -5534,7 +5488,7 @@
             "TkbIdentity": "4dccf1e12a6b1c90",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VehicleLights": "6a7d2f49ca88525c",
-            "VehicleOpenings": "2be883bed9aad9fa",
+            "VehicleOpenings": "1e465e1a2314a32d",
             "VehicleParams": "6603d62f4ba8bc2b",
             "VehicleState": "7c8664ea7a3fd806",
             "VisualData": "bd13987289749b89",
@@ -5543,230 +5497,6 @@
           }
         },
         "CivilianAdultMale": {
-          "position": [
-            130.375,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 0
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "1bf739ddb5f04ece",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "cce15ce263a4d0c1",
-            "BrainDiagnostics": "1b652f3ef8b90849",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "d5be8ad47d23c727",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "74998346b5218a53",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "6849d3c6c1aec04d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "54f36625a345512b",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb697a2f1045fe96",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "5ba4e08c86188c44",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "2e4ed42fb99b0845",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7535583ea7c96f92",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "541ec1c7f637afdd",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "85145b98262da264",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "beec4b8bd932f373",
-            "SopState": "10bdb4a12b2078bd",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #2": {
-          "position": [
-            130.375,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 1
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "1bf739ddb5f04ece",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "94f262dc6ce94cfd",
-            "BrainDiagnostics": "3d0d93739e982dad",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "86bb43ead289c320",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "7f0c81f75dcbe32d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "54f36625a345512b",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb66762f1043c1f3",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "2103feb8ff2488cb",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "5a3b4edcc7082392",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7532543ea7c732ef",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "541ec1c7f637afdd",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "85145b98262da264",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "dde598e9d92b5827",
-            "SopState": "a227e9c925d08ae9",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #3": {
           "position": [
             111.585,
             151.539,
@@ -5862,8 +5592,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "3b0d1918856dd74d",
             "SimVelocity": "5de5fd599d492030",
-            "SopStartRecord": "b4a9465c08233af6",
-            "SopState": "1d48a49dedc391bd",
+            "SopStartRecord": "d8ed64bc88b41bbd",
+            "SopState": "b08b68c0109917b8",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -5878,7 +5608,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #4": {
+        "CivilianAdultMale #2": {
           "position": [
             111.585,
             151.539,
@@ -5974,8 +5704,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "3b0d1918856dd74d",
             "SimVelocity": "5de5fd599d492030",
-            "SopStartRecord": "b3e42917142439f5",
-            "SopState": "701e84d52ae46213",
+            "SopStartRecord": "dad0310a03e9f592",
+            "SopState": "2c7fa23ff3074368",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -5990,7 +5720,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #5": {
+        "CivilianAdultMale #3": {
           "position": [
             120,
             110,
@@ -6086,8 +5816,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "5af488c532f617ac",
-            "SopState": "199ed071098e62d0",
+            "SopStartRecord": "beec4b8bd932f373",
+            "SopState": "f96613912cf87309",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -6102,7 +5832,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #6": {
+        "CivilianAdultMale #4": {
           "position": [
             120,
             110,
@@ -6198,8 +5928,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "9e3f96b316be3133",
-            "SopState": "5700525333a1917a",
+            "SopStartRecord": "dde598e9d92b5827",
+            "SopState": "9fb75ea86f1489f6",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -6214,7 +5944,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #7": {
+        "CivilianAdultMale #5": {
           "position": [
             200,
             200,
@@ -6310,8 +6040,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "eaa029fc3d199352",
-            "SopState": "c7ade6e1124cc7ba",
+            "SopStartRecord": "b4a9465c08233af6",
+            "SopState": "e834dbc83a9e7006",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -6326,7 +6056,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #8": {
+        "CivilianAdultMale #6": {
           "position": [
             200,
             200,
@@ -6422,8 +6152,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "0959a31e7d2719f1",
-            "SopState": "844f98fab2182cfb",
+            "SopStartRecord": "b3e42917142439f5",
+            "SopState": "cdcae75ad94868a7",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -6438,7 +6168,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #9": {
+        "CivilianAdultMale #7": {
           "position": [
             100,
             200,
@@ -6534,8 +6264,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "6782d81717192588",
-            "SopState": "c728a36f569ca946",
+            "SopStartRecord": "5af488c532f617ac",
+            "SopState": "fe841811f880ef2a",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -6550,7 +6280,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #10": {
+        "CivilianAdultMale #8": {
           "position": [
             100,
             200,
@@ -6646,8 +6376,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "035221d61ab9ad4f",
-            "SopState": "7fde7aa70d567bf1",
+            "SopStartRecord": "9e3f96b316be3133",
+            "SopState": "53250f9068cb226d",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -6769,7 +6499,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "24b48133b65f88a7",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "cf3bc776418e4450",
             "TkbIdentity": "d4579ed858c3d0d6",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -7028,6 +6757,210 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
+        "Paramedic": {
+          "position": [
+            130.375,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 0
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "1bf739ddb5f04ece",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "6849d3c6c1aec04d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "54f36625a345512b",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb697a2f1045fe96",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7535583ea7c96f92",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "541ec1c7f637afdd",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "85145b98262da264",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Paramedic #2": {
+          "position": [
+            130.375,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 1
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "1bf739ddb5f04ece",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "7f0c81f75dcbe32d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "54f36625a345512b",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb66762f1043c1f3",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7532543ea7c732ef",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "541ec1c7f637afdd",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "85145b98262da264",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
         "Police helicopter": {
           "position": [
             200,
@@ -7183,7 +7116,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "9dbfd4ca529f1de9",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "9554e2cfd99530f0",
             "TkbIdentity": "d45e9ad858c9e8b8",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -7363,11 +7295,11 @@
             "NavigationStatus": "25be26cd075be7ab",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "499b873e8f0289a3",
-            "PassengerBuffer": "7b7766973d4d5bb4",
+            "PassengerBuffer": "9cae1bb3bba26a5c",
             "PathTrace": "f87e9664f68985db",
             "PendingNetworkAck": "4541f2b8ef5997af",
             "PerceptionReceptor": "12fba80f161b9b29",
-            "PhysicsCollider": "2f7436147a0158f9",
+            "PhysicsCollider": "ad7f91cb560fba4c",
             "PreviousCapabilities": "c96ce970ba4444ef",
             "ResolvedStyle": "43049f24a266e8cb",
             "Roe": "b23a785496f51560",
@@ -7381,7 +7313,7 @@
             "TkbIdentity": "4dccf1e12a6b1c90",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VehicleLights": "6a7d2f49ca88525c",
-            "VehicleOpenings": "2be883bed9aad9fa",
+            "VehicleOpenings": "1e465e1a2314a32d",
             "VehicleParams": "6603d62f4ba8bc2b",
             "VehicleState": "7c8664ea7a3fd806",
             "VisualData": "bd13987289749b89",
@@ -7390,230 +7322,6 @@
           }
         },
         "CivilianAdultMale": {
-          "position": [
-            130.384,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 0
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "Phone"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "9a94dfb6f5ab6339",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "bd0580e0f5263585",
-            "BrainDiagnostics": "2122d59e631a4d25",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "d16f8e297d3f9952",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "74998346b5218a53",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "6849d3c6c1aec04d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "1712a4fda0168092",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb697a2f1045fe96",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "9d63e23fe55d267c",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "5d32a62095d83510",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7535583ea7c96f92",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "986174145648b373",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "68afda3e36869398",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "beec4b8bd932f373",
-            "SopState": "0e567b16a0830574",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "49bb48256771aafc",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #2": {
-          "position": [
-            130.384,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 1
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "Phone"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "9a94dfb6f5ab6339",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "ebe70cef5f768843",
-            "BrainDiagnostics": "0e44344534b2f2e1",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "910e62119c6cf729",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "7f0c81f75dcbe32d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "1712a4fda0168092",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb66762f1043c1f3",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "252503f85cb4deeb",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "f696d9705e6f06cb",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7532543ea7c732ef",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "986174145648b373",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "68afda3e36869398",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "dde598e9d92b5827",
-            "SopState": "7a12c5086d5eda3c",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "49bb48256771aafc",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #3": {
           "position": [
             114.861,
             145.394,
@@ -7709,8 +7417,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "c5f3182260f71907",
             "SimVelocity": "e3e0c1e735c3081b",
-            "SopStartRecord": "b4a9465c08233af6",
-            "SopState": "84382579275dddd5",
+            "SopStartRecord": "d8ed64bc88b41bbd",
+            "SopState": "0b8a269436fc2e92",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -7725,7 +7433,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #4": {
+        "CivilianAdultMale #2": {
           "position": [
             114.861,
             145.394,
@@ -7821,8 +7529,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "c5f3182260f71907",
             "SimVelocity": "e3e0c1e735c3081b",
-            "SopStartRecord": "b3e42917142439f5",
-            "SopState": "a423500b679fb652",
+            "SopStartRecord": "dad0310a03e9f592",
+            "SopState": "fcd280d2a2e3ff39",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -7837,7 +7545,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #5": {
+        "CivilianAdultMale #3": {
           "position": [
             120,
             110,
@@ -7933,8 +7641,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "5af488c532f617ac",
-            "SopState": "3b06cd08c94329a0",
+            "SopStartRecord": "beec4b8bd932f373",
+            "SopState": "a1e16565787faf51",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -7949,7 +7657,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #6": {
+        "CivilianAdultMale #4": {
           "position": [
             120,
             110,
@@ -8045,8 +7753,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "9e3f96b316be3133",
-            "SopState": "8955c354357820dc",
+            "SopStartRecord": "dde598e9d92b5827",
+            "SopState": "5f4737c67ec4dde0",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -8061,7 +7769,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #7": {
+        "CivilianAdultMale #5": {
           "position": [
             200,
             200,
@@ -8157,8 +7865,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "eaa029fc3d199352",
-            "SopState": "c093f1aa94aa20a1",
+            "SopStartRecord": "b4a9465c08233af6",
+            "SopState": "b0c0929118fa4f4d",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -8173,7 +7881,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #8": {
+        "CivilianAdultMale #6": {
           "position": [
             200,
             200,
@@ -8269,8 +7977,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "0959a31e7d2719f1",
-            "SopState": "432899a1608310a3",
+            "SopStartRecord": "b3e42917142439f5",
+            "SopState": "024e619d9b29598f",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -8285,7 +7993,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #9": {
+        "CivilianAdultMale #7": {
           "position": [
             100,
             200,
@@ -8381,8 +8089,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "6782d81717192588",
-            "SopState": "7dada8ee3f43a8c5",
+            "SopStartRecord": "5af488c532f617ac",
+            "SopState": "db168bbcca9fa299",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -8397,7 +8105,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #10": {
+        "CivilianAdultMale #8": {
           "position": [
             100,
             200,
@@ -8493,8 +8201,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "035221d61ab9ad4f",
-            "SopState": "913f9c698dfe8674",
+            "SopStartRecord": "9e3f96b316be3133",
+            "SopState": "7dbecea880905ae0",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -8616,7 +8324,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "24b48133b65f88a7",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "cf3bc776418e4450",
             "TkbIdentity": "d4579ed858c3d0d6",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -8875,6 +8582,210 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
+        "Paramedic": {
+          "position": [
+            130.384,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 0
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "9a94dfb6f5ab6339",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "6849d3c6c1aec04d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "1712a4fda0168092",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb697a2f1045fe96",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7535583ea7c96f92",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "986174145648b373",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "68afda3e36869398",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Paramedic #2": {
+          "position": [
+            130.384,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 1
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "9a94dfb6f5ab6339",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "7f0c81f75dcbe32d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "1712a4fda0168092",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb66762f1043c1f3",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7532543ea7c732ef",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "986174145648b373",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "68afda3e36869398",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
         "Police helicopter": {
           "position": [
             200,
@@ -9030,7 +8941,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "9dbfd4ca529f1de9",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "9554e2cfd99530f0",
             "TkbIdentity": "d45e9ad858c9e8b8",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -9210,11 +9120,11 @@
             "NavigationStatus": "25be26cd075be7ab",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "499b873e8f0289a3",
-            "PassengerBuffer": "7b7766973d4d5bb4",
+            "PassengerBuffer": "9cae1bb3bba26a5c",
             "PathTrace": "f87e9664f68985db",
             "PendingNetworkAck": "4541f2b8ef5997af",
             "PerceptionReceptor": "12fba80f161b9b29",
-            "PhysicsCollider": "2f7436147a0158f9",
+            "PhysicsCollider": "ad7f91cb560fba4c",
             "PreviousCapabilities": "c96ce970ba4444ef",
             "ResolvedStyle": "43049f24a266e8cb",
             "Roe": "b23a785496f51560",
@@ -9228,7 +9138,7 @@
             "TkbIdentity": "4dccf1e12a6b1c90",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VehicleLights": "6a7d2f49ca88525c",
-            "VehicleOpenings": "2be883bed9aad9fa",
+            "VehicleOpenings": "1e465e1a2314a32d",
             "VehicleParams": "6603d62f4ba8bc2b",
             "VehicleState": "7c8664ea7a3fd806",
             "VisualData": "bd13987289749b89",
@@ -9237,230 +9147,6 @@
           }
         },
         "CivilianAdultMale": {
-          "position": [
-            130.393,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 0
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "72d4e45c74419b3f",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "e7768de9d8a4b7bb",
-            "BrainDiagnostics": "9da1298d5114322e",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "66169f3e95148f4c",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "74998346b5218a53",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "6849d3c6c1aec04d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "e1d49ab3c7ab6f3a",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb697a2f1045fe96",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "838a8f281d0571f9",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "11c455a4b1ea0cce",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7535583ea7c96f92",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "f851edbbe87504d2",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "6d181d3ceb853295",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "beec4b8bd932f373",
-            "SopState": "dea270a4060ee054",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #2": {
-          "position": [
-            130.393,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 1
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "72d4e45c74419b3f",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "a7253517118bf59e",
-            "BrainDiagnostics": "5670219cdfcc3da1",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "66169f3e95148f4c",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "7f0c81f75dcbe32d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "e1d49ab3c7ab6f3a",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb66762f1043c1f3",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "90025dbb2551328f",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "11c455a4b1ea0cce",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7532543ea7c732ef",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "f851edbbe87504d2",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "6d181d3ceb853295",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "dde598e9d92b5827",
-            "SopState": "5d0fe90ce04c2fd4",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #3": {
           "position": [
             106.266,
             138.808,
@@ -9556,8 +9242,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "e8b953e01825d30f",
             "SimVelocity": "8679d8354161c34b",
-            "SopStartRecord": "b4a9465c08233af6",
-            "SopState": "e56fbf2bf11b167c",
+            "SopStartRecord": "d8ed64bc88b41bbd",
+            "SopState": "e025b74f6f4d7983",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -9572,7 +9258,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #4": {
+        "CivilianAdultMale #2": {
           "position": [
             106.266,
             138.808,
@@ -9668,8 +9354,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "e8b953e01825d30f",
             "SimVelocity": "8679d8354161c34b",
-            "SopStartRecord": "b3e42917142439f5",
-            "SopState": "5e9a248750961d38",
+            "SopStartRecord": "dad0310a03e9f592",
+            "SopState": "2109cbae2c3a1821",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -9684,7 +9370,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #5": {
+        "CivilianAdultMale #3": {
           "position": [
             120,
             110,
@@ -9780,8 +9466,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "5af488c532f617ac",
-            "SopState": "dd643877febced66",
+            "SopStartRecord": "beec4b8bd932f373",
+            "SopState": "9a021ed47186f7f9",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -9796,7 +9482,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #6": {
+        "CivilianAdultMale #4": {
           "position": [
             120,
             110,
@@ -9892,8 +9578,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "9e3f96b316be3133",
-            "SopState": "04b5d4b744d42fa9",
+            "SopStartRecord": "dde598e9d92b5827",
+            "SopState": "7bb1e2017221bf75",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -9908,7 +9594,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #7": {
+        "CivilianAdultMale #5": {
           "position": [
             200,
             200,
@@ -10004,8 +9690,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "eaa029fc3d199352",
-            "SopState": "371a96c9bd88efcb",
+            "SopStartRecord": "b4a9465c08233af6",
+            "SopState": "7205fd57cb1a732f",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -10020,7 +9706,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #8": {
+        "CivilianAdultMale #6": {
           "position": [
             200,
             200,
@@ -10116,8 +9802,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "0959a31e7d2719f1",
-            "SopState": "7c7e115ee2ed1723",
+            "SopStartRecord": "b3e42917142439f5",
+            "SopState": "740e9e060a8295c7",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -10132,7 +9818,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #9": {
+        "CivilianAdultMale #7": {
           "position": [
             100,
             200,
@@ -10228,8 +9914,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "6782d81717192588",
-            "SopState": "1e8d6ed589e68169",
+            "SopStartRecord": "5af488c532f617ac",
+            "SopState": "3bbba07a2c8d318d",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -10244,7 +9930,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #10": {
+        "CivilianAdultMale #8": {
           "position": [
             100,
             200,
@@ -10340,8 +10026,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "035221d61ab9ad4f",
-            "SopState": "c142ba717fec671c",
+            "SopStartRecord": "9e3f96b316be3133",
+            "SopState": "f3f47972b733a040",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -10463,7 +10149,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "24b48133b65f88a7",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "cf3bc776418e4450",
             "TkbIdentity": "d4579ed858c3d0d6",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -10722,6 +10407,210 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
+        "Paramedic": {
+          "position": [
+            130.393,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 0
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "72d4e45c74419b3f",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "6849d3c6c1aec04d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "e1d49ab3c7ab6f3a",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb697a2f1045fe96",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7535583ea7c96f92",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "f851edbbe87504d2",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "6d181d3ceb853295",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Paramedic #2": {
+          "position": [
+            130.393,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 1
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "72d4e45c74419b3f",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "7f0c81f75dcbe32d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "e1d49ab3c7ab6f3a",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb66762f1043c1f3",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7532543ea7c732ef",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "f851edbbe87504d2",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "6d181d3ceb853295",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
         "Police helicopter": {
           "position": [
             200,
@@ -10877,7 +10766,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "9dbfd4ca529f1de9",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "9554e2cfd99530f0",
             "TkbIdentity": "d45e9ad858c9e8b8",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -11057,11 +10945,11 @@
             "NavigationStatus": "25be26cd075be7ab",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "499b873e8f0289a3",
-            "PassengerBuffer": "7b7766973d4d5bb4",
+            "PassengerBuffer": "9cae1bb3bba26a5c",
             "PathTrace": "f87e9664f68985db",
             "PendingNetworkAck": "4541f2b8ef5997af",
             "PerceptionReceptor": "12fba80f161b9b29",
-            "PhysicsCollider": "2f7436147a0158f9",
+            "PhysicsCollider": "ad7f91cb560fba4c",
             "PreviousCapabilities": "c96ce970ba4444ef",
             "ResolvedStyle": "43049f24a266e8cb",
             "Roe": "b23a785496f51560",
@@ -11075,7 +10963,7 @@
             "TkbIdentity": "4dccf1e12a6b1c90",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VehicleLights": "6a7d2f49ca88525c",
-            "VehicleOpenings": "2be883bed9aad9fa",
+            "VehicleOpenings": "1e465e1a2314a32d",
             "VehicleParams": "6603d62f4ba8bc2b",
             "VehicleState": "7c8664ea7a3fd806",
             "VisualData": "bd13987289749b89",
@@ -11084,230 +10972,6 @@
           }
         },
         "CivilianAdultMale": {
-          "position": [
-            130.402,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 0
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "Phone"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "ae10ccf7d3e1ec7e",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "113fc0568fe49f10",
-            "BrainDiagnostics": "1414cba703de4a38",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "6ebea957f3dffc84",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "74998346b5218a53",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "6849d3c6c1aec04d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "6a2bd59f6599e4f7",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb697a2f1045fe96",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "f20801a997961fe7",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "9c3087adffbac512",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7535583ea7c96f92",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "943fc2f40212a447",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "821b78c12d86760a",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "beec4b8bd932f373",
-            "SopState": "4efe67d64f7356d4",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "49bb48256771aafc",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #2": {
-          "position": [
-            130.402,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 1
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "Phone"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "ae10ccf7d3e1ec7e",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "ce6f71f9a4aab6c9",
-            "BrainDiagnostics": "b2a65f21691ffc78",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "6ebea957f3dffc84",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "7f0c81f75dcbe32d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "6a2bd59f6599e4f7",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb66762f1043c1f3",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "f27bf2e0f08d4b9e",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "9c3087adffbac512",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7532543ea7c732ef",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "943fc2f40212a447",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "821b78c12d86760a",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "dde598e9d92b5827",
-            "SopState": "ac49ce813527d44b",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "49bb48256771aafc",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #3": {
           "position": [
             103.909,
             148.848,
@@ -11403,8 +11067,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "491f831eb0a740f3",
             "SimVelocity": "05be722a7183b372",
-            "SopStartRecord": "b4a9465c08233af6",
-            "SopState": "86e038aeb1807c39",
+            "SopStartRecord": "d8ed64bc88b41bbd",
+            "SopState": "43143eb0e6645686",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -11419,7 +11083,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #4": {
+        "CivilianAdultMale #2": {
           "position": [
             103.909,
             148.848,
@@ -11515,8 +11179,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "491f831eb0a740f3",
             "SimVelocity": "05be722a7183b372",
-            "SopStartRecord": "b3e42917142439f5",
-            "SopState": "77f22b7caceb73da",
+            "SopStartRecord": "dad0310a03e9f592",
+            "SopState": "7ec7f17dc13e6f2d",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -11531,7 +11195,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #5": {
+        "CivilianAdultMale #3": {
           "position": [
             120,
             110,
@@ -11627,8 +11291,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "5af488c532f617ac",
-            "SopState": "69fed2b3ac53d735",
+            "SopStartRecord": "beec4b8bd932f373",
+            "SopState": "1bdabb3f87496f92",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -11643,7 +11307,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #6": {
+        "CivilianAdultMale #4": {
           "position": [
             120,
             110,
@@ -11739,8 +11403,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "9e3f96b316be3133",
-            "SopState": "e7d480c7b220362c",
+            "SopStartRecord": "dde598e9d92b5827",
+            "SopState": "c9a17c43574faaa0",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -11755,7 +11419,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #7": {
+        "CivilianAdultMale #5": {
           "position": [
             200,
             200,
@@ -11851,8 +11515,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "eaa029fc3d199352",
-            "SopState": "a52bfaa43319bc06",
+            "SopStartRecord": "b4a9465c08233af6",
+            "SopState": "2ac7144984dce012",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -11867,7 +11531,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #8": {
+        "CivilianAdultMale #6": {
           "position": [
             200,
             200,
@@ -11963,8 +11627,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "0959a31e7d2719f1",
-            "SopState": "fd76fbf9cf960700",
+            "SopStartRecord": "b3e42917142439f5",
+            "SopState": "d450b01cbd45ec5c",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -11979,7 +11643,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #9": {
+        "CivilianAdultMale #7": {
           "position": [
             100,
             200,
@@ -12075,8 +11739,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "6782d81717192588",
-            "SopState": "cece6417e59d30f5",
+            "SopStartRecord": "5af488c532f617ac",
+            "SopState": "ec1add6b856c5ca9",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -12091,7 +11755,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #10": {
+        "CivilianAdultMale #8": {
           "position": [
             100,
             200,
@@ -12187,8 +11851,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "035221d61ab9ad4f",
-            "SopState": "d6b6dc43135dca33",
+            "SopStartRecord": "9e3f96b316be3133",
+            "SopState": "68a2ca681cf70a2f",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -12310,7 +11974,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "24b48133b65f88a7",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "cf3bc776418e4450",
             "TkbIdentity": "d4579ed858c3d0d6",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -12568,6 +12231,210 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
+        "Paramedic": {
+          "position": [
+            130.402,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 0
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "ae10ccf7d3e1ec7e",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "6849d3c6c1aec04d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "6a2bd59f6599e4f7",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb697a2f1045fe96",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7535583ea7c96f92",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "943fc2f40212a447",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "821b78c12d86760a",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Paramedic #2": {
+          "position": [
+            130.402,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 1
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "ae10ccf7d3e1ec7e",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "7f0c81f75dcbe32d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "6a2bd59f6599e4f7",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb66762f1043c1f3",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7532543ea7c732ef",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "943fc2f40212a447",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "821b78c12d86760a",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
         "Police helicopter": {
           "position": [
             200,
@@ -12723,7 +12590,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "9dbfd4ca529f1de9",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "9554e2cfd99530f0",
             "TkbIdentity": "d45e9ad858c9e8b8",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -12903,11 +12769,11 @@
             "NavigationStatus": "25be26cd075be7ab",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "499b873e8f0289a3",
-            "PassengerBuffer": "7b7766973d4d5bb4",
+            "PassengerBuffer": "9cae1bb3bba26a5c",
             "PathTrace": "f87e9664f68985db",
             "PendingNetworkAck": "4541f2b8ef5997af",
             "PerceptionReceptor": "12fba80f161b9b29",
-            "PhysicsCollider": "2f7436147a0158f9",
+            "PhysicsCollider": "ad7f91cb560fba4c",
             "PreviousCapabilities": "c96ce970ba4444ef",
             "ResolvedStyle": "43049f24a266e8cb",
             "Roe": "b23a785496f51560",
@@ -12921,7 +12787,7 @@
             "TkbIdentity": "4dccf1e12a6b1c90",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VehicleLights": "6a7d2f49ca88525c",
-            "VehicleOpenings": "2be883bed9aad9fa",
+            "VehicleOpenings": "1e465e1a2314a32d",
             "VehicleParams": "6603d62f4ba8bc2b",
             "VehicleState": "7c8664ea7a3fd806",
             "VisualData": "bd13987289749b89",
@@ -12930,230 +12796,6 @@
           }
         },
         "CivilianAdultMale": {
-          "position": [
-            130.407,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 0
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "45a217ae0958243f",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "e8ca28f69127fc5e",
-            "BrainDiagnostics": "4c1faf360fb324bb",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "8e62ed1ec40d8581",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "74998346b5218a53",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "6849d3c6c1aec04d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "f61a3b560fd94e3d",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb697a2f1045fe96",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "713aadff92aba1f5",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "3862e2212b826a6f",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7535583ea7c96f92",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "5de167ee435395b2",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "e96c9b46c262d381",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "beec4b8bd932f373",
-            "SopState": "05ac29f337f2b449",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #2": {
-          "position": [
-            130.407,
-            55,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "CivilianState.Mode": "Routine",
-            "Demeanour": {
-              "Kind": "None",
-              "Mode": "Routine",
-              "Fear": 0,
-              "Anger": 0
-            },
-            "EntityInfo.ForceId": "Neutral",
-            "IsEmbarkedTag": {
-              "Vehicle": "@Ambulance",
-              "Seat": 1
-            },
-            "NavigationStatus.Phase": "Idle",
-            "SimTransform.Position.2": 0,
-            "WeaponPosture": {
-              "Kind": "AtEase",
-              "Target": "null",
-              "Point": [
-                0,
-                0,
-                0
-              ],
-              "IdleSeconds": 0,
-              "ActiveMount": 0,
-              "HeldItem": "None"
-            }
-          },
-          "components": {
-            "AcousticEmitter": "45a217ae0958243f",
-            "ActionStatus": "88f697cab6962087",
-            "ActiveSensorTracks": "b0438f6fac96a015",
-            "ActorCapabilityState": "dee541edc501e958",
-            "AmmoLoadout": "9387361bd7f7d697",
-            "AnimationExecutorState": "b841457ac16c55b8",
-            "BehaviorStartRecord": "ff0e0efac6570e1b",
-            "BehaviorState": "385e255a86297e58",
-            "BlueprintAssignments": "390633fb115c5404",
-            "BlueprintBlackboard1024": "f32a75e52025a012",
-            "BrainDiagnostics": "1565ba54af58f04c",
-            "BrainInterrupts": "00fc813433b81130",
-            "BrainJournal": "8e62ed1ec40d8581",
-            "CarrierSeats": "48754cb0fe6592b2",
-            "CarrierStations": "add389d3a522bf78",
-            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
-            "CivilianState": "6f03dc5655f01398",
-            "CullingState": "9c97051fd4b28240",
-            "Demeanour": "f03fdce8435606a9",
-            "EntityGuid": "7f0c81f75dcbe32d",
-            "EntityInfo": "b7eff37d28cf128d",
-            "Fear": "d8cdec8cb103e23c",
-            "FormationController": "900200110e4d4dfd",
-            "FrustrationTicks": "01c4af29a89df9af",
-            "GroupMember": "17026c5c0ff650c3",
-            "Health": "2712238ebd632aff",
-            "HeatSource": "775dfba0722c2394",
-            "HeatTrack": "f61a3b560fd94e3d",
-            "Home": "340b055e2c44dd62",
-            "InjuryThresholds": "a757d6d8cced34c2",
-            "InteractionChannel": "c36eb62a5ca3f850",
-            "IsEmbarkedTag": "cb66762f1043c1f3",
-            "KnownCombatantList": "a13c63e63cdb9166",
-            "LocomotionChannel": "baa8509c48ee8015",
-            "LookAtChannel": "f97efa71a72cf38d",
-            "LookAtChannelStatus": "215f014ed0246ce3",
-            "LookAtExecutorState": "ddb00c66b845dca5",
-            "LookState": "663601c4529aab25",
-            "MapDisplayComponent": "ccfa2677ba8bb11f",
-            "MissionAdapterState": "766d4a99664fb12f",
-            "MissionPlanQueue": "c9922549cfdc31e6",
-            "NavState": "bd7fb42373c5ab11",
-            "NavigationApplied": "3862e2212b826a6f",
-            "NavigationIntent": "5aa218f5dffd32e4",
-            "NavigationStatus": "3e379155351ff643",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7532543ea7c732ef",
-            "OpenPassengerCabin": "fcf7b120b61bb627",
-            "PassengerBuffer": "c5e5112a76170967",
-            "PendingNetworkAck": "4541f2b8ef5997af",
-            "PerceptionReceptor": "5b122879481993c2",
-            "PersonCarrier": "f1b5ce9d4933b82e",
-            "PhysicsCollider": "0431c405e12dd0fd",
-            "PreviousCapabilities": "dee541edc501e958",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "Restless": "5de167ee435395b2",
-            "Roe": "b23a785496f51560",
-            "SimTier": "365100ecaf64e557",
-            "SimTransform": "e96c9b46c262d381",
-            "SimVelocity": "169d1ced9a90ab6e",
-            "SopStartRecord": "dde598e9d92b5827",
-            "SopState": "6a46ca3e0c7f8eab",
-            "StanceIntent": "225c1f1d17cc5623",
-            "StanceStatus": "426239598cec16e8",
-            "TargetMemory": "236b0dd577e0138f",
-            "ThermalState": "e91d8452934c635f",
-            "TkbIdentity": "802264aa6920956b",
-            "UtilityDecisionLog": "34cba9cb93ee7851",
-            "VehicleParams": "8c3f2ba3d4840355",
-            "VehicleState": "93adbcbd112837d3",
-            "WeaponAmmo": "944d59789ee5f191",
-            "WeaponChannel": "c36eb62a5ca3f850",
-            "WeaponPosture": "ab047033bcf37d78",
-            "WeaponState": "816719da523f5089"
-          }
-        },
-        "CivilianAdultMale #3": {
           "position": [
             103.911,
             148.852,
@@ -13249,8 +12891,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "86ecdb4eabff07b4",
             "SimVelocity": "05be722a7183b372",
-            "SopStartRecord": "b4a9465c08233af6",
-            "SopState": "42c8a8fc240b3ecb",
+            "SopStartRecord": "d8ed64bc88b41bbd",
+            "SopState": "cd4665b6bf57c994",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -13265,7 +12907,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #4": {
+        "CivilianAdultMale #2": {
           "position": [
             103.911,
             148.852,
@@ -13361,8 +13003,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "86ecdb4eabff07b4",
             "SimVelocity": "05be722a7183b372",
-            "SopStartRecord": "b3e42917142439f5",
-            "SopState": "270f69cda33bebf2",
+            "SopStartRecord": "dad0310a03e9f592",
+            "SopState": "18040894ad0ea935",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -13377,7 +13019,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #5": {
+        "CivilianAdultMale #3": {
           "position": [
             120,
             110,
@@ -13473,8 +13115,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "5af488c532f617ac",
-            "SopState": "c7cc5f4340d81056",
+            "SopStartRecord": "beec4b8bd932f373",
+            "SopState": "5c82702fcb0842b9",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -13489,7 +13131,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #6": {
+        "CivilianAdultMale #4": {
           "position": [
             120,
             110,
@@ -13585,8 +13227,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "ced78d39324be37f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "9e3f96b316be3133",
-            "SopState": "bea6ad86376c3d56",
+            "SopStartRecord": "dde598e9d92b5827",
+            "SopState": "2fcdef28358fdaa2",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -13601,7 +13243,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #7": {
+        "CivilianAdultMale #5": {
           "position": [
             200,
             200,
@@ -13697,8 +13339,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "eaa029fc3d199352",
-            "SopState": "dc7630c3c03cc1be",
+            "SopStartRecord": "b4a9465c08233af6",
+            "SopState": "60e972d2f59391ba",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -13713,7 +13355,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #8": {
+        "CivilianAdultMale #6": {
           "position": [
             200,
             200,
@@ -13809,8 +13451,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "056346c8e88f8939",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "0959a31e7d2719f1",
-            "SopState": "0c9671953225d03b",
+            "SopStartRecord": "b3e42917142439f5",
+            "SopState": "9b9c532e6d284fef",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -13825,7 +13467,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #9": {
+        "CivilianAdultMale #7": {
           "position": [
             100,
             200,
@@ -13921,8 +13563,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "6782d81717192588",
-            "SopState": "5e87d4f92688fd8a",
+            "SopStartRecord": "5af488c532f617ac",
+            "SopState": "9140b5d81e1cfa16",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -13937,7 +13579,7 @@
             "WeaponState": "816719da523f5089"
           }
         },
-        "CivilianAdultMale #10": {
+        "CivilianAdultMale #8": {
           "position": [
             100,
             200,
@@ -14033,8 +13675,8 @@
             "SimTier": "365100ecaf64e557",
             "SimTransform": "f52fabdd92fc3e4f",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "SopStartRecord": "035221d61ab9ad4f",
-            "SopState": "3bd8999f91fed803",
+            "SopStartRecord": "9e3f96b316be3133",
+            "SopState": "5d145ed0e86b977f",
             "StanceIntent": "225c1f1d17cc5623",
             "StanceStatus": "426239598cec16e8",
             "TargetMemory": "236b0dd577e0138f",
@@ -14156,7 +13798,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "24b48133b65f88a7",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "cf3bc776418e4450",
             "TkbIdentity": "d4579ed858c3d0d6",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",
@@ -14414,6 +14055,210 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
+        "Paramedic": {
+          "position": [
+            130.407,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 0
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "45a217ae0958243f",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "74998346b5218a53",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "6849d3c6c1aec04d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "f61a3b560fd94e3d",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb697a2f1045fe96",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7535583ea7c96f92",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "5de167ee435395b2",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "e96c9b46c262d381",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
+        "Paramedic #2": {
+          "position": [
+            130.407,
+            55,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "Demeanour": {
+              "Kind": "None",
+              "Mode": "None",
+              "Fear": 0,
+              "Anger": 0
+            },
+            "EntityInfo.ForceId": "Neutral",
+            "IsEmbarkedTag": {
+              "Vehicle": "@Ambulance",
+              "Seat": 1
+            },
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0,
+            "WeaponPosture": {
+              "Kind": "AtEase",
+              "Target": "null",
+              "Point": [
+                0,
+                0,
+                0
+              ],
+              "IdleSeconds": 0,
+              "ActiveMount": 0,
+              "HeldItem": "None"
+            }
+          },
+          "components": {
+            "AcousticEmitter": "45a217ae0958243f",
+            "ActionStatus": "88f697cab6962087",
+            "ActiveSensorTracks": "b0438f6fac96a015",
+            "ActorCapabilityState": "dee541edc501e958",
+            "AmmoLoadout": "9387361bd7f7d697",
+            "AnimationExecutorState": "b841457ac16c55b8",
+            "BehaviorState": "03a6fc5adbe92090",
+            "BrainDiagnostics": "2ecb33202630ee7c",
+            "BrainInterrupts": "00fc813433b81130",
+            "BrainJournal": "fd594d934ee6a0fe",
+            "CarrierSeats": "48754cb0fe6592b2",
+            "CarrierStations": "add389d3a522bf78",
+            "CharacterAnimationDefRuntime": "cce78110d6aeff52",
+            "CullingState": "9c97051fd4b28240",
+            "Demeanour": "8fe56550292ddb21",
+            "EntityGuid": "7f0c81f75dcbe32d",
+            "EntityInfo": "5e595038267438eb",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "01c4af29a89df9af",
+            "Health": "2712238ebd632aff",
+            "HeatSource": "775dfba0722c2394",
+            "HeatTrack": "f61a3b560fd94e3d",
+            "InjuryThresholds": "a757d6d8cced34c2",
+            "InteractionChannel": "c36eb62a5ca3f850",
+            "IsEmbarkedTag": "cb66762f1043c1f3",
+            "KnownCombatantList": "a13c63e63cdb9166",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "LookAtChannel": "f97efa71a72cf38d",
+            "LookAtChannelStatus": "215f014ed0246ce3",
+            "LookAtExecutorState": "ddb00c66b845dca5",
+            "LookState": "663601c4529aab25",
+            "MapDisplayComponent": "ccfa2677ba8bb11f",
+            "MissionAdapterState": "766d4a99664fb12f",
+            "MissionPlanQueue": "c9922549cfdc31e6",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationApplied": "fcd3695583aadb93",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7532543ea7c732ef",
+            "OpenPassengerCabin": "fcf7b120b61bb627",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PerceptionReceptor": "5b122879481993c2",
+            "PersonCarrier": "f1b5ce9d4933b82e",
+            "PhysicsCollider": "0431c405e12dd0fd",
+            "PreviousCapabilities": "dee541edc501e958",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Restless": "5de167ee435395b2",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365b00ecaf6d39dc",
+            "SimTransform": "e96c9b46c262d381",
+            "SimVelocity": "169d1ced9a90ab6e",
+            "StanceIntent": "225c1f1d17cc5623",
+            "StanceStatus": "426239598cec16e8",
+            "TargetMemory": "236b0dd577e0138f",
+            "ThermalState": "e91d8452934c635f",
+            "TkbIdentity": "76f43faa63c7c521",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleParams": "00f33ca12090a725",
+            "VehicleState": "93adbcbd112837d3",
+            "WeaponAmmo": "944d59789ee5f191",
+            "WeaponChannel": "c36eb62a5ca3f850",
+            "WeaponPosture": "ab047033bcf37d78",
+            "WeaponState": "816719da523f5089"
+          }
+        },
         "Police helicopter": {
           "position": [
             200,
@@ -14569,7 +14414,6 @@
             "SimTier": "365b00ecaf6d39dc",
             "SimTransform": "9dbfd4ca529f1de9",
             "SimVelocity": "bf069ad2ca2ec25a",
-            "StationPadSurface": "9554e2cfd99530f0",
             "TkbIdentity": "d45e9ad858c9e8b8",
             "UtilityDecisionLog": "34cba9cb93ee7851",
             "VisualData": "1c36bd858ccf1d69",

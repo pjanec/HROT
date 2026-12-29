@@ -766,6 +766,7 @@ each frame (a late joiner and a replay draw the same), and the only memory is th
 | `ramp_rear` | hull rear face | hinge at the bottom, the hull's width × 0.7, up to 80 % of its height |
 | `door_front_left` / `_right` · `door_cockpit` · `door_cabin` · `door_crew` | hull side (left unless `_right`) | x +25 % (front) · +60 % (cockpit) · 0 (cabin, crew) of the half-length |
 | `door_rear` · `canopy` | rear face · the cab's top (else the hull's front top) | — |
+| `door_rear_left` · `door_rear_right` *(`CE-3924`, the ambulance's `Gen.Openings` 0 / 1)* | half the rear face each, hinged at its OUTER edge | out, 160° |
 | `light_head` / `_tail` / `_brake` | front / rear face, a pair at ± 70–75 % of the half-width | mid height (brake a little higher) |
 | `light_convoy` · `light_beacon` · `light_landing` · `light_search` · `light_interior` | rear low centre · the top centre · under the front · front top right · the cab's centre | single |
 | `light_nav` | the hull's sides at the widest | a pair, red left, green right |
