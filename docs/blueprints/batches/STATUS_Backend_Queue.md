@@ -433,7 +433,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 | 9 | CE-13298 one closed-road set | backend | ✅ `feabf631a2` |
 | 8 | CE-13297 beacon and siren | backend | ✅ `2370952893` (IDL: one field appended per topic; note to the gateway) |
 | 6 | CE-13295 launch and recovery | behaviors | after 5 + 7 |
-| 10–11 | CE-13299 roof landing · CE-13300 population | backend | ⏳ IN PROGRESS (designs §10.1, §19.7) |
-| S1 scenarios | lc-* on `living-town` (merged `d17c9f77e9`) | backend | next |
+| 10 | CE-13299 roof landing | backend | ✅ `61513a790b` (no motion change: the landing already asks Surface) |
+| 11 | CE-13300 population area | backend | ✅ `e75afbff36` (`Preset` saved but inert — DECISIONS_Backend.md) |
+| S1 scenarios | lc-door-kinds · lc-carpark-ramp · lc-underground · lc-new-types · lc-beacon · lc-roof-landing · lc-population | backend | ⏳ IN PROGRESS |
+| smoke | `--smoke` once before the hand-back | backend | after the scenarios |
 
 Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).
