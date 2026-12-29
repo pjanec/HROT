@@ -82,6 +82,19 @@ bool FHrotDpsPeopleLookTest::RunTest(const FString&)
 		TestEqual(TEXT("soldier kit: incapacitated standing -> Death.Stand"), ResolveRole(TEXT("Dying"), OnlyStand), FName(TEXT("Death.Stand")));
 		TestEqual(TEXT("a kit with no death at all ends"), ResolveRole(TEXT("Death.Prone"), [](FName) { return false; }), NAME_None);
 	}
+	{   // U-69: down but alive - the fall for FallSeconds, then a living lying loop per man; on a stretcher he lies; a kit without the set holds Dying
+		FIn W; W.Now = 200; W.Injury = InjuryIncapacitated; W.DownSince = 199; W.EntityId = 14;
+		TestEqual(TEXT("just down: the fall"), Look(W).Base, FName(TEXT("Dying")));
+		W.Now = 199 + FallSeconds + 0.1; FLook Lw = Look(W);
+		TestEqual(TEXT("then a lying loop by his id"), Lw.Base, FName(TEXT("Wounded.Lying.2"))); TestTrue(TEXT("it loops"), Lw.bLoops);
+		W.EntityId = 15; TestEqual(TEXT("another man, another loop"), Look(W).Base, FName(TEXT("Wounded.Lying.3")));
+		W.DownSince = 0; TestEqual(TEXT("no down time known: the fall"), Look(W).Base, FName(TEXT("Dying")));
+		W.CarryMode = CarryStretcher; TestEqual(TEXT("on a stretcher"), Look(W).Base, FName(TEXT("Wounded.Stretcher")));
+		W.Injury = InjuryDead; TestEqual(TEXT("dead on a stretcher: his death, not the living loop"), Look(W).Base, FName(TEXT("Death.Stand")));
+		auto OnlyDying = [](FName R) { return R == FName(TEXT("Dying")); };
+		TestEqual(TEXT("an old kit holds the fall"), ResolveRole(TEXT("Wounded.Lying.3"), OnlyDying), FName(TEXT("Dying")));
+		TestEqual(TEXT("an old kit: the stretcher -> Dying"), ResolveRole(TEXT("Wounded.Stretcher"), OnlyDying), FName(TEXT("Dying")));
+	}
 	return true;
 }
 

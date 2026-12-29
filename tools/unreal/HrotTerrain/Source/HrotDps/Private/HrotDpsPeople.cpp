@@ -24,6 +24,17 @@ namespace HrotDpsPeople
 
 		if (In.bInSeat && !In.bSeatExposed) { L.bHidden = true; L.Base = TEXT("Rifle.Stand.Idle"); return L; }   // inside a vehicle
 
+		// U-69: on a STRETCHER he lies on it (the user: "the Laying Sleeping might fit also the laying on the medical stretcher") - before the injury:
+		// a casualty on a stretcher is incapacitated too
+		if (In.CarryMode == CarryStretcher && In.Injury != InjuryDead) { L.Base = TEXT("Wounded.Stretcher"); L.Stance = Prone; L.bLoops = true; L.BlendTime = 0.8f; return L; }
+		// U-69: INCAPACITATED (down, alive): the fall first, as before; past FallSeconds he lies in a living loop - breathless, nodding, moaning,
+		// writhing, picking at his shirt, lying still - one per man (his entity id), crossfaded slowly from the fall's last pose
+		if (In.Injury == InjuryIncapacitated && In.DownSince > 0 && In.Now - In.DownSince >= FallSeconds)
+		{
+			L.Base = FName(*FString::Printf(TEXT("Wounded.Lying.%d"), FMath::Abs(In.EntityId) % WoundedLyingClips));
+			L.Stance = Prone; L.bLoops = true; L.BlendTime = 1.2f;
+			return L;
+		}
 		// down: dead plays its death ONCE and holds (by the stance he fell from); incapacitated lies dying
 		if (In.Injury == InjuryDead || In.Injury == InjuryIncapacitated)
 		{
@@ -110,6 +121,11 @@ namespace HrotDpsPeople
 		if (S.StartsWith(TEXT("Death.")) && S != TEXT("Death.Stand")) return TEXT("Death.Stand");
 		if (S == TEXT("Death.Stand")) return TEXT("Dying");
 		if (S == TEXT("Dying")) return TEXT("Death.Stand");
+		// U-69: a kit without the lying set holds the fall as before (Dying); the stretcher lies as a lying wounded man; a medic kneels
+		if (S.StartsWith(TEXT("Wounded.Lying.")) && S != TEXT("Wounded.Lying.5")) return TEXT("Wounded.Lying.5");
+		if (S == TEXT("Wounded.Lying.5") || S == TEXT("Wounded.Seizure") || S == TEXT("Wounded.Unconscious") || S == TEXT("Wounded.Dying")) return TEXT("Dying");
+		if (S == TEXT("Wounded.Stretcher")) return TEXT("Wounded.Unconscious");
+		if (S == TEXT("Medic.Treat")) return TEXT("Unarmed.Crouch.Idle");
 		if (S.EndsWith(TEXT(".Run"))) return FName(*(S.LeftChop(4) + TEXT(".Walk")));
 		if (S.StartsWith(TEXT("Rifle."))) return FName(*(TEXT("Unarmed.") + S.RightChop(6)));
 		if (S == TEXT("Phone") || S.StartsWith(TEXT("Gesture."))) return TEXT("Unarmed.Stand.Idle");

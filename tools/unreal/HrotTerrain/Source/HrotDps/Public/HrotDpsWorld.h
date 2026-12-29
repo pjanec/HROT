@@ -353,6 +353,7 @@ private:
 		// U-46: a climb OUT of a trench drawn at the trench wall, not along HROT's straight line - the actor's offset from HROT's pose (world cm),
 		// and the lip measured once per crossing (keyed by its LinkStart): the anchor where he stands facing the wall, the lip, the drawn heights
 		FVector CrossShift = FVector::ZeroVector;
+		bool bLieShift = false;   // U-69: CrossShift holds a lying man's pelvis over HROT's point (cleared when he is no longer lying)
 		double LipFor = -1.0; FVector LipAnchor = FVector::ZeroVector; FVector LipDir = FVector::ForwardVector; double LipTopZ = 0.0;
 		FVector LastTrenchAt = FVector::ZeroVector;   // U-46: where the climb last drew his feet - held while the clip's pose still shows (the anim lags the actor)
 		double LipEnd = -1.0;   // U-46: when the measured climb ends (sim s) - the 1.5 s after it are logged (live: "teleports few meters above and then falls")

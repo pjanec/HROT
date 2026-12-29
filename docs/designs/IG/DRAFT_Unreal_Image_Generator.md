@@ -1441,6 +1441,23 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-69 The wounded lie ALIVE, the stretcher, the medic's treating pose *(unreal-ig, `2026-12-29`; build-state: BUILT — lab ✅, the medic waits for HROT's Treating gesture)*
+
+🔒 User: *"animations laying for wounded people"* · *"usable as a medic treating the wounded lying patient"* · *"the Laying Sleeping might fit also the
+laying on the medical stretcher"*. HROT's half: [NOTE_UnrealIg_To_Backend_Wounded_And_Medic](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Wounded_And_Medic.md).
+
+| HROT `PersonState` | role (`HrotDpsPeople::Look`) | clip (the user's Mixamo set, `Retargeted_U68`) |
+|---|---|---|
+| `Injury` Incapacitated, under `FallSeconds` (3 s) since he went down | `Dying` / `Death.<stance>` (as before) | — |
+| `Injury` Incapacitated, after it | ⭐ `Wounded.Lying.<id % 6>` (crossfade 1.2 s) | Laying Breathless · Laying Nodding · Laying Moaning · Writhing In Pain · Picking At Shirt · Laying Idle |
+| `CarryMode` Stretcher, alive | `Wounded.Stretcher` | Laying Sleeping |
+| ⏳ `Gesture` Treating (HROT IR-9, not on the wire) | `Medic.Treat` | the user's tree-planting clip |
+| unused yet | `Wounded.Seizure` · `Wounded.Dying` · `Wounded.Unconscious` | Tonic Seizure · Dying (renamed "Dying Lying": the older `Dying` stays) · Sleeping Idle |
+
+⭐ Fallbacks: a kit without the set holds the fall (`Wounded.*` → `Dying`). The same pass retargeted the later Mixamo batches (`U42` … `U49`: climbing,
+ladder, rope, sitting, swimming, the trench steps) onto every body that lacked them — every soldier / special kit now 50 roles, the crowd kits 45
+(their missing five fall back as before). The DPS `CarryMode` is read now (it was not). Rail: `Hrot.Dps.People.Look` (the U-69 block).
+
 ## ⭐ U-68 City bodies, the ambulance with rear doors, the police car, the stretcher — and the BEACON *(unreal-ig, `2026-12-29`; build-state: BUILT — lab pictures ✅, live ⏳ waits for HROT's types and the light groups on the wire)*
 
 🔒 User: *"few more soldier variation characters for rigging"* · *"ambulance - that one would need to cut openable rear doors to move stretcher with

@@ -56,6 +56,14 @@ ROLES = {
     "Descent.Hang": "RTG_Hanging-parachute.*",
     # the free-fall ARCH (user 2026-12-22: "the same animation as for the dead soldier who is laying on the ground face down"): the prone death, held lying
     "Descent.Arch": "RTG_Prone_Death.*", "Descent.Rope": "RTG_Hanging-rope.*", "Descent.Seated": "RTG_Sitting-Idle.*",
+    # U-69 (user 2026-12-29: "animations laying for wounded people" · "usable as a medic treating the wounded lying patient" · "the Laying Sleeping
+    # might fit also the laying on the medical stretcher"): the user's Mixamo set. A man DOWN but alive (HROT Incapacitated) lies in one of the six
+    # Wounded.Lying.<k> loops, picked by his entity id so a group of casualties does not move in step
+    "Wounded.Lying.0": "RTG_Laying_Breathless.*", "Wounded.Lying.1": "RTG_Laying_Nodding.*", "Wounded.Lying.2": "RTG_Laying_Moaning.*",
+    "Wounded.Lying.3": "RTG_Writhing_In_Pain.*", "Wounded.Lying.4": "RTG_Picking_At_Shirt.*", "Wounded.Lying.5": "RTG_Laying_Idle.*",
+    "Wounded.Seizure": "RTG_Tonic_Seizure.*", "Wounded.Dying": "RTG_Dying_Lying.*", "Wounded.Unconscious": "RTG_Sleeping_Idle.*",
+    "Wounded.Stretcher": "RTG_Laying_Sleeping.*",   # lying on a stretcher (HROT CarryMode Stretcher)
+    "Medic.Treat": "RTG_Medic_Treating.*",          # kneeling over a casualty (a tree-planting clip) - HROT's Treating gesture, when it exists
 }
 
 
