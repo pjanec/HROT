@@ -61,6 +61,16 @@ public sealed record ToolStripTileViewModel(string Id, string Label, bool Lit, b
 {
     /// <summary>The labels of a dropdown entry's members — what picking the tile would offer.</summary>
     public IReadOnlyList<string> Members { get; init; } = Array.Empty<string>();
+
+    /// <summary>⭐ CE-18110 — the narrow ▾ BAR beside a family tile: the rect that OPENS the family. ⛔ Clicking
+    /// just right of the tile misses it (measured on the Terrain strip), so the bar publishes its own rectangle.</summary>
+    public float BarX { get; init; }
+    /// <inheritdoc cref="BarX"/>
+    public float BarY { get; init; }
+    /// <inheritdoc cref="BarX"/>
+    public float BarX2 { get; init; }
+    /// <inheritdoc cref="BarX"/>
+    public float BarY2 { get; init; }
 }
 
 /// <summary>
@@ -201,7 +211,11 @@ public abstract class ToolStripWindow : ManagedWindow
             members = list;
         }
         _tiles.Add(new ToolStripTileViewModel(e.Id, e.Tooltip, e.IsLit?.Invoke() ?? false,
-            e.Family is { Count: > 0 }, min.X, min.Y, max.X, max.Y) { Members = members });
+            e.Family is { Count: > 0 }, min.X, min.Y, max.X, max.Y)
+        {
+            Members = members,
+            BarX = e.LastBar.Min.X, BarY = e.LastBar.Min.Y, BarX2 = e.LastBar.Max.X, BarY2 = e.LastBar.Max.Y,
+        });
     }
 
     /// <summary>⭐ CE-18110 — the strip's model, published every frame it draws.</summary>

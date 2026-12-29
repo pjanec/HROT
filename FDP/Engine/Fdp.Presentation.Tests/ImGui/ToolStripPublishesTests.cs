@@ -31,6 +31,22 @@ public class ToolStripPublishesTests
         Assert.Contains("Runway", tile.Members);
     }
 
+    /// <summary>
+    /// ⭐⭐ <b>The ▾ bar has its OWN rectangle.</b> 📌 Measured on the Terrain strip: clicking just right of the
+    /// tile (<c>x2 + 6</c>) does NOT open the family — the bar is a separate hit zone, so it publishes its own rect.
+    /// </summary>
+    [Fact]
+    public void AFamilyTilePublishesTheBarThatOpensIt()
+    {
+        var tile = new ToolStripTileViewModel("##ts_earthworks", "Earthworks", false, true, 661, 183, 675, 209)
+        {
+            Members = new[] { "Runway" },
+            BarX = 676, BarY = 183, BarX2 = 684, BarY2 = 209,
+        };
+        Assert.NotEqual(tile.X2, tile.BarX);
+        Assert.Equal((676f, 183f, 684f, 209f), (tile.BarX, tile.BarY, tile.BarX2, tile.BarY2));
+    }
+
     /// <summary>⭐ A plain tile has no family and offers no members — the walk clicks it directly.</summary>
     [Fact]
     public void APlainTileOffersNoMembers()
