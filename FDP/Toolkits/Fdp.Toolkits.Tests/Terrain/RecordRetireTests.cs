@@ -18,7 +18,7 @@ namespace Fdp.Toolkit.Terrain.Tests
     /// </summary>
     public sealed class RecordRetireTests
     {
-        [ComponentId(510)]
+        [ComponentId(506)]   // ⭐ CE-3923 — was 510, production LiquidStream (CE-3909): 506 is in R-44's test-only range (500–511) and free on every lane
         private struct Note : IKeyedRecord<int, NoteItem>
         {
             public int Key, Value;
