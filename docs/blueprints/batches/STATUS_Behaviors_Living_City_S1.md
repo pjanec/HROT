@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-28 night
+updated: 2026-12-29 02:45
 current-answer: the queue table — the hourly self-wake-up continues the FIRST row not ✅
 related-designs:
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Backend_Living_City_S1.md — the handoff (scope frozen at b5ef2a9fdd)
@@ -17,7 +17,8 @@ test projects you run; a premise that measures FALSE ⇒ `DECISIONS_Behaviors_Li
 
 | # | row | state |
 |---|---|---|
-| 3 | CE-13292 vehicles through a Garage door | ✅ path + N2 + reach (`e13789873b`, ported onto backend's `DoorKindOf`) · ⏳ `lc-garage-drive` waits on `living-town` (terrain) |
+| 3 | CE-13292 vehicles through a Garage door | ✅ path + N2 + reach (`e13789873b`, ported onto backend's `DoorKindOf`) · ✅ `lc-garage-drive` 5/5 (`2026-12-29`) |
 | 12 | CE-13301 `--macro` tier | ✅ `8783d57a10` |
-| 6 | CE-13295 station launch / recovery | 🔨 the worker builds it (`StationLaunch` + the boat recovery generalised + the bay door shut + `lc-station-launch`); decisions in Urban Incident §19.3 |
+| 6 | CE-13295 station launch / recovery | ✅ `66b8e9f8cb` (worker) + the vehicle door reach + 2.5 m (`ec0f52c6b5`) + D-25 the group under the station (CE-2622); `lc-station-launch` 8/8 · ⏳ backend: the post's collision body, the roof pad ([NOTE](NOTE_Behaviors_To_Backend_Station_Post_Collides.md)) |
+| — | CE-19036 params half | ✅ `b05dfa8b30` — the params sweep judges a run-variant `$between` at its lower bound, as the load does (the DIS half stays tutorial's) |
 | — | done meanwhile | ✅ smoke 77/77 after CE-2621 (five frame reds were coordinator's CE-3425 fast path — guarded, `d4821a1066`) · ✅ CE-2619 `ua-hill-attack` PASSES (`7cbc758faa`) |

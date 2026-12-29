@@ -932,4 +932,18 @@ sequenceDiagram
 |---|---|---|
 | the recovery's home | ⭐ the BOAT rule, generalised in place: `ShipToShore.TryRecover` (already walks every `DroneHqLink` holder, already removes the seat-preset crew) also takes a GROUND vehicle whose HQ carries `StationDto` — home = the bay point (`DroneHqs.LaunchPointOf`), radius `StationRecoverMetres` = 6 m, its order's destination at home, at rest, undamaged | `DroneStrikeGroupSystem.TryRecover` (§19.2's box): drone-shaped (airborne, battery) and removes no crew — a second crew-removal would be the duplicate |
 | the shut door | the recovery CLOSES the bay's Garage door after the vehicle is removed (a `DoorCommandEvent` Close to the door of the station's building nearest the bay) | §19.2's "home = idle AND the door shut": nothing shuts it — circular |
+| the group under the station (D-25) | ✅ as built `2026-12-29` (CE-2622): where the group settles, a station's group is put under the station by the same `CmdAssignSubordinate` its vehicles get (Designation Support) | a second subordination path |
 | the play | S1: the launch carries NO play; the scenario's operator `do` rows order the vehicle out and back (D-25: nothing orders a station until the S3 HQ) | a mission plan authored for the vehicle: it does not exist at load — its name is made at launch (`DroneNameOf`) |
+
+⭐ **As built `66b8e9f8cb` (row 6, `2026-12-29`; CE-13295).** `StationLaunch` (`Brains/StationLaunchBehavior.cs`, params {Type, Count}) asks `DroneStrikeGroups.Request` with no play;
+`ShipToShore.TryRecover` takes a station's vehicle (`StationRecoverMetres` 6, rest < 0.5 m/s, landed) and `CloseBayDoor` shuts the Garage door nearest the bay.
+Proof `scenarios/tests/lc-station-launch`, rails `DroneStrikeGroupsTests.CE13295_*` / `ShipToShoreTests.CE13295_*`. Deviations and findings:
+
+| | ⭐ as built / measured |
+|---|---|
+| crew on board | the recovery is blocked by a live rider in a seat with NO preset (a patient), not by every passenger seat — the ambulance's paramedic sits in a passenger seat |
+| the pad | not built: an aircraft too is launched at, and recovered to, the BAY point (§19.2's pad is open) |
+| D-25 "the group under the station" | ⛔ NOT done: `DroneStrikeGroupSystem.Settle` subordinates the vehicles to their GROUP only; the group has no superior |
+| ⚠ the door's reach | a vehicle stopped farther than half its length + 1 m from a closed door never gets it opened (`DoorPassageSystem.ReachOf`; the car brakes short of it). The station template's bay point must lie within that of the door; the scenario's post stands 3.5 m behind a bay point 3.5 m inside |
+| ⚠ the post is in the way | the station post (a physical body) and a 5.9 m vehicle's collider circle (2.95 m) leave 0.25 m at the bay point: stopping on the point scrapes both, and a damaged vehicle is never taken back. The scenario orders it back to a point 1.5 m short of the bay point |
+

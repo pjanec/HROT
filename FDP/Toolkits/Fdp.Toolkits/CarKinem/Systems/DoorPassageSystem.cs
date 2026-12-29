@@ -271,7 +271,7 @@ namespace CarKinem.Systems
         }
 
         /// <summary>⭐ <c>CE-13292</c> (Living City S1, D-7) — how near a door's centre a mover is "at the door": a person <see cref="DoorRules.ReachMetres"/>; a VEHICLE
-        /// half its length + 1 m (its position is its centre — its nose reaches the door first; 📐 a car is ~4.5 m, a fire engine ~10 m).</summary>
+        /// half its length + 2.5 m (its position is its centre — its nose reaches the door first; 📐 a car is ~4.5 m, a fire engine ~10 m).</summary>
         public static float ReachOf(EntityRepository repo, Entity e)
         {
             var cls = Fdp.Toolkit.Motion.Locomotions.Of(repo, e);
@@ -281,8 +281,9 @@ namespace CarKinem.Systems
             return System.MathF.Max(DoorRules.ReachMetres, length * 0.5f + VehicleReachMarginMetres);
         }
 
-        /// <summary>⭐ CE-13292 (D-7) — a vehicle's door reach beyond its half length (m).</summary>
-        public const float VehicleReachMarginMetres = 1f;
+        /// <summary>⭐ CE-13292 (D-7) — a vehicle's door reach beyond its half length (m). ⭐ CE-13295: was 1 m — 📐 lc-station-launch, the ambulance (5.9 m)
+        /// braked to a stop 4.23 m from its closed bay door, outside the 3.95 m reach, and waited for good. 2.5 m covers a vehicle stopping short of a shut leaf.</summary>
+        public const float VehicleReachMarginMetres = 2.5f;
 
         private void CannotPass(EntityRepository repo, Entity e, ref DoorPassage p)
         {

@@ -282,6 +282,74 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-13295</c> — <c>StationLaunch</c>: a station with two ambulances in stock sends one — asked once (one group, one vehicle linked to it), the stock
+        /// falls to 1; a type it does not hold (or more than it holds) fails with nothing changed. 🔴 Red-proof (compiles): <c>Asked</c> not set ⇒ a second ask.
+        /// </summary>
+        [Fact]
+        public void CE13295_AStationLaunches_OneVehicleOfItsStock_AskedOnce()
+        {
+            var station = Post(fpv: 0, recon: 0);
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = TkbEntityTypes.Truck_Ambulance, Count = 2 } } }));
+            var block = default(StationLaunchBehavior.Blackboard);
+            var order = System.Text.Json.JsonSerializer.Deserialize<StationLaunchParams>("{\"Type\":176}", Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            StationLaunchBehavior.Resolve(in order, ref block, _w, station);
+
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block.Launch, station, _w));
+            Assert.Equal(1, DroneStocks.CountOf(Stock(station), TkbEntityTypes.Truck_Ambulance));
+            var asked = Asked();
+            Assert.Equal(2, asked.Length);
+            Assert.Single(asked, r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad);
+            var vehicle = Assert.Single(asked, r => (long)r.TkbType == TkbEntityTypes.Truck_Ambulance);
+            Assert.Contains(vehicle.InitialComponents!, c => c is DroneHqLink);
+            Assert.Equal(Fbt.NodeStatus.Success, StationLaunchBehavior.Launch(ref block.Launch, station, _w));
+            Assert.Empty(Asked());
+
+            var tooMany = new StationLaunchBehavior.LaunchState { Type = TkbEntityTypes.Truck_Ambulance, Count = 2 };
+            var none = new StationLaunchBehavior.LaunchState { Type = TkbEntityTypes.Car_NewsVan, Count = 1 };
+            Assert.Equal(Fbt.NodeStatus.Failure, StationLaunchBehavior.Launch(ref tooMany, station, _w));
+            Assert.Equal(Fbt.NodeStatus.Failure, StationLaunchBehavior.Launch(ref none, station, _w));
+            Assert.Equal(1, DroneStocks.CountOf(Stock(station), TkbEntityTypes.Truck_Ambulance));
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-2622</c> (PLAN_Living_City D-25) — a STATION's launched group settles UNDER the station (its vehicles under the group, as every group); a drone
+        /// post's group is under nobody. 🔴 Red-proof: the station test dropped ⇒ no group-to-station assignment ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE2622_AStationsLaunchedGroup_SettlesUnderTheStation_ADronePostsDoesNot()
+        {
+            var station = Post(fpv: 2);
+            const long StationType = 9466;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var t = new Fdp.Interfaces.TkbTemplate("test station", StationType);
+            t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto());
+            db.Register(t);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            var sys = new DroneStrikeGroupSystem();
+            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Fpv, 1) }, "", ""));
+            var asked = Asked();
+            var group = Create(asked[0]);
+            var vehicle = Create(asked[1]);
+            _w.Bus.SwapBuffers();
+            sys.Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            var assign = _w.Bus.Read<CmdAssignSubordinate>().ToArray();
+            Assert.Contains(assign, a => a.Subordinate == vehicle && a.Commander == group);
+            Assert.Contains(assign, a => a.Subordinate == group && a.Commander == station);
+
+            var post = Post(fpv: 2);
+            Assert.True(DroneStrikeGroups.Request(_w, post, new[] { (Fpv, 1) }, "", ""));
+            var asked2 = Asked();
+            var group2 = Create(asked2[0]);
+            Create(asked2[1]);
+            _w.Bus.SwapBuffers();
+            sys.Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            Assert.DoesNotContain(_w.Bus.Read<CmdAssignSubordinate>().ToArray(), a => a.Subordinate == group2);
+        }
+
+        /// <summary>
         /// ⭐⭐ DW-28 — TWO requests ⇒ TWO groups at once: nothing is assigned while they do not exist here; once they do, each group gets ITS drones (and only its) and its
         /// play, and the wait is over. 🔴 Red-proof: assigning without waiting for every drone ⇒ red.
         /// </summary>

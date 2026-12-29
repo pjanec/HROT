@@ -1,0 +1,136 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13292 (Living City S1; docs/DESIGN_Building_Interiors.md \u00a73m.B, door rule N2) - a car drives out of a house garage through its Garage door and back in. The car stands inside the bay of house-garage-1 on living-town (bay 189.6-196 x 256.5-265.5, the 4.8 m Garage door 'bay' in the south wall, shut). At 5 s the operator orders it to a street point 30 m south; at 70 s back into the bay. Judge: the bay door opens for it; the car reaches the street point within 60 s and the bay within 60 s of the second order; it never passes the house's Single doors (the front door, the door from the bay into the house)."
+  },
+  "entities": {
+    "13292000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          261.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Car",
+        "ForceId": "Neutral"
+      }
+    },
+    "13292000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          261.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Garage bay",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "garage-bay"
+      }
+    },
+    "13292000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          192.8,
+          226.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Street point",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "street-point"
+      }
+    },
+    "13292000-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          183.5,
+          256.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Front door",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "front-door"
+      }
+    },
+    "13292000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          189.6,
+          263.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "House-bay door",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "house-bay-door"
+      }
+    }
+  }
+}
