@@ -461,7 +461,7 @@ Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.p
 - Bay door by EQS (behaviors CE-2624): agreed, kept separate from the pad query.
 - **SMOKE 76/76 + 2/2, 0 VOID** (`20261229-101208`).
 
-## 2026-12-29 — Living City S3 (HANDOFF_Coordinator_To_Backend_Living_City_S3, R-4456) — IN PROGRESS
+## 2026-12-29 — Living City S3 (HANDOFF_Coordinator_To_Backend_Living_City_S3, R-4456) — ✅ DONE
 
 | # | row | state |
 |---|---|---|
