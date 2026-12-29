@@ -1364,7 +1364,7 @@ classDiagram
   class RoadCrossingsGenerator { <<NEW, FDP Spatial/Eqs>> where the road graph crosses the outer ring }
   class RoadGraphIndex { <<existing>> Navigation/RoadGraphIndex.cs }
   class CoverPointsGenerator { <<existing>> the generator PATTERN copied }
-  class IncidentPicture { <<existing, IR-20>> the report path — scene secure }
+  class IncidentPicture { <<NOT BUILT — behaviors S3 CE-13315>> the report path — scene secure }
   SecureSceneBehavior --> SecureSceneState
   SecureSceneBehavior ..> FindRoadCrossings : asks ONCE
   FindRoadCrossings --> RoadCrossingsGenerator
@@ -1434,6 +1434,25 @@ of row 1; everything else in §22.1's class diagram already existed. Rails: `Roa
 roofs, frames, set-back, hunters, shoot-and-move, a 900-line staged ask machine. The cordon's rule is "one post per road in, facing out", so `SecureScene` reuses
 `HoldTheLineBehavior` and `CoveragePosts` as §22.1 draws it, and takes nothing from `DefencePosts`. ⚠ If the cordon ever needs men ASSIGNED to posts by coverage,
 `DefencePlan.PickAll`'s nearest-free assignment is the piece to lift — not the table.
+
+#### 22.1a-bis ⚠ A PREMISE OF §22.1 MEASURES FALSE — `IncidentPicture` is NOT built *(aero, `2026-12-29`; R-106)*
+
+📐 **Measured** (`scripts/find.sh IncidentPicture`): **zero code hits** — every hit is in `docs/`. §22.1's class diagram labels it `<<existing, IR-20>>`; that
+label was **wrong** and is corrected above. It is **behaviors' S3 row CE-13315** (the dispatch HQ), dispatched `2026-12-28` and not yet landed — §18.1 moved the
+picture onto the HQ, and the [S4 handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md) itself says the HQ "orders the cordon
+later and reads its report".
+
+⇒ **R-106: the item is not stopped, the blocked PART is.** Everything in §22.1 except the last arrow is unaffected — the rings, the ask, the gap fill, the posts,
+the facing, and knowing that every post is held.
+
+| the reporting half, as built now | why not the alternatives |
+|---|---|
+| ⭐ **`SecureScene` sets `Secure` in its OWN state** once every post is held, and that is what `ir-police-cordon` checks | — |
+| ⛔ build a minimal `IncidentPicture` here | **a second producer of one piece of state** (ruling 9, R-132) — behaviors owns it, and two copies of a shared picture is exactly the disease |
+| ⛔ wait for CE-13315 | the protocol forbids waiting; the rest of the row is buildable today |
+
+⭐ **When behaviors lands CE-13315, the publish is ONE line** from the same `Secure` flag — a NOTE goes to that lane so the wiring is theirs to finish, not a
+second mechanism of mine.
 
 #### 22.1b How a post is GIVEN and FACED — the commander→member seam, measured *(aero, `2026-12-29`; build-state: READY-TO-BUILD — R-4456)*
 
