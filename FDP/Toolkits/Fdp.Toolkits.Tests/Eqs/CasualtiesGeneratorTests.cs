@@ -133,6 +133,33 @@ namespace Fdp.Toolkit.Tests.Eqs
             Assert.Equal(-1, new CasualtiesGenerator().Generate(medic, ref sensor, _w, found));
         }
 
+        /// <summary>
+        /// ⛔⛔ <c>CE-13329</c> — THE SAME QUERY ON THE SOLVER'S SNAPSHOT, which is what actually runs. The solver never reads the live world:
+        /// it reads an <c>EntityRepository.SyncFrom</c> snapshot, and only SNAPSHOTABLE component tables travel. 📌 This rail exists because
+        /// `ir-medics-treat` found nobody while this class's live-world rails were all green — the gap between the two IS the bug surface.
+        /// </summary>
+        [Fact]
+        public void CE13329_TheQueryAnswersOnTheSolversSnapshot_NotOnlyOnTheLiveWorld()
+        {
+            var medic = Man(0f, Max);
+            var downNear = Man(20f, 20f);
+            Man(5f, 50f);
+
+            using var snapshot = new EntityRepository();
+            snapshot.SyncFrom(_w);   // exactly what the EQS solver reads
+
+            Assert.True(snapshot.IsComponentTypeRegistered<Health>(), "Health must reach the solver's snapshot");
+            Assert.True(snapshot.IsComponentTypeRegistered<InjuryThresholds>(), "InjuryThresholds must reach the solver's snapshot");
+
+            var sensor = Ask(medic, Vector3.Zero, 200f);
+            Span<EqsResult> found = stackalloc EqsResult[8];
+            int n = new CasualtiesGenerator().Generate(medic, ref sensor, snapshot, found);
+
+            Assert.True(n > 0, "the solver's snapshot must answer, not come back empty");
+            Assert.Equal(2, n);
+            Assert.Equal((long)downNear.PackedValue, found[0].EntityId);
+        }
+
         /// <summary>⭐ The template is discovered by the production registry and its id is the canonical hash of its asset.</summary>
         [Fact]
         public void CE13329_TheTemplate_IsRegisteredUnderItsCanonicalId()

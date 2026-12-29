@@ -1512,19 +1512,35 @@ the next ask skips him and the next casualty comes up **by itself**. ⛔ No list
 ignored during a warm-up and must repeat `EmptyAsksBeforeDone` times; any casualty found resets the count. Railed
 (`CE13329_OneEmptyAnswerDoesNotEndHisDay`), red-proved.
 
-⚠⚠ **AND THAT WAS NOT THE WHOLE CAUSE — stated plainly because the scenario still FAILS.** With the latch fixed, `ir-medics-treat` is unchanged: no
-casualty is stabilised and ⛔ **a medic never even reaches the scene**. Measured so far, by probe rows in the scenario itself:
+✅ **`ir-medics-treat` PASSES 8/8** *(`2026-12-29`)*: all four living casualties stabilised (Down 2 at 16.8 s, Down 1 at 29.5 s, Hurt 1 at 40.5 s,
+Hurt 2 at 54 s), **the incapacitated before the wounded**, the dead man passed by, nobody healed.
 
-| probe | verdict |
+### 21.7a ⛔⛔⛔ WHY IT DID NOT WORK — **an armed medic saw the casualties as ENEMIES** *(measured, not guessed)*
+
+📌 **The cause, found by running the thing and reading the medic's own components over HTTP** (`--mode editor`, `/entities/{id}`):
+
+| the chain | evidence |
 |---|---|
-| a medic runs SOME behaviour | ✅ PASS at t 0.25 s |
-| a medic leaves the start line | ✅ PASS |
-| the casualties carry `InjuryThresholds` / a bleed rate | ✅ PASS — ⛔ so the data is NOT the problem |
-| a medic reaches the scene (12 m) · reaches any casualty · ever shows `Treating` | ⛔ **FAIL** |
-| the dead man is never treated · nobody is healed | ✅ PASS (⚠ these pass vacuously while nobody is treated at all) |
+| the casualties were authored `ForceId: Neutral`, the medics `Friend` with a military type (TKB 2002) | the scenario's own JSON |
+| ⇒ the medics' **`TargetMemory` held the CASUALTIES as threats at score ≈ 499**, and `UnderFire.LastTime` kept moving | the live dump of `Paramedic 1` |
+| ⇒ a **`FightFromCover` REACTION** (hash `428755516`) preempted `MedicalResponse` every few seconds — measured switching at t 2.2 s, back at 5.3 s, preempted again at 16.7 s, back at 22.4 s | `BehaviorState.{ActiveBehaviorHash,Origin}` sampled each second |
+| ⇒ each preemption runs the deactivator, which clears the state ⇒ **the 6 s treatment clock restarted before it ever elapsed** — in the harness nobody was treated at all | the in-node trace: ask answers `count=4` at t 0.07 s, he walks, and then everything stops |
 
-⇒ ⭐ the open question is whether the ask is ever ANSWERED on a live node — the log shows no EQS activity at all. ⛔ **Until `ir-medics-treat`
-passes, R-4277 says this feature does not work**, whatever the rails say.
+⭐ **The fix is in the SCENARIO, not the behaviour: one side.** With every unit `Friend` the reaction never fires and the medics work.
+⚠ **The lesson, worth more than the fix:** ⛔ a casualty authored on another side is not a neutral bystander to an armed man — **he is a target**,
+and the threat layer outranks the task layer. ⭐ Any scene with armed responders and casualties authors them on ONE side unless the fight is the point.
+
+### 21.7b ⚠ What this exposed and did NOT fix — **two findings, filed not buried**
+
+| finding | state |
+|---|---|
+| ⛔ **Both medics pick the SAME casualty** (measured: both walked to Down 2 at (144, 146)) — there is no claiming, so two medics can work one man while another bleeds | `CE-14042`, open. ⭐ It still passes here because the second medic re-asks and the first has stabilised his man by then — ⚠ that is luck of timing, not a design |
+| ⚠ **Casualties bleed while they wait**: measured health 20 → 11 and 50 → 18 over a minute, and in one free-running editor pass **Hurt 1 bled to death before a medic reached him** | realistic, and the reason triage exists — ⭐ but it means the outcome depends on how many medics the scene has. Noted in §21.6; ⛔ no row asserts all four survive by a fixed time |
+
+⛔ **HISTORY — the three theories this replaced, each disproved by measurement:** the one-empty-answer latch *(fixed and railed, but it changed
+nothing)* · the solver snapshot's component mask *(components are snapshotable by default — railed:
+`CE13329_TheQueryAnswersOnTheSolversSnapshot`)* · a zero search radius from unresolved params *(the trace shows `search=100` throughout)*.
+⚠ A fourth, *"stepping breaks it"*, was **my own instrument lying**: `POST /sim/step {"steps":300}` advanced 0.05 s, not 5 s.
 
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
