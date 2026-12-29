@@ -308,3 +308,15 @@ them into marker entities (IR-37). Every place is found from the incident point,
 | **NL-1** | **street lights** (PL-9): poles derived AT LOAD from the road net — every 30 m along a road, alternating sides, ⛔ none on a motorway link or a track; a light source in the ONE per-frame `SceneLights` list (Sensor_View §9, L-1 / L-3), radius 12 m, warm white, ON while the sun is below −4° (the weather's sun) | Sensor_View §9; Weather_And_Time |
 | **NL-2** | **lit windows**: per building, a seeded share of its windows lit by hour — residential 18:00–23:00 rising to 60 %, then falling to 10 % by 02:00; shops and offices lit in their opening hours; emissive only (⛔ not 16 lights per building — L-3's budget), seen in every view (L-2) | PL-9; Sensor_View L-2 / L-3 |
 | **NL-3** | the IG: both exported (pole positions + the lit-window schedule per building) with a NOTE to unreal-ig; ⛔ perception is unchanged in this row (local light does not yet change who sees whom — say so in the design) | PL-9 |
+
+⛔ **§10 NL-1…NL-3 WITHDRAWN `2026-12-29`** — R-5085 (user, earlier): street lights and lit windows are UNREAL's picture; HROT builds none. The terrain lane
+withdrew CE-13326 / CE-13327 correctly; the coordinator had missed the ruling. PL-9's night in HROT is only "schedules thin the streets" (S2).
+
+## 11. S4's medics — aero, in parallel *(2026-12-29; R-4456; user: "Chexk lanes some are idle")*
+
+| # | default | basis |
+|---|---|---|
+| **MD-1** | `TreatCasualty` — the ONE shared step of Urban Incident §20.1: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time · the Stabilise interaction to his Health owner (the revive path, Injury §9; ⛔ the medic never writes his health) · gesture cleared. Treatment time SOP on the medic's type: P1 (`Incapacitated`) 60 s, P2 (`Wounded`) 30 s | §20.1; IR-9 |
+| **MD-2** | `MedicalResponse` on a paramedic team: search the scene (inside the inner ring when the cordon's scene marker exists, else 40 m round `@Scene`), triage by IR-8 — `Incapacitated` first, then `Wounded`, nearest first, the walking wounded at the CCS last, the dead skipped — and treat each with `TreatCasualty`; keep 15 m from any fire (SP-2's hazard test) | §3.2; IR-8 / IR-9 |
+| **MD-3** | the squad medic `CasualtyCare` calls `TreatCasualty` before its carry (§20.1) — ⛔ never a second treatment step | §20.1 |
+| **MD-4** | the stretcher to the ambulance and the hospital hand-over (IR-15) WAIT on drone's CE-15035 (a carry ordered from a trigger never picks up); build them the moment it lands, with `StretcherToVehicle` (drone's, CE-13318) — ⛔ never a workaround | §3.2; IR-15 |
