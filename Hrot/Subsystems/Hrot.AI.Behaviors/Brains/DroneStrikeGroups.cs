@@ -26,6 +26,14 @@ namespace Hrot.AI.Behaviors.Brains
         internal static bool IsStation(EntityRepository world, Entity hq)
             => Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() != null;
 
+        /// <summary>⭐ <c>CE-13315</c> — who a station's launched group joins: the station's commander when that is a live <c>SupportCommand</c> HQ, else the station.</summary>
+        internal static Entity HeadquartersOf(EntityRepository world, Entity station)
+        {
+            if (!world.IsComponentTypeRegistered<UnitSubordinate>() || !world.HasComponent<UnitSubordinate>(station)) return station;
+            var commander = world.GetComponentRO<UnitSubordinate>(station).Commander;
+            return !commander.IsNull && world.IsAlive(commander) && !SupportCommandBehavior.NotCommandingSupport(commander, world) ? commander : station;
+        }
+
         /// <summary>
         /// ⭐ <c>CE-3921</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.2) — the ONE "where does a STATION's AIRCRAFT start and land":
         /// its roof pad (<c>StationDto.Pad</c>: a local point). False — the bay — for anything else: not a station, no pad.
@@ -303,9 +311,10 @@ namespace Hrot.AI.Behaviors.Brains
                     for (int k = 0; k < p.DroneNames.Count; k++)
                         if (world.Bus.IsRegistered<CmdAssignSubordinate>())
                             world.Bus.Publish(new CmdAssignSubordinate { Subordinate = FindDrone(world, p.DroneNames[k], force), Commander = group, Designation = TacticalDesignation.Wingman });
-                    // ⭐ CE-2622 (PLAN_Living_City D-25) — a STATION's launched group is the station's until the dispatch HQ (S3) takes it: the same event, once more
+                    // ⭐ CE-2622 (PLAN_Living_City D-25) / CE-13315 (§21.4) — a STATION's launched group joins the station's commander when that is a
+                    //   SupportCommand HQ, else it stays the station's: the same event, once more
                     if (DroneStrikeGroups.IsStation(world, hq) && world.Bus.IsRegistered<CmdAssignSubordinate>())
-                        world.Bus.Publish(new CmdAssignSubordinate { Subordinate = group, Commander = hq, Designation = TacticalDesignation.Support });
+                        world.Bus.Publish(new CmdAssignSubordinate { Subordinate = group, Commander = DroneStrikeGroups.HeadquartersOf(world, hq), Designation = TacticalDesignation.Support });
                     // ⭐ CE-13122 — a BOAT WAVE's group is a unit of boats, never an infantry squad: no squad SOP of its own (📌 sr-raid-opposed: the default squad SOP
                     //   reacted to the beach sentry — ReactToContact over BoatWave — gave the RHIBs a man's AdvanceTo / CombatPosture and they drifted back to the ship; the
                     //   men aboard keep their own squads' SOPs). Set at Superior, so the type's default cannot take it back.
