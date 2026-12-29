@@ -60,12 +60,26 @@ the naval breach is modelled elsewhere or as data. ⛔ Not established which —
 
 ⭐ And **`M72 LAW` places as an ENTITY of its own** (`TKB 605`) — ⇒ ⭐⭐ **a weapon is a thing on the ground; a rocketeer is a MAN PLUS THAT KIT.**
 
-⇒ ⏳ **What remains for this row:** equip a rifleman with the LAW, then fire at the craft and read `buildingBreaches` for a `frame/` hole.
-⭐⭐ **That is the `DeviceEquip.KitOf` + `HrotForms.DeviceName` surface — already filed as `CE-18092`** *(the order-param render path)*, so this take is
-**blocked on a gap this lane already owns**, ⛔ not on anything unknown.
+⇒ ⏳ **What remains for this row:** give a rifleman the LAW, then fire at the craft and read `buildingBreaches` for a `frame/` hole.
 
-⚠ **Said plainly:** T90's four models are **4/4** and its lesson is proved by them; ⛔ what is unfinished is the **hand-built** half of the row, and
-the reason is named rather than left as *"⏳"*.
+⛔⛔⛔ **CORRECTED TWICE — I called this "blocked" twice and it is NOT BLOCKED. Both claims were made without measuring.**
+
+| what I claimed | what is true |
+|---|---|
+| ⛔ *"blocked on `CE-18092`"* | that row is about an **order's `Mount` number** — a different surface entirely. ⭐ Named from memory |
+| ⛔ *"blocked on `CE-18109`"* (the `Weapon` combo) | ⚠ closer, and the combo gap was real and is now FIXED — ⛔ **but it is not what this take needs** |
+| ⭐⭐⭐ **the measurement that settles it** | the model's own `TkbIdentity` says **`TkbType: 2020`** = **`AfghanFighterRpg`** ⇒ ⭐ **the rocketeer is a TYPE, not an equipped rifleman** — one pick from the picker, nothing to build |
+
+⭐ **Why I missed it for an hour:** I searched the **Friendly** picker for *"Rocketeer"*, *"rocket"*, *"anti-tank"* — ⛔ the model's shooter is **Red**,
+and its type is named after a fighter, not a weapon. ⇒ 🔒 **read the model's `TkbIdentity` BEFORE guessing search words.** ⭐ The scenario names the
+exact type; the picker is then one search.
+
+⭐ **Also found, and not yet established:** a man's own map menu carries **`Equip`** *(beside `Embark…`, `Properties…`, `AI trace`)* — ⛔ it opened no
+instrumented picker or panel when pressed, so whether kit can be given that way is **unmeasured**, ⚠ and I am NOT filing it as a gap on one press.
+
+⇒ ⏳ **What genuinely remains:** place `AfghanFighterRpg`, fire at the craft, read `buildingBreaches` for a `frame/` hole. ⛔ **No blocker.**
+
+
 
 
 ⚠ **All four models are on `coast`** — the 2 × 2 km terrain that loads in 24–62 s. ⭐ **Not a free choice to change:** the lesson needs open water and a
