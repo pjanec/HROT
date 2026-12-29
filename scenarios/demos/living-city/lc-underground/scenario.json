@@ -1,0 +1,98 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: an underground car park (CE-13303; docs/designs/city-life/DESIGN_Living_Town.md §2) on the free lot east of the square: the 'underground-garage' ground feature at (265, 82), its ramp north. A police car parked on the lower deck (4 m under the ground) is ordered by its mission plan to a street point (246, 130) on the east loop road. Judge: it drives up the ramp and is near the point within 90 s; its height goes from below ground to ground level. Check: scripts/scenario-regression.sh lc-underground"
+ },
+ "entities": {
+  "1c000003-0000-4000-8000-000000000001": {
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "TerrainFeature": {
+    "Kind": 13,
+    "Template": "underground-garage",
+    "HeadingDeg": 0,
+    "Pad": 1,
+    "Seed": 13033
+   },
+   "SimTransform": {
+    "Position": [
+     265,
+     82,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": 0,
+      "Y": 0
+     }
+    ],
+    "Version": 0
+   },
+   "EntityInfo": {
+    "Name": "Underground garage",
+    "ForceId": "Neutral"
+   }
+  },
+  "1c000003-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     260,
+     80,
+     -4.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 166
+   },
+   "EntityInfo": {
+    "Name": "Car",
+    "ForceId": "Neutral"
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "1c000000-0000-4000-8000-000000000001",
+       "executingEngine": "",
+       "behaviorName": "Order.Move",
+       "behaviorParams": {
+        "Location": [
+         246,
+         130,
+         0
+        ],
+        "Speed": 4.0,
+        "ArrivalRadius": 0,
+        "RoadUse": "Unspecified",
+        "Lights": "Unset"
+       },
+       "triggers": []
+      }
+     ]
+    }
+   }
+  }
+ }
+}
