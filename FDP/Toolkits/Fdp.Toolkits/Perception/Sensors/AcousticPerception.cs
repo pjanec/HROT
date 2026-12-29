@@ -150,10 +150,12 @@ namespace Fdp.Toolkit.Perception.Sensors
             => sourceClass is (byte)SoundSourceClass.HeavyWeapon or (byte)SoundSourceClass.Explosion or (byte)SoundSourceClass.SmallArms;
 
         /// <summary>⭐⭐ <c>CE-2629</c> — THE own-side rule of the ring's sounds (the sensor and <c>HearingExplain</c> both ask it): a sound of the
-        /// listener's own force is no contact — ⭐ except to an ANIMAL (every force, CE-4623 AR-4) and, for a LOUD sound (<see cref="IsLoud"/>), to a
-        /// CIVILIAN: violence frightens him whoever makes it (📌 a Neutral bomber's blast was "his own side's" to the Neutral crowd, Living City SD-2).</summary>
+        /// listener's own force is no contact — ⭐ except to an ANIMAL (every force, CE-4623 AR-4) and, for a BLAST, to a CIVILIAN: a bomb frightens him
+        /// whoever set it off (📌 a Neutral bomber's blast was "his own side's" to the Neutral crowd, Living City SD-2). ⛔ NOT his side's gunshots
+        /// (narrowed `2026-12-29`): guests at a celebration do not panic at its shots into the air (📌 ua-armed-celebration went red when they did);
+        /// a Neutral man shooting AT people frightens them through the near misses and hits (CivilianFearSystem).</summary>
         public static bool HisOwnSide(byte force, byte ourForce, byte sourceClass, bool animal, bool civilian)
-            => force == ourForce && !animal && !(civilian && IsLoud(sourceClass));
+            => force == ourForce && !animal && !(civilian && sourceClass == (byte)SoundSourceClass.Explosion);
 
         /// <summary>⭐ <c>CE-2629</c> — the listener is a civilian (his brain's <see cref="Fdp.Toolkit.Civilians.CivilianState"/>, on the node that runs it).</summary>
         public static bool IsCivilian(ISimulationView view, Entity unit)

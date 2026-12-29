@@ -659,8 +659,15 @@ states no burst, as an Explosion where it burst. ⛔ A shooter that states a bur
 ⭐ **`2026-12-29` — and the crowd still heard nothing (`CE-2629`, behaviors).** The ring's own-side rule (*"not his own side's sound"*) dropped
 the blast for every Neutral civilian, because the bomber is Neutral too. ⭐ **As built:** ONE rule, `AcousticPerception.HisOwnSide` — the sensor's
 ring read and `HearingExplain` both call it (they had a copy each): a sound of the listener's force is no contact, except to an ANIMAL (every
-force, CE-4623 AR-4) and, for a LOUD class (`IsLoud`: small arms, heavy weapon, explosion), to a CIVILIAN — violence frightens him whoever makes
-it. ⛔ A soldier still drops his own side's blast; a civilian still drops his own side's steps.
+force, CE-4623 AR-4) and, for a BLAST, to a CIVILIAN — a bomb frightens him whoever set it off. ⛔ A soldier still drops his own side's blast; a
+civilian still drops his own side's steps AND shots. ⚠ **Narrowed the same day** (first built as every `IsLoud` class): backend's smoke run found
+`ua-armed-celebration` red — the guests heard the Celebrant's shots into the air, panicked, and their fear reached him through the crowd. A Neutral
+man shooting AT people still frightens them through the near misses and hits (`CivilianFearSystem`).
+
+⭐ **`2026-12-29` — a burst that is NO BLAST (`CE-2631`, behaviors; found by backend's smoke run, `ua-armed-gas-throwback`).** A launcher's emitter
+states one burst for all its rounds (CE-3278), so a tear-gas canister landing was an Explosion in the ring; since the blast DROP (CE-13312) the rioter
+fell flat at it and never picked the canister up. ⭐ **As built:** `SoundEmissionSystem.NoBlast` — a round whose warhead is Blunt, Irritant, Smoke or
+Water puts no Explosion in the ring (the emitter's linger is still stamped).
 
 ### 8.3 `CE-3282` — the LOSSLESS RING: a short sound is never missed *(backend, `2026-10-20`; Q95 C, approved; build-state: BUILT)*
 
