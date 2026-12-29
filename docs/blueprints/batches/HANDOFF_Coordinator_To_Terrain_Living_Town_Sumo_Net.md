@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → terrain: give `living-town` its SUMO road net (CE-13307, `2026-12-29`, hourly check)
 
-Dispatched at `<DISPATCH>`. Scope frozen at that sha. Take it after the own-reds handoff (its last row, CE-5520, is pushed).
+Dispatched at `2d0c04fa94`. Scope frozen at that sha. Take it after the own-reds handoff (its last row, CE-5520, is pushed).
 
 **Why.** Backend's S1 report (*Open, noted*): `living-town` carries only `roads.json`, so a priority move (`lc-beacon`) waits ~8 s for SUMO and then drives
 our own path (AQ93). The beacon row is therefore proved on the fallback, never on SUMO's emergency handover (`RoadUse.InTrafficPriority` → `TrafficHandover`).
