@@ -1,0 +1,49 @@
+{
+ "$doc": "CE-13332 \u2014 rescue first (FR-2) and the carry from danger (FR-3). \u26a0 EXPECTED RED until a fire source exists that does not kill the man it traps: FireState is [DataPolicy(NoScenario)] so a fire cannot be authored, the only room-igniting warhead is the 8 kg charge, and that charge kills a man at 2.8 m, at 16 m, and upstairs at z 4, at both 15 hp and 100 hp. See DECISIONS_Ship.md \u00a71. The rows below are the SPECIFICATION of the rescue and are kept so the scenario turns green the moment a small incendiary exists.",
+ "runFor": 240,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) the man upstairs SURVIVES the burst \u2014 the dead are no casualty, so this is what makes the rescue real",
+   "on": "health",
+   "who": "Trapped Man",
+   "is": "alive",
+   "after": 10
+  },
+  {
+   "name": "(R) the fire climbs the stair to his room",
+   "on": "fire",
+   "point": [
+    234.8,
+    260.5,
+    4
+   ],
+   "within": 1,
+   "after": 25,
+   "before": 90
+  },
+  {
+   "name": "(R) the fire commander runs the one shared FireResponse",
+   "on": "task",
+   "who": "Fire Commander",
+   "is": "FireResponse"
+  },
+  {
+   "name": "(R) a FIREFIGHTER is sent in to carry him out",
+   "on": "task",
+   "who": "Crew 1",
+   "is": "CarryCasualty",
+   "after": 25
+  },
+  {
+   "name": "(R) and the engine is NOT set to work while he is still in the fire",
+   "never": {
+    "on": "task",
+    "who": "Engine 1",
+    "is": "Firefight"
+   },
+   "after": 25,
+   "before": 60
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: on living-town, a charge bursts beside house C and lights its east room. A WOUNDED MAN lies UPSTAIRS, beyond the burst's reach, and the fire climbs the stair to him after about half a minute. A fire commander runs FireResponse. Judge: the man survives the burst; the fire reaches his room; a FIREFIGHTER is then ordered to carry him out (never a medic \u2014 medics keep clear of the danger radius, which is MD-2's rule, not this one); and the engine is NOT set to work while he is still in there. CE-13332 (FR-2 rescue first, the one exception to C1; FR-3 carried out by firefighters). \u26a0 He is placed UPSTAIRS deliberately: measured, this 8 kg charge kills a man at 16 m on the ground, well past the fire's own 15 m danger radius, so a LIVING casualty cannot be staged beside the ground-floor fire at all."
+ },
+ "entities": {
+  "5a602b64-5f8f-465e-9d65-cccffbe90b61": {
+   "SimTransform": {
+    "Position": [
+     249.2,
+     260.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 618
+   },
+   "EntityInfo": {
+    "Name": "Charge",
+    "ForceId": "Neutral"
+   },
+   "ChargeTimer": {
+    "DetonateAt": 3
+   }
+  },
+  "02f1bc7a-e1a2-4bf3-a258-4d55d90de049": {
+   "SimTransform": {
+    "Position": [
+     234.8,
+     260.5,
+     4.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Trapped Man",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3
+   }
+  },
+  "7c032c6c-8adf-4079-86f3-d1b1d0532d7c": {
+   "SimTransform": {
+    "Position": [
+     160.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Engine 1",
+    "ForceId": "Friend"
+   }
+  },
+  "51cfbbec-7d9f-44e7-ae36-84c01222d23a": {
+   "SimTransform": {
+    "Position": [
+     158.0,
+     152.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Crew 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "eb13ae9c-4720-4c10-80ca-a057516f734f": {
+   "SimTransform": {
+    "Position": [
+     156.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Fire Commander",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "UnitRoster": {
+    "SubordinateEntities": [
+     "51cfbbec-7d9f-44e7-ae36-84c01222d23a",
+     "7c032c6c-8adf-4079-86f3-d1b1d0532d7c"
+    ],
+    "Count": 2
+   },
+   "Behavior": {
+    "Name": "FireResponse",
+    "Origin": "Superior",
+    "Params": {
+     "Scene": [
+      237.5,
+      260.5,
+      1.0
+     ],
+     "Ccs": [
+      200.0,
+      245.0,
+      0
+     ],
+     "Engine": "7c032c6c-8adf-4079-86f3-d1b1d0532d7c",
+     "SearchMetres": 40
+    }
+   }
+  }
+ }
+}
