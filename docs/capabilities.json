@@ -1034,6 +1034,14 @@
      ]
     },
     {
+     "id": "TERRAIN-VEHICLE-GARAGE-DOOR",
+     "capability": "A car drives out of a house garage through its Garage door (it opens for it) and back in, and never through a Single door (CE-13292, door rule N2).",
+     "mechanism": "buildings-doors",
+     "scenarios": [
+      "scenarios/tests/lc-garage-drive"
+     ]
+    },
+    {
      "id": "TERRAIN-UNDERGROUND-POST-STAIR",
      "capability": "A man goes down the stair into a two-storey underground post and is hidden there from an outside observer.",
      "mechanism": "buildings-doors",

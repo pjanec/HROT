@@ -1872,6 +1872,7 @@ sequenceDiagram
 | D-8 (no re-bake) | ✅ the mesh is baked with every door open (a door opening is a gap in the panel; the state is read at query time) — the rail's CLOSED garage door has a vehicle path |
 | the doorway on the vehicle layer | ✅ doorway volumes mark every layer (`Volume.Layers = 0`): a 5 m door bakes into door polygons on the vehicle layer (`DoorPolyCount(Vehicle) > 0`) |
 | ⭐ reach, corrected `2026-12-29` (CE-13295) | `DoorPassageSystem.ReachOf` = half the vehicle's length + **2.5 m** (was + 1 m): 📐 `lc-station-launch`, the ambulance braked to a stop 4.23 m from its shut bay door, outside the 3.95 m reach, and waited for good |
+| ⭐ live, `2026-12-29` | `scenarios/tests/lc-garage-drive` (living-town, house-garage-1): a car in the shut bay is ordered 30 m out and back — the Garage door opens for it, it arrives both ways, never near the front door or the bay-to-house door (Single) — 5/5, also under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1` |
 | rail | `RecastNavmeshFactoryTests.CE13292_AVehicle_PassesOnlyAGarageDoor_NotLocked` (open ✓ with a Door mark · closed ✓ · locked ✗ · a 5 m Single ✗ · a man through the Single ✓); red-proved with N2 as it was |
 
 ## 4. Change map — what each consumer must do
