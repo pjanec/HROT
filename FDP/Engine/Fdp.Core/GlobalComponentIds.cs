@@ -1811,5 +1811,8 @@ namespace Fdp.Core
         /// civilian REMEMBERS of a blast he is about to phone in (where, when his shock ends, whether he has called). ⚠ 487 was measured the only free id
         /// in the "coordinator / a new lane" block 476–495 (NOTE_Backend_To_All_Lanes_Component_Id_Space); drone has no block of its own.</summary>
         public const int WitnessCall = 487;
+        /// <summary>⭐ <c>CE-14042</c> (aero, 2026-12-29) — the casualty a MEDIC has taken, so a second medic skips him and goes to the next
+        /// man. The <c>CoverClaim</c> pattern: the claim lives on the CLAIMER, with an expiry, and the triage query reads it.</summary>
+        public const int CasualtyClaim = 458;
     }
 }
