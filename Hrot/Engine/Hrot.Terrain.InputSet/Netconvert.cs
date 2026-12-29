@@ -15,6 +15,10 @@ public static class Netconvert
 
     public sealed record Located(string? Path, string? Version, string? Problem);
 
+    /// <summary>⭐ CE-5133 — what a set with road plain files and no <c>roads.net.xml</c> means, said the same way by the generator (at the failed netconvert) and the importer.</summary>
+    public const string NoRoadNetWarning = "NO ROAD NET — the input set has road plain files but no roads.net.xml (netconvert was missing or failed when it was generated): " +
+                                           "this terrain has no SUMO roads; install SUMO (scripts/install-sumo.sh) and regenerate";
+
     public static string ExpectedVersion()
     {
         string? root = RepoRoot();

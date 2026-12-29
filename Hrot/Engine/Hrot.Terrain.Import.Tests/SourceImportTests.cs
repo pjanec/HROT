@@ -96,10 +96,17 @@ public sealed class SourceImportTests : IDisposable
         Assert.True(Directory.Exists(navtiles));
         Assert.NotEmpty(Directory.EnumerateFiles(navtiles, "*" + Fdp.Toolkit.Navigation.Recast.NavTilePack.Extension, SearchOption.AllDirectories));   // packs
         var world = TerrainFolderWorld.ReadWorld(def, TerrainFolderWorld.ReadDefinition(def), "mini")!;
+        // ⭐ CE-5522 — since CE-5120 (DESIGN_Terrain_Import_UTM §14) the first load takes its tiles by the prefill's BAKE STAMP (counted as Reused, never FromCache):
+        //   both routes are pinned — the stamped load, and a load that ignores the stamp, which must still find every tile in the prefilled packs
         var factory = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = new Fdp.Toolkit.Navigation.Recast.NavTileCache(Path.Combine(_env.Root, "own-cache")) };
         Assert.NotNull(factory.Build(world));
-        Assert.Equal(0, factory.LastStats.Baked);                    // the first load bakes nothing
-        Assert.True(factory.LastStats.FromCache > 0);
+        Assert.True(factory.LastStamped);                            // the first load takes the prefill's stamp …
+        Assert.Equal(0, factory.LastStats.Baked);                    // … and bakes nothing
+        Assert.True(factory.LastStats.Reused > 0);
+        var unstamped = new Fdp.Toolkit.Navigation.Recast.RecastNavmeshFactory { TileCache = new Fdp.Toolkit.Navigation.Recast.NavTileCache(Path.Combine(_env.Root, "own-cache-2")), IgnoreStamp = true };
+        Assert.NotNull(unstamped.Build(world));
+        Assert.Equal(0, unstamped.LastStats.Baked);                  // without the stamp the packs still serve every tile
+        Assert.True(unstamped.LastStats.FromCache > 0);
     }
 
     /// <summary>
