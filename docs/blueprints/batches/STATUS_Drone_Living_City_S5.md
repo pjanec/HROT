@@ -32,5 +32,18 @@ current-answer: §1 the queue, §2 where row 1 stands
 | ⭐ **[the flight reds](HANDOFF_Coordinator_To_Drone_Smoke_Flight_Reds.md)** — D-1 GCAS, D-2 the take-off heading | ⏳ started: two hypotheses measured, **one refuted** — the simulated recovery DOES carry the real attitude (`FixedWingModel.BodyOf:393` passes `f.Transform.Rotation`), so "the prediction forgets it is inverted" is WRONG. ⚠ Next, needing the machine: run `ac-gcas-inverted` and watch whether the straight-recovery prediction legitimately clears the floor (if it does, the row's expectation is what is wrong, not GCAS) |
 | ⭐ [acro → drone hatch release](HANDOFF_Acro_To_Drone_Hatch_Release.md) | not started |
 
+### D-1 GCAS — SOLVED, one edit PENDING a run *(drone, `2026-12-29`, `d1cb5c9ec1`)*
+⭐⭐ **The code is right; `ac-gcas-inverted`'s premise is wrong.** 📐 Measured through the predictor itself (rail `CE15036_AnInvertedDive_CostsAboutElevenHundredMetresToRecover`):
+inverted, 60° nose-down at 400 m/s, the straight recovery bottoms out **~1085 m below where it began** ⇒ from the scenario's **3 000 m it clears the 150 m floor by 1 860 m**,
+so GCAS must NOT fire and the Viper survives on the pilot's own pull. Only below **~1 235 m** does the recovery fail to clear.
+⛔ **A hypothesis that measured FALSE** (do not re-derive): the prediction does not "forget it is inverted" — `FixedWingModel.BodyOf:393` passes the real
+`f.Transform.Rotation` and `Steer3D.Step` models the roll-then-pull.
+
+| ⏭ **THE PENDING EDIT** — exactly this, when the machine is free | |
+|---|---|
+| ① | `scenarios/demos/air/ac-gcas-inverted/scenario.json`: the Viper's `SimTransform.Position[2]` **`3094.9` → `1094.9`** (AGL 3 000 → 1 000, where the recovery bottoms out below the ground ⇒ GCAS must take the stick), and the header's *What* says why the height IS the test |
+| ② | re-run `scripts/scenario-regression.sh ac-gcas-inverted` and **RE-CAPTURE its golden** (`"golden": {"every": 5}` — the height change invalidates it) |
+| ⚠ | it was NOT committed on purpose: an unverified scenario with a stale golden would red the canary for every other lane. The rail above already carries the measurement, so nothing is lost |
+
 ## 3. Merges
 ⭐ All eight lanes merged. The behaviors/backend hold was a design conflict (two lanes adding different sections) — kept BOTH; ⚠ drone's own first resolution appended them at the file's end, making a duplicate `§20.1` and putting `§21.1` after `§21.3`: **fixed** (now 20.1 · 20.2 · 21.1 · 21.2 · 21.3).
