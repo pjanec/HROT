@@ -21,6 +21,17 @@ related-designs:
 ⇒ ⭐⭐ **The through-line with T8a:** nothing here is commanded *"unload"* or *"come home"* step by step — ⭐ **the plan ends where the thing should
 be**, and the behaviour does the rest. ⭐ T8a found it for an APC's men; this row finds it for **a helicopter whose home is a ship under way.**
 
+### ✅ Models — **5 of 5, 32 rows**
+
+| | |
+|---|---|
+| ✅ `os-carrier-loads` **12/12** | moored to half a metre **and** the stern never meets the quay |
+| ✅ `nv-carrier-heli-plan-authored-return` **6/6** | ⭐⭐ **the helicopter comes home to a ship that MOVED** — `doing:ReturnToBase` held, back aboard, put down |
+| ✅ `ac-cruise-altitude` **8/8** | 550 m held within ±15, **GCAS never needed**, never lost |
+| ✅ `ac-map-edge` **3/3** · ✅ `nav-unreachable` **3/3** | |
+
+⇒ ⭐ **Nothing to report to another lane.**
+
 ## 2 · ⭐⭐ INVENTORY
 
 ⭐ **To be run before the walk:** `.*ReturnToBase.*` / `.*Recover.*` / `.*Berth.*` / `.*Moor.*`, `Class` **and** `Interface`.
@@ -31,5 +42,7 @@ showed it ⇒ ⛔ not a guess about a type name — **a measured runtime value**
 
 ⚠ **Mixed terrains:** `harbour-yard` (the quay), `air-range` (the two flights), `coast` (`nav-unreachable`). ⭐ Three of the five are small;
 ⛔ `coast` is the slow one, shared with T90 — ⭐ so run T90 and this row's `coast` take together rather than paying the load twice.
-⚠ **`nv-carrier-heli-plan-authored-return` reads `terrain: None`** in its header — ⛔ **not yet explained**; the walk establishes whether it inherits,
-is authored differently, or is a defect. ⚠ Recorded rather than assumed, since every other model in the batch names one.
+⛔⛔ **CORRECTED — the `terrain: None` I flagged was MY OWN READER, not the scenario.** The file keys its sections **`Header` / `Entities`
+(capitalised)** where my probe read `header` / `entities`, so a field that is present read as absent. ⭐ The run settles it: the log says
+*"terrain 'coast'"*. ⚠ **The habit:** ⛔ a scenario-file probe must not assume one casing — ⭐ and *"recorded rather than assumed"* saved this from
+reaching a lane as a false defect report, which is exactly what that discipline is for.
