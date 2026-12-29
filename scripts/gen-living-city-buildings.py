@@ -5,8 +5,8 @@
 Every vehicle size lives HERE, once: the Garage door (D-6: ≥ 4.8 m wide, head ≥ 2.4 m), the bay (inside ≥ 5.5 × 7 m), the ramp (width ≥ 4.5, ≤ 12°).
 Conventions: local metres, origin = the south-west corner, every Garage door in the SOUTH wall (local −y) — the placement rotates the building.
 
-Usage: python3 scripts/gen-living-city-buildings.py [--vehicle-ramps]
-  --vehicle-ramps  write the car park's ramp under the storey's "vehicleRamps" (backend's parser, Building_Interiors §3m) instead of a width-5 "stairs"
+Usage: python3 scripts/gen-living-city-buildings.py [--stairs-ramp]
+  --stairs-ramp  write the car park's ramp as a width-5 "stairs" entry (the D-12 fallback) instead of "vehicleRamps"
 """
 import json
 import math
@@ -28,7 +28,7 @@ WINDOW_W = 1.2
 RAMP_W = 5.0         # ≥ 4.5 (D-13)
 RAMP_MAX_DEG = 12.0  # D-13: Recast keeps only slopes strictly below the layer's limit
 
-VEHICLE_RAMPS = "--vehicle-ramps" in sys.argv
+VEHICLE_RAMPS = "--stairs-ramp" not in sys.argv   # vehicleRamps parsed since behaviors@dd1cd94d6f; --stairs-ramp writes the D-12 fallback
 
 
 def r(v):
