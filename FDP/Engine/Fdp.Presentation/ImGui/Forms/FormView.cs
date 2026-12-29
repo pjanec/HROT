@@ -617,6 +617,9 @@ public sealed class FormView
             float gx = p0.X + 4f;
             d.AddText(new System.Numerics.Vector2(gx, p0.Y + 1f), ImGui.GetColorU32(it.Icon.Color), it.Icon.Glyph);
             d.AddText(new System.Numerics.Vector2(gx + 22f, p0.Y + 1f), ImGui.GetColorU32(ImGuiCol.Text), word);
+            // ⭐ CE-18109 — the GROUPED menu's rows publish too. ⚠ The label is drawn by hand into the draw list, so the
+            //   Selectable's own id ("##m") says nothing: the WORD is the only name a walk can match on.
+            if (CaptureLayout) _choiceRows.Add((word, it.Choice == shownChoice, p0, ImGui.GetItemRectMax()));
             ImGui.PopID();
             if (pick) Commit(i, world, sel, it.Choice, null);
         }

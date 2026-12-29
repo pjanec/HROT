@@ -62,17 +62,27 @@ the naval breach is modelled elsewhere or as data. ⛔ Not established which —
 
 ⇒ ⏳ **What remains for this row:** give a rifleman the LAW, then fire at the craft and read `buildingBreaches` for a `frame/` hole.
 
-⛔⛔ **CORRECTED — I first wrote that this is blocked on `CE-18092`. It is NOT, and I had not measured it.** `CE-18092` is about an **order's `Mount`
-being a bare number**; equipping a man is a different surface. 📐 **Measured:** a man's **Unit** form carries **`Weapon`** and **`In hand`** fields
-(with `Posture · Aimed at · Strength · Rounds · Skill · Bravery …`) ⇒ ⭐ **the editor CAN give him the LAW** — the walk simply cannot drive the control:
-clicking `Weapon` *(x 1777–1942, y 218)* changes nothing in the published model, and the form's six `List...` buttons sit far below *(y 602–1070)*, in
-another section.
+⛔⛔⛔ **CORRECTED TWICE — I called this "blocked" twice and it is NOT BLOCKED. Both claims were made without measuring.**
 
-⇒ ⭐⭐⭐ **The real blocker is `CE-18109`** — a `FieldKind.Choice` combo whose popup publishes nothing. ⭐ And the fix is already proven twice
-*(the Home runway pick, the tool strip's families)*: **publish the open menu's rows with their rectangles.**
+| what I claimed | what is true |
+|---|---|
+| ⛔ *"blocked on `CE-18092`"* | that row is about an **order's `Mount` number** — a different surface entirely. ⭐ Named from memory |
+| ⛔ *"blocked on `CE-18109`"* (the `Weapon` combo) | ⚠ closer, and the combo gap was real and is now FIXED — ⛔ **but it is not what this take needs** |
+| ⭐⭐⭐ **the measurement that settles it** | the model's own `TkbIdentity` says **`TkbType: 2020`** = **`AfghanFighterRpg`** ⇒ ⭐ **the rocketeer is a TYPE, not an equipped rifleman** — one pick from the picker, nothing to build |
 
-⚠ **Said plainly because I wrote the wrong blocker into a design and a report:** the first claim named a plausible row from memory instead of opening
-the form. ⭐ One `GET /panels` would have answered it, and did.
+⭐ **Why I missed it for an hour:** I searched the **Friendly** picker for *"Rocketeer"*, *"rocket"*, *"anti-tank"* — ⛔ the model's shooter is **Red**,
+and its type is named after a fighter, not a weapon. ⇒ 🔒 **read the model's `TkbIdentity` BEFORE guessing search words.** ⭐ The scenario names the
+exact type; the picker is then one search.
+
+⭐ **Also found, and not yet established:** a man's own map menu carries **`Equip`** *(beside `Embark…`, `Properties…`, `AI trace`)* — ⛔ it opened no
+instrumented picker or panel when pressed, so whether kit can be given that way is **unmeasured**, ⚠ and I am NOT filing it as a gap on one press.
+
+✅ **DONE — placed.** `Add Entity ▸ Hostile… ▸ search "RPG"` lists **`AfghanFighterRpg`** *(beside `TOW (tripod, sight unit)`)*, and it places as
+**`TKB 2020`**, the model's own type. ⇒ ⭐⭐⭐ **the "blocker" I filed twice was ONE SEARCH TERM.**
+
+⏳ **What is left is only the shot:** fire at the craft and read `buildingBreaches` for a `frame/` hole. ⛔ Nothing in the editor stands in the way,
+and the four models already prove the lesson (4/4, 25 rows).
+
 
 
 

@@ -18,7 +18,7 @@ related-designs:
 | row | design | models | walk |
 |---|---|---|---|
 | **T89** Pilots and radars (CE-13259) | ✅ | ⚠ **3/4** | ✅ 89.1–89.3 |
-| **T90** Damage at sea (CE-13260) | ✅ | ✅ **4/4 · 25 rows** | ⚠ **90.1 walked; 90.2 blocked on `CE-18109`** (the Weapon combo) — ⛔ I first wrote `CE-18092` **without measuring**; corrected |
+| **T90** Damage at sea (CE-13260) | ✅ | ✅ **4/4 · 25 rows** | ⚠ **90.1 walked; 90.2 unblocked and the fighter PLACED** — ⛔ I called it blocked **twice without measuring** (`CE-18092`, then `CE-18109`); the model's own `TkbIdentity` names **`AfghanFighterRpg` (2020)** ⇒ a type to place |
 | **T91** Loading, recovering and range (CE-13261) | ✅ | ✅ **5/5 · 32 rows** | ✅ 91.1–91.2 |
 | **T92** Rams and crushes (CE-13262) | ✅ | ✅ **4/4 · 16 rows** | ✅ 92.1–92.2 |
 
@@ -77,4 +77,10 @@ is wrong. ⭐ Unexplained ≠ broken.
 
 ## 6 · ⏳ Remaining
 
-⭐ **T90's take 90.2 only** — blocked on **`CE-18109`** *(the Unit form's `Weapon` combo publishes no popup)*. ⚠ I first named `CE-18092` from memory; ⭐ measuring the form showed `Weapon` and `In hand` are right there and the obstacle is the COMBO, whose fix is the recipe already proven twice. ⛔ Nothing else outstanding.
+⭐ **T90's take 90.2 only — and it is NOT blocked.** ⚠⚠ **I called it blocked twice, on two different rows, neither measured.** ⭐ The model's own
+`TkbIdentity` says `TkbType: 2020` = **`AfghanFighterRpg`** ⇒ the rocketeer is **a type to place**, not kit to build. 🔒 **The lesson: read the model's
+`TkbIdentity` before guessing picker words** — I searched *Friendly* for *"Rocketeer"* / *"rocket"* / *"anti-tank"* while the model's shooter is **Red**
+and its type is named for a fighter.
+
+⭐⭐ **The `CE-18109` work stands on its own merits** *(it unblocks every `FieldKind.Choice` on every form, proven live on BOTH paths)* — ⛔ it simply
+was not what this take needed.
