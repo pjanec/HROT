@@ -40,3 +40,33 @@ so there is no rescue to make) · ⛔ a Trigger that wounds him after the burst 
 ⭐ `ir-blast-fire` carries the **response** half and **passes 9 / 9** (backend's six rows untouched) — the commander runs the play, the engine is **not**
 set to work before the house is alight, and **is** once it is. ⭐ `ir-fire-rescue` is committed with its rows as the specification they are, and is
 **expected red until a fire source exists**; its description says so in its own words.
+
+## 2. 🟡 `CE-13348` — the CODE is rail-proved; **its scenario is not green, and here is exactly where it stands** *(`2026-12-29`)*
+
+⭐ **Built and proved:** `HospitalAdmissionTests` **6 / 6**, three compiling mutations **3 / 6 red**, parallel checks clean. ⭐ Both carrier paths, the
+full-hospital case and the dead case are rail-proved. ⛔ **`ir-hospital-admission` is NOT green** — committed expected-red with its reason.
+
+### ⭐⭐ The finding worth more than the row — **`exists` and `health` DO NOT SEE A PASSENGER**
+
+📐 Measured, and it made two of my rows **vacuous green**:
+
+| row | what it did | why |
+|---|---|---|
+| *"he leaves the scene entirely"* (`never exists`) | ✅ **passed even with NO hospital in the scenario at all** | a man aboard a vehicle is not an `exists` unit |
+| *"he is still alive as it drives"* (`health is alive`) | ⛔ **failed while he was perfectly well** | the `health` cue does not find a passenger either |
+| *"aboard"* | ✅ the only cue that sees him | — |
+
+⇒ 🔒 **An admission's honest observable is `aboard` → NOT `aboard`.** ⚠ This will bite **aero** (`ir-triage-transport`) and **drone** (the air ambulance):
+their rows end with a casualty aboard too. ⭐ **Noted to both.**
+
+### ⚠ What is still unknown
+
+⛔ With the honest row in place, the casualty is **still aboard at the end** — so the ambulance does not appear to reach its Home leg's goal in this
+scenario. ⭐ **Next measurement** (one run): report the run's leg at the end, or assert the ambulance's own arrival near the hospital, to tell *"it never
+arrived"* from *"it arrived and the admission did not fire"*. ⛔ I did not guess between those two.
+
+### ⭐ What I fixed on the way, and kept
+
+📐 A hospital is a STATION, so it already carries a `DroneStock` — **its ambulances** (slot 0 held 4). The first build only seeded beds when the entity
+had **no** stock, so the bed keys were never in it and `TryTake` could never succeed. ⭐ The beds are now **seeded into the stock it has**, beside the
+vehicles, under negative keys — which is the user's model: one stock per station, two kinds of resource, different keys.

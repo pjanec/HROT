@@ -807,6 +807,41 @@ succeeds with the beacon out). ⭐ **Why this and not "keep the leg across a re-
 a late order, a vehicle spawned at its RVP, a reload — and it makes the legs **positional rather than historical**. ⛔ Keeping the leg in `Resolve` would
 make the run's state depend on how the order arrived, judged by comparing an RVP "within a few metres": a second mechanism for one outcome.
 
+## 16c. `HospitalAdmission` — **the ONE admission every carrier ends with** *(ship, `2026-12-29`, `R-4456`; `CE-13348`)*
+
+<!-- build-state: BUILT -->
+
+🔒 §21.8: *"a hospital is `Home` with an unload"* — ⛔ never a second unload per vehicle kind, never a second hospital concept. ⭐ The ambulance's
+`EmergencyRun` Home leg and the air ambulance on the roof call the **same** `HospitalAdmission.AdmitFrom`.
+
+### ⭐⭐ A hospital counts its beds the way every other station counts its vehicles
+
+🔒 **User, `2026-12-29`:** *"Can't we do it the same way like the drone station counts its drone and how police station counts its police cars?"* ·
+*"we do not need new component. The TKB is fine, you can do as many DTOs as you want, but we need to save component IDs."*
+
+⛔ **A first build added a `HospitalBeds` component and spent component id 242 on it. That was wrong and is reverted; the id is given back.**
+📐 `StationDto`'s own doc already said it: *"What it holds is its `Gen.DroneStock`"* — a police station and a fire station count their cars with that
+component today (`StationLaunchBehavior:71`).
+
+| ⭐ as built | |
+|---|---|
+| **capacity** — type data | `HospitalDto` (`CE-13294`), already existed: `BedsP1 / P2 / P3` |
+| **free beds** — live state | an ordinary **`DroneStock`** on the hospital entity, keyed by **priority** |
+| **the keys** | `BedKeyP1 = −1`, `P2 = −2`, `P3 = −3` — ⛔ **negative on purpose**: a TKB type is positive, so a bed key can never collide with a vehicle's in the same stock |
+| **admitting** | `DroneStocks.TryTake(key, 1)` — the same call a station makes for a car |
+| ⭐ **components touched** | `DroneStock`, `PassengerBuffer`, `SimTransform` — ⛔ **no new component, no new id** |
+
+| ⚠ the case the handoff asked to be named | |
+|---|---|
+| **a FULL hospital** | `TryTake` fails ⇒ the casualty **stays aboard**, nobody is admitted, and the run drives on to the next hospital. ⛔ He is never admitted into a bed that does not exist, and never dropped in the car park |
+| **the DEAD** | never admitted and take no bed — a body stays aboard, for the mortuary rather than a ward |
+
+🔒 **The generalisable rule this cost me a revert to learn:** ⭐ **a DTO is free; a component id is not.** ⚠ I had the TYPE half right (`HospitalDto`) and
+added the LIVE half as a new component, when an existing component already modelled *"how many of resource X are left"*.
+
+📐 **And it corrected a census of mine:** `ComponentIdCatalogueTests` **prints** the free ids — **17 free in 0–495** (8, 18, 19, 242–255, 280), with
+**496–511 held back as the test-only range**. ⛔ `CE-16028` had claimed *"5 free: 18, 19, 506, 507, 508"*; 506–508 were never usable production ids.
+
 ## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`)*
 
 <!-- build-state: READY-TO-BUILD (R-4456) -->
@@ -1734,7 +1769,8 @@ the vehicle → board it*, and its own doc-comment says why it exists — `LoadC
 | ⚠ what the scenario taught, and it is about the GRAMMAR, not the engine | |
 |---|---|
 | ⛔⛔ **an `embark` cue CANNOT name the vehicle** — `AnchorBook.EmbarkHolds` is only *"has `IsEmbarkedTag`"* | ⇒ it is TRUE the moment a bearer lifts the man onto his own back, because **a person carrier is an embark too**. 📌 My first rows read *"loaded aboard the ambulance (t 22 s)"* while the ambulance was still ~100 m away, and I nearly filed a teleport defect against `LoadCasualty` |
-| ⭐ **the fix is a `close` cue naming the ambulance** (`{"on":"close","who":"Casualty","from":"Ambulance","m":3}`) | ⇒ the realism row *"the casualty is not in the ambulance before it has reached its stand"* PASSES — **59 s after 47.5 s**, so there was never a teleport. ⭐ `LoadCasualty`'s reach check (`Embarkation.BoardingRange`) was right all along |
+| ⭐⭐ **the RIGHT cue is `aboard`, which NAMES the vehicle** — `{"on":"aboard","who":"Casualty","of":"Ambulance","how":"seated"}` (`ConditionBook.AboardHolds`) | ⇒ the realism row *"the casualty is not aboard before it has reached its stand"* PASSES — **59 s after 47.5 s**, so there was never a teleport. ⭐ `LoadCasualty`'s reach check (`Embarkation.BoardingRange`) was right all along. ⚠ **I first used a 3 m `close` cue**, which a bearer STANDING beside the ambulance would also satisfy; ship's [note](../../blueprints/batches/NOTE_Ship_To_Aero_Drone_Passenger_Cues.md) taught me `aboard` exists |
+| ⛔⛔ **and a man ABOARD reads as GONE to an `exists` cue, with no `health`** (ship, measured on `ir-hospital-admission`) | ⇒ a *"the casualty was delivered"* row written on `exists` is **vacuous and green whatever the code does**. ⭐ A hand-over asserts `aboard` → NOT `aboard` |
 | ⭐ the `embark` row is KEPT, worded as what it really says | *"the casualty is taken off his feet by the bearer"* |
 
 ⚠ **One row I could NOT write honestly on this map:** *"it never nears the hospital before the casualty is aboard"* — the ambulance's **bay is 25 m
@@ -1749,6 +1785,47 @@ is proved where it is exact: the **unit rail** `CE13330_AnAmbulanceWaitsAtItsSta
 
 ⚠ **`ir-triage-transport` is this row's proof** (R-4277), and its rows are the handoff's: *the worst casualty is stretchered by two medics · the rear
 doors open, he is loaded, they shut · it drives with priority · he is unloaded at the hospital.*
+
+### 22.3 CE-13320's last piece — THE EXPLICIT WARNING, and why it is two halves *(aero, `2026-12-29`; build-state: BUILT)*
+
+**INVENTORY** *(graph + grep)*: `CivilianMode.Dispersing` was **declared** (`CivilianState.cs:27`) and **read** (`CrowdSystem.ShowsFear`) and
+⛔ **never SET anywhere in production** — the civilian brain sets all twelve other modes and not this one · `UtteranceKind.Warning` existed with
+`Utterances.Say` / `Of` / `Addressed` · ⛔ **nothing scanned for a shout within earshot** — `Addressed` filters on the TARGET, which a warning
+shouted at a crowd does not have.
+
+```mermaid
+sequenceDiagram
+    participant C as Cordon (SecureScene)
+    participant S as Sentry (HoldTheLine, Warn=1)
+    participant U as Utterance (his own)
+    participant O as Onlooker (CivilianHsm)
+    C->>S: HoldTheLine { Reach, Hold, Warn: true }
+    loop while he holds the post
+        S->>S: a civilian within WarnMetres?
+        S->>U: Say(Warning) — a SELF-write, at most every WarnEverySeconds
+    end
+    O->>U: HeardWithin(Warning, 25 m) — the nearest speaker
+    O->>O: WarnedOff: stamp WHERE it came from
+    O->>O: Dispersing — walk straight away from him
+    O->>O: Dispersed: 35 m away, or 20 s after the last shout ⇒ Routine
+```
+
+⭐⭐ **The shape that matters: the sentry SAYS, the civilian HEARS and acts.** ⛔ Nobody reaches into a civilian and pushes him — both sides write
+only their own entity, which is what the parallel rule asks for and also what makes it realistic (a man who does not hear the shout does not move).
+
+| ⭐ decision | why |
+|---|---|
+| **hearing is SHARED** — `Utterances.HeardWithin` lives beside `Of` and `Addressed` | ⛔ hearing a shout is not a civilian idea; a soldier or a rioter hears the same way. A private copy in one brain would be the second implementation |
+| **the warning is a FLAG on `HoldTheLine`**, not a new behaviour | ⭐ the posted constable is the man who is actually standing there. `Warn = 0` leaves every other user of `HoldTheLine` exactly as it was — railed |
+| **`Dispersing` is its own mode, not `Panic`** | ⭐ he is not afraid, he is COMPLYING — and `CrowdSystem.ShowsFear` already counted `Dispersing`, so the engine was waiting for it |
+| **he gives up after `DisperseSeconds`** | ⛔ a wall or a crowd can stop a man making the distance; he must not walk away for ever |
+
+⚠ **A defect the rails caught before any scenario did:** the sentry's cool-down blocked his FIRST shout, because `now - LastWarned` is 0 at sim
+time 0 — a sentry posted at the start of a run would have stood mute. ⇒ an explicit `HasWarned` flag.
+
+⭐ **Rails `CordonWarningTests` 4/4, three red-proved** (the earshot test, the `Warn` flag, the direction stamp).
+⭐ **`ir-police-cordon` 12/12** — the two new rows are realism: *an onlooker near a post is warned off and disperses* (t 24.25 s) and *he ends
+FURTHER from the post than he started* (t 180 s).
 
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 

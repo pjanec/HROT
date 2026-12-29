@@ -294,6 +294,13 @@ public static class HrotForms
             // ⭐ CE-18066 / CE-18067 (tutorial T52) — how an aircraft starts: the height a type is placed at (300 m for a jet) was fixed, and a pilot's skill had no control
             new FormField { Label = "Height above ground", Has = AircraftStart.Flies, ReadNumber = AircraftStart.HeightAboveGround, Apply = AircraftStart.SetHeight, Min = 0, Max = 15000, Unit = "m",
                             InfoTip = "Where it starts, over the ground under it. 0 is parked." },
+            // ⭐ CE-6706 — a plane's start attitude and speed
+            new FormField { Label = "Start speed", Has = AircraftStart.IsPlane, ReadNumber = AircraftStart.StartSpeed, Apply = AircraftStart.SetStartSpeed, Min = 0, Max = 700, Unit = "m/s",
+                            InfoTip = "Along the nose. 0: the flight model gives it its own speed." },
+            new FormField { Label = "Dive angle", Has = AircraftStart.IsPlane, ReadNumber = AircraftStart.DiveDeg, Apply = AircraftStart.SetDive, Min = -89, Max = 89, Unit = "deg",
+                            InfoTip = "Nose down at the start; negative climbs." },
+            new FormField { Label = "Inverted", Kind = FieldKind.Choice, Choices = OffOn, Has = AircraftStart.IsPlane, ReadNumber = AircraftStart.Inverted, Apply = AircraftStart.SetInverted,
+                            InfoTip = "Starts upside down." },
             new FormField { Label = "Pilot", Kind = FieldKind.Choice, Choices = PilotSkills, Has = Fdp.Toolkit.Motion.Fighters.Is, ReadNumber = AircraftStart.Skill, Apply = AircraftStart.SetSkill,
                             InfoTip = "How fast he reacts, how hard he turns and how well he decides in an air fight." },
             // ⭐ CE-18061 (tutorial T10b) — a vehicle rigged for an airdrop (Crew & cargo ▸ Cargo hold of the aircraft rigs it): how long its men take to free it once it is down

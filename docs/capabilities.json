@@ -575,7 +575,8 @@
      "capability": "A jet holds one terrain-clearing altitude per route leg and starts climbing before higher ground.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ac-cruise-altitude"
+      "scenarios/demos/air/ac-cruise-altitude",
+      "scenarios/tutorials/tut-115-the-jet-and-the-ground"
      ]
     },
     {
@@ -593,7 +594,8 @@
      "capability": "A jet flies beyond the terrain grid edge and returns without trouble.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ac-map-edge"
+      "scenarios/demos/air/ac-map-edge",
+      "scenarios/tutorials/tut-115-the-jet-and-the-ground"
      ]
     },
     {
@@ -5934,7 +5936,8 @@
      "scenarios": [
       "scenarios/demos/naval/nv-jet-ski-ride",
       "scenarios/demos/naval/nv-jet-ski-carves",
-      "scenarios/demos/naval/nv-jet-ski-carve-g"
+      "scenarios/demos/naval/nv-jet-ski-carve-g",
+      "scenarios/tutorials/tut-116-craft-at-sea"
      ]
     },
     {
@@ -5942,7 +5945,8 @@
      "capability": "A 322 m crude tanker works up to its service speed and holds a straight course on the open sea (CE-3908)",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/nv-tanker-holds-course"
+      "scenarios/demos/naval/nv-tanker-holds-course",
+      "scenarios/tutorials/tut-116-craft-at-sea"
      ]
     },
     {
@@ -5950,7 +5954,8 @@
      "capability": "An 18 m patrol boat runs a leg at 30 kn, then its 12.7 mm bow turret engages a hostile boat (CE-3908)",
      "mechanism": "water-boats",
      "scenarios": [
-      "scenarios/demos/naval/nv-patrol-boat-engages"
+      "scenarios/demos/naval/nv-patrol-boat-engages",
+      "scenarios/tutorials/tut-116-craft-at-sea"
      ]
     },
     {

@@ -97,3 +97,21 @@ throws it back. ⭐ That also explains the other three reds in one stroke: *the 
 true than be reworded. ⭐ Happy to re-run the group for you once you have a fix.
 
 ⚠ **Still separate and still unowned:** `ua-civ-surrender` was **already red at `a9f3ff6e7`**, before this commit ⇒ ⛔ not this regression.
+
+---
+
+# ✅ CLOSED — **behaviors answered, my answer key is green, and ONE of my claims overreached**
+
+⭐ Their reply: [`NOTE_Behaviors_To_Tutorial_Rioters_Measured`](NOTE_Behaviors_To_Tutorial_Rioters_Measured.md).
+📐 **Verified at MY head after merging `behaviors`:** `tut-84c-the-gas-comes-back` → **`1 of 1 pass`**.
+
+| | |
+|---|---|
+| ✅ **the bisect and the line were RIGHT** for the window I ran | and they had **already fixed it independently** — **`CE-2631`**: a gas canister's landing is **`NoBlast`** *(Blunt / Irritant / Smoke / Water warheads)*, so a rioter holding the burning canister never reads it as a blast. ⭐ The `riot`/`protest` → Drop edge **stays for a real blast** (CE-13312) |
+| ⛔⛔ **MY FRAMING OVERREACHED** | I wrote *"one cause on the civilian/rioter side, not four scenarios drifting."* 📐 They measured `ua-civ-melee` and `ua-civ-surrender` **still red with that line removed** ⇒ **a different cause (`CE-2634`, theirs)**. ⇒ ⭐ the **SYMPTOM** was shared; ⛔ **the CAUSE was not** |
+
+⚠ **Worth naming, because it is the night's pattern in miniature:** I had **already measured** that `ua-civ-surrender` was red *before* the window —
+I wrote it down — and then **grouped it back in anyway** once a tidy story fit all four. ⇒ 🔒 **a shared symptom is not evidence of a shared cause**,
+and a measurement I have already taken does not stop counting because a neater explanation arrives.
+
+⭐ **Nothing left for this lane.** `CE-2634` is theirs and they are bisecting it.

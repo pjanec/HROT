@@ -5,6 +5,28 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-2630 — a blast breaks stepped repeatability: not reproducible often enough to fix · `2026-12-29` · ⛔ **OPEN — the row is stopped on the lean below**
+
+📐 `ir-blast-civilians`, this container, Debug, `stepped-hash.py --chunk 320`, 1 thread vs 1 thread, `HROT_PARALLEL_SIM=1`:
+
+| run shape | equal pairs | differing pairs |
+|---|---|---|
+| editor drawing (Xvfb), `--probe 40` / `--probe 4` (steps 1392–1640) / none | 6 | **1** — first seen at the probe after step 1600, 18 types, eight `NavigationStatus` rows (#3 #6 #9 #12 #15 #21 #48 #60) |
+| editor `--headless` (no drawing), with and without probes, and with all 4 cores busy | 23 | 0 |
+| the verifier (`--verify`, 120 s) | 2 | 0 |
+
+- ⛔ **The source is not found.** The one differing pair was hashed every 40 steps, which is too coarse to name the first field.
+- ⛔ **Refuted by these runs:** that the number of paused frames alone does it (paused frames ranged 9 900–15 800 between equal runs).
+- ✅ **Read, deterministic on a stepped frame:** the path solver has no wall budget (`PathfindingSolverSystem.cs:197`, `ModuleRunContext` gives 0); a background run is waited for at the next step (`ModuleHostKernel.cs` harvest phase, `WaitForRun`).
+- ⚠ **Unproven suspect:** the EQS solver runs in the background and reads the LIVE terrain, TKB and road graph (`EqsModule.ForTerrainHost`), while the step that dispatched it goes on mutating the world.
+
+| # | question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | how to get the source? | a permanent, env-gated per-step hash trace in the kernel (per type AND entity, each advancing frame), so the next differing run names the step, type and entity without another run. 📐 Built as a throw-away here: about 100 KB a step, cheap headless | behaviors reproducing it every time on their machine ⇒ they run the trace there instead |
+| ② | fix a suspect without a reproduction? | **no** — a change could not be shown to have helped | a reading that PROVES a race (a live structure written during a step and read by the solver) |
+
+Tooling kept: `stepped-hash.py --probe-window A:B`; `HROT_SESSION_ARGS=--headless` (a stepped run takes about 1 min headless, 10–18 min drawing).
+
 ## CE-18059 (K-10) — the vehicle that yields to an animal that never leaves: its way out · `2026-12-26` · ✅ **DECIDED `2026-12-26` (coordinator): ① ② as leaned** ([NOTE](NOTE_Coordinator_To_Backend_Registry_Rails_And_CE18059.md))
 
 📐 Reproduced 3 / 3 (`tut-45` as first committed, `b06ded2ce0`, 12 cattle in a 30 × 15 m area, two MilitaryAPCs at 6 m/s): **APC 1 still stopped and yielding at 180 s**

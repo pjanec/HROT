@@ -298,7 +298,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(post.X, post.Y)) > radius) continue;
 
                 // ⭐ §22.1b — he is on his post: hold it, and FACE OUT (the sector seam a commander already uses, CE-2302)
-                Send(world, man, BehaviorNames.HoldTheLine, HoldTheLineParamsJsonDto.Json(p.Reach, p.Hold));
+                Send(world, man, BehaviorNames.HoldTheLine, HoldTheLineParamsJsonDto.Json(p.Reach, p.Hold, warn: true));   // ⭐ CE-13320 — a cordon post WARNS onlookers off
                 float halfWidth = p.ArcHalfWidth > 0f ? p.ArcHalfWidth : DefaultArcHalfWidthDegrees;
                 SquadManeuverRunner.Sector(world, man, MemberArc.Around(LookAt.BearingTo(ws.Scene, post), halfWidth), post);
                 ws.Stage[k] = 2;

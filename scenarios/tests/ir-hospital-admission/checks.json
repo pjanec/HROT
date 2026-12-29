@@ -1,0 +1,29 @@
+{
+ "$doc": "CE-13348 \u2014 hospital admission. Realism rows first (R-3130). \u26a0 MEASURED THE HARD WAY: a man ABOARD a vehicle is invisible to the `exists` and `health` cues \u2014 only `aboard` sees him. So 'he is gone from the scene' passed even with NO hospital in the scenario at all, and 'he is still alive' failed while he was perfectly well. The admission's honest observable is therefore ABOARD -> NOT ABOARD. \u26a0 The BED ARITHMETIC is proved by the rails (HospitalAdmissionTests, red-proved): the grammar can address a component FIELD but not a stock slot BY KEY, and a slot index is an implementation detail that would rot.",
+ "runFor": 180,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) the casualty is really aboard the ambulance at the start",
+   "on": "aboard",
+   "who": "Casualty P2",
+   "of": "Ambulance 1",
+   "is": true,
+   "before": 3
+  },
+  {
+   "name": "(R) the ambulance runs the one shared EmergencyRun",
+   "on": "task",
+   "who": "Ambulance 1",
+   "is": "EmergencyRun"
+  },
+  {
+   "name": "(R) the hospital ADMITS him: he is UNLOADED \u2014 aboard at the start, not aboard at the end",
+   "on": "aboard",
+   "who": "Casualty P2",
+   "of": "Ambulance 1",
+   "is": false,
+   "atEnd": true
+  }
+ ]
+}

@@ -29,11 +29,19 @@ namespace Hrot.AI.Behaviors.Brains
         {
             public float Reach;
             public float Hold;
+            /// <summary>⭐⭐ <c>CE-13320</c> (aero, 2026-12-29) — 1 ⇒ he WARNS a civilian who comes within <see cref="WarnMetres"/> of his post
+            /// (a cordon sentry telling onlookers to move back). ⛔ 0 for every other user of this behaviour, which is unchanged.</summary>
+            public byte Warn;
         }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct HoldTheLineState
         {
+            /// <summary>⭐ <c>CE-13320</c> — when he last shouted, so he does not shout every frame.</summary>
+            public SimInstant LastWarned;
+            /// <summary>⛔ <c>CE-13320</c> — 1 once he HAS shouted. Without it the cool-down blocks the FIRST warning at sim time 0, when
+            /// <c>now - LastWarned</c> is 0: a sentry posted at the start of a scenario would stand mute for his first seconds.</summary>
+            public byte HasWarned;
             /// <summary>Where he stood when the behaviour started (valid once <see cref="HasPost"/> is 1).</summary>
             public Vector3 Post;
             public byte HasPost;
@@ -64,6 +72,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 Reach = authored.Reach > 0f ? authored.Reach : DefaultReachMetres,
                 Hold = authored.Hold > 0f ? authored.Hold : DefaultHoldMetres,
+                Warn = authored.Warn ? (byte)1 : (byte)0,   // ⭐ CE-13320
             };
             block.State = default;
         }
@@ -80,6 +89,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Running;
             var me = world.GetComponentRO<SimTransform>(self).Position;
             if (ws.HasPost == 0) { ws.Post = me; ws.HasPost = 1; }
+            if (p.Warn != 0) WarnAnyoneTooClose(ref ws, self, world, me);
 
             float hold = p.Hold > 0f ? p.Hold : DefaultHoldMetres;
             float away = Flat(me, ws.Post);
@@ -142,5 +152,35 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y));
+
+        /// <summary>⛔ <c>CE-13320</c> — how near his post a civilian must come before a sentry warns him off (m).</summary>
+        public const float WarnMetres = 12f;
+
+        /// <summary>⛔ He shouts at most this often (s) — ⛔ never every frame.</summary>
+        public const float WarnEverySeconds = 4f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13320</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.3) — A CORDON SENTRY TELLS ONLOOKERS TO
+        /// MOVE BACK: a civilian within <see cref="WarnMetres"/> of his post gets a spoken <c>Warning</c>, at most every
+        /// <see cref="WarnEverySeconds"/>. ⭐ He writes only his OWN <c>Utterance</c> (a self-write, which the parallel rule allows) — the
+        /// civilian HEARS it on his own side (<c>CivilianBehavior.WarnedOff</c>); ⛔ nobody reaches into the civilian and pushes him.
+        /// </summary>
+        private static void WarnAnyoneTooClose(ref HoldTheLineState ws, Entity self, EntityRepository world, Vector3 me)
+        {
+            double now = world.SimulationTime;
+            if (ws.HasWarned != 0 && now - (double)ws.LastWarned < WarnEverySeconds) return;
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) return;
+            float near = WarnMetres * WarnMetres;
+            foreach (var e in world.Query().With<Fdp.Toolkit.Civilians.CivilianState>().With<SimTransform>().Build())
+            {
+                var at = world.GetComponentRO<SimTransform>(e).Position;
+                float dx = at.X - me.X, dy = at.Y - me.Y;
+                if (dx * dx + dy * dy > near) continue;
+                Fdp.Toolkit.Civilians.Utterances.Say(world, self, Fdp.Toolkit.Civilians.UtteranceKind.Warning, Entity.Null, now, Fdp.Toolkit.Civilians.Utterances.IsShouted(Fdp.Toolkit.Civilians.UtteranceKind.Warning) ? 2.0f : 1.2f);
+                ws.LastWarned = (SimInstant)now;
+                ws.HasWarned = 1;
+                return;   // ⭐ one shout covers everybody in earshot
+            }
+        }
     }
 }
