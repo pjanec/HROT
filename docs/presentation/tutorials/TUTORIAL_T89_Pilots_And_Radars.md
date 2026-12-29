@@ -39,7 +39,39 @@ RECEIVING half: **`RadarWarning`** (`FDP/Toolkits/Fdp.Toolkits/Perception/Radar/
 ⛔ what is missing is the *"and then go back up"* tail. ⚠ An **OUTCOME/TIMING** row by R-3130 ⇒ noted to `aero`, never chased, and it does not block
 the walk.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes
+
+### ✅ 89.1 — the duel is placed  *(walked `2026-12-29`)*
+
+| step | what the editor did |
+|---|---|
+| `POST /scenario/new {t89-walk, air-range}` | ⭐ an empty scenario on the terrain, saved |
+| right-click ▸ **Add Entity** | ⭐ offers **Friendly… · Hostile… · Neutral… · Map Graphics… · Measurement Tool** — the shape T107 found, unchanged |
+| the picker | ⭐⭐ **409 types**, and it **fuzzy-matches**: *"MiG"* also returns `AAV7A1`, `Fennek`, `M2 Bradley` ⇒ ⛔ a walk must click the row whose name **IS** the type, never the first hit |
+| **MiG-29 Fulcrum** → `TKB 409` · **F-16C Fighting Falcon** → `TKB 401` | both born from one click |
+
+⭐⭐ **Two editor behaviours worth keeping** — both are the editor being careful, not failing:
+- ⭐ a map click under a panel is **refused by name**: *"The world point (400, 900) is at pixel 999, 64, covered by the panel 'Scenario tools###scenario_tools'"* ⇒ ⛔ it does not silently click the panel; ⭐ the walk re-poses and retries.
+- ⭐ an aircraft's **unit menu carries no `Orders`** (it offers Rotate, Copy, Embark…, Properties…, Copy plan, AI trace, Delete) ⇒ ⭐⭐ **orders are authored in the DETAILS panel's tabs**, not on the map menu.
+
+### ⛔ 89.2 — the aircraft's five detail tabs, and the one that is empty
+
+⭐ Selecting the F-16 offers **Home runway · Unit · Brain · Orders · Components** — ⭐⭐ and **`Home runway` is the DEFAULT tab for an aircraft**, which is
+the editor telling you where a return-to-base is authored.
+
+| view | publishes |
+|---|---|
+| `details.form.unit` | ✅ **26 fields** |
+| `details.brain` · `details.orders` | ✅ 2 each |
+| ⛔ **`details.homerunway`** · ⛔ `details.components` | 🔴 **NULL** |
+
+⇒ ⛔⛔ **`details.homerunway` publishing nothing BLOCKS T91 at its central lesson** *(the helicopter that returns to a ship under way)* — filed into
+**CE-18105**. ⭐ The selection was proved real first (`GET /selection` → `primary 1003`, `entityCount` 1, and the Unit view rendering 26 fields off that
+same selection) ⇒ ⛔ a null view with nothing selected would have proved nothing.
+
+⚠ **A near-miss, recorded on purpose:** the panel also reports `selectionCount: 0` with a unit selected. ⛔ **Not filed** — `entityCount` tracks the
+selection correctly, and `POST /selection` takes one entity only, so I cannot show the field does not count something else. ⭐ Unexplained ≠ broken.
+
 
 ⚠ **Two terrains, deliberately:** `air-range` for the duels, `city-battle` for the radar and the transit — ⭐ both small (R-4440).
 ⭐ **T107 is the companion:** it walks the SAM doing its job; **this row walks the same machine losing its eyes.** ⇒ the two should be read together,
