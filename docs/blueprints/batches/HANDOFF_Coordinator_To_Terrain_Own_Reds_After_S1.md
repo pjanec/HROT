@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → terrain: your own open reds, after Living City S1 (`2026-12-29`, hourly check)
 
-Dispatched at `<DISPATCH>`. Scope frozen at that sha; documents that change after it are FYI only.
+Dispatched at `c4304237d9`. Scope frozen at that sha; documents that change after it are FYI only.
 
 **Why.** Your Living City S1 rows are done (CE-13302/03/04, smoke 77/77) and the STATUS says *idle — waiting for a handoff*. Living City S2 needs the user's
 decisions first, so it is not dispatched. These rows are YOURS already (filed by this lane), need no decision, and keep the import path honest before S2 builds on it.
