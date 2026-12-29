@@ -1,9 +1,9 @@
 <!--STATUS
 state: LIVE
-build-state: READY-TO-BUILD — R-4453 (Living City S0 + S1 approved for the overnight build); CE-13303 (templates), CE-13302 (the living-town terrain)
+build-state: BUILT (§5 as built) — R-4453 (Living City S0 + S1 approved for the overnight build); CE-13303 (templates), CE-13302 (the living-town terrain)
 updated: 2026-12-28
-current-answer: the whole file (§1 the templates · §2 the underground garage · §3 the living-town terrain · §4 proof)
-stale-below: nothing
+current-answer: the whole file, with §5 (as built) winning where it differs
+stale-below: the ⚠ D-12 fallback text in §2 and the "no vehicleRamps key until backend's parser lands" row in §1 — superseded by §5
 known-rot: none
 known-conflict: none
 related-designs:
@@ -121,3 +121,21 @@ graph TD
 | the generator | `scripts/gen-living-town.py` — asserts no building on a street, the square or the lot, no two overlapping, each 8 m off its kerb |
 | ⭐ `living-town` loads in seconds and a vehicle routes from the square to every station's bay apron | CE-13302 |
 | backend's `lc-*` scenarios load on it | CE-13302, when they exist |
+
+## 5. ✅ AS BUILT *(terrain, `2026-12-29`; CE-13303, CE-13302)*
+
+| this design said | as built |
+|---|---|
+| §1: the car park's ramp as width-5 `stairs` until the parser lands (D-12) | the parser is on `terrain` (behaviors `dd1cd94d6f`) and the car park uses **`vehicleRamps`**, which BAKES: a vehicle route street → deck 1 (rail). ⛔ The `--stairs-ramp` fallback was not needed and not measured |
+| §2: a 6 m gap, a 5 m ramp with 2 × 0.3 walls | the shaft is the GAP's width (6 m, 5.7 m inside), the ramp 5 m at 10° with a 1 m landing at its foot |
+| §2 open at its top | the shaft is a buried volume reaching 0.1 m over the highest ground under it, so the ground over it is AIR (the open cut), and one mouth covering the whole shaft waives the earth cover. No roof, no hut |
+| §2 ⚠ graded-cut fallback | not needed — the wide ramp bakes on the vehicle layer |
+| §4 bay-floor rail | each bay floor is on the vehicle mesh 4 m inside its door (a route THROUGH the closed door stays behaviors' CE-13292) |
+| §4 `living-town` loads in seconds | world 0.07 s; with every navmesh layer 1.45 s (no tile cache); a vehicle drives from the square to the apron 8 m before every station's bay |
+
+⚠ **Not built (UI, not in this design):** the editor's palette (`TerrainPicks`), the details view's underground list (`GroundFeatureDetailsView.IsUnderground` /
+`UndergroundFacts`) and the name in `TerrainBirth` do not know `underground-garage` yet — a placed one would show the SHAPING form and the name "Raised ground".
+A scenario file places it today.
+
+Rails: `LivingCityTemplatesTests` (15 cases); red-proved: no vehicle ramp in the car park / in the shaft, and the terrain's `poi` feature refused.
+
