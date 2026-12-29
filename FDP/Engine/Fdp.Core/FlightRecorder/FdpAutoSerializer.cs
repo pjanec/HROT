@@ -133,33 +133,33 @@ namespace Fdp.Core.FlightRecorder
                 Expression.Block(block), instance, writer).Compile();
         }
         
+        /// <summary>Set on the Form byte when a text follows it (CE-6701). An older recording never has it, so its stream is read as written.</summary>
+        private const byte RefSpecHasText = 0x80;
+
         /// <summary>⭐ <c>CE-6701</c> — <see cref="Fdp.Core.RefSpec"/> OVERLAYS its GUID and its key, and the key is a fixed buffer with no member:
         /// written member by member, a key was not written at all, and on the way back the empty key (assigned last) wiped the GUID — so every
         /// reference in a recorded managed component (a route's <c>HoldUnit</c>) came back empty after a preview's exit or in a replay, and the
-        /// next save wrote a file that would not load. The bytes are as before (Bound, Exact, Form) plus, for a Key or Param form only, its
-        /// text.</summary>
+        /// next save wrote a file that would not load. The bytes are as before (Bound, Exact, Form), plus a Key or Param form's text, flagged
+        /// by <see cref="RefSpecHasText"/> on the Form byte.</summary>
         private static void WriteRefSpec(Fdp.Core.RefSpec value, BinaryWriter writer)
         {
+            bool text = value.Form is Fdp.Core.RefForm.Key or Fdp.Core.RefForm.Param;
             writer.Write((byte)value.Bound);
-            writer.Write(value.Exact.ToByteArray());
-            writer.Write((byte)value.Form);
-            if (value.Form is Fdp.Core.RefForm.Key or Fdp.Core.RefForm.Param) writer.Write(value.Key.ToString());
+            Span<byte> exact = stackalloc byte[16];
+            value.Exact.TryWriteBytes(exact);
+            writer.Write(exact);
+            writer.Write((byte)((byte)value.Form | (text ? RefSpecHasText : 0)));
+            if (text) writer.Write(value.Key.ToString());
         }
 
         private static Fdp.Core.RefSpec ReadRefSpec(BinaryReader reader)
         {
             var bound = (Fdp.Core.RefForm)reader.ReadByte();
-            var exact = new Guid(reader.ReadBytes(16));
-            var form = (Fdp.Core.RefForm)reader.ReadByte();
-            object box = default(Fdp.Core.RefSpec);
-            var type = typeof(Fdp.Core.RefSpec);
-            type.GetField(nameof(Fdp.Core.RefSpec.Bound))!.SetValue(box, bound);
-            type.GetField(nameof(Fdp.Core.RefSpec.Form))!.SetValue(box, form);
-            if (form is Fdp.Core.RefForm.Key or Fdp.Core.RefForm.Param)
-                type.GetField(nameof(Fdp.Core.RefSpec.Key))!.SetValue(box, new Fdp.Core.FixedString32(reader.ReadString()));
-            else
-                type.GetField(nameof(Fdp.Core.RefSpec.Exact))!.SetValue(box, exact);
-            return (Fdp.Core.RefSpec)box;
+            Span<byte> bytes = stackalloc byte[16];
+            if (reader.Read(bytes) != bytes.Length) throw new EndOfStreamException("a recorded RefSpec is cut short");
+            byte form = reader.ReadByte();
+            var key = (form & RefSpecHasText) != 0 ? new Fdp.Core.FixedString32(reader.ReadString()) : default;
+            return Fdp.Core.RefSpec.Recorded((Fdp.Core.RefForm)(form & ~RefSpecHasText), bound, new Guid(bytes), key);
         }
 
         private static Func<BinaryReader, T> GenerateDeserializer<T>()

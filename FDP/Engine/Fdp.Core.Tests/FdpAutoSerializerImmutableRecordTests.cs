@@ -170,6 +170,23 @@ namespace Fdp.Tests
             Assert.Equal((v.Exact.ToString(), "@BlueHQ", true), (back.Exact.ToString(), back.Key.ToString(), back.None.IsNone));
         }
 
+        /// <summary>⭐ <c>CE-6701</c> — an OLDER recording wrote no text for a Key form: it reads as an empty key and the stream does not
+        /// shift. 🔴 Red-proof: read the text for every Key form (no flag) ⇒ the sentinel is eaten.</summary>
+        [Fact]
+        public void CE6701_AnOlderRecordingsKeyRef_IsReadWithoutItsText_AndTheStreamDoesNotShift()
+        {
+            var old = new MemoryStream();
+            using (var w = new BinaryWriter(old, System.Text.Encoding.UTF8, leaveOpen: true))
+            {
+                w.Write((byte)0); w.Write(new byte[16]); w.Write((byte)Fdp.Core.RefForm.Key);   // Bound, Exact, Form: what the old writer wrote
+                w.Write(0x1234567);
+            }
+            old.Position = 0;
+            using var r = new BinaryReader(old);
+            var spec = FdpAutoSerializer.Deserialize<Fdp.Core.RefSpec>(r);
+            Assert.Equal((Fdp.Core.RefForm.Key, "", 0x1234567), (spec.Form, spec.KeyText, r.ReadInt32()));
+        }
+
         [Fact]
         public void ARecord_IsClonedByReference()
         {
