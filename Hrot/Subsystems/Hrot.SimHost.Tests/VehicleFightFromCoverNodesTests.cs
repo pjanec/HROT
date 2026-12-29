@@ -123,6 +123,12 @@ namespace Hrot.SimHost.Tests
                 Clock();
                 if (SeesFromX is float crest) See(Repo.GetComponentRO<SimTransform>(Self).Position.X >= crest);
                 if (SeesWhen is { } sight) See(sight());   // ⭐ CE-4691 — sight decided by the rail each step
+                if (BoreClearX is float bx)   // ⭐ CE-2635 — the muscle's bore answer on the turret task: masked short of bx
+                {
+                    var part = TurretParts.Ensure(Repo, Self, 0);
+                    var st = new Fdp.Toolkit.Combat.Components.WeaponTaskStatus { Reason = Repo.GetComponentRO<SimTransform>(Self).Position.X < bx ? Fdp.Toolkit.Combat.Components.WeaponTaskFailure.Masked : Fdp.Toolkit.Combat.Components.WeaponTaskFailure.NoFailure };
+                    if (Repo.HasComponent<Fdp.Toolkit.Combat.Components.WeaponTaskStatus>(part)) Repo.SetComponent(part, st); else Repo.AddComponent(part, st);
+                }
                 var status = VehicleFightFromCoverNodes.VehicleFightFromCover(ref P, ref Ws, Self, Repo);
                 Repo.FlushCommandBuffers();
                 Body();
@@ -202,6 +208,8 @@ namespace Hrot.SimHost.Tests
             public float? ArcBearsOffLaneY;
             /// <summary>⭐ CE-13337 — the crest masks the gun (the muscle refuses Masked) while the hull is short of this x: it sees before it can fire.</summary>
             public float? MaskedBelowX;
+            /// <summary>⭐ CE-2635 — the turret task reports the bore masked by the crest while the hull is short of this x (the muscle's live answer).</summary>
+            public float? BoreClearX;
 
             /// <summary>⭐ CE-4700 — the weapon is still aiming (a missile locking): no round leaves.</summary>
             public bool Aims;
@@ -401,6 +409,34 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(1, d.AimedRounds);
             Assert.InRange(furthest, 74f, 74f + VehicleFightFromCoverNodes.HullDownStepMetres + 0.6f);
             Assert.Equal(NodeStatus.Success, status);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-2635</c> (user: <i>"aim and fire in less than 4 seconds"</i>) — it SEES at x 70 while the muscle says the bore is masked until x 74: the lay
+        /// starts AT the first sight (turret down) and the hull creeps on, stopping the tick the bore clears (hull down) — the round goes from there, under 4 s
+        /// after the first sight, the hull no further than hull down. 🔴 Red-proof: the creep-with-the-lay branch removed ⇒ it stops at 70, lays, steps.
+        /// </summary>
+        [Fact]
+        public void CE2635_TheLayStartsAtTurretDown_TheHullCreepsToHullDown_TheRoundUnder4s()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.BoreClearX = 74f;
+            d.MaskedBelowX = 74f;
+            double firstSight = -1, round = -1;
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 2400 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                float x = d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X;
+                furthest = MathF.Max(furthest, x);
+                if (firstSight < 0 && x >= 70f) firstSight = d.Time;
+                if (round < 0 && d.AimedRounds > 0) round = d.Time;
+            }
+            Assert.Equal(1, d.AimedRounds);
+            Assert.InRange(furthest, 74f, 74f + 1.5f);
+            Assert.True(round - firstSight < 4.0, $"the round {round - firstSight:F1} s after the first sight");
+            Assert.True(d.Moves.Count(m => m.To.X > 74f && m.To.X < 79f && !m.Reverse) == 0, "no hull-down STEP was needed");
         }
 
         /// <summary>
