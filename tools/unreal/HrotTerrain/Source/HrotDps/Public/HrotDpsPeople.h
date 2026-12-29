@@ -57,7 +57,15 @@ namespace HrotDpsPeople
 		// (0 Exit, 1 Grip, 2 Slide, 3 Brake, 4 FreeFalling, 5 Deploying, 6 Canopy, 7 Flare, 8 Landing, 9 Landed, 10 Falling), Canopy (0 none, 1 Round, 2 RamAir)
 		uint8 DescentKind = 0, DescentPhase = 0, Canopy = 0;
 		float CanopyOpenSeconds = 0;
+		// U-69 (user 2026-12-29: the wounded lying, the stretcher): PersonState.CarryMode (0 None, 1 Carried, 2 Dragged, 3 Stretcher), when he went
+		// down INCAPACITATED (sim s, the client's first sample of it; 0 = not down) and his entity id (a lying loop per man, not all in step)
+		uint8 CarryMode = 0;
+		double DownSince = 0;
+		int32 EntityId = 0;
 	};
+	inline constexpr uint8 CarryStretcher = 3;
+	inline constexpr int32 WoundedLyingClips = 6;   // Wounded.Lying.0 .. 5 (hrot_person_kit ROLES)
+	inline constexpr double FallSeconds = 3.0;      // the fall (Dying / Death.<stance>) before he lies in a living loop
 	inline constexpr uint8 LinkClimb = 2, LinkLadder = 5, LinkOverSide = 8;
 	inline constexpr uint8 DescentNone = 0, DescentFastRope = 1, DescentStaticLine = 2, DescentFreeFall = 3, DescentEjection = 4;
 	inline constexpr uint8 PhaseExit = 0, PhaseGrip = 1, PhaseSlide = 2, PhaseBrake = 3, PhaseFreeFalling = 4, PhaseDeploying = 5, PhaseCanopy = 6,

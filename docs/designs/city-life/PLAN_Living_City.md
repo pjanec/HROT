@@ -128,8 +128,8 @@ small `test-town` terrain, or a new small one — never a big city (CLAUDE.md).
 |---|---|---|
 | S0 | — | — |
 | S1 | PL-13, PL-14, PL-15, PL-16, PL-17 · IR-10, IR-19, IR-22, IR-25, IR-29, IR-30, IR-31, IR-32, IR-33, IR-34, IR-35, IR-36, IR-37, IR-38 | IR-10 (Part 1) |
-| S2 | PL-1…PL-5, PL-12, PL-18, PL-19 · IR-26 | — |
-| S3 | IR-17, IR-20, IR-24 (as revised in §18.2) | IR-1…IR-16 (R-4452) |
+| S2 | PL-1…PL-5, PL-12, PL-18, PL-19 · IR-26 | ✅ **all of them — S2's decisions approved `2026-12-29` (R-4455)**; the car trip's open ends in City §8.1 |
+| S3 | IR-17, IR-20, IR-24 (as revised in §18.2) | IR-1…IR-16 (R-4452) · ✅ **S3, S4 and S5's decisions approved `2026-12-29` (R-4456)**; S3 also takes S2's G1 (drive onto the road first) and IR-26's patrol half |
 | S4 | IR-18, IR-23, IR-27, IR-28 | IR-8, IR-9, IR-13…IR-15 |
 | S5 | PL-6…PL-11 · IR-21 | — |
 
@@ -246,3 +246,24 @@ first item that needs nothing from anyone; the scenarios come last, once the ter
 | `assets/buildings/*.building.json` (new templates), `UndergroundFeatures.cs`, the OSM importer (`Hrot.Terrain.Osm`), `assets/terrain/living-town` | **terrain** |
 | the Add Entity picker, Details | **ui** |
 | `tools/unreal` and the IG client | **unreal-ig** |
+
+## 7. S3 — the build defaults *(2026-12-29; R-4456; from Urban Incident §20's measurement — so a lane never has to ask)*
+
+⭐ Every number here is an SOP param on the service's or civilian's TKB type (IR-23) with this as its default — never a constant in code.
+
+| # | default | basis |
+|---|---|---|
+| **SD-1** | the freeze share: 20 % of a civilian type freezes (held in `Alarmed` / `Cower`, crouched), drawn ONCE per man from his seeded RNG | IR-11; §20 "every man past panic runs" |
+| **SD-2** | drop flat: an Explosion-class fright puts every civilian within its fear reach `Prone` for a seeded 2–4 s, then the freeze / flee choice | §3.1; §20 "no prone drop" |
+| **SD-3** | clear of the blast: `ClearOfBlastMetres` = 60 m from `Fear.FrightFrom`; a fleeing man runs until past it (not the fixed `FleeMetres` step), then asks for shelter | §3.1; `CivilianBehavior.cs:848` |
+| **SD-4** | the shelter query keeps away: buildings within `ClearOfBlastMetres` of the blast and any BURNING building are rejected; among the rest, farther from the blast scores higher. Solved on the SimHost (R-3151), the blast point given as the query's input | §3.1 WHY; §20 |
+| **SD-5** | walking wounded: `InjuryState.Wounded` walks at 0.8 m/s to the nearest collection point within 300 m — a Point marker (TKB 8816) whose label starts `CCS` (S4's scene plan makes them, IR-37; an S3 scenario authors one) — and waits there sitting / crouched; none ⇒ he walks clear of the blast (SD-3) and waits. `Incapacitated` lies, as today | IR-14; `Injury.cs:8` |
+| **SD-6** | gestures APPENDED to `GestureKind`: `PanicRun`, `Treating` (the next two values, measured; byte enum, append only — `wire-id-check.py`) | §20; unreal-ig's NOTE |
+| **SD-7** | the ambulance (176) declares its two rear doors as openings 0 / 1 (unreal-ig U-68); loading a casualty opens them and the drive away shuts them (the station bay door's opening path, ⛔ no second door rule) | §20 |
+| **SD-8** | G1 (City §8.1): an in-traffic move whose start is beyond SUMO's snap radius first drives our own path to `TrafficRoadPoint.Near(start)`, then hands over; within the radius it hands over at once. Generic in `MoveToExecutor` (the near-end mirror of `TryDriveOn`) | City §8.1 G1; `TrafficShadowFollowSystem.RefusedHoldSeconds` |
+| **SD-9** | the dispatch HQ is LC-1's macro `services/emergency-services` (its SOP on the HQ's TKB type); stations are its roster members (IR-25); the attack macros (LC-2) raise the call with `RaiseRequest` to the HQ given as their `EntityLink` parameter — reports reach the DIRECT superior only (measured), so the HQ is the superior of every station and every group it launches (D-25) | §18.1, §19; IR-17 / IR-25 |
+| **SD-10** | the `IncidentPicture` (IR-20): an UNMANAGED, recorded component on the HQ — an incident id (the HQ's own counter), counts by category (casualties by injury state, fires, hazards), up to 8 hazard points, the places as `EntityRef`s to markers (IR-37). Several incidents = several ids, one HQ | IR-20 as revised §18.2; CLAUDE.md "NEW COMPONENTS" |
+| **SD-11** | the incident machine (IR-24): §11's state diagram as revised in §18.2 (no `Evacuating`), on the HQ, advanced ONLY by reports, each wait with a timeout (default 600 s ⇒ re-request); the first service on scene leads until police arrive, then the lead passes to police (`ir-command-handover`) | IR-17 / IR-24 as revised §18.2 |
+| **SD-12** | a fire in the picture ⇒ the HQ raises the fire request — this is Water_Jets F-5's answer (who requests), closing its "first cut" | Water_Jets §F-5 |
+| **SD-13** | patrol (IR-26): a police car's district = `PatrolRadiusMetres` 400 m round its station (the whole of `living-town`); each leg's road target from an EQS query solved on the SimHost (a road point in the district, not the last one), driven `InTraffic` (SD-8 gets it onto the road); the HQ sends the nearest FREE patrol car if it reaches the scene within `PatrolAnswerSeconds` 240 s, else the police station launches one | IR-26; R-3151 |
+| **SD-14** | every S3 scenario on `living-town`; the attack and the call come from the LC-2 macros or Trigger entities — ⛔ never a timed `do` row (CE-2618); judged by realism rows first (R-3130) | R-4277, R-3130 |
