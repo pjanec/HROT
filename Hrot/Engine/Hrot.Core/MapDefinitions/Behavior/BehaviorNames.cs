@@ -285,6 +285,10 @@ namespace Hrot.Map.Definitions.Behavior
         /// commander plans an outer ring round the scene, puts one of his men on every road that crosses it facing OUT, fills a gap wider
         /// than <c>MaxGap</c>, and reports the scene secure once EVERY post is held.</summary>
         public const string SecureScene = "SecureScene";
+        /// <summary>⭐ <c>CE-13329</c> (MD-2; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6) — the civil medic at a
+        /// scene: he searches, triages (the incapacitated first, then the wounded, nearest first) and treats each in turn until nobody is
+        /// left; the dead, the already stabilised and anyone beside a fire are passed by.</summary>
+        public const string MedicalResponse = "MedicalResponse";
         /// <summary>⭐ <c>CE-2238</c> part 4 (AW-11, AW-16; docs/DESIGN_Civilians_And_Crowd_Control.md §5h.7 CO-2) — put the carried weapon in a
         /// carry station: Hands (draw), Back (sling) or Hidden (conceal); hold still <c>Seconds</c>, then finish.</summary>
         public const string StationWeapon = "StationWeapon";

@@ -1412,5 +1412,100 @@ namespace Hrot.SimHost.Tests
             Assert.True(registry.TryGetId(BehaviorNames.CivilianHsm, out int id));
             Assert.Equal(want, id);
         }
+        // ── ⭐ CE-13333 (PL-8, WC-1 / WC-2 / WC-4) — the WITNESS CALL ──────────────────────────────────────────────────
+
+        /// <summary>⭐ <c>CE-13333</c> — the shock before he phones is drawn from WHO HE IS: the same every time, and inside the authored band.
+        /// ✅ Red-proof: seed the draw with the time ⇒ the two reads differ ⇒ red.</summary>
+        [Fact]
+        public void CE13333_HisShockBeforeCalling_IsHisOwn_AndStable()
+        {
+            var p = CivilianBehavior.Defaults();
+            var w = Walking(_ => true);
+            float a = CivilianBehavior.CallDelayOf(in p, w.Unit), b = CivilianBehavior.CallDelayOf(in p, w.Unit);
+            Assert.Equal(a, b, 3);
+            Assert.InRange(a, CivilianBehavior.DefaultCallAfterMinSeconds, CivilianBehavior.DefaultCallAfterMaxSeconds);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13333</c> (WC-1, WC-4) — a man who heard the blast near him PHONES IT IN: once his own shock is over he stands in Calling with the
+        /// phone to his ear, and he does it ONCE. ✅ Red-proof: WitnessDue always false ⇒ he never reaches Calling.</summary>
+        [Fact]
+        public void CE13333_AManWhoHeardTheBlast_CallsItIn_Once()
+        {
+            var w = Walking(_ => true);
+            Blast(w, new Vector3(100f, 180f, 0f));                       // 20 m away — well inside the 150 m
+            w.Fear(0.5f);                                                // ⚠ the fixture runs no CivilianFearSystem: his fear is faded here as it would fade,
+                                                                         //   so he drops and comes up ALARMED instead of running for ever (the live run panics first)
+            bool called = false;
+            for (int i = 0; i < 60 * 150 && !called; i++) { w.Tick(); called = w.State() == "Calling"; }
+            Assert.True(called, $"he never phoned; he is in {w.State()}");
+            Assert.Equal(GestureKind.PhoneCall, Gesture(w));
+            // he hangs up and does not call again
+            for (int i = 0; i < 60 * 30; i++) w.Tick();
+            Assert.NotEqual("Calling", w.State());
+            Assert.NotEqual(GestureKind.PhoneCall, Gesture(w));
+            for (int i = 0; i < 60 * 60; i++) { w.Tick(); Assert.NotEqual("Calling", w.State()); }
+        }
+
+        /// <summary>⛔ <c>CE-13333</c> (WC-1) — a blast heard FAR OFF is not his to report: beyond the authored radius he never calls.</summary>
+        [Fact]
+        public void CE13333_ABlastFarOff_IsNotHisToReport()
+        {
+            var w = Walking(_ => true);
+            Blast(w, new Vector3(100f, 200f - (CivilianBehavior.DefaultWitnessHeardWithinM + 200f), 0f));
+            for (int i = 0; i < 60 * 150; i++) { w.Tick(); Assert.NotEqual("Calling", w.State()); }
+        }
+
+        /// <summary>⛔⛔ <c>CE-13333</c> (WC-1) — AN INCAPACITATED MAN NEVER CALLS: he is lying there, not phoning. Asserted on the GUARD itself, because the
+        /// machine would also keep him out of Calling by taking him to Casualty — ⚠ a whole-machine rail passes even with the rule deleted (measured), so it
+        /// would prove nothing. ✅ Red-proof: delete the <c>IsIncapacitated</c> line ⇒ red.</summary>
+        [Fact]
+        public void CE13333_AnIncapacitatedMan_NeverCalls()
+        {
+            var w = Walking(_ => true);
+            Blast(w, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 20; i++) w.Tick();                       // ⭐ the memory is made by an ACTIVITY (a guard's writes do not persist, CE-15037)
+            var p = CivilianBehavior.Defaults();
+            var ws = default(CivilianBehavior.CallState);
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), "he should remember the blast he heard");
+            w.Repo.SetSimulationTime(w.Repo.SimulationTime + CivilianBehavior.DefaultCallAfterMaxSeconds + 5f);
+            Assert.True(CivilianBehavior.WitnessDue(ref p, ref ws, w.Unit, w.Repo), "a man on his feet, near the blast, past his shock, should be due to call");
+
+            ref var h = ref w.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.Health>(w.Unit);
+            h.Current = h.Max * 0.05f;                                   // down, not dead
+            var ws2 = default(CivilianBehavior.CallState);
+            Assert.False(CivilianBehavior.WitnessDue(ref p, ref ws2, w.Unit, w.Repo), "a man who is DOWN must never be due to call");
+            // and the machine never puts him there either
+            for (int i = 0; i < 60 * 60; i++) { w.Tick(); Assert.NotEqual("Calling", w.State()); }
+        }
+
+        /// <summary>⭐ <c>CE-13333</c> (WC-2) — with no services in the city there is nobody to call: <c>HqFor</c> finds none, and he is not broken by it.</summary>
+        [Fact]
+        public void CE13333_WithNoServices_ThereIsNobodyToCall()
+        {
+            var w = Walking(_ => true);
+            Assert.True(EmergencyDispatch.HqFor(w.Repo, w.Unit).IsNull);
+            Blast(w, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 60 * 150; i++) w.Tick();
+            Assert.True(w.Repo.IsAlive(w.Unit));
+        }
+
+        /// <summary>⭐ <c>CE-15037</c> — the LIVE case: a bystander 70 m off hears the blast but is never frightened enough to leave his ROUTINE.
+        /// He must still phone it in. 📐 This is the shape that does not fire on `living-town`.</summary>
+        [Fact]
+        public void CE15037_AManWhoNeverLeavesHisRoutine_StillCallsItIn()
+        {
+            var w = Walking(_ => true);
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(100f + 70f, 200f, 0f);          // 70 m east of him
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            fear.HeardAt = fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            fear.Value = 0.05f;                                           // far off: it never alarms him
+            Assert.Equal("Routine", w.State());
+            bool called = false;
+            for (int i = 0; i < 60 * 150 && !called; i++) { w.Tick(); called = w.State() == "Calling"; }
+            Assert.True(called, $"a bystander who merely HEARD it never phoned; he is in {w.State()}");
+        }
+
     }
 }

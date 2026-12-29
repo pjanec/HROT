@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.4 (CE-13315 slice A). Vehicle names follow the stock request: '<station> strike 1 #1'. VehicleLights.Emergency: 1 beacon, 2 siren. Slice B adds the HQ picture's casualty count and the incident machine. \u00b7 KNOWN GAP CE-2633: the blast point is inside the pedestrian Square; SUMO brings each vehicle to the nearest road, and the last off-road stretch stalls (the move stays Running, the vehicle still 45-80 m out). \u00a718.1 B2's fix is the RVP: the traffic leg ends on a road point - the scene plan of slice B.",
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.4 (CE-13315 slice A). Vehicle names follow the stock request: '<station> strike 1 #1'. VehicleLights.Emergency: 1 beacon, 2 siren. Slice B adds the HQ picture's casualty count and the incident machine. \u00b7 CE-2633: SUMO's queue behind the cars abandoned at the burst never clears, so a priority vehicle standing 10 s leaves the traffic and drives on by our own planner - hence the two 'reaches the blast point' rows.",
   "runFor": 150,
   "golden": false,
   "expect": [
@@ -68,6 +68,30 @@
         0
       ],
       "m": 15,
+      "after": "a police car leaves the police station"
+    },
+    {
+      "name": "the ambulance reaches the blast point (within 20 m) - it does not stand in the jam",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 20,
+      "after": "an ambulance leaves the hospital"
+    },
+    {
+      "name": "the police car reaches the blast point (within 20 m) - it does not stand in the jam",
+      "on": "near",
+      "who": "Police station strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 20,
       "after": "a police car leaves the police station"
     }
   ],

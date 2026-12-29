@@ -792,6 +792,7 @@ namespace Fdp.Toolkit.Squad.Command
                             ? FireSupportRound.Smoke : FireSupportRound.HighExplosive,   // ⭐ CE-7025
                         Rounds = (RequestKind)r.Subtype == RequestKind.FireSupport ? r.Count : (byte)0,   // ⭐ CE-2436 AU-3 (A-5) — a sustained mission
                     };
+                    IncidentPictureOps.FoldRequest(repo, toUnit, in r, now);   // ⭐ CE-13315 (Urban Incident §21.5)
                     break;
             }
             if (repo.Bus.IsRegistered<SensorChangedEvent>())

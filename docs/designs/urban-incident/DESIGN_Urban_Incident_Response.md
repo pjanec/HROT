@@ -794,6 +794,8 @@ written (`R-4212`).*
 | `CE-13324` | `ir-priority-run` (out), `ir-staging` | it waits at `@RVP` until called in · none drives into the cordon before its call · each goes in on its own call |
 | `CE-13325` | `ir-priority-run` (home) | with a P1 aboard it runs to the hospital with priority; empty, it drives home **in traffic, beacon off** · it ends behind its own bay door |
 
+⭐ **As-built, the priority leg stuck in traffic** *(CE-2633, backend `2026-12-29`)* — the cars abandoned at the burst block SUMO's one lane each way and everything queues behind them. A priority vehicle whose shadow stands 10 s leaves the traffic and drives on by its own planner, beacon and siren on ([Q93 §14](../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md), `TrafficShadowFollowSystem.PriorityStallSeconds`). Applies to `ToRvp` and `HomePriority` alike; `ToStand` is already our own path.
+
 ## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`)*
 
 <!-- build-state: READY-TO-BUILD (R-4456) -->
@@ -1586,6 +1588,125 @@ graph TD
 red-proved by three compiling mutations (never called · the distance ignored · the indoor test dropped). Scenario `ir-blast-fire` (`living-town`, a timed charge 9.9 m
 east of house C): the east room at 3.25 s, the west room and upstairs not, house A never, upstairs at 34.25 s by the stair.
 
+### 21.6 S4 row 2 — TRIAGE as an EQS answer *(aero, `2026-12-29`; CE-13329, MD-2; build-state: BUILDING)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI)*: `search_graph ".*(MedicalResponse|Casualt|Triage).*" label Class`
+→ `CarryCasualty*`, `CasualtyCare` — ⛔ **nothing that FINDS or RANKS casualties**; `MedicalResponse` does not exist · backend's new `SceneTemplates.cs`
+(CE-13322) holds `FindRendezvous`, `FindCasualtyClearingStation`, `FindVehicleStand`, `FindEngineStand` — ⛔ none of them finds the casualties themselves ·
+⭐ `FireZones.Collect` + `FireZones.Inside(zones, x, y, margin)` already answer *"is this spot within N m of a fire"*.
+
+⭐⭐ **The decision: triage IS the EQS ranking.** *"The incapacitated first, then the wounded, nearest first"* is an ORDER over candidates, which is what a
+query answers — so the medic asks and works the list, and ⛔ no brain-side sorting machine exists to drift from it.
+
+| left OUT of the answer, each for a reason a person would give | |
+|---|---|
+| ⛔ the DEAD | there is nothing to do for them — a medic passes a body by |
+| ⛔ the already STABILISED | someone has treated him; the next man has not. ⚠ This is also what stops two medics looping on one casualty for ever |
+| ⛔ anyone within `FireMarginMetres` (15 m) of a fire | a medic would have to kneel beside it — the scenario's own row |
+| ⛔ a man who is `Ok` | he is no casualty |
+
+⭐ **The order is ONE comparable number** (`CasualtiesGenerator.Key`): the tier in the high bits, the distance in centimetres below it — so a tier can never be
+outvoted by a distance, and there are no float ties. 📌 Railed directly: *an incapacitated man 500 m away comes before a wounded man at arm's length.*
+
+⭐ **Rails `CasualtiesGeneratorTests` 6/6**, two red-proved: the tier dropped from the key (⇒ the near WOUNDED man is answered first) and the `Stabilised`
+test dropped (⇒ a treated man is offered again and the medics loop on him).
+
+### 21.7 `MedicalResponse` — the behaviour, and the latch bug it repeated *(aero, `2026-12-29`; CE-13329, build-state: BUILDING — the scenario does NOT pass yet)*
+
+⭐ **The loop:** ask (§21.6's triage) → take the top casualty → treat him with §20.1's ONE step → let him go → ask again. ⭐ He is stabilised now, so
+the next ask skips him and the next casualty comes up **by itself**. ⛔ No list is kept on the brain, so none can go stale.
+
+⛔⛔ **A LATCH BUG, REPEATED FROM CE-13319 IN A SECOND SHAPE** — worth recording because the first fix did not generalise. `AskTerrainAll` answers
+**true with an EMPTY buffer** both for *"there was nothing to ask"* and for *"the scene is clear"*, and at t≈0 the casualties may not be registered.
+📌 My first version set `Done` on the first empty answer ⇒ **every medic finished his day at t≈0** and nobody was treated. ⭐ Now an empty answer is
+ignored during a warm-up and must repeat `EmptyAsksBeforeDone` times; any casualty found resets the count. Railed
+(`CE13329_OneEmptyAnswerDoesNotEndHisDay`), red-proved.
+
+✅ **`ir-medics-treat` PASSES 8/8** *(`2026-12-29`)*: all four living casualties stabilised (Down 2 at 16.8 s, Down 1 at 29.5 s, Hurt 1 at 40.5 s,
+Hurt 2 at 54 s), **the incapacitated before the wounded**, the dead man passed by, nobody healed.
+
+### 21.7a ⛔⛔⛔ WHY IT DID NOT WORK — **an armed medic saw the casualties as ENEMIES** *(measured, not guessed)*
+
+📌 **The cause, found by running the thing and reading the medic's own components over HTTP** (`--mode editor`, `/entities/{id}`):
+
+| the chain | evidence |
+|---|---|
+| the casualties were authored `ForceId: Neutral`, the medics `Friend` with a military type (TKB 2002) | the scenario's own JSON |
+| ⇒ the medics' **`TargetMemory` held the CASUALTIES as threats at score ≈ 499**, and `UnderFire.LastTime` kept moving | the live dump of `Paramedic 1` |
+| ⇒ a **`FightFromCover` REACTION** (hash `428755516`) preempted `MedicalResponse` every few seconds — measured switching at t 2.2 s, back at 5.3 s, preempted again at 16.7 s, back at 22.4 s | `BehaviorState.{ActiveBehaviorHash,Origin}` sampled each second |
+| ⇒ each preemption runs the deactivator, which clears the state ⇒ **the 6 s treatment clock restarted before it ever elapsed** — in the harness nobody was treated at all | the in-node trace: ask answers `count=4` at t 0.07 s, he walks, and then everything stops |
+
+⭐ **The fix is in the SCENARIO, not the behaviour: one side.** With every unit `Friend` the reaction never fires and the medics work.
+⚠ **The lesson, worth more than the fix:** ⛔ a casualty authored on another side is not a neutral bystander to an armed man — **he is a target**,
+and the threat layer outranks the task layer. ⭐ Any scene with armed responders and casualties authors them on ONE side unless the fight is the point.
+
+### 21.7b ⚠ What this exposed and did NOT fix — **two findings, filed not buried**
+
+| finding | state |
+|---|---|
+| ✅ **Both medics picked the SAME casualty** (measured: both walked to Down 2) | **FIXED `2026-12-29` — `CE-14042`.** ⭐ `CasualtyClaim`, the `CoverClaim` pattern: the claim lives on the CLAIMER (a SELF-write, which the parallel rule allows), the triage query hides a claimed man from the OTHER medics, my own claim never hides my own man, and `ClaimSeconds` lapses it so a medic who never arrives reserves nobody for ever. 📐 Measured gain: the last casualty reached at **44.5 s instead of 54 s** |
+| ⚠ **Casualties bleed while they wait**: measured health 20 → 11 and 50 → 18 over a minute, and in one free-running editor pass **Hurt 1 bled to death before a medic reached him** | realistic, and the reason triage exists — ⭐ but it means the outcome depends on how many medics the scene has. Noted in §21.6; ⛔ no row asserts all four survive by a fixed time |
+
+### 21.7c ⚠ WHAT CLAIMING CHANGED IN THE SCENARIO — **a row that was never realism** *(R-3130)*
+
+📌 With claiming the row *"Down 1 (incapacitated) is stabilised before Hurt 1 (wounded)"* went red: **Hurt 1 at 30.5 s, Down 1 at 30.75 s.**
+⛔ **That is not a regression — the row was asserting something only ONE medic can give.** ⭐ Once a medic has CLAIMED Down 1, the other medic
+rightly moves to the next UNCLAIMED man, and the worst man available to *him* may be wounded. ⇒ by R-3130 the row was reworded to the realism it
+stood for: **both incapacitated men are stabilised before the LAST wounded man**, which is what triage with two medics actually promises.
+⚠ The per-medic realism — *each takes the worst man available to him* — is what the generator's own rails assert.
+
+⛔ **HISTORY — the three theories this replaced, each disproved by measurement:** the one-empty-answer latch *(fixed and railed, but it changed
+nothing)* · the solver snapshot's component mask *(components are snapshotable by default — railed:
+`CE13329_TheQueryAnswersOnTheSolversSnapshot`)* · a zero search radius from unresolved params *(the trace shows `search=100` throughout)*.
+⚠ A fourth, *"stepping breaks it"*, was **my own instrument lying**: `POST /sim/step {"steps":300}` advanced 0.05 s, not 5 s.
+
+### 21.8 S4 row 3 — THE STRETCHER AND THE AMBULANCE *(aero, `2026-12-29`; CE-13330, MD-4; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI)*: `search_graph ".*(Stretcher|Ambulance|EmergencyRun).*"`
+(53 hits) · `scripts/find.sh EmergencyRun` · greps for the carry, embark and opening seams.
+
+⭐⭐⭐ **EVERY PIECE THIS ROW NEEDS ALREADY EXISTS. It is COMPOSITION, not invention** — the seam law again, and the piece I most expected to be
+missing (the rear doors) is the one most fully built.
+
+| the piece | what already does it | ⛔ what is NOT there |
+|---|---|---|
+| a two-man stretcher carry | `CarryMode.Stretcher` · `PersonCarrier.StretcherSpeedFactor` (`CarryLoad.cs:26-35`) · `EmbarkedStateSystem` places the assistant behind · ⭐ a stretcher **refuses a lone man** (`PersonCarrierTests.TA_AStretcher_AndATwoManWeapon_NeedAFitSecondMan…`) | — |
+| the carry behaviour | `CarryCasualtyBehavior` (PickUp → Bring → PutDown) · `SquadManeuverRunner.Carry(..., treatSeconds)` — ⭐ already treats before lifting (§20.1) | ⚠ it puts a man DOWN on the ground; loading a VEHICLE is the new step |
+| ⭐⭐ **the rear doors** | **`VehicleOpeningsCatalog` + `VehicleOpeningsSystem`** — openings per type with `OpeningKind { Hatch, Door, Ramp, CargoDoor }`, opened and shut by the system; ⭐ **`EmbarkationSystem.HoldForRamp` already HOLDS a boarding until the opening is open** | — ⛔ **I had this filed as "no mechanism"; it is built** |
+| loading him aboard | `EmbarkEntityCommand` (⭐ its own doc-comment names *"team carry T-a … onto a PERSON carrier"*) · `CarrierSeats` · `PassengerBuffer` · `IsEmbarkedTag` | — |
+| the drive, with priority | ⭐ **`EmergencyRunBehavior`** (ship, §16a): legs `OutOfBay → ToRvp → AtRvp → ToStand → Working → ToExitRoad → Home → IntoBay → Done`, `DefaultSpeed 12`, `CalledIn` | — ⭐ **`Working` is exactly the leg the ambulance waits in while he is loaded** |
+
+#### The shape
+
+```mermaid
+sequenceDiagram
+    participant HQ as Dispatch HQ / Trigger
+    participant A as Ambulance (EmergencyRun)
+    participant M as Two medics (CarryCasualty, Stretcher)
+    participant C as The worst casualty
+    participant O as VehicleOpeningsSystem
+    HQ->>A: CalledIn
+    A->>A: OutOfBay, ToRvp, ToStand
+    A->>A: Working (waits at the stand)
+    M->>C: treat, then lift onto the stretcher (two men, refused to one)
+    M->>A: carry to the ambulance's load point
+    M->>O: ask the rear opening (Door/CargoDoor) to open
+    O-->>M: open — EmbarkationSystem holds the board until then
+    M->>A: EmbarkEntityCommand: he becomes a passenger
+    O->>A: shut
+    A->>A: Working ends, ToExitRoad, Home (the hospital)
+    A->>C: unload there
+```
+
+| ⭐ the decisions this row still owns | lean |
+|---|---|
+| **who ends `Working`** — the ambulance cannot see a blackboard | ⭐ the PASSENGER is the signal: `Working` ends when the casualty is aboard (`IsEmbarkedTag` + a seat on this vehicle). ⛔ Never a timer |
+| **what "the hospital" is** | ⭐ `Home` already is the run's last place — the ambulance's own bay. A hospital is `Home` with an unload, not a new concept |
+| **which casualty** | ⭐ the SAME triage answer (`FindCasualties`, §21.6) — ⛔ no second ranking |
+
+⚠ **`ir-triage-transport` is this row's proof** (R-4277), and its rows are the handoff's: *the worst casualty is stretchered by two medics · the rear
+doors open, he is loaded, they shut · it drives with priority · he is unloaded at the hospital.*
+
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
 ### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: BUILT `2026-12-29` — R-4456; as-built table at the end of this section; scenario `ir-blast-civilians`)*
@@ -1854,7 +1975,7 @@ has no count today, so `RaiseRequest`'s count rides the report), the incident ma
 advanced by reports, with timeouts), the scene commanders as roles (IR-41), a fire in the picture raising the fire request (SD-12), and aero's `SecureScene.Secure`
 flag folded in (`NOTE_Aero_To_Behaviors_Scene_Secure_Wiring`). Scenario `ir-command-handover`.
 
-### 21.5 Row 4 slice B — the incident picture and the incident machine (CE-13315, SD-10 / SD-11, IR-20 / IR-24 / IR-41) *(behaviors, `2026-12-29`; build-state: READY-TO-BUILD)*
+### 21.5 Row 4 slice B — the incident picture and the incident machine (CE-13315, SD-10 / SD-11, IR-20 / IR-24 / IR-41) *(behaviors, `2026-12-29`; build-state: BUILT `8dc74f2ccc` — as-built at the end of this section)*
 
 **INVENTORY** *(graph `.*Incident.*` → nothing; grep)*: `StaffSystems.Fold` (`:758`) — THE place a report lands in a commander's picture; a Request report already
 carries `Count` / `Wia` / `Kia` (`CommandReport`), which the fold DROPS today · `SubordinateRow.Progress` (`CommandComponents.cs:49`) — the latest PROGRESS per roster
@@ -1869,6 +1990,7 @@ stateDiagram-v2
   Assessing --> Securing : police on scene — the police group leads (IR-41 hand-over)
   Assessing --> Working : no police after NoPoliceSeconds (M2), and StandoffSeconds since Assessing
   Securing --> Working : the police group reports ObjectiveSecure (the cordon is up), or StandoffSeconds since Securing
+  Dispatched --> Working : no police in the roster or on the way, after max(NoPoliceSeconds, StandoffSeconds) (slice C)
 ```
 *What the picture shows that prose hid: every arrow is either a report already on the path (the request, the police group's ObjectiveSecure) or the HQ's own
 knowledge of where ITS vehicles are — never a scenario time; and the lead changes hands exactly once, to the police. ⏳ `Clear` needs the triage census (S4); the
@@ -1901,6 +2023,68 @@ classDiagram
 IncidentPicture.State`) · the first group on scene leads, then the police group (`field IncidentPicture.LeadService`) · the casualties are counted
 (`IncidentPicture.Casualties` ≥ the call's 4) · the state never goes back. ⚠ CE-2633 (the stalled last stretch) holds the vehicles 45–80 m out, so `OnSceneM` is 60
 and the police car reaches it; the ambulance's own arrival waits on CE-2633 or slice C's RVP.
+
+**As built `2026-12-29`** (`8dc74f2ccc`; `ir-command-handover` 7/7 — Called 38.5 s, police lead 38.75 s, Working 158.75 s by the standoff, casualties 4) — deviations:
+
+| as built | why |
+|---|---|
+| `IncidentPicture` id **387** (a freed id) | behaviors' block 418–433 is full; 393 is aero's `CordonState` |
+| an extra `MergeMetres` on the picture | the fold (FDP toolkit) cannot read the HQ's params — the HQ's brain copies `incidentMergeM` there |
+| a near request MOVES the point to its own | the latest caller's fix is the best; a far one still does not |
+| any commander receiving a Casevac / Police / FireService request gets a picture | the toolkit cannot see `SupportCommand`; it is inert elsewhere (only the HQ advances it) |
+| ⚠ **known limit**: `CommandPicture` holds 6 subordinate rows | a police group arriving with all 6 taken gets no row ⇒ its `ObjectiveSecure` is not seen and only the standoff applies |
+| one state step per tick | Called → Dispatched → Assessing → Securing can pass in a few ticks when police are on scene at once (this scenario) — the rows check the states that last |
+
+### 21.6 Row 4 slice C — the HQ orders the run: RVP and stand from the scene plan, then `EmergencyRun` (CE-13315, IR-28, §18.1 B2) *(behaviors, `2026-12-29`; build-state: BUILT `5509efed04` + `00e4c284d9` — as-built at the end of this section)*
+
+**INVENTORY** *(grep + the merged lanes)*: backend's scene queries (`SceneTemplates.cs`): `FindRendezvous` (a road point beyond the ring, toward slot 2 — the station),
+`FindVehicleStand` (a road point inside the ring, nearest slot 2 — the role's place), `FindCasualtyClearingStation`, `FindEngineStand`; the ring is the sensor's
+`SearchRadius`, the scene its slot 1 / `ContextPoint1` · ship's `EmergencyRunBehavior` (§16a): out of the bay → InTrafficPriority to the RVP → staged until
+`CalledIn` → our own path to the stand → home; its order `EmergencyRunOrder {Rvp, Stand, ExitRoad, Home, CalledIn, Speed}` · the async-ask shape
+`StationLaunchBehavior.PadSurface` (`EqsChildSensor.Find` / buffer ready / destroy / a wait cap) · slice A's `Emergency` answer (`MoveToLocation` to the raw point —
+**the CE-2633 stall**).
+
+```mermaid
+sequenceDiagram
+  participant HQ as dispatch HQ
+  participant EQS as EQS (SimHost)
+  participant V as the vehicle
+  HQ->>EQS: FindRendezvous (scene = the incident point, toward the station, ring OuterRingM) — once per incident
+  HQ->>EQS: FindVehicleStand per service (scene = the point, the role's place = the point)
+  EQS-->>HQ: the RVP · the stands (kept in the IncidentPicture)
+  HQ->>V: EmergencyRun {Rvp, Stand, ExitRoad = Rvp, Home = its station, CalledIn = police or the incident Working}
+  V->>V: InTrafficPriority to the RVP (a ROAD point: no stall) · staged · own path to the stand
+  HQ->>V: on Working: the same order with CalledIn 1 (a staged ambulance goes in)
+```
+*What the picture shows that prose hid: the traffic leg now ends on a road point the EQS chose — CE-2633's stall cannot happen by construction (§18.1 B2) —
+and the HQ never computes a place itself (R-3151).*
+
+| piece | ⭐ decision | rejected — one line |
+|---|---|---|
+| the order | slice A's `MoveToLocation` becomes ship's `EmergencyRun` — the ONE run for every service (ship's FR-5 / §16a) | keeping the raw move — it stalls (CE-2633) and skips the staging |
+| the places | asked ONCE per incident, on the HQ's own EQS child sensors (sites per query), answered into the `IncidentPicture` (`Rvp`, `PoliceStand`, `AmbulanceStand`) | per vehicle — the same answer N times |
+| waiting | a vehicle free before the answer waits (the request stays); after `SceneWaitSeconds` (10) with no answer, the RVP = the incident point and the stand = the RVP — logged once | blocking the dispatch on the EQS forever |
+| who goes straight in | **police** (`CalledIn` 1: they secure the scene) — the others are staged until **Working**, then re-ordered `CalledIn` 1 | everyone straight in — C1: nobody but police before Working |
+| ExitRoad / Home | ExitRoad = the RVP (on the open side by construction); Home = the vehicle's station (its group's settle remembered the station — the roster's station of its service nearest the vehicle) | an ExitRoad query — later, when the cordon closes the RVP's road |
+| ~~⚠ call-in resets the run~~ ⛔ SUPERSEDED — see the as-built row *"a leg already reached is passed"* | ~~ship's `Resolve` starts from default (NOTE sent): until ship keeps the leg, a re-ordered vehicle restarts at OutOfBay — it still ends at its stand~~ ⚠ **measured FALSE**: it never reached its stand | waiting on ship — nothing breaks, one leg is wasted |
+| numbers | `OuterRingM` ~~150~~ **60** (as built), `SceneWaitSeconds` 10 — SOP params on `SupportCommandParams` | scenario values |
+
+**Scenario rows** (extend `ir-dispatch` and `ir-command-handover`): the ambulance and the police car each reach their STAND (`near` the picture's stand — a field
+row reads `IncidentPicture.AmbulanceStand`; or within 20 m of the point's road) · the police car goes in at once, the ambulance waits at the RVP until Working ·
+neither stands still short of its goal with its move Running (CE-2633 by construction).
+
+**As built `2026-12-29`** (`5509efed04`, `00e4c284d9`) — deviations:
+
+| as built | why |
+|---|---|
+| the STANDS are asked with ring `OnSceneM` (60), not `OuterRingM`; the HQ takes the answer nearest the point | a stand is on scene by construction, so the AVL "on scene" test (§21.5) is met when it arrives |
+| slot 2 of a stand query is EMPTY | measured: only slot 1 carries a point; slot 2 needs an entity — the solver orders by the scene point instead |
+| the ambulance's stand is ≥ 8 m from the police's | the two queries are otherwise identical |
+| ⭐ NEW EDGE `Dispatched → Working` with no police in the roster or on the way, after max(NoPoliceSeconds, StandoffSeconds) | without it a staged ambulance (outside `OnSceneM`) kept the incident Dispatched for ever — a deadlock (the worker's finding). ⚠ a police group in the roster but busy elsewhere still holds it |
+| a call farther than the merge distance keeps slice A's `MoveToLocation` | it is not this incident's |
+| ⭐ **a leg already reached is passed** (cross-lane edit in ship's `EmergencyRunBehavior.Tick`) | 📐 measured on `ir-command-handover`: the call-in re-order restarts the run at `OutOfBay` (goal = the RVP it stands on); a traffic move to where the vehicle already is FAILS and was retried every 2 s for good — the ambulance never went in. ⇒ before a leg's move is issued, a vehicle within `ArriveM` of its goal advances to the next leg. Rail `EmergencyRunTests.CE13315_ReorderedOnItsRvp_…` |
+| ⭐ **`OuterRingM` 60, and an EMPTY rendezvous answer is asked again with a smaller ring** (×0.6, floor 25 m, at most 3 times — `IncidentPicture.RvpTries`) | 📐 measured: ring 150 answered NOTHING on living-town (backend's `ir-scene-queries` uses 60), so the SceneWait fallback put the RVP ON the incident point and nobody was staged outside. Rail `SquadManeuverTests.CE13315_AnEmptyRendezvousAnswer_…` |
+| ⚠ the stand query's slot 0 is the HQ | the hull fit (`HullLengths`) is judged against the HQ, not the vehicle — probably not checked |
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
@@ -2034,8 +2218,10 @@ the facing, and knowing that every post is held.
 | ⛔ build a minimal `IncidentPicture` here | **a second producer of one piece of state** (ruling 9, R-132) — behaviors owns it, and two copies of a shared picture is exactly the disease |
 | ⛔ wait for CE-13315 | the protocol forbids waiting; the rest of the row is buildable today |
 
-⭐ **When behaviors lands CE-13315, the publish is ONE line** from the same `Secure` flag — a NOTE goes to that lane so the wiring is theirs to finish, not a
-second mechanism of mine.
+✅ **ANSWERED and BUILT `2026-12-29`.** Behaviors' [reply](../../blueprints/batches/NOTE_Behaviors_To_Aero_Secure_As_A_Progress_Report.md): ⛔ no component on
+their side either — the HQ reads the cordon through the **ordinary report path**. ⇒ the one line is `CommandNodes.ReportProgress(world, self,
+ProgressKind.ObjectiveSecure, scene)` the moment `Secure` RISES (⛔ never every tick), and their incident machine moves to **Working** on that group's row.
+⭐ Still ONE producer: `CordonState` for the scenario and the traffic closure, the progress report for the HQ — ⛔ and no `IncidentPicture` written here.
 
 #### 22.1b How a post is GIVEN and FACED — the commander→member seam, measured *(aero, `2026-12-29`; build-state: READY-TO-BUILD — R-4456)*
 

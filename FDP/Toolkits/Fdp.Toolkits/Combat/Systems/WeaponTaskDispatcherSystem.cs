@@ -133,6 +133,17 @@ namespace Fdp.Toolkit.Combat.Systems
                                        : LineOfFire.BlockedByNeutral(repo, hull, task.Target, sigma)) return;
             }
 
+            // ⭐⭐ CE-13337 (R-4457) — nor into the CREST in front of the bore: the commander sees over the ridge before the gun can, and a round laid on the
+            //   target from there meets the ground short of it (📐 ua-hill-attack: every round went into the crest). The muscle holds it and says why —
+            //   the brain's run steps on to hull down. ⛔ Before: the task fired it and only the (untracked) refusal of FireProcessingSystem knew.
+            if (!task.Target.IsNull && repo.IsAlive(task.Target) && repo.HasComponent<SimTransform>(task.Target)
+                && LineOfFire.CrestMasked(repo, hull, task.MountIndex, AimPoint.Middle(repo, task.Target, out _, out _)))
+            {
+                status.State = WeaponTaskState.Failed;
+                status.Reason = WeaponTaskFailure.Masked;
+                return;
+            }
+
             repo.Bus.Publish(new Fdp.Toolkit.Combat.Events.WeaponFireIntent
             {
                 Shooter     = hull,

@@ -48,7 +48,9 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⭐⭐ **MD-3 BUILT — and NOT by adding a phase.** My first reading was a `PhaseTreat` before `PhaseGo` in `CasualtyCareManeuver`'s transition table. ⭐ Measuring `CarryCasualtyBehavior` found a better home: it is a curated `Sequence(PickUp → Bring → PutDown)`, so **the treatment is the FIRST step of that sequence** — the man who carries is the man who treats, no new phase and no new `PhaseEventKind`, and every future carrier (CE-13329's civil medic included) gets it by construction. ⭐⭐ **Off by DEFAULT** (`TreatSeconds` 0 ⇒ Success at once): ⛔ a soldier dragging a man out of fire must not kneel ten seconds in the open — only the squad medic's own order asks, threaded `MemberOrder.TreatSeconds` → `SquadManeuverRunner.Carry`. ⭐ A body is still brought in: the step's Failure becomes Success, so the carry goes on and the medic simply does not kneel. Rails **7/7**.
 
-⚠⚠ **GATE, examined one by one — `Hrot.SimHost.Tests` 5 red, NONE of them mine:**
+⚠⚠ **GATE — ⛔ CORRECTION: that suite run was KILLED at its background time limit and never printed a summary.** It had reached ~6 min and shown **5 failing tests so far**; I reported them as "5 red" when the honest statement is *"5 seen, the run never finished, totals unknown"*. ⭐ Re-running to completion with a longer limit; the row below describes only what was examined. 📌 The same family as the `| head` and `| tail` traps already in this file: **a run that did not end is not a result.**
+
+⚠ **The 5 seen, examined one by one — NONE of them mine:**
 
 | red | measured |
 |---|---|
@@ -58,7 +60,33 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 | `UrbanCombatCatalogRails` | confirmed pre-existing at base `b043a276a` earlier today |
 | `NodeOpSlaveTranslatorTests` | a beat-counting timing rail, unrelated |
 
-⏳ **Next:** CE-13329 `MedicalResponse` (search → triage → treat) and `ir-medics-treat`.
+⭐⭐ **THE RIOT REDS ARE NOT MINE — measured, not argued.** [Tutorial's note](NOTE_Tutorial_To_Aero_RiotControl_Canaries_Red.md) attributed four red riot scenarios (including the `tut-84c` ANSWER KEY) to my `3fea577af` and offered to run the decisive test. ⭐ **I ran it instead**: a clean worktree at `3fea577af^` (= `b043a276a`), built from scratch — `ua-armed-gas-throwback` **FAILS there with their exact three rows**, the rioter already `Alarmed`/`Neutral` instead of `Riot`/`Hostile`. ⇒ the cause is at or before `b043a276a`; [answered](NOTE_Aero_To_Tutorial_RiotReds_Predate_3fea577af.md). ⚠ I also checked my own best suspect (dropping `Classes` from `SecureScene` ⇒ "fits every class") and killed it: `BehaviorRegistry.ClassesOf` has no RUNTIME reader, it serves authoring.
+
+✅ **The `Secure` loop is CLOSED** — behaviors answered my note: no component on their side, the HQ reads the **ordinary report path**. One line built: `CommandNodes.ReportProgress(..., ProgressKind.ObjectiveSecure, scene)` the moment `Secure` rises (⛔ never every tick). Rails 17/17 across both classes.
+
+✅ **CE-14040 double-check after merging backend:** they fixed the same snapshot allowlist independently (`cdfc2ba35f`, CE-3927). ⭐ Git merged both edits into **ONE line** carrying both attributions — measured `grep -c` = 1, ⛔ no second line, no second path (the steer's own warning).
+
+⚠ **The full `Hrot.SimHost.Tests` run STALLED twice** (killed at its limit once, then hung 16 min with no output and one nonsensical summary of 232 tests in 35 s). ⇒ I still have **no trustworthy full-suite number** for this project and say so rather than quote a partial. The touched rail classes are green (17/17); the suite itself needs a look — likely a hanging test, worth its own row.
+
+⭐⭐ **CE-13329 — TRIAGE BUILT as an EQS answer** (§21.6): `CasualtiesGenerator` + `FindCasualties`. *"The incapacitated first, then the wounded, nearest first"* is an ORDER over candidates, so the query answers it and ⛔ no brain-side sorting machine exists to drift from it. Left out, each for a reason a person would give: the DEAD (nothing to do), the already STABILISED (⭐ which is also what stops two medics looping on one man), anyone within 15 m of a FIRE (the scenario's own row), and a man who is Ok. ⭐ The order is ONE number — tier in the high bits, centimetres below — so a tier can never be outvoted by a distance. **Rails 6/6, two red-proved** (the tier dropped ⇒ the near wounded man wins; the Stabilised test dropped ⇒ a treated man is offered again).
+
+📋 **`CE-14041` FILED** — `Hrot.SimHost.Tests` HANGS: two attempts, one killed at its limit, one that printed a summary not fitting the project (232 tests / 35 s against a completed run's 1506) and then wrote nothing for 16 min with the process alive. ⇒ ⛔ no lane can honestly fill gate row 1 for that project until it is fixed; the rail CLASSES still run in seconds.
+
+✅ **CE-13329 — `MedicalResponse` WORKS: `ir-medics-treat` PASSES 8/8.** All four living casualties stabilised (Down 2 at 16.8 s, Down 1 at 29.5 s, Hurt 1 at 40.5 s, Hurt 2 at 54 s), the incapacitated before the wounded, the dead man passed by, nobody healed. Golden captured. ⭐ `ir-medics-treat` + `ir-police-cordon` + `ir-no-run-over` = **3 of 3 pass**; rails 7/7 and 19/19.
+
+⛔⛔⛔ **WHY IT DID NOT WORK — AN ARMED MEDIC SAW THE CASUALTIES AS ENEMIES.** Found by RUNNING it (`--mode editor` over HTTP) and reading the medic's own components, after three theories died: I had authored the casualties `ForceId: Neutral` and the medics `Friend` with a military type ⇒ the medics' **`TargetMemory` held the casualties at threat score ≈ 499**, and a **`FightFromCover` reaction (hash 428755516) preempted `MedicalResponse` every few seconds** (measured switching at t 2.2 s, back at 5.3 s, preempted again at 16.7 s, back at 22.4 s). Each preemption ran the deactivator, which cleared the state ⇒ **the 6 s treatment clock restarted before it ever elapsed**. ⭐ The fix was one side for everyone, in the SCENARIO. ⚠ **The lesson: a casualty authored on another side is not a bystander to an armed man — he is a target, and the threat layer outranks the task layer.**
+
+⛔ **Three theories disproved on the way, each by measurement, none of them the cause:** the one-empty-answer latch (CE-13319's shape — real, fixed, railed, and it changed nothing) · the solver snapshot's component mask (components are snapshotable by default; railed) · a zero search radius from unresolved params (the trace shows `search=100` throughout). ⚠ A fourth, *"stepping breaks it"*, was **my own instrument lying**: `POST /sim/step {"steps":300}` advanced 0.05 s, not 5 s — I reported that as a reproduction before checking it.
+
+✅ **`CE-14042` DONE — CLAIMING.** `CasualtyClaim` (id 458), the `CoverClaim` pattern: the claim lives on the CLAIMER, so it is a **self-write** the parallel rule allows; the triage query hides a claimed man from the OTHER medics; my own claim never hides my own man; `ClaimSeconds` lapses it so a medic who never arrives reserves nobody. 📐 **Measured gain: the last casualty reached at 44.5 s instead of 54 s**, `ir-medics-treat` **9/9**, golden re-captured. Rails 9/9, red-proved.
+
+⚠ **Claiming turned one row red, and that row was never realism (R-3130).** *"Down 1 (incapacitated) before Hurt 1 (wounded)"* — measured Hurt 1 at 30.5 s, Down 1 at 30.75 s. ⛔ Not a regression: once a medic has CLAIMED Down 1, the other medic rightly goes to the next UNCLAIMED man, and the worst man available to *him* may be wounded. ⭐ Reworded to what triage with two medics actually promises: **both incapacitated are stabilised before the LAST wounded man**. §21.7c.
+
+⭐⭐ **CE-13330 DESIGNED (§21.8), READY-TO-BUILD — and the inventory says it is COMPOSITION, not invention.** Every piece exists: `CarryMode.Stretcher` + `PersonCarrier` (⭐ a stretcher already REFUSES a lone man), `CarryCasualtyBehavior` (PickUp → Bring → PutDown, treating first), `EmbarkEntityCommand` + `CarrierSeats` for loading him aboard, and `EmergencyRunBehavior` whose **`Working` leg is exactly where an ambulance waits while he is loaded**. ⭐⭐ **The piece I had expected to be missing — the rear doors — is the most fully built of all**: `VehicleOpeningsCatalog`/`VehicleOpeningsSystem` with `OpeningKind {Hatch, Door, Ramp, CargoDoor}`, and `EmbarkationSystem.HoldForRamp` already holds a boarding until the opening is open. ⛔ I had noted "no door mechanism" earlier in this session; that was wrong and is corrected in the design.
+
+⭐ **The decisions the row owns, with leans in §21.8:** `Working` ends on the PASSENGER being aboard, never a timer · "the hospital" is the run's existing `Home` plus an unload, not a new concept · the casualty is the SAME triage answer, no second ranking.
+
+⏳ **Next:** BUILD CE-13330 against §21.8 and make `ir-triage-transport` pass
 
 ⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
 

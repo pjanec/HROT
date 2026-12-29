@@ -37,6 +37,9 @@ namespace Fdp.Toolkit.Combat.Components
         NoTarget = 2,
         /// <summary>The unit's type declares no such turret.</summary>
         NoTurret = 3,
+        /// <summary>⭐ <c>CE-13337</c> (R-4457) — APPENDED: the round's line meets the GROUND short of the target (the crest in front of the bore,
+        /// <c>LineOfFire.CrestMasked</c>): the muscle does not fire it. The brain reads it as Masked — a tank behind a ridge steps on to hull down.</summary>
+        Masked = 4,
     }
 
     /// <summary>

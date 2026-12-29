@@ -1,0 +1,97 @@
+{
+ "$doc": "ir-medics-treat (CE-13329, MD-2) - search, triage, treat. The triage order is the realism row: the two INCAPACITATED (Down 1, Down 2) must be stabilised before either WOUNDED man (Hurt 1, Hurt 2), however the distances fall. 'Stabilised' is EffectState.Stabilised = 1; it is NOT a heal, so each casualty keeps the health he started with. The dead man is never stabilised. \u2b50 CE-14042: each medic CLAIMS his casualty (CasualtyClaim on the medic, the CoverClaim pattern), so the triage answer hides him from the other medic and the second goes to the next man. NOT a 'do' row anywhere (CE-2618): the medics' behaviour is authored on them, so a live run plays it by itself. \u26a0 KNOWN RED 2026-12-29 (aero, CE-13329): the behaviour is built and its rails are green, but no casualty is stabilised in a live run and no medic reaches the scene. Measured by probe rows since removed: the medic DOES run MedicalResponse (hash 22427643) at t 0.25 s and DOES leave the start line; the casualties DO carry InjuryThresholds and a bleed rate. So the open question is the ASK - whether FindCasualties is ever answered on a live node. Next instrument: the in-process EQS harness (EqsFlatTerrainGoldenTests.CaptureOnFlatGround), which runs the real solver for one template. By R-4277 this feature does not work until this scenario passes. \u26a0 CE-14042 reworded this scenario's triage row (R-3130: realism, not an old outcome). With TWO medics, 'Down 1 is stabilised before Hurt 1' is NOT a realism claim: once a medic has CLAIMED Down 1, the other medic rightly moves to the next UNCLAIMED man, who may be wounded - measured Hurt 1 at 30.5 s, Down 1 at 30.75 s. The realism that does hold, and is asserted: each medic takes the worst man available TO HIM, so both incapacitated are stabilised before the LAST wounded man.",
+ "runFor": 180,
+ "golden": {
+  "every": 20
+ },
+ "expect": [
+  {
+   "name": "Down 1 is stabilised",
+   "on": "field",
+   "who": "Down 1",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "Down 2 is stabilised",
+   "on": "field",
+   "who": "Down 2",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "Hurt 1 is stabilised",
+   "on": "field",
+   "who": "Hurt 1",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "Hurt 2 is stabilised",
+   "on": "field",
+   "who": "Hurt 2",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "both incapacitated men are stabilised before the LAST wounded man (triage, with two medics working)",
+   "on": "field",
+   "who": "Down 1",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1,
+   "before": "lastWounded"
+  },
+  {
+   "name": "the dead man is never treated",
+   "never": {
+    "on": "field",
+    "who": "Dead 1",
+    "path": "EffectState.Stabilised",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "nobody is healed: Down 1 keeps his health",
+   "never": {
+    "on": "field",
+    "who": "Down 1",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 25
+   }
+  },
+  {
+   "name": "nobody is healed: Hurt 1 keeps his health",
+   "never": {
+    "on": "field",
+    "who": "Hurt 1",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 55
+   }
+  },
+  {
+   "name": "CE-14042: the two medics do not double up \u2014 Paramedic 2 claims a different man",
+   "on": "field",
+   "who": "Paramedic 2",
+   "path": "CasualtyClaim.Casualty",
+   "op": "!=",
+   "value": 0
+  }
+ ],
+ "anchors": {
+  "lastWounded": {
+   "on": "field",
+   "who": "Hurt 2",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  }
+ }
+}

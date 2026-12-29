@@ -608,6 +608,28 @@ namespace Fdp.Toolkit.Terrain.Tests
             Assert.True(System.Runtime.CompilerServices.Unsafe.SizeOf<PlacementGroup>() == 4);
         }
     
+        // ── CE-5059 — an authored bridge on a base building says which ─────────────────────────────────────────────
+
+        /// <summary>A base world holding one solid house with this rectangle. The bridge under test runs (100,0)→(130,0), 4 m wide: its east ramp is x 130…136.</summary>
+        private static TerrainWorld HouseAt(float x0, float y0, float x1, float y1) => TerrainWorldParser.Parse(
+            $$$"""{"type":"FeatureCollection","properties":{"size":[200,200]},"features":[{"type":"Feature","properties":{"kind":"building","material":"concrete","height":4,"label":"house"},"geometry":{"type":"Polygon","coordinates":[[[{{{x0}}},{{{y0}}}],[{{{x1}}},{{{y0}}}],[{{{x1}}},{{{y1}}}],[{{{x0}}},{{{y1}}}],[{{{x0}}},{{{y0}}}]]]}}]}""", "houses");
+
+        private static System.Collections.Generic.IReadOnlyList<string> LandsOn(TerrainWorld world)
+            => FeatureExpander.BridgeLandsOn(world, new Vector2(100, 0), new Vector2(130, 0), 4f);
+
+        [Fact]
+        public void CE5059_ABridgeWhoseRampLandsOnAHouse_NamesTheHouse()
+            => Assert.Equal(new[] { "house" }, LandsOn(HouseAt(134, -1, 142, 6)));
+
+        [Fact]
+        public void CE5059_ABridgeClearOfEveryHouse_NamesNone()
+            => Assert.Empty(LandsOn(HouseAt(141, -1, 149, 6)));
+
+        /// <summary>A long thin house across the slab like a plus sign. 🔴 Red-proof: drop the edge-crossing test ⇒ empty.</summary>
+        [Fact]
+        public void CE5059_AHouseCrossingTheDeckWithNoCornerInside_IsStillFound()
+            => Assert.Equal(new[] { "house" }, LandsOn(HouseAt(114, -20, 116, 20)));
+
         // ── CE-5070 — bridge PIERS are data: exact, else a count, else the shared default (DESIGN_Terrain_OSM_Bridges §9 P-4) ─────────────────────────────
 
         private static readonly Vector2[] Deck120 = { new(0, 0), new(120, 0) };

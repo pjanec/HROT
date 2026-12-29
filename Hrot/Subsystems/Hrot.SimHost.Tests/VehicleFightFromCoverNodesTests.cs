@@ -180,9 +180,10 @@ namespace Hrot.SimHost.Tests
                 }
                 ref var row = ref Repo.GetComponentRW<ActionStatus>(Self).Weapon;
                 // ⭐ CE-2619 — the real executor's OutOfArc: the gun cannot depress onto the target while the hull is short of ArcBelowX — the action FAILS
-                if (ArcBelowX is { } arc && Repo.GetComponentRO<SimTransform>(Self).Position.X < arc)
+                if (ArcBelowX is { } arc && Repo.GetComponentRO<SimTransform>(Self).Position.X < arc
+                    && !(ArcBearsOffLaneY is { } oy && MathF.Abs(Repo.GetComponentRO<SimTransform>(Self).Position.Y) >= oy))   // ⭐ CE-13337 — the next slot's ground lets it bear
                 { row.ActionId = CombatConstants.ActionIdAimAndFire; row.Reason = ActionReason.OutOfArc; row.At = (SimInstant)Time; ch.Status = NodeStatus.Failure; return; }
-                if (Masked) { row.Reason = ActionReason.Masked; row.At = (SimInstant)Time; return; }   // ⭐ CE-2218 — the muzzle line runs into a wall: held
+                if (Masked || (MaskedBelowX is { } mx && Repo.GetComponentRO<SimTransform>(Self).Position.X < mx)) { row.Reason = ActionReason.Masked; row.At = (SimInstant)Time; return; }   // ⭐ CE-2218 — the muzzle line runs into a wall: held
                 if (Aims) { row.Reason = ActionReason.Aiming; return; }   // ⭐ CE-4700 — still aiming / locking: no round yet
                 row.Reason = Guiding ? ActionReason.Guiding : ActionReason.Firing;
                 if (Guiding) return;   // a round in flight: the next is not granted
@@ -197,6 +198,10 @@ namespace Hrot.SimHost.Tests
 
             /// <summary>⭐ CE-2619 — the gun refuses OutOfArc (and the action fails) while the hull's X is below this (the climb's pitch).</summary>
             public float? ArcBelowX;
+            /// <summary>⭐ CE-13337 — the gun DOES bear (ArcBelowX notwithstanding) once the hull stands this far (m) off the ordered lane: the next slot's ground.</summary>
+            public float? ArcBearsOffLaneY;
+            /// <summary>⭐ CE-13337 — the crest masks the gun (the muscle refuses Masked) while the hull is short of this x: it sees before it can fire.</summary>
+            public float? MaskedBelowX;
 
             /// <summary>⭐ CE-4700 — the weapon is still aiming (a missile locking): no round leaves.</summary>
             public bool Aims;
@@ -349,23 +354,112 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-2619</c> (R-2180: "goes on until it sees the target, then aims and fires, only then returns") — the hull SEES its target at x 70 but its gun
-        /// refuses it OUT OF ARC until x 74 (📐 ua-hill-attack: the M1, still pitched ~11° up on the climb, could not depress its -10° gun onto a T-72 below the
-        /// crest, and backed off unfired): the run creeps on past the refusal, fires its ONE round where the gun bears, then backs. 🔴 Red-proof: the
-        /// OutOfArc branch removed ⇒ the refusal reads as done, the run withdraws, no round.
+        /// ⭐⭐⭐ <c>CE-13337</c> (R-4457: "go only as far as the tank starts seeing the targets … not be seen in full") — the hull SEES its target at x 70
+        /// but its gun refuses it OUT OF ARC there: the hull NEVER moves forward past where it first saw; it backs down to a lane start one slot to the
+        /// side (±<see cref="VehicleFightFromCoverNodes.NextSlotMetres"/>), climbs again, and where that slot's ground lets the gun bear it fires its ONE
+        /// round, then backs. ⛔ SUPERSEDES CE-2619's rail (the hull crept on until the gun bore). 🔴 Red-proof: the refusal branch removed ⇒ no round, it
+        /// backs off unfired; CE-2619's creep restored ⇒ the hull passes x 71.5.
         /// </summary>
         [Fact]
-        public void CE2619_AGunThatCannotBearYet_CreepsOnUntilItDoes_ThenFiresOnce()
+        public void CE13337_AGunThatCannotBear_NeverSendsTheHullForward_TheNextSlotOnce_ThenFires()
         {
             var d = HillDuel(seesFromX: 70f);
-            d.ArcBelowX = 74f;
+            d.ArcBelowX = 1000f;
+            d.ArcBearsOffLaneY = 10f;
+            float furthest = 0f, widest = 0f;
             NodeStatus status = NodeStatus.Running;
-            for (int i = 0; i < 1200 && status == NodeStatus.Running && d.AimedRounds == 0; i++) status = d.Step();
+            for (int i = 0; i < 2400 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                var at = d.Repo.GetComponentRO<SimTransform>(d.Self).Position;
+                furthest = MathF.Max(furthest, at.X);
+                widest = MathF.Max(widest, MathF.Abs(at.Y));
+            }
+            Assert.True(furthest <= 71.5f, $"the hull went on to x {furthest:F1} past where it first saw (x 70)");
+            Assert.InRange(widest, 10f, VehicleFightFromCoverNodes.NextSlotMetres + 1.5f);   // one slot beside, no further
             Assert.Equal(1, d.AimedRounds);
-            Assert.True(d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X >= 73f, "it crept on past where its gun first refused");
-            for (int i = 0; i < 600 && status == NodeStatus.Running; i++) status = d.Step();
             Assert.Equal(NodeStatus.Success, status);
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13337</c> (R-4457) — TURRET DOWN → HULL DOWN: it SEES at x 70 but the crest masks its gun until x 74 (📐 the ridge: eye 2.5 m over, bore
+        /// 2.2 m into the ground): it steps on <see cref="VehicleFightFromCoverNodes.HullDownStepMetres"/> at a time, fires its ONE round where the gun
+        /// clears, and never goes further. 🔴 Red-proof: the step branch removed ⇒ CE-2218's masked burn withdraws it unfired.
+        /// </summary>
+        [Fact]
+        public void CE13337_TheCrestMasksTheGun_ItStepsToHullDown_FiresOnce_NoFurther()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.MaskedBelowX = 74f;
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 2400 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
+            }
             Assert.Equal(1, d.AimedRounds);
+            Assert.InRange(furthest, 74f, 74f + VehicleFightFromCoverNodes.HullDownStepMetres + 0.6f);
+            Assert.Equal(NodeStatus.Success, status);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> — a crest that masks the gun for good: at most <see cref="VehicleFightFromCoverNodes.HullDownSteps"/> steps, then the out-of-arc
+        /// fallback (one slot step, then back) — never a creep over the ridge. 🔴 Red-proof: no step limit ⇒ the hull passes x 80.
+        /// </summary>
+        [Fact]
+        public void CE13337_ACrestThatMasksForGood_LimitedSteps_ThenItBacksOffUnfired()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.Masked = true;
+            float furthest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 3000 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                furthest = MathF.Max(furthest, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X);
+            }
+            Assert.Equal(0, d.AimedRounds);
+            Assert.True(furthest <= 70f + VehicleFightFromCoverNodes.HullDownSteps * VehicleFightFromCoverNodes.HullDownStepMetres + 1.5f, $"x {furthest:F1}");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> — and where the next slot cannot bear either: it backs off unfired after that ONE step — never a second slot, never
+        /// forward. 🔴 Red-proof: no step limit ⇒ it keeps stepping sideways (|y| past 16 m).
+        /// </summary>
+        [Fact]
+        public void CE13337_NeitherSlotCanBear_OneStepOnly_ThenItBacksOffUnfired()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            d.ArcBelowX = 1000f;
+            float furthest = 0f, widest = 0f;
+            NodeStatus status = NodeStatus.Running;
+            for (int i = 0; i < 2400 && status == NodeStatus.Running; i++)
+            {
+                status = d.Step();
+                var at = d.Repo.GetComponentRO<SimTransform>(d.Self).Position;
+                furthest = MathF.Max(furthest, at.X);
+                widest = MathF.Max(widest, MathF.Abs(at.Y));
+            }
+            Assert.True(furthest <= 71.5f, $"x {furthest:F1}");
+            Assert.True(widest <= VehicleFightFromCoverNodes.NextSlotMetres + 1.5f, $"|y| {widest:F1}: more than one slot step");
+            Assert.Equal(0, d.AimedRounds);
+            Assert.True(new Vector2(d.Repo.GetComponentRO<SimTransform>(d.Self).Position.X, d.Repo.GetComponentRO<SimTransform>(d.Self).Position.Y).Length() <= 10f,
+                        "backed off toward its hide");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13337</c> (R-4457) — the gunner lays the gun on the target DURING THE CLIMB: the hide's track keeps running on the drive until the
+        /// aimed fire takes the gun, so the round goes soon after the stop. 🔴 Red-proof: the track stopped at the lane drive-out ⇒ no tracked step on the climb.
+        /// </summary>
+        [Fact]
+        public void CE13337_TheGunIsLaidOnTheTarget_DuringTheClimb()
+        {
+            var d = HillDuel(seesFromX: 70f);
+            Assert.Equal(VehiclePhase.Exposing, d.RunUntil(VehiclePhase.Exposing, 20));
+            int before = d.TrackedSteps;
+            Assert.Equal(VehiclePhase.Engaging, d.RunUntil(VehiclePhase.Engaging, 40));
+            Assert.True(d.TrackedSteps - before > 10, $"tracked {d.TrackedSteps - before} steps on the climb");
         }
 
         /// <summary>

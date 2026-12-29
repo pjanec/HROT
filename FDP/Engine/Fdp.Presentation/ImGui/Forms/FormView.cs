@@ -103,11 +103,23 @@ public sealed class FormView
     /// <summary>The last frame's field controls, in draw order: the field index and the control's screen rectangle (only while <see cref="CaptureLayout"/>).</summary>
     public IReadOnlyList<(int Field, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ItemRects => _itemRects;
 
+    private readonly List<(string Label, bool Chosen, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> _choiceRows = new();
+
+    /// <summary>
+    /// ⭐⭐ <b><c>CE-18109</c></b> — the rows of the <see cref="FieldKind.Choice"/> combo that is OPEN this frame, each with
+    /// its label, whether it is the chosen one, and its screen rectangle (only while <see cref="CaptureLayout"/>).
+    /// 📌 Found walking tutorial T90: a man's <c>Weapon</c> field is a Choice, and clicking it changed NOTHING in the
+    /// published model — the popup is a transient ImGui window the host does not list, so a walk could not pick a value on
+    /// ANY form. ⭐ Publishing the row rects is the same recipe that beat the Home runway pick and the tool strips.
+    /// ⚠ Empty when no combo is open.
+    /// </summary>
+    public IReadOnlyList<(string Label, bool Chosen, System.Numerics.Vector2 Min, System.Numerics.Vector2 Max)> ChoiceRows => _choiceRows;
+
     /// <summary>Draws <paramref name="decl"/> for <paramref name="selection"/>; <paramref name="editable"/> false ⇒ read-only (the run state / the seat decides — ONE function, §2.4).</summary>
     public void Draw(FormDecl decl, EntityRepository world, IReadOnlyList<Entity> selection, bool editable)
     {
         if (!ReferenceEquals(decl, _decl)) Bind(decl);
-        _itemRects.Clear(); _trailerRects.Clear(); _infoRects.Clear(); _listButtonRects.Clear();
+        _itemRects.Clear(); _trailerRects.Clear(); _infoRects.Clear(); _listButtonRects.Clear(); _choiceRows.Clear();
         _trailerOn = Trailer != null && Trailer.Available(selection);
         int stamp = Stamp(selection);
         if (stamp != _selectionStamp) { _selectionStamp = stamp; _editing = -1; foreach (var s in _state) { s.Known = false; s.Tickets.Clear(); s.Refusal = null; s.Problem = null; } Array.Clear(_listProblem); }   // ⭐ CE-4958 (U-7): a list's refusal (Put aboard / Commander) belongs to the selection it was said for
@@ -483,7 +495,12 @@ public sealed class FormView
                 {
                     var choices = field.Choices ?? Array.Empty<string>();
                     for (int c = 0; c < choices.Count; c++)
-                        if (ImGui.Selectable(choices[c], !s.Mixed && (int)s.Number == c)) Commit(i, world, sel, c, null);
+                    {
+                        bool chosen = !s.Mixed && (int)s.Number == c;
+                        if (ImGui.Selectable(choices[c], chosen)) Commit(i, world, sel, c, null);
+                        // ⭐ CE-18109 — the open row's own rectangle, so a walk clicks it instead of driving the popup
+                        if (CaptureLayout) _choiceRows.Add((choices[c], chosen, ImGui.GetItemRectMin(), ImGui.GetItemRectMax()));
+                    }
                     ImGui.EndCombo();
                 }
                 break;
@@ -600,6 +617,9 @@ public sealed class FormView
             float gx = p0.X + 4f;
             d.AddText(new System.Numerics.Vector2(gx, p0.Y + 1f), ImGui.GetColorU32(it.Icon.Color), it.Icon.Glyph);
             d.AddText(new System.Numerics.Vector2(gx + 22f, p0.Y + 1f), ImGui.GetColorU32(ImGuiCol.Text), word);
+            // ⭐ CE-18109 — the GROUPED menu's rows publish too. ⚠ The label is drawn by hand into the draw list, so the
+            //   Selectable's own id ("##m") says nothing: the WORD is the only name a walk can match on.
+            if (CaptureLayout) _choiceRows.Add((word, it.Choice == shownChoice, p0, ImGui.GetItemRectMax()));
             ImGui.PopID();
             if (pick) Commit(i, world, sel, it.Choice, null);
         }

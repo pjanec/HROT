@@ -516,6 +516,55 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>⭐ CE-5072 — a bridge's template that gives its pier COUNT: <c>piers:N</c>.</summary>
         public const string PierCountTemplate = "piers:";
 
+        /// <summary>
+        /// ⭐ <c>CE-5059</c> — the labels (sorted, each once) of the base buildings an authored bridge from <paramref name="a"/> to <paramref name="b"/> would land on:
+        /// its deck or a ramp (the ONE <see cref="DeckGeometry"/>) overlaps the footprint, so the house's walls stand on it. A structure (another deck) has no walls and
+        /// is not one. No base ⇒ empty.
+        /// </summary>
+        public static IReadOnlyList<string> BridgeLandsOn(TerrainWorld? baseWorld, Vector2 a, Vector2 b, float width)
+            => LandsOn(baseWorld, DeckGeometry.Build(a, b, width, BridgeDeckHeight, BridgeRampLength));
+
+        private static IReadOnlyList<string> LandsOn(TerrainWorld? baseWorld, DeckGeometry.Part[] deck)
+        {
+            if (baseWorld == null) return Array.Empty<string>();
+            var quads = new Vector2[deck.Length][];
+            for (int k = 0; k < deck.Length; k++) quads[k] = new[] { deck[k][0].At, deck[k][1].At, deck[k][2].At, deck[k][3].At };
+            var labels = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var house in baseWorld.Buildings)
+                if (!house.Structure && house.Footprint.Length >= 3 && Overlaps(quads, house.Footprint)) labels.Add(house.Label);
+            foreach (var p in baseWorld.Prisms)   // a solid block: a whole building with no record (BaseFootprint's rule)
+                if (p.Kind == TerrainPrismKind.Building && p.Building < 0 && p.Panel < 0 && p.Footprint.Length >= 3 && Overlaps(quads, p.Footprint)) labels.Add(p.Label ?? "");
+            return labels.ToList();
+
+            static bool Overlaps(Vector2[][] quads, Vector2[] ring)
+            {
+                foreach (var q in quads)
+                {
+                    foreach (var c in q) if (InRing(ring, c)) return true;
+                    foreach (var v in ring) if (InRing(q, v)) return true;
+                    // two shapes crossing like a plus sign have no corner inside each other
+                    for (int i = 0; i < q.Length; i++)
+                        for (int j = 0; j < ring.Length; j++)
+                            if (Cross(q[i], q[(i + 1) % q.Length], ring[j], ring[(j + 1) % ring.Length])) return true;
+                }
+                return false;
+            }
+            static bool Cross(Vector2 a0, Vector2 a1, Vector2 b0, Vector2 b1)
+            {
+                static float Side(Vector2 o, Vector2 d, Vector2 p) => (d.X - o.X) * (p.Y - o.Y) - (d.Y - o.Y) * (p.X - o.X);
+                return Side(a0, a1, b0) * Side(a0, a1, b1) < 0f && Side(b0, b1, a0) * Side(b0, b1, a1) < 0f;
+            }
+        }
+
+        /// <summary>Whether <paramref name="p"/> lies inside the plan ring (even-odd).</summary>
+        private static bool InRing(Vector2[] ring, Vector2 p)
+        {
+            bool inside = false;
+            for (int i = 0, j = ring.Length - 1; i < ring.Length; j = i++)
+                if ((ring[i].Y > p.Y) != (ring[j].Y > p.Y) && p.X < (ring[j].X - ring[i].X) * (p.Y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X) inside = !inside;
+            return inside;
+        }
+
         private static IReadOnlyList<JsonObject> Bridge(string key, IReadOnlyList<Vector2> points, float width, string template, TerrainWorld? baseWorld, string where)
         {
             if (points.Count < 2) throw new ArgumentException($"[Terrain] {where}: a bridge needs two points (the banks).");
@@ -534,6 +583,8 @@ namespace Fdp.Toolkit.Terrain
                            new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(ring) });
             var q = DeckGeometry.Build(a, b, width, BridgeDeckHeight, BridgeRampLength);
             var parts = new List<JsonObject> { Part("slab", key + "/0", Ring(q[0])), Part("ramp", key + "/1", Ring(q[1])), Part("ramp", key + "/2", Ring(q[2])) };
+            foreach (var house in LandsOn(baseWorld, q))   // ⭐ CE-5059 — said, never removed: the author decides
+                Fdp.Core.Logging.FdpLog<TerrainRecipe>.Warn($"[Terrain] {where}: bridge '{key}' lands on base building '{house}' — its walls stand on the deck or a ramp and close the road over it. Remove the building with a base edit (Remove) or move the bridge (CE-5059).");
             // ⭐⭐ CE-5072 (DESIGN_Terrain_OSM_Bridges §9 P-4, P-7) — its PIERS, by the one rule (DeckGeometry.Piers): the polyline's INTERIOR points are its exact piers (drawn
             //   bank → pier → … → bank), else its template `piers:N` a count, else the shared default by length. The deck runs straight from bank to bank, 1.5 m over each
             //   (the slab's corners are ground-relative at its ends). Kept off the base's houses and its road corridors. ⛔ no structure: a pier stands when its deck falls.
@@ -569,13 +620,6 @@ namespace Fdp.Toolkit.Terrain
             }
             return parts;
 
-            static bool InRing(Vector2[] ring, Vector2 p)
-            {
-                bool inside = false;
-                for (int i = 0, j = ring.Length - 1; i < ring.Length; j = i++)
-                    if ((ring[i].Y > p.Y) != (ring[j].Y > p.Y) && p.X < (ring[j].X - ring[i].X) * (p.Y - ring[i].Y) / (ring[j].Y - ring[i].Y) + ring[i].X) inside = !inside;
-                return inside;
-            }
             static float SegmentDistance(Vector2 p, Vector2 s0, Vector2 s1)
             {
                 var d = s1 - s0; float l2 = d.LengthSquared();

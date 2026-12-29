@@ -42,7 +42,33 @@ it.** ⛔ Nothing to report to another lane.
 ⚠ **The standing prior from T105 and T26 holds:** mass, blade and crush figures are most likely **data on the vehicle type**, not named classes —
 ⛔ and `label:"Class"` cannot see fields, so an empty result proves nothing (`check_index_coverage` is unavailable through the CLI).
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes
+
+### ✅ 92.1 — the tank drives over the pickup  *(walked `2026-12-29`)*
+
+| step | what the editor did |
+|---|---|
+| **M1 Abrams** → `TKB 100` · **Pickup (Toyota)** → `TKB 106` | both placed from the picker |
+| the tank's **Orders** tab ▸ *Move* | ⭐ its fields publish: **Location · Speed · Arrival radius · Road use · Lights**, and a `then: when done` |
+| `pick_location_of("Location", 150, 190)` ▸ **Apply** | `MissionPlanQueue.TaskCount 1` |
+| play at 4× | ⭐⭐ **tank at (148, 199), pickup `Health.Current` **0**, order `Done`** — ⭐ the drive-over of §1, done by hand |
+
+⭐ **A detail worth keeping:** a ground vehicle's Details offers **`Unit · Brain · Orders · Components`** — ⛔ **no `Home runway`** ⇒ ⭐ that tab is
+aircraft-only, which is exactly why the view must publish `applies: false` rather than nothing (T89 §89.2, CE-18105).
+
+### ⛔⛔ 92.2 — **the lesson that cost the most: PLACE WHERE THE MODEL PLACES**
+
+📌 My first attempt put the tank at **(600, 150)** and the pickup at **(600, 420)** on `bt-range`. ⭐ Both placed cleanly, both reported a real
+`SimTransform`, and the terrain accepted the clicks — ⛔ **but every Move failed instantly**: `MissionPlanQueue.LatestOutcome: "Failed"`,
+`LocomotionChannel.Status: "Failure"`, the tank motionless at 4× for **285 s of sim time**.
+
+⭐⭐ **The answer was in the model scenario all along:** `vv-tank-crushes-car` places its two vehicles at **(150, 130)** and **(150, 150)**.
+⇒ ⭐⭐⭐ **the navigable part of a terrain is where its own scenarios put things** — ⛔ a point can be ON the terrain, hold an entity and still be off
+the navmesh. ⭐ Replaced at (150, 110) / (150, 150) and the same order ran first time.
+
+🔒 **The habit for every later walk:** ⭐ **read the model scenario's coordinates BEFORE choosing where to place**, and treat a `Failed` move with a
+motionless unit as *"I am off the navmesh"* first — ⛔ not as a behaviour defect, and ⛔ not as something to file.
+
 
 ⭐ **All four on `bt-range`** — small, fast, and the right call: nothing here needs a city or a coast. ⭐ Contrast T90, whose four sit on `coast` because
 the lesson needs water.
