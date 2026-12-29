@@ -305,7 +305,13 @@ namespace Hrot.AI.Behaviors.Brains
                 held++;
             }
             // ⭐ PD-6 — secure only once EVERY post is held; one unmanned crossing and the cordon is not secure
+            byte was = ws.Secure;
             ws.Secure = (byte)(ws.Count > 0 && held == ws.Count ? 1 : 0);
+            // ⭐⭐ CE-13319 (PD-6) — SCENE SECURE IS REPORTED UP, on the ordinary report path, the moment it RISES (⛔ never every tick).
+            //   📄 behaviors' NOTE_Behaviors_To_Aero_Secure_As_A_Progress_Report: the dispatch HQ (CE-13315) reads this group's row as
+            //   Progress == ObjectiveSecure and moves the incident to Working. ⛔ No IncidentPicture is written here — one producer (§22.1a-bis).
+            if (was == 0 && ws.Secure == 1)
+                CommandNodes.ReportProgress(world, self, Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure, ws.Scene);
             Publish(ref ws, (byte)held, self, world);
         }
 
