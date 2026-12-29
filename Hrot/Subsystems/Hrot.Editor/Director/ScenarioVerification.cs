@@ -97,6 +97,12 @@ namespace Hrot.Editor.Director
         /// <summary>⭐ CE-3494 F3 — resumes the unit's held mission plan (<c>POST /missions/{id}/resume</c>); null when sent, else why not.</summary>
         string? ResumePlan(int networkId) => "this host resumes no plans";
 
+        /// <summary>⭐ Living City S1 — an operator's door command on <c>&lt;terrain&gt;/&lt;building&gt;/&lt;door&gt;</c>; null when sent, else why not.</summary>
+        string? Door(string building, string door, Fdp.Toolkit.Terrain.DoorVerb verb) => "this host commands no doors";
+
+        /// <summary>⭐ Living City S1 — switches the unit's emergency beacon (<c>VehicleRequests.SwitchBeacon</c>); null when asked, else why not.</summary>
+        string? Beacon(int networkId, bool on) => "this host switches no beacons";
+
         /// <summary>⭐ CE-11061 — revives the unit (<c>POST /entities/{id}/revive</c>); null when revived or asked of its owner, else why not.</summary>
         string? Revive(int networkId) => "this host revives no units";
         /// <summary>⭐ CE-13143 — the unit reports to its superior (<c>POST /entities/{id}/reports</c>); null = sent.</summary>
@@ -2807,6 +2813,12 @@ namespace Hrot.Editor.Director
                     if (a.Name != null) _book.Record(a.Name, rel);
                     return;
                 }
+                if (a.DoorCommand is { } door)   // ⭐ Living City S1 — it names a door, not a unit
+                {
+                    if (_w.Door(door.Building, door.Door, door.Verb) is { } refused) ActionProblems.Add($"do at {rel:0.###} s: door {door.Building}/{door.Door}: {refused}");
+                    if (a.Name != null) _book.Record(a.Name, rel);
+                    return;
+                }
                 var ids = TraineeRef.Is(a.Who) ? _book.UnitsNamed(a.Who).ToList()   // ⭐ CE-4723 (TG-4) — the man a check-in brought; ⭐ CE-4644: and his device / seat / weapon (trainee:<row>/device:<n> …) as the cues resolve them — a malfunction row reaches a trainee's DEVICE
                     : _w.Named().Where(x => a.Who.StartsWith('*') ? x.Name.Contains(a.Who[1..], StringComparison.Ordinal)
                                                                        : string.Equals(x.Name, a.Who, StringComparison.Ordinal))
@@ -2819,6 +2831,11 @@ namespace Hrot.Editor.Director
                         var (rid, merr) = _w.Malfunction(id, mal);
                         if (rid is { } g) _book.Requested(id, g);
                         if (merr != null) ActionProblems.Add($"do at {rel:0.###} s: {a.Who}.malfunction: {merr}");
+                        continue;
+                    }
+                    if (a.Beacon is { } beaconOn)
+                    {
+                        if (_w.Beacon(id, beaconOn) is { } noBeacon) ActionProblems.Add($"do at {rel:0.###} s: {a.Who}.lights: {noBeacon}");
                         continue;
                     }
                     string? why = a.Order is { } order ? _w.Order(id, WithUnits(order, rel))

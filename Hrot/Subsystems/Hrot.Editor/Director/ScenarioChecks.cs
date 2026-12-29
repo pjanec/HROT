@@ -415,6 +415,10 @@ namespace Hrot.Editor.Director
         public JsonObject? Report { get; init; }
         /// <summary>⭐ CE-11061 — REVIVE the unit (the Unit form's Revive, <c>POST /entities/{id}/revive</c>): back in the fight, through the edit framework.</summary>
         public bool Revive { get; init; }
+        /// <summary>⭐ Living City S1 — an operator's door command (<c>"door": {building, door, verb}</c>): one <c>DoorCommandEvent</c> with no actor, as an operator's.</summary>
+        public (string Building, string Door, Fdp.Toolkit.Terrain.DoorVerb Verb)? DoorCommand { get; init; }
+        /// <summary>⭐ Living City S1 — an operator switches the unit's emergency beacon (<c>"lights": {who, beacon: "On"|"Off"}</c>): <c>VehicleRequests.SwitchBeacon</c>.</summary>
+        public bool? Beacon { get; init; }
         /// <summary>⭐ S1e-2 — a trainee's action at a station (possess · control · view · pause) instead of a world edit.</summary>
         public StationAction? Station { get; init; }
         /// <summary>⭐ S1e-2 — applied on the n-th paused frame of a <c>do: pause</c> instead of at <see cref="At"/> (the sim time stands still there).</summary>
@@ -639,11 +643,12 @@ namespace Hrot.Editor.Director
                     var where = $"do[{i}]";
                     if (da[i] is not JsonObject a) { problems.Add($"{where} is not an object"); continue; }
                     foreach (var (k, _) in a)
-                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction" or "report")) problems.Add($"{where}: unknown key '{k}'");
+                        if (k is not ("name" or "at" or "atPausedFrame" or "after" or "frames" or "set" or "order" or "resume" or "revive" or "possess" or "control" or "view" or "pause" or "click" or "body" or "training" or "clock" or "replica" or "episode" or "ui" or "malfunction" or "report" or "door" or "lights")) problems.Add($"{where}: unknown key '{k}'");
                     int kinds = (a["set"] is null ? 0 : 1) + (a["order"] is null ? 0 : 1) + (a["resume"] is null ? 0 : 1) + (a["revive"] is null ? 0 : 1)
                               + (a["possess"] is null ? 0 : 1) + (a["control"] is null ? 0 : 1) + (a["view"] is null ? 0 : 1) + (a["pause"] is null ? 0 : 1)
-                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1) + (a["report"] is null ? 0 : 1);
-                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction, report"); continue; }
+                              + (a["click"] is null ? 0 : 1) + (a["body"] is null ? 0 : 1) + (a["training"] is null ? 0 : 1) + (a["clock"] is null ? 0 : 1) + (a["replica"] is null ? 0 : 1) + (a["episode"] is null ? 0 : 1) + (a["ui"] is null ? 0 : 1) + (a["malfunction"] is null ? 0 : 1) + (a["report"] is null ? 0 : 1)
+                              + (a["door"] is null ? 0 : 1) + (a["lights"] is null ? 0 : 1);
+                    if (kinds != 1) { problems.Add($"{where}: exactly one of set, order, resume, revive, possess, control, view, pause, click, body, training, clock, replica, episode, ui, malfunction, report, door, lights"); continue; }
                     // ⭐ S1e-2 — on the n-th paused frame of a pause, instead of at a time (a pause itself starts at a time)
                     int? atPaused = null;
                     if (a["atPausedFrame"] is { } apf)
@@ -706,6 +711,21 @@ namespace Hrot.Editor.Director
                         continue;
                     }
                     if (atPaused != null) { problems.Add($"{where}: atPausedFrame belongs to a station action (possess, control, view)"); continue; }
+                    if (a["door"] is not null)   // ⭐ Living City S1 — the operator's door command
+                    {
+                        if (a["door"] is not JsonObject dc || dc["building"]?.ToString() is not { Length: > 0 } db || dc["door"]?.ToString() is not { Length: > 0 } dd
+                            || !Enum.TryParse<Fdp.Toolkit.Terrain.DoorVerb>(dc["verb"]?.ToString(), out var dv) || !Enum.IsDefined(dv) || dc.Count != 3)
+                        { problems.Add($"{where}: door is {{building, door, verb: {string.Join(" | ", Enum.GetNames<Fdp.Toolkit.Terrain.DoorVerb>())}}}"); continue; }
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, DoorCommand = (db, dd, dv) });
+                        continue;
+                    }
+                    if (a["lights"] is not null)   // ⭐ Living City S1 — the operator's beacon switch
+                    {
+                        if (a["lights"] is not JsonObject lc || lc["who"]?.ToString() is not { Length: > 0 } lw || lc["beacon"]?.ToString() is not ("On" or "Off") || lc.Count != 2)
+                        { problems.Add($"{where}: lights is {{who, beacon: \"On\" | \"Off\"}}"); continue; }
+                        Add(new CheckAction { Name = a["name"]?.ToString(), At = at.Value, Who = lw, Beacon = lc["beacon"]!.ToString() == "On" });
+                        continue;
+                    }
                     if (a["order"] is not null)
                     {
                         if (a["order"] is not JsonObject ord || ord["who"] is null || ord["kind"] is null)
