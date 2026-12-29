@@ -195,6 +195,17 @@ namespace Hrot.AI.Behaviors.Brains
             public SimInstant NextMillAt, NextGestureAt;
         }
 
+        /// <summary>⭐ <c>CE-13320</c> — the dispersal a policeman's WARNING started: where he was told to go away from, and when.</summary>
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        public struct DisperseState
+        {
+            /// <summary>Where the warning came from; valid when <see cref="Has"/> is 1.</summary>
+            public System.Numerics.Vector3 From;
+            public byte Has;
+            /// <summary>When he was last warned — a fresh warning restarts the clock.</summary>
+            public SimInstant Since;
+        }
+
         /// <summary>⭐ <c>CE-2237</c> — the onlooker's working memory: the ring point he walks to round <see cref="FocusAt"/>.</summary>
         [StructLayout(LayoutKind.Sequential)]
         public struct GatherState
@@ -230,6 +241,7 @@ namespace Hrot.AI.Behaviors.Brains
             public RoutineState Routine;
             public PanicState Panic;   // ⭐ CE-2236
             public GatherState Gather;   // ⭐ CE-2237
+            public DisperseState Disperse;   // ⭐ CE-13320
             public ProtestState Protest;   // ⭐ CE-2240
             public RiotState Riot;   // ⭐ CE-2238
             public SurrenderState Surrender;   // ⭐ CE-2241
@@ -319,6 +331,8 @@ namespace Hrot.AI.Behaviors.Brains
                 .Activity<CivilianBlackboard, CivilianParams, SurrenderState>(bb => bb.Params, bb => bb.Surrender, Surrender);   // ⭐ CE-2241
             var calling = builder.State("Calling")   // ⭐ CE-13333 (PL-8, WC-1)
                 .Activity<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, Calling);
+            var dispersing = builder.State("Dispersing")   // ⭐ CE-13320
+                .Activity<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, Dispersing);
             var drop = builder.State("Drop")   // ⭐ CE-13312
                 .Activity<CivilianBlackboard, CivilianParams, DropState>(bb => bb.Params, bb => bb.Drop, Drop);
 
@@ -358,6 +372,12 @@ namespace Hrot.AI.Behaviors.Brains
             riot.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, FearBeatsAnger).Polled();   // ⭐ CE-2241 ② — §2.2 "fear beats anger"
             riot.On(0).GoTo("Protest").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Calmed).Polled();
             routine.On(0).GoTo("Gather").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Attracted).Polled();   // ⭐ CE-2237
+            // ⭐⭐ CE-13320 — A POLICEMAN'S WARNING MOVES THE ONLOOKERS ON, from the modes a man is in while he stands about an incident.
+            //   ⛔ NOT from Panic, Shelter, Cower, Casualty, Surrender or Riot: a man already running, hiding, hurt or fighting is not an
+            //   onlooker to be moved on, and a shout would not reach him anyway.
+            foreach (var s2 in new[] { routine, watch, gather, protest })
+                s2.On(0).GoTo("Dispersing").Guard<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, WarnedOff).Polled();
+            dispersing.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams, DisperseState>(bb => bb.Params, bb => bb.Disperse, Dispersed).Polled();
             gather.On(0).GoTo("Alarmed").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, Frightened).Polled();
             gather.On(0).GoTo("Routine").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, NotAttracted).Polled();
             alarmed.On(0).GoTo("Panic").Guard<CivilianBlackboard, CivilianParams>(bb => bb.Params, PanickedAndFlees).Polled();
@@ -778,6 +798,74 @@ namespace Hrot.AI.Behaviors.Brains
         {
             Effects.SetCowering(world, self, false);
             StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
+        }
+
+        // ───────────────────────── CE-13320 — the cordon's explicit warning ─────────────────────────
+
+        /// <summary>⛔ How far a policeman's warning carries (m) — the same ear as every other shout.</summary>
+        public const float WarningEarshotM = 25f;
+
+        /// <summary>⭐ How far he walks away before he is satisfied he has complied (m).</summary>
+        public const float DisperseMetres = 35f;
+
+        /// <summary>⛔ He stops dispersing this long after the LAST warning, even if he has not made the distance (a wall, a crowd).</summary>
+        public const float DisperseSeconds = 20f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13320</c> (Living City S4; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.3) — DISPERSING: he was
+        /// told to move away by a policeman, and he does — ⭐ straight away from the man who warned him, not to a shelter and not in panic.
+        /// He is not afraid; he is COMPLYING, which is why this is its own mode and not <c>Panic</c>.
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus Dispersing(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
+        {
+            CivilianMind.SetMode(world, self, CivilianMode.Dispersing);
+            if (!world.HasComponent<SimTransform>(self) || ws.Has == 0) return NodeStatus.Running;
+            var me = world.GetComponentRO<SimTransform>(self).Position;
+            var away = new Vector3(me.X - ws.From.X, me.Y - ws.From.Y, 0f);
+            float len = away.Length();
+            away = len > 0.01f ? away / len : new Vector3(1f, 0f, 0f);   // ⛔ standing ON him: any way out beats none
+            if (LocomotionMoveTo.Status(world, self) != NodeStatus.Running)
+                LocomotionMoveTo.Issue(world, self, me + away * DisperseMetres, p.WalkSpeed > 0f ? p.WalkSpeed : 1.4f, 1.5f);
+            return NodeStatus.Running;
+        }
+
+        /// <summary>Leaving the dispersal: the walk stops and the mark is cleared.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Dispersing")]
+        public static void Deactivate_Dispersing(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
+        {
+            LocomotionMoveTo.Stop(world, self);
+            ws = default;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13320</c> — WAS HE JUST WARNED OFF? A policeman within earshot is saying <c>UtteranceKind.Warning</c>.
+        /// ⭐ The guard also STAMPS where it came from, so the dispersal knows which way is away and a fresh warning restarts the clock.
+        /// ⛔ Hearing is SHARED (<c>Utterances.HeardWithin</c>), never a civilian-only copy.
+        /// </summary>
+        public static bool WarnedOff(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
+        {
+            double now = world.SimulationTime;
+            if (!Utterances.HeardWithin(world, self, UtteranceKind.Warning, WarningEarshotM, now, out var speaker)) return false;
+            if (!world.HasComponent<SimTransform>(speaker)) return false;
+            ws.From = world.GetComponentRO<SimTransform>(speaker).Position;
+            ws.Has = 1;
+            ws.Since = (SimInstant)now;
+            return true;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13320</c> — HAS HE COMPLIED? He is <see cref="DisperseMetres"/> from where he was warned, or <see cref="DisperseSeconds"/>
+        /// have passed since the last warning — a wall or a crowd can stop a man making the distance, and he does not walk for ever.
+        /// </summary>
+        public static bool Dispersed(ref CivilianParams p, ref DisperseState ws, Entity self, EntityRepository world)
+        {
+            if (ws.Has == 0) return true;
+            if (world.SimulationTime - (double)ws.Since > DisperseSeconds) return true;
+            if (!world.HasComponent<SimTransform>(self)) return false;
+            var me = world.GetComponentRO<SimTransform>(self).Position;
+            float dx = me.X - ws.From.X, dy = me.Y - ws.From.Y;
+            return dx * dx + dy * dy >= DisperseMetres * DisperseMetres;
         }
 
         /// <summary>⭐ <c>CE-2237</c> — Gather: he walks to a spot on a ring round the incident (his own bearing from it, the ring

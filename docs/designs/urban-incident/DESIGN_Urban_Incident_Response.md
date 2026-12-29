@@ -1750,6 +1750,47 @@ is proved where it is exact: the **unit rail** `CE13330_AnAmbulanceWaitsAtItsSta
 ⚠ **`ir-triage-transport` is this row's proof** (R-4277), and its rows are the handoff's: *the worst casualty is stretchered by two medics · the rear
 doors open, he is loaded, they shut · it drives with priority · he is unloaded at the hospital.*
 
+### 22.3 CE-13320's last piece — THE EXPLICIT WARNING, and why it is two halves *(aero, `2026-12-29`; build-state: BUILT)*
+
+**INVENTORY** *(graph + grep)*: `CivilianMode.Dispersing` was **declared** (`CivilianState.cs:27`) and **read** (`CrowdSystem.ShowsFear`) and
+⛔ **never SET anywhere in production** — the civilian brain sets all twelve other modes and not this one · `UtteranceKind.Warning` existed with
+`Utterances.Say` / `Of` / `Addressed` · ⛔ **nothing scanned for a shout within earshot** — `Addressed` filters on the TARGET, which a warning
+shouted at a crowd does not have.
+
+```mermaid
+sequenceDiagram
+    participant C as Cordon (SecureScene)
+    participant S as Sentry (HoldTheLine, Warn=1)
+    participant U as Utterance (his own)
+    participant O as Onlooker (CivilianHsm)
+    C->>S: HoldTheLine { Reach, Hold, Warn: true }
+    loop while he holds the post
+        S->>S: a civilian within WarnMetres?
+        S->>U: Say(Warning) — a SELF-write, at most every WarnEverySeconds
+    end
+    O->>U: HeardWithin(Warning, 25 m) — the nearest speaker
+    O->>O: WarnedOff: stamp WHERE it came from
+    O->>O: Dispersing — walk straight away from him
+    O->>O: Dispersed: 35 m away, or 20 s after the last shout ⇒ Routine
+```
+
+⭐⭐ **The shape that matters: the sentry SAYS, the civilian HEARS and acts.** ⛔ Nobody reaches into a civilian and pushes him — both sides write
+only their own entity, which is what the parallel rule asks for and also what makes it realistic (a man who does not hear the shout does not move).
+
+| ⭐ decision | why |
+|---|---|
+| **hearing is SHARED** — `Utterances.HeardWithin` lives beside `Of` and `Addressed` | ⛔ hearing a shout is not a civilian idea; a soldier or a rioter hears the same way. A private copy in one brain would be the second implementation |
+| **the warning is a FLAG on `HoldTheLine`**, not a new behaviour | ⭐ the posted constable is the man who is actually standing there. `Warn = 0` leaves every other user of `HoldTheLine` exactly as it was — railed |
+| **`Dispersing` is its own mode, not `Panic`** | ⭐ he is not afraid, he is COMPLYING — and `CrowdSystem.ShowsFear` already counted `Dispersing`, so the engine was waiting for it |
+| **he gives up after `DisperseSeconds`** | ⛔ a wall or a crowd can stop a man making the distance; he must not walk away for ever |
+
+⚠ **A defect the rails caught before any scenario did:** the sentry's cool-down blocked his FIRST shout, because `now - LastWarned` is 0 at sim
+time 0 — a sentry posted at the start of a run would have stood mute. ⇒ an explicit `HasWarned` flag.
+
+⭐ **Rails `CordonWarningTests` 4/4, three red-proved** (the earshot test, the `Warn` flag, the direction stamp).
+⭐ **`ir-police-cordon` 12/12** — the two new rows are realism: *an onlooker near a post is warned off and disperses* (t 24.25 s) and *he ends
+FURTHER from the post than he started* (t 180 s).
+
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
 ### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: BUILT `2026-12-29` — R-4456; as-built table at the end of this section; scenario `ir-blast-civilians`)*
