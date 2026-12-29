@@ -38,6 +38,7 @@ namespace Hrot.SimHost.Tests
             _w.RegisterComponent<TkbIdentity>();
             _w.RegisterComponent<Health>();
             _w.RegisterComponent<DroneStock>();
+            _w.RegisterComponent<Fdp.Toolkit.Terrain.StationPadSurface>();   // ⭐ CE-3922
             _w.RegisterComponent<DroneHqLink>();
             _w.RegisterComponent<DroneBattery>();
             _w.RegisterComponent<FlightState>();
@@ -359,7 +360,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐ <c>CE-3922</c> — the pad's height is the ROOF under it (a two-storey building, 7 m), not the type's 10 m; a pad point off the building keeps the
-        /// type's height. 🔴 Red-proof (compiles): the surface ignored ⇒ 10 m over a 7 m roof.
+        /// type's height. ⭐ R-2037: the MUSCLE (<c>StationPadSystem</c>) resolves it; the brain reads the field with no terrain of its own.
+        /// 🔴 Red-proof (compiles): the field ignored ⇒ 10 m over a 7 m roof.
         /// </summary>
         [Theory]
         [InlineData(-10f, 7f)]    // 10 m to its right: on the roof
@@ -380,14 +382,36 @@ namespace Hrot.SimHost.Tests
                 [ { "from": [0,0], "to": [20,0], "thickness": 0.3, "material": "brick" }, { "from": [20,0], "to": [20,15], "thickness": 0.3, "material": "brick" },
                   { "from": [20,15], "to": [0,15], "thickness": 0.3, "material": "brick" }, { "from": [0,15], "to": [0,0], "thickness": 0.3, "material": "brick" } ]
                 """;
-            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+            var town = Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
                 { "type": "FeatureCollection", "features": [ { "type": "Feature", "properties": { "kind": "building", "label": "hospital",
                   "building": { "footprint": [[0,0],[20,0],[20,15],[0,15]], "roof": "flat", "storeys": [ { "height": 3.5, "walls": WALLS }, { "height": 3.5, "walls": WALLS } ] } },
                   "geometry": { "type": "Point", "coordinates": [90, 80] } } ] }
-                """.Replace("WALLS", walls), "town"));
+                """.Replace("WALLS", walls), "town");
             var station = Post(fpv: 0, recon: 0);   // at (100, 100, 0), facing +x: its right is -y
             _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
             _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = Heli, Count = 1 } } }));
+
+            // ⭐ the MUSCLE's world holds the terrain: it resolves the pad's surface. The brain's world (_w) never holds one (R-2037).
+            using var muscle = new EntityRepository();
+            muscle.RegisterComponent<SimTransform>(); muscle.RegisterComponent<TkbIdentity>(); muscle.RegisterComponent<DroneStock>();
+            muscle.RegisterComponent<NetworkAuthority>(); muscle.RegisterComponent<Fdp.Toolkit.Terrain.StationPadSurface>();
+            muscle.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            muscle.SetSingletonManaged(town);
+            var body = muscle.CreateEntity();
+            muscle.AddComponent(body, _w.GetComponentRO<SimTransform>(station));
+            muscle.AddComponent(body, _w.GetComponentRO<TkbIdentity>(station));
+            muscle.AddComponent(body, _w.GetComponentRO<DroneStock>(station));
+            var system = new Fdp.Toolkit.Terrain.StationPadSystem();
+            system.Execute(muscle, 0.02f);
+            var resolved = muscle.GetComponentRO<Fdp.Toolkit.Terrain.StationPadSurface>(body);
+            Assert.Equal(height == 7f ? (byte)1 : (byte)0, resolved.Raised);
+            Assert.Equal(height == 7f ? 7f : 0f, resolved.SurfaceZ, 2);
+            system.Execute(muscle, 0.02f);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            system.Execute(muscle, 0.02f);
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            _w.AddComponent(station, resolved);   // what replication delivers
+            Assert.False(_w.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>());
 
             Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Heli, 1) }, "", ""));
             var at = ((SimTransform)Asked().Single(r => (long)r.TkbType == Heli).InitialComponents!.Single(c => c is SimTransform)).Position;

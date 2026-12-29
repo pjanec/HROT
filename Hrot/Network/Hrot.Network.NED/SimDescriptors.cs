@@ -2829,6 +2829,22 @@ namespace Hrot.NED.Descriptors
         public ushort Count7;
     }
 
+    // ⭐ CE-3922 (R-2037, DESIGN_Urban_Incident_Response §19.2) — the surface under a station's roof pad (StationPadSurface), the Muscle group's (the node that holds the
+    //   terrain resolves it), applied on every other node — the station's brain launches from it. Keyed by the station's network id. On change. Ordinal 286.
+    [DdsTopic]
+    [DdsIdlFile("hrot-sim-desc")]
+    [DdsQos(Reliability = DdsReliability.Reliable, Durability = DdsDurability.TransientLocal, HistoryKind = DdsHistoryKind.KeepLast, HistoryDepth = 1, AutodisposeUnregisteredInstances = false)]
+    public partial struct EntityStationPad
+    {
+        [DdsKey]
+        public int EntityId;
+        public float X;
+        public float Y;
+        public float GroundZ;
+        public float SurfaceZ;
+        public byte Raised;
+    }
+
     // ⭐ CE-13077 (Drone_War §13.9b; user: "the whole radio signal strength is nothing for the brain") — a drone's RADIO (RadioLink), the MUSCLE group's (RadioLinkSystem
     //   on the node that moves it: range, walls, the ground, jamming), applied on every other node — the drone's brain (the pilot's failsafe), the station and its OSD read it.
     //   Keyed by the drone's network id. On change. Ordinal 272.

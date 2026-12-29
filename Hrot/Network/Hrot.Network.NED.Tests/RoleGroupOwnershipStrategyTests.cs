@@ -79,6 +79,7 @@ public sealed class RoleGroupOwnershipStrategyTests
         D(EDescriptorType.dtHitMarks),   // ⭐ CE-3210 (HL-8) — where the rounds struck, written by the muscle
         D(EDescriptorType.dtDescent),   // ⭐ airborne insertion B-1 (D-1) — a body coming down, moved with its position
         D(EDescriptorType.dtCargoRig),   // ⭐ CE-13161 (279) — a vehicle rigged for an airdrop, with its position
+        D(EDescriptorType.dtStationPad),   // ⭐ CE-3922 (286) — the roof under a station's pad, resolved where the terrain is
         D(EDescriptorType.dtDisplaySmoke),   // ⭐ CE-19001 (280) — coloured display smoke, with its position
         D(EDescriptorType.dtLookState),
         D(EDescriptorType.dtSpawnLevel),   // ⭐ CE-3271 (Q94 D) — the birth level travels with the position

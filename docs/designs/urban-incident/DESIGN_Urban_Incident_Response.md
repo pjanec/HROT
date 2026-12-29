@@ -930,11 +930,30 @@ sequenceDiagram
 | detail | ⭐ as built |
 |---|---|
 | "idle at the pad" | landed (`FlightState.Airborne` 0), at rest, its order's destination and itself within 6 m of the pad on the ground plane (the height is not tested: it sets down on whatever roof is there) |
-| the pad's height (CE-3922, `2026-12-29`) | the surface under the pad point — the building's roof (`TerrainWorld.SurfaceZ` asked from far above, as a rotorcraft lands); `HeightM` only where nothing stands more than 1 m over the station (no terrain, bare ground). On `living-town` the helicopter stands on the 7 m roof. ⛔ Superseded: "`HeightM` above the station's ground; appears 3 m over the roof" |
+| the pad's height (CE-3922, `2026-12-29`) | resolved on the MUSCLE (R-2037), read by the brain from `StationPadSurface` (below); the type's `HeightM` only where that is absent or nothing stands more than 1 m over the station. On `living-town` the helicopter stands on the 7 m roof. ⛔ Superseded: "`TryPadOf` asks `TerrainWorld.SurfaceZ`" (ran on the brain) and before it "`HeightM` above the station's ground" |
 | more than one aircraft | spaced 1.5 m like drones (the stocks hold one helicopter each) — ⚠ two would overlap |
 
 Proof `scenarios/demos/living-city/lc-station-heli-launch`, rails `DroneStrikeGroupsTests.CE3921_*`, `ShipToShoreTests.CE3921_*`.
 
+
+#### CE-3922 as built: the muscle resolves the pad (backend, `2026-12-29`)
+
+```mermaid
+graph TD
+  GK["GroundKinematicsModule (the node that moves bodies; holds the terrain)"] -->|registers, PostSimulation, every tick| SPS["StationPadSystem (NEW, serial)"]
+  SPS -->|reads| TW["TerrainWorld.SurfaceZ + DoorStates"]
+  SPS -->|"writes on change (Muscle group)"| C["StationPadSurface (NEW component 29, recorded, not saved)"]
+  C -->|dtStationPad 286, transient-local| Cb["StationPadSurface on the brain node"]
+  Cb -->|read by| P["DroneStrikeGroups.TryPadOf (launch, ShipToShore.TryRecover)"]
+```
+*What the picture shows: the brain's only input is the replicated component; no edge runs from the terrain to the brain.*
+
+| | ⭐ as built |
+|---|---|
+| why a NEW component (D-17's "truly unavoidable") | every component a station carries is the Brain group's or a wire-critical pose: `DroneStock` is the Brain's (its sample would overwrite a muscle-written field, and two nodes would write one descriptor), and a marker has no muscle-group state to append to. Id 29 (freed by CE-13274), `ComponentIdCatalogueTests` + `wire-id-check.py` clean |
+| when it resolves | once per station; again when the `TerrainWorld` INSTANCE changes (a load, a rebake) or the pad point moves. ⚠ There is no building-damage re-resolve: damage breaches panels, not roofs; a change to the walkables arrives as a new instance |
+| no terrain | no component ⇒ the type's `HeightM` |
+| rails | `DroneStrikeGroupsTests.CE3922_*` (muscle resolves 7 m / bare ground; 0 B steady; the brain world has no `TerrainWorld`), `EntityDroneTranslatorTests.CE3922_*` (286) |
 
 ### 19.3 S1 row 6 — the three details §19.2 leaves open, decided *(behaviors, `2026-12-29`; CE-13295; build-state: READY-TO-BUILD — R-4453, D-25)*
 

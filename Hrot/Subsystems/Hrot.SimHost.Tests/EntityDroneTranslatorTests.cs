@@ -39,6 +39,7 @@ namespace Hrot.SimHost.Tests
             w.RegisterComponent<RadioLink>();   // ⭐ CE-13077
             w.RegisterComponent<DroneHqLink>();  // ⭐ CE-13088
             w.RegisterComponent<DroneStock>();   // ⭐ CE-13088
+            w.RegisterComponent<Fdp.Toolkit.Terrain.StationPadSurface>();   // ⭐ CE-3922
             w.RegisterComponent<Fdp.Toolkit.Squad.Components.StowedAboard>();   // ⭐ CE-13110
             w.RegisterComponent<DroneBattery>();
             w.RegisterComponent<FlightState>();
@@ -63,7 +64,8 @@ namespace Hrot.SimHost.Tests
             w.AddComponent(drone, new FlightState { Airborne = 0, VerticalSpeed = 0f });
             // the descriptor owners, as the ownership grants make them: A owns the station's command, B the drone's link and battery, M the drone's flight state
             w.SetManagedComponent(station, new DescriptorOwnership { Map = new Dictionary<long, int> { [OwnershipExtensions.PackKey((long)EDescriptorType.dtRemoteControl, 0)] = A,
-                [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneStock, 0)] = A } });   // ⭐ CE-13088 — here the station stands in for a drone HQ
+                [OwnershipExtensions.PackKey((long)EDescriptorType.dtDroneStock, 0)] = A,
+                [OwnershipExtensions.PackKey((long)EDescriptorType.dtStationPad, 0)] = M } });   // ⭐ CE-3922 — the muscle resolves the pad   // ⭐ CE-13088 — here the station stands in for a drone HQ
             w.SetManagedComponent(drone, new DescriptorOwnership
             {
                 Map = new Dictionary<long, int>
@@ -315,6 +317,25 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(13110, b.GetComponentRO<Fdp.Toolkit.Squad.Components.StowedAboard>(bSquad).Ship.Ref.NetworkId);
             shipOut.ScanAndPublish(b);
             Assert.Equal(1, shipOut.SentSampleCount);
+        }
+
+        /// <summary>⭐ <c>CE-3922</c> (R-2037) — the roof under a station's pad (286), resolved by the muscle, reaches the brain; a node that does not own it never echoes it.</summary>
+        [Fact]
+        public void CE3922_TheStationsPadSurface_ReachesTheBrain()
+        {
+            Assert.Equal(286L, (long)EDescriptorType.dtStationPad);
+            using var participant = new DdsParticipant(179u);
+            using var b = Node(B, out var bMap, out var bStation, out _);
+            using var m = Node(M, out _, out var mStation, out _);
+            var padOut = new EntityStationPadEgressTranslator(participant);
+            var padIn = new EntityStationPadIngressTranslator(participant, bMap);
+            Thread.Sleep(200);
+            var pad = new Fdp.Toolkit.Terrain.StationPadSurface { At = new System.Numerics.Vector3(1f, 2f, 3f), SurfaceZ = 7f, Raised = 1 };
+            m.AddComponent(mStation, pad);
+            Hop(() => padOut.ScanAndPublish(m), cmd => padIn.PollIngress(cmd, b), b);
+            Assert.Equal(pad, b.GetComponentRO<Fdp.Toolkit.Terrain.StationPadSurface>(bStation));
+            padOut.ScanAndPublish(b);
+            Assert.Equal(1L, padOut.SentSampleCount);
         }
 
         /// <summary>

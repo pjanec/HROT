@@ -109,7 +109,9 @@ namespace Fdp.Core
         /// <summary><c>ActorCapabilityState</c> â€” current actor capability bitmask.</summary>
         public const int ActorCapabilityState    = 28;
 
-        // 29 — freed 2026-12-27 (CE-13274, R-4451)
+        /// <summary><c>StationPadSurface</c> — ⭐ CE-3922 (R-2037): the roof under a station's pad, resolved by the muscle, recorded, not saved; Muscle group, replicated (<c>dtStationPad</c> 286).
+        /// 29 freed 2026-12-27 (CE-13274), measured free by <c>ComponentIdCatalogueTests</c> and on every lane 2026-12-29.</summary>
+        public const int StationPadSurface = 29;
 
         /// <summary><c>VehicleState</c> â€” kinematic vehicle physics state (speed, steer, accel).</summary>
         public const int VehicleState            = 30;

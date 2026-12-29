@@ -9,11 +9,11 @@
   "counts": {
     "modules": 6,
     "systems": 59,
-    "translators": 262,
+    "translators": 264,
     "capabilities": 2,
     "providers": 0,
     "singletons": 6,
-    "componentTypes": 240
+    "componentTypes": 241
   },
   "modules": [
     "EntityLifecycleModule | name=EntityLifecycleManager | run=Synchronous | data=Direct | hz=60",
@@ -194,6 +194,7 @@
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_FlightSegmentWire | ordinal=263",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityDescent | ordinal=137",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityCargoRig | ordinal=279",
+    "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityStationPad | ordinal=286",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityDisplaySmoke | ordinal=280",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityDisplaySlot | ordinal=281",
     "CycloneNetworkIngressSystem | Ingress | Hrot_NED_Descriptors_EntityPassengers | ordinal=131",
@@ -325,6 +326,7 @@
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_FlightSegmentWire | ordinal=263",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityDescent | ordinal=137",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityCargoRig | ordinal=279",
+    "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityStationPad | ordinal=286",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityDisplaySmoke | ordinal=280",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityDisplaySlot | ordinal=281",
     "CycloneEgressSystem | Egress | Hrot_NED_Descriptors_EntityPassengers | ordinal=131",
@@ -572,6 +574,7 @@
     "Fdp.Toolkit.Terrain.PlacementGroup",
     "Fdp.Toolkit.Terrain.SolidDamage",
     "Fdp.Toolkit.Terrain.StaticObstacle",
+    "Fdp.Toolkit.Terrain.StationPadSurface",
     "Fdp.Toolkit.Terrain.TerrainAssetLoadState",
     "Fdp.Toolkit.Terrain.TerrainBlock",
     "Fdp.Toolkit.Terrain.TerrainDefinition",
