@@ -1,0 +1,364 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Fdp.Core;
+using Fdp.Core.CommandHierarchy;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Behavior.Events;
+using Hrot.AI.Behaviors.Brains;
+using Hrot.AI.Behaviors.Components;
+using Hrot.Map.Definitions.Behavior;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13319</c> (PD-4; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.1, §22.1b, §22.1c) — the POLICE CORDON's
+    /// plan and posting: every road crossing becomes a post, a stretch of ring longer than the SOP's gets one too, a man who reaches his post
+    /// is told to hold it FACING OUT, the scene is secure only once EVERY post is held, and a man who goes down frees his post.
+    /// </summary>
+    public sealed class SecureSceneBehaviorTests
+    {
+        private static SecureSceneBehavior.SecureSceneParams Params(float inner = 50f, float margin = 50f, float maxGap = 60f) => new()
+        {
+            Inner = inner, OuterMargin = margin, MaxGap = maxGap,
+            ArcHalfWidth = SecureSceneBehavior.DefaultArcHalfWidthDegrees,
+            Speed = SecureSceneBehavior.DefaultSpeed,
+            PostRadius = SecureSceneBehavior.DefaultPostRadiusMetres,
+        };
+
+        /// <summary>The ring's posts, in the state, as flat points.</summary>
+        private static unsafe List<Vector2> Posts(in SecureSceneBehavior.SecureSceneState ws)
+        {
+            var list = new List<Vector2>();
+            fixed (SecureSceneBehavior.SecureSceneState* s = &ws)
+                for (int k = 0; k < ws.Count; k++) list.Add(new Vector2(s->PostX[k], s->PostY[k]));
+            return list;
+        }
+
+        /// <summary>The widest stretch of ring between neighbouring posts (m) — what the SOP's MaxGap bounds.</summary>
+        private static float WidestGap(List<Vector2> posts, Vector2 scene, float radius)
+        {
+            if (posts.Count == 0) return float.PositiveInfinity;
+            var angles = new List<float>();
+            foreach (var p in posts)
+            {
+                float a = MathF.Atan2(p.Y - scene.Y, p.X - scene.X);
+                angles.Add(a < 0f ? a + 2f * MathF.PI : a);
+            }
+            angles.Sort();
+            float widest = (angles[0] + 2f * MathF.PI - angles[^1]) * radius;
+            for (int i = 1; i < angles.Count; i++) widest = MathF.Max(widest, (angles[i] - angles[i - 1]) * radius);
+            return widest;
+        }
+
+        /// <summary>
+        /// ⭐⭐ THE REALISM ROW: no stretch of the cordon wider than the SOP's is left without a post — four roads on a 100 m ring leave
+        /// quarter-circle arcs of ~157 m, so each is filled.
+        /// 🔴 Red-proof (compiles): make <c>FillGaps</c> return at its first line and the widest gap stays ~157 m.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13319_AStretchOfRingWiderThanTheSop_IsFilled()
+        {
+            var p = Params();
+            float outer = SecureSceneBehavior.Outer(in p);
+            Assert.Equal(100f, outer);
+            var ws = default(SecureSceneBehavior.SecureSceneState);
+            ws.Scene = Vector3.Zero;
+            // the four road crossings, at the compass points of the ring
+            float[,] roads = { { outer, 0f }, { 0f, outer }, { -outer, 0f }, { 0f, -outer } };
+            for (int k = 0; k < 4; k++) { ws.PostX[k] = roads[k, 0]; ws.PostY[k] = roads[k, 1]; ws.PostZ[k] = 0f; }
+            ws.Count = 4;
+
+            SecureSceneBehavior.FillGaps(ref ws, outer, p.MaxGap);
+
+            var posts = Posts(in ws);
+            Assert.True(posts.Count > 4, "the gaps were filled");
+            Assert.True(WidestGap(posts, Vector2.Zero, outer) <= p.MaxGap + 0.5f,
+                        $"no gap wider than {p.MaxGap} m; widest was {WidestGap(posts, Vector2.Zero, outer):0.0}");
+            for (int k = 0; k < 4; k++) Assert.Equal(0, ws.Filled[k]);          // the roads are not "filled" posts
+            for (int k = 4; k < ws.Count; k++) Assert.Equal(1, ws.Filled[k]);   // every added one is
+            foreach (var at in posts) Assert.InRange(at.Length(), outer - 0.5f, outer + 0.5f);   // all ON the ring
+        }
+
+        /// <summary>⭐ A cordon in open ground, no road at all: the whole ring is posted to the same rule, never left empty.</summary>
+        [Fact]
+        public unsafe void CE13319_WithNoRoadAtAll_TheWholeRingIsPosted()
+        {
+            var p = Params();
+            float outer = SecureSceneBehavior.Outer(in p);
+            var ws = default(SecureSceneBehavior.SecureSceneState);
+            ws.Scene = Vector3.Zero;
+
+            SecureSceneBehavior.FillGaps(ref ws, outer, p.MaxGap);
+
+            var posts = Posts(in ws);
+            Assert.True(posts.Count >= 2 * MathF.PI * outer / p.MaxGap - 1, "the ring is covered");
+            Assert.True(WidestGap(posts, Vector2.Zero, outer) <= p.MaxGap + 0.5f);
+        }
+
+        /// <summary>⛔ The plan never exceeds the state's capacity, however small the gap or large the ring.</summary>
+        [Fact]
+        public unsafe void CE13319_ThePlan_NeverExceedsItsCapacity()
+        {
+            var p = Params(inner: 500f, margin: 500f, maxGap: 5f);
+            var ws = default(SecureSceneBehavior.SecureSceneState);
+            ws.Scene = Vector3.Zero;
+
+            SecureSceneBehavior.FillGaps(ref ws, SecureSceneBehavior.Outer(in p), p.MaxGap);
+
+            Assert.Equal(SecureSceneBehavior.MaxPosts, ws.Count);
+        }
+
+        /// <summary>
+        /// ⛔⛔ THE DEFECT <c>ir-police-cordon</c> FOUND, pinned: an EQS answer's span is always the buffer's CAPACITY (16), never its
+        /// <c>Count</c> — four crossings come back as four results and TWELVE ZEROED ones. Plan must read <c>Count</c>.
+        /// 📌 Looping the span's Length planted 12 posts at the origin: the cordon demanded 16 men for 8, never reported secure, and the
+        /// constables walked to (0, 0). Every unit rail passed, because they all built the plan directly.
+        /// 🔴 Red-proof (compiles): loop <c>found.Length</c> instead of <c>answered</c> ⇒ 16 posts, 12 of them at the origin.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13319_ThePlan_ReadsTheAnswersCount_NotItsSpanCapacity()
+        {
+            var p = Params(inner: 30f, margin: 20f);   // the ring ir-police-cordon uses: 50 m, quarter arcs of 78.5 m ⇒ one fill each
+            float outer = SecureSceneBehavior.Outer(in p);
+            Assert.Equal(50f, outer);
+            var ws = default(SecureSceneBehavior.SecureSceneState);
+            ws.Scene = Vector3.Zero;
+
+            var answers = default(Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer);
+            answers.Count = 4;   // four crossings; the other twelve slots of the span are zero
+            var span = answers.GetSpanRO();
+            Assert.Equal(16, span.Length);   // the trap itself: the span is the capacity
+            var results = System.Runtime.InteropServices.MemoryMarshal.CreateSpan(
+                ref System.Runtime.CompilerServices.Unsafe.As<Fdp.Toolkit.Spatial.Eqs.EqsResultArray, Fdp.Toolkit.Spatial.Eqs.EqsResult>(ref answers.Results), 16);
+            float[,] roads = { { outer, 0f }, { 0f, outer }, { -outer, 0f }, { 0f, -outer } };
+            for (int k = 0; k < 4; k++)
+                results[k] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { PositionX = roads[k, 0], PositionY = roads[k, 1], PositionZ = 0f };
+
+            SecureSceneBehavior.Plan(ref p, ref ws, in answers, outer);
+
+            Assert.Equal(8, ws.Count);   // 4 roads + 4 fills — ⛔ never 16
+            for (int k = 0; k < ws.Count; k++)
+                Assert.InRange(new Vector2(ws.PostX[k], ws.PostY[k]).Length(), outer - 0.5f, outer + 0.5f);   // ⛔ none at the origin
+        }
+
+        /// <summary>
+        /// ⭐⭐ THE DEFECT THE LIVE RUN FOUND: an ask that comes back "this node has NO road graph" is NOT a plan — nothing is posted and the
+        /// cordon asks again. 📌 ir-police-cordon's first ask ran BEFORE the terrain was committed; latching that answer left the cordon with
+        /// nothing posted for the whole run while the roads sat right there.
+        /// 🔴 Red-proof (compiles): return true from the no-graph arm ⇒ Plan reports a plan and the commander never asks again.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13319_AnAnswerSayingTheresNoRoadGraph_IsNotAPlan()
+        {
+            var p = Params(inner: 30f, margin: 20f);
+            var ws = default(SecureSceneBehavior.SecureSceneState);
+            ws.Scene = Vector3.Zero;
+
+            var answers = default(Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer);
+            answers.Count = 1;
+            var results = System.Runtime.InteropServices.MemoryMarshal.CreateSpan(
+                ref System.Runtime.CompilerServices.Unsafe.As<Fdp.Toolkit.Spatial.Eqs.EqsResultArray, Fdp.Toolkit.Spatial.Eqs.EqsResult>(ref answers.Results), 16);
+            results[0] = new Fdp.Toolkit.Spatial.Eqs.EqsResult { Flags = Fdp.Toolkit.Spatial.Eqs.RoadCrossingsGenerator.FlagNoRoadGraph,
+                                                                 FlagsMeaningful = Fdp.Toolkit.Spatial.Eqs.RoadCrossingsGenerator.FlagNoRoadGraph };
+
+            Assert.False(SecureSceneBehavior.Plan(ref p, ref ws, in answers, SecureSceneBehavior.Outer(in p)));
+            Assert.Equal(0, ws.Count);        // ⛔ the circle is NOT ringed out of ignorance
+            Assert.Equal(1, ws.NoRoadGraph);
+        }
+
+        // ── the posting half: a repository, a commander with a roster, and the bus ──────────────────────────────
+
+        private sealed class Cordon : IDisposable
+        {
+            public readonly EntityRepository Repo = new();
+            public readonly Entity Commander;
+            public readonly List<Entity> Men = new();
+
+            public Cordon(int men)
+            {
+                Repo.RegisterComponent<SimTransform>();
+                Repo.RegisterComponent<UnitRoster>();
+                Repo.RegisterComponent<Health>();
+                Repo.RegisterComponent<CordonState>();
+                Repo.Bus.RegisterManaged<AssignTacticalIntentEvent>();
+                Commander = Repo.CreateEntity();
+                Repo.AddComponent(Commander, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                var roster = new UnitRoster();
+                for (int i = 0; i < men; i++)
+                {
+                    var m = Repo.CreateEntity();
+                    Repo.AddComponent(m, new SimTransform { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.Identity });
+                    Repo.AddComponent(m, new Health { Current = 100f, Max = 100f });
+                    UnitRoster.Add(ref roster, m);
+                    Men.Add(m);
+                }
+                Repo.AddComponent(Commander, roster);
+                Repo.AddComponent(Commander, new CordonState());
+            }
+
+            public void MoveTo(Entity man, Vector3 at)
+            {
+                ref var t = ref Repo.GetComponentRW<SimTransform>(man);
+                t.Position = at;
+            }
+
+            /// <summary>The intents published this step, as (man, behaviour) pairs.</summary>
+            public List<(Entity Man, string Behaviour)> Intents()
+            {
+                Repo.Bus.SwapBuffers();
+                var list = new List<(Entity, string)>();
+                foreach (var e in Repo.Bus.ReadManaged<AssignTacticalIntentEvent>()) list.Add((e.Entity, e.IntentId));
+                return list;
+            }
+
+            public void Dispose() => Repo.Dispose();
+        }
+
+        private static unsafe SecureSceneBehavior.SecureSceneState Planned(Vector3 scene, params Vector3[] posts)
+        {
+            var ws = default(SecureSceneBehavior.SecureSceneState);
+            ws.Scene = scene;
+            ws.HasScene = 1;
+            ws.Planned = 1;
+            for (int k = 0; k < posts.Length; k++) { ws.PostX[k] = posts[k].X; ws.PostY[k] = posts[k].Y; ws.PostZ[k] = posts[k].Z; }
+            ws.Count = (byte)posts.Length;
+            return ws;
+        }
+
+        /// <summary>
+        /// ⭐ Each empty post gets a man, and he is sent to WALK there first — <c>HoldTheLine</c> takes his post from where he is standing,
+        /// so it must not be assigned before he arrives.
+        /// 🔴 Red-proof (compiles): assign HoldTheLine in the same pass as the move and the first step publishes it from the commander's own
+        /// position — every policeman would hold a post at the scene.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13319_AnEmptyPost_SendsAManToWalkThere_NotToHoldWhereHeStands()
+        {
+            using var c = new Cordon(2);
+            var p = Params();
+            var ws = Planned(Vector3.Zero, new Vector3(100f, 0f, 0f), new Vector3(-100f, 0f, 0f));
+
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+
+            var intents = c.Intents();
+            Assert.Equal(2, intents.Count);
+            Assert.All(intents, i => Assert.Equal(BehaviorNames.MoveToLocation, i.Behaviour));
+            Assert.Equal(0, ws.Secure);
+            Assert.Equal(1, ws.Stage[0]);
+            Assert.Equal(1, ws.Stage[1]);
+        }
+
+        /// <summary>
+        /// ⭐⭐ THE REALISM ROW §22.1b rests on: a man who has reached his post is told to HOLD it — the one behaviour that drives the warning
+        /// ladder — and the scene is secure only once EVERY post is held.
+        /// 🔴 Red-proof (compiles): set <c>ws.Secure</c> from <c>held > 0</c> and one man on one of two posts reports the scene secure.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13319_AManOnHisPost_HoldsIt_AndTheSceneIsSecureOnlyWhenEveryPostIs()
+        {
+            using var c = new Cordon(2);
+            var p = Params();
+            var ws = Planned(Vector3.Zero, new Vector3(100f, 0f, 0f), new Vector3(-100f, 0f, 0f));
+
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);   // both sent walking
+            c.Intents();
+
+            c.MoveTo(new Entity((ulong)ws.ManOf[0]), new Vector3(100f, 0f, 0f));   // the first arrives
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+
+            var intents = c.Intents();
+            Assert.Contains(intents, i => i.Behaviour == BehaviorNames.HoldTheLine);
+            Assert.Equal(2, ws.Stage[0]);
+            Assert.Equal(0, ws.Secure);   // ⛔ one crossing still unmanned: NOT secure
+
+            c.MoveTo(new Entity((ulong)ws.ManOf[1]), new Vector3(-100f, 0f, 0f));   // the second arrives
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+            c.Intents();
+
+            Assert.Equal(2, ws.Stage[1]);
+            Assert.Equal(1, ws.Secure);
+        }
+
+        /// <summary>
+        /// ⭐ A man who goes down FREES his post, and the next free man is sent to it — a cordon heals rather than keeping a hole.
+        /// 🔴 Red-proof (compiles): drop the liveness check in <c>Man</c> and the post stays held by a dead man for ever.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13319_AManWhoIsDown_FreesHisPost_AndTheNextManTakesIt()
+        {
+            using var c = new Cordon(2);
+            var p = Params();
+            var ws = Planned(Vector3.Zero, new Vector3(100f, 0f, 0f));
+
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+            c.Intents();
+            var first = new Entity((ulong)ws.ManOf[0]);
+            c.MoveTo(first, new Vector3(100f, 0f, 0f));
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+            c.Intents();
+            Assert.Equal(1, ws.Secure);
+
+            ref var h = ref c.Repo.GetComponentRW<Health>(first);
+            h.Current = 0f;                                     // he is down
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+
+            var intents = c.Intents();
+            Assert.Equal(0, ws.Secure);                          // the cordon is open again
+            Assert.NotEqual((long)first.PackedValue, ws.ManOf[0]);
+            Assert.Contains(intents, i => i.Behaviour == BehaviorNames.MoveToLocation);   // the other man is sent
+        }
+
+        /// <summary>
+        /// ⭐⭐ §22.1d — the cordon's result reaches its COMMANDER'S COMPONENT, which is what a <c>checks.json</c> row reads and what
+        /// behaviors' <c>IncidentPicture</c> (CE-13315) will read: the post count, how many are held, and the secure flag.
+        /// 🔴 Red-proof (compiles): drop the <c>Publish</c> call from <c>Man</c> and the component stays at zero while the state says secure.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13319_TheCordonsResult_ReachesTheCommandersComponent()
+        {
+            using var c = new Cordon(1);
+            var p = Params();
+            var ws = Planned(new Vector3(10f, 20f, 0f), new Vector3(110f, 20f, 0f));
+
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+            c.Intents();
+            var mid = c.Repo.GetComponentRO<CordonState>(c.Commander);
+            Assert.Equal(1, mid.Posts);
+            Assert.Equal(0, mid.Held);
+            Assert.Equal(0, mid.Secure);
+
+            c.MoveTo(new Entity((ulong)ws.ManOf[0]), new Vector3(110f, 20f, 0f));
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+            c.Intents();
+
+            var done = c.Repo.GetComponentRO<CordonState>(c.Commander);
+            Assert.Equal(1, done.Posts);
+            Assert.Equal(1, done.Held);
+            Assert.Equal(1, done.Secure);
+            Assert.Equal((10f, 20f), (done.Scene.X, done.Scene.Y));
+        }
+
+        /// <summary>⛔ More posts than men: the manned ones hold, the rest wait, and the scene is never reported secure.</summary>
+        [Fact]
+        public unsafe void CE13319_WithFewerMenThanPosts_TheSceneIsNeverSecure()
+        {
+            using var c = new Cordon(1);
+            var p = Params();
+            var ws = Planned(Vector3.Zero, new Vector3(100f, 0f, 0f), new Vector3(-100f, 0f, 0f));
+
+            for (int step = 0; step < 3; step++)
+            {
+                SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+                if (ws.ManOf[0] != 0) c.MoveTo(new Entity((ulong)ws.ManOf[0]), new Vector3(100f, 0f, 0f));
+                c.Intents();
+            }
+
+            Assert.Equal(2, ws.Stage[0]);
+            Assert.Equal(0, ws.Stage[1]);
+            Assert.Equal(0, ws.Secure);
+        }
+    }
+}
