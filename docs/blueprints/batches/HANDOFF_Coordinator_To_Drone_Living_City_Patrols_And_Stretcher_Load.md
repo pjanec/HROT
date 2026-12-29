@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: the Living City's police patrols, then the air ambulance's stretcher load (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `afe365d4b2`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 🔒 User, `2026-12-29`: *"Write handoff for missing non unreal stuff"* · *"Drone lanr is free can rake the police"*. ⭐ CE-13316 MOVES to you from
 behaviors' S3 handoff ([the steer withdrawing it there](STEER_Coordinator_To_Behaviors_CE13316_Moves_To_Drone.md)); CE-13318 is your own row.
