@@ -77,7 +77,11 @@ exact type; the picker is then one search.
 ⭐ **Also found, and not yet established:** a man's own map menu carries **`Equip`** *(beside `Embark…`, `Properties…`, `AI trace`)* — ⛔ it opened no
 instrumented picker or panel when pressed, so whether kit can be given that way is **unmeasured**, ⚠ and I am NOT filing it as a gap on one press.
 
-⇒ ⏳ **What genuinely remains:** place `AfghanFighterRpg`, fire at the craft, read `buildingBreaches` for a `frame/` hole. ⛔ **No blocker.**
+✅ **DONE — placed.** `Add Entity ▸ Hostile… ▸ search "RPG"` lists **`AfghanFighterRpg`** *(beside `TOW (tripod, sight unit)`)*, and it places as
+**`TKB 2020`**, the model's own type. ⇒ ⭐⭐⭐ **the "blocker" I filed twice was ONE SEARCH TERM.**
+
+⏳ **What is left is only the shot:** fire at the craft and read `buildingBreaches` for a `frame/` hole. ⛔ Nothing in the editor stands in the way,
+and the four models already prove the lesson (4/4, 25 rows).
 
 
 

@@ -18,7 +18,7 @@ related-designs:
 | row | design | models | walk |
 |---|---|---|---|
 | **T89** Pilots and radars (CE-13259) | ✅ | ⚠ **3/4** | ✅ 89.1–89.3 |
-| **T90** Damage at sea (CE-13260) | ✅ | ✅ **4/4 · 25 rows** | ⚠ **90.1 walked; 90.2 NOT blocked** — ⛔ I called it blocked **twice without measuring** (`CE-18092`, then `CE-18109`); the model's own `TkbIdentity` names **`AfghanFighterRpg` (2020)** ⇒ a type to place |
+| **T90** Damage at sea (CE-13260) | ✅ | ✅ **4/4 · 25 rows** | ⚠ **90.1 walked; 90.2 unblocked and the fighter PLACED** — ⛔ I called it blocked **twice without measuring** (`CE-18092`, then `CE-18109`); the model's own `TkbIdentity` names **`AfghanFighterRpg` (2020)** ⇒ a type to place |
 | **T91** Loading, recovering and range (CE-13261) | ✅ | ✅ **5/5 · 32 rows** | ✅ 91.1–91.2 |
 | **T92** Rams and crushes (CE-13262) | ✅ | ✅ **4/4 · 16 rows** | ✅ 92.1–92.2 |
 
