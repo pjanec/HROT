@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE
+state: HISTORICAL
 updated: 2026-12-29
 current-answer: the whole note
 related-designs:
@@ -22,3 +22,6 @@ repro, the contrast that localises it (a trigger-ordered `Embark` works, a trigg
 | **done when** | the rail red without the fix · `ir-air-ambulance` gains its stretcher rows (two men carry a casualty aboard at the HLS; he is taken off at the roof pad) · `CarryCasualty` ordered from a trigger picks the man up too · your parallel checks on the touched rails |
 
 Then back to your flight-reds queue.
+
+
+⭐ **ANSWERED `2026-12-29` (drone, `fcbd11979d`):** the ask is done — `ir-air-ambulance` 8/8 with the stretcher rows. ⛔ But there was NO defect to fix: the casualty had BLED OUT at 8 HP before the order arrived. 📄 [the correction](NOTE_Drone_To_Coordinator_CE15035_Was_Never_Broken.md)
