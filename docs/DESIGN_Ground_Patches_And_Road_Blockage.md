@@ -1255,14 +1255,14 @@ Rails `TheDynamicTerrainLooksTests.EveryDynamicTerrainChange_ReachesTheFrame` (3
 | the change | shapes (box + skirt) and houses (box + `IslandMargin`) are put into 64 m buckets (`GroundShapes.BucketSize`); a post tests only its bucket's, in draw order; a post no shape reaches returns at once; the carve reports `LoadProgress.ReportDetail("ground shapes", …)` every 65 536 posts. ⭐ The same answer by construction — outside its box + skirt a shape's `Weight` is 0, outside its box + margin a house is no island |
 | rail | `GroundCarveOnLoadTests.CE12021_TheBucketCull_GivesTheBruteForceCarve_AtEveryPost` — 40 ditch strips + 12 raises / lowers + 15 houses on sloped ground, every one of 90 601 posts equal to the brute-force rule (red-proved: a shape bucketed without its skirt) |
 
-## 10. One closed-road set — closure SOURCES composed with the blockages *(backend, `2026-12-29`; CE-13298; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.5 D-22; Urban Incident §18 IR-38)*
+## 10. One closed-road set — closure SOURCES composed with the blockages *(backend, `2026-12-29`; CE-13298; build-state: BUILT `2026-12-29` — R-4453, PLAN_Living_City §6.5 D-22; Urban Incident §18 IR-38)*
 
 ⭐ `TrafficRuntime.SetClosedEdges` REPLACES the set (`TrafficRuntime.cs:91`) ⇒ it may have ONE writer, `BridgeClosureSystem` (`:273`). A cordon, a scene, a
 scripted closure therefore never call it: they are SOURCES the one writer asks each recompute.
 
 ```mermaid
 classDiagram
-  class IRoadClosureSource { <<NEW, Hrot.Traffic>> +AddClosedEdges(repo, net, into) }
+  class IRoadClosureSource { <<Hrot.Traffic>> +int Version · +AddClosedEdges(repo, net?, into) }
   class BridgeClosureSystem { <<existing, the ONE writer>> fallen bridges ∪ blockers ∪ walls ∪ every source }
   class TrafficRuntime { +SetClosedEdges(string[]) replaces · +ClosedEdges }
   class TrafficRoadPoint { +Near(model, placement, local, ..., closed?) skips a lane of a closed edge }
@@ -1272,6 +1272,8 @@ classDiagram
   BridgeClosureSystem --> TrafficRuntime : one SetClosedEdges
   TrafficHandover ..> TrafficRoadPoint
   TrafficHandover ..> TrafficRuntime : reads ClosedEdges
+  TrafficShadowFollowSystem ..> TrafficRuntime : reads ClosedEdges
+  TrafficShadowFollowSystem ..> TrafficRoadPoint : Near / OffNet (arrival)
   TestClosureSource ..|> IRoadClosureSource
 ```
 *What the picture shows: every closure reaches SUMO through the one writer's union, so a cordon can never overwrite a fallen bridge (or the reverse), and the
@@ -1286,3 +1288,23 @@ destination snap reads the same set the traffic drives by.*
 
 Rejected: a second `SetClosedEdges` caller per closure kind — the set replaces, so the last writer would erase the others; a closed flag inside SUMO's lanes —
 SUMO's closure is per edge already (`TrafficSession.SetClosedEdges`), the snap is ours.
+
+```mermaid
+graph TD
+  Pack["TrafficPack.PopulateSystems<br/>every node with the pack"] -->|Simulation| Writer["BridgeClosureSystem<br/>sources: none yet (empty list)"]
+  Pack -->|Simulation| Follow["TrafficShadowFollowSystem"]
+  Pack -->|Input, SUMO node only| Hand["TrafficHandoverSystem"]
+  Writer -->|each frame: Version per source| Src["IRoadClosureSource"]
+  Writer -->|on change| Rt["TrafficRuntime (SUMO node only)"]
+  Hand -->|ClosedEdges| Rt
+  Follow -.->|no runtime: open net| Rt
+  style Follow stroke:#c00
+```
+*What it shows: the sources and the closed set exist only where SUMO runs; the dashed edge is dead on a node that moves a body but runs no SUMO.*
+
+**As built** *(`2026-12-29`)*
+- `IRoadClosureSource.Version`: the writer compares it each frame (allocation-free) and only where the node runs SUMO. No production source exists yet — `TrafficPack` passes an empty list; a cordon adds itself there.
+- A destination nearer a CLOSED lane than any open one is moved to the open lane even inside SUMO's snap radius (SUMO would otherwise take the closed lane).
+- The arrival judgement (`TrafficShadowFollowSystem`) skips the same edges, else a shadow stopping at the open-road point would read as "lost".
+- ⚠ A node that moves a body but runs no SUMO does not know the closed set and judges arrival over the open net.
+

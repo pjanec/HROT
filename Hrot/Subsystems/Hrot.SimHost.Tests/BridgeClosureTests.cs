@@ -204,6 +204,51 @@ public sealed class BridgeClosureTests : IDisposable
         Assert.Equal(new[] { SumoThere, SumoBack }, runtime.ClosedEdges.OrderBy(e => e.Length));
     }
 
+    /// <summary>A closure kind (a cordon, a scripted closure) as the rails see one: a fixed edge list and its version.</summary>
+    private sealed class TestClosureSource : IRoadClosureSource
+    {
+        private string[] _edges = Array.Empty<string>();
+        public int Version { get; private set; }
+        public void Set(params string[] edges) { _edges = edges; Version++; }
+        public void AddClosedEdges(EntityRepository repo, TrafficNetCache? net, List<string> into)
+        {
+            for (int i = 0; i < _edges.Length; i++) into.Add(_edges[i]);
+        }
+    }
+
+    /// <summary>⭐ CE-13298 — a source's edges are UNIONED with a fallen bridge's (never an overwrite), and a source that changes is pushed again with no other change.
+    /// 🔴 Red-proofs: the sources replacing the list ⇒ the bridge's edges reopen; the version ignored ⇒ the change is never pushed.</summary>
+    [Fact]
+    public void CE13298_AClosureSource_IsUnionedWithAFallenBridge_AndItsChangeIsPushed()
+    {
+        using var w = Build();
+        using var runtime = new TrafficRuntime(new TrafficServeOptions(() => 1, Participant: null, Source: 1));
+        var cordon = new TestClosureSource();
+        var system = new BridgeClosureSystem(runtime, () => w.Pool, new IRoadClosureSource[] { cordon });
+        system.Execute(w.Repo, 0.1f);
+        Assert.Empty(runtime.ClosedEdges);
+
+        cordon.Set("cordon-edge");
+        system.Execute(w.Repo, 0.1f);
+        Assert.Equal(new[] { "cordon-edge" }, runtime.ClosedEdges);
+
+        Collapse(w);
+        system.Execute(w.Repo, 0.1f);
+        var both = new[] { SumoThere, SumoBack, "cordon-edge" };
+        Array.Sort(both, StringComparer.Ordinal);
+        Assert.Equal(both, runtime.ClosedEdges);                       // union, sorted
+
+        cordon.Set();                                                  // the cordon lifted: the bridge's stay closed
+        system.Execute(w.Repo, 0.1f);
+        Assert.Equal(2, runtime.ClosedEdges.Count);
+        Assert.Contains(SumoThere, runtime.ClosedEdges);
+        Assert.Contains(SumoBack, runtime.ClosedEdges);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        system.Execute(w.Repo, 0.1f);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);   // a steady frame asks only the versions
+    }
+
     /// <summary>(d) A STEADY frame — nothing collapsed, and again after the collapse was handled — allocates 0 B (the CE-2394 pattern).</summary>
     [Fact]
     public void ASteadyFrame_AllocatesNothing()

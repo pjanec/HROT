@@ -37,13 +37,15 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
     {
         if (view is not EntityRepository world) return;
         var net = TrafficNetCache.Of(world);
-        _runtime.SetHandovers(net is null ? Array.Empty<TrafficHandover>() : Gather(world, net.Placement, _scratch, net.Model));
+        _runtime.SetHandovers(net is null ? Array.Empty<TrafficHandover>() : Gather(world, net.Placement, _scratch, net.Model, _runtime.ClosedEdges));
     }
 
     /// <summary>The hand-over requests of <paramref name="world"/>, a new array (the stepping thread keeps it).</summary>
     /// <param name="model">⭐ CE-9020 — the parsed net: a destination OFF it is sent as the nearest road point (<see cref="TrafficRoadPoint"/>);
     /// <c>null</c> sends the destination as it is (SUMO refuses one with no lane near).</param>
-    public static TrafficHandover[] Gather(EntityRepository world, SumoNetPlacement placement, List<TrafficHandover>? scratch = null, Sim.Ingest.NetworkModel? model = null)
+    /// <param name="closed">⭐ CE-13298 — the closed edges: no destination is snapped onto one.</param>
+    public static TrafficHandover[] Gather(EntityRepository world, SumoNetPlacement placement, List<TrafficHandover>? scratch = null, Sim.Ingest.NetworkModel? model = null,
+                                           IReadOnlyList<string>? closed = null)
     {
         var into = scratch ?? new List<TrafficHandover>();
         into.Clear();
@@ -69,7 +71,7 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
             var (ax, ay) = placement.ToNet(front.X + fwd.X, front.Y + fwd.Y);   // the heading through the placement (UTM convergence)
             var dest = new Vector2(intent.FinalDestination.X, intent.FinalDestination.Y);
             // ⭐ CE-9020 (mode 1 → 2) — SUMO drives to where it CAN take the destination; the rest is ours (MoveToExecutor)
-            if (model is not null && TrafficRoadPoint.Near(model, placement, dest, out var road, out _, new Vector2(tf.Position.X, tf.Position.Y))) dest = road;
+            if (model is not null && TrafficRoadPoint.Near(model, placement, dest, out var road, out _, new Vector2(tf.Position.X, tf.Position.Y), closed)) dest = road;
             var (dx, dy) = placement.ToNet(dest.X, dest.Y);
             float speed = velocity && world.HasComponent<SimVelocity>(e)
                 ? new Vector2(world.GetComponentRO<SimVelocity>(e).Linear.X, world.GetComponentRO<SimVelocity>(e).Linear.Y).Length() : 0f;
