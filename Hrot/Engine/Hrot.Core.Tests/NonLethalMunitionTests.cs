@@ -393,5 +393,49 @@ namespace Hrot.Map.Common.Tests
             world.GetComponentRW<Fdp.Toolkit.Combat.Components.WeaponState>(soldier).Ammo = 150;
             Assert.Equal(0, WeaponChoice.Choose(world, soldier, far, out _));
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13349</c> (ship, <c>2026-12-29</c>; 📄 docs/blueprints/batches/DECISIONS_Ship.md §1) — the INCENDIARY DEVICE on the built-in
+        /// catalogue: it LIGHTS a room and hurts almost nobody.
+        /// <para>🔒 Why it exists: the 8 kg explosive charge was the ONLY munition that ignited a room, and it KILLS the man a fire-rescue scenario
+        /// means to trap — measured at 2.8 m, at 16 m and UPSTAIRS at z 4, at both 15 hp and 100 hp. The dead are not casualties, so no rescue could
+        /// be staged at all.</para>
+        /// 🔴 Red-proofs: the incendiary registered without <c>IgnitesWithinM</c> ⇒ the "it lights a room" row red; its blast radii left at the
+        /// charge's ⇒ the "a man three metres away lives" row red.
+        /// </summary>
+        [Fact]
+        public void CE13349_TheIncendiaryDevice_LightsARoom_AndSpareTheManBesideIt()
+        {
+            var db = BuiltIn();
+            Assert.True(db.TryGetByType((TkbTypeId)TkbEntityTypes.Munition_IncendiaryDevice, out var round), "the incendiary munition is registered");
+            var w = round!.GetDescriptor<WarheadDto>();
+            Assert.NotNull(w);
+
+            // ⭐ it LIGHTS a room — the CE-13311 ignition path reads exactly this field
+            Assert.True(w!.IgnitesWithinM > 0f, "an incendiary that ignites nothing is not an incendiary");
+            Assert.Equal(MunitionTkbCatalog.IncendiaryIgnitesWithinM, w.IgnitesWithinM, 3);
+
+            // ⭐⭐ AND A MAN THREE METRES AWAY LIVES — the whole reason it exists
+            Assert.True(w.BlastInjuryRadiusM < 3f,
+                $"a casualty must be able to lie beside the fire and LIVE: injury radius {w.BlastInjuryRadiusM} m reaches a man at 3 m");
+            Assert.True(w.BlastLethalRadiusM < w.BlastInjuryRadiusM, "lethal is inside injury");
+
+            // ⭐ and it is GENTLER than the charge on both counts, which is the point of adding it
+            Assert.True(db.TryGetByType((TkbTypeId)TkbEntityTypes.Munition_ExplosiveCharge, out var chargeType));
+            var charge = chargeType!.GetDescriptor<WarheadDto>();
+            Assert.NotNull(charge);
+            Assert.True(w.IgnitesWithinM < charge!.IgnitesWithinM, "it lights the ROOM it is in, not the house");
+            Assert.True(w.BlastInjuryRadiusM < charge.BlastInjuryRadiusM, "it must hurt far less than the charge, or it changes nothing");
+
+            // ⭐ and it is PLACEABLE the way the charge is — its own weapon-system type, carrying it as its one round
+            Assert.True(db.TryGetByType((TkbTypeId)TkbEntityTypes.WeaponSystem_IncendiaryDevice, out var device), "the placeable device is registered");
+            var mounts = device!.GetDescriptor<WeaponSuiteDto>();
+            Assert.NotNull(mounts);
+            // ⚠ the DTO carries WeaponType, not the ammo id (AmmoTkb is on the builder's WeaponMount) — so the rail asserts what the DTO offers:
+            //   the device is a placed charge, exactly as the explosive charge is.
+            Assert.NotEmpty(mounts!.Mounts);
+            Assert.Contains(mounts.Mounts, m => m.WeaponType == "explosive_charge");
+        }
+
     }
 }

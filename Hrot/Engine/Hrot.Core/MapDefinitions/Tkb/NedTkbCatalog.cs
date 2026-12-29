@@ -1082,6 +1082,13 @@ namespace Hrot.Map.Definitions.Tkb
                     AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_ExplosiveCharge) },
                 turret: null, new(0.05f, 0f, 20f));
             // ⭐ CE-19037 — a sea drone's charge: 250 kg (the Magura V5 carries up to 320), only ever a boat's hold; nobody lifts it
+            // ⭐ CE-13349 — the incendiary device: placed and fired exactly as the charge is (a Trigger, or the attack macros' Detonate)
+            WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_IncendiaryDevice, "Incendiary device",
+                new WeaponSystemDto { Portable = WeaponPortability.OneMan, MountKinds = MountKinds.Ground | MountKinds.Carried | MountKinds.Cargo,
+                                      Charge = true, CarrySpeedFactor = 0.98f, DeploySeconds = 0f, PackSeconds = 0f },
+                new WeaponMount { WeaponType = "explosive_charge", Ammunition = 1, Category = WeaponCategory.Grenade,
+                    AmmoTkb = (Fdp.Core.TkbTypeId)(TkbEntityTypes.Munition_IncendiaryDevice) },
+                turret: null, new(0.02f, 0f, 5f));
             WeaponSystemType(builder, TkbEntityTypes.WeaponSystem_SeaDroneCharge, "Sea drone charge",
                 new WeaponSystemDto { Portable = WeaponPortability.Static, MountKinds = MountKinds.Cargo, Charge = true, DeploySeconds = 0f, PackSeconds = 0f },
                 new WeaponMount { WeaponType = "explosive_charge", Ammunition = 1, Category = WeaponCategory.Grenade,
