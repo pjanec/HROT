@@ -1,0 +1,68 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T107_Rescue_And_The_Air_Threat.md - the air-defence half built in the editor UI only.",
+  "runFor": 180,
+  "golden": false,
+  "anchors": {
+    "launch": {
+      "on": "shot",
+      "by": "Radar SAM vehicle 1",
+      "n": 1
+    }
+  },
+  "expect": [
+    {
+      "name": "the SAM's radar comes on",
+      "on": "field",
+      "who": "Radar SAM vehicle 1",
+      "path": "RadarEmission.Mode",
+      "op": "in",
+      "value": [
+        "Search",
+        "Track",
+        1,
+        2
+      ]
+    },
+    {
+      "name": "the A-10 is warned SEARCHED",
+      "on": "field",
+      "who": "A-10C Thunderbolt II 1",
+      "path": "RadarWarning.Level",
+      "op": "in",
+      "value": [
+        "Searched",
+        1
+      ]
+    },
+    {
+      "name": "the A-10 is warned TRACKED before the first launch",
+      "on": "field",
+      "who": "A-10C Thunderbolt II 1",
+      "path": "RadarWarning.Level",
+      "op": "in",
+      "value": [
+        "Tracked",
+        2
+      ],
+      "before": "launch"
+    },
+    {
+      "name": "the SAM fires",
+      "on": "shot",
+      "by": "Radar SAM vehicle 1",
+      "n": 1
+    },
+    {
+      "name": "the radar goes OFF after the launch",
+      "on": "field",
+      "who": "Radar SAM vehicle 1",
+      "path": "RadarEmission.Mode",
+      "op": "in",
+      "value": [
+        "Off",
+        0
+      ],
+      "after": "launch"
+    }
+  ]
+}
