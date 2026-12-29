@@ -1299,7 +1299,7 @@ cluster run carries it exactly as a unit's own request.*
 
 ⭐ **The intent — "no new orbit code" — is met by the OTHER existing piece:** the watch orbit issues `LocomotionMoveTo` at `AirAttackNodes.SearchCircle(at, centre, radius)`, exactly as the three drone behaviours do. ⛔ No second orbit implementation (CLAUDE.md *shared, never duplicated*); ⭐ and it works for **any** locomotion, which `AirFollower`'s does not. 📄 Recorded as a premise correction in [`DECISIONS_Drone` §8](../../blueprints/batches/DECISIONS_Drone.md).
 
-### 22.3 Row 1 — the watch orbit (CE-13317, PD-1, IR-21 / IR-27) *(build-state: READY-TO-BUILD — R-4456)*
+### 22.3 Row 1 — the watch orbit (CE-13317, PD-1, IR-21 / IR-27) *(build-state: BUILT — R-4456; `WatchOrbitBehavior` + `WatchOrbitBehaviorTests`, 6 rails, 3 mutations red-proved)*
 
 ```mermaid
 classDiagram
@@ -1380,3 +1380,13 @@ graph TD
 | **the news helicopter keeps clear** | its orbit centre is offset ≥ 300 m from the police orbit's and it flies higher — a param, not a new rule |
 | **neither lands** | the watch orbit never issues a Ground point; landing is row 2's and the station's |
 | **scenario** | `ir-helicopters` on `living-town`, realism rows first |
+
+#### 22.3a As-built *(drone, `2026-12-29`)*
+
+| the design said | ⭐ as built |
+|---|---|
+| a behaviour + params over the ONE search circle | ⭐ exactly that: `WatchOrbitBehavior` (`Hrot.AI.Behaviors/Brains/`) + `WatchOrbitParams` + `WatchOrbitOrder`, registered as `BehaviorNames.WatchOrbit`, `Classes = { Helicopter, Uav }`. **No orbit maths of its own** — one `LocomotionMoveTo.Issue` per steer at an `AirAttackNodes.SearchCircle` point |
+| the standoff keeps two watchers apart | ⭐ `CentreOf` pushes the orbit CENTRE off the scene along a bearing **fixed by the machine** (the golden angle on its entity index), so it is stable tick to tick and two machines differ. ⚠ Not in the design's words — the design said only "offset ≥ 300 m"; a per-machine STABLE bearing is what stops the centre wandering between ticks |
+| it never lands | ⭐ a rail pins it (`ItNeverIssuesAGroundPoint_SoItNeverLands`) — no stage ever issues a ground point |
+| the rails | 6, in `Hrot.SimHost.Tests/WatchOrbitBehaviorTests.cs` (the feature's own suite, newly created — T-1: no watch-orbit suite existed). Red-proved by 3 compiling mutations: orbit at the centre ⇒ the circle rail reds · ignore the standoff ⇒ the PD-1 rail reds · descend to the ground ⇒ the never-lands rail reds. Green under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1` |
+| ⏳ **not yet** | the `ir-helicopters` scenario on `living-town` (the R-4277 proof) and the IR-27 start (pad / news station / map edge) — the behaviour takes its home from where it starts, so the scenario places it |

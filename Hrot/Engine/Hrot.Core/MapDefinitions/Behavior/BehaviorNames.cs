@@ -360,6 +360,9 @@ namespace Hrot.Map.Definitions.Behavior
         public const string DroneOperator = "DroneOperator";
         /// <summary>⭐ <c>CE-7028</c> (City Battle §11 R-1c) — a recon drone circles an area and watches it.</summary>
         public const string DroneRecon = "DroneRecon";
+
+        /// <summary>⭐ <c>CE-13317</c> (Living City S5, PD-1 / IR-21; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §22.3) — a police or news helicopter's WATCH ORBIT over an incident: it rides the ONE search circle (<c>AirAttackNodes.SearchCircle</c>), never a second orbit.</summary>
+        public const string WatchOrbit = "WatchOrbit";
         /// <summary>⭐ <c>CE-13078</c> (Drone War §13, DW-18) — a drone clears a building from the air: room by room through open ways, looking (recon),
         /// or striking the first enemy it finds (an FPV).</summary>
         public const string DroneClearBuilding = "DroneClearBuilding";
