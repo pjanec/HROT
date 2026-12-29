@@ -1454,6 +1454,13 @@ laying on the medical stretcher"*. HROT's half: [NOTE_UnrealIg_To_Backend_Wounde
 | ⏳ `Gesture` Treating (HROT IR-9, not on the wire) | `Medic.Treat` | the user's tree-planting clip |
 | unused yet | `Wounded.Seizure` · `Wounded.Dying` · `Wounded.Unconscious` | Tonic Seizure · Dying (renamed "Dying Lying": the older `Dying` stays) · Sleeping Idle |
 
+⭐ **U-70** (user: *"shocked people walking out of blast scene before the character finally drops down"*, the injured walk, a trip, face down, a lie-down, a
+second treating clip): a civilian `Casualty` (`CivilianMode` 7) on his feet staggers (`Shock.Walk.<id % 3>`: Walking-uncontrolled · Drunk Walking Turn ·
+Walking-drunk-2); `Injury` Wounded walking limps (`Wounded.Walk`: Walking-broken-leg). HOW he went down is recorded at that moment: moving ⇒ `Fall.Trip`
+(Tripping) then `Wounded.FaceDown` (lying-face-down); prone ⇒ face down; a casualty standing still ⇒ `Transition.LieDown` = Idle To Situp played
+BACKWARDS (`FLook.bReverse` → `BaseTimeForced` from its end) then on his back; else the old fall, then on his back (`Wounded.Lying.<id % 7>`, Laying-head-
+tilted-up added). `Medic.Treat.1` = Working On Device. The falls get the lying ground contact; the kneeling medic his lowest bone on the ground.
+
 ⭐ Fallbacks: a kit without the set holds the fall (`Wounded.*` → `Dying`). The same pass retargeted the later Mixamo batches (`U42` … `U49`: climbing,
 ladder, rope, sitting, swimming, the trench steps) onto every body that lacked them — every soldier / special kit now 50 roles, the crowd kits 45
 (their missing five fall back as before). The DPS `CarryMode` is read now (it was not). Rail: `Hrot.Dps.People.Look` (the U-69 block).

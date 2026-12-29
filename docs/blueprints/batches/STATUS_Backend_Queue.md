@@ -454,3 +454,10 @@ Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.p
 - CE-3922 revised `98e0ca7533` (user + R-3151): the brain asks the EQS (`FindPadSurface`, solved on the SimHost) for the pad's surface; `StationPadSurface` / topic 286 removed. Both station scenarios pass.
 - Pre-existing at `61c6424684` (measured in a clean worktree): `EqsFlatTerrainGoldenTests` — `FindVehicleHide`, `FindVehicleFiringPoint` fewer results, `RegisteredTemplates_AllHaveAGoldenScenario` (9 templates without a golden). Not backend's change.
 - **idle — waiting for a handoff.**
+
+## 2026-12-29 — unreal-ig's city models
+
+- CE-3924 `a35c9849c4`: the ambulance's two rear door leaves (openings 0 / 1), the city police cruiser 178, the paramedic 1118 (the ambulance's crew), the beacon group on 166 / 170 / 176 / 178; reply to unreal-ig (C stretcher, E soldier variants: leans, not built).
+- Bay door by EQS (behaviors CE-2624): agreed, kept separate from the pad query.
+- **SMOKE 76/76 + 2/2, 0 VOID** (`20261229-101208`).
+- **idle — waiting for a handoff.**

@@ -1,6 +1,6 @@
 """hrot_retarget.py — runs in the Unreal editor COMMANDLET (CE-4651, U-16 step 3): the mannequin's animations onto another body.
 
-    UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      HROT_RETARGET_JOB = { "target", "rig", "anims", "dest", "out" [, "keep": add, never clear; "sources": more folders] }
+    UnrealEditor-Cmd <project> -run=pythonscript -script=<this> -nullrhi      HROT_RETARGET_JOB = { "target", "rig", "anims", "dest", "out" [, "keep": add, never clear; "sources": more folders; "dropChains": a regex of target chains left out] }
 
     target   the body's skeletal mesh (e.g. a City Sample crowd body, MetaHuman skeleton)
     rig      where its IK rig goes (made once, chains auto-generated — the MetaHuman / mannequin template is recognised)
@@ -66,6 +66,12 @@ def main():
             rc.add_retarget_chain(name, start, end, "")
     else:
         ok = rc.apply_auto_generated_retarget_definition()
+    if JOB.get("dropChains"):   # U-69: target chains left OUT (a regex, full match) - those bones keep their own rest pose. The Sketchfab Mixamo bodies'
+        # finger bones carry rest axes the auto-definition's five finger chains do not match: measured, the doctor's right hand twisted, a finger
+        # spiking down in the kneeling clip (the user: "the kneeling doctor is visibly broken - his right hand"); dropped, the hand stays open
+        for c in list(rc.get_retarget_chains()):
+            n = str(c.get_editor_property("chain_name"))
+            if re.fullmatch(JOB["dropChains"], n): rc.remove_retarget_chain(n); log(f"chain dropped: {n}")
     chains = [str(c.get_editor_property("chain_name")) for c in rc.get_retarget_chains()]
     log(f"{JOB['rig']}: auto retarget definition {ok}; root {rc.get_retarget_root()}; {len(chains)} chains {chains}")
     # 2. the retargeter Manny -> target

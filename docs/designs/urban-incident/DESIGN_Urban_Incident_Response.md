@@ -1046,6 +1046,18 @@ Unconscious); `CarryMode.Stretcher` shows `Wounded.Stretcher`; `Medic.Treat` wai
 on HROT's `LightKind`. ⇒ HROT owes: the `Treating` gesture, the stretcher's position for a carried man, the ambulance openings, and triage kinds if the
 look should differ by category (IR-8 says no colour tags yet).
 
+### 20.1 The treating posture — ONE shared step, planned for S4 *(coordinator, `2026-12-29`; R-4456)*
+
+> 🔒 **User, `2026-12-29`:** *"unreal added another medic-kneeling-trating-wounded-laying-man animation, do you plan HROT sending the treatment animations?"* ·
+> *"no need for rush now … i just wanted to be sure you count with tha treating posture and plan behaviors that use it"*
+
+| | |
+|---|---|
+| ⛔ measured | NOTHING in HROT treats today: the squad medic (`CasualtyCareBehavior.cs`) covers, runs and carries — no kneel, no treatment phase |
+| ⭐ the step (S4) | `TreatCasualty`, ONE node: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time (an SOP param, IR-23) · then the Stabilise interaction to his Health owner (the revive path, Injury §9) · gesture cleared |
+| ⭐ its users | the civil medic `MedicalResponse` (S4, §3.2) AND the squad medic `CasualtyCare` (treat before the carry) — ⛔ never two treatment steps |
+| ⭐ the look | HROT sends ONE `Treating` byte; Unreal picks among its kneel-and-treat clips per medic (seeded by id, as `Wounded.Lying.<id % 6>`), so each clip unreal-ig adds works with no HROT change. Treatment-specific clips (CPR / bandage) later = appended gesture values, only if wanted |
+
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
 ### 21.2 Row 2 — the walking wounded (CE-13313, SD-5) *(build-state: BUILT `08692efc6e` — R-4456; its scenario rows with row 1's `ir-blast-civilians`)*

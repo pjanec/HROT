@@ -62,9 +62,16 @@ namespace HrotDpsPeople
 		uint8 CarryMode = 0;
 		double DownSince = 0;
 		int32 EntityId = 0;
+		// U-70 (user 2026-12-29: shocked people walk out of a blast scene before they drop; an injured walk; a trip; face down): PersonState.CivilianMode
+		// (7 = Casualty) and HOW he went down - moving (he trips forward, then lies face down), prone (face down), or a casualty standing still
+		// (he lowers himself onto his back: Idle To Situp played backwards)
+		uint8 CivilianMode = 0;
+		bool bDownMoving = false, bDownProne = false, bDownCasualty = false;
 	};
+	inline constexpr uint8 CivCasualty = 7;
+	inline constexpr int32 ShockWalkClips = 3, MedicClips = 2;
 	inline constexpr uint8 CarryStretcher = 3;
-	inline constexpr int32 WoundedLyingClips = 6;   // Wounded.Lying.0 .. 5 (hrot_person_kit ROLES)
+	inline constexpr int32 WoundedLyingClips = 7;   // Wounded.Lying.0 .. 6 (hrot_person_kit ROLES; U-70 added 6)
 	inline constexpr double FallSeconds = 3.0;      // the fall (Dying / Death.<stance>) before he lies in a living loop
 	inline constexpr uint8 LinkClimb = 2, LinkLadder = 5, LinkOverSide = 8;
 	inline constexpr uint8 DescentNone = 0, DescentFastRope = 1, DescentStaticLine = 2, DescentFreeFall = 3, DescentEjection = 4;
@@ -88,6 +95,7 @@ namespace HrotDpsPeople
 		bool bDescent = false;   // U-49: coming down (a rope, a canopy, a seat) - the base is HROT's phase's pose
 		bool bCrossing = false;  // U-42: on a ladder / over a lip — CrossProgress 0..1 of HROT's crossing
 		float CrossProgress = 0;
+		bool bReverse = false;   // U-70: the base clip played BACKWARDS once from DownSince (Transition.LieDown = Idle To Situp reversed)
 	};
 
 	HROTDPS_API EGait GaitOf(float Speed, EGait Last);
