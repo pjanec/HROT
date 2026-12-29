@@ -2553,6 +2553,7 @@ namespace Hrot.Map.Definitions.Tkb
             {
                 var t = tkbDb.GetByType(type)!;
                 t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = service });
+                if (service == Fdp.Toolkit.Tkb.Domain.EmergencyService.Police) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.SecondaryStandOffDto());   // ⭐ CE-13321 (SP-4)
                 // ⭐ CE-13297 (§6g) — its beacon: one more light group beside its class's (id 9, merged by id), ⛔ not the aircraft's light_beacon
                 t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleLightsDto
                 {
@@ -2710,6 +2711,7 @@ namespace Hrot.Map.Definitions.Tkb
                     Pad = pad ? new Fdp.Toolkit.Tkb.Domain.StationPadDto { ForwardM = 0f, LeftM = -10f, HeightM = 10f } : null,   // ⚠ starter: the template decides
                 });
                 t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = bayAhead, LaunchSideM = 0f });
+                if (service == Fdp.Toolkit.Tkb.Domain.EmergencyService.Police) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.SecondaryStandOffDto());   // ⭐ CE-13321 (SP-4)
                 var held = new Fdp.Toolkit.Tkb.Domain.DroneStockDto();
                 foreach (var (item, count) in stock) held.Entries.Add(new() { Type = item, Count = count });
                 t.AddDescriptor(held);

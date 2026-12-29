@@ -8,6 +8,7 @@ using Fdp.Toolkit.Perception.Components;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Spatial.Eqs;
 using CarKinem.Spatial;
+using Fdp.Toolkit.Scenario;
 using Xunit;
 
 namespace Hrot.ClusterRunner.Integration.Tests.Eqs.Golden;
@@ -127,7 +128,154 @@ public sealed class EqsFlatTerrainGoldenTests
             // ⭐ CE-3922 — the asker is a station with a roof pad 10 m to its left (clear of the wall): on flat ground its one point lies at Z = 0.
             [FindPadSurface.BlueprintId] = (nameof(FindPadSurface),
                 () => CaptureOnFlatGround(nameof(FindPadSurface), FindPadSurface.BlueprintId, 25f, dressSelf: MakeSelfAPadStation)),
+            // ⭐ CE-13323 — the templates that had none
+            [FindCoverPostsOutdoors.BlueprintId] = (nameof(FindCoverPostsOutdoors),
+                () => CaptureOnFlatGround(nameof(FindCoverPostsOutdoors), FindCoverPostsOutdoors.BlueprintId, 25f, terrainCover: true)),
+            [FindFightingPosition.BlueprintId] = (nameof(FindFightingPosition),
+                () => CaptureOnFlatGround(nameof(FindFightingPosition), FindFightingPosition.BlueprintId, 30f, cover: Holes())),
+            [FindFightingPositionNearPoint.BlueprintId] = (nameof(FindFightingPositionNearPoint),
+                () => CaptureOnFlatGround(nameof(FindFightingPositionNearPoint), FindFightingPositionNearPoint.BlueprintId, 40f, cover: Holes(), configure: PointAt(10f, -20f))),
+            [FindFightingPositionAtPoint.BlueprintId] = (nameof(FindFightingPositionAtPoint),
+                () => CaptureOnFlatGround(nameof(FindFightingPositionAtPoint), FindFightingPositionAtPoint.BlueprintId, 15f, cover: Holes(), configure: PointAt(10f, -20f))),
+            // the asker's one spot, seen or hidden by the threat he remembers (beyond the wall)
+            [MoverExposure.BlueprintId] = (nameof(MoverExposure),
+                () => CaptureOnFlatGround(nameof(MoverExposure), MoverExposure.BlueprintId, 1f, dressSelf: RememberAHostileBeyondTheWall)),
+            [FindCollectionPoint.BlueprintId] = (nameof(FindCollectionPoint),
+                () => CaptureOnFlatGround(nameof(FindCollectionPoint), FindCollectionPoint.BlueprintId, 60f, configure: CollectionMarkers)),
+            [FindRoadCrossings.BlueprintId] = (nameof(FindRoadCrossings),
+                () => CaptureOnFlatGround(nameof(FindRoadCrossings), FindRoadCrossings.BlueprintId, 50f, configure: Roads())),
+            // ⚠ a house with a Garage door, the asker a station linked to it; the answer is the door's entity
+            [FindBayDoor.BlueprintId] = (nameof(FindBayDoor),
+                () => CaptureOnFlatGround(nameof(FindBayDoor), FindBayDoor.BlueprintId, 25f, terrain: OneHouse("cqb-village", "fire-station", new Vector2(0, 30)), dressSelf: MakeSelfAStationOfThatHouse)),
+            [FindHoseStand.BlueprintId] = (nameof(FindHoseStand),
+                () => CaptureOnFlatGround(nameof(FindHoseStand), FindHoseStand.BlueprintId, 18f, terrain: OneHouse("cqb-village", "house-2f", new Vector2(0, -30)))),
+            [FindLandingZone.BlueprintId] = (nameof(FindLandingZone),
+                () => CaptureOnFlatGround(nameof(FindLandingZone), FindLandingZone.BlueprintId, 800f, terrain: WideFlat())),
+            [FindGunboatStation.BlueprintId] = (nameof(FindGunboatStation),
+                () => CaptureOnFlatGround(nameof(FindGunboatStation), FindGunboatStation.BlueprintId, 1000f, terrain: Sea())),
+            [FindGunRunWater.BlueprintId] = (nameof(FindGunRunWater),
+                () => CaptureOnFlatGround(nameof(FindGunRunWater), FindGunRunWater.BlueprintId, 300f, terrain: Sea())),
+            // ⭐ CE-13322 — the scene plan's places (the scene = the target's spot, a cross of roads through it)
+            [FindRendezvous.BlueprintId] = (nameof(FindRendezvous),
+                () => CaptureOnFlatGround(nameof(FindRendezvous), FindRendezvous.BlueprintId, 20f, tankSelf: true, terrain: WideFlat(), configure: Roads(toward: new Vector2(200, -30), keepOut: 10f))),
+            [FindCasualtyClearingStation.BlueprintId] = (nameof(FindCasualtyClearingStation),
+                () => CaptureOnFlatGround(nameof(FindCasualtyClearingStation), FindCasualtyClearingStation.BlueprintId, 40f, configure: Roads(keepOut: 10f, casualtyAt: new Vector2(20, -20)))),
+            [FindVehicleStand.BlueprintId] = (nameof(FindVehicleStand),
+                () => CaptureOnFlatGround(nameof(FindVehicleStand), FindVehicleStand.BlueprintId, 60f, tankSelf: true,
+                    configure: Roads(toward: new Vector2(40, -30), keepOut: 15f, casualtyAt: new Vector2(30, -30), lane: new[] { new Vector3(-60, -30, 0), new Vector3(0, -30, 0) }))),
+            [FindEngineStand.BlueprintId] = (nameof(FindEngineStand),
+                () => CaptureOnFlatGround(nameof(FindEngineStand), FindEngineStand.BlueprintId, 100f, tankSelf: true,
+                    terrain: OneHouse("cqb-village", "house-2f", new Vector2(0, -30)), configure: RoomAim(Roads(roadY: -36f), new Vector3(2.1f, -28f, 1.5f)))),
         };
+
+    private static ManualCoverProvider Holes() => new(new[]
+    {
+        new CoverPoint { PositionX = 6f,  PositionY = -2f, Quality = 1f, StanceHeight = 1, Kind = CoverKind.FightingPosition },
+        new CoverPoint { PositionX = 12f, PositionY = -20f, Quality = 1f, StanceHeight = 1, Kind = CoverKind.FightingPosition },
+        new CoverPoint { PositionX = 18f, PositionY = -20f, Quality = 1f, StanceHeight = 1, Kind = CoverKind.FightingPosition },
+        new CoverPoint { PositionX = -25f, PositionY = 8f, Quality = 1f, StanceHeight = 1, Kind = CoverKind.FightingPosition },
+    });
+
+    /// <summary>The fire is a point in the room, at the height a stream is aimed at (slot-1 point, over the other context).</summary>
+    private static Action<EntityRepository, Entity> RoomAim(Action<EntityRepository, Entity> then, Vector3 at) => (repo, sensor) =>
+    {
+        then(repo, sensor);
+        ref var s = ref repo.GetComponentRW<EqsSensor>(sensor);
+        s.ContextSlot1 = Entity.Null;
+        s.ContextPoint1 = at;
+        s.ContextPointMask = EqsSensor.Point1Bit;
+    };
+
+    private static Action<EntityRepository, Entity> PointAt(float x, float y) => (repo, sensor) =>
+    {
+        ref var s = ref repo.GetComponentRW<EqsSensor>(sensor);
+        s.ContextSlot1 = Entity.Null;
+        s.ContextPoint1 = new Vector3(x, y, 0f);
+        s.ContextPointMask = EqsSensor.Point1Bit;
+    };
+
+    private static void RememberAHostileBeyondTheWall(EntityRepository repo, Entity self)
+    {
+        var mem = new TargetMemory();
+        TargetMemory.AddOrUpdateTarget(ref mem, entityId: 1L << 32, posX: 0f, posY: -30f, scoreBoost: 100f, tick: 1);
+        repo.AddComponent(self, mem);
+    }
+
+    private static void CollectionMarkers(EntityRepository repo, Entity sensor)
+    {
+        foreach (var (x, y, name) in new[] { (10f, 5f, "CCS 1"), (-30f, 10f, "CCS 2"), (5f, -3f, "Rally") })
+        {
+            var e = repo.CreateEntity();
+            repo.AddComponent(e, new SimTransform { Position = new Vector3(x, y, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(e, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)CollectionPointGenerator.PointMarkerType });
+            repo.AddComponent(e, new EntityInfo { Name = name });
+        }
+    }
+
+    private static void MakeSelfAStationOfThatHouse(EntityRepository repo, Entity self)
+    {
+        const long StationType = 9481;
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        var station = new Fdp.Interfaces.TkbTemplate("golden bay station", StationType);
+        station.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { BayForwardM = 30f });
+        db.Register(station);
+        repo.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        repo.AddComponent(self, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)StationType });
+        repo.AddComponent(self, new RefKey { Value = "House" });
+        var terrain = repo.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()!;
+        for (int i = 0; i < terrain.Doors.Count; i++)
+        {
+            var door = repo.CreateEntity();
+            repo.SetManagedComponent(door, new Fdp.Toolkit.Terrain.TerrainObjectKey { Key = terrain.Doors[i].Key });
+        }
+    }
+
+    /// <summary>A cross of roads through the scene (the target at (0, −30)): the scene context, its optional responders' place (slot 2), hazard, a man lying and the
+    /// casualty lane.</summary>
+    private static Action<EntityRepository, Entity> Roads(Vector2? toward = null, float keepOut = 0f, Vector2? casualtyAt = null, Vector3[]? lane = null, float roadY = -30f)
+        => (repo, sensor) =>
+        {
+            var b = new CarKinem.Road.RoadNetworkBuilder();
+            void Road(Vector2 from, Vector2 to, int first)
+            {
+                b.AddNode(from); b.AddNode(to);
+                b.AddSegment(from, to - from, to, to - from, laneWidth: 3.5f, laneCount: 1, startNodeIdx: first, endNodeIdx: first + 1);
+            }
+            Road(new Vector2(-300, roadY), new Vector2(300, roadY), 0);
+            Road(new Vector2(0, -300), new Vector2(0, 300), 2);
+            repo.SetSingletonManaged(new CarKinem.Road.RoadNetworkHolder(b.Build(cellSize: 20f, gridWidth: 40, gridHeight: 40), takeOwnership: true));
+            ref var s = ref repo.GetComponentRW<EqsSensor>(sensor);
+            s.KeepOutRadius = keepOut;
+            if (toward is { } t)
+            {
+                var place = repo.CreateEntity();
+                repo.AddComponent(place, new SimTransform { Position = new Vector3(t, 0f), Rotation = Quaternion.Identity });
+                s.ContextSlot2 = place;
+            }
+            if (casualtyAt is { } c)
+            {
+                var man = repo.CreateEntity();
+                repo.AddComponent(man, new SimTransform { Position = new Vector3(c, 0f), Rotation = Quaternion.Identity });
+                repo.AddComponent(man, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Prone });
+                repo.GetSingletonUnmanaged<SpatialGridData>().Grid.Add(man, c);
+            }
+            if (lane != null)
+            {
+                var points = new EqsContextPoints { Count = lane.Length };
+                for (int i = 0; i < lane.Length; i++) points.Set(i, lane[i]);
+                repo.AddComponent(sensor, points);
+            }
+        };
+
+    /// <summary>Flat ground past every ring a wide template lays (beyond its bounds the terrain's outer hills start).</summary>
+    private static Fdp.Toolkit.Terrain.TerrainWorld WideFlat() => new() { BoundsMin = new Vector2(-1500), BoundsMax = new Vector2(1500) };
+
+    private static Fdp.Toolkit.Terrain.TerrainWorld Sea()
+    {
+        const string json = "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-1500,-1500,1500,1500],\"groundZ\":-6},\"features\":["
+            + "{\"type\":\"Feature\",\"properties\":{\"kind\":\"surface\",\"surface\":\"water\",\"level\":0,\"depth\":6},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-1400,-1400],[1400,-1400],[1400,1400],[-1400,1400],[-1400,-1400]]]}}]}";
+        return Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(json, "sea", Fdp.Toolkit.Terrain.TerrainAssets.None);
+    }
 
     private static void MakeSelfAPadStation(EntityRepository repo, Entity self)
     {
@@ -230,6 +378,22 @@ public sealed class EqsFlatTerrainGoldenTests
     [InlineData(nameof(FindRunways))]
     [InlineData(nameof(FindParkingSpots))]
     [InlineData(nameof(FindPadSurface))]
+    [InlineData(nameof(FindCoverPostsOutdoors))]
+    [InlineData(nameof(FindFightingPosition))]
+    [InlineData(nameof(FindFightingPositionNearPoint))]
+    [InlineData(nameof(FindFightingPositionAtPoint))]
+    [InlineData(nameof(MoverExposure))]
+    [InlineData(nameof(FindCollectionPoint))]
+    [InlineData(nameof(FindRoadCrossings))]
+    [InlineData(nameof(FindBayDoor))]
+    [InlineData(nameof(FindHoseStand))]
+    [InlineData(nameof(FindLandingZone))]
+    [InlineData(nameof(FindGunboatStation))]
+    [InlineData(nameof(FindGunRunWater))]
+    [InlineData(nameof(FindRendezvous))]
+    [InlineData(nameof(FindCasualtyClearingStation))]
+    [InlineData(nameof(FindVehicleStand))]
+    [InlineData(nameof(FindEngineStand))]
     public void TerrainStarterTemplate_FlatTerrain_MatchesGolden(string template) => RunGoldenForTemplate(template);
 
     [Fact]
@@ -260,7 +424,7 @@ public sealed class EqsFlatTerrainGoldenTests
 #if EQS_HAS_POSITIONZ
         // P3D-403: the only new information on flat ground is a constant Z ≈ 0.
         // ⭐ CE-2275 D-2g — a ROOF post stands on the roof (6 m) by definition: the one template whose every answer is off the ground.
-        if (templateName != nameof(FindRoofPosts))
+        if (templateName != nameof(FindRoofPosts) && templateName != nameof(FindBayDoor))
             Assert.True(actual.MaxAbsPositionZ <= 1e-3f,
                 $"Flat-terrain PositionZ expected ≈0 but max |Z| = {actual.MaxAbsPositionZ:R}");
 #endif
@@ -448,7 +612,7 @@ public sealed class EqsFlatTerrainGoldenTests
     /// </summary>
     private static EqsGoldenTemplate CaptureOnFlatGround(string name, uint blueprintId, float radius, ForceId? threats = null,
         ICoverProvider? cover = null, bool tankSelf = false, bool terrainCover = false, Fdp.Toolkit.Terrain.TerrainWalkable[]? walkables = null,
-        Fdp.Toolkit.Terrain.TerrainWorld? terrain = null, Action<EntityRepository, Entity>? dressSelf = null)
+        Fdp.Toolkit.Terrain.TerrainWorld? terrain = null, Action<EntityRepository, Entity>? dressSelf = null, Action<EntityRepository, Entity>? configure = null)
     {
         using var repo = new EntityRepository();
         Hrot.SimHost.SimHostComponentRegistry.RegisterAll(repo);
@@ -503,6 +667,7 @@ public sealed class EqsFlatTerrainGoldenTests
             ContextSlot0 = self, ContextSlot1 = target,
         });
         repo.AddComponent(sensor, new EqsCognitiveBuffer());
+        configure?.Invoke(repo, sensor);
 
         var view = (ISimulationView)repo;
         new Hrot.SimHost.Systems.EqsSolverSystem().Execute(view, 0.1f);
@@ -531,6 +696,7 @@ public sealed class EqsFlatTerrainGoldenTests
             var pool = repo.GetSingleton<EqsResultPool>();
             if (pool.Results.IsCreated) pool.Results.Dispose();
         }
+        if (repo.HasSingletonManaged<CarKinem.Road.RoadNetworkHolder>()) repo.GetSingletonManaged<CarKinem.Road.RoadNetworkHolder>()!.Dispose();
         return golden;
     }
 

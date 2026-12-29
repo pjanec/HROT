@@ -1,0 +1,176 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: on living-town, three emergency vehicles are sent to an incident at the north-east corner and NONE of them is called in. They drive out with beacon and siren, reach the rendezvous at (245,245) on the open side of the cordon, and STAGE there. Judge: each one reaches the RVP; none ever drives on to the stand inside the cordon while uncalled; each is still at the RVP at the end. CE-13324 (DESIGN_Urban_Incident_Response \u00a716a, ER-1; the wait \u00a718.2's revised IR-28 added and \u00a716's own diagram did not have)."
+ },
+ "entities": {
+  "027cc195-ac63-4bc7-bcab-68c6701e00a5": {
+   "SimTransform": {
+    "Position": [
+     150,
+     30,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance 1",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "EmergencyRun",
+    "Origin": "Superior",
+    "Params": {
+     "Rvp": [
+      245,
+      245,
+      0
+     ],
+     "Stand": [
+      268,
+      268,
+      0
+     ],
+     "ExitRoad": [
+      245,
+      245,
+      0
+     ],
+     "Home": [
+      150,
+      55,
+      0
+     ],
+     "CalledIn": 0,
+     "Speed": 12
+    }
+   }
+  },
+  "162298b4-06cc-47f5-b581-af49accbef92": {
+   "SimTransform": {
+    "Position": [
+     150,
+     45,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance 2",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "EmergencyRun",
+    "Origin": "Superior",
+    "Params": {
+     "Rvp": [
+      245,
+      245,
+      0
+     ],
+     "Stand": [
+      268,
+      268,
+      0
+     ],
+     "ExitRoad": [
+      245,
+      245,
+      0
+     ],
+     "Home": [
+      150,
+      55,
+      0
+     ],
+     "CalledIn": 0,
+     "Speed": 12
+    }
+   }
+  },
+  "7e3d94fd-5158-419f-9ef0-3c4df5291c66": {
+   "SimTransform": {
+    "Position": [
+     150,
+     60,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance 3",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "EmergencyRun",
+    "Origin": "Superior",
+    "Params": {
+     "Rvp": [
+      245,
+      245,
+      0
+     ],
+     "Stand": [
+      268,
+      268,
+      0
+     ],
+     "ExitRoad": [
+      245,
+      245,
+      0
+     ],
+     "Home": [
+      150,
+      55,
+      0
+     ],
+     "CalledIn": 0,
+     "Speed": 12
+    }
+   }
+  },
+  "8842ed43-64f1-48ac-b341-6814b2c3d169": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 40,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 8
+   }
+  }
+ }
+}

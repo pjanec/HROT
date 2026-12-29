@@ -3,7 +3,7 @@ state: LIVE
 updated: 2026-12-29 (§20.4 S3 row 4, CE-13311) · 2026-12-29 (§20.1 S3 row 1, CE-13308) · 2026-12-28 (§19 the station = terrain building + linked station entity — IR-31 revised by the user; the HQ as a macro, scene commanders as roles, IR-39…IR-41) · 2026-12-28 (§18.4 doors are a gap to fix — IR-32 / IR-35 revised) · 2026-12-28 (§18 the second review: the incident on the dispatch HQ, stations as roster members, SUMO legs on the open side, the bay spike, marker entities) · 2026-12-28 (§17 station buildings from the catalogue, the garage bay, door kinds Single / Double / Garage) · 2026-12-28 (§16 stations and vehicles on demand — the drone stock generalised; SUMO priority legs) · 2026-12-28 (PART 2 the detailed design §8–§15 — user approved IR-1…IR-16 with notes; IR-4/14/15/16 partly superseded) · 2026-12-28 (revised after an independent review — §7 lists every finding and how it was resolved) · 2026-12-28 (first version — coordinator)
 build-state: DESIGN — IR-1…IR-16 APPROVED by the user 2026-12-28 "with notes" (R-4452); Part 2's IR-17…IR-24 (§13) and §16's IR-25…IR-30 and §17's IR-31…IR-36 await the user; no tracker rows until approved
 current-answer: ⭐ PART 2 — §8 the proven solution · §9 the scene plan (found automatically) · §10 hospitals · §11 coordination rules · §12 each role · §13 decisions IR-17…IR-24 · §14 scenarios · §15 stages · §16 stations and vehicles on demand (IR-25…IR-30) · §17 station buildings, the garage bay, door kinds (IR-31…IR-36) · ⭐ §18 the second review — its §18.1 and §18.2 OVERRIDE earlier sections where they differ · ⭐ §19 the station as a terrain building + station entity, the HQ macro, scene commanders; Part 1 §1–§5 stand except where Part 2 says SUPERSEDED; §6 stages are replaced by §15
-stale-below: §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
+stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERSEDED by §16a, ship 2026-12-29, R-4456); §6 (stages — replaced by §15); §17's "the station's TYPE wears its building" (superseded by §19); everything §18.1 / §18.2 marks SUPERSEDED (§9 / §11 "on the police commander", §16's HQ-calls-StationLaunch and its no-RVP sequence, IR-28's priority home, Part 1's static Ring); IR-4's authored radius, IR-14's authored collection point, IR-15's authored hospital point and IR-16's "command post later" (superseded by Part 2)
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
@@ -362,6 +362,82 @@ rarely by its owner's own brain); every place in it comes from an EQS template, 
 ⭐ The incident can happen anywhere because no row above names a place — each needs only the incident point, the road net, the buildings, the people and the
 fires, all of which every terrain has. ⚠ A road net with no crossing of the outer circle (a pedestrian zone) ⇒ posts from `CoveragePosts` alone.
 
+### 9.1 S4 — the queries, built ahead of the planner *(backend, `2026-12-29`; CE-13321 / CE-13322; build-state: BUILT (R-4456) `2026-12-29`; PLAN_Living_City §9 SP-1…SP-6)*
+
+```mermaid
+classDiagram
+  class EqsSensor { <<existing>> SearchRadius (= outer ring) · ContextSlot0 asker · ContextSlot1 / ContextPoint1 scene (or the burning room) · ContextSlot2 preferred place · KeepOutRadius NEW float (the hazard) }
+  class EqsContextPoints { <<existing, Spatial/Eqs/EqsContextPoints.cs>> reused as the access → CCS → exit LANE }
+  class RoadCrossingsGenerator { <<existing, Spatial/Eqs/RoadCrossings.cs>> posts, unchanged }
+  class OpenGroundTest { <<existing, OpenGroundTest.cs>> ClearMetres set 5 for the CCS }
+  class SpotClearTest { <<existing, Runways.cs>> body loop moves to BodiesNear }
+  class BodiesNear { <<NEW shared static>> grid bodies within r; peopleOnly = People.IsPersonBody (Behavior/People.cs) }
+  class PeopleClearTest { <<NEW EQS test>> no person, standing or lying, within r (or half the asker's hull + 1) }
+  class RoadWalk { <<NEW shared static>> sample road segments every N m (RoadNetworkHolder lease) }
+  class RoadPointsGenerator { <<NEW generator>> points every 10 m in a band round the scene; optionally only where the asker's hull fits ALONG the road }
+  class VehicleFootprint { <<existing, VehicleFootprint.cs>> FitsArriving: the one hull check, also HullFitsTest's }
+  class RoadNearTest { <<NEW EQS test>> a road within m }
+  class OffLaneTest { <<NEW EQS test>> not within 4 m of the lane polyline }
+  class HazardTest { <<NEW EQS test>> outside KeepOutRadius of the scene and 15 m clear of every fire }
+  class FireZones { <<existing, Combat/FireZones.cs>> Collect / Inside }
+  class UpwindScoreTest { <<NEW EQS score>> the side the wind comes FROM; no wind = 0 }
+  class NearCasualtiesScoreTest { <<NEW EQS score>> near the centre of the people down inside the ring }
+  class WeatherField { <<existing>> WindAt }
+  class DotProductTest { <<existing>> toward the preferred place (slot 2) from the scene }
+  class DistanceScoreTest { <<existing>> gains ScaleMetres (an absolute falloff) }
+  class StreamLandsInsideTest { <<existing, HoseStand.cs>> the roof monitor's speed and height }
+  class SecondaryStandOffDto { <<NEW TKB descriptor on police types>> person-borne 100 · vehicle-borne 200 · unknown 400 · fire margin 15 }
+  class SceneHazard { <<NEW pure>> RadiusM(charge warhead, device kind, standoff) = max(blast, standoff) — the planner's, S4 }
+
+  SpotClearTest ..> BodiesNear
+  PeopleClearTest ..> BodiesNear
+  RoadPointsGenerator ..> RoadWalk
+  RoadNearTest ..> RoadWalk
+  RoadPointsGenerator ..> VehicleFootprint
+  HazardTest ..> FireZones
+  HazardTest ..> EqsSensor
+  OffLaneTest ..> EqsContextPoints
+  UpwindScoreTest ..> WeatherField
+  SceneHazard ..> SecondaryStandOffDto
+```
+*What the picture shows: every filter that already exists stays the one copy — the new pieces call it (the body loop, the hull check, the fire circles); only the
+road walk, the lane, the hazard ring and two scores are new code.*
+
+```mermaid
+sequenceDiagram
+  participant P as planner (S4, or the verify probe)
+  participant S as EqsSensor carrier (slot0 asker · point1 scene · slot2 preferred · KeepOut · lane points)
+  participant E as EqsSolverSystem (SimHost)
+  P->>S: template id + context
+  E->>E: generate (road points / donut)
+  E->>E: filter (hazard+fire · people · lane · open ground · road near · stream lands)
+  E->>E: score (toward slot 2 · upwind · near casualties / the fire)
+  E-->>P: ranked points (the planner turns them into marker entities, IR-37)
+```
+
+| template | radius / context | generator | filters | scores |
+|---|---|---|---|---|
+| `FindRendezvous` | R = outer ring · slot 2 = the responders' station | road points in [R+50, R+200], hull × 3 vehicles | hazard | toward slot 2 · upwind · near the ring |
+| `FindCasualtyClearingStation` | R = outer ring · KeepOut = hazard | donut inside R | open ground 5 m · hazard + fire · people · road ≤ 30 m | near casualties · upwind |
+| `FindVehicleStand(role)` | R = outer ring · KeepOut · slot 2 = the role's place (loading point; the crossing for a police car) · lane points | road points inside R, hull fits along the road | hazard + fire · people (hull-sized) · off lane | near slot 2 |
+| `FindEngineStand` | point 1 = the burning room · R = the monitor's reach · KeepOut | road points inside R, hull fits | as a vehicle stand, plus the monitor's stream lands inside the room | near the fire |
+| `FindLandingZone` (existing) | unchanged | unchanged | + people (25 m, the open-ground radius) | unchanged |
+
+⭐ Why a second radius on the sensor: the CCS and the stands need the outer ring (the generator) AND the hazard (the filter); §18.2 M1's "one radius" cannot
+carry both. `KeepOutRadius` is replicated with the sensor (`EqsDdsTopics`). The role of a vehicle stand is WHICH PLACE is in slot 2 — one template, not three.
+
+**As built** *(where it differs from the diagrams above, this wins)*:
+- ⛔ SUPERSEDED premise "the road graph is there for the solver": the solver's background snapshot did NOT carry `RoadNetworkHolder`, so every road query —
+  aero's `FindRoadCrossings` (CE-13319) included — answered NOTHING on a live node. Fixed in ONE place: `EntityRepository.SyncFrom` borrows it (read under a lease), CE-3927.
+- the road generator judges the hull itself (`HullLengths`, `VehicleFootprint.FitsArriving` ALONG the road — the direction only the generator knows), so `HullFitsTest`
+  is not in these templates; the hull check is still the one function.
+- `FindRendezvous`'s "near the ring" score is `DistanceScoreTest { ScaleMetres = 500 }`; `FindLandingZone`'s people radius is 25 m (the open-ground radius), not 3 m.
+- `SecondaryStandOffDto` sits on the police station, the police car and the cruiser (no police officer type exists, §19.1); `SceneHazard.RadiusM` is the planner's to call.
+- ⚠ `FindEngineStand` is built as specified (15 m clear of every fire, plus the fire spot's radius) and on living-town it answers NOTHING: a burning room's spot is
+  ~7 m, so the engine must stand ≥ 22 m off, while the monitor's flat arc (32 m/s) enters a ground-floor window only from closer. Open: [DECISIONS_Backend](../../blueprints/batches/DECISIONS_Backend.md).
+- proof: `scenarios/tests/ir-scene-queries` — `checks.json`'s new `ask` do-row puts each query's answers on named markers (what the planner will do, IR-37); rails
+  `SceneQueryTests`; goldens in `EqsFlatTerrainGoldenTests`.
+
 ## 10. Hospitals and helipads
 
 | ⭐ lean | why |
@@ -591,6 +667,10 @@ sequenceDiagram
   A->>H: our own path to the bay, unload, admit
   H->>H: back at the bay and idle: stock + 1, entity removed
 ```
+⛔⛔ **SUPERSEDED for the TRIP by [§16a](#16a-emergencyrun--the-trip-as-182-revised-it-ship-2026-12-29-r-4456)** *(ship, `2026-12-29`)* — this sequence has **no RVP wait** and runs **priority
+BOTH ways**; §18.2's revised `IR-28` has the vehicle **wait at the RVP until called in** and take priority home **only with a P1 / P2 aboard**. ⭐ What stays
+true here: the stock, the one-request launch with the crew aboard, and the return to stock.
+
 *What the picture shows: the SUMO legs and the HROT legs meet at the cordon's ACCESS POINT — the cordon closes SUMO inside it (IR-5), so a vehicle's SUMO
 route naturally ends there and our own driving takes over exactly where the scene begins. The missing piece "an HROT vehicle gets no bluelight right of way"
 never bites: its only HROT legs are inside the closed cordon, or the last metres to a bay.*
@@ -609,6 +689,110 @@ fire station, police station and news station types; the traffic entries; the ma
 `EmergencyRun`. **D** (behaviors) — `CityPatrol`. **Scenarios:** `ir-station-launch` (an ambulance created at the hospital bay with its crew, the stock falls,
 it returns and the stock rises) · `ir-patrol-answers` (the nearest patrol car is sent, not a new one) · `ir-priority-run` (the ambulance runs a red light on
 the way and leaves SUMO at the access point) · `ir-heli-from-roof` (the medical helicopter takes off from the hospital roof and lands there again).
+
+## 16a. `EmergencyRun` — the trip, as §18.2 revised it *(ship, `2026-12-29`, `R-4456`; `CE-13324` / `CE-13325`)*
+
+<!-- build-state: READY-TO-BUILD (R-4456) -->
+
+⛔⛔ **§16's own sequence diagram above is SUPERSEDED for the trip** — it has **no RVP** and runs **priority both ways**. ⭐ §18.2's revised `IR-28` is the live
+lean: *"SUMO legs to the RVP / from the exit crossing, on the open side; **priority only while carrying a P1 / P2**"*. ⭐ This section draws THAT.
+
+### INVENTORY — the queries actually run *(`2026-12-29`)*
+
+| query | what it settled |
+|---|---|
+| `scripts/cbm.sh search_graph '{"name_pattern":".*(Emergency\|Rendezvous\|Dispatch\|Hospital).*","label":"Class"}'` | ⛔ **no `EmergencyRun` exists** — it is genuinely new (`search_code` coverage could not be checked: `check_index_coverage` is not in the CLI) |
+| `scripts/find.sh InTrafficPriority --glob '*.cs'` — **graph 10 files / grep 11** | ✅ `RoadUse.InTrafficPriority = 6` (`NavigationComponents.cs:239`): SUMO drives it **with beacon and siren**, cars give way, reds ignored at the front |
+| `grep -rln "RoadUse\." Brains/` | ✅ **3** brains drive in traffic; `PlatformConvoyBehavior` is the model — a params struct + a state struct + `LocomotionMoveTo.Issue` + `LocomotionChannel.Status`, one leg at a time |
+| `grep "\[Behavior(" PlatformConvoyBehavior.cs` | ✅ registration is the **`[Behavior]` attribute** (`BehaviorNames.*`, `Params =`, `Fulfils =`, `Categories =`) — ⛔ no registration list to edit |
+| `grep CE-13297 / CE-13309 / CE-13295` | ✅ the beacon + speed-gated siren (`VehicleLights`, `LightRuleSystem`), the road net (`TerrainWorld.RoadNet`), the station's building (`StationSites`) are **all built** |
+
+### The legs
+
+```mermaid
+stateDiagram-v2
+  [*] --> OutOfBay
+  OutOfBay: our own short path, bay to its road point
+  OutOfBay --> ToRvp: on the road
+  ToRvp: MoveTo InTrafficPriority (beacon + siren)
+  ToRvp --> AtRvp: SUMO route ends
+  AtRvp: WAIT - staged, engine running, not called in
+  AtRvp --> ToStand: called in
+  ToStand: our own path (SUMO is closed inside the cordon)
+  ToStand --> Working: on its stand
+  Working: the crew works (another row)
+  Working --> ToExitRoad: released
+  ToExitRoad: our own path back, within 10 m of a lane
+  ToExitRoad --> HomePriority: a P1 or P2 aboard
+  ToExitRoad --> HomeInTraffic: nobody, or walking wounded
+  HomePriority: MoveTo InTrafficPriority to its HOSPITAL
+  HomeInTraffic: MoveTo InTraffic, beacon OFF
+  HomePriority --> IntoBay
+  HomeInTraffic --> IntoBay
+  IntoBay: our own path behind its own bay door
+  IntoBay --> [*]: idle - stock + 1, entity removed (IR-29)
+```
+*What the picture shows that the prose hid: the run is **not symmetric**. Out is always priority; home has **two** legs and the choice is made at ONE place —
+leaving the scene — from what is aboard. ⭐ And `AtRvp` is a WAIT state, not a waypoint: the vehicle is staged and idle there, which is exactly what
+`ir-staging` asserts and what §16's diagram could not express.*
+
+### What is new, beside what already exists
+
+```mermaid
+classDiagram
+  class EmergencyRun { <<NEW - this row>> Leg · Rvp · Stand · ExitRoad · Home · Priority }
+  class LocomotionMoveTo { <<existing, Brains/LocomotionMoveTo.cs>> Issue(RoadUse) · Status · Stop }
+  class RoadUse { <<existing, NavigationComponents.cs:239>> InTraffic=5 · InTrafficPriority=6 }
+  class VehicleLights { <<existing, CE-13297>> BeaconBit · SirenBit }
+  class LightRuleSystem { <<existing, CE-13297>> siren only above a speed }
+  class InjuryState { <<existing, IR-8>> Incapacitated=P1 · Wounded=P2 }
+  class PassengerBuffer { <<existing>> who is aboard }
+  class StationSites { <<existing, CE-13295>> which building is the station }
+  class StockRecovery { <<existing, IR-29>> home + idle -> stock+1, removed }
+  EmergencyRun ..> LocomotionMoveTo : one leg at a time
+  LocomotionMoveTo ..> RoadUse : InTrafficPriority out, chosen home
+  EmergencyRun ..> VehicleLights : beacon off on an ordinary drive home
+  LightRuleSystem ..> VehicleLights : siren gated on speed
+  EmergencyRun ..> PassengerBuffer : who is aboard
+  PassengerBuffer ..> InjuryState : P1 / P2 decides the home leg
+  EmergencyRun ..> StationSites : its own bay
+  EmergencyRun ..> StockRecovery : parked and idle
+```
+*What the picture shows: **one new box.** Everything the run needs — the priority drive, the beacon, the speed-gated siren, who is aboard, how hurt they are,
+which building is home, and the return to stock — already exists. ⛔ The row is a LEG MACHINE over built parts, not new machinery.*
+
+### Who calls it each frame
+
+```mermaid
+graph TD
+  A["[Behavior] attribute<br/>BehaviorNames.EmergencyRun"] --> B[the behaviour catalogue]
+  B --> C[the brain's decision slot]
+  C --> D["EmergencyRun.Tick<br/>per entity, parallel phase"]
+  D --> E["LocomotionMoveTo.Issue<br/>writes THIS entity only"]
+  E --> F["MoveToExecutor<br/>NavigationMode.Traffic"]
+  F --> G["TrafficHandover<br/>the shadow car"]
+  G --> H[SUMO]
+  D -.->|reads, never writes| I["PassengerBuffer + InjuryState<br/>of its own passengers"]
+  style I stroke-dasharray: 5 5
+```
+*What the picture shows that neither other diagram could: there is **no new system and no registration list** — the `[Behavior]` attribute is the whole wiring,
+so the run cannot be "built but never ticked" (the failure mode `①a` exists for). ⚠ The **dashed** edge is the parallel-rule risk: reading a PASSENGER's
+`InjuryState` is a cross-entity read, so it is **declared** and served from the tick-start view — ⛔ never a live read, and ⛔ nothing of the passenger's is
+written (`R-4212`).*
+
+### Why, where the pictures cannot say it
+
+| | |
+|---|---|
+| **the home choice is made ONCE, on leaving** | ⛔ not re-evaluated per frame: a casualty who dies on the way does not cancel the priority run mid-street — real crews do not stand down in traffic, and a flapping beacon is the realism defect `R-3130` would catch |
+| **the beacon is OFF on the ordinary drive home**, not merely "not priority" | ⭐ `IR-28` revised says priority only with a P1/P2; an empty ambulance with its beacon lit is the thing a viewer notices first |
+| **`AtRvp` waits on being CALLED IN, not on a timer** | ⭐ a Trigger supplies the call now; behaviors' dispatch HQ (`CE-13315`) will order it through the same entry — ⛔ so the wait must not be a sleep that the HQ would have to race |
+| **the exit leg must end within 10 m of a lane** | 📐 measured in `IR-28`: SUMO refuses a handover farther out, and the vehicle would strand |
+
+| row | scenarios | the realism rows they turn on |
+|---|---|---|
+| `CE-13324` | `ir-priority-run` (out), `ir-staging` | it waits at `@RVP` until called in · none drives into the cordon before its call · each goes in on its own call |
+| `CE-13325` | `ir-priority-run` (home) | with a P1 aboard it runs to the hospital with priority; empty, it drives home **in traffic, beacon off** · it ends behind its own bay door |
 
 ## 17. Station buildings from the catalogue, the garage bay, and door kinds *(2026-12-28)*
 
@@ -1494,6 +1678,122 @@ number is refused.
 
 ⭐ The scenario's "nobody far runs toward the blast" holds for the FLIGHT (burst +3 … +20 s) — the diagram's onlookers return afterwards, by design.
 
+### 21.4 Row 4 — the dispatch HQ answers a call from its stations (CE-13315, LC-1, IR-25, IR-39/40) *(behaviors, `2026-12-29`; build-state: READY-TO-BUILD — slice A; slice B designed below, after A)*
+
+**INVENTORY** *(graph `search_graph` `.*SupportCommand.*` · `.*Incident.*` · `.*Station.*` · `.*(Roster|Subordinat).*` (label Class) + grep; ⚠ coverage not checkable through the CLI)*:
+`SupportCommandBehavior` (`Free` → `CommandOrders.Assign`, the `FireService` answer `:201` is the pattern) · `KindOf` / `SupportAsset` (`:462`; a drone post is already told apart
+from an emergency station, CE-13294) · `StationLaunchBehavior` (a `StationPost` launches from its `DroneStock`, CE-13295) · `DroneStrikeGroups` settle (`:307`: the group is
+subordinated to the STATION — its comment: *"until the dispatch HQ (S3) takes it"*) · `StationDto.Service` / `EmergencyServiceDto.Service` (`EmergencyServiceDtos.cs`) ·
+`CmdAssignSubordinate` · `MoveToLocation` with `roadUse: InTrafficPriority` ⇒ beacon + siren by `LightRuleSystem` (proved by backend's `ir-station-run`, which orders the
+VEHICLE, not its group) · `RaiseRequest` + `RequestKind.Casevac / Police / FireService` (§21.3). **No `IncidentPicture`, nothing named Incident exists** (aero's NOTE too).
+
+```mermaid
+sequenceDiagram
+  participant A as attack macro (Trigger)
+  participant HQ as dispatch HQ (SupportCommand)
+  participant S as nearest station of the service
+  participant V as launched vehicle (its group's member)
+  A->>HQ: RaiseRequest Casevac / Police at the incident point
+  HQ->>HQ: no FREE vehicle of that service in its roster
+  HQ->>S: StationLaunch (the station's own stock) — once per request
+  S->>HQ: settle: the group is subordinated to the station's COMMANDER (the HQ)
+  HQ->>V: MoveToLocation(incident point, InTrafficPriority) — the FireService pattern
+  V->>V: beacon + siren while it drives (LightRuleSystem)
+```
+*What the picture shows that prose hid: the HQ never launches anything itself and never reads a station's stock — it ORDERS the station (IR-25), and the vehicle
+reaches it as an ordinary roster asset, so `Free` / `Busy` / `JustOrdered` work unchanged.*
+
+```mermaid
+classDiagram
+  class SupportCommandBehavior { <<existing>> Command() FireService() +Emergency(service) +AdoptStations() }
+  class SupportAsset { <<existing enum>> +Ambulance +Police +EmergencyStation }
+  class StationLaunchBehavior { <<existing>> Launch() }
+  class DroneStrikeGroups { <<existing>> settle: group → station's commander when it is an emergency HQ }
+  class SupportCommandState { <<existing>> +LaunchedFor[service] +LaunchedAt[service] +EmergencyJobs }
+  SupportCommandBehavior --> SupportAsset : KindOf
+  SupportCommandBehavior ..> StationLaunchBehavior : orders a station
+  DroneStrikeGroups ..> SupportCommandBehavior : group joins its roster
+```
+
+```mermaid
+graph TD
+  M[macro services/emergency-services] -->|expands into| HQ[dispatch HQ entity, key Dispatch]
+  HQ -->|first tick: CmdAssignSubordinate, a follow-up| ST[station posts of its force within ServiceAreaM]
+  HQ -->|CommandOrders.Assign StationLaunch| ST
+  ST -->|DroneStrikeGroups settle| G[group + vehicle + crew]
+  G -->|CmdAssignSubordinate to the station's commander| HQ
+  HQ -->|CommandOrders.Assign MoveToLocation| V[the vehicle]
+```
+*What the picture shows: every arrow is an existing path — the command-hierarchy event, `CommandOrders.Assign`, the stock request; the ONE new edge is the settle's
+"to the station's commander", which §18.1 B1 asked for.*
+
+| piece (slice **A**) | ⭐ decision | rejected — one line |
+|---|---|---|
+| who answers | `SupportCommand` (the HQ type 305), one more request kind answered per tick: `Casevac` ⇒ Ambulance, `Police` ⇒ Police, `FireService` ⇒ the existing engine answer, then a Fire station | a new HQ behaviour — the HQ already answers requests by kind |
+| the asset | a roster GROUP whose first member is a vehicle with `EmergencyServiceDto.Service` = S: the asset is THAT VEHICLE (what `ir-station-run` orders) | ordering the group — no group play drives a vehicle there |
+| none free | the NEAREST station (`StationDto.Service` = S, in the roster) with a vehicle of S in stock is ordered `StationLaunch {Type, Count 1}`; remembered per service (`LaunchedFor`, `LaunchedAt`) so it is asked once; retried after `LaunchRetrySeconds` | the HQ calling `DroneStrikeGroups.Request` — the station owns its stock (IR-25) |
+| the hand-over | at settle, a station's group goes to the station's COMMANDER when that is a `SupportCommand` HQ (else the station, as today) | the HQ re-subordinating the station's group later — a second hop and a cross-entity roster read |
+| the drive | `MoveToLocation {target: the request's point, roadUse: InTrafficPriority, arrivalRadius 15}` ⇒ beacon + siren; the request is answered when the vehicle is ordered | a Respond behaviour — MoveToLocation + the road use already does it |
+| the roster | on its first ticks the HQ subordinates every unsubordinated station post of its force within `ServiceAreaM` (param, default 3 000 m) — `CmdAssignSubordinate`, a follow-up in the parallel phase | stations adopting themselves (§19's wording) — N brains for one sweep; ⚠ deviation, same effect |
+| the macro | `macros/services/emergency-services`: the HQ (305, key `Dispatch`, `SupportCommand {ServiceAreaM}`) — the attack macros' `@Dispatch` finds it | an HQ per scenario (IR-39) |
+
+**Slice A's scenario `ir-dispatch`** (on `living-town`, the bomb macro + the services macro + the town's hospital and police station): the call reaches the HQ (`report`) ·
+the hospital's stock falls by 1 · an ambulance and a police car `exist` · each drives with beacon and siren (`VehicleLights.Emergency == 3`) · each reaches within 30 m
+of the blast point. ⏳ "the HQ picture counts the casualties" and the incident machine are **slice B**.
+
+**Slice B (designed, after A):** the `IncidentPicture` (unmanaged, on the HQ: incident id, point, state, casualty counts from the requests' counts — ⚠ `PendingRequest`
+has no count today, so `RaiseRequest`'s count rides the report), the incident machine of §18.2 IR-24 (Called → Dispatched → Assessing → Securing → Working → Clear,
+advanced by reports, with timeouts), the scene commanders as roles (IR-41), a fire in the picture raising the fire request (SD-12), and aero's `SecureScene.Secure`
+flag folded in (`NOTE_Aero_To_Behaviors_Scene_Secure_Wiring`). Scenario `ir-command-handover`.
+
+### 21.5 Row 4 slice B — the incident picture and the incident machine (CE-13315, SD-10 / SD-11, IR-20 / IR-24 / IR-41) *(behaviors, `2026-12-29`; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(graph `.*Incident.*` → nothing; grep)*: `StaffSystems.Fold` (`:758`) — THE place a report lands in a commander's picture; a Request report already
+carries `Count` / `Wia` / `Kia` (`CommandReport`), which the fold DROPS today · `SubordinateRow.Progress` (`CommandComponents.cs:49`) — the latest PROGRESS per roster
+row, with `ProgressKind.ObjectiveSecure` (7) already in the vocabulary · `CommandNodes.ReportProgress` — the one way a unit reports it · slice A's roster: groups of
+emergency vehicles under the HQ (`SupportCommandBehavior.VehicleOf`) · aero's `SecureSceneState.Secure` (on `aero`, brain-local) — no component.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Called : the first emergency request (Fold)
+  Called --> Dispatched : the HQ has ordered a responder or a station
+  Dispatched --> Assessing : a responder is on scene (within OnSceneM of the point) — its group leads
+  Assessing --> Securing : police on scene — the police group leads (IR-41 hand-over)
+  Assessing --> Working : no police after NoPoliceSeconds (M2), and StandoffSeconds since Assessing
+  Securing --> Working : the police group reports ObjectiveSecure (the cordon is up), or StandoffSeconds since Securing
+```
+*What the picture shows that prose hid: every arrow is either a report already on the path (the request, the police group's ObjectiveSecure) or the HQ's own
+knowledge of where ITS vehicles are — never a scenario time; and the lead changes hands exactly once, to the police. ⏳ `Clear` needs the triage census (S4); the
+fire request and the RVP are slice C.*
+
+```mermaid
+classDiagram
+  class IncidentPicture { <<new, unmanaged, on the HQ>> Id State StateSince Point Casualties Wia Kia CalledAt LeadService LeadNetId PoliceLeadNetId FireLeadNetId AmbulanceLeadNetId Secure }
+  class IncidentState { <<new enum>> None Called Dispatched Assessing Securing Working }
+  class StaffSystems { <<existing>> Fold() +IncidentPictureOps.FoldRequest }
+  class SupportCommandBehavior { <<existing>> Command() +IncidentMachine.Advance }
+  class SubordinateRow { <<existing>> Progress }
+  StaffSystems ..> IncidentPicture : a request report writes it
+  SupportCommandBehavior ..> IncidentPicture : advances it (its own entity)
+  SupportCommandBehavior ..> SubordinateRow : reads ObjectiveSecure
+```
+
+| piece | ⭐ decision | rejected — one line |
+|---|---|---|
+| where the picture lives | `IncidentPicture`, unmanaged, on the HQ — added WITH its first fold (a Casevac / Police / FireService request to a unit that commands support) | the police car (§18.1 superseded) · `CommandPicture` (4 requests, 6 rows — too small, and no incident) |
+| who writes it | the FOLD (`StaffSystems.Fold`, request case) for the point and the counts; the HQ's brain for the state — both on the HQ's own entity | a second report path |
+| the counts | per request kind, the HIGHEST `Count` / `Wia` / `Kia` reported (callers re-report the same casualties — a sum would count them twice) | the sum |
+| one incident | `Id` 1 for slice B; a request more than `IncidentMergeM` (300 m) from the point is filed but does not move the point | several incidents now — the design keeps the id so they can come later |
+| "on scene" | ⭐ the HQ's OWN knowledge of where its vehicles are — AVL: a dispatch centre tracks its fleet by GPS; a roster group's vehicle within `OnSceneM` (60 m) of the point | a PROGRESS from `MoveToLocation` — no move reports one, and the vehicle's superior is its group, not the HQ |
+| the lead (IR-41) | the first group on scene leads; the first POLICE group takes over; per service the first group on scene is that service's scene commander (a net id in the picture); dead or gone ⇒ the next on scene of that service | separate commander entities (IR-41's rejected) |
+| Working | the police lead's row reports `ObjectiveSecure` (aero: ONE `CommandNodes.ReportProgress(…, ObjectiveSecure, …)` when `Secure` rises — the shape their note offered), else the SOP timeouts | a component written by aero — a second writer of the picture |
+| the numbers | SOP params on `SupportCommandParams`: `OnSceneM` 60, `StandoffSeconds` 120, `NoPoliceSeconds` 300, `IncidentMergeM` 300 | scenario values |
+
+**Scenario `ir-command-handover`** (the `ir-dispatch` layout): the picture's state passes Called → Dispatched → Assessing → Securing → Working (`field
+IncidentPicture.State`) · the first group on scene leads, then the police group (`field IncidentPicture.LeadService`) · the casualties are counted
+(`IncidentPicture.Casualties` ≥ the call's 4) · the state never goes back. ⚠ CE-2633 (the stalled last stretch) holds the vehicles 45–80 m out, so `OnSceneM` is 60
+and the police car reaches it; the ambulance's own arrival waits on CE-2633 or slice C's RVP.
+
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
@@ -1887,7 +2187,7 @@ graph TD
 | ⭐ **how "it circles" is machine-checked** | the grammar has no orbit cue, and one was NOT invented: an annulus (`close` within the band `for` 60 s + `far` beyond the middle `for` 60 s) plus **two opposite-side rows** — east and west of the scene. A hovering machine holds one side only; 📐 measured, the real run holds east at t 106.75 s and west at t 123.5 s, ~17 s apart, which is one half-lap at 110 m |
 | ⭐ **IR-27, as exercised** | both enter from the map edge (no station of theirs is on this terrain) and the behaviour takes its home from where it starts |
 
-### 23.4 Row 2 — the air ambulance run (CE-13318, PD-3, IR-27) *(build-state: PART BUILT — R-4456; the flying half proved, the stretcher load blocked and filed)*
+### 23.4 Row 2 — the air ambulance run (CE-13318, PD-3, IR-27) *(build-state: BUILT — R-4456; `ir-air-ambulance` 8/8, the stretcher load included)*
 
 ⭐⭐ **The finding that shaped this row: the run needs NO new flying code.** 📐 Measured `2026-12-29` — `AirHolds.ShouldRelease` already ends a
 **Pickup** hold when the named unit is all aboard and an **Unload** hold when nobody live is left, and it is wired into the `FollowRoute` channel
@@ -1919,5 +2219,7 @@ sequenceDiagram
 | ✅ **the scenario** | `scenarios/demos/living-city/ir-air-ambulance` — **6/6**, red-proved (take the party's boarding order away ⇒ the machine never leaves the site and all three return rows red) |
 | ⭐ **what it proves** | lands AT the HLS and on the ground, does NOT leave before the party is aboard, then home and down on the ROOF (7 m), not the street |
 | ⭐ **`StretcherToVehicle`** (new, small) | a library behaviour sequencing THREE EXISTING nodes — `CarryNodes.PickUp` + `CarryNodes.LoadCasualty` + `EmbarkNodes.Embark`. ⚠ It exists because neither half could be ordered alone: `LoadCasualty`'s node returns *Success at once* to a bearer carrying nobody, and `CarryCasualty` ends by putting the man DOWN. 5 rails, red-proved |
-| ⛔ **BLOCKED and filed — the stretcher load is NOT proved** | 📐 measured: a **carry behaviour ordered from a Trigger never picks the man up** — the proven library `CarryCasualty` fails exactly as the new one does, while an `Embark` ordered by the **same** trigger works, and the same carry behaviour **authored at t=0** does pick him up. ⇒ not this row's code. 📄 [NOTE to behaviors](../../blueprints/batches/NOTE_Drone_To_Behaviors_Trigger_Ordered_Carry.md), `CE-15035` |
-| ⚠ **two preconditions worth knowing** (cost an hour between them) | a casualty needs `Health.Max` **and** `InjuryThresholds` or `Injury.StateOf` reads him **Ok** — `Current` alone is not a casualty; and the person-carrier profile is **declared only on soldier types**, so a civilian paramedic (1101) cannot lift anyone today |
+| ✅ **the stretcher load, proved** | the bearer lifts the casualty (45.25 s), carries him aboard (55 s) and boards with him; the Pickup hold then releases and it flies home. ⛔ **`CE-15035` is REFUTED — there was no engine defect:** the casualty was authored at **8 of 100 HP** and BLED OUT before the trigger sent the bearer in, and `CarryNodes.PickUp` rightly refuses a dead man. At 20 HP it works. 📐 Unpicked against behaviors' minimal repro by varying ONE thing at a time — the `@key` form, the new behaviour, the roster and a LATE (t=45 s) order are each green on their own (`scenarios/tests/ce15035-*`). 📄 [the correction](../../blueprints/batches/NOTE_Drone_To_Behaviors_CE15035_Refuted.md) |
+| ⚠ **three preconditions worth knowing** (each cost real time) | a casualty needs `Health.Max` **and** `InjuryThresholds` or `Injury.StateOf` reads him **Ok** — `Current` alone is not a casualty; the person-carrier profile is **declared only on soldier types**, so a civilian paramedic (1101) cannot lift anyone today; and a casualty must still be ALIVE when the carry is ordered — a wound survivable at t=0 may not be at t=45 |
+
+| ⚠ seats | the 427 has **two** PASSENGER seats (its pilot and crewman sit in Crew seats, which no hold counts). A casualty and his bearer fill it ⇒ a third man cannot board, and a Pickup hold naming a party of three never releases. 📌 That is why this scenario sends ONE bearer |

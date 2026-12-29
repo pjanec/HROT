@@ -1,0 +1,32 @@
+{
+  "Name": "FindFightingPositionNearPoint",
+  "BlueprintId": 3700425375,
+  "Count": 3,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 12,
+      "PositionY": -20,
+      "Score": 1.9679285,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 18,
+      "PositionY": -20,
+      "Score": 1.8717141,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 6,
+      "PositionY": -2,
+      "Score": 1.7043154,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

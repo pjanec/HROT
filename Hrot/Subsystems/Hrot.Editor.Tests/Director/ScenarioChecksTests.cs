@@ -27,6 +27,22 @@ public sealed class ScenarioChecksTests
         return ChecksJson.Parse((JsonObject)JsonNode.Parse(json)!, "s", problems);
     }
 
+    /// <summary>⭐ CE-13322 — an <c>ask</c> probe parses; one without a template / scene / markers is a named problem, and its units are named references.
+    /// 🔴 Red-proof: let the parser accept a missing mark list ⇒ no problem.</summary>
+    [Fact]
+    public void CE13322_AnAskProbe_Parses_AndAMalformedOneIsNamed()
+    {
+        var ok = Parse("""{"do":[{"name":"q","at":1,"ask":{"template":"FindRendezvous","scene":[1,2,3],"radius":60,"keepOut":25,"toward":"HQ","mark":["M"]}}]}""", out var none);
+        Assert.DoesNotContain(none, x => x.Contains("ask"));
+        var ask = Assert.Single(ok.Do).Ask!;
+        Assert.Equal(("FindRendezvous", 60f, 25f, "HQ", 3f), (ask.Template, ask.Radius, ask.KeepOut, ask.Toward, ask.Scene.Z));
+        Assert.Contains("HQ", ok.Names());
+        Assert.Contains("M", ok.Names());
+
+        Parse("""{"do":[{"name":"q","at":1,"ask":{"template":"FindRendezvous","scene":[1,2],"radius":60,"mark":[]}}]}""", out var problems);
+        Assert.Contains(problems, x => x.Contains("ask is"));
+    }
+
     /// <summary>⭐ Every mistake is named (none guessed): an unknown key, an unknown cue, a field cue with no path, a time naming nothing.</summary>
     [Fact]
     public void CE4042_TheGrammar_NamesEveryMistake()

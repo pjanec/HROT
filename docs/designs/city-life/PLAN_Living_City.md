@@ -320,3 +320,23 @@ withdrew CE-13326 / CE-13327 correctly; the coordinator had missed the ruling. P
 | **MD-2** | `MedicalResponse` on a paramedic team: search the scene (inside the inner ring when the cordon's scene marker exists, else 40 m round `@Scene`), triage by IR-8 — `Incapacitated` first, then `Wounded`, nearest first, the walking wounded at the CCS last, the dead skipped — and treat each with `TreatCasualty`; keep 15 m from any fire (SP-2's hazard test) | §3.2; IR-8 / IR-9 |
 | **MD-3** | the squad medic `CasualtyCare` calls `TreatCasualty` before its carry (§20.1) — ⛔ never a second treatment step | §20.1 |
 | **MD-4** | the stretcher to the ambulance and the hospital hand-over (IR-15) WAIT on drone's CE-15035 (a carry ordered from a trigger never picks up); build them the moment it lands, with `StretcherToVehicle` (drone's, CE-13318) — ⛔ never a workaround | §3.2; IR-15 |
+
+## 12. S4's fire response — ship, in parallel *(2026-12-29; R-4456; user: "Merge lanes, ship is idle")*
+
+| # | default | basis |
+|---|---|---|
+| **FR-1** | ⛔ REUSE the built firefighting — `Firefight` (an engine drives up, crews out, plays its monitor) and `Extinguish` (room by room) from CE-2615 and the fire callout (Water_Jets); `FindEngineStand` (backend, CE-13322) chooses where the engine stands | Water_Jets; PLAN §9 SP-3 |
+| **FR-2** | **rescue first** (C2): a burning building with a casualty inside ⇒ a crew goes in BEFORE the scene is Working (the one exception to C1), carries him out to the CCS (the carry, now trigger-orderable — CE-15035 fixed by behaviors) | §11 C2 |
+| **FR-3** | **carry from danger** (C3): a casualty inside any fire's danger radius (SP-2: fire + 15 m) is carried OUT to the CCS by firefighters; medics never enter it | §11 C3 |
+| **FR-4** | **the water order** (C7): water first on the room nearest a casualty, then a room on a spread path toward people, then the rest | §11 C7 |
+| **FR-5** | a `FireResponse` play on the fire commander, started by a Trigger now and ordered by the HQ (CE-13315) later; ⛔ never a second firefight or extinguish behaviour — this play ORDERS the existing ones | §11, §12 |
+
+## 13. S5's witness calls — drone, in parallel *(2026-12-29; R-4456 PL-8; user: "Drone idle")*
+
+| # | default | basis |
+|---|---|---|
+| **WC-1** | a WITNESS: a civilian who heard an Explosion-class sound within 150 m (`Fear.FrightFrom`, `Fear.LastClass`) or SEES a casualty or a fire, and is not `Incapacitated`, calls after a seeded 20–90 s (shock first) — inside the ONE civilian machine (`CivilianBehavior`), never a second machine | PL-8; City §4 |
+| **WC-2** | the call is `RaiseRequest` (behaviors' CE-13314 prerequisite) to the scenario's dispatch HQ (the LC-1 HQ; with several, the one whose stations are nearest), carrying what he knows: the place (the sound's source or the casualty / fire he sees), the kind (blast / fire / casualties), how many casualties he sees | §18.1; SD-9 |
+| **WC-3** | the HQ opens ONE incident: a call within 100 m and 15 min of an open incident ADDS to its picture (a caller count, the largest casualty count) — never a second incident. ⚠ The picture is behaviors' CE-13315 slice B; until it lands, assert only that the FIRST call reaches the HQ and the stations answer (slice A, `ir-dispatch`) | IR-20, IR-24 |
+| **WC-4** | while calling he stands still with a phone gesture — append `GestureKind.PhoneCall` (the next value; byte enum, append only, `wire-id-check.py`) and a NOTE to unreal-ig (a clip of a man on a phone) | SD-6's pattern |
+| **WC-5** | the LC-2 attack macros get a parameter `call: auto | none` (default auto, as built); `none` leaves the call to the witnesses — ⛔ never a second macro | PLAN §5 LC-2 |

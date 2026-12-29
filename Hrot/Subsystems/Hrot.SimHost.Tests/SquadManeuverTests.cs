@@ -5312,7 +5312,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>An HQ (the fixture's commander) over: slot 0 a platoon that asks (a unit), 1 an attack helicopter, 2 an artillery battery
         /// (a unit), 3 a squad held back (a unit), 4 a strike plane; the HQ runs <c>SupportCommand</c>.</summary>
-        private static Platoon Headquarters()
+        private static Platoon Headquarters(Action<Platoon>? beforeOrder = null, List<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>? assigned = null)
         {
             var p = new Platoon(squads: 5);
             var repo = p.S.Repo;
@@ -5345,8 +5345,13 @@ namespace Hrot.SimHost.Tests
             Unit(p.S.Members[2], Hrot.Map.Common.TkbEntityTypes.Unit_ArtilleryBattery);
             Unit(p.S.Members[3]);
             Aircraft(p.S.Members[4], HqPlaneType, Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing);
+            beforeOrder?.Invoke(p);
             p.S.Order("{}", BehaviorNames.SupportCommand);
-            p.Ticks(4);   // E-3 (CE-4509) ① — production frame order: the order enters Input (ingress) one frame later
+            for (int i = 0; i < 4; i++)   // E-3 (CE-4509) ① — production frame order: the order enters Input (ingress) one frame later
+            {
+                p.Tick();
+                if (assigned != null) assigned.AddRange(repo.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+            }
             return p;
         }
 
@@ -5457,7 +5462,7 @@ namespace Hrot.SimHost.Tests
             repo.AddComponent(station, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)stationType });
             var dronePost = repo.CreateEntity();
             repo.AddComponent(dronePost, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)postType });
-            Assert.Equal(SupportAsset.None, SupportCommandBehavior.KindOf(repo, station));
+            Assert.Equal(SupportAsset.EmergencyStation, SupportCommandBehavior.KindOf(repo, station));   // ⭐ CE-13315 — a station post is its own kind
             Assert.Equal(SupportAsset.DroneHq, SupportCommandBehavior.KindOf(repo, dronePost));
             Running(p, heli, BehaviorNames.AirArmedSearch);   // the helicopter is out
 
@@ -5557,6 +5562,185 @@ namespace Hrot.SimHost.Tests
             Assert.True(Vector3.Distance(order.Target, house) < 1f, $"to the house: {(Vector3)order.Target}");
             p.Ticks(8);
             Assert.Equal(1, p.OrdersTo(engine, BehaviorNames.Firefight));   // ★ answered: not sent again
+        }
+
+        // ── ⭐ CE-13315 (Urban Incident §21.4) — the dispatch HQ answers a call from its stations ──────────────────────────────
+
+        private const long CallAmbulance = 990_176, CallPoliceCar = 990_166, CallHospital = 990_660, CallPoliceStation = 990_662;
+
+        /// <summary>The emergency types in the HQ world's TKB: two vehicles and two stations.</summary>
+        private static void EmergencyTypes(Platoon p)
+        {
+            var repo = p.S.Repo;
+            var db = (Fdp.Toolkit.Tkb.TkbDatabase)repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>();
+            foreach (var (type, service, vehicle) in new[]
+                     {
+                         (CallAmbulance, Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, true), (CallPoliceCar, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, true),
+                         (CallHospital, Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, false), (CallPoliceStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, false),
+                     })
+            {
+                var t = new Fdp.Interfaces.TkbTemplate($"test emergency {type}", type);
+                if (vehicle) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = service });
+                else t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Service = service });
+                db.Register(t);
+            }
+        }
+
+        private static Entity Fifth(Platoon p) { var r = p.S.Repo.GetComponent<UnitRoster>(p.S.Commander); return r.SubordinateEntities[5]; }
+
+        /// <summary>A roster member of the HQ (after its five).</summary>
+        private static void Join(Platoon p, Entity e)
+        {
+            var roster = p.S.Repo.GetComponent<UnitRoster>(p.S.Commander);
+            UnitRoster.Add(ref roster, e);
+            p.S.Repo.SetComponent(p.S.Commander, roster);
+        }
+
+        /// <summary>A group (a unit) whose first member is a vehicle of <paramref name="type"/>, in the HQ's roster; returns the vehicle.</summary>
+        private static Entity EmergencyGroup(Platoon p, long type)
+        {
+            var repo = p.S.Repo;
+            var vehicle = repo.CreateEntity();
+            repo.AddComponent(vehicle, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+            var group = repo.CreateEntity();
+            repo.AddComponent(group, new UnitEntity());
+            var members = new UnitRoster();
+            UnitRoster.Add(ref members, vehicle);
+            repo.AddComponent(group, members);
+            Join(p, group);
+            return vehicle;
+        }
+
+        /// <summary>A station post of <paramref name="type"/> at <paramref name="at"/> holding two of <paramref name="vehicle"/>.</summary>
+        private static Entity Station(Platoon p, long type, long vehicle, Vector3 at, Fdp.Core.ForceId force = Fdp.Core.ForceId.Neutral, bool join = true)
+        {
+            var repo = p.S.Repo;
+            var s = repo.CreateEntity();
+            repo.AddComponent(s, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)type });
+            repo.AddComponent(s, new SimTransform { Position = at, Rotation = System.Numerics.Quaternion.Identity });
+            repo.AddComponent(s, new Fdp.Core.EntityInfo { ForceId = force });
+            repo.AddComponent(s, Fdp.Toolkit.Motion.DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = vehicle, Count = 2 } } }));
+            if (join) Join(p, s);
+            return s;
+        }
+
+        private static StationLaunchParams LaunchOrderTo(Platoon p, Entity station)
+            => System.Text.Json.JsonSerializer.Deserialize<StationLaunchParams>(
+                   p.S.Orders.Last(o => o.Entity.Equals(station) && o.IntentId == BehaviorNames.StationLaunch).JsonParams,
+                   Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> — a Casevac with a free ambulance group in the roster sends its VEHICLE to the point, in traffic with right of way, once; a second
+        /// call while that vehicle runs the order is not given to it again (it is the vehicle that is busy, not the group). 🔴 Red-proof (compiles):
+        /// <c>FreeVehicle</c> without its <c>Busy</c> test ⇒ a second order.
+        /// </summary>
+        [Fact]
+        public void CE13315_ACasevac_SendsTheFreeAmbulancesVehicle_InTrafficPriority_NotAgainWhileItDrives()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var vehicle = EmergencyGroup(p, CallAmbulance);
+            Assert.Equal(SupportAsset.Ambulance, SupportCommandBehavior.KindOf(p.S.Repo, Fifth(p)));
+
+            var blast = new Vector3(300f, 900f, 0f);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, blast);
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(vehicle, BehaviorNames.MoveToLocation));   // ★ the vehicle, once
+            var order = System.Text.Json.JsonSerializer.Deserialize<MoveToLocationParamsJsonDto>(
+                p.S.Orders.Last(o => o.Entity.Equals(vehicle)).JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.True(Vector3.Distance(order.Location, blast) < 1f, $"to the blast: {(Vector3)order.Location}");
+            Assert.Equal(Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority, order.RoadUse);
+
+            Running(p, vehicle, BehaviorNames.MoveToLocation);
+            p.S.Pause(SupportCommandBehavior.OrderGraceSeconds + 1.0);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, new Vector3(500f, 900f, 0f));
+            p.Ticks(8);
+            Assert.Equal(1, p.OrdersTo(vehicle, BehaviorNames.MoveToLocation));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> — no free ambulance ⇒ the NEAREST ambulance station with one in stock is ordered to launch one (a police station nearer still is not
+        /// asked), and not again within <c>LaunchRetrySeconds</c>. 🔴 Red-proof (compiles): the retry test dropped ⇒ a second order at once.
+        /// </summary>
+        [Fact]
+        public void CE13315_NoneFree_TheNearestAmbulanceStationLaunchesOne_OncePerRetry()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var blast = new Vector3(0f, 1000f, 0f);
+            var far = Station(p, CallHospital, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var near = Station(p, CallHospital, CallAmbulance, new Vector3(0f, 700f, 0f));
+            var police = Station(p, CallPoliceStation, CallPoliceCar, new Vector3(0f, 990f, 0f));
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, blast);
+            p.Ticks(8);
+            Assert.Equal((1, 0, 0), (p.OrdersTo(near, BehaviorNames.StationLaunch), p.OrdersTo(far, BehaviorNames.StationLaunch), p.OrdersTo(police, BehaviorNames.StationLaunch)));
+            var launch = LaunchOrderTo(p, near);
+            Assert.Equal((CallAmbulance, 1), (launch.Type, launch.Count));
+
+            p.S.Pause(SupportCommandBehavior.LaunchRetrySeconds - 5.0);
+            p.Ticks(8);
+            Assert.Equal(1, p.OrdersTo(near, BehaviorNames.StationLaunch));
+            p.S.Pause(6.0);
+            p.Ticks(8);
+            Assert.Equal(2, p.OrdersTo(near, BehaviorNames.StationLaunch));   // still nothing came: asked again
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> — a Police call takes a police car and a police station, never an ambulance. 🔴 Red-proof (compiles): <c>KindOf</c> answering
+        /// Ambulance for every emergency vehicle ⇒ no police car is found (and no order).
+        /// </summary>
+        [Fact]
+        public void CE13315_APoliceCall_TakesThePolice_NeverAnAmbulance()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var ambulance = EmergencyGroup(p, CallAmbulance);
+            var hospital = Station(p, CallHospital, CallAmbulance, new Vector3(0f, 990f, 0f));
+            var police = Station(p, CallPoliceStation, CallPoliceCar, new Vector3(0f, 200f, 0f));
+            var blast = new Vector3(0f, 1000f, 0f);
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, blast);
+            p.Ticks(8);
+            Assert.Equal(0, p.OrdersTo(ambulance, BehaviorNames.MoveToLocation));
+            Assert.Equal((1, 0), (p.OrdersTo(police, BehaviorNames.StationLaunch), p.OrdersTo(hospital, BehaviorNames.StationLaunch)));
+            Assert.Equal(CallPoliceCar, LaunchOrderTo(p, police).Type);
+
+            var car = EmergencyGroup(p, CallPoliceCar);   // the launched group joins the HQ
+            p.Ticks(8);
+            Assert.Equal(1, p.OrdersTo(car, BehaviorNames.MoveToLocation));
+            Assert.Equal(0, p.OrdersTo(ambulance, BehaviorNames.MoveToLocation));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> — on its first tick the HQ takes its force's station posts within its service area that have no commander: not one outside the
+        /// area, not another force's, not one already under someone. 🔴 Red-proof (compiles): <c>AdoptStations</c> without its force test ⇒ the enemy's station
+        /// is taken too.
+        /// </summary>
+        [Fact]
+        public void CE13315_OnItsFirstTick_TheHqTakesItsForcesStations_InItsServiceArea()
+        {
+            var assigned = new List<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>();
+            Entity mine = default, far = default, theirs = default, taken = default;
+            var p = Headquarters(hq =>
+            {
+                var repo = hq.S.Repo;
+                if (!repo.Bus.IsRegistered<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>()) repo.Bus.Register<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>();
+                EmergencyTypes(hq);
+                repo.AddComponent(hq.S.Commander, new SimTransform { Position = Vector3.Zero, Rotation = System.Numerics.Quaternion.Identity });
+                repo.AddComponent(hq.S.Commander, new Fdp.Core.EntityInfo { ForceId = Fdp.Core.ForceId.Neutral });
+                mine = Station(hq, CallHospital, CallAmbulance, new Vector3(100f, 2900f, 0f), join: false);
+                far = Station(hq, CallPoliceStation, CallPoliceCar, new Vector3(0f, 3100f, 0f), join: false);
+                theirs = Station(hq, CallPoliceStation, CallPoliceCar, new Vector3(50f, 0f, 0f), Fdp.Core.ForceId.Hostile, join: false);
+                taken = Station(hq, CallHospital, CallAmbulance, new Vector3(60f, 0f, 0f), join: false);
+                repo.AddComponent(taken, new UnitSubordinate { Commander = hq.S.Members[0] });
+            }, assigned);
+            p.Ticks(8);
+            assigned.AddRange(p.S.Repo.Bus.Read<Fdp.Core.CommandHierarchy.CmdAssignSubordinate>().ToArray());
+
+            var one = Assert.Single(assigned);
+            Assert.Equal((mine, p.S.Commander, Fdp.Core.CommandHierarchy.TacticalDesignation.Support), (one.Subordinate, one.Commander, one.Designation));
+            Assert.DoesNotContain(assigned, a => a.Subordinate == far || a.Subordinate == theirs || a.Subordinate == taken);
         }
 
         /// <summary>

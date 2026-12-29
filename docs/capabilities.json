@@ -6884,6 +6884,14 @@
      "scenarios": [
       "scenarios/tests/ir-blast-fire"
      ]
+    },
+    {
+     "id": "CITY-DISPATCH-HQ",
+     "capability": "A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-dispatch"
+     ]
     }
    ]
   }

@@ -15,8 +15,8 @@ related-designs:
 
 | row | state |
 |---|---|
-| **CE-13324** — `EmergencyRun`: bay → SUMO priority → RVP wait → called in → own path to the stand → back out | 🔵 **IN PROGRESS** — step 1, the design section (`DESIGN_Urban_Incident_Response`) with its class / sequence diagrams |
-| **CE-13325** — the way home: priority only with a P1 / P2 aboard, else in traffic beacon off, into its own bay | ⏳ queued |
+| **CE-13324** — `EmergencyRun` | ✅ **DONE** — §16a designed first, built, rails 11/11 (4 mutations red-proved), parallel checks 11/11, **`ir-staging` 6/6** |
+| **CE-13325** — the way home | ✅ **DONE** — priority only with a casualty, chosen once on leaving; **`ir-priority-run` 4/4** |
 
 ⭐ **Scenarios:** `ir-priority-run`, `ir-staging`, both on `living-town`. ⚠ aero owns the **cordon** (`CE-13320`) that keeps traffic out of the inner leg — coordinated with, never rebuilt.
 
@@ -29,6 +29,14 @@ related-designs:
 | which building a station is | `StationSites` (`CE-13295`) |
 
 ⚠ **The design's own STATUS block marks parts of §16 and IR-28 SUPERSEDED** — the live leans are in **§18.2**: SUMO legs to the RVP and from the exit crossing, **priority only while carrying a P1 / P2**, home = behind a shut bay door. ⛔ §16's sequence (no RVP) and IR-28's "priority both ways" must not be quoted.
+
+### ⚠ What the scenarios caught that the rails could not
+
+| | |
+|---|---|
+| ⛔ **my `never` rows were inverted** | the cue goes INSIDE `never`, not the other way round — the grammar gate refused the file before any sim ran |
+| ⛔ **`docType` must be `Hrot.Scenario`** | I wrote `Fdp.Scenario`; the loader then reported *"no scenario file found"*, which reads like a deployment fault, not a typo |
+| 🔴 **the home row passed at `t 60 s` — before the ambulance had reached the incident at `t 91.5 s`** | it SPAWNS 25 m from its station, so a loose window held where it stood. ⭐ Tightened to `after 150`, `m 15`, with the reason in the scenario's `$doc` — **the same §3a trap as `pc-side-climb`'s companion row** |
 
 ## 2. Parked — my own rows, not abandoned
 

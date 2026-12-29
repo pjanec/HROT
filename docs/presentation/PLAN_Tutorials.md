@@ -70,6 +70,11 @@ answer-key folders, takes ids from its own block, and edits only its own table b
 
 ### 2b. Queue B — the **tutorial** lane (new, branch `tutorial`) *(what carries soldiers, and the drones; ⭐ R-18000, user: the lane DESIGNS and BUILDS the editor gaps it finds — after filing the row, and its hourly check drops any row ui has already started)*
 
+> 🔒 **R-18000, user `2026-12-23`, verbatim** *(kept here so the ruling has a durable source — a lane status file is rewritten often)*: *"The goal of the tutorial is not just to create the tutorial, but to identify missing places in the UI and in the
+> editor, and missing functionality, allowing the user to edit the stuff in a user-friendly way. So it's your task to design a proper solution
+> and implement it if you find something like that."*
+
+
 | order | tutorial | answer key | rests on | tracker | state |
 |---|---|---|---|---|---|
 | B1 | **T8a The APC drop-off** — §3.5 | `tut-8a-apc-dropoff` | `uc-convoy-hit` ✅ | CE-13171 | ✅ **tutorial `2026-12-26`** — walked UI-only, key **8 / 8**: the leader and A Team ride, get down, the APC leaves; built CE-18047 (fire teams can be named), CE-18048, CE-18050 |

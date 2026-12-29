@@ -1,0 +1,142 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "test-town",
+  "description": "PROBE CE-15035: the working trigger-ordered StretcherToVehicle with ONE change - the trigger fires at t=45 s instead of t=1 s. Judge: if the bearer never takes him now, a LATE order to a man standing by a casualty does not take, which is the real defect (ir-air-ambulance orders at 45 s, and at t=2 s the same order works)."
+ },
+ "entities": {
+  "15035000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     100,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Bearer",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "15035000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     104,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 20,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Casualty",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "15035000-0000-4000-8000-000000000003": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Send the bearer",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Send the bearer"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 45
+     },
+     "delay": 1,
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "15035000-0000-4000-8000-000000000001",
+        "behavior": "StretcherToVehicle",
+        "params": {
+         "casualty": "15035000-0000-4000-8000-000000000002",
+         "vehicle": "15035000-0000-4000-8000-000000000090",
+         "speed": 2.5
+        }
+       }
+      }
+     ],
+     "fireIfTrueWhenArmed": true
+    },
+    "Origin": "Superior"
+   }
+  },
+  "15035000-0000-4000-8000-000000000090": {
+   "SimTransform": {
+    "Position": [
+     112.0,
+     100,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance",
+    "ForceId": "Neutral"
+   }
+  }
+ }
+}
