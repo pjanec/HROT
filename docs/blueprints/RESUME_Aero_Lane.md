@@ -60,6 +60,13 @@ build the TEST project · `wire-id-check.py` · `tracker-counts.py --check` · `
 first, then `MERMAID_PREFIX=/tmp/mm`)* · parallel checks (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) on new behaviour rails ·
 **before handing back**: `scripts/scenario-regression.sh --smoke` once, its row in the report.
 
+### ⚠ Two gate facts measured `2026-12-29`, so the next session does not misread them
+
+| | |
+|---|---|
+| ⛔⛔ **`design-digest.py --check` exits 1 on this repo ALREADY** | 📐 verified at the sha **before** any of my edits: **exit 1**, on **53 pre-existing documents with no INVENTORY block** (`Architect_Question_13`, `UX_Seam_Inventory`, …). ⭐ **None of aero's documents are in any failing list.** ⇒ report it as *"exit 1, pre-existing at the base sha, none of mine"* — ⛔ do not chase it, and ⛔ do not read it as *"my design failed the gate"* |
+| ⛔ **`cmd \| tail` returns TAIL's exit code** | 📌 I reported *"digest exit 0"* earlier from `python3 … \| tail -2; echo $?` — ⭐ **that was tail's 0, not the script's 1.** Check a gate's status **unpiped**, or with `${PIPESTATUS[0]}` |
+
 ## 3. ⚠ Carried, NOT in this batch's scope — do not lose them
 
 | | |
