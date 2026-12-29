@@ -1,0 +1,523 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "city-battle",
+    "description": "What: on city-battle the two-car train of mb-train (two Train Cars on their route through the tunnel between open station pits A and B) carries four Blue men from station A to station B (there at ~35 s, standing 12 s). At 39 s, the train standing in station B, each man is ordered STRAIGHT from inside his car to a spot on the platform beside it (696, 136.3) · (687.4, 136.3) ×2 · (687.4, 143.7) — no step into a doorway first: the path solver plans his way out of the STOPPED car by its cheapest OPEN door, then round the car to the spot (CE-5074, R-5087). mb-train keeps its door-first orders. Judge: (F1/F1b/F1c) the men stand on the platform spots, off the train; (R1) nobody falls through a car's floor; (R2/R2b) nobody passes a wall of either car; (R4) nobody is left at station A."
+  },
+  "entities": {
+    "c3618000-0000-4000-8000-000000000021": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "TerrainFeature": {
+        "Kind": 13,
+        "Template": "lower",
+        "HeadingDeg": 0,
+        "Pad": 4.5,
+        "Seed": 36180021
+      },
+      "SimTransform": {
+        "Position": [
+          588,
+          134,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 22,
+            "Y": 0
+          },
+          {
+            "X": 22,
+            "Y": 12
+          },
+          {
+            "X": 0,
+            "Y": 12
+          }
+        ],
+        "Version": 0
+      },
+      "EntityInfo": {
+        "Name": "Station A pit",
+        "ForceId": "Neutral"
+      }
+    },
+    "c3618000-0000-4000-8000-000000000022": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "TerrainFeature": {
+        "Kind": 13,
+        "Template": "lower",
+        "HeadingDeg": 0,
+        "Pad": 4.5,
+        "Seed": 36180022
+      },
+      "SimTransform": {
+        "Position": [
+          682,
+          134,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 22,
+            "Y": 0
+          },
+          {
+            "X": 22,
+            "Y": 12
+          },
+          {
+            "X": 0,
+            "Y": 12
+          }
+        ],
+        "Version": 0
+      },
+      "EntityInfo": {
+        "Name": "Station B pit",
+        "ForceId": "Neutral"
+      }
+    },
+    "c3618000-0000-4000-8000-000000000023": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "TerrainFeature": {
+        "Kind": 13,
+        "Template": "tunnel-vehicle-open",
+        "HeadingDeg": 0,
+        "Pad": 0,
+        "Seed": 36180023
+      },
+      "SimTransform": {
+        "Position": [
+          610,
+          140,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 72,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      },
+      "EntityInfo": {
+        "Name": "Rail tunnel",
+        "ForceId": "Neutral"
+      }
+    },
+    "c3618000-0000-4000-8000-000000000024": {
+      "SimTransform": {
+        "Position": [
+          604,
+          140,
+          -2.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8881
+      },
+      "EntityInfo": {
+        "Name": "Train Car 1",
+        "ForceId": "Neutral"
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          },
+          {
+            "X": 92,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      }
+    },
+    "c3618000-0000-4000-8000-000000000025": {
+      "SimTransform": {
+        "Position": [
+          595.4,
+          140,
+          -2.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8881
+      },
+      "EntityInfo": {
+        "Name": "Train Car 2",
+        "ForceId": "Neutral"
+      },
+      "TrackCoupling": {
+        "Leader": "c3618000-0000-4000-8000-000000000024",
+        "Behind": 8.6
+      }
+    },
+    "c3618000-0000-4000-8000-000000000026": {
+      "SimTransform": {
+        "Position": [
+          606,
+          140.0,
+          -2.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Walker Trooper",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "c3618000-0000-4000-8000-000000000027": {
+      "SimTransform": {
+        "Position": [
+          602,
+          139.6,
+          -2.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Second Trooper",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "c3618000-0000-4000-8000-000000000028": {
+      "SimTransform": {
+        "Position": [
+          594,
+          140.4,
+          -2.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Third Trooper",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "c3618000-0000-4000-8000-000000000029": {
+      "SimTransform": {
+        "Position": [
+          597,
+          139.6,
+          -2.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Fourth Trooper",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "72ee36d5-aa96-5fd2-8ccb-a46f5e5cded0": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 1 (t = 18 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "the Walker to car 2",
+            "subject": "c3618000-0000-4000-8000-000000000026"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 18
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c3618000-0000-4000-8000-000000000026",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "on": "c3618000-0000-4000-8000-000000000025",
+                  "target": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.4
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "a17b1e66-c5db-52a1-8d7e-332023d8d168": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 6 (t = 44 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Second Trooper out onto the platform",
+            "subject": "c3618000-0000-4000-8000-000000000027"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 39
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c3618000-0000-4000-8000-000000000027",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    696,
+                    136.3,
+                    -2.5
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.5
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "a7ed3f1d-ad76-505a-820e-e5ce95343217": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 7 (t = 44 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Walker Trooper out onto the platform",
+            "subject": "c3618000-0000-4000-8000-000000000026"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 39
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c3618000-0000-4000-8000-000000000026",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    687.4,
+                    136.3,
+                    -2.5
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.5
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "06dd118b-9bc3-5404-9676-9eadd0d22db2": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 8 (t = 44 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Third Trooper out onto the platform",
+            "subject": "c3618000-0000-4000-8000-000000000028"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 39
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c3618000-0000-4000-8000-000000000028",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    687.4,
+                    136.3,
+                    -2.5
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.5
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "1dd9434a-d290-5807-8e1a-5555566ce956": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Rule 9 (t = 44 s)",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Origin": "Superior",
+        "Params": {
+          "common": {
+            "title": "Fourth Trooper out onto the north platform",
+            "subject": "c3618000-0000-4000-8000-000000000029"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 39
+          },
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "c3618000-0000-4000-8000-000000000029",
+                "behavior": "MoveToLocation",
+                "params": {
+                  "target": [
+                    687.4,
+                    143.7,
+                    -2.5
+                  ],
+                  "speed": 1.4,
+                  "arrivalRadius": 0.5
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

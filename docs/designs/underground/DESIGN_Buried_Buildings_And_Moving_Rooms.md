@@ -941,11 +941,12 @@ back door ran straight back through the house (measured on the first build).*
 |---|---|
 | the routing | `PathfindingSolverSystem.TryLeaveFrame`, right after `SolveOnFrame` — the sibling of CE-3874's `TryDeckExit` |
 | stopped | `FramePose.Velocity` below `FrameStoppedMps` 0.1 m/s |
-| a way out | a template door (`Pieces.Local.Doors`, its state from `FramePose.Doors`, else as authored) that is Open or Destroyed, whose two points `DoorwayStepM` 0.8 m either side of the doorway lie one ON the deck's mesh and one OUTSIDE the box (an inner door between rooms is not one) |
+| a way out | a template DOOR (`Pieces.Local.Doors`, its state from `FramePose.Doors`, else as authored) or a wall GAP (a doorway with no door, always open — 📐 the train car's sides: its "doors" are only `TrackMotionSystem`'s phases), whose two points `DoorwayStepM` 0.8 m either side of the doorway lie one ON the deck's mesh and one OUTSIDE the box (an inner door between rooms is not one) |
 | round the building | `AroundBox`: the box grown by `AroundBoxMarginM` 1 m; the shorter of the two ways past its corners until the line to the goal clears it |
-| ⛔ left as before | a move that keeps him aboard (`KeepAboard`); a template with NO doors (the LCM's open well — its bank and ramp routes; 📐 the first build broke `CE3812`'s "ordered into the water"); a vehicle |
+| ⛔ left as before | a move that keeps him aboard (`KeepAboard`); a template that is not a closed hull (no `pathsAboard`: the LCM's open well keeps its bank and ramp routes — 📐 the first build broke `CE3812`'s "ordered into the water"); ways out that are open but none of which plans ⇒ the old routes; a vehicle. ⭐ Every way out SHUT ⇒ unreachable |
+| the train car | `train-car.building.json` opts in (`pathsAboard`: a closed hull) — 📐 without it `mb-train-leave` left all four men aboard and the train carried them back |
 | ⚠ not covered | the frame starting to move while he walks out (the path was planned on a still frame); a building whose outline is not near its box (a long L-shaped one) |
-| proof | rails `PathfindingSolverSystemTests.CE5074_*` (out by the open back door past the shut front, round the house — red-proved: no exit step; a moving building ⇒ unreachable — red-proved: no stopped check) · scenario `mb-train-leave` (the four men ordered straight to the platform) |
+| proof | rails `PathfindingSolverSystemTests.CE5074_*` (out by the open back door past the shut front, round the house — red-proved: no exit step; a moving building ⇒ unreachable — red-proved: no stopped check) · scenario `mb-train-leave` ✅ (the four men ordered straight from inside the stopped cars to the platform; walls never crossed) · `mb-train`, `mb-lift-ride`, `mb-lift-safety` ✅ |
 
 ### 7.7 Across nodes, save, and a destroyed frame (R10)
 
