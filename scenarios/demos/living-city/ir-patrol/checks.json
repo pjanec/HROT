@@ -1,0 +1,72 @@
+{
+ "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a724 (CE-13316) \u2014 the police patrol.",
+ "runFor": 300,
+ "golden": false,
+ "do": [],
+ "later": [
+  "Dispatch",
+  "Police station strike 1",
+  "Police station strike 1 #1",
+  "Hospital strike 1",
+  "Hospital strike 1 #1"
+ ],
+ "expect": [
+  {
+   "name": "a patrol car DRIVES its beat - it does not sit at the kerb",
+   "on": "far",
+   "who": "Patrol 1",
+   "point": [
+    200.0,
+    157.0
+   ],
+   "m": 40,
+   "after": 10.0
+  },
+  {
+   "name": "the other car patrols too, on its own street",
+   "on": "far",
+   "who": "Patrol 2",
+   "point": [
+    120.0,
+    200.0
+   ],
+   "m": 40,
+   "after": 10.0
+  },
+  {
+   "name": "neither leaves its district",
+   "on": "close",
+   "who": "Patrol 1",
+   "point": [
+    200.0,
+    157.0
+   ],
+   "m": 420,
+   "for": 150,
+   "after": 40.0
+  },
+  {
+   "name": "nor does the second",
+   "on": "close",
+   "who": "Patrol 2",
+   "point": [
+    120.0,
+    200.0
+   ],
+   "m": 420,
+   "for": 150,
+   "after": 40.0
+  },
+  {
+   "name": "the call is answered - a police car reaches the scene",
+   "on": "close",
+   "who": "Police station strike 1 #1",
+   "point": [
+    120.0,
+    200.0
+   ],
+   "m": 40,
+   "after": 125.0
+  }
+ ]
+}
