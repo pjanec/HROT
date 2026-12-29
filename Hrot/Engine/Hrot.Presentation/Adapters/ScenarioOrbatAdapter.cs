@@ -397,6 +397,24 @@ namespace Hrot.UI.Common.Adapters
                 !_indexCache.TryGetValue(vehicleEntityId,   out var vehicle))
                 return;
 
+            BoardAll(passenger, vehicle, 0);
+        }
+
+        /// <summary>⭐ <c>CE-6698</c> (found walking tutorial T107) — a UNIT has no body: dropping it on a vehicle said "Board X" and boarded
+        /// nobody. Its live members board instead (their own teams' members too); a man, or anything with no roster, boards himself.</summary>
+        private void BoardAll(Entity passenger, Entity vehicle, int depth)
+        {
+            if (depth < 4 && _world.IsComponentTypeRegistered<Fdp.Core.CommandHierarchy.UnitRoster>() && _world.HasComponent<Fdp.Core.CommandHierarchy.UnitRoster>(passenger))
+            {
+                var roster = _world.GetComponentRO<Fdp.Core.CommandHierarchy.UnitRoster>(passenger);
+                for (int i = 0; i < roster.Count; i++)
+                {
+                    var member = roster.SubordinateEntities[i];
+                    if (!member.IsNull && _world.IsAlive(member) && !Hrot.Common.Orders.EmbarkOrders.IsAboard(_world, member))
+                        BoardAll(member, vehicle, depth + 1);
+                }
+                return;
+            }
             Hrot.Common.Orders.EmbarkOrders.Embark(_world, passenger, vehicle);   // ⭐ CE-1230 (OM-3) — the one embark path
         }
 

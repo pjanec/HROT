@@ -97,6 +97,26 @@ public class WaypointEditorPanel
     /// <summary>S9' (e): the picked entity's <c>EntityGuid</c>, when the host can look it up; the pick then writes the Exact form (the GUID), else only the id.</summary>
     public Func<int, System.Guid?>? EntityGuidOf { get; set; }
 
+    /// <summary>⭐ CE-6699 — fills the units a Pickup waypoint can name (network id, shown name). Without it the field is a typed network id.</summary>
+    public Action<System.Collections.Generic.List<(int Id, string Name)>>? Units { get; set; }
+
+    private readonly System.Collections.Generic.List<(int Id, string Name)> _units = new();
+    private int _unitShownId = int.MinValue;
+    private string _unitShown = string.Empty;
+
+    /// <summary>The unit's name, looked up once per selected id (⛔ never per frame).</summary>
+    private string UnitShown(int id)
+    {
+        if (id == _unitShownId) return _unitShown;
+        _unitShownId = id;
+        _units.Clear();
+        Units!(_units);
+        _unitShown = id == 0 ? "(none)" : "#" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var u in _units)
+            if (u.Id == id) _unitShown = u.Name;
+        return _unitShown;
+    }
+
     private Fdp.Toolkit.Replication.EntityLink PickLink(int id)
     {
         var r = new Fdp.Toolkit.Replication.EntityRef(id);
@@ -261,7 +281,24 @@ public class WaypointEditorPanel
                 if (ImGui.InputFloat("##holdseconds", ref seconds)) wp.HoldSeconds = System.Math.Max(0f, seconds);
                 changed |= ImGui.IsItemDeactivatedAfterEdit();
             }
-            if (wp.Hold == RouteHold.Pickup)
+            if (wp.Hold == RouteHold.Pickup && Units != null)
+            {
+                // ⭐ CE-6699 (found walking T107) — the unit is picked by NAME; a person does not know network ids
+                FormGrid.Row("Unit to pick up");
+                if (ImGui.BeginCombo("##unit", UnitShown(wp.HoldUnit.Ref.NetworkId)))
+                {
+                    _units.Clear();
+                    Units(_units);
+                    foreach (var u in _units)
+                    {
+                        if (ImGui.Selectable(u.Name, u.Id == wp.HoldUnit.Ref.NetworkId)) { wp.HoldUnit = PickLink(u.Id); changed = true; }
+                        Rect("##unit/" + u.Name);
+                    }
+                    ImGui.EndCombo();
+                }
+                Rect("##unit");
+            }
+            else if (wp.Hold == RouteHold.Pickup)
             {
                 string unit = wp.HoldUnit.Ref.NetworkId.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 FormGrid.Row("Unit to pick up (network id)");

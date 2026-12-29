@@ -28,6 +28,9 @@ namespace Hrot.Presentation.Map;
 /// </summary>
 public sealed class HrotEntityFilterFactory : IEntityFilterFactory
 {
+    /// <summary>⭐ <c>CE-6700</c> — the preset of a field that names something to BOARD.</summary>
+    public const string VehiclesPreset = "vehicles";
+
     private readonly EntityRepository _world;
 
     /// <param name="world">
@@ -50,6 +53,9 @@ public sealed class HrotEntityFilterFactory : IEntityFilterFactory
     {
         if (Hrot.Presentation.Orders.AttackableTargets.Asked(filterPresets))   // ⭐ CE-6592 — a click for an attack target takes no earthwork or drawn area
             return new TargetFilter(_world);
+
+        if (filterPresets != null && Array.IndexOf(filterPresets, VehiclesPreset) >= 0)   // ⭐ CE-6700 — a "board this" field takes no squad, man or graphic
+            return new VehicleFilter(_world);
 
         if (filterPresets == null || filterPresets.Length == 0)
         {
@@ -115,4 +121,15 @@ internal sealed class TargetFilter : IEntityFilter
     private readonly EntityRepository _world;
     internal TargetFilter(EntityRepository world) => _world = world;
     public bool IsMatch(Entity entity) => Hrot.Presentation.Orders.AttackableTargets.IsTarget(_world, entity);
+}
+
+/// <summary>⭐ <c>CE-6700</c> (found walking tutorial T107) — what can be boarded: it carries passengers and is not a person (the rule
+/// <c>EmbarkOrders.CanOffer</c> uses). A squad drawn over the helicopter it rides in was picked as the "vehicle" to board.</summary>
+internal sealed class VehicleFilter : IEntityFilter
+{
+    private readonly EntityRepository _world;
+    internal VehicleFilter(EntityRepository world) => _world = world;
+    public bool IsMatch(Entity entity)
+        => _world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>() && _world.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(entity)
+           && !(_world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PersonCarrier>() && _world.HasComponent<Fdp.Toolkit.Behavior.Components.PersonCarrier>(entity));
 }
