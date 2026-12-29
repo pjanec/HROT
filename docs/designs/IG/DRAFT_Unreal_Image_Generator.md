@@ -1441,7 +1441,7 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
-## ⭐ U-68 City bodies, the ambulance with rear doors, the police car, the stretcher — and the BEACON *(unreal-ig, `2026-12-29`; build-state: BUILDING)*
+## ⭐ U-68 City bodies, the ambulance with rear doors, the police car, the stretcher — and the BEACON *(unreal-ig, `2026-12-29`; build-state: BUILT — lab pictures ✅, live ⏳ waits for HROT's types and the light groups on the wire)*
 
 🔒 User: *"few more soldier variation characters for rigging"* · *"ambulance - that one would need to cut openable rear doors to move stretcher with
 patients inside"* · *"the police car and ambulance have beacon on the roof - i will need it to be flashing when HROT says so - please prepare the
@@ -1469,6 +1469,7 @@ graph TD
 | ambulance | `DA_Car_Ambulance` (Shvan '92, 5.9 m): the rear door leaves cut from the body (box cuts, `hrot_gltf_kit.py`), hinged on their outer edges (z axis, ±160°), opening 0 = left, 1 = right; the lightbar split in two red lenses flashing alternately at 2 Hz + a point light each |
 | police car | `DA_Car_PoliceCruiser` (Murphy '97, 5.3 m): red left / blue right lenses at 2.5 Hz + point lights |
 | stretcher | `DA_Prop_Stretcher` (2.0 m, Nanite) — a one-part kit, so HROT can place it as an entity |
+| air ambulance | `DA_Air_EC135` ("EC 135", GRIP420, ADAC livery): a SKINNED glTF whose two rotors are their own meshes — cut by node (`#7` tail, `#9` main) onto MAIN_ROTOR / TAIL_ROTOR pivots, the body Nanite (199k triangles); its two seated pilots kept (user). [NOTE_UnrealIg_To_Backend_Air_Ambulance](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Air_Ambulance.md) |
 | beacon | ⭐ `FHrotVehiclePart` / `FHrotVehicleLight` gain `LightKind` + `FlashHz` / `FlashPhase` (+ the part's `GlowColour`); `AHrotVehicle::SetLightKindOn` lights them, the actor ticks only while one flashes, a wreck's is dark. `M_HrotBeacon` (`scripts/unreal/hrot_beacon_material.py`) |
 | openings | ⭐ `FHrotVehiclePart.Opening` (HROT's OpeningId) + `AHrotVehicle::SetOpening`; the world drives EVERY opening by id (the old first-opening rule stays for opening 0's parts: the C-130's ramp) |
 
