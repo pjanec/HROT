@@ -15,7 +15,8 @@ related-designs:
 |---|---|---|
 | 1 | CE-5523 vehicles cannot take Štěchovice old town's south main road | ✅ `a1f7d1010f` + `ea3923d644` — flat junction plates squeezed an 11° road into 21°; G-21b / R-5086 (user: "Agreed") a junction is a tilted plane, capped 8°; Revision 17; rails CE5523 ×3 (red-proved); `osm-old-town-drive` 6/6 (new) · `osm-two-insets-drive` PASS |
 | 2 | CE-5038 / CE-5037 | ✅ ticked — both already closed by ship's bug sweep (`636fb9c313`), rows never ticked |
-| 3 | CE-5059 an authored bridge on a base building gives no warning | 🔨 worker |
+| 3 | CE-5059 an authored bridge on a base building gives no warning | ✅ `7f42c6fe55` — warns, naming the house and the Remove base edit; rails ×3 |
+| 4 | CE-5023 the mine trigger's zero-allocation rails flake | 🔨 measuring |
 | ⭐ | `--smoke` (R-4443) on `e09360e7d8` (Revision 17: every imported terrain re-imports) | ✅ **78 / 78 PASS**, 0 VOID, ~98 min (17:26 → 19:04, resumable runner) |
 
 ### ✅ CLOSED `2026-12-29` — HANDOFF_Coordinator_To_Terrain_Living_City_S5_Night (CE-13326 / CE-13327, dispatched `cc86b933b8`) — WITHDRAWN
