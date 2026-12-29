@@ -441,3 +441,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 ✅ CE-3917 `d1dd577554` (an armoured hull keeps its armour's share of a contact's harm). CE-3913 ⛔ refuted `bf1d0c6870` (SimVelocity agrees with the ground; the M1's type speed is 20 m/s). CE-3907 chain measured `dd43b70d97` — owner decision with ui (note sent). Behaviors built row 6 (merged `24a05d68fc`); their note found two on backend's station types ⇒ ✅ CE-3920 `7c62062e0c` (the post a marker) · ✅ CE-3921 `e01f3f0688` (aircraft at the roof pad; `lc-station-heli-launch` 8/8) · SMOKE 76/76 + 2/2 (`20261229-044043`) · ✅ CE-3922 `c102118044` (the pad height = the surface under the pad: the air ambulance starts on the 7 m roof). **idle — waiting for a handoff.**
 
 Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).
+
+## 2026-12-29 morning — follow-ups
+
+- CE-3907 `87578261d9`: a review / replay holds the device clock (agreed with ui); `ReplayState.Enter` before the install; note to ui (remove the exemption, re-run T76).
+- CE-3923 `252fd1ab63`: a test fixture held production id 510 — moved to 506.
+- **idle — waiting for a handoff.**
