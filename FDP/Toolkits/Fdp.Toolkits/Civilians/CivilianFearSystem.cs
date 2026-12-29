@@ -87,8 +87,13 @@ namespace Fdp.Toolkit.Civilians
                     if (impulse > 0f)
                     {
                         ref var fear = ref repo.GetComponentRW<Fear>(heard.Observer);   // ⭐ CE-2236 — where it came from
-                        fear.FrightFrom = new System.Numerics.Vector3(heard.X, heard.Y, heard.Z);
-                        fear.HasFrightFrom = 1;
+                        // ⭐ CE-13312 — a blast heard this tick stays the fright, whatever else was heard with it (a car bomb and the shots round it)
+                        if (!(fear.LastClass == (byte)SoundSourceClass.Explosion && fear.HeardAt == (SimInstant)now))
+                        {
+                            fear.FrightFrom = new System.Numerics.Vector3(heard.X, heard.Y, heard.Z);
+                            fear.HasFrightFrom = 1;
+                            fear.LastClass = heard.SourceClass;
+                        }
                         fear.HeardAt = (SimInstant)now;   // ⭐ CE-2237 — heard, not caught from his crowd
                     }
                 }

@@ -43,7 +43,10 @@ namespace Hrot.SimHost.Tests
             private double _time;
             private long _frame;
 
-            public World()
+            public World() : this(null) { }
+
+            /// <summary>⭐ CE-13312 — a world whose man is the first entity <paramref name="who"/> accepts (a man's traits are drawn from who he is).</summary>
+            public World(System.Func<Entity, bool>? who)
             {
                 SimHostComponentRegistry.RegisterAll(Repo);
                 CognitiveComponentRegistry.RegisterAll(Repo);
@@ -55,7 +58,9 @@ namespace Hrot.SimHost.Tests
                 _ingress = new BehaviorIngressSystem(Registry);
                 _brain = new BrainTickSystem(Registry);
 
-                Unit = Repo.CreateEntity();
+                var man = Repo.CreateEntity();
+                while (who != null && !who(man)) man = Repo.CreateEntity();
+                Unit = man;
                 Repo.AddComponent(Unit, new SimTransform { Position = new Vector3(100, 200, 0), Rotation = Quaternion.Identity });
                 Repo.AddComponent(Unit, new BehaviorState());
                 Repo.AddComponent(Unit, new LocomotionChannel());
@@ -277,6 +282,134 @@ namespace Hrot.SimHost.Tests
             Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
         }
 
+        // ── ⭐ CE-13312 (Urban Incident §21.1, SD-1…SD-3) — civilians after a blast ─────────────────────────────────────────
+
+        private static bool Freezes(Entity e) => CivilianBehavior.Frozen(CivilianBehavior.Defaults(), e);
+
+        /// <summary>He heard it just now from <paramref name="from"/> (what CivilianFearSystem writes), and it terrifies him.</summary>
+        private static void Blast(World w, Vector3 from, Fdp.Toolkit.Tkb.Domain.SoundSourceClass what = Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion)
+        {
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = from; fear.HasFrightFrom = 1; fear.LastClass = (byte)what;
+            fear.HeardAt = fear.LastFrightAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            fear.Value = 1f;
+        }
+
+        private static World Walking(System.Func<Entity, bool> who)
+        {
+            var w = new World(who);
+            w.Start();
+            for (int i = 0; i < 4; i++) w.Tick();
+            return w;
+        }
+
+        private static GestureKind Gesture(World w) => Gestures.Of(w.Repo, w.Unit);
+
+        /// <summary>⭐ SD-2 / SD-3 — a blast drops him flat for his own 2–4 s; then he runs, waving (PanicRun), to the point 60 m from it, and stops waving when
+        /// there. 🔴 Red-proofs (compile): the flee goal the fixed <c>FleeMetres</c> step ⇒ red; the gesture never cleared ⇒ red.</summary>
+        [Fact]
+        public void CE13312_ABlast_DropsHimFlat_ThenHeRunsClearOfIt()
+        {
+            var w = Walking(e => !Freezes(e));
+            double from = w.Repo.SimulationTime;
+            Blast(w, new Vector3(100f, 180f, 0f));                        // 20 m south of him (100, 200)
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal("Drop", w.State());
+            Assert.Equal(StanceId.Prone, w.Stance);
+            Assert.NotEqual(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
+
+            while (w.State() == "Drop" && w.Repo.SimulationTime - from < 6) w.Tick();
+            Assert.InRange(w.Repo.SimulationTime - from, 2.0, 4.1);
+            Assert.Equal("Panic", w.State());
+            w.Tick();
+            var run = Walk(w);
+            Assert.Equal(100f, run.Destination.X, 2);
+            Assert.Equal(180f + CivilianBehavior.DefaultClearOfBlastMetres, run.Destination.Y, 2);
+            Assert.Equal(StanceId.Standing, w.Stance);
+            Assert.Equal(GestureKind.PanicRun, Gesture(w));
+
+            w.Repo.GetComponentRW<LocomotionChannel>(w.Unit).Status = Fbt.NodeStatus.Success;
+            w.Tick();
+            Assert.Equal(GestureKind.None, Gesture(w));
+        }
+
+        /// <summary>⭐ Leaving the panic (no shelter answered) he stops waving even if he never got there. 🔴 Red-proof (compiles): the clear in
+        /// <c>Deactivate_Panic</c> removed ⇒ red.</summary>
+        [Fact]
+        public void CE13312_LeavingThePanic_EndsThePanicRunGesture()
+        {
+            var w = Walking(e => !Freezes(e));
+            Blast(w, new Vector3(100f, 180f, 0f), Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms);
+            for (int i = 0; i < 6; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            Assert.Equal(GestureKind.PanicRun, Gesture(w));
+            for (int i = 0; i < 400 && w.State() == "Panic"; i++) w.Tick();
+            Assert.Equal("Cower", w.State());
+            Assert.Equal(GestureKind.None, Gesture(w));
+        }
+
+        /// <summary>⭐ SD-1 — one man in five freezes, drawn from who he is: after the drop (or from the alarm) he cowers crouched and never panics.
+        /// 🔴 Red-proof (compiles): <c>PanickedAndFlees</c> ignoring <c>Frozen</c> ⇒ he panics ⇒ red.</summary>
+        [Fact]
+        public void CE13312_AFrozenMan_CowersAfterTheDrop_NeverPanics()
+        {
+            int frozen = 0;
+            var p = CivilianBehavior.Defaults();
+            for (int i = 1; i <= 1000; i++)
+            {
+                var man = new Entity(i, 1);
+                Assert.Equal(CivilianBehavior.Frozen(p, man), CivilianBehavior.Frozen(p, man));
+                if (CivilianBehavior.Frozen(p, man)) frozen++;
+            }
+            Assert.InRange(frozen, 150, 250);
+
+            var w = Walking(Freezes);
+            Blast(w, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 3; i++) w.Tick();
+            Assert.Equal("Drop", w.State());
+            for (int i = 0; i < 300; i++) { w.Tick(); Assert.NotEqual("Panic", w.State()); }
+            Assert.Equal("Cower", w.State());
+            Assert.Equal(StanceId.Crouched, w.Stance);
+
+            var alarmed = Walking(Freezes);
+            alarmed.Fear(1f);                                              // terrified, no blast
+            for (int i = 0; i < 20; i++) { alarmed.Tick(); Assert.NotEqual("Panic", alarmed.State()); }
+            Assert.Equal("Cower", alarmed.State());
+        }
+
+        /// <summary>⭐ Gunfire is not a blast: no drop, the panic as before and the fixed <c>FleeMetres</c> step. 🔴 Red-proof (compiles): <c>BlastFright</c>
+        /// taking any heard class ⇒ red.</summary>
+        [Fact]
+        public void CE13312_GunfireNeverDropsHim()
+        {
+            var w = Walking(e => !Freezes(e));
+            Blast(w, new Vector3(100f, 180f, 0f), Fdp.Toolkit.Tkb.Domain.SoundSourceClass.SmallArms);
+            for (int i = 0; i < 6; i++) { w.Tick(); Assert.NotEqual("Drop", w.State()); }
+            Assert.Equal("Panic", w.State());
+            var run = Walk(w);
+            Assert.Equal(200f + CivilianBehavior.DefaultFleeMetres, run.Destination.Y, 2);
+        }
+
+        /// <summary>⭐ A wound beats the drop: a man wounded by the blast walks off (row 2), also one already flat. 🔴 Red-proof (compiles): <c>Drop</c> left out of
+        /// the casualty edges ⇒ the man wounded while flat stays flat ⇒ red.</summary>
+        [Fact]
+        public void CE13312_AWoundedMan_IsACasualty_NotADrop()
+        {
+            var w = Walking(e => !Freezes(e));
+            Blast(w, new Vector3(100f, 180f, 0f));
+            w.Health(40f);
+            for (int i = 0; i < 4; i++) { w.Tick(); Assert.NotEqual("Drop", w.State()); }
+            Assert.Equal("Casualty", w.State());
+
+            var flat = Walking(e => !Freezes(e));
+            Blast(flat, new Vector3(100f, 180f, 0f));
+            for (int i = 0; i < 3; i++) flat.Tick();
+            Assert.Equal("Drop", flat.State());
+            flat.Health(40f);
+            for (int i = 0; i < 3; i++) flat.Tick();
+            Assert.Equal("Casualty", flat.State());
+        }
+
         // ── ⭐ CE-2322 (AQ97 D, R-2062) — a civilian's fear reacts on ANY task ─────────────────────────────────────────────────
 
         /// <summary>
@@ -327,7 +460,7 @@ namespace Hrot.SimHost.Tests
         [Fact]
         public void CE2322_TheReaction_HasTheHsmsFearEdges()
         {
-            var fear = new System.Collections.Generic.HashSet<string> { "Alarmed", "Panic", "Shelter", "Inside", "Cower", "Casualty" };
+            var fear = new System.Collections.Generic.HashSet<string> { "Alarmed", "Panic", "Shelter", "Inside", "Cower", "Casualty", "Drop" };
             System.Collections.Generic.HashSet<string> Edges(Fhsm.Compiler.Graph.StateMachineGraph g, string home)
             {
                 var set = new System.Collections.Generic.HashSet<string>();

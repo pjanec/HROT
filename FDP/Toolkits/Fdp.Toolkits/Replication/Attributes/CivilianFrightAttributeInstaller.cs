@@ -54,5 +54,6 @@ public static class CivilianFright
         else from.Z = (float)value;
         fear.FrightFrom = from;
         fear.HasFrightFrom = 1;
+        fear.LastClass = 0;   // ⭐ CE-13312 — a place set by hand is not a heard blast
     }
 }
