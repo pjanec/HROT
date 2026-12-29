@@ -24,6 +24,18 @@ that rules out the plausible wrong one.
 ⇒ ⭐⭐ **This is the row to point at when someone asks what a machine-checked cue buys over a human reading a log.** ⛔ *"The car was destroyed"* reads
 the same in all four; the models disagree about **what killed it**, and say so in metres.
 
+### ✅ Models — **4 of 4, 16 rows** — ⭐⭐ **every mechanism distinction holds**
+
+| | |
+|---|---|
+| ✅ `vv-tank-crushes-car` **5/5** | ⭐ crushed flat **and** the tank at y 147.5, not stopped at 143 — **the 4.5 m that tells a drive-over from a stop is real** |
+| ✅ `ua-dozer-runover` **3/3** | ⭐ the victim dies under the wheels, **the bystander beside the blade is untouched** — ⛔ not a blast-shaped kill |
+| ✅ `vv-car-rams-truck` **4/4** | the pickup is **never inside** the HMMWV; both hurt; the HMMWV unmoved |
+| ✅ `vv-dozer-pushes-car` **4/4** | pushed ≥ 5 m north |
+
+⇒ ⭐⭐⭐ **§1's claim is now MEASURED, not argued:** the four models agree the car is destroyed and disagree — correctly, in metres — about **what did
+it.** ⛔ Nothing to report to another lane.
+
 ## 2 · ⭐⭐ INVENTORY
 
 ⭐ **Graph:** to be run against the collision/crush seam before the walk (`.*Collision.*`, `.*Crush.*`, `.*Ram.*`, `label` `Class` **and** `Interface`).
