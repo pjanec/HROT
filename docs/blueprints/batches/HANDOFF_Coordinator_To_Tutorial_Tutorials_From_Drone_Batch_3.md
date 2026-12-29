@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF coordinator → tutorial: tutorial batch 3 from drone — pilots and radars, damage at sea, loading and range, rams and crushes
 
-Dispatched at `<DISPATCH>` on `coordinator`. Scope frozen at the dispatch sha. 🔒 User, `2026-12-29`: *"there were several tutrial handoff given to drone who
+Dispatched at `fbda9ba9ad` on `coordinator`. Scope frozen at the dispatch sha. 🔒 User, `2026-12-29`: *"there were several tutrial handoff given to drone who
 never did them can you retarget those to tutorial lane?"* — drone never started this batch (first dispatched to it at `2f32f226d8`, `2026-12-27`; no started
 commit, no work), and it is now on Living City S5. The rows and their ids are unchanged; only the lane moved.
 ⭐ The water-and-air side is nearly covered — these are its last uncovered capabilities, plus vehicle collisions. ⛔ R-4445: no FPV, bomber-drone or swarm work — every model
