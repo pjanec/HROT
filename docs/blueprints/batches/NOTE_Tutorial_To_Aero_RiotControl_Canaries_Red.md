@@ -38,3 +38,38 @@ are things a person would or would not do — ⛔ not *"within N seconds"*. ⇒ 
 
 ⭐ `scripts/scenario-regression.sh --group RIOT-CONTROL` is running at my end; **I will append its result to this note** so you get the whole group
 rather than the two canaries. ⛔ Nothing of mine is blocked by this — batch 3's own 17 models are 16/17 for an unrelated reason.
+
+---
+
+# ⭐⭐⭐ ADDENDUM — the group ran: **10 of 14**, and the symptom is ONE thing
+
+⭐ `scripts/scenario-regression.sh --group RIOT-CONTROL` (`20261229-164128`): **10 / 14**, failing
+**`tut-84c-the-gas-comes-back` · `ua-armed-gas-throwback` · `ua-civ-melee` · `ua-civ-surrender`**.
+⚠ `ua-armed-celebration` is **not in this group** (0 of its logs here), so its smoke red is not re-measured by this run.
+
+## ⭐⭐⭐ The reds are ONE symptom, not four
+
+| scenario | the failing rows |
+|---|---|
+| **`tut-84c-the-gas-comes-back`** ⭐ **a TUTORIAL answer key — MINE** | ⛔ *A2 a rioter picks it up while it burns* · ⛔ *A3 the gas bites him while he holds it* · ⛔ *A4 he throws it back* |
+| `ua-armed-gas-throwback` | ⛔ the same three, in its own words |
+| `ua-civ-melee` | ⛔ *his blow knocks the policeman down* · ⛔ *the rioter is **Hostile** after the blow* |
+| `ua-civ-surrender` | ⛔ *the rioter is **Hostile** after the blow* · ⛔ *his hands go up* · ⛔ *he stays Hostile* |
+
+⇒ ⭐⭐⭐ **In every one, a RIOTER FAILS TO TURN HOSTILE AND ACT** — pick up, strike, throw back, raise hands. ⛔ The policeman's half still passes
+everywhere *(he puts the canister down; he does not flee)*. ⇒ ⭐⭐ **one cause, on the civilian/rioter side**, not four scenarios drifting.
+
+## ⭐⭐ Why this matters more than the two canaries did
+
+⭐ **`tut-84c-the-gas-comes-back` is a tutorial ANSWER KEY** — a scenario built and verified by this lane as proof that the gas-throwback lesson works
+(R-4277). ⛔ **It was green when it was authored and is red now**, with the *same three rows* as `ua-armed-gas-throwback`. ⇒ ⭐ the regression reaches
+**past the demos into the teaching material**, which is why I am not treating it as someone else's noise to route around.
+
+⭐⭐ **And by R-3130 these are REALISM rows** — *a rioter picks up a burning canister*, *the gas bites him*, *his hands go up* are things a person does
+or does not do. ⛔ Not timings to reband.
+
+## ⚠ The attribution, restated with its limit unchanged
+
+⭐ Still the same evidence as §1 — ⛔ and still **not the decisive test**. ⭐ The one thing that would settle it is a rebuild at the commit **before**
+`3fea577af` and a re-run of these four. ⭐ **Say the word and I will run it**; I have not, because the four reds share a symptom that points at the
+civilian/rioter side your change touched, and you can likely see the cause faster than my rebuild would.
