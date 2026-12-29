@@ -169,7 +169,38 @@ namespace Fdp.Toolkit.Tests.Eqs
             Assert.Equal(-1, new RoadCrossingsGenerator().Generate(self, ref sensor, _w, found));
         }
 
-        /// <summary>⛔ A node with no road graph answers 0 — never a throw: the editor and a nav-less node ask the same template.</summary>
+        /// <summary>
+        /// ⭐⭐ THE PATH PRODUCTION ACTUALLY TAKES: the road graph comes from the <c>ZoneEnvironmentData</c> ECS singleton — what
+        /// <c>CarKinematicsSystem</c>, <c>PathfindingSolverSystem</c> and <c>GroundSurfaces</c> read — with NO <c>RoadNetworkHolder</c> at all.
+        /// 📌 ir-police-cordon measured the cost of reading the holder first: ZERO crossings in a live editor run, so the cordon ringed the
+        /// whole circle geometrically and posted not one road.
+        /// 🔴 Red-proof (compiles): drop the singleton arm and read only the holder ⇒ 0 crossings here.
+        /// </summary>
+        [Fact]
+        public void CE13319_TheRoadGraph_ComesFromTheZoneEnvironmentSingleton_WithNoHolder()
+        {
+            using var w = new EntityRepository();
+            w.RegisterComponent<SimTransform>();
+            var roads = TestTownRoads.Build();
+            w.SetSingleton(new ZoneEnvironmentData { RoadNetwork = roads });
+
+            var self = w.CreateEntity();
+            w.AddComponent(self, new SimTransform { Position = new Vector3(200f, 120f, 0f), Rotation = Quaternion.Identity });
+            var sensor = Ask(self, new Vector3(200f, 200f, 0f), 50f);
+            Span<EqsResult> found = stackalloc EqsResult[32];
+
+            int n = new RoadCrossingsGenerator().Generate(self, ref sensor, w, found);
+            roads.Dispose();
+
+            Assert.Equal(4, n);
+        }
+
+        /// <summary>
+        /// ⭐⭐ A node with NO road graph says so, rather than answering "no crossings" — the two are different and a cordon must not confuse
+        /// them: the first is ignorance, the second is open ground. ONE answer at the anchor carrying <c>FlagNoRoadGraph</c>.
+        /// 📌 ir-police-cordon showed the cost of confusing them: the cordon ringed the whole circle and posted not one road.
+        /// 🔴 Red-proof (compiles): return 0 there and the flag is gone, so a reader cannot tell the two apart.
+        /// </summary>
         [Fact]
         public void CE13319_WithNoRoadGraph_AnswersNothing()
         {
@@ -180,7 +211,20 @@ namespace Fdp.Toolkit.Tests.Eqs
             var sensor = Ask(self, new Vector3(200f, 200f, 0f), 50f);
             Span<EqsResult> found = stackalloc EqsResult[32];
 
-            Assert.Equal(0, new RoadCrossingsGenerator().Generate(self, ref sensor, w, found));
+            int n = new RoadCrossingsGenerator().Generate(self, ref sensor, w, found);
+            Assert.Equal(1, n);
+            Assert.Equal(RoadCrossingsGenerator.FlagNoRoadGraph, found[0].Flags & RoadCrossingsGenerator.FlagNoRoadGraph);
+            Assert.Equal(RoadCrossingsGenerator.FlagNoRoadGraph, found[0].FlagsMeaningful & RoadCrossingsGenerator.FlagNoRoadGraph);
+        }
+
+        /// <summary>⭐⭐ The template is DISCOVERED by the production registry — the path a live node takes. ⛔ An undiscovered template makes
+        /// the solver answer with its empty stub, which looks exactly like "no roads cross the ring".</summary>
+        [Fact]
+        public void CE13319_TheTemplate_IsDiscoveredByTheProductionRegistry()
+        {
+            var registry = EqsTemplateRegistry.Discover(new[] { typeof(RoadCrossingsGenerator).Assembly });
+            Assert.True(registry.TryGetTemplate(FindRoadCrossings.BlueprintId, out var template), "FindRoadCrossings is registered");
+            Assert.IsType<RoadCrossingsGenerator>(template.Generator);
         }
 
         /// <summary>⭐ The template is registered under the canonical id of its asset — the id a blueprint's <c>SpawnEqsSensor</c> bakes in (§17.4).</summary>

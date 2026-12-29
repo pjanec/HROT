@@ -40,6 +40,10 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// <summary>At most this many samples per segment, so one long motorway link cannot dominate the solve.</summary>
         public const int MaxSamples = 64;
 
+        /// <summary>⭐ §4.2 flag bit 10 <c>NoRoadGraph</c>: the node has NO road graph at all, so "no crossing" is IGNORANCE, not open ground.
+        /// The single answer carrying it stands at the anchor; a reader plans nothing from it. ⛔ Never set beside a real crossing.</summary>
+        public const short FlagNoRoadGraph = 1 << 10;
+
         /// <inheritdoc/>
         public int Generate(Entity observer, ref EqsSensor sensor, ISimulationView view, Span<EqsResult> candidates)
         {
@@ -47,17 +51,36 @@ namespace Fdp.Toolkit.Spatial.Eqs
             if (!EqsContext.AnchorPosition(view, observer, sensor, AnchorSlot, out var anchorPos)) return -1;
             float ring = sensor.SearchRadius;
             if (ring <= 0f) return 0;
-            if (!repo.HasSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()) return 0;
-
             var anchor = new Vector2(anchorPos.X, anchorPos.Y);
             // the self orders the answer (the sequence's "nearest first"); with no placed self the ring centre does
             var order = EqsContext.SelfPosition(repo, observer, sensor, out var selfPos) ? new Vector2(selfPos.X, selfPos.Y) : anchor;
             var world = Fdp.Toolkit.World.WorldQuery.Of(view);
 
-            // ⭐ lease the graph for the whole walk — a terrain commit may publish a new one meanwhile (RoadNetworkHolder's own rule)
-            using var lease = repo.GetSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()!.Borrow();
-            var roads = lease.Value;
-            if (!roads.Segments.IsCreated || roads.Segments.Length == 0) return 0;
+            // ⭐⭐ THE SOURCE IS `ZoneEnvironmentData`, the ECS singleton — what `CarKinematicsSystem`, `PathfindingSolverSystem` and
+            //   `GroundSurfaces` all read. 📌 Measured by ir-police-cordon: reading the `RoadNetworkHolder` FIRST answered ZERO crossings
+            //   in a live editor run (the cordon then ringed the whole circle geometrically, 6 posts, no road posted). The holder is the
+            //   holder's own words a "thread-safe PROJECTION ... for consumers that cannot reach the ZoneEnvironmentData ECS singleton",
+            //   published for BACKGROUND readers; the solver's view carries the unmanaged singleton, not necessarily the managed one.
+            //   ⇒ the singleton first, the holder (leased, because a terrain commit may replace it) as the fallback.
+            var roads = repo.HasSingleton<global::CarKinem.Road.ZoneEnvironmentData>()
+                ? repo.GetSingleton<global::CarKinem.Road.ZoneEnvironmentData>().RoadNetwork
+                : default;
+            using var lease = roads.Segments.IsCreated || !repo.HasSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()
+                ? default(global::CarKinem.Road.RoadNetworkHolder.Lease?)
+                : repo.GetSingletonManaged<global::CarKinem.Road.RoadNetworkHolder>()!.Borrow();
+            if (lease is { } held) roads = held.Value;
+            // ⭐ "this node has NO road graph" and "no road crosses the ring" are different answers, and a cordon must not treat them alike:
+            //   the first is a node that cannot know the roads, the second is open ground. The flag rides on the answer (§22.1e).
+            if (!roads.Segments.IsCreated || roads.Segments.Length == 0)
+            {
+                if (candidates.Length > 0)
+                {
+                    candidates[0] = new EqsResult { EntityId = 0, PositionX = anchorPos.X, PositionY = anchorPos.Y, PositionZ = anchorPos.Z,
+                                                    Flags = FlagNoRoadGraph, FlagsMeaningful = FlagNoRoadGraph };
+                    return 1;
+                }
+                return 0;
+            }
 
             Span<float> d2s = stackalloc float[candidates.Length];
             float sep2 = MinSeparationMetres * MinSeparationMetres;

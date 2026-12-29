@@ -31,6 +31,10 @@ namespace Hrot.AI.Behaviors.Components
         /// <summary>1 once EVERY post is held (PD-6) — the scene is secure. Falls back to 0 when a post falls free.</summary>
         public byte Secure;
 
+        /// <summary>⭐ 1 = the node answered that it has NO road graph, so the cordon plans NOTHING rather than ringing the circle out of
+        /// ignorance. ⛔ Distinct from "no road crosses the ring", which is open ground and a real answer.</summary>
+        public byte NoRoadGraph;
+
         /// <summary>The outer ring's radius (m) — what the posts stand on.</summary>
         public float Outer;
 
