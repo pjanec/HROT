@@ -1,0 +1,24 @@
+{
+  "Name": "FindCollectionPoint",
+  "BlueprintId": 3004608712,
+  "Count": 2,
+  "Rows": [
+    {
+      "EntityId": 4294967302,
+      "PositionX": 10,
+      "PositionY": 5,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 4294967303,
+      "PositionX": -30,
+      "PositionY": 10,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

@@ -1,0 +1,40 @@
+{
+  "Name": "FindRoadCrossings",
+  "BlueprintId": 1201984811,
+  "Count": 4,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 20,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -50,
+      "PositionY": -30,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 50,
+      "PositionY": -29.999998,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -80,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}
