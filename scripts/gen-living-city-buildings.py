@@ -183,7 +183,7 @@ def house_garage():
                 wall((bx, 0), (bx, D), [door(6.0, "house-bay")], thickness=INNER, material="concrete"),
             ],
         }],
-        "roof": "gabled",
+        "roof": "flat",
     }
 
 
