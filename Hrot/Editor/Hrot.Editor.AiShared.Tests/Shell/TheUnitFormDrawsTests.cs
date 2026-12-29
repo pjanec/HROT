@@ -1683,6 +1683,42 @@ public sealed class TheUnitFormDrawsTests
         Assert.Equal((police, Fdp.Toolkit.Behavior.BeaconSwitch.On), (sent.Vehicle, sent.Beacon));
     }
 
+    /// <summary>⭐ <c>CE-6706</c> — a plane's start dive, inversion and speed: 60 deg down, inverted, 400 m/s is exactly what <c>ac-gcas-inverted</c> writes by hand;
+    /// a tank has no such rows. 🔴 Red-proof: the roll left out of the rotation ⇒ not inverted.</summary>
+    [Fact]
+    public void CE6706_APlanesStart_DiveInvertedAndSpeed_AreAuthored()
+    {
+        using var world = RoleWorld();
+        world.RegisterComponent<SimTransform>();
+        world.RegisterComponent<SimVelocity>();
+        var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+        Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+        world.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+        var jet = Named(world, "Viper", Hrot.Map.Common.TkbEntityTypes.Jet_F16);
+        world.AddComponent(jet, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+        world.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+        world.AddComponent(jet, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.FixedWing });
+        var tank = Named(world, "Tank 3", Hrot.Map.Common.TkbEntityTypes.Tank_M1Abrams);
+        world.AddComponent(tank, new SimTransform { Rotation = System.Numerics.Quaternion.Identity });
+        HrotForms.EnsureRegistered();
+        var speed = HrotForms.Unit.Fields[FieldIdx("Start speed")];
+        var dive = HrotForms.Unit.Fields[FieldIdx("Dive angle")];
+        var inverted = HrotForms.Unit.Fields[FieldIdx("Inverted")];
+        Assert.False(speed.Has!(world, tank));
+        Assert.True(speed.Has!(world, jet));
+
+        Assert.Null(dive.Apply!(world, jet, 60, null));
+        Assert.Null(inverted.Apply!(world, jet, 1, null));
+        Assert.Null(speed.Apply!(world, jet, 400, null));
+
+        var v = world.GetComponentRO<SimVelocity>(jet).Linear;
+        Assert.InRange(v.X, 199.9f, 200.1f);
+        Assert.InRange(v.Z, -346.5f, -346.3f);
+        var up = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitZ, world.GetComponentRO<SimTransform>(jet).Rotation);
+        Assert.InRange(up.Z, -0.51f, -0.49f);
+        Assert.Equal((60.0, 1.0), (Num(dive, world, jet), Num(inverted, world, jet)));
+    }
+
     /// <summary>⭐ CE-4951 — the Role row: absent for a man with no commander, there once he has one; reads <i>Rifleman (no special role)</i> for Undefined; a change goes through the ONE op — it re-sends the SAME commander with the new role (the
     /// published assignment carries it, never a hard-coded Undefined); a man with no commander refuses. 🔴 Red-proof (compiles): <c>Edits.WriteCommander</c> publishing <c>Designation = Undefined</c> again ⇒ the event's role is 0 ⇒ red.</summary>
     [Fact]
