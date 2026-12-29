@@ -1889,6 +1889,14 @@ namespace Hrot.SimHost.Tests
             _w.AddComponent(jammer, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)JammerType });
             var truck = SpawnGround(new Vector3(0f, 30f, 0f), 300f, vehicle: true, ForceId.Friend);
             var man = SpawnGround(new Vector3(0f, -30f, 0f), 100f, vehicle: false, ForceId.Friend);
+            // ⭐ CE-13294 — a hospital's station carries the launch offsets (Gen.DroneHq) for its ambulances: never a drone cell
+            const long StationType = 9463;
+            var st = new Fdp.Interfaces.TkbTemplate("test station", StationType);
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto()); st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Service = Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance });
+            db.Register(st);
+            var station = SpawnGround(new Vector3(20f, 20f, 0f), 800f, vehicle: false, ForceId.Friend);
+            _w.AddComponent(station, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            Assert.False(DroneTargets.IsDroneCell(_w, station));
             Assert.True(DroneTargets.IsDroneCell(_w, post) && DroneTargets.IsDroneCell(_w, jammer) && !DroneTargets.IsDroneCell(_w, truck));
             Remember(drone, man, truck, jammer, post);
             Assert.Equal(post, DroneTargets.Pick(_w, drone, Vector3.Zero, AirAttackNodes.DefaultSearchRadiusM));

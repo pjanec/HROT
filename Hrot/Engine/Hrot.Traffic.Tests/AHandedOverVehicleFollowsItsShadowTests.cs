@@ -137,6 +137,30 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.Equal(new Vector2(400, 305), road);
     }
 
+    /// <summary>⭐ <c>CE-13298</c> — the snap never chooses a CLOSED edge: a destination nearest a closed road (or on it) goes to the nearest OPEN one, and every
+    /// road closed ⇒ no road point. 🔴 Red-proof: the closed set ignored ⇒ the westbound (closed) carriageway ⇒ red.</summary>
+    [Fact]
+    public void CE13298_TheRoadPoint_SkipsAClosedEdge_ForTheNearestOpenOne()
+    {
+        var model = Sim.Ingest.NetworkParser.ParseXml(
+            "<net><location netOffset=\"0,0\" convBoundary=\"0,0,600,600\" projParameter=\"!\"/>"
+            + "<edge id=\"east\" from=\"a\" to=\"b\"><lane id=\"east_0\" index=\"0\" speed=\"13.9\" length=\"600\" shape=\"0,300 600,300\"/></edge>"
+            + "<edge id=\"west\" from=\"b\" to=\"a\"><lane id=\"west_0\" index=\"0\" speed=\"13.9\" length=\"600\" shape=\"600,320 0,320\"/></edge></net>");
+        var place = SumoNetPlacement.For(model, new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null);
+        var closed = new[] { "west" };
+
+        Assert.True(TrafficRoadPoint.Near(model, place, new Vector2(400, 380), out var road, out bool onNet, closed: closed));
+        Assert.False(onNet);
+        Assert.Equal(300f, road.Y, 1);
+        Assert.True(TrafficRoadPoint.Near(model, place, new Vector2(400, 320), out road, out onNet, closed: closed));   // ON the closed road: not "as it is"
+        Assert.False(onNet);
+        Assert.Equal(300f, road.Y, 1);
+        Assert.True(TrafficRoadPoint.Near(model, place, new Vector2(400, 300), out road, out onNet, closed: closed));   // on the open one: as it is
+        Assert.True(onNet);
+        Assert.Equal(80.0, TrafficRoadPoint.OffNet(model, place, new Vector2(400, 380), closed), 1);
+        Assert.False(TrafficRoadPoint.Near(model, place, new Vector2(400, 380), out _, out _, closed: new[] { "east", "west" }));
+    }
+
     /// <summary>⭐ <c>CE-9019</c> — a NEW Traffic intent replaces the shadow (the traffic node takes the old one back; the new one spawns a step later):
     /// that gap is a HOLD for the new intent, never "the shadow is gone" — while the SAME intent's shadow gone is still taken back.
     /// 🔴 Red-proof: the follow not keyed on the intent ⇒ mode None in the gap (📌 cv-blocked-road: every re-issue behind the breakdown lost its shadow).</summary>

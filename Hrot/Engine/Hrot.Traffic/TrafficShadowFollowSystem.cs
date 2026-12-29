@@ -37,6 +37,11 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
     [Fdp.Core.WorldDerived("scratch cleared and refilled each Execute from TrafficFrame")]
     private readonly Dictionary<string, TrafficCarPose> _shadows = new(StringComparer.Ordinal);
 
+    private readonly TrafficRuntime? _runtime;
+
+    /// <param name="runtime">Where this node runs SUMO, else null: its closed edges are the ones the hand-over's road point skipped (CE-13298).</param>
+    public TrafficShadowFollowSystem(TrafficRuntime? runtime = null) => _runtime = runtime;
+
     public static string ShadowIdOf(int networkId) => ShadowPrefix + networkId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     public void Execute(ISimulationView view, float deltaTime)
@@ -100,8 +105,9 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
                 //   slack) of it — the hand-over may have picked a lane up to DirectionMarginMetres farther than the nearest (TrafficRoadPoint.Near).
                 if (!arrived && TrafficNetCache.Of(world) is { } net)
                 {
-                    double off = TrafficRoadPoint.OffNet(net.Model, net.Placement, dest);
-                    if (off > TrafficRoadPoint.SnapRadius && !double.IsPositiveInfinity(off))
+                    var closed = _runtime?.ClosedEdges;   // ⭐ CE-13298 — the hand-over skipped these lanes (known only where this node runs SUMO)
+                    if (TrafficRoadPoint.Near(net.Model, net.Placement, dest, out _, out bool onNet, closed: closed) && !onNet
+                        && TrafficRoadPoint.OffNet(net.Model, net.Placement, dest, closed) is var off)
                         arrived = Vector2.Distance(here, dest) <= off + TrafficRoadPoint.DirectionMarginMetres + reach;
                 }
             }

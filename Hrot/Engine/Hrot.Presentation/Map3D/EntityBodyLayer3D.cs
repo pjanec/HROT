@@ -2741,6 +2741,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
         VisualFamily.PlacedLadder => new Color(150, 106, 62, 255),   // ⭐ CE-3723 — timber (a ladder that finds no top is LadderKits.NoTopColour)
         VisualFamily.Ugv => new Color(75, 83, 32, 255),   // ⭐ CE-3781 — the TKB's own #4B5320 (it wins anyway)
         VisualFamily.DroneTeamPost => new Color(90, 74, 50, 255),   // ⭐ CE-3781 — log and earth, #5A4A32
+        VisualFamily.StationPost => new Color(138, 43, 226, 255),   // ⭐ CE-13294 — the TKB's own #8A2BE2 (it wins anyway)
         VisualFamily.PatrolCraft or VisualFamily.CombatBoat or VisualFamily.LandingCraft or VisualFamily.Motorboat or VisualFamily.AssaultRhib or VisualFamily.SmallShip => new Color(98, 107, 102, 255),   // ⭐ CE-3781 — a naval grey (the TKB's own wins)
         VisualFamily.Motorcycle => new Color(96, 104, 84, 255),   // ⭐ CE-4621 — a drab bike (the faction / TKB colour wins)
         VisualFamily.AirDefenceVehicle => new Color(92, 104, 76, 255),   // ⭐ CE-4618 — army olive (the faction / TKB colour wins)

@@ -372,6 +372,34 @@ fires, all of which every terrain has. ⚠ A road net with no crossing of the ou
 | **the rooftop helipad** = a `Ground` route stop on the roof's surface; a rail proves a helicopter lands on a roof (the motion model supports it by construction, no test shows it) | the user's "helipad on the roof" |
 | **admission**: a casualty unloaded at a hospital is admitted (leaves the scene, counted per priority, a bed taken) | the debrief counts lives saved; the next ambulance sees the beds left |
 
+
+### 10.1 S1 — a helicopter lands on a roof *(backend, `2026-12-29`; CE-13299; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.5 D-23)*
+
+⭐ Measured first (D-23): the rotorcraft's landing, resting and take-off paths already ask `MotionFrame.Surface(x, y, zHint)` (`IMotionModel.cs:42`, CE-14004)
+— the highest surface at or below the hint, a roof slab included (`TerrainBuildingExpander.cs:194-205` makes the roof walkable) — while cruise keeps
+`Ground`. ⇒ nothing new in the motion model; S1 adds the PAD convention and the rail no one had.
+
+```mermaid
+sequenceDiagram
+  participant P as mission plan (Ground stop at @hospital-pad)
+  participant R as RotorcraftModel
+  participant W as TerrainWorldQuery.SurfaceZ
+  P->>R: next stop is Ground, a Point marker on the flat roof
+  R->>W: Surface(pad x, y, z hint = the marker's z)
+  W-->>R: the roof slab's height
+  R->>R: descends at LandingMps, TouchDown, Landed on the roof
+  P->>R: next stop (in the air)
+  R->>W: Surface(here) — climbs from the roof, not from the street
+```
+*What the picture shows: the roof is reached by the same Ground stop as any field; the one thing that must be right is the pad marker's height, which is
+the hint that picks the roof over the street below.*
+
+| | rule |
+|---|---|
+| the pad | a Point marker (8816) on a flat roof ≥ 15 × 15 m, its z on the roof (the template's roof height); a station's `StationDto.Pad` names the same point |
+| proof | a rail: a helicopter with a Ground stop at a roof pad ends within 0.5 m of the roof's height, `Landed`, then lifts off to its next point · `lc-roof-landing` on `living-town` |
+| ⚠ if the rail is red | the premise is false ⇒ DECISIONS_Backend.md, row skipped (R-106) — never patched by a special case in the motion model |
+
 ## 11. Coordination — the rules between the three services
 
 ```mermaid
@@ -820,3 +848,75 @@ stock, the group unit, its play — the ship's boat waves already use it, `ShipT
 | SUMO (IR-22, IR-30) | `TrafficVehicleDto { Weight: 0, VClass: "emergency" }` on 166, 170, 176 — in SUMO's type list, never in its random demand |
 | DIS | each new type a `BuiltInDisTypes` row beside the fire engine's (country 0, kind 1 / 4 domain, HROT category) |
 
+⭐ **As built (rows 5 + 7, backend `2026-12-29`; CE-13294 / CE-13296):**
+
+| decision | as built |
+|---|---|
+| ids | as above — `TkbEntityTypes.cs` (`Truck_Ambulance` 176, `Car_NewsVan` 177, `Heli_AirAmbulance` / `Heli_Police` / `Heli_News` 427–429, `Station_*` 660–663), re-measured free on every origin branch |
+| descriptors | `Tkb/Domain/EmergencyServiceDtos.cs`: `Gen.Station` {Service, BayForwardM, BayLeftM, Pad {ForwardM, LeftM, HeightM}?}, `Gen.Hospital` {BedsP1..P3}, `Gen.EmergencyService` {Service}. ONE enum `EmergencyService` {Police, Fire, Ambulance, News} for both — a hospital station's service is `Ambulance` |
+| station types | `NedTkbCatalog.EmergencyServices`: a static 0.6 x 0.6 x 1.2 m post, faction 3, a brain. Bay 3.5 m ahead of the post = `Gen.DroneHq` launch offsets; pad (hospital, police) local (0, -10), 10 m high. Starter stocks: hospital 4 x 176 + 1 x 427 (beds 4 / 8 / 20) · fire 3 x 170 · police 4 x 166 + 1 x 428 · news 2 x 177 + 1 x 429. ⚠ all starter figures |
+| the link | `StationSites.TryBuildingOf` / `BuildingByLabel` (`Fdp.Toolkits/Terrain/StationSites.cs`); rail `StationSitesTests` |
+| crews | presets `Civilian_AdultMale` 1101 on 176 (driver, paramedic), 177 (driver, partner), 166 (driver, partner), 427–429 (pilot = Driver, crewman = Commander); 170 keeps its carrier, no preset |
+| DIS | vehicles `1.1.0.81.211/212`, helicopters `1.2.0.21.210/211/212`, stations `5.1.0.30.210–213` (`BuiltInDisTypes.cs`) |
+| SUMO | `VClass "emergency", Weight 0` on 166, 170, 176 |
+| look | stations: the class `StationPost` (`5.1.*.30.210-213`) and `VisualFamily.StationPost` (a sign on a pole); vehicles and helicopters take the car (van body) and helicopter families; nine picker photos in the atlas (size cap 2.05 -> 2.15 MB) |
+| rails | `NedTkbBuilderCombatTests.CE13294_CE13296_...` |
+
+✅ **Closed `2026-12-29` (backend, cross-lane edit in behaviors files):** a station is never a drone post — `DroneHqs.IsDronePost` (`Gen.DroneHq` and not `Gen.Station`) is the one rule,
+read by `DroneTargets.IsDroneCell` and `SupportCommandBehavior.KindOf`. ⛔ The launch / return readers of `DroneHqDto` (offsets, repair, hatch) are unchanged and include stations.
+The pad (aircraft) is data only until the launch reads it.
+
+### 19.2 S1 — the launch and the return, drawn *(backend, `2026-12-29`; the diagrams for §19.1 (behaviors' measured decisions, which win where the two differ); CE-13294 / CE-13295 / CE-13296; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.1 / §6.4 D-1…D-3, D-15…D-18, D-25)*
+
+⭐ The station is the drone post's twin. Every box below except `StationDto` and `StationLaunch` exists; the stock and the launch are generalised IN PLACE (D-16: no persisted name changes).
+
+```mermaid
+classDiagram
+  class StationType { <<TKB 660 hospital · 661 fire · 662 police · 663 news>> }
+  class StationDto { <<NEW TKB descriptor>> Service · Bay (local point) · Pad? (local point + height) }
+  class DroneHqDto { <<existing>> LaunchForwardM · LaunchSideM = the BAY point }
+  class DroneStockDto { <<existing>> type to count }
+  class DroneStock { <<existing component, recorded>> Count0..n · Launched }
+  class HospitalDto { <<section 10>> beds by priority }
+  class StationLaunch { <<NEW behaviour on the station>> order: type, count, crew, play + params }
+  class DroneStrikeGroups { <<existing>> Request · Launch: ONE creation for group + items }
+  class DroneStrikeGroupSystem { <<existing>> Settle · TryRecover generalised per kind · TryDissolve }
+  class DoorPassageSystem { <<existing, CE-13292>> opens the Garage door on the vehicle's path }
+  StationType --> StationDto
+  StationType --> DroneHqDto
+  StationType --> DroneStockDto
+  StationType --> HospitalDto : hospital only
+  DroneStockDto --> DroneStock : translated
+  StationLaunch ..> DroneStrikeGroups : Request (a follow-up after the phase)
+  DroneStrikeGroups ..> StationDto : an aircraft launches at the pad, a vehicle at the bay
+  DroneStrikeGroupSystem ..> DroneStock : +1 and vehicle + crew removed
+  DoorPassageSystem ..> StationLaunch : the bay door opens for the leaving vehicle
+```
+*What the picture shows: a station adds one descriptor (where its roof pad is) and one order behaviour; the stock, the one-request launch and the return are
+the drone post's, with "home" decided per kind.*
+
+| | ⭐ rule |
+|---|---|
+| the link | the station entity's scenario `@Key` = the building placement's `label` (D-3); a rail resolves the building from the station |
+| launch | the operator orders the station (`do` row with `$doOrdersAreOperatorInputs`, D-25); `StationLaunch` asks `DroneStrikeGroups.Request` for the type × count; the vehicle is created WITH its crew aboard in ONE request — its seats carry presets (WS-4, `CreateEntityRequestSystem.cs:466`; runtime creation returns no ids); a vehicle at the bay point, an aircraft at the pad (`PadHeightM` above the station's ground); the group is subordinated to the STATION and runs the order's play (S1: the scenario's authored mission plan) |
+| the bay door | nothing new: the vehicle's path leaves through the bay's closed Garage door, which `DoorPassageSystem` opens (CE-13292) |
+| home | a DRONE: unchanged (landed, unflown, near the launch point) · a GROUND VEHICLE: idle within the recovery radius of the bay point AND the bay's Garage door shut · an AIRCRAFT: landed within the radius of the pad; then the stock +1 and the vehicle AND every man aboard removed |
+| parallel | the request and every stock change run as a follow-up after the phase (`ParallelReadCheck.CurrentBatch.Later`, R-4212) |
+
+```mermaid
+sequenceDiagram
+  participant O as operator (do row)
+  participant S as station entity
+  participant G as DroneStrikeGroups
+  participant V as ambulance + 2 crew
+  participant D as DoorPassageSystem
+  participant R as DroneStrikeGroupSystem
+  O->>S: StationLaunch(type ambulance, 1, crew 2, play = mission plan)
+  S->>G: Request (follow-up): stock - 1, ONE creation request
+  G-->>V: created at the bay, crew aboard, group under the station
+  V->>D: path through the bay's closed Garage door
+  D-->>V: door opens, it drives its plan out and back
+  V->>R: idle at the bay, door shut again
+  R->>S: stock + 1, vehicle and crew removed
+```
+*What the picture shows: one operator order to one removal; the only new decision is when a vehicle counts as home.*

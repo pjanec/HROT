@@ -35,6 +35,15 @@ namespace Hrot.Editor.Director
             return list;
         }
 
+        /// <summary>⭐ <c>CE-13290</c> — the network id of the entity whose <c>RefKey</c> is <paramref name="key"/> (<see cref="IVerifyWorld.KeyedUnit"/>; a duplicate: the first match, SR-188).</summary>
+        public static int? Keyed(EntityRepository? w, string key)
+        {
+            if (w is null || !w.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.RefKey>() || !w.IsComponentTypeRegistered<NetworkIdentity>()) return null;
+            foreach (var e in w.Query().With<Fdp.Toolkit.Scenario.RefKey>().With<NetworkIdentity>().Build())
+                if (w.GetComponentRO<Fdp.Toolkit.Scenario.RefKey>(e).Value.ToString() == key) return w.GetComponentRO<NetworkIdentity>(e).Value;
+            return null;
+        }
+
         /// <summary>The name of the unit at entity index <paramref name="index"/> (<see cref="IVerifyWorld.NameOfEntityIndex"/>).</summary>
         public static string? NameOfEntityIndex(EntityRepository? w, int index)
         {

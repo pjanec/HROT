@@ -17,7 +17,7 @@ namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>⭐ <c>CE-2312</c> (HQ-6) — what an HQ's asset is, for the answers.</summary>
     public enum SupportAsset : byte { None = 0, AttackHelicopter = 1, StrikePlane = 2, Battery = 3, GroundUnit = 4, /** ⭐ CE-2442 D-2 — a unit with a TKB 116 clearer */ Engineers = 5,
-        /** ⭐ CE-13023 (Drone_War §7 / §14 DW-26) — a DRONE HQ: a drone team (a unit whose roster holds a drone) or a type carrying Gen.DroneHq (the post) */ DroneHq = 6,
+        /** ⭐ CE-13023 (Drone_War §7 / §14 DW-26) — a DRONE HQ: a drone team (a unit whose roster holds a drone) or a drone post (Gen.DroneHq and not Gen.Station) */ DroneHq = 6,
         /** ⭐ CE-13120 (Small Boat Raids §7a, SR-7) — a boat with a gun: its own mount, or a weapon on one of its stations (the Swift's crewed guns) */ Gunboat = 7,
         /** ⭐ CE-2615 (Water_Jets §6.2 F-4) — a fire engine: a ground vehicle whose first mount throws water (the roof monitor) */ FireService = 8 }
 
@@ -463,7 +463,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (SquadManeuverRunner.IsUnit(world, a) && EngineersAnswer.HasClearer(world, a)) return SupportAsset.Engineers;   // ⭐ CE-2442 D-2 — before GroundUnit
             if (SquadManeuverRunner.IsUnit(world, a) && DroneTeamBehavior.IsDroneTeam(world, a)) return SupportAsset.DroneHq;   // ⭐ CE-13023 — before GroundUnit
-            if (CombatTkb.TryGetTemplate(world, a, out var hqType) && hqType.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() != null) return SupportAsset.DroneHq;   // the post
+            if (CombatTkb.TryGetTemplate(world, a, out var hqType) && Fdp.Toolkit.Motion.DroneHqs.IsDronePost(hqType)) return SupportAsset.DroneHq;   // the post (⛔ not an emergency station, CE-13294)
             if (SquadManeuverRunner.IsUnit(world, a))
                 return world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(a)
                        && world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(a).TkbType == Hrot.Map.Common.TkbEntityTypes.Unit_ArtilleryBattery

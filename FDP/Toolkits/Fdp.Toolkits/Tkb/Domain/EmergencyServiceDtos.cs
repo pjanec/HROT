@@ -1,0 +1,51 @@
+using Fdp.Toolkit.Tkb.Attributes;
+
+namespace Fdp.Toolkit.Tkb.Domain
+{
+    /// <summary>
+    /// ⭐ <c>CE-13294</c> / <c>CE-13296</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.1) — the emergency services. ONE enum for a station's
+    /// service (<see cref="StationDto"/>) and a vehicle's (<see cref="EmergencyServiceDto"/>): a hospital's station is <see cref="Ambulance"/>.
+    /// </summary>
+    public enum EmergencyService : byte { Police = 0, Fire = 1, Ambulance = 2, News = 3 }
+
+    /// <summary>
+    /// ⭐ <c>CE-13294</c> (§19.1, D-2) — a type that is a STATION: a small static post standing at its building's vehicle bay. What it holds is its
+    /// <c>Gen.DroneStock</c>, where its vehicles appear is its <c>Gen.DroneHq</c> launch offsets (<see cref="BayForwardM"/> / <see cref="BayLeftM"/> = those offsets).
+    /// The building it belongs to is the one whose placement <c>label</c> is the station entity's scenario <c>@Key</c> (D-3, <c>StationSites</c>).
+    /// </summary>
+    [TkbDescriptor("Gen.Station")]
+    public record StationDto
+    {
+        public EmergencyService Service { get; init; }
+        /// <summary>The bay point, the station's frame: metres ahead of it.</summary>
+        public float BayForwardM { get; init; }
+        /// <summary>The bay point: metres to its LEFT (negative: right).</summary>
+        public float BayLeftM { get; init; }
+        /// <summary>The roof helicopter pad, or null: no pad.</summary>
+        public StationPadDto? Pad { get; init; }
+    }
+
+    /// <summary>A station's roof pad: a local point (x forward, y left) and its height over the station's ground (m).</summary>
+    public record StationPadDto
+    {
+        public float ForwardM { get; init; }
+        public float LeftM { get; init; }
+        public float HeightM { get; init; }
+    }
+
+    /// <summary>⭐ <c>CE-13294</c> (§19.1, §10 IR-19) — a hospital's beds by casualty priority (P1 immediate, P2 urgent, P3 delayed).</summary>
+    [TkbDescriptor("Gen.Hospital")]
+    public record HospitalDto
+    {
+        public int BedsP1 { get; init; }
+        public int BedsP2 { get; init; }
+        public int BedsP3 { get; init; }
+    }
+
+    /// <summary>⭐ <c>CE-13296</c> (§19.1, D-15) — a vehicle or aircraft of an emergency service (or the news): what the dispatch (S3) and the beacon (CE-13297) read.</summary>
+    [TkbDescriptor("Gen.EmergencyService")]
+    public record EmergencyServiceDto
+    {
+        public EmergencyService Service { get; init; }
+    }
+}

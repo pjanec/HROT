@@ -441,6 +441,33 @@ command missile then loses the tank by the existing rule (`GuidedRoundSystem`: a
 
 ⭐⭐ **CE-2575 (`2026-12-15`, behaviors, R-2174) — a FIGHT may HOLD the crew's smoke.** `FiringPositionMemory.HoldSmoke`, set from the fight's own `VehicleFightFromCoverParams.HoldSmoke` while it runs and cleared when it ends; `SmokeByThreat` honours it first (no salvo for a launch or a hit). The hill attack's hull-down run sets it: its cover is the crest it reverses behind (sight breaks in about a second), and a screen over the crest only blinds the platoon's next pair. 🔒 User: *"the hill attack behavior sets a no-smoke flag which is honored by the usual smoke-firing reflex"*. Rail `VehicleCrewNodesTests.CE2575_*` (red-proved).
 
+## 6g. The emergency beacon and siren *(backend, `2026-12-29`; CE-13297; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.5 D-20 / D-21; Urban Incident §3.5, IR-10)*
+
+```mermaid
+classDiagram
+  class VehicleLights { <<existing component, topic 244>> OnMask · Discipline · Since · SearchAz · SearchEl · +Emergency byte APPENDED (bit 0 beacon, bit 1 siren) }
+  class LightKind { <<enum>> ... Landing = 8 · +EmergencyBeacon = 9 }
+  class LightDto { socket light_emergency for EmergencyBeacon }
+  class EmergencyRequestEvent { <<NEW request, as LightsRequestEvent>> vehicle · beacon on/off }
+  class LightRuleSystem { <<the ONE writer>> beacon = switched on OR driving InTrafficPriority · siren = beacon AND moving with priority }
+  class EmergencyServiceDto { <<CE-13296>> only these types carry a beacon }
+  EmergencyRequestEvent ..> LightRuleSystem : to the dtVehicleLights owner
+  LightRuleSystem --> VehicleLights : writes on a change
+  LightRuleSystem ..> EmergencyServiceDto
+  LightDto --> LightKind
+```
+*What the picture shows: the beacon is one more light group and one appended byte on the existing lights topic; the switch is a request to the same owner as the
+lights switch, so `LightRuleSystem` stays the only writer.*
+
+| | rule |
+|---|---|
+| wire | `Emergency` (byte) APPENDED at the end of `VehicleLights` — nothing reordered; the IDL regenerated; `wire-id-check.py --ref origin/<lane>` for every lane |
+| beacon | on while the vehicle is switched on (the request) OR drives with `RoadUse.InTrafficPriority` |
+| siren | on while the beacon is on AND it moves with priority; off once it stops |
+| sound | a per-vehicle siren, played from the vehicle while the siren bit is set (the existing vehicle sound path) |
+| DIS | ⚠ the mapping lives in the gateway (pjanec/SimNetGateway): two rows added to `docs/reference/NED_DDS_Protocol.md`'s lights table + a NOTE for the gateway; the S1 proof reads the HROT field (D-21) |
+| ⛔ | `light_beacon` stays the aircraft anti-collision socket |
+
 ## 7. The shared LOOK library — every renderer derives the same picture *(CE-4671, `2026-11-18`)*
 
 🔒 Request (`2026-11-18`, the same lane): *"Move these rules (kinds, anchors, timings, which munition gives which effect) into a shared library with no
