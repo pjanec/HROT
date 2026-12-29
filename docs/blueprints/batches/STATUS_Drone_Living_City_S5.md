@@ -13,6 +13,16 @@ current-answer: §1 the queue, §2 what is delivered
 | ⏳ in flight | `--smoke` running in the background; its row goes in the hand-back report |
 | 📋 older, still LIVE | [Tutorials Batch 1](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_1.md) · [Batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md) — ⚠ both already walked earlier in the programme; left LIVE for coordinator to close |
 
+### 1a. Row 1 (`CE-15038`) — where the investigation stands *(drone, `2026-12-29`)*
+⭐ **The gate is found; the value is not yet measured.** An order is admitted by `BehaviorIngressSystem.Admit` → `AdmitsWithReactions`, and the deciding rule is
+`BehaviorOriginRank`: **Sop 1 · Superior 2 · Operator/Unmarked 3 · Possession 4**. ⇒ a `Superior` order (what a Trigger and a commander send) is REFUSED by anything
+already running at rank ≥ 3. 📌 The same gate's refusals are already visible in the logs (*"refused Sop assignment … it runs behaviour X at Superior"*).
+⭐ **The hypothesis to measure next:** a station-launched car (and ship's firefighter) is running something at `Unmarked`/`Operator` (3), so the later `Superior`
+order loses. ⛔ Not yet confirmed — the first line of `Admit` also refuses any non-`Self` order to a DEVICE, which is a second candidate.
+⭐ **The probe is written and waiting** (`/tmp/claude-0/s/526494763803/scratchpad/order-probe/`): launch a car at 5 s, order it `CityPatrol` at 40 s, and read
+`BehaviorState.Origin` before and after. ⚠ Kept OUT of the repo on purpose — by design only one of its rows can pass, so committing it would red the full set.
+⏳ It needs the machine, which `--smoke` holds.
+
 ## 2. Delivered this session *(all pushed, all scenario-proved, all red-proved)*
 | row | proof |
 |---|---|
