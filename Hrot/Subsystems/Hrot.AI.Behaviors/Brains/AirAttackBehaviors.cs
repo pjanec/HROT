@@ -1842,11 +1842,11 @@ namespace Hrot.AI.Behaviors.Brains
             return MathF.Max(freshness, 0f) * share * kind;
         }
 
-        /// <summary>⭐ <c>CE-13034</c> — is <paramref name="target"/> a drone cell (its type carries <c>DroneHqDto</c> or <c>JammerDto</c>)? One TKB read, no
-        /// role field (the post's as-built, Drone_War §12 ①).</summary>
+        /// <summary>⭐ <c>CE-13034</c> — is <paramref name="target"/> a drone cell (its type is a drone post — <c>DroneHqs.IsDronePost</c>, never an
+        /// emergency station — or carries <c>JammerDto</c>)? One TKB read, no role field (the post's as-built, Drone_War §12 ①).</summary>
         public static bool IsDroneCell(EntityRepository world, Entity target)
             => CombatTkb.TryGetTemplate(world, target, out var t)
-               && (t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() != null || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.JammerDto>() != null);
+               && (Fdp.Toolkit.Motion.DroneHqs.IsDronePost(t) || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.JammerDto>() != null);
 
         /// <summary>⭐ <c>CE-13032</c> — was a slot stamped at <paramref name="seenTick"/> (the perception clock) seen within <paramref name="seconds"/>?</summary>
         public static bool SeenWithin(EntityRepository world, uint seenTick, float seconds)

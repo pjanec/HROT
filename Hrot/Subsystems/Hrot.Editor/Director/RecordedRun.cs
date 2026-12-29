@@ -93,6 +93,7 @@ namespace Hrot.Editor.Director
         public IReadOnlyList<(int Id, string Name)> Named() => VerifyWorldNames.Named(_repo);
         public IReadOnlyList<int> OfType(long type) => VerifyWorldNames.OfType(_repo, type);
         public string? NameOfEntityIndex(int index) => VerifyWorldNames.NameOfEntityIndex(_repo, index);
+        public int? KeyedUnit(string key) => VerifyWorldNames.Keyed(_repo, key);   // ⭐ CE-13290
         public string? BehaviourName(int hash) => _behaviourName(hash);
 
         public JsonObject? Components(int networkId)

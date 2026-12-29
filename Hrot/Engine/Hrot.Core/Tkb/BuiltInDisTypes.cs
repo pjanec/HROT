@@ -94,6 +94,11 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Truck_Eq240] = D(1, 1, CountryTable.China, 7, 201, 0, 0),       // Dongfeng EQ240 — China large wheeled · HROT 201
             [TkbEntityTypes.Truck_HemttTanker] = D(1, 1, 225, 7, 202, 0, 0),                // M978 HEMTT — US large wheeled · HROT 202
             [TkbEntityTypes.Truck_FireEngine] = D(1, 1, 0, 7, 210, 0, 0),                   // ⭐ CE-3902 Fire engine — large wheeled · HROT 210 = a fire engine (no SISO civilian fire-truck row pinned)
+            [TkbEntityTypes.Truck_Ambulance] = D(1, 1, 0, 81, 211, 0, 0),                  // ⭐ CE-13296 ambulance — Car · HROT 211
+            [TkbEntityTypes.Car_NewsVan] = D(1, 1, 0, 81, 212, 0, 0),                      // ⭐ CE-13296 news van — Car · HROT 212
+            [TkbEntityTypes.Heli_AirAmbulance] = D(1, 2, 0, 21, 210, 0, 0),                // ⭐ CE-13296 air ambulance — utility helicopter · HROT 210
+            [TkbEntityTypes.Heli_Police] = D(1, 2, 0, 21, 211, 0, 0),                      // ⭐ CE-13296 police helicopter · HROT 211
+            [TkbEntityTypes.Heli_News] = D(1, 2, 0, 21, 212, 0, 0),                        // ⭐ CE-13296 news helicopter · HROT 212
             [TkbEntityTypes.Car_GazTigr] = D(1, 1, 222, 6, 200, 0, 0),                      // GAZ Tigr — Russia small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Matv] = D(1, 1, 225, 6, 200, 0, 0),                        // M-ATV — US small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Foxhound] = D(1, 1, 224, 6, 200, 0, 0),                    // Foxhound — UK small wheeled · HROT 200
@@ -353,6 +358,10 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Boat_Patrol18] = D(1, 3, 0, 7, 201, 0, 0),       // ⭐ CE-3908 Patrol boat (18 m, bow 12.7 mm) — HROT Light/Patrol Craft · 201 (no class modelled; the cutter is 225.7.200)
             [TkbEntityTypes.Boat_PatrolM21] = D(1, 3, 0, 7, 202, 0, 0),      // ⭐ CE-3908 M21 patrol boat (22 m, bow + aft 12.7 mm) — HROT Light/Patrol Craft · 202
             [TkbEntityTypes.Facility_DroneTeamPost] = D(5, 1, 0, 30, 201, 0, 0),   // Drone team post — HROT Temporary building structure · 201 = a drone team post, a bunker with antennas (CE-13027; SISO has none)
+            [TkbEntityTypes.Station_Hospital] = D(5, 1, 0, 30, 210, 0, 0),                 // ⭐ CE-13294 hospital station — HROT Temporary building structure · 210
+            [TkbEntityTypes.Station_Fire] = D(5, 1, 0, 30, 211, 0, 0),                     // ⭐ CE-13294 fire station · 211
+            [TkbEntityTypes.Station_Police] = D(5, 1, 0, 30, 212, 0, 0),                   // ⭐ CE-13294 police station · 212
+            [TkbEntityTypes.Station_News] = D(5, 1, 0, 30, 213, 0, 0),                     // ⭐ CE-13294 news station · 213
             [TkbEntityTypes.Minefield] = D(5, 1, 0, 5, 11, 0, 0),   // Minefield — SISO Minefield, prepared (was HROT 5.0.*.91)
             [TkbEntityTypes.TrafficCar] = D(1, 1, 0, 81, 0, 0, 200),   // SUMO car — HROT Car + extra 200 = SUMO traffic car
         };
