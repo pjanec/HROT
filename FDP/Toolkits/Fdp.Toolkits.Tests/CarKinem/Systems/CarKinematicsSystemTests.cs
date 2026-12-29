@@ -591,6 +591,34 @@ namespace CarKinem.Tests.Systems
             repo.Dispose();
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3913</c> (tutorial: at 8× a 10 m/s tank's SimVelocity read 16.5, max 19.6, while it covered ground at 10.2) — on a TURNING path (a zig-zag, a
+        /// corner every 60 m) the REPORTED SimVelocity stays near the requested speed at 1×-sized and 8×-sized steps (1/60, 0.133, 0.4 s).
+        /// </summary>
+        [Theory]
+        [InlineData(1f / 60f)]
+        [InlineData(0.1333f)]
+        [InlineData(0.4f)]
+        public void CE3913_OnATurningPath_TheReportedSpeedStaysNearTheRequested(float dt)
+        {
+            var path = new Vector3[25];
+            for (int i = 0; i < path.Length; i++) path[i] = new Vector3(i * 60f, (i % 2 == 0) ? 0f : 25f, 0f);
+            var (repo, e, pool) = SpeedUpWorld(VehicleClass.Tank, 10f, dt, off: 0f, path: path);
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float t = 0f, maxSpd = 0f, maxZ = 0f;
+            while (t < 90f)
+            {
+                spatial.Execute(repo, dt); kin.Execute(repo, dt); t += dt;
+                if (t < 5f) continue;
+                var v = repo.GetComponent<SimVelocity>(e).Linear;
+                maxSpd = MathF.Max(maxSpd, v.Length());
+                maxZ = MathF.Max(maxZ, MathF.Abs(v.Z));
+            }
+            pool.Dispose(); repo.Dispose();
+            Assert.True(maxSpd <= 1.1f * 10f, $"at {dt} s steps the reported speed reached {maxSpd:0.00} m/s of 10 (|vz| max {maxZ:0.00})");
+        }
+
         /// <summary>⭐ <c>CE-18079</c> — the substeps: none at a normal frame, equal ones of at most 0.1 s, never more than 8 (a longer tick takes longer substeps).</summary>
         [Theory]
         [InlineData(1f / 60f, 1)]
@@ -622,14 +650,15 @@ namespace CarKinem.Tests.Systems
             Assert.True(sub <= plain, $"4 substeps allocate {sub} B per frame vs {plain} B in one step");
         }
 
-        private static (EntityRepository Repo, Entity E, TrajectoryPoolManager Pool) SpeedUpWorld(VehicleClass cls, float speed, float dt, float off = 3f)
+        private static (EntityRepository Repo, Entity E, TrajectoryPoolManager Pool) SpeedUpWorld(VehicleClass cls, float speed, float dt, float off = 3f, Vector3[]? path = null)
         {
             var repo = new EntityRepository();
             repo.RegisterComponent<VehicleState>(); repo.RegisterComponent<SimTransform>(); repo.RegisterComponent<SimVelocity>();
             repo.RegisterComponent<VehicleParams>(); repo.RegisterComponent<NavState>(); repo.RegisterComponent<SpatialGridData>();
             repo.SetSingletonUnmanaged(new GlobalTime { DeltaTime = dt, TimeScale = 1f });
             var pool = new TrajectoryPoolManager();
-            pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(3000f, 0f, 0f) }, 7);
+            path ??= new[] { new Vector3(0f, 0f, 0f), new Vector3(3000f, 0f, 0f) };
+            pool.RegisterTrajectoryWithKey(path, 7);
             var e = repo.CreateEntity();
             repo.AddComponent(e, new VehicleState { Speed = speed });
             repo.AddComponent(e, new SimTransform { Position = new Vector3(0f, off, 0f), Rotation = SimMath.FacingEast });
@@ -638,7 +667,7 @@ namespace CarKinem.Tests.Systems
             repo.AddComponent(e, VehiclePresets.GetPreset(cls));
             repo.AddComponent(e, new NavState
             {
-                Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 7, TargetSpeed = speed, ArrivalRadius = 5f, FinalDestination = new Vector3(3000f, 0f, 0f),
+                Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 7, TargetSpeed = speed, ArrivalRadius = 5f, FinalDestination = path[^1],
             });
             return (repo, e, pool);
         }

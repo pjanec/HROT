@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-23
+updated: 2026-12-29 (§6 an armoured hull keeps its armour's share of a contact's harm, CE-3917)
 build-state: BUILT (2026-12-23; §5 the as-built)
 current-answer: §1 the rule table · §2 the diagrams · §3 tasks · §4 the scenarios · §5 AS BUILT
 stale-below: nothing
@@ -38,7 +38,7 @@ A contact is a hull that MOVED INTO another HROT vehicle's TKB hull this tick (n
 |---|---|---|---|---|
 | `tank`, `ifv` | 3 500 | — | wheeled, m ≤ 3.5 t | ⭐ **CRUSH**: the mover is NOT put back and NOT hurt; the car is destroyed (`DestructionKind.Crushed`, its crew killed by the existing rule) and left as a flat hulk that blocks nothing |
 | `bulldozer` | — | 25 000 | m ≤ 25 t | ⭐ **PUSH**: the car is moved by the blade's displacement this tick, hurt by the closing speed once per contact; ⛔ when its new place meets anything (a wall, a vehicle, a building, a frame) the push stalls: BOTH are put back |
-| any other (a car, a truck, a frame), or m over the limit | — | — | anything | **STOP**: the mover is put back; BOTH hurt once per contact by `FrameContacts.HarmFraction` (closing speed × the masses) |
+| any other (a car, a truck, a frame), or m over the limit | — | — | anything | **STOP**: the mover is put back; BOTH hurt once per contact by `FrameContacts.HarmFraction` (closing speed × the masses) × the struck face's `ArmourShare` (CE-3917, §6) |
 
 ⛔ What is NOT modelled (kinematic, never forces): a pushed car never turns or tips; one level of push (a pushed car meeting a car stalls the push); no piles. A crushed hulk is
 FLAT: nothing meets it again. A destroyed vehicle of any other kind is a hulk that still stops whoever drives into it.
@@ -124,3 +124,19 @@ wire.*
 | found while building | ⚠ a hull sent to a PLACE (`RamTarget` at a point) steers round a parked car — the avoidance gives way to vehicles; a tank crushes a car it RAMS (or one its driver runs into). Left as it is: steering round a car is realistic for an order to go somewhere |
 | rails | `FrameContactTests`: `CE5079_TheRule_…` (crush / push / stop by row) · `CE5078_ACarDrivenIntoAnother_…` (put back, hurt once, a spawned overlap never freezes) — each red-proved |
 | scenarios | `vv-tank-crushes-car` (the tank drives onto the pickup: centre 148, a stop holds it at about 144) · `vv-dozer-pushes-car` · `vv-car-rams-truck` — all pass; ⛔ each fails with the pass switched off |
+
+
+## 6. An armoured hull keeps only its armour's share of a contact's harm *(backend, `2026-12-29`; CE-3917; build-state: BUILT)*
+
+📌 Found by behaviors in `ua-hill-attack`: two T-72s driven through each other at ~9 m/s closing each lost 82 % of their health (2500 → 454) and the Hit fired their smoke.
+⛔ The mass law alone gave a 41 t tank a car's share at the same closing speed.
+
+| | rule |
+|---|---|
+| the share | `FrameContacts.ArmourShare(mm) = 1 / (1 + mm / 100)` — 0 mm (a car, a truck, a frame) keeps it all; 500 mm keeps 1/6 |
+| which armour | the face the OTHER hull came from (`ArmorModel.FacingOf`, kinetic) — a nose-first bump meets the front, a T-bone the side |
+| where | inside `FrameContacts.Hit`, so every hull-to-hull harm (the head-on stop, the dozer's push) takes it; a person struck by a vehicle (`VehicleImpactSystem`) is unchanged |
+| rail | `FrameContactTests.CE3917_AnArmouredHull_KeepsOnlyItsArmoursShareOfAContactsHarm` (red-proved: the share removed ⇒ both equal) |
+
+Rejected: a floor speed for armoured hulls — a step at one speed is not physical and would still let a fast ram cost 100 %; the struck face's armour scales
+smoothly and reuses the one armour model.

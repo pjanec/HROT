@@ -372,9 +372,26 @@ namespace Fdp.Toolkit.Terrain
             Hit(repo, frame, HarmFraction(closing, mf, mv), vehicle);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-3917</c> (behaviors' note: two T-72s touching at ~9 m/s each lost 82 % of their health) — the share of a contact's harm an ARMOURED
+        /// hull keeps: 1 / (1 + armour / <see cref="ArmourReferenceMm"/>), the armour the struck face carries (RHA mm, kinetic). 0 mm (a car, a truck, a
+        /// frame) keeps all of it; a T-72's ~500 mm front keeps 1/6. 📐 The mass law alone made a 41 t tank lose a car's share at the same closing speed.
+        /// </summary>
+        public static float ArmourShare(float armourMm) => armourMm <= 0f ? 1f : 1f / (1f + armourMm / ArmourReferenceMm);
+
+        /// <summary>⭐ <c>CE-3917</c> — the armour (mm) at which a hull keeps half a contact's harm.</summary>
+        public const float ArmourReferenceMm = 100f;
+
         private static void Hit(EntityRepository repo, Entity target, float fraction, Entity source)
         {
             if (fraction <= 0f || !repo.HasComponent<Health>(target) || repo.GetComponentRO<Health>(target).Current <= 0f) return;
+            // ⭐ CE-3917 — the struck face's armour: the face the other hull came FROM (cold: once per contact, never per frame)
+            if (repo.HasComponent<SimTransform>(target) && repo.HasComponent<SimTransform>(source)
+                && CombatTkb.TryGetTemplate(repo, target, out var t) && t.GetDescriptor<CombatPlatformDefDto>() is { } platform)
+            {
+                var face = ArmorModel.FacingOf(repo.GetComponentRO<SimTransform>(target), repo.GetComponentRO<SimTransform>(source).Position);
+                fraction *= ArmourShare(ArmorModel.ArmourFor(platform, face));
+            }
             float max = MathF.Max(1f, repo.GetComponentRO<Health>(target).Max);
             repo.Bus.Publish(new DamageAssessedEvent { HitEntity = target, TotalDamage = fraction * max, Effect = HitEffect.Kinetic, Source = source });
         }
