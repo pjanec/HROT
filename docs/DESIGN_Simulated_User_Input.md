@@ -366,13 +366,34 @@ The one red (`tr-device-replica-drop`) fails on S too. The map (file:line): S is
 
 **AS BUILT (TI-1, CE-4778, `1e8cd04edc`, coordinator `2026-12-01`).** The measurement switch is gone. `DebugApiService.InputWorld` = `PresentationWorld ?? _editorWorld ?? _dispatcher?.World` (`DebugApiService.cs:~1178`) and the scripted stations' world is `ScriptedWorld()` = `PresentationWorld ?? _world` (`DebugApiService.Panels.cs:160,174`): A on a composed run (`PresentationWorld` is set only when `Staged`, `EditorSubsystem.cs:2024`), else today's world. ⭐ DCP-5's paused step is ONE process-wide value, `DeviceClock.RunPausedStep` (backend's, set in `ScenarioVerification.Observe`, `:1592`), so it reaches the clock of EVERY world, A and S alike; my interim `IVerifyWorld.SimWorld` / `EditorVerifyWorld.SimWorld` / `DebugApiService.SimWorld` (per-world setter) were removed as dead at the merge (ruling 9; the tests take S from `NodeForTest.World`). Without the step on S's clock the merge kept the wall step and `tr-device-replica-drop` failed deterministically. **Rails:** `ScenarioChecksTests.TI1_TheRunsPausedStep_ReachesBothWorldsClocks` (red-proved: the `RunPausedStep` assignment in `Observe` removed) · `TheTrainingSeatsTests.TestInput_EntersTheWorldAPersonsDoes` (composed ⇒ `InputWorld` and the scripted world are A, not S, and A's bus knows `DeviceInputEvent`; red-proved with `HROT_THREADED_KERNEL=3`: `InputWorld` pointed back at S). **Sweep** (82 dv-/tr- scenarios with checks, `JOBS=3`): all pass as at the base except `dv-lock-lost` (fails at the base too, no golden). **17 goldens re-recorded**, each the one-tick (1/60 s) shift or its knock-on — `firedAt` / verdict times +1 tick, drone and posture positions one tick later, `dv-rws-remote` truck health 140→170 (a tick fewer rounds in); in-place edits (25–81 lines each, equal +/−, except drone-jammed +6, rws-mg +5, rws-modes +5, view-cycle −1: an extra component hash line): dv-drone-battery-out, -fly, -jammed, -paused, dv-lock-fire, dv-nolink-fixed, dv-retarget-in-flight, dv-rws-lock, -mg, -modes, -point, -remote, -two-guns, -unlocked, dv-steer-paused, dv-steer-unsteered, dv-view-cycle. **Not re-recorded, differ at the base too** (`blasts: 1 difference` row, same at `e1dede9f50` with the old path): dv-ltd-guided-bomb, dv-sight-procedure, dv-steer-in-flight, dv-steer-manual, dv-steer-view-toggle. **CE-1993 through the scenario path:** registration at `HrotSharedComponentRegistry.cs:240` reverted ⇒ 7 of 8 device scenarios FAIL (all but `tr-checkin-spawn`, which presses nothing); restored.
 
-### 8.1 ⚠ Known gap — input during a REVIEW *(backend, `2026-12-29`; CE-3907, measured in code; OPEN)*
+### 8.2 ⛔ SUPERSEDED by §8.1a — input during a REVIEW *(backend, `2026-12-29`; CE-3907; its cause and lean were overturned by ui's measurement below — the input is not lost, the hearing state is forgotten at the return. Backend's revised lean: a review does not move the device clock — tracker CE-3907)*
 
 Test input enters world A (`InputWorld`, this section's rule) and the A→S hop carries it. ⛔ While a `checks.review` shows the RECORDING in A (CE-6513), the
 scripted stations keep encoding into A each frame (`ScenarioVerification.cs:2708`) but A is not feeding the live sim ⇒ a device's `DeviceInputBinding` falls from
 `Script` to `Virtual` when its heal window expires, and the reviewed run records a different binding than the straight run. ⭐ Lean: hold test input (and a
 person's station) while a review shows A — buffered, or the review keeps the A→S input hop live — decided with ui (owner of the review); ⛔ never by sending
 the station to S (that skips A's bus, the CE-1993 trap this section closed).
+
+### 8.1a Measured — the gap is NOT lost input; the hearing state is forgotten on the return *(ui, `2026-12-29`; CE-6671 / CE-3907)*
+
+⛔ SUPERSEDES the cause given above (input encoded into A during the review) **for the headless editor tier**, the only one measured. Repro: T76's `checks.json` plus
+`"review": {"at": 12.3}` (a temporary copy, temporary log lines, both removed).
+
+| measured | |
+|---|---|
+| the review lasts ~1.1 s wall (`[Review] entered` → `returned to the live point`) | the encoder published **nothing** in it — there is no input to hold |
+| at the return, `DeviceTickSystem.cs:71`: the device clock went backwards ⇒ `Merge.ForgetAll()` | logged 40 ms after `returned to the live point` |
+| the first differing H5 snapshot is the return instant (t = 12.0167 s): `DeviceInputBinding` `Script`/`Heard 1` → `Virtual`/`0` | it stays so until the source's next heal (≤ 1 s wall) |
+
+⇒ A hold buffer changes nothing here (built, measured: the same H5 diff; then removed).
+
+**DECIDED and BUILT *(coordinator + ui, `2026-12-29`; CE-6671)*:**
+
+| what | as built |
+|---|---|
+| `DeviceInputBinding` | a derived reading of the input timers, which pause in a review and re-heal on the next input ⇒ H5 lists it as **not carried** (`ScenarioGolden.DerivedReadings`), never a difference |
+| the device behaviour restarting on the return (`InstanceId` 2 → 3) | real: ui's CE-6672 `RestartIfReconfigured` compared `DeviceParams` by REFERENCE and a restore gives a new, equal record ⇒ compared by VALUE now (📐 logged: `equal=True had={"fireModes":11} now={"fireModes":11}`) |
+| measured after | the T76 review repro: `return exact`. ⚠ `after different` stays: the trainee bodies' `SopState` / `RecentSenses` are two ticks off after the resume — present before this change, not investigated |
 
 ## 9. AS BUILT — TI-2 (ui, `2026-11-30`) *(supersedes §2's class picture and §6 R-5 / R-6 / R-8 where they differ)*
 
