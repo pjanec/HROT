@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Core;
@@ -74,6 +75,19 @@ public sealed class StationFollowsItsBuildingTests
         Assert.Equal(new Vector3(80f, 80f, 0f), (Vector3)w.GetComponentRO<SimTransform>(other).Position);
         Assert.Equal(new[] { "Move" }, steps.Outer.ToArray());
         Assert.Null(GroupTransform.ForGrab(w, NoSelection(w), null, post, withMembers: true));   // the post alone moves alone
+    }
+
+    /// <summary>⭐ CE-6696 — turning the building swings the post round its pivot and turns it by the same, one step. 🔴 Red-proof: <c>SwingPosts</c> not called ⇒ the post stays ⇒ red.</summary>
+    [Fact]
+    public void CE6696_TurningTheBuilding_SwingsItsPostRoundThePivot_InOneStep()
+    {
+        var (w, house, post, other, steps) = World();
+        Assert.True(TerrainFeatureOps.SetHeading(w, house, 90f));
+        var p = (Vector3)w.GetComponentRO<SimTransform>(post).Position;
+        Assert.True(Vector3.Distance(new Vector3(11f, 40f, 0f), p) < 1e-3f, $"(40,9) turned 90 deg about (10,10) is (11,40), not {p}");
+        Assert.True(Math.Abs(Fdp.Core.SimMath.ExtractYaw(w.GetComponentRO<SimTransform>(post).Rotation) - MathF.PI / 2f) < 1e-3f, "it turned with it");
+        Assert.Equal(new Vector3(80f, 80f, 0f), (Vector3)w.GetComponentRO<SimTransform>(other).Position);
+        Assert.Single(steps.Outer);
     }
 
     /// <summary>🔴 Red-proof: <c>DeleteUnits</c> not asking for the posts ⇒ the post stays ⇒ red.</summary>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -50,8 +50,8 @@ public sealed class AnimalAreaDetailsViewTests
     public void TheTab_IsOfferedForOneAnimalArea_TitledAnimalArea_RequiringItsComponent()
     {
         var (w, e) = World();
-        var d = AnimalAreaDetailsViewDescriptor.For(() => w);
-        Assert.Equal("Animal area", d.Title);
+        var d = AnimalAreaDetailsViewDescriptor.For(() => w, () => null);
+        Assert.Equal("Population area", d.Title);
         Assert.Contains(typeof(AnimalArea), d.Requires);
         Assert.True(d.AppliesTo(Context(e)));
     }
@@ -73,7 +73,7 @@ public sealed class AnimalAreaDetailsViewTests
         Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
         var (w, e) = World(AnimalSpecies.Pig);
         var rec = new Recorder(); EditSteps.Install(w, rec);
-        var view = new AnimalAreaDetailsView(() => w);
+        var view = new AnimalAreaDetailsView(() => w, () => null);
         using var frame = UiFrameHarness.Begin(420, 300);
         new EditorFontService().Initialize(1f, 1f);
         void Draw()
@@ -102,5 +102,53 @@ public sealed class AnimalAreaDetailsViewTests
         Click(frame, Draw, (rects["enclosed"].Min + rects["enclosed"].Max) * 0.5f);
         Assert.Equal(0, w.GetComponentRO<AnimalArea>(e).Enclosed);
         Assert.Equal(new[] { "begin Open animal area", "end" }, rec.Log);
+    }
+
+    /// <summary>⭐ CE-13305 — the civilian half: turning an area civilian gives it adult men and their routine, types append / remove, the cap is the civilians', each write ONE step.
+    /// 🔴 Red-proof (compiles): <c>Edit</c>'s unchanged test not reading the types ⇒ a type write is dropped ⇒ red.</summary>
+    [Fact]
+    public void CE13305_TheCivilianWrites_AreOneStepEach()
+    {
+        var (w, e) = World();
+        var rec = new Recorder(); EditSteps.Install(w, rec);
+        Assert.True(AnimalAreaOps.SetKind(w, e, AreaPopulationKind.Civilian));
+        var a = w.GetComponentRO<AnimalArea>(e);
+        Assert.Equal((AreaPopulationKind.Civilian, (TkbTypeId)1101, "CivilianHsm"), (a.Kind, a.Type0, a.Behavior.ToString()));
+        Assert.True(AnimalAreaOps.SetType(w, e, 1, (TkbTypeId)1102));
+        Assert.True(AnimalAreaOps.SetType(w, e, 0, TkbTypeId.None));       // remove the first: the second moves up
+        a = w.GetComponentRO<AnimalArea>(e);
+        Assert.Equal(((TkbTypeId)1102, TkbTypeId.None), (a.Type0, a.Type1));
+        Assert.True(AnimalAreaOps.SetCount(w, e, 1000));
+        Assert.Equal(300, w.GetComponentRO<AnimalArea>(e).Count);
+        Assert.True(AnimalAreaOps.SetBehaviour(w, e, ""));
+        Assert.Equal(5, rec.Log.Count(l => l.StartsWith("begin ", StringComparison.Ordinal)));
+    }
+
+    [SkippableFact]
+    public void CE13305_ACivilianArea_DrawsKindTypesCountBehaviourAndSeed_InOneColumn()
+    {
+        Skip.IfNot(UiFrameHarness.IsAvailable(), UiFrameHarness.UnavailableReason);
+        var (w, e) = World();
+        var tkb = Hrot.Map.Common.HrotEnvironment.CreateTkb();
+        w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(tkb);
+        AnimalAreaOps.SetKind(w, e, AreaPopulationKind.Civilian);
+        AnimalAreaOps.SetType(w, e, 1, (TkbTypeId)1102);
+        var view = new AnimalAreaDetailsView(() => w, () => null);
+        using var frame = UiFrameHarness.Begin(460, 360);
+        new EditorFontService().Initialize(1f, 1f);
+        void Draw()
+        {
+            ImGui.SetNextWindowPos(new Vector2(10, 10)); ImGui.SetNextWindowSize(new Vector2(440, 320));
+            ImGui.Begin("Details — Population area##pa");
+            view.Draw(Context(e), "rail");
+            ImGui.End();
+        }
+        frame.StepN(6, Draw);
+        if (Environment.GetEnvironmentVariable("HROT_RAIL_SHOTS") is { Length: > 0 } dir) { Directory.CreateDirectory(dir); frame.Screenshot(Path.Combine(dir, "population-civilians.png")); }
+        var r = view.Rects;
+        foreach (var k in new[] { "kindAnimals", "kindCivilians", "type0", "type1", "remove0", "addType", "count", "behaviour", "seed" }) Assert.True(r.ContainsKey(k), $"the form drew '{k}'");
+        Assert.False(r.ContainsKey("species"));
+        Assert.False(r.ContainsKey("enclosed"));
+        foreach (var k in new[] { "type0", "type1", "addType", "count", "behaviour", "seed" }) Assert.True(Math.Abs(r[k].Min.X - r["kindAnimals"].Min.X) < 4f, k + " in the one value column");
     }
 }
