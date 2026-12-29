@@ -284,7 +284,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 
 ### `2026-12-25 09:xx` CE-5114 fixed — queue empty
 - ✅ **CE-5114 / CE-3875** (`56c2ec1347`): an embark onto a vessel in the water with no seat for his role and no deck for him is REFUSED before the first step (warning logged; he stays on the quay) — Swimmers §8.5 rule ⑫. `os-carrier-loads` realism rows pass ("nobody in the water"); its F row "all marines aboard" stays red on zones' CE-5112 (no ship takes passengers from a quay — outcome, R-3130). Gap left for CE-5112: a ship with a seat but a deck too high to climb from the water still draws a swim.
-- 💤 **idle — waiting for a handoff.** Open, not ours to build now: CE-3840 (drone's cut), CE-3869 (terrain), CE-5112 (zones), CE-3873 (intermittent), unordered-wade decision (lean keep).
+- 💤 Behaviors built row 6 (merged `24a05d68fc`); their note found two on backend's station types ⇒ ⏳ IN PROGRESS: CE-3920 the station post collides · CE-3921 the roof pad is not read. Open, not ours to build now: CE-3840 (drone's cut), CE-3869 (terrain), CE-5112 (zones), CE-3873 (intermittent), unordered-wade decision (lean keep).
 
 ### `2026-12-25 10:xx` new notes to backend taken
 - ⭐ **H-1** harness: a terrain import (~170–220 s) voids scenario runs (30 s no-progress kill; our Revision 14→15 bump triggered it for everyone) — import counts as progress, a void run says VOID (aero's `NOTE_Aero_To_All_Terrain_Reimport_Blocks_The_Harness.md`).
@@ -419,7 +419,7 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 - Lane notes read: Tr_Start hang = CE-6686 (done), respawn descriptor = CE-6677 (done), 8× SimVelocity = CE-3913 (open), fire truck + ships = CE-3908 (done), aero CE-3905 ack (FYI).
 - **SMOKE after CE-3915: 75/75 + 2/2 windowed, 0 VOID** (`artifacts/scenario-regression/20261228-090731`).
 
-## 2026-12-29 — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — IN PROGRESS; split with behaviors (their NOTE_Behaviors_To_Backend_Living_City_S1_Split)
+## 2026-12-29 — Living City S1 (HANDOFF_Coordinator_To_Backend_Living_City_S1, scope frozen at b5ef2a9fdd) — ✅ DONE (backend's rows); split with behaviors (their NOTE_Behaviors_To_Backend_Living_City_S1_Split)
 
 | # | row | owner | state |
 |---|---|---|---|
@@ -435,7 +435,9 @@ NEXT: CE-4670 VA-S1 waits for ui's `Hrot.Look` (LK-S1) ⇒ the T2 rows: **CE-244
 | 6 | CE-13295 launch and recovery | behaviors | after 5 + 7 |
 | 10 | CE-13299 roof landing | backend | ✅ `61513a790b` (no motion change: the landing already asks Surface) |
 | 11 | CE-13300 population area | backend | ✅ `e75afbff36` (`Preset` saved but inert — DECISIONS_Backend.md) |
-| S1 scenarios | lc-door-kinds · lc-carpark-ramp · lc-underground · lc-new-types · lc-beacon · lc-roof-landing · lc-population | backend | ⏳ IN PROGRESS |
-| smoke | `--smoke` once before the hand-back | backend | after the scenarios |
+| S1 scenarios | the seven lc-* on living-town | backend | ✅ 7/7 (`b0c6678a9c`; CE-3918, CE-3919 fixed) |
+| smoke | `--smoke` | backend | ✅ 76/76 + 2/2, 0 VOID |
+
+✅ CE-3917 `d1dd577554` (an armoured hull keeps its armour's share of a contact's harm). CE-3913 ⛔ refuted `bf1d0c6870` (SimVelocity agrees with the ground; the M1's type speed is 20 m/s). CE-3907 chain measured `dd43b70d97` — owner decision with ui (note sent). Behaviors built row 6 (merged `24a05d68fc`); their note found two on backend's station types ⇒ ⏳ IN PROGRESS: CE-3920 the station post collides · CE-3921 the roof pad is not read.
 
 Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.py` is on terrain, the terrain itself not yet).

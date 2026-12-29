@@ -699,7 +699,10 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal(stock.Select(s => ((long)s.Item1, s.Item2)),
                              t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneStockDto>()!.Entries.Select(e => (e.Type, e.Count)));
                 Assert.Equal(type == TkbEntityTypes.Station_Hospital, t.GetDescriptor<HospitalDto>() is { BedsP1: > 0 });
-                Assert.Equal(0f, t.GetDescriptor<VehicleParametersDto>()!.MaxSpeedFwd);   // static
+                Assert.Null(t.GetDescriptor<VehicleParametersDto>());   // ⭐ CE-3920 — a marker: no kinematics, no collider
+                Assert.Null(t.GetDescriptor<LocomotionDto>());
+                Assert.Null(t.GetDescriptor<CombatPlatformDefDto>());   // ⭐ CE-3920 — no combat platform: the translator would give it a collider
+                Assert.Equal(0.6f, t.GetDescriptor<BodyGeometryDto>()!.Length);   // its size only
                 Assert.True(dis.Add(t.DisType.ToString()), $"type {type} shares its DIS {t.DisType}");
             }
 
@@ -2025,6 +2028,55 @@ namespace Hrot.Map.Common.Tests
             Assert.NotEqual(0, layer & Fdp.Toolkit.Combat.CombatConstants.CombatCollisionLayer);
             Assert.Equal(0, layer & Fdp.Toolkit.Combat.CombatConstants.BulletCollisionLayer);
             Assert.NotEqual(0, layer & ~Fdp.Toolkit.Combat.CombatConstants.BulletCollisionLayer);   // the round's mask meets it
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3920</c> — a station post is a marker, not an obstacle: built through the production translator set, an ambulance driven through
+        /// the post's spot (onto its bay point from behind) is neither stopped nor hurt, and the post is not hurt either. 🔴 Red-proof (compiles):
+        /// the station given <c>WithPhysics</c> (and health) again ⇒ the ambulance is put back and both are hurt.
+        /// </summary>
+        [Theory]
+        [InlineData(TkbEntityTypes.Station_Hospital)]
+        [InlineData(TkbEntityTypes.Station_Fire)]
+        public void CE3920_AVehicleDrivenThroughAStationPost_IsNeitherStoppedNorHurt(long stationType)
+        {
+            using var w = new Fdp.Core.EntityRepository();
+            HrotSharedComponentRegistry.RegisterAll(w);
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>())
+                w.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FramedBuilding>()) w.RegisterComponent<Fdp.Toolkit.Terrain.FramedBuilding>();
+            if (!w.Bus.IsRegistered<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) w.RegisterEvent<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>();
+            // the kinematics the production hosts register (the translators skip an unregistered component)
+            if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) w.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            if (!w.IsComponentTypeRegistered<global::CarKinem.Core.VehicleParams>()) w.RegisterComponent<global::CarKinem.Core.VehicleParams>();
+            var db = BuildDatabase();
+            w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+
+            Fdp.Core.Entity Spawn(long type, float x)
+            {
+                var e = w.CreateEntity();
+                var template = db.GetByType(type)!;
+                foreach (var t in Hrot.Core.Tkb.TkbTranslatorSet.Base()) t.Inject(w, e, template);
+                w.AddComponent(e, new Fdp.Core.SimTransform { Position = new System.Numerics.Vector3(x, 0f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+                return e;
+            }
+            var post = Spawn(stationType, 0f);
+            var ambulance = Spawn(TkbEntityTypes.Truck_Ambulance, -5f);   // clear of it (half length 2.95 m)
+
+            Assert.True(Fdp.Toolkit.Motion.Locomotions.IsVehicle(w, ambulance));   // the ambulance is a hull (the rail is not vacuous)
+
+            var contacts = new Fdp.Toolkit.Terrain.FrameContacts();
+            contacts.HoldVehicles(w, 0.1f, 1.0);
+            contacts.Remember(w);
+            var at = new System.Numerics.Vector3(-1f, 0f, 0f);             // into the post's spot
+            w.SetComponent(ambulance, new Fdp.Core.SimTransform { Position = at, Rotation = System.Numerics.Quaternion.Identity });
+            contacts.HoldVehicles(w, 0.1f, 1.1);
+            w.Bus.SwapBuffers();
+
+            Assert.Equal(at.X, w.GetComponentRO<Fdp.Core.SimTransform>(ambulance).Position.X, 3);   // not put back
+            Assert.Equal(0, contacts.VehicleStops);
+            Assert.Empty(w.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>().ToArray());
+            Assert.False(w.HasComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>(post));   // no collision body at all
         }
 
         /// <summary>

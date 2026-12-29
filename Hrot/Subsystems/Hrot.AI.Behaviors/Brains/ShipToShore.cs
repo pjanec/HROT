@@ -16,6 +16,7 @@ using Fdp.Toolkit.Motion;
 using Fdp.Toolkit.Navigation;
 using Fdp.Toolkit.NetworkSpawning.Events;
 using Fdp.Toolkit.Replication;
+using Fdp.Toolkit.Terrain;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Squad.Command;
 using Fdp.Toolkit.Squad.Components;
@@ -213,11 +214,16 @@ namespace Hrot.AI.Behaviors.Brains
         /// A boat of a wave, back home and empty: taken back into its ship's stock and removed with its crew (NV-18). A damaged boat is not taken back (R-6). Its
         /// way home is its wave's last order (a move to the launch point), so a boat just launched beside the ship — empty for the frames before its men are seated —
         /// is never taken back.
+        /// <para>⭐ <c>CE-13295</c> (Urban Incident §19.3) — the same rule for a STATION's vehicle (its HQ's type carries <c>StationDto</c>; a ground vehicle, or a
+        /// landed helicopter): its order's destination and itself within <see cref="StationRecoverMetres"/> of the bay, at rest, nobody aboard but its seat-preset
+        /// crew. Then the bay's Garage door is closed. ⭐ <c>CE-3921</c> — an aircraft of a station with a roof pad is home at the PAD
+        /// (<see cref="DroneStrikeGroups.TryPadOf"/>), and no door is shut after it.</para>
         /// </summary>
         public static bool TryRecover(EntityRepository world, Entity boat)
         {
             if (world.GetLifecycleState(boat) == EntityLifecycle.TearDown || !world.HasComponent<NavigationIntent>(boat) || !world.HasComponent<NavigationStatus>(boat)) return false;
-            if (Locomotions.DomainOf(Locomotions.Of(world, boat)) != MotionDomain.Naval || AirHolds.AnyLiveAboard(world, boat)) return false;
+            bool naval = Locomotions.DomainOf(Locomotions.Of(world, boat)) == MotionDomain.Naval;
+            if (naval && AirHolds.AnyLiveAboard(world, boat)) return false;
             if (world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>() && world.HasComponent<Fdp.Toolkit.Combat.Components.Health>(boat))
             {
                 ref readonly var h = ref world.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(boat);
@@ -226,11 +232,20 @@ namespace Hrot.AI.Behaviors.Brains
             var ship = DroneHqs.HqOf(world, boat);
             if (ship.IsNull || !world.HasComponent<DroneStock>(ship) || !DroneHqs.Stands(world, ship) || !world.HasComponent<TkbIdentity>(boat)) return false;
             float fwd = 6f, aside = 0f;
-            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, ship, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is { } dto) { fwd = dto.LaunchForwardM; aside = dto.LaunchSideM; }
+            bool station = false;
+            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, ship, out var t))
+            {
+                if (t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is { } dto) { fwd = dto.LaunchForwardM; aside = dto.LaunchSideM; }
+                station = t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() != null;
+            }
+            if (!naval && (!station || !AtRestForTheStation(world, boat))) return false;
             var home = DroneHqs.LaunchPointOf(world, ship, fwd, aside);
+            bool atPad = false;
+            if (station && Locomotions.IsAircraft(world, boat) && DroneStrikeGroups.TryPadOf(world, ship, out var pad)) { home = pad; atPad = true; }
+            float radius = naval ? RecoverMetres : StationRecoverMetres;
             Vector3 to = world.GetComponentRO<NavigationIntent>(boat).FinalDestination;
-            if (Flat(to, home) > RecoverMetres) return false;   // not on its way home
-            if (Flat(world.GetComponentRO<SimTransform>(boat).Position, home) > RecoverMetres) return false;
+            if (Flat(to, home) > radius) return false;   // not on its way home
+            if (Flat(world.GetComponentRO<SimTransform>(boat).Position, home) > radius) return false;
             var stock = world.GetComponentRO<DroneStock>(ship);
             if (!DroneStocks.Put(ref stock, (long)world.GetComponentRO<TkbIdentity>(boat).TkbType, recovered: true)) return false;
             world.SetComponent(ship, stock);
@@ -241,11 +256,59 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int i = 0; i < PassengerBuffer.Capacity; i++)
                 {
                     var o = seats.Passengers[i];
-                    if (!o.IsNull && world.IsAlive(o)) Remove(world, o, "crew of a boat back in its ship's stock");
+                    if (!o.IsNull && world.IsAlive(o)) Remove(world, o, naval ? "crew of a boat back in its ship's stock" : "crew of a vehicle back in its station's stock");
                 }
             }
-            Remove(world, boat, "boat back in its ship's stock");
+            Remove(world, boat, naval ? "boat back in its ship's stock" : "vehicle back in its station's stock");
+            if (!naval && !atPad) CloseBayDoor(world, ship, home);
             return true;
+        }
+
+        /// <summary>⭐ <c>CE-13295</c> — how near the bay point (m) a station's vehicle, and its order's destination, must be to be taken back.</summary>
+        public const float StationRecoverMetres = 6f;
+
+        /// <summary>⭐ <c>CE-13295</c> — slower than this (m/s) a station's vehicle is at rest.</summary>
+        public const float StationRestSpeed = 0.5f;
+
+        /// <summary>
+        /// ⭐ <c>CE-13295</c> — a station's vehicle may be taken back: landed, at rest, and nobody alive rides in a seat that has no preset — the ambulance's
+        /// paramedic sits in a PASSENGER seat and is crew; a patient in the back is not.
+        /// </summary>
+        private static bool AtRestForTheStation(EntityRepository world, Entity vehicle)
+        {
+            if (world.IsComponentTypeRegistered<FlightState>() && world.HasComponent<FlightState>(vehicle) && world.GetComponentRO<FlightState>(vehicle).Airborne != 0) return false;
+            if (world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(vehicle)
+                && world.GetComponentRO<SimVelocity>(vehicle).Linear.LengthSquared() > StationRestSpeed * StationRestSpeed) return false;
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(vehicle)) return true;
+            Fdp.Toolkit.Tkb.Domain.CarrierDefDto? carrier = null;
+            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, vehicle, out var t)) carrier = t?.GetDescriptor<Fdp.Toolkit.Tkb.Domain.CarrierDefDto>();
+            var seats = world.GetComponentRO<PassengerBuffer>(vehicle);
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var o = seats.Passengers[i];
+                if (o.IsNull || !world.IsAlive(o)) continue;
+                if (carrier == null || i >= carrier.Seats.Count || carrier.Seats[i].StartWith == 0) return false;
+            }
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13295</c> (§19.3) — the recovery shuts the bay: a Close command to the Garage door of the station's building nearest the bay point.</summary>
+        private static void CloseBayDoor(EntityRepository world, Entity station, Vector3 bay)
+        {
+            if (!world.Bus.IsRegistered<DoorCommandEvent>() || !StationSites.TryBuildingOf(world, station, out int building)) return;
+            if (world.GetSingletonManaged<TerrainWorld>() is not { } terrain) return;
+            int nearest = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < terrain.Doors.Count; i++)
+            {
+                var def = terrain.Doors[i];
+                if (terrain.Panels[def.Panel].Building != building || terrain.DoorKindOf(i) != TerrainDoorKind.Garage) continue;
+                float d = Vector2.DistanceSquared(def.Center, new Vector2(bay.X, bay.Y));
+                if (d < best) { best = d; nearest = i; }
+            }
+            if (nearest < 0) return;
+            var door = TerrainObjects.Find(world, terrain.Doors[nearest].Key);
+            if (!door.IsNull) world.Bus.Publish(new DoorCommandEvent { Door = door, Verb = DoorVerb.Close, Actor = station });
         }
 
         private static void Remove(EntityRepository world, Entity e, string why)
