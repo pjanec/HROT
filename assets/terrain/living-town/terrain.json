@@ -9,5 +9,12 @@
  "roadNetworks": [
   "roads.json"
  ],
- "world": "living-town.world.geojson"
+ "world": "living-town.world.geojson",
+ "sumoNet": {
+  "file": "living-town.net.xml",
+  "anchor": [
+   1000.0,
+   1000.0
+  ]
+ }
 }

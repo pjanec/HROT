@@ -201,6 +201,41 @@ public sealed class SumoNetPlacementTests
         Assert.Null(TrafficNetCache.Of(world));
     }
 
+    // ── living-town (CE-13307) ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// ⭐ <c>CE-13307</c> (step 3) — the committed <c>living-town</c> net, placed by its <c>terrain.json</c> anchor: every Garage door (the four stations, the two
+    /// houses) and both car-park gaps, and the apron 8 m south of each, is within SUMO's snap radius of a drivable lane — so a car sent there is taken on the net.
+    /// 🔴 Red-proof: ask 15 m further south ⇒ <c>onNet</c> false.
+    /// </summary>
+    [Fact]
+    public void CE13307_EveryBayAndApronOfLivingTown_IsWithinSumosSnapRadius()
+    {
+        string definitionPath = Path.Combine(TerrainRoot(), "living-town", "terrain.json");
+        var definition = TerrainFolderWorld.ReadDefinition(definitionPath);
+        var net = definition.SumoNet!;
+        var model = NetworkParser.ParseXml(File.ReadAllText(Path.Combine(Path.GetDirectoryName(definitionPath)!, net.File)));
+        var placement = SumoNetPlacement.For(model, net, TerrainGeoFrame.Of(definition.Origin, definition.Utm));
+        var world = TerrainFolderWorld.ReadWorld(definitionPath, definition, "living-town")!;
+
+        var ways = new List<System.Numerics.Vector2>();
+        for (int i = 0; i < world.Doors.Count; i++)
+            if (world.DoorKindOf(i) == TerrainDoorKind.Garage) ways.Add(world.Doors[i].Center);
+        Assert.Equal(7, ways.Count);
+        int park = Enumerable.Range(0, world.Buildings.Count).Single(i => world.Buildings[i].Label == "car-park");
+        foreach (var panel in world.Panels.Where(x => x.Building == park))
+            foreach (var gap in panel.Openings.Where(o => o.Kind == TerrainOpeningKind.Gap))
+                if (gap.SillZ < 0.5f) ways.Add(panel.A + System.Numerics.Vector2.Normalize(panel.B - panel.A) * (gap.At + gap.Width / 2f));
+        Assert.Equal(9, ways.Count);
+
+        foreach (var way in ways)
+            foreach (var point in new[] { way, way - new System.Numerics.Vector2(0f, 8f) })
+            {
+                Assert.True(TrafficRoadPoint.Near(model, placement, point, out _, out bool onNet));
+                Assert.True(onNet, $"({point.X:0.0}, {point.Y:0.0}) is {TrafficRoadPoint.OffNet(model, placement, point):0.0} m from a lane");
+            }
+    }
+
     private static string TerrainRoot()
     {
         return Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!);
