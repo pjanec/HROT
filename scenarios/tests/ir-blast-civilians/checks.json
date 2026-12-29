@@ -1,0 +1,85 @@
+{
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.1 / \u00a721.2 (CE-13312, CE-13313) - civilians after a blast; SD-1..SD-3, SD-5 (PLAN_Living_City \u00a77)",
+  "runFor": 120,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the bomb bursts",
+      "on": "blast",
+      "n": 1
+    },
+    {
+      "name": "near survivors drop flat within 2 s",
+      "on": "field",
+      "who": "*Near civilian",
+      "path": "StanceStatus.CurrentStance",
+      "op": "==",
+      "value": "Prone",
+      "quantifier": "atLeast:6",
+      "after": "the bomb bursts",
+      "before": "the bomb bursts+2"
+    },
+    {
+      "name": "a far man drops flat too",
+      "on": "field",
+      "who": "*Far civilian",
+      "path": "StanceStatus.CurrentStance",
+      "op": "==",
+      "value": "Prone",
+      "quantifier": "atLeast:1",
+      "after": "the bomb bursts",
+      "before": "the bomb bursts+2"
+    },
+    {
+      "name": "someone freezes (Cower, crouched) after the drop",
+      "on": "field",
+      "who": "*civilian",
+      "path": "CivilianState.Mode",
+      "op": "==",
+      "value": "Cower",
+      "quantifier": "atLeast:1",
+      "after": "the bomb bursts+6",
+      "before": "the bomb bursts+30"
+    },
+    {
+      "name": "far men run clear of the blast (60 m)",
+      "on": "far",
+      "who": "*Far civilian",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "m": 58,
+      "quantifier": "atLeast:3",
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "nobody far runs toward the blast while the others flee (onlookers may return later, \u00a721 diagram)",
+      "never": {
+        "on": "near",
+        "who": "*Far civilian",
+        "point": [
+          145,
+          150,
+          0
+        ],
+        "within": 15
+      },
+      "after": "the bomb bursts+3",
+      "before": "the bomb bursts+20"
+    },
+    {
+      "name": "a wounded man walks to the collection point",
+      "on": "near",
+      "who": "*civilian",
+      "point": [
+        150,
+        100,
+        0
+      ],
+      "within": 6,
+      "after": "the bomb bursts"
+    }
+  ]
+}

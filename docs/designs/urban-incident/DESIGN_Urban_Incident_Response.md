@@ -1305,7 +1305,7 @@ number is refused.
 | the head count is not kept | `PendingRequest` has no count; `StaffSystems.Fold` keeps `Count` only for `FireSupport` (as `Rounds`) ⇒ "Casevac ×4" reaches the picture as ONE request. The number is on the report and in `SquadReportLog`. ⇒ row 4's `IncidentPicture` (SD-10) folds the count, or `PendingRequest` gains one |
 | requests can be pushed out | `CommandPicture` holds 4 requests, oldest dropped first; nothing answers `Police` yet ⇒ row 4's HQ must consume them |
 
-### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: READY-TO-BUILD — R-4456; waits on backend CE-13308 `PanicRun`, CE-13310 the shelter query)*
+### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: BUILT `2026-12-29` — R-4456; as-built table at the end of this section; scenario `ir-blast-civilians`)*
 
 **INVENTORY** *(queries run, beside §20's)*: `Fear` (`Creatures/CreatureComponents.cs:23`) keeps where / when the last fright came from, NOT its class — two
 padding bytes left · `CivilianFearSystem.cs:90` writes `FrightFrom` / `HeardAt` from the heard sound, which knows its `SoundSourceClass` · the HSM guards
@@ -1336,3 +1336,16 @@ stateDiagram-v2
 | flee until clear | `Panic`'s run goal = row 2's `ClearOfBlast` (60 m from `FrightFrom`) when the fright was a blast; the fixed `FleeMetres` step otherwise | a new flee helper — `ClearOfBlast` exists |
 | shelter | the existing ask, with the blast point as the query's input (backend's CE-13310 decides the input's slot) | the brain filtering buildings — R-2037 / R-3151 |
 | `PanicRun` | the gesture while `Panic` moves (`GestureKind.PanicRun`, backend's CE-13308) | — |
+
+**As built `2026-12-29`** *(`8bf658ec7a`, `e35e348675`; the live run's fixes below)* — the table holds, plus what `ir-blast-civilians` found in a REAL run
+(the unit rails had injected the fright, so none of these showed there):
+
+| found live | root cause | fix |
+|---|---|---|
+| nobody heard the bomb | a charge's burst had no carry — its "shooter" is the carrier, a man with no burst | `CE-2628`: the munition states its own carry ([Sensing §8.2](../../DESIGN_Thermal_And_Acoustic_Sensing.md)) |
+| the Neutral crowd still heard nothing | the hearing's own-side rule dropped the Neutral bomber's blast | `CE-2629`: a civilian hears his own side's LOUD sounds — one rule, `AcousticPerception.HisOwnSide` |
+| far men sheltered beside the blast | crowd contagion copied the neighbour's fright POINT but zeroed its CLASS ⇒ "not a blast" ⇒ the SD-3 run-until-clear gate let go | `CrowdSystem` copies the class with the point (rail `CrowdSystemTests.CE13312_CaughtFear_KeepsTheFrightsClass_…`) |
+| five of eight men 30–36 m off got up Alarmed and stayed | the 2–4 s drop faded the blast's 0.66 below panic 0.6 before the getting-up guards read it | `DropState.Peak` — he gets up with the highest fear he reached while down (rail `CE13312_HeGetsUp_WithTheFearTheBlastGaveHim_…`) |
+| — | SD-4 | the shelter ask carries the blast as its point (`BlastAim`, context slot 1 — backend's CE-13310 NOTE); a new blast that moves it re-asks |
+
+⭐ The scenario's "nobody far runs toward the blast" holds for the FLIGHT (burst +3 … +20 s) — the diagram's onlookers return afterwards, by design.
