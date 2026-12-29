@@ -28,8 +28,9 @@ namespace Hrot.Editor.Director
         private readonly Func<bool>? _inReview;   // ⭐ U-4 — the editor's time facade's Mode == Review (the station's own source)
 
         public EditorVerifyWorld(Func<EntityRepository?> world, IShotWorld units, Func<int, string?> behaviourName, Func<DebugApiService?> service,
-                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<CarKinem.Trajectory.TrajectoryPoolManager?>? trajectories = null)
+                                 Func<TrainingHostSlot?>? trainingSlot = null, Action? resetSeats = null, Func<Hrot.Presentation.DebugApi.IClusterMasterControl?>? master = null, Func<bool>? inReview = null, Func<int, Hrot.UI.Common.Panels.IDebriefController?>? debriefOf = null, Func<Hrot.Training.Hosting.TrainingHost?>? trainingHost = null, Func<CarKinem.Trajectory.TrajectoryPoolManager?>? trajectories = null, Func<System.Collections.Generic.IReadOnlyList<string>?>? closedEdges = null)
         {
+            _closedEdges = closedEdges;
             _trajectories = trajectories;
             _trainingHost = trainingHost;
             _master = master; _inReview = inReview; _debriefOf = debriefOf;
@@ -70,6 +71,12 @@ namespace Hrot.Editor.Director
         public System.Collections.Generic.IReadOnlyList<int> OfType(long type) => VerifyWorldNames.OfType(_world(), type);
 
         public string? NameOfEntityIndex(int index) => VerifyWorldNames.NameOfEntityIndex(_world(), index);
+
+        public int? KeyedUnit(string key) => VerifyWorldNames.Keyed(_world(), key);   // ⭐ CE-13290
+
+        private readonly Func<System.Collections.Generic.IReadOnlyList<string>?>? _closedEdges;
+        /// <summary>⭐ CE-13290 — the editor's own traffic runtime (it is its own traffic node).</summary>
+        public System.Collections.Generic.IReadOnlyList<string>? ClosedEdges() => _closedEdges?.Invoke();
 
         /// <summary>⭐ CE-1996 / TI-4 — through the debug service's <c>/ui</c> handlers (the routes an agent calls), on this frame's UI thread.</summary>
         public string? Ui(UiAction ui, int? unit) => Service.RunUiAction(ui, unit);

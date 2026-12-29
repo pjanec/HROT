@@ -287,7 +287,7 @@ namespace Hrot.Editor.Director
             if (loaded.Value is not { } checks) { _ctx.Fail(string.Join("; ", loaded.Problems)); return null; }
             _ctx.Units.Reset();
             _verifyWorld?.BeginTrainingRun();   // ⭐ CE-4723 (TG-5) — a FRESH training host for this run: no check-in, attempt or moved clock inherited
-            var missing = ScenarioVerification.MissingNames(checks, _ctx.Units);
+            var missing = ScenarioVerification.MissingNames(checks, _ctx.Units, _verifyWorld);
             if (missing.Count > 0) { Report.Problems.AddRange(missing); _ctx.Fail("the checks name what this scenario does not have"); return null; }
             // ⭐ CE-4045 H1a — a replay check compares the run with its own recording, not with golden.json (a live run is not the preview
             //   the golden was recorded from — RH-2), every component in full, every second at least (📐 ua-tank-ammo's 10 s grid gave 7

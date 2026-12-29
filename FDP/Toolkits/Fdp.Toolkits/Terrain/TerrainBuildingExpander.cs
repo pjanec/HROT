@@ -448,7 +448,7 @@ namespace Fdp.Toolkit.Terrain
 
         /// <summary>§3b K2 — <c>"&lt;terrain&gt;/&lt;building&gt;/&lt;doorId&gt;"</c>; a world built without a name drops the first part.</summary>
         public static string DoorKey(string? terrain, string? building, string doorId)
-            => string.Join('/', new[] { terrain, building, doorId }.Where(p => !string.IsNullOrEmpty(p)));
+            => TerrainObjects.DoorKey(terrain, building, doorId);
 
         private static TerrainDoorKind ParseDoorKind(string? text, string where) => text switch
         {
