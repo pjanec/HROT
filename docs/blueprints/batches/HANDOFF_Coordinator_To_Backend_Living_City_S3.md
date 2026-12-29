@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: Living City S3, the engine half (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"let's focus on S3, S4, S5 which i need before S2 and let's use just those S2 features needed for that"* ·
+Dispatched at `9ca6704e17`. 🔒 User, `2026-12-29`: *"let's focus on S3, S4, S5 which i need before S2 and let's use just those S2 features needed for that"* ·
 *"yes please write the handoffs"*.
 
 **What S3 is:** a blast in a living town — civilians drop, freeze or flee and shelter away from it, the wounded walk to a collection point, rooms catch fire, and the
