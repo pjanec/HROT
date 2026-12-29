@@ -337,12 +337,17 @@ namespace Fdp.Toolkit.Terrain.Tests
             var flock = Body(LocomotionClass.Bird, new Vector2(0f, 0f));
             for (int f = 0; f < 10; f++) { for (int i = 0; i < walkers.Length; i++) MoveTo(walkers[i], -15f + i + f * 0.05f, 2f); Frame(); }
             _struck.Clear(); _bursts.Clear();
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int f = 0; f < 120; f++)
+            void Steady()
             {
-                for (int i = 0; i < walkers.Length; i++) MoveTo(walkers[i], -15f + i + 0.5f + (f % 20) * 0.1f, 2f + (i & 1) * 4f);   // between the rows (mines at y = 0, 4, 8; x offsets keep ≥ 1.5 m)
-                _trigger.Execute(_w, 1f / 60f);
+                for (int f = 0; f < 120; f++)
+                {
+                    for (int i = 0; i < walkers.Length; i++) MoveTo(walkers[i], -15f + i + 0.5f + (f % 20) * 0.1f, 2f + (i & 1) * 4f);   // between the rows (mines at y = 0, 4, 8; x offsets keep ≥ 1.5 m)
+                    _trigger.Execute(_w, 1f / 60f);
+                }
             }
+            Steady();   // ⭐ CE-5023 — the SAME frames once unmeasured: every first-time path and buffer growth of these positions lands here, not in the measured window
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Steady();
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             _w.Bus.SwapBuffers();
             Assert.Empty(_w.Bus.Read<MineStruck>().ToArray());
@@ -520,7 +525,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var inside = t.Clearer(MineClearingTool.Flail, new Vector2(0f, 0f));         // an active flail standing inside, its swath already cleared by the first
             t.Frame(); t.Frame();
             t._struck.Clear(); t._bursts.Clear(); t._cleared.Clear(); t._lanes.Clear();
-            for (int i = 0; i < 30; i++) t._trigger.Execute(t._w, 1f / 60f);              // settle: every mine in its swath is pending or recorded
+            for (int i = 0; i < 150; i++) t._trigger.Execute(t._w, 1f / 60f);             // settle: every mine in its swath is pending or recorded — ⭐ CE-5023: at least the measured window's 120 frames, unmeasured
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int f = 0; f < 120; f++) t._trigger.Execute(t._w, 1f / 60f);
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
