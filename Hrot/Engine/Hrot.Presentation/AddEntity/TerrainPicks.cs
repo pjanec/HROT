@@ -202,13 +202,16 @@ public static class TerrainPickCatalog
                 catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
             }
         }
+        // ⭐ CE-6702 (found walking T117) — a template an EARTHWORK places (underground garage / post, bunker) is not a house tile: the same
+        //   name stood twice in the picker and the house one put the deck on the surface.
+        var buried = FeaturePicks().Where(p => p.Group == Earthworks).Select(p => p.Template).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var root in buildingRootList)
         {
             if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
             foreach (var file in Directory.EnumerateFiles(root, "*" + TerrainAssets.TemplateSuffix))
             {
                 string id = Path.GetFileName(file); id = id.Substring(0, id.Length - TerrainAssets.TemplateSuffix.Length);
-                if (!seen.Add("b:" + id)) continue;
+                if (!seen.Add("b:" + id) || buried.Contains(id)) continue;
                 try { list.Add(OfTemplate(id, File.ReadAllText(file))); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
             }
