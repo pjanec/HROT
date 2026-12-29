@@ -8,7 +8,7 @@ related-designs:
 -->
 # DECISIONS — ship lane
 
-## 1. 🔴 OPEN — `ir-fire-rescue` cannot be staged: **nothing can light a fire without killing the man it traps** *(`CE-13332`, `2026-12-29`)*
+## 1. ✅ RESOLVED `2026-12-29` by `CE-13349` — ~~`ir-fire-rescue` cannot be staged~~ *(kept: the measurement is the reason the device exists)*
 
 ⭐ **`CE-13332`'s CODE IS BUILT AND RAIL-PROVED** (`FireResponseTests`, 3 rails, 2 of 3 red under compiling mutants). ⛔ **Only its SCENARIO is blocked**,
 and the block is in the content, not in the feature.
@@ -70,3 +70,29 @@ arrived"* from *"it arrived and the admission did not fire"*. ⛔ I did not gues
 📐 A hospital is a STATION, so it already carries a `DroneStock` — **its ambulances** (slot 0 held 4). The first build only seeded beds when the entity
 had **no** stock, so the bed keys were never in it and `TryTake` could never succeed. ⭐ The beds are now **seeded into the stock it has**, beside the
 vehicles, under negative keys — which is the user's model: one stock per station, two kinds of resource, different keys.
+
+## 3. 🟡 `CE-13332` / `CE-13349` — **the incendiary WORKS; one row of `ir-fire-rescue` is still red** *(`2026-12-29`)*
+
+⭐⭐ **`CE-13349` did what it was built for**, and §1's blocker is gone: 📐 the room is **alight at t 3.25 s** and **the man 6.5 m away LIVES** — both impossible
+with the 8 kg charge, which killed him at every placement measured.
+
+| `ir-fire-rescue` | |
+|---|---|
+| ✅ the man SURVIVES the burst | ⭐ the fixture is honest at last |
+| ✅ the room he is in is alight | ⭐ the incendiary's whole purpose |
+| ✅ the fire commander runs the one shared `FireResponse` | |
+| ✅ **the engine is NOT set to work while he is in the fire** | ⭐⭐ **`FR-2`'s core realism row** — and it only passes because `CasualtyInDanger` genuinely FINDS him |
+| ⛔ a FIREFIGHTER is sent in to carry him out | 🔴 **the one still red** |
+
+### ⚠ Where the last row stands — measured, not guessed
+
+⭐ The play **does** find the casualty (the engine is held back, which only happens on that branch). ⭐ The order goes out through `CommandOrders.Assign`,
+the same seam `FirefightBehavior:131` uses for `Disembark`. ⛔ The crewman does not take it up.
+
+| ruled OUT by measurement | |
+|---|---|
+| his CLASS | ⭐ he is `Infantry_Rifleman` (200), and `CarryCasualty` allows `Infantry` |
+| the ORDER JSON | ⛔ **was** wrong — I hand-wrote `"casualty": <int>` where the field is an `EntityLink`. ⭐ Now serialised from the real DTO exactly as `SquadManeuverRunner:793` does it. ⚠ **Fixing it did not turn the row green**, so it was necessary and not sufficient |
+
+⇒ ⭐ **The next measurement, for whoever takes it:** whether a man needs more than a `UnitRoster` entry to accept a commander's order — a command
+relationship the scenario does not author. ⛔ I did not guess at it.

@@ -182,13 +182,16 @@ namespace Hrot.AI.Behaviors.Brains
             return NodeStatus.Running;
         }
 
-        /// <summary>The <c>CarryCasualty</c> order json: who, and where to bring him.</summary>
+        /// <summary>
+        /// ⭐ The <c>CarryCasualty</c> order json. ⚠ SERIALISED FROM THE REAL DTO, exactly as <c>SquadManeuverRunner:793</c> does it — ⛔ a first build
+        /// hand-wrote the json with a bare integer for <c>casualty</c>, but that field is an <c>EntityLink</c>, so the order named nobody and the
+        /// crewman never took it up (📌 ir-fire-rescue: the engine was correctly held back, and no firefighter ever went in).
+        /// </summary>
         public static string CarryJson(EntityRepository world, Entity casualty, Vector3 ccs)
-        {
-            int id = world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(casualty)
-                ? world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(casualty).Value : 0;
-            return System.FormattableString.Invariant($"{{\"casualty\":{id},\"x\":{ccs.X:0.###},\"y\":{ccs.Y:0.###},\"z\":{ccs.Z:0.###}}}");
-        }
+            => System.Text.Json.JsonSerializer.Serialize(new Hrot.Map.Definitions.Behavior.CarryCasualtyParamsJsonDto
+            {
+                Casualty = Fdp.Toolkit.Replication.EntityRef.Of(world, casualty), X = ccs.X, Y = ccs.Y,
+            }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
 
         /// <summary>The <c>Firefight</c> order json: the burning house and how far its fire counts.</summary>
         public static string FirefightJson(Vector3 scene, float searchMetres)

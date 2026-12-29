@@ -7,15 +7,15 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: on living-town, a charge bursts beside house C and lights its east room. A WOUNDED MAN lies UPSTAIRS, beyond the burst's reach, and the fire climbs the stair to him after about half a minute. A fire commander runs FireResponse. Judge: the man survives the burst; the fire reaches his room; a FIREFIGHTER is then ordered to carry him out (never a medic \u2014 medics keep clear of the danger radius, which is MD-2's rule, not this one); and the engine is NOT set to work while he is still in there. CE-13332 (FR-2 rescue first, the one exception to C1; FR-3 carried out by firefighters). \u26a0 He is placed UPSTAIRS deliberately: measured, this 8 kg charge kills a man at 16 m on the ground, well past the fire's own 15 m danger radius, so a LIVING casualty cannot be staged beside the ground-floor fire at all."
+  "description": "What: on living-town, a SMALL INCENDIARY (CE-13349) goes off inside house C's east room and sets it alight. A wounded man lies 6.5 m away \u2014 inside the device's 3 m ignition reach but far outside its 0.5 m injury radius \u2014 so he is caught by the FIRE and not by the blast. A fire commander runs FireResponse. Judge: the man SURVIVES the burst (the dead are no casualty); the room burns; a FIREFIGHTER is sent in to carry him out; and the engine is NOT set to work while he is still in the fire's danger. CE-13332 (FR-2 rescue first, the one exception to C1; FR-3 carried out by firefighters) + CE-13349. \u2b50 This scenario could not exist before CE-13349: the only room-igniting munition was the 8 kg charge, which killed the man it was meant to trap at 2.8 m, at 16 m and upstairs at z 4 (DECISIONS_Ship \u00a71)."
  },
  "entities": {
-  "5a602b64-5f8f-465e-9d65-cccffbe90b61": {
+  "4e6a5bf7-3596-4832-b138-a50f00f9b2c5": {
    "SimTransform": {
     "Position": [
-     249.2,
+     237.5,
      260.5,
-     0
+     1.0
     ],
     "Rotation": [
      0,
@@ -25,22 +25,22 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 618
+    "TkbType": 632
    },
    "EntityInfo": {
-    "Name": "Charge",
+    "Name": "Incendiary",
     "ForceId": "Neutral"
    },
    "ChargeTimer": {
     "DetonateAt": 3
    }
   },
-  "02f1bc7a-e1a2-4bf3-a258-4d55d90de049": {
+  "57548aa1-bd10-49b1-b591-f677dd702bc5": {
    "SimTransform": {
     "Position": [
-     234.8,
+     244.0,
      260.5,
-     4.0
+     1.0
     ],
     "Rotation": [
      0,
@@ -57,15 +57,16 @@
     "ForceId": "Friend"
    },
    "Health": {
-    "Current": 100,
+    "Current": 45,
     "Max": 100
    },
    "InjuryThresholds": {
     "WoundedBelow": 0.6,
-    "IncapacitatedBelow": 0.3
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0
    }
   },
-  "7c032c6c-8adf-4079-86f3-d1b1d0532d7c": {
+  "e72e34de-c10d-45a1-b80a-4efbdff13139": {
    "SimTransform": {
     "Position": [
      160.0,
@@ -87,7 +88,7 @@
     "ForceId": "Friend"
    }
   },
-  "51cfbbec-7d9f-44e7-ae36-84c01222d23a": {
+  "0814d64f-c5b1-4409-a54d-3df7c34d42e2": {
    "SimTransform": {
     "Position": [
      158.0,
@@ -113,7 +114,7 @@
     "Max": 100
    }
   },
-  "eb13ae9c-4720-4c10-80ca-a057516f734f": {
+  "de6ac9a1-3c6c-4f33-bdc0-5629585e1a50": {
    "SimTransform": {
     "Position": [
      156.0,
@@ -140,8 +141,8 @@
    },
    "UnitRoster": {
     "SubordinateEntities": [
-     "51cfbbec-7d9f-44e7-ae36-84c01222d23a",
-     "7c032c6c-8adf-4079-86f3-d1b1d0532d7c"
+     "0814d64f-c5b1-4409-a54d-3df7c34d42e2",
+     "e72e34de-c10d-45a1-b80a-4efbdff13139"
     ],
     "Count": 2
    },
@@ -159,7 +160,7 @@
       245.0,
       0
      ],
-     "Engine": "7c032c6c-8adf-4079-86f3-d1b1d0532d7c",
+     "Engine": "e72e34de-c10d-45a1-b80a-4efbdff13139",
      "SearchMetres": 40
     }
    }
