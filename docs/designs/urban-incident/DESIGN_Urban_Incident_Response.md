@@ -1018,3 +1018,29 @@ sequenceDiagram
 ```
 *What the picture shows that the prose hid: the brain never names a door from terrain — it names the station, the solver names the door, and the one round trip (≈ one 10 Hz EQS cycle) is why the door shuts a moment after the vehicle is taken back.*
 
+
+## 20. S3 / S4 measured against §3 — what the civilians and the medics already do *(coordinator, `2026-12-29`; R-4456; graph + grep)*
+
+> 🔒 **User, `2026-12-29`:** *"approved. measure civilians behaviors. unreal is preparing lots of animations for wounded man laying on the ground, also animation
+> for kneeling medic treating them, it has a strecher and ambulance with openable rear doors"*
+
+**Queries run:** `search_graph name_pattern ".*(Civilian|Blast|Flee|Panic|Shelter|Cower|Wounded|Casualty|Triage|Stretcher|Treat|Collection).*" label Class` (239,
+paged) · grep of `CivilianBehavior.cs`, `CivilianFearSystem.cs`, `EnterableShelter.cs`, `Injury.cs`, `Gestures.cs`, `CarryLoad.cs`, `CasualtyCareBehavior.cs`.
+⚠ `check_index_coverage` is not available through the CLI, so "missing" below is "not found by these queries and greps".
+
+| §3.1 / §3.2 piece | today | where | S3 / S4 work |
+|---|---|---|---|
+| fear from a blast | ✅ an explosion raises fear by its impulse (0.8), less with distance; the source is kept (`Fear.FrightFrom`) | `CivilianFearSystem.cs:12-38` | — |
+| freeze (IR-11) | ⚠ `Alarmed` stops and crouches until fear fades — but EVERY man past the panic level runs; no seeded share freezes | `CivilianBehavior.cs:30, :276` | a seeded per-type freeze share (`CivilianParams`), held in `Alarmed`/`Cower` |
+| drop flat on the blast | ⛔ no prone drop; `Alarmed` is a crouch | `StanceId` has `Prone` | a few seeded seconds `Prone` on an Explosion-class fright, then the freeze / flee choice |
+| run away from the source | ✅ `Flee` moves `FleeMetres` straight away from `FrightFrom`, then the shelter query | `CivilianBehavior.cs:848-858, :450` | "until clear of the source" — a distance from the blast, not a fixed step |
+| shelter AWAY from the blast, not burning | ⛔ `FindEnterableShelter` scores no threat term — the nearest enterable building can be the bombed café (§3.1's WHY) | `Spatial/Eqs/EnterableShelter.cs` | a threat-distance and a burning test on the query (solved on the SimHost, R-3151) |
+| walking wounded (IR-14) | ⛔ `Casualty` = "he lies where he fell and does nothing else" for ANY wound; `InjuryState` already separates `Wounded` (can walk) from `Incapacitated` | `CivilianBehavior.cs:417-423`; `Combat/Injury.cs:8` | `Wounded` ⇒ walk to the collection point (S4's CCS marker, IR-37) or away from the blast when none is set; only `Incapacitated` lies |
+| `GestureKind.PanicRun` / `Treating` | ⛔ neither exists (`None … IdleLookAbout = 10`) | `Combat/Gestures.cs` | append both (unreal-ig asked for `Treating` — its note to backend) |
+| medic: carry, stretcher, load, stabilise | ✅ the military pieces: `CarryCasualty`, two-man `CarryMode.Stretcher` (`StretcherSpeedFactor`), `LoadCasualty`, the squad medic play `CasualtyCare`, revive (`ReviveEdits`, Injury §9) | `EmbarkBehaviors.cs:95-139`; `CarryLoad.cs:25-35`; `CasualtyCareBehavior.cs` | the civil `MedicalResponse` (§3.2) composes them — ⛔ never a second carry or stretcher |
+| ambulance rear doors | ✅ unreal-ig U-68: openings 0 / 1 on the ambulance kit | NOTE to backend (unreal-ig) | the type declares the two openings; loading opens them (the station bay door's opening path) |
+
+**Unreal is ahead (U-68 / U-69, `2026-12-29`):** an `Incapacitated` man falls, then lies in one of six variants (`Wounded.Lying.<id % 6>`, plus Seizure / Dying /
+Unconscious); `CarryMode.Stretcher` shows `Wounded.Stretcher`; `Medic.Treat` waits for HROT's `Treating` gesture; the police car's and ambulance's beacon flashes
+on HROT's `LightKind`. ⇒ HROT owes: the `Treating` gesture, the stretcher's position for a carried man, the ambulance openings, and triage kinds if the
+look should differ by category (IR-8 says no colour tags yet).
