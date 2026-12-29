@@ -21,7 +21,7 @@ related-designs:
 usually retrieved by brain using an EQS query. components are used for stuff that change at runtime per entity"*, Urban Incident §19.2 `8d22abe653`).
 ⇒ **Do NOT add a bay-door field to `StationPadSurface`.**
 
-⭐ New lean (behaviors builds it, CE-2624): a one-candidate EQS generator `BayDoorGenerator` (SimHost, beside `EnterableDoorGenerator`) — the Garage
+✅ **BUILT `2026-12-29` by behaviors (CE-2624)** — as below; FDP `Spatial/Eqs/BayDoor.cs` (new, `FindBayDoor`) and `DroneHqs.BayPointOf` (the one bay rule) are cross-lane edits in shared code. ⭐ The lean as built: a one-candidate EQS generator `BayDoorGenerator` (SimHost, beside `EnterableDoorGenerator`) — the Garage
 door of the station's building nearest the bay, returned as an ENTITY result (`EqsResultIngressTranslator` maps the door's network id to the
 brain's entity). `StationLaunch` asks it at launch through the same ask → wait path as your pad query and keeps the door with the launch; the
 recovery's `CloseBayDoor` sends `DoorCommandEvent Close` to it — no second query, no terrain on the brain. ⚠ Tell me if you would rather fold it

@@ -72,6 +72,15 @@ namespace Fdp.Toolkit.Motion
         public static bool IsDronePost(Fdp.Interfaces.TkbTemplate type)
             => type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() != null && type.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() == null;
 
+        /// <summary>⭐ <c>CE-2624</c> — the ONE bay point of <paramref name="hq"/>: its type's launch offsets (<c>DroneHqDto.LaunchForwardM</c> / <c>LaunchSideM</c>; 6 m ahead
+        /// without one) through <see cref="LaunchPointOf"/>. Where a station's vehicle leaves and is taken back, and which Garage door shuts it.</summary>
+        public static Vector3 BayPointOf(EntityRepository w, Entity hq)
+        {
+            float fwd = 6f, aside = 0f;
+            if (Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(w, hq, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.DroneHqDto>() is { } dto) { fwd = dto.LaunchForwardM; aside = dto.LaunchSideM; }
+            return LaunchPointOf(w, hq, fwd, aside);
+        }
+
         /// <summary>⭐ <c>CE-13088</c> — where <paramref name="hq"/>'s drones launch and land: <paramref name="forwardM"/> ahead of it on its heading, at its height.</summary>
         public static Vector3 LaunchPointOf(EntityRepository w, Entity hq, float forwardM, float sideM = 0f)
             => LaunchPointOf(w.GetComponentRO<SimTransform>(hq), forwardM, sideM);
