@@ -20,9 +20,9 @@ related-designs:
 
 ⭐ Scenarios: `ir-blast-fire` (response half), `ir-fire-rescue`.
 
-⚠ **I OVERSTATED  and have corrected it** (§16b): I called the handoff's premise false because the tracker row reads REFUTED. ⭐ Both sources agree on the only fact this row needs — **a Trigger-ordered carry WORKS** — so the handoff is not wrong about anything that matters, and the carry needs nothing from me.
+⚠ **I OVERSTATED `CE-15035` and have corrected it** (§16b): I called the handoff's premise false because the tracker row reads REFUTED. ⭐ Both sources agree on the only fact this row needs — **a Trigger-ordered carry WORKS** — so the handoff is not wrong about anything that matters, and the carry needs nothing from me.
 
-⭐⭐ **** *(a priority drive to an off-road point stalls at the road's end — **backend's**, open, ⛔ never rebuilt here)*: the coordinator marks it critical path for the emergency run. 📐 It did not bite  **by construction** — §16a gives every leg inside the cordon . ⚠ A later change that lets a traffic leg target the stand would walk into it.
+⭐⭐ **`CE-2633`** *(a priority drive to an off-road point stalls at the road's end — **backend's**, open, ⛔ never rebuilt here)*: the coordinator marks it critical path for the emergency run. 📐 It did not bite `ir-priority-run` **by construction** — §16a gives every leg inside the cordon `RoadUse.Never`. ⚠ A later change that lets a traffic leg target the stand would walk into it.
 
 ## 2. Previous batch — DONE
 
