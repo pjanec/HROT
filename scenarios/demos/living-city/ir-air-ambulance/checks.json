@@ -1,5 +1,5 @@
 {
- "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a723.4 (CE-13318) - the air ambulance run, the flying half.",
+ "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a723.4 (CE-13318) - the air ambulance run.",
  "runFor": 240,
  "golden": false,
  "do": [],
@@ -38,12 +38,28 @@
    "after": 40.0
   },
   {
-   "name": "the medic is aboard - the Pickup hold waited for him",
+   "name": "the bearer lifts the casualty",
    "on": "aboard",
-   "who": "Medic",
+   "who": "Casualty",
+   "of": "Bearer",
+   "quantifier": "any",
+   "after": 45.0
+  },
+  {
+   "name": "the casualty is carried aboard the helicopter",
+   "on": "aboard",
+   "who": "Casualty",
    "of": "Air ambulance",
    "quantifier": "any",
-   "after": 60.0
+   "after": 55.0
+  },
+  {
+   "name": "his bearer boards with him",
+   "on": "aboard",
+   "who": "Bearer",
+   "of": "Air ambulance",
+   "quantifier": "any",
+   "after": 55.0
   },
   {
    "name": "released, it flies home and sets down on the ROOF, not the street",
