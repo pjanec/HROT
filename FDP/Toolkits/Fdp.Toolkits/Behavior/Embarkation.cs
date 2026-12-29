@@ -543,6 +543,30 @@ namespace Fdp.Toolkit.Behavior
         public static Vector3 BoardingPoint(EntityRepository repo, Entity vehicle) => DismountPoint(repo, vehicle, 0, 1);
 
         /// <summary>
+        /// ⭐⭐ <c>CE-16039</c> (user, <c>2026-12-28</c>, watching the Unreal render) — WHERE A SWIMMER AIMS when he means to board a BOAT: beside the seat he
+        /// is actually going to take, NOT beside the hull's middle.
+        /// <para>🔴 The defect this fixes, measured in a live run: <see cref="BoardingPoint"/> is a point beside the vehicle's COLLIDER — amidships on a long
+        /// hull — while his seat may be far along her. On a 130 m ferry a man swam to her side, was seated, and the over-the-side crossing then carried him
+        /// <b>80 m</b> through the air to his seat (a second man, <b>16 m</b>). ⭐ On a small boat the two points coincide, which is why it was never seen.</para>
+        /// <para>⭐ The aim point is his seat's place pushed OUT to the hull's side, so he swims to the right part of her and the climb is the climb alone.
+        /// ⛔ Falls back to <see cref="BoardingPoint"/> whenever a seat cannot be resolved — never a worse answer than before.</para>
+        /// </summary>
+        public static Vector3 BoardingPointForSeat(EntityRepository repo, Entity vehicle, SeatRole role)
+        {
+            var hull = BoardingPoint(repo, vehicle);
+            int seat = FreeSeat(repo, vehicle, role);
+            if (seat < 0 || !Has<SimTransform>(repo, vehicle)) return hull;
+            ref readonly var v = ref repo.GetComponentRO<SimTransform>(vehicle);
+            var tag = new Components.IsEmbarkedTag { VehicleEntity = vehicle, Seat = (byte)seat };
+            Systems.EmbarkedStateSystem.SeatPose(repo, vehicle, in tag, in v, IsPersonCarrier(repo, vehicle), out var seatPos, out _);
+            if (seatPos == Vector3.Zero) return hull;
+            // ⭐ the hull point's OFFSET from the vehicle's centre is how far out her side is; carry that offset to the seat's place,
+            //   so he aims beside HIS seat rather than beside her middle. ⛔ No allocation (R-2084).
+            var outboard = hull - v.Position.AsVector3;
+            return new Vector3(seatPos.X + outboard.X, seatPos.Y + outboard.Y, hull.Z);
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-3866</c> (📄 docs/designs/naval/DESIGN_Swimmers_On_The_Navmesh.md §8.2 ⑦) — WHERE A SWIMMER AIMS to meet a moving vessel: <paramref name="point"/> (its boarding
         /// point) moved on by the vessel's velocity to where he can reach it at swim speed (the intercept). A man not in the water aims at the point itself. False: the vessel is faster
         /// than he swims — it cannot be chased. Allocation-free.

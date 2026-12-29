@@ -542,3 +542,18 @@ the shape the **LADDER** arm already had (mount, straight up the rungs, dismount
 
 ⚠ **`CE-16039` (the 16 m and 80 m crossings themselves) is NOT fixed by this** — a steep climb followed by an 80 m glide is still wrong. ⭐ But the two are now
 separable: this one is the LOOK, that one is the DISTANCE, and the distance one cannot be fixed by a bound alone (see its row).
+
+### ✅ `CE-16042` — **the climb starts AT HER SIDE** *(user, `2026-12-29`)*
+
+🔒 **User:** *"they need to start climbing when at the side of the boat."*
+
+📐 **The log and the camera agreed to the centimetre:** instrumenting the moment the crossing begins gave **`to-hull-side 0.98 m`** — exactly the *"at least 1 meter"* the user had reported from the Unreal render a day earlier.
+
+| | |
+|---|---|
+| ⛔ **cause** | he is seated when within boarding range of her **ORIGIN** (`4.98 m` there), so he stops swimming ~1 m short and climbs from open water |
+| ⚠ **and `CE-16040` sharpened it** | a steep rise starts **where he is** ⇒ a start in open water now shows plainly, where the old shallow ramp hid it. ⭐ **A fix can make the next defect visible — that is the system working, not a regression** |
+| ⭐ **fix** | the crossing starts from her **boarding point**, within `CarrySystem.StartSnapM` (2.0 m) and only when it is nearer. ⛔ It corrects a START, never a carry across unswum water |
+| ✅ **measured after** | `0.98 m → 0.00 m`, and he still boards (`pc-side-climb` 4/4) |
+
+⚠ **Two defects looked like one on camera** — ⭐ **where the climb STARTS** (`CE-16042`, fixed) and **where it ENDS** (`CE-16039`, the 16 m / 80 m run to a seat far along a hull, **still open**).
