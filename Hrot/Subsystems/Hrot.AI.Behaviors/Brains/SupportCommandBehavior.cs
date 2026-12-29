@@ -103,6 +103,10 @@ namespace Hrot.AI.Behaviors.Brains
         public const float DefaultOuterRingMetres = 60f,   // ⭐ measured: backend's ir-scene-queries asks living-town at 60; 150 answered nothing on a town
              DefaultSceneWaitSeconds = 10f;
         /// <summary>⭐ <c>CE-13315</c> — a station of the same service is not ordered again before this (s).</summary>
+        /// <summary>⭐ <c>CE-13316</c> (SD-13) — a car already out answers only if it could reach the scene within this (s); ⭐ reach is judged at
+        /// <see cref="AnswerSpeedMps"/> m/s, a town car's average through traffic (⚠ straight-line, so it is generous — the road way is longer).</summary>
+        public const float PatrolAnswerSeconds = 240f, AnswerSpeedMps = 8f;
+
         public const float LaunchRetrySeconds = 30f;
         /// <summary>⭐ <c>CE-13315</c> — the drive to a call: m/s and how near counts as there (m).</summary>
         public const float CallSpeed = 12f, CallArrivalRadius = 15f;
@@ -233,7 +237,8 @@ namespace Hrot.AI.Behaviors.Brains
             FireService(ref ws, self, world);   // ⭐ CE-2615
             IncidentScene.Ask(in p, self, world, now);   // ⭐ CE-13315 slice C — the scene plan's places, once per incident
             Emergency(ref ws, self, world, RequestKind.Casevac, EmergencyService.Ambulance, SupportAsset.Ambulance, now);   // ⭐ CE-13315
-            Emergency(ref ws, self, world, RequestKind.Police, EmergencyService.Police, SupportAsset.Police, now);   // ⭐ CE-13315
+            // ⭐ CE-13316 (SD-13) — the POLICE answer carries the patrol reach bound; ⛔ an ambulance or an engine has no such rule, so it is not given one
+            Emergency(ref ws, self, world, RequestKind.Police, EmergencyService.Police, SupportAsset.Police, now, PatrolAnswerSeconds);
             IncidentMachine.Advance(in p, in ws, self, world, now);
             IncidentScene.CallIn(self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
             return NodeStatus.Running;
@@ -265,12 +270,13 @@ namespace Hrot.AI.Behaviors.Brains
         /// the request waits for the group to join the HQ. ⛔ The HQ never launches or reads a station's stock to take from it (IR-25).
         /// </summary>
         private static void Emergency(ref SupportCommandState ws, Entity self, EntityRepository world, RequestKind kind, EmergencyService service,
-            SupportAsset asset, SimInstant now)
+            SupportAsset asset, SimInstant now, float answerWithinSeconds = 0f)
         {
             int req = CommandPictureOps.FirstRequest(world, self, kind);
             if (req < 0) return;
             var at = world.GetComponentRO<CommandPicture>(self).Requests.Items[req].At;
-            var vehicle = FreeVehicle(world, self, asset);
+            // ⭐ CE-13316 (SD-13) — the NEAREST free car that could reach the scene in PatrolAnswerSeconds; else the station launches one
+            var vehicle = FreeVehicle(world, self, asset, (Vector3)at, answerWithinSeconds);
             var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
             if (!vehicle.IsNull)
             {
@@ -312,19 +318,31 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13315</c> — the first live vehicle of <paramref name="kind"/>'s groups in the roster that is not busy with an order (the order goes to
         /// the VEHICLE, so it is the vehicle that is busy), or Null.</summary>
-        private static Entity FreeVehicle(EntityRepository world, Entity self, SupportAsset kind)
+        /// <summary>
+        /// ⭐ <c>CE-13315</c> — a free vehicle of this kind on the HQ's roster. ⭐⭐ <c>CE-13316</c> (IR-26 / SD-13): the NEAREST one to the scene, and — when
+        /// <paramref name="withinSeconds"/> is given — only one that could actually get there in that time, so a patrol car two districts away is not sent
+        /// while a station could launch one. 📐 Reach is judged at <see cref="AnswerSpeedMps"/>, a town car's average through traffic.
+        /// </summary>
+        private static Entity FreeVehicle(EntityRepository world, Entity self, SupportAsset kind, Vector3 at = default, float withinSeconds = 0f)
         {
             if (!world.HasComponent<UnitRoster>(self)) return Entity.Null;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            var best = Entity.Null;
+            float bestM = float.MaxValue;
+            float reachM = withinSeconds > 0f ? withinSeconds * AnswerSpeedMps : float.MaxValue;
             for (int i = 0; i < roster.Count; i++)
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != kind) continue;
                 var v = VehicleOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || CommandOrders.Busy(world, self, v) || OnFireMission(world, v) || JustOrdered(world, self, v)) continue;
-                return v;
+                if (!world.HasComponent<SimTransform>(v)) { if (best.IsNull) best = v; continue; }
+                var p = (Vector3)world.GetComponentRO<SimTransform>(v).Position;
+                float m = new Vector2(p.X - at.X, p.Y - at.Y).Length();
+                if (m > reachM || m >= bestM) continue;
+                bestM = m; best = v;
             }
-            return Entity.Null;
+            return best;
         }
 
         /// <summary>⭐ <c>CE-13315</c> — the roster's station of <paramref name="service"/> nearest to <paramref name="to"/> that holds a vehicle of the service in

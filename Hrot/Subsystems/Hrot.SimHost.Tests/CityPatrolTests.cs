@@ -68,5 +68,17 @@ namespace Hrot.SimHost.Tests
             Assert.Equal("CityPatrol", BehaviorNames.CityPatrol);
             Assert.Equal(BehaviorNames.CityPatrol, CityPatrolParamsJsonDto.BehaviorId);
         }
+        /// <summary>⭐⭐ <c>CE-13316</c> (SD-13) — THE DISPATCH RULE, on the constants that carry it: a car already out answers only if it could reach the scene
+        /// within <c>PatrolAnswerSeconds</c>, judged at a town car's average. ⚠ The dispatch itself is proved by `ir-patrol`; this pins the numbers the design
+        /// states, so a later edit cannot quietly drop the bound to zero (which would send a car from anywhere) or to a value that reaches nothing.</summary>
+        [Fact]
+        public void CE13316_APatrolAnswersOnlyWithinItsReach()
+        {
+            Assert.Equal(240f, SupportCommandBehavior.PatrolAnswerSeconds);
+            Assert.InRange(SupportCommandBehavior.AnswerSpeedMps, 3f, 20f);          // a town car, not a jet and not a walker
+            float reach = SupportCommandBehavior.PatrolAnswerSeconds * SupportCommandBehavior.AnswerSpeedMps;
+            Assert.InRange(reach, CityPatrolBehavior.DefaultPatrolRadiusM, 5000f);   // it must at least cover a car's own district
+        }
+
     }
 }

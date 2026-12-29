@@ -2611,3 +2611,19 @@ stateDiagram-v2
 | the rails | 5 in `CityPatrolTests`, two red-proved by compiling mutations (a static field · the default district dropped). ⚠ The DRIVING is the scenario's job — a patrol needs a road graph, which a unit fixture has not got |
 | ⏭ **still to come** | the dispatch half (the HQ sending the nearest FREE car, else `StationLaunch`) and `ir-patrol` |
 
+### 24.4 As-built — the dispatch half *(drone, `2026-12-29`; cross-lane into behaviors' `SupportCommandBehavior`)*
+
+⭐⭐ **It was already nearly there, so nothing new was written:** the HQ's `Emergency` already tried a FREE vehicle first and fell back to `StationLaunch`. ⛔ What it
+lacked was *which* free vehicle — it took the FIRST on the roster, at any distance.
+
+| | |
+|---|---|
+| ⭐ **the nearest** | `FreeVehicle` now returns the free vehicle NEAREST the scene (any service — strictly better for an ambulance too) |
+| ⭐ **within reach** | and, when the caller gives a bound, only one that could get there in time: `PatrolAnswerSeconds` 240 s judged at `AnswerSpeedMps` 8 m/s, a town car's average. ⚠ Straight-line, so it is generous — the road way is longer |
+| ⛔ **the bound is the POLICE path's alone** | 📌 first written for every service, which **reddened `ir-dispatch`'s ambulance row**; an ambulance and an engine have no such rule in the design, so they are not given one. ⚠ The red turned out to be PRE-EXISTING as well (it fails identically without this change) — but the overreach was real and is removed |
+| the rails | `CE13316_APatrolAnswersOnlyWithinItsReach` pins the two numbers, so a later edit cannot drop the bound to 0 (a car from anywhere) or below a car's own district |
+| ⏭ still to come | **`ir-patrol`** — the row is NOT done until it passes (R-4277) |
+
+⚠ **`ir-dispatch` is RED at this commit and it is not drone's**: *"the ambulance reaches the blast point (within 20 m) — it does not stand in the jam"* fails with
+and without this change. Measured, not assumed.
+
