@@ -1660,7 +1660,7 @@ nothing)* · the solver snapshot's component mask *(components are snapshotable 
 `CE13329_TheQueryAnswersOnTheSolversSnapshot`)* · a zero search radius from unresolved params *(the trace shows `search=100` throughout)*.
 ⚠ A fourth, *"stepping breaks it"*, was **my own instrument lying**: `POST /sim/step {"steps":300}` advanced 0.05 s, not 5 s.
 
-### 21.8 S4 row 3 — THE STRETCHER AND THE AMBULANCE *(aero, `2026-12-29`; CE-13330, MD-4; build-state: READY-TO-BUILD)*
+### 21.8 S4 row 3 — THE STRETCHER AND THE AMBULANCE *(aero, `2026-12-29`; CE-13330, MD-4; build-state: BUILT)*
 
 **INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI)*: `search_graph ".*(Stretcher|Ambulance|EmergencyRun).*"`
 (53 hits) · `scripts/find.sh EmergencyRun` · greps for the carry, embark and opening seams.
@@ -1709,6 +1709,26 @@ comment said *"this run holds its stand until it is released"*, but the code did
 an AMBULANCE holds its stand until `CarriesCasualty` is true, then drives to `Home`; ⛔ a run that loads nobody (a fire engine) is untouched.
 ⭐ Rails in the feature's own suite (T-1): `EmergencyRunTests` **14/14**, the hold red-proved — only the ambulance rail reddens, the fire-engine
 one stays green. ⭐ Cross-lane into ship's file, with [a note](../../blueprints/batches/NOTE_Aero_To_Ship_EmergencyRun_Waits_For_Its_Casualty.md).
+
+#### ✅ AS-BUILT, the whole row *(`2026-12-29`)* — `ir-triage-transport` PASSES 7/7
+
+⭐ **The run, measured:** the ambulance reaches its stand at **47.5 s** · the bearer takes the casualty off his feet at **22 s** · the casualty is
+**in the ambulance at 59 s** · it reaches the hospital at **96.25 s** · he is still aboard at the end. ⭐ The bearer's order comes from a **Trigger
+entity authored in the scenario** (CE-2618), never a `do` row — the sibling `ir-air-ambulance` pattern.
+
+⭐⭐ **Nothing was built for the medics' side at all**: `StretcherToVehicle` (CE-13318, S5 PD-3) already does *take him → carry him → seat him in
+the vehicle → board it*, and its own doc-comment says why it exists — `LoadCasualty` returns Success at once to a bearer carrying nobody, and
+`CarryCasualty` ends by putting the man DOWN. ⇒ the ONE thing this row built is the ambulance's wait (above).
+
+| ⚠ what the scenario taught, and it is about the GRAMMAR, not the engine | |
+|---|---|
+| ⛔⛔ **an `embark` cue CANNOT name the vehicle** — `AnchorBook.EmbarkHolds` is only *"has `IsEmbarkedTag`"* | ⇒ it is TRUE the moment a bearer lifts the man onto his own back, because **a person carrier is an embark too**. 📌 My first rows read *"loaded aboard the ambulance (t 22 s)"* while the ambulance was still ~100 m away, and I nearly filed a teleport defect against `LoadCasualty` |
+| ⭐ **the fix is a `close` cue naming the ambulance** (`{"on":"close","who":"Casualty","from":"Ambulance","m":3}`) | ⇒ the realism row *"the casualty is not in the ambulance before it has reached its stand"* PASSES — **59 s after 47.5 s**, so there was never a teleport. ⭐ `LoadCasualty`'s reach check (`Embarkation.BoardingRange`) was right all along |
+| ⭐ the `embark` row is KEPT, worded as what it really says | *"the casualty is taken off his feet by the bearer"* |
+
+⚠ **One row I could NOT write honestly on this map:** *"it never nears the hospital before the casualty is aboard"* — the ambulance's **bay is 25 m
+from the hospital** (`Home` is both), so the row trips at t 0 and again as the route passes. ⛔ Rather than bend the geometry to suit a row, the wait
+is proved where it is exact: the **unit rail** `CE13330_AnAmbulanceWaitsAtItsStandUntilTheCasualtyIsAboard`, red-proved.
 
 | ⭐ the decisions this row still owns | lean |
 |---|---|
