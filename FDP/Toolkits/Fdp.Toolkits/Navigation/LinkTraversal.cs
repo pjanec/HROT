@@ -79,6 +79,11 @@ namespace Fdp.Toolkit.Navigation
         /// <summary>How close (m, horizontally) to a link's mark a walker begins the crossing.</summary>
         public const float StartReachM = 0.6f;
 
+        /// <summary>⭐ <c>CE-16040</c> (user, <c>2026-12-28</c>) — how far across he moves WHILE RISING on an <see cref="TraversalKind.OverSide"/> climb (m).
+        /// ⛔ Not a share of the span: a share makes a long crossing a shallow ramp, which is what the user saw as "float-walking" up a ramp that is not
+        /// there. ⭐ A fixed short distance keeps the climb steep whatever the span — he goes up where he is, then walks.</summary>
+        public const float ClimbSpanM = 0.35f;
+
         /// <summary>⭐ <c>CE-3734</c> — a crossing's mark is begun from beyond <see cref="StartReachM"/> (a big step) only when it lies within this height of him (m): the mark's own level, never the far end's.</summary>
         public const float StartLevelM = 0.75f;
 
@@ -141,10 +146,18 @@ namespace Fdp.Toolkit.Navigation
                         var xy = t < ClimbOutT[1] ? Vector2.Lerp(a, onPath, t / ClimbOutT[1]) : onPath;   // from where he began (the boards' edge) to the clip's first point
                         return new Vector3(xy, c.From.Z + (c.To.Z - c.From.Z) * rise);
                     }
-                    if (c.To.Z > c.From.Z)   // up over a boat's side (CE-3737) - the hand-made rise: over the first 70 % close to the hull (a quarter of the way across), then over
+                    if (c.To.Z > c.From.Z)   // up over a boat's side (CE-3737), ⭐ CE-16040 — he climbs where he IS, then walks
                     {
+                        // 🔒 USER, 2026-12-28, watching the Unreal render — of a man boarding from the water AND of a man already aboard walking up to a
+                        //   gunner seat higher than the deck: "much steeper climb would be apreaciated in both cases as there is no visual ramp"; the men
+                        //   were "float-walking". ⛔ The old shape rose the full height over a QUARTER OF THE WHOLE SPAN — a share, so the longer the
+                        //   crossing the shallower the ramp (on a 16 m one he rose 0.85 m over 4 m: the "45 degree ramp" with nothing under it).
+                        // ⭐ The rise is now a fixed SHORT DISTANCE in metres, so it is steep whatever the span — the same idea as StartReachM, and the
+                        //   same shape the LADDER arm already has (mount, straight up the rungs, dismount).
                         const float Rise = 0.7f;
-                        float across = t < Rise ? 0.25f * (t / Rise) : 0.25f + 0.75f * ((t - Rise) / (1f - Rise));
+                        float span = Vector2.Distance(a, b);
+                        float atTop = span > ClimbSpanM ? ClimbSpanM / span : 1f;
+                        float across = t < Rise ? atTop * (t / Rise) : atTop + (1f - atTop) * ((t - Rise) / (1f - Rise));
                         return new Vector3(Vector2.Lerp(a, b, across), c.From.Z + (c.To.Z - c.From.Z) * MathF.Min(1f, t / Rise));
                     }
                     return new Vector3(Vector2.Lerp(a, b, t), c.From.Z + (c.To.Z - c.From.Z) * t * t);

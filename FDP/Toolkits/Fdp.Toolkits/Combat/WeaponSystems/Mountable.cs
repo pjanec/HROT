@@ -25,9 +25,17 @@ namespace Fdp.Toolkit.Combat
         /// <summary>The carrier's speed factor while it carries this.</summary>
         public float CarrySpeedFactor;
 
+        /// <summary>⭐ <c>CE-16041</c> (Q116 §3b; 🔒 user, <c>2026-12-28</c>: <i>"what a climbing reach has to do with a man's preset?"</i>) — how high a man
+        /// carrying this can CLIMB (m), 0 for a thing that is no help climbing. ⭐ A boarding ladder reaches 6-9 m; his own haul-over is about 1.8 m. The
+        /// number is the LADDER's, never the man's: he reaches 1.8 m before he picks one up and 1.8 m again when he drops it.
+        /// ⭐ Read through <see cref="Fdp.Toolkit.Behavior.CarryReach"/>, the sibling of <c>CarryLoad.Factor</c> — the same buffer walk, and the same
+        /// precedent that a carried thing changes one of his movement numbers with the number living ON THE THING.</summary>
+        public float ClimbReachM;
+
         public static Mountable From(WeaponSystemDto d) => new()
         {
             MountKinds = (byte)d.MountKinds, Portable = (byte)d.Portable, CarrySpeedFactor = d.CarrySpeedFactor,
+            // ⚠ CE-16041 — a WEAPON is no help climbing, so this mint leaves ClimbReachM 0. A boarding ladder gets its own mint path.
         };
     }
 
