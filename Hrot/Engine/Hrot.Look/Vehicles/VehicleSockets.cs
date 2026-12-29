@@ -165,7 +165,7 @@ namespace Hrot.Look.Vehicles
             {
                 "light_head" => LightKind.Head, "light_tail" => LightKind.Tail, "light_brake" => LightKind.Brake, "light_convoy" => LightKind.Convoy,
                 "light_nav" => LightKind.Nav, "light_beacon" => LightKind.AntiCollision, "light_landing" => LightKind.Landing,
-                "light_search" => LightKind.Searchlight, "light_interior" => LightKind.Interior, _ => kind,
+                "light_search" => LightKind.Searchlight, "light_interior" => LightKind.Interior, "light_emergency" => LightKind.EmergencyBeacon, _ => kind,
             };
             float mid = h.Centre.Z - h.Half.Z * 0.1f;
             switch (k)
@@ -176,6 +176,7 @@ namespace Hrot.Look.Vehicles
                 case LightKind.Nav: return Pair(into, new Vector3(h.Centre.X, h.Centre.Y, h.Centre.Z), h.Half.Y, ColourOf(k, true), ColourOf(k, false));
                 case LightKind.Convoy: into[0] = new LightPoint(new Vector3(h.Rear, h.Centre.Y, h.Centre.Z - h.Half.Z * 0.3f), ColourOf(k, true), LightRadius); return 1;
                 case LightKind.AntiCollision: into[0] = new LightPoint(new Vector3(roof.Centre.X, roof.Centre.Y, roof.Top + LightRadius), ColourOf(k, true), LightRadius, boxes.Turret.HasValue); return 1;
+                case LightKind.EmergencyBeacon: return Pair(into, new Vector3(roof.Centre.X, roof.Centre.Y, roof.Top + LightRadius), roof.Half.Y * 0.6f, ColourOf(k, true), ColourOf(k, false));   // ⭐ CE-13297 — a roof bar: blue left, red right
                 case LightKind.Landing: into[0] = new LightPoint(new Vector3(h.Centre.X + h.Half.X * 0.6f, h.Centre.Y, h.Bottom), ColourOf(k, true), LightRadius); return 1;
                 case LightKind.Searchlight: into[0] = new LightPoint(new Vector3(h.Centre.X + h.Half.X * 0.8f, h.Centre.Y - h.Half.Y * 0.6f, h.Top + LightRadius), ColourOf(k, true), LightRadius); return 1;
                 case LightKind.Interior:
@@ -201,6 +202,7 @@ namespace Hrot.Look.Vehicles
             LightKind.Convoy => new Rgba(120, 140, 255, 255),
             LightKind.Nav => left ? new Rgba(230, 30, 30, 255) : new Rgba(30, 220, 60, 255),
             LightKind.AntiCollision => new Rgba(255, 30, 30, 255),
+            LightKind.EmergencyBeacon => left ? new Rgba(40, 90, 255, 255) : new Rgba(235, 30, 30, 255),
             LightKind.Landing or LightKind.Searchlight => new Rgba(255, 255, 255, 255),
             LightKind.Interior => new Rgba(255, 190, 90, 255),
             _ => new Rgba(255, 255, 255, 255),

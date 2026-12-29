@@ -713,6 +713,9 @@ namespace Hrot.Map.Common.Tests
             {
                 var t = db.GetByType(type)!;
                 Assert.Equal(service, t.GetDescriptor<EmergencyServiceDto>()!.Service);
+                // ⭐ CE-13297 — its beacon group beside the class's lights, on the emergency socket (never the aircraft anti-collision's light_beacon)
+                var beacon = Assert.Single(Fdp.Toolkit.Behavior.VehicleLightsCatalog.Of(t), l => l.Kind == Fdp.Toolkit.Tkb.Domain.LightKind.EmergencyBeacon);
+                Assert.Equal("light_emergency", beacon.Socket);
                 var presets = t.GetDescriptor<CarrierDefDto>()!.Seats.Where(s => s.StartWith != 0).ToList();
                 Assert.Equal(crew, presets.Count);
                 Assert.All(presets, s => Assert.NotNull(db.GetByType(s.StartWith)));

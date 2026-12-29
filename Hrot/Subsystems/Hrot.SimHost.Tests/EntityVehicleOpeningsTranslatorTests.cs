@@ -82,7 +82,7 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((long)Hrot.NED.Descriptors.EDescriptorType.dtVehicleLights, Fdp.Toolkit.Behavior.Systems.LightRuleSystem.DescriptorOrdinal);
             using var lateJoiner = LateJoiner();
             lateJoiner.RegisterComponent<VehicleLights>();
-            var original = new VehicleLights { OnMask = 0b1001, Discipline = LightDiscipline.Convoy, Since = 1200.25, SearchAz = 0.5f, SearchEl = -0.1f };
+            var original = new VehicleLights { OnMask = 0b1001, Discipline = LightDiscipline.Convoy, Since = 1200.25, SearchAz = 0.5f, SearchEl = -0.1f, Emergency = VehicleLights.BeaconBit | VehicleLights.SirenBit };
             var sample = EntityVehicleLightsEgressTranslator.ToSample(7400, in original);
             var map = new NetworkEntityMap();
             var ingress = new EntityVehicleLightsIngressTranslator(participant: null, map, new GhostCreationSystem(map), localNodeId: 3);

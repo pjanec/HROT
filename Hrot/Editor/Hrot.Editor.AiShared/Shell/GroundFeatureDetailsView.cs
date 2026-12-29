@@ -35,15 +35,18 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
     public static FormShape ShapeOf(string template)
         => IsUnderground(template) ? FormShape.Underground : template == DitchPresets.Dugout || DitchPresets.Of(template) is not null ? FormShape.Presets : FormShape.Modes;
 
-    /// <summary>A buried kind: a side dugout, a tunnel, an underground post (either), a buried room.</summary>
+    /// <summary>A buried kind: a side dugout, a tunnel, an underground post (either), a buried room, the underground garage.</summary>
     public static bool IsUnderground(string template)
         => template is DitchPresets.SideDugout or DitchPresets.BuriedRoom or FeatureExpander.UndergroundPostTemplate or FeatureExpander.UndergroundPostZigzag
+                    or FeatureExpander.UndergroundGarageTemplate   // ⭐ CE-13303
                     or DitchPresets.Bunker   // ⭐ CE-6588 (the M1 walk) — a bunker sunk to the boards: it fell through to the shaping form (Level / Raise / Lower, "area 0 m²")
            || template.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal);
 
     /// <summary>A kind placed by ONE click and a heading (not a line): a foxhole, a dugout and every buried kind but a tunnel.</summary>
     public static bool IsPointKind(string template) => template is "foxhole" or DitchPresets.Dugout || (IsUnderground(template) && !template.StartsWith(FeatureExpander.TunnelPrefix, StringComparison.Ordinal));
     private static readonly string[] EffectIds = { "effect:0", "effect:1", "effect:2", "effect:3", "effect:4", "effect:5", "effect:6" };
+    /// <summary>⭐ CE-13303 — the garage deck's storey height (its template's).</summary>
+    public const float GarageDeckHeight = 3f;
     public const string CraterNote = "a crater is a crater RECORD, not a ground shape — later (V-14)";
 
     private readonly Func<EntityRepository?> _world;
@@ -249,6 +252,8 @@ public sealed class GroundFeatureDetailsView : IDetailsViewInstance
         FeatureExpander.UndergroundPostTemplate => ("Underground post", "two buried storeys, two rooms each", "a stair hut on the surface toward the heading"),
         DitchPresets.Bunker => ("Bunker", $"one log-earth room under a {DitchPresets.BunkerRoofThickness:0.0} m roof, its floor at the trench's boards", "its door toward the heading"),
         FeatureExpander.UndergroundPostZigzag => ("Underground post (zigzag)", "two buried storeys, a two-flight shaft", "a stair hut on the surface toward the heading"),
+        FeatureExpander.UndergroundGarageTemplate => ("Underground garage", $"20 × 30 m deck, floor {GarageDeckHeight + 1f:0.#} m down",   // the deck is assets/buildings/underground-garage.building.json (railed)
+                                                      $"a {FeatureExpander.GarageRampWidth:0.#} m vehicle ramp at {FeatureExpander.GarageRampSlopeDeg:0.#}° toward the heading"),
         FeatureExpander.TunnelPrefix + "vehicle" => ("Vehicle tunnel", $"{FeatureExpander.VehicleTunnelWidth:0.#} × {FeatureExpander.VehicleTunnelHeight:0.#} m clear", "open ends where it meets air"),
         _ => ("Infantry tunnel", $"{FeatureExpander.InfantryTunnelWidth:0.#} × 2.1 m clear", "open ends where it meets air"),
     };

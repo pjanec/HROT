@@ -1317,3 +1317,66 @@ graph TD
 **Acceptance:** rails — one Place ⇒ two entities sharing the key + ONE undo step (undo removes both, redo restores both); moving the building moves the
 station; the population area's form writes each field as one step; red-proved. ⭐ A walk through the UI only (`/ui/input`) on `living-town`: place a hospital
 and a population area, save, reload — both back.
+
+
+### 2l-1. AS BUILT — the STATION half *(ui, `2026-12-29`; the population area waits for backend's CE-13300)*
+
+⛔ SUPERSEDED above: the `StationPick` class and "label = a fresh key" as something the existing house placement could already take — a placed house was labelled `<guid>/0`
+(38 characters), longer than a `@Key` holds, so it could never equal one.
+
+```mermaid
+classDiagram
+  class TerrainPickCatalog { +StationPicks() Stations group }
+  class TerrainPick { +Kind Station · Id = template }
+  class PlacementToolRegistry { +ArmTerrain(spawn, pick, side) }
+  class ScenarioSpawnAdapter { -PlaceStation() }
+  class StationBirth { <<new>> All · NewKey() · TryBay() }
+  class TerrainFeature { <<existing>> Target names a house's building }
+  class FeatureExpander { +House(..., label) }
+  class StationSites { <<backend>> @Key = building label }
+  class StationDetailsView { <<new>> service · stock · beds }
+  class DroneStock { <<existing component>> }
+  TerrainPickCatalog --> TerrainPick
+  PlacementToolRegistry --> TerrainPick
+  ScenarioSpawnAdapter --> StationBirth
+  ScenarioSpawnAdapter --> TerrainFeature : Target = key
+  FeatureExpander --> TerrainFeature
+  StationSites ..> FeatureExpander : resolves the label
+  StationDetailsView ..> DroneStock
+```
+
+```mermaid
+sequenceDiagram
+  participant U as author
+  participant R as PlacementToolRegistry
+  participant A as ScenarioSpawnAdapter
+  participant S as StationBirth
+  participant E as EditSteps
+  U->>R: Add Entity ▸ Stations ▸ Hospital
+  R->>A: point tool, spec station:hospital + the menu's side
+  U->>A: click
+  A->>S: TryBay(template, at, heading) · NewKey
+  A->>E: Begin "Place hospital"
+  A->>A: Request(house, Target = hospital-1)
+  A->>A: Request(post 660 at the bay door, RefKey hospital-1)
+  A->>E: End — one undo step
+```
+
+```mermaid
+graph TD
+  PICK[Add Entity gallery, every map host] --> TOOL[point tool - ScenarioSpawnAdapter]
+  TOOL -->|on the click only| PLACE[PlaceStation]
+  OV[LiveOverlay and OverlayCompiler] -->|OfKind passes Target| LBL[house label = the key]
+  ED[EditorSubsystem details views] --> SD[StationDetailsView]
+  PLACE -.nothing per frame.-> X[ ]
+```
+
+| as built | note |
+|---|---|
+| four picks in a **Stations** group (after Buildings); the station templates also stay under Buildings as plain houses | the pick kind is `TerrainPickKind.Station`, spec `station:<template>` |
+| the post stands 1 m outside the first ground-storey Garage door whose id starts `bay`, facing out | vehicles appear `BayForwardM` further out |
+| ⭐ **cross-lane (backend / terrain), one line each:** `FeatureExpander.House` takes `TerrainFeature.Target` as the building's label · `FeatureKinds.OfKind` passes it · `LiveOverlay.SignatureOfWorld` mixes it | empty Target ⇒ `<key>/0`, unchanged |
+| Details: a **Station** tab (mockup panel B) — service, one editable stock row per type, beds **read-only** | ⚠ deviation: the mockup drew editable beds; they are the TYPE's (`Gen.Hospital`), not the entity's |
+| ⚠ the gallery pane says no *Placed as* for a station (terrain rows have no side); the post is born with the menu's side | deviation from the mockup |
+| ⏳ NOT built: moving or deleting the building does not carry the post (LP-4) — filed as CE-6695 | each is one entity of its own for Delete and drag |
+| rails | `CE13305_*` (`TerrainAuthoringPickerTests`, `StationSitesTests`), `StationDetailsViewTests` |

@@ -373,7 +373,7 @@ fires, all of which every terrain has. ⚠ A road net with no crossing of the ou
 | **admission**: a casualty unloaded at a hospital is admitted (leaves the scene, counted per priority, a bed taken) | the debrief counts lives saved; the next ambulance sees the beds left |
 
 
-### 10.1 S1 — a helicopter lands on a roof *(backend, `2026-12-29`; CE-13299; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.5 D-23)*
+### 10.1 S1 — a helicopter lands on a roof *(backend, `2026-12-29`; CE-13299; build-state: BUILT — R-4453, PLAN_Living_City §6.5 D-23)*
 
 ⭐ Measured first (D-23): the rotorcraft's landing, resting and take-off paths already ask `MotionFrame.Surface(x, y, zHint)` (`IMotionModel.cs:42`, CE-14004)
 — the highest surface at or below the hint, a roof slab included (`TerrainBuildingExpander.cs:194-205` makes the roof walkable) — while cruise keeps
@@ -399,6 +399,10 @@ the hint that picks the roof over the street below.*
 | the pad | a Point marker (8816) on a flat roof ≥ 15 × 15 m, its z on the roof (the template's roof height); a station's `StationDto.Pad` names the same point |
 | proof | a rail: a helicopter with a Ground stop at a roof pad ends within 0.5 m of the roof's height, `Landed`, then lifts off to its next point · `lc-roof-landing` on `living-town` |
 | ⚠ if the rail is red | the premise is false ⇒ DECISIONS_Backend.md, row skipped (R-106) — never patched by a special case in the motion model |
+
+⭐ **As-built (`2026-12-29`):** the premise held — no motion-model change. Rail `RotorcraftModelTests.CE13299_AHelicopterLandsOnAFlatRoof_AndLiftsOffAgain`
+(a 20 × 20 m roof 8 m up: a Ground + Unload stop on it, down on its gear at roof + 1.75 m, released, climbs and flies on). Red with `RestOn` asking the bare
+terrain (it lands in the street). `lc-roof-landing` is built with the other S1 scenarios.
 
 ## 11. Coordination — the rules between the three services
 

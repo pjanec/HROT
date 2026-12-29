@@ -148,6 +148,56 @@ namespace Fdp.Toolkit.Tests.Motion
             Assert.Equal((NavigationResult.Arrived, NavigationPhase.Landed), (status.Result, status.Phase));
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13299</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §10.1) — A HELICOPTER LANDS ON A BUILDING'S FLAT ROOF AND
+        /// LIFTS OFF AGAIN. A route with a Ground stop at a roof pad (the waypoint's z is the roof's height): it sets down on its gear on the roof, not in
+        /// the street below, and on release takes off from the roof to its next point. 🔴 Red-proof: <c>RestOn</c> asks <c>GroundHeightAt</c> (the bare
+        /// terrain) ⇒ it lands at the street ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13299_AHelicopterLandsOnAFlatRoof_AndLiftsOffAgain()
+        {
+            const float RoofZ = 8f;
+            const string wall = "\"walls\":[{\"from\":[0,0],\"to\":[20,0]},{\"from\":[20,0],\"to\":[20,20]},{\"from\":[20,20],\"to\":[0,20]},{\"from\":[0,20],\"to\":[0,0]}]";
+            const string storey = "{\"height\":4," + wall + "}";
+            _w.RegisterManagedComponent<TerrainWorld>();
+            var terrain = TerrainWorldParser.Parse(
+                "{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-100,-100,600,100],\"groundZ\":0},\"features\":[" +
+                "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"label\":\"H\",\"building\":{\"footprint\":[[0,0],[20,0],[20,20],[0,20]]," +
+                "\"storeys\":[" + storey + "," + storey + "]}},\"geometry\":{\"type\":\"Point\",\"coordinates\":[190,-10]}}]}");
+            _w.SetSingletonManaged(terrain);
+            // the fixture, not the claim: the roof reads 8 and the street 0
+            Assert.Equal(RoofZ, terrain.SurfaceZ(200f, 0f, 30f), 2);
+            Assert.Equal(0f, terrain.GroundHeightAt(200f, 0f), 2);
+
+            var (heli, air, routes) = Heli(new Vector3(0, 0, 30), onTheGround: false);
+            var pad = new NavRouteWaypoint(new Vector3(200f, 0f, RoofZ), 0f, RouteWaypointKind.Ground, 0f, RouteHold.Unload, 0f, 0);
+            routes.Waypoints.AddRange(new[] { Wp(0, 0), pad, Wp(400, 0) });
+            Order(heli);
+
+            for (int i = 0; i < 60 * 90 && _w.GetComponent<NavigationStatus>(heli).Phase != NavigationPhase.Unloading; i++) air.Execute(_w, Dt);
+            var down = _w.GetComponent<SimTransform>(heli).Position;
+            Assert.Equal(NavigationPhase.Unloading, _w.GetComponent<NavigationStatus>(heli).Phase);
+            Assert.True(Vector2.Distance(new Vector2(down.X, down.Y), new Vector2(200f, 0f)) < 0.5f, $"at {down}");
+            Assert.InRange(down.Z, RoofZ + RestZ - 0.5f, RoofZ + RestZ + 0.5f);   // on its gear on the roof
+            Assert.Equal((byte)0, _w.GetComponent<FlightState>(heli).Airborne);
+
+            var intent = _w.GetComponent<NavigationIntent>(heli);
+            intent.ReleaseHold = true;
+            _w.SetComponent(heli, intent);
+            float maxZ = 0f;
+            for (int i = 0; i < 60 * 60 && _w.GetComponent<NavigationStatus>(heli).Result != NavigationResult.Arrived; i++)
+            {
+                air.Execute(_w, Dt);
+                maxZ = MathF.Max(maxZ, _w.GetComponent<SimTransform>(heli).Position.Z);
+            }
+            var end = _w.GetComponent<SimTransform>(heli).Position;
+            Assert.Equal(NavigationResult.Arrived, _w.GetComponent<NavigationStatus>(heli).Result);
+            Assert.True(Vector2.Distance(new Vector2(end.X, end.Y), new Vector2(400f, 0f)) < 0.5f, $"at {end}");
+            Assert.True(maxZ > RoofZ + 10f, $"it must climb off the roof, reached {maxZ}");
+            Assert.Equal((byte)1, _w.GetComponent<FlightState>(heli).Airborne);
+        }
+
         /// <summary>⭐ CE-2211 (Air Operations §9i) — a flyer that IS its warhead (<c>DetonatesOnImpact</c>), sent to a point with arrival radius
         /// 0, STRIKES it: it does not brake for the point and dives faster than its 8 m/s climb, so it is at the point 60 m below and 40 m
         /// ahead in under 4 s (⭐ CE-2213: the straight 72 m line at its 30 m/s, from rest at 15 m/s² ≈ 3.4 s), never reporting Arrived; the same body with an arrival radius brakes and hovers there as before.

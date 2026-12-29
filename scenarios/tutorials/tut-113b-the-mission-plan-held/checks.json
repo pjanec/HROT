@@ -1,93 +1,94 @@
 {
- "$doc": "docs/presentation/tutorials/TUTORIAL_T113_The_Mission_Plan.md take 10 - an operator order holds the mission plan until Resume.",
- "runFor": 170,
- "golden": false,
- "do": [
-  {
-   "name": "ordered",
-   "at": 10,
-   "order": {
-    "who": "Rifleman 1",
-    "kind": "behavior",
-    "behavior": "MoveToLocation",
-    "params": {
-     "target": [
-      200,
-      100,
-      0
-     ]
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T113_The_Mission_Plan.md take 10 - an operator order holds the mission plan until Resume.",
+  "$doOrdersAreOperatorInputs": "the test IS an operator order holding the mission plan until Resume - CE-2618 opt-out (T113 take 10; the same shape as the model plan-held-by-order)",
+  "runFor": 170,
+  "golden": false,
+  "do": [
+    {
+      "name": "ordered",
+      "at": 10,
+      "order": {
+        "who": "Rifleman 1",
+        "kind": "behavior",
+        "behavior": "MoveToLocation",
+        "params": {
+          "target": [
+            200,
+            100,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "resumed",
+      "at": 140,
+      "resume": "Rifleman 1"
     }
-   }
+  ],
+  "anchors": {
+    "squad-moves-b": {
+      "on": "field",
+      "who": "Infantry Squad 1",
+      "path": "MissionPlanQueue.CurrentTask",
+      "op": "==",
+      "value": 2
+    }
   },
-  {
-   "name": "resumed",
-   "at": 140,
-   "resume": "Rifleman 1"
-  }
- ],
- "anchors": {
-  "squad-moves-b": {
-   "on": "field",
-   "who": "Infantry Squad 1",
-   "path": "MissionPlanQueue.CurrentTask",
-   "op": "==",
-   "value": 2
-  }
- },
- "expect": [
-  {
-   "name": "the order holds the plan",
-   "on": "field",
-   "who": "Rifleman 1",
-   "path": "MissionPlanQueue.Halted",
-   "op": "==",
-   "value": 2,
-   "after": "ordered",
-   "before": "ordered+0.5"
-  },
-  {
-   "name": "held: the plan does not advance, though the squad has finished task 2",
-   "never": {
-    "on": "field",
-    "who": "Rifleman 1",
-    "path": "MissionPlanQueue.CurrentTask",
-    "op": ">=",
-    "value": 1
-   },
-   "after": "ordered",
-   "before": "resumed"
-  },
-  {
-   "name": "the order is obeyed: he walks to its point",
-   "on": "near",
-   "who": "Rifleman 1",
-   "point": [
-    200,
-    100
-   ],
-   "within": 6,
-   "after": "ordered",
-   "before": "resumed"
-  },
-  {
-   "name": "Resume releases the plan",
-   "on": "field",
-   "who": "Rifleman 1",
-   "path": "MissionPlanQueue.Halted",
-   "op": "==",
-   "value": 0,
-   "after": "resumed",
-   "before": "resumed+0.5"
-  },
-  {
-   "name": "and the Wait, already satisfied, ends: the Move starts",
-   "on": "field",
-   "who": "Rifleman 1",
-   "path": "MissionPlanQueue.CurrentTask",
-   "op": "==",
-   "value": 1,
-   "after": "resumed",
-   "before": "resumed+5"
-  }
- ]
+  "expect": [
+    {
+      "name": "the order holds the plan",
+      "on": "field",
+      "who": "Rifleman 1",
+      "path": "MissionPlanQueue.Halted",
+      "op": "==",
+      "value": 2,
+      "after": "ordered",
+      "before": "ordered+0.5"
+    },
+    {
+      "name": "held: the plan does not advance, though the squad has finished task 2",
+      "never": {
+        "on": "field",
+        "who": "Rifleman 1",
+        "path": "MissionPlanQueue.CurrentTask",
+        "op": ">=",
+        "value": 1
+      },
+      "after": "ordered",
+      "before": "resumed"
+    },
+    {
+      "name": "the order is obeyed: he walks to its point",
+      "on": "near",
+      "who": "Rifleman 1",
+      "point": [
+        200,
+        100
+      ],
+      "within": 6,
+      "after": "ordered",
+      "before": "resumed"
+    },
+    {
+      "name": "Resume releases the plan",
+      "on": "field",
+      "who": "Rifleman 1",
+      "path": "MissionPlanQueue.Halted",
+      "op": "==",
+      "value": 0,
+      "after": "resumed",
+      "before": "resumed+0.5"
+    },
+    {
+      "name": "and the Wait, already satisfied, ends: the Move starts",
+      "on": "field",
+      "who": "Rifleman 1",
+      "path": "MissionPlanQueue.CurrentTask",
+      "op": "==",
+      "value": 1,
+      "after": "resumed",
+      "before": "resumed+5"
+    }
+  ]
 }

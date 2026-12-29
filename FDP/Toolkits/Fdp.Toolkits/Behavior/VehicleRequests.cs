@@ -39,6 +39,17 @@ namespace Fdp.Toolkit.Behavior
         public byte DoorPlus1;
     }
 
+    /// <summary>⭐ <c>CE-13297</c> — the emergency switch a <see cref="LightsRequestEvent"/> may carry.</summary>
+    public enum BeaconSwitch : byte
+    {
+        /// <summary>A discipline switch: the beacon is left as it is.</summary>
+        Keep = 0,
+        /// <summary>The crew switches the beacon on (the discipline is ignored).</summary>
+        On = 1,
+        /// <summary>The crew switches it off (a priority drive still lights it).</summary>
+        Off = 2,
+    }
+
     /// <summary>
     /// ⭐⭐ <c>CE-4670</c> (VA-3; §6b) — a station's light switch: "set <see cref="Vehicle"/>'s light discipline to <see cref="Discipline"/>", raised by a possessed
     /// vehicle's station (or an order's executor) on its node. The LIGHTS OWNER applies it (<c>LightRuleSystem</c>, the <c>dtVehicleLights</c> owner) — the rule
@@ -55,6 +66,8 @@ namespace Fdp.Toolkit.Behavior
         public LightDiscipline Discipline;
         /// <summary>True when this event came off the network — its egress must not send it again.</summary>
         public bool IsRemote;
+        /// <summary>⭐ <c>CE-13297</c> — not <see cref="BeaconSwitch.Keep"/>: this request switches an emergency vehicle's beacon instead of the discipline.</summary>
+        public BeaconSwitch Beacon;
     }
 
     /// <summary>⭐ <c>CE-4670</c> — the one way to ASK for a hatch or a light switch (the transport carries a request to the owner; in one world the owner's
@@ -74,6 +87,15 @@ namespace Fdp.Toolkit.Behavior
         {
             if (!world.Bus.IsRegistered<LightsRequestEvent>()) return false;
             world.Bus.Publish(new LightsRequestEvent { Vehicle = vehicle, Actor = actor, Discipline = discipline });
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13297</c> — ask the vehicle's lights owner to switch its emergency beacon (a type carrying <c>Gen.EmergencyService</c>; others ignore it).
+        /// False when the event is not registered.</summary>
+        public static bool SwitchBeacon(EntityRepository world, Entity vehicle, bool on, Entity actor = default)
+        {
+            if (!world.Bus.IsRegistered<LightsRequestEvent>()) return false;
+            world.Bus.Publish(new LightsRequestEvent { Vehicle = vehicle, Actor = actor, Beacon = on ? BeaconSwitch.On : BeaconSwitch.Off });
             return true;
         }
     }

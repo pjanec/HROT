@@ -104,7 +104,7 @@ public sealed class AddEntityAction
         if (result.ActionId is not null && result.ActionId != PlaceActionId) return;
         if (result.First?.Tag is EntityTypeEntry e)
         {
-            if (e.Terrain is { } terrain) PlacementToolRegistry.ArmTerrain(spawn, terrain);   // ⭐ Terrain authoring U-2 — a block / house: no side
+            if (e.Terrain is { } terrain) PlacementToolRegistry.ArmTerrain(spawn, terrain, side ?? eForceIdentifier.FORCE_NEUTRAL);   // ⭐ Terrain authoring U-2 — a block / house: no side; ⭐ CE-13305 — a station post has one
             else if (e.MacroPath is { } macro) PlacementToolRegistry.ArmMacro(spawn, macro, side ?? eForceIdentifier.FORCE_NEUTRAL);   // ⭐ CE-4210 MA-7
             else
             {
@@ -287,6 +287,7 @@ public sealed class AddEntityAction
     {
         [TerrainPickCatalog.Blocks] = NodeEditor.Core.Widgets.Icons.Get("terrain/block"),
         [TerrainPickCatalog.Buildings] = NodeEditor.Core.Widgets.Icons.Get("terrain/buildings"),
+        [TerrainPickCatalog.Stations] = new("\uf0f8", NodeEditor.Core.Widgets.IconPalette.Green),   // ⭐ CE-13305 — the hospital glyph
         [TerrainPickCatalog.Vegetation] = NodeEditor.Core.Widgets.Icons.Get("terrain/vegetation"),
         [TerrainPickCatalog.Walls] = NodeEditor.Core.Widgets.Icons.Get("terrain/walls"),
         [TerrainPickCatalog.Clutter] = NodeEditor.Core.Widgets.Icons.Get("terrain/clutter"),

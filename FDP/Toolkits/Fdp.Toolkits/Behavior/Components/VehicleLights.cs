@@ -39,6 +39,19 @@ namespace Fdp.Toolkit.Behavior.Components
         /// <summary>A searchlight's azimuth / elevation relative to the hull (rad). ⏳ not driven yet.</summary>
         public float SearchAz, SearchEl;
 
+        /// <summary>⭐ <c>CE-13297</c> (§6g) — an emergency vehicle's beacon and siren: <see cref="BeaconBit"/> lit, <see cref="SirenBit"/> sounding (both decided by
+        /// <c>LightRuleSystem</c>), <see cref="BeaconSwitchBit"/> the crew's switch (a request; kept while the vehicle is not driving with priority). 0 for any
+        /// other type. APPENDED: nothing before it moves.</summary>
+        public byte Emergency;
+
+        public const byte BeaconBit = 1, SirenBit = 2, BeaconSwitchBit = 4;
+
+        /// <summary>The beacon is lit.</summary>
+        public readonly bool Beacon => (Emergency & BeaconBit) != 0;
+
+        /// <summary>The siren sounds.</summary>
+        public readonly bool Siren => (Emergency & SirenBit) != 0;
+
         /// <summary>True when light group <paramref name="i"/> is on.</summary>
         public readonly bool IsOn(int i) => (uint)i < 32 && (OnMask & (1u << i)) != 0;
     }

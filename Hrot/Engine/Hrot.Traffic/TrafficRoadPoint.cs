@@ -33,7 +33,10 @@ public static class TrafficRoadPoint
     /// <see cref="DirectionMarginMetres"/> of the nearest one that runs the way the vehicle approaches the destination wins: ⛔ the nearest
     /// lane alone can be the OPPOSITE carriageway, and SUMO then drives on past the destination looking for a way round (measured,
     /// <c>cv-mode-1-to-2</c>). False when no drivable lane lies within <see cref="MaxSearchMetres"/>.</summary>
-    public static bool Near(NetworkModel model, SumoNetPlacement placement, Vector2 local, out Vector2 road, out bool onNet, Vector2? from = null)
+    /// <param name="closed">⭐ CE-13298 — closed edge ids (<see cref="TrafficRuntime.ClosedEdges"/>): a lane of one is no destination. A destination nearer a
+    /// closed lane than any open one is moved to the open one even inside <see cref="SnapRadius"/> (SUMO would take the closed lane).</param>
+    public static bool Near(NetworkModel model, SumoNetPlacement placement, Vector2 local, out Vector2 road, out bool onNet, Vector2? from = null,
+                            IReadOnlyList<string>? closed = null)
     {
         road = local; onNet = true;
         var (nx, ny) = placement.ToNet(local.X, local.Y);
@@ -43,10 +46,10 @@ public static class TrafficRoadPoint
             var (fx, fy) = placement.ToNet(f.X, f.Y);
             hx = nx - fx; hy = ny - fy;
         }
-        if (!NearestOnNet(model, nx, ny, 0, 0, out _, out _, out double nearest)) { onNet = false; return false; }
-        if (nearest <= SnapRadius) return true;   // on the net: sent as it is (SUMO's own nearest lane)
+        if (!NearestOnNet(model, nx, ny, 0, 0, out _, out _, out double nearest, closed)) { onNet = false; return false; }
+        if (nearest <= SnapRadius && !ClosedIsNearer(model, nx, ny, nearest, closed)) return true;   // on the net: sent as it is (SUMO's own nearest lane)
         onNet = false;
-        NearestOnNet(model, nx, ny, hx, hy, out double rx, out double ry, out _);
+        NearestOnNet(model, nx, ny, hx, hy, out double rx, out double ry, out _, closed);
         var (lx, ly) = placement.ToLocal(rx, ry);
         road = new Vector2((float)lx, (float)ly);
         return true;
@@ -55,16 +58,20 @@ public static class TrafficRoadPoint
     /// <summary>How far <paramref name="local"/> lies from the nearest drivable lane (metres; <see cref="double.PositiveInfinity"/> past
     /// <see cref="MaxSearchMetres"/>). The shadow's mover reads a traffic leg as arrived within this + <see cref="DirectionMarginMetres"/>
     /// + the arrival slack of the destination — whichever lane the hand-over chose.</summary>
-    public static double OffNet(NetworkModel model, SumoNetPlacement placement, Vector2 local)
+    public static double OffNet(NetworkModel model, SumoNetPlacement placement, Vector2 local, IReadOnlyList<string>? closed = null)
     {
         var (nx, ny) = placement.ToNet(local.X, local.Y);
-        return NearestOnNet(model, nx, ny, 0, 0, out _, out _, out double dist) ? dist : double.PositiveInfinity;
+        return NearestOnNet(model, nx, ny, 0, 0, out _, out _, out double dist, closed) ? dist : double.PositiveInfinity;
     }
+
+    private static bool ClosedIsNearer(NetworkModel model, double x, double y, double nearestOpen, IReadOnlyList<string>? closed)
+        => closed is { Count: > 0 } && NearestOnNet(model, x, y, 0, 0, out _, out _, out double any) && any < nearestOpen;
 
     /// <summary>The point on a drivable, non-internal lane (the lanes H13 accepts as a destination) nearest the net point
     /// (<paramref name="x"/>, <paramref name="y"/>) — or, with a heading (<paramref name="hx"/>, <paramref name="hy"/>) ≠ 0, the one best aligned
     /// with it among the lanes within <see cref="DirectionMarginMetres"/> of the nearest. Searched in growing rings up to <see cref="MaxSearchMetres"/>.</summary>
-    public static bool NearestOnNet(NetworkModel model, double x, double y, double hx, double hy, out double rx, out double ry, out double dist)
+    public static bool NearestOnNet(NetworkModel model, double x, double y, double hx, double hy, out double rx, out double ry, out double dist,
+                                    IReadOnlyList<string>? closed = null)
     {
         var index = Indexes.GetValue(model, m => new LaneSpatialIndex(m));
         var near = _scratch ??= new List<int>();
@@ -74,7 +81,7 @@ public static class TrafficRoadPoint
         {
             index.LanesNear(x, y, r, near);
             foreach (int h in near)
-                if (Drivable(model.LanesByHandle[h])) nearest = Math.Min(nearest, LaneProjection.Project(model.LanesByHandle[h].Shape, x, y).Distance);
+                if (Drivable(model.LanesByHandle[h], closed)) nearest = Math.Min(nearest, LaneProjection.Project(model.LanesByHandle[h].Shape, x, y).Distance);
             if (!double.IsPositiveInfinity(nearest)) break;
             if (r >= MaxSearchMetres) return false;
         }
@@ -85,7 +92,7 @@ public static class TrafficRoadPoint
         foreach (int h in near)
         {
             var lane = model.LanesByHandle[h];
-            if (!Drivable(lane)) continue;
+            if (!Drivable(lane, closed)) continue;
             var (offset, _, d) = LaneProjection.Project(lane.Shape, x, y);
             if (d > reach) continue;
             var at = LaneGeometry.PositionAtOffset(lane.Shape, offset);
@@ -101,6 +108,14 @@ public static class TrafficRoadPoint
         return true;
     }
 
-    private static bool Drivable(Lane lane)
-        => lane.AllowsRoadVehicle && lane.Shape.Count >= 2 && !lane.EdgeId.StartsWith(":", StringComparison.Ordinal);
+    private static bool Drivable(Lane lane, IReadOnlyList<string>? closed)
+        => lane.AllowsRoadVehicle && lane.Shape.Count >= 2 && !lane.EdgeId.StartsWith(":", StringComparison.Ordinal) && !IsClosed(lane.EdgeId, closed);
+
+    private static bool IsClosed(string edgeId, IReadOnlyList<string>? closed)
+    {
+        if (closed is null) return false;
+        for (int i = 0; i < closed.Count; i++)
+            if (string.Equals(closed[i], edgeId, StringComparison.Ordinal)) return true;
+        return false;
+    }
 }
