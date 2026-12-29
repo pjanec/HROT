@@ -1,0 +1,247 @@
+using System;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Fbt;
+using Fbt.Compiler;
+using Fbt.Kernel;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Navigation;
+using Hrot.AI.Behaviors.Orders;
+using Hrot.Map.Definitions.Behavior;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13324</c> / <c>CE-13325</c> (<c>R-4456</c>; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md **§16a** — the trip as §18.2
+    /// revised it) — ONE shared run for the ambulance, the police car and the fire engine.
+    /// <para>⛔⛔ <b>§16's own sequence diagram is SUPERSEDED for the trip</b>: it has no RVP and runs priority BOTH ways. ⭐ The live lean is §18.2's revised
+    /// <c>IR-28</c> — SUMO legs to the RVP and from the exit crossing, and <b>priority only while carrying a P1 / P2</b>.</para>
+    /// <para>⭐ The legs (§16a's state diagram): out of the bay · <see cref="RoadUse.InTrafficPriority"/> to the RVP · <b>WAIT</b> staged until called in ·
+    /// our own path to the stand (the cordon closes SUMO inside it) · the crew's work (another row) · our own path back to the exit road ·
+    /// <b>home, priority only with a casualty aboard</b> · into its own bay, where the station recovery takes it back to stock (<c>IR-29</c>).</para>
+    /// <para>⭐ Parallel rules (<c>R-4212</c>): it writes ONLY this vehicle (its own locomotion and its own <see cref="VehicleLights"/>); a passenger's
+    /// <c>InjuryState</c> is a DECLARED cross-entity READ served from the tick-start view — ⛔ never written. Hot path (<c>R-2084</c>): an index loop over the
+    /// fixed <see cref="PassengerBuffer"/>, no allocation, no LINQ.</para>
+    /// </summary>
+    public static class EmergencyRunBehavior
+    {
+        public const float DefaultSpeed = 12f;
+        /// <summary>How near a leg's goal counts as arrived (m) — the handover ends a SUMO route near it, not on it.</summary>
+        public const float ArriveM = 8f;
+        /// <summary>⭐ <c>CE-9017</c>'s shape — a leg whose move failed while the vehicle can still move is asked again after this long (s).</summary>
+        public const float RetrySeconds = 2f;
+
+        /// <summary>The legs of §16a's state diagram, in order. ⚠ Stored as a byte in the state: ⛔ never renumber.</summary>
+        public enum Leg : byte
+        {
+            OutOfBay = 0, ToRvp = 1, AtRvp = 2, ToStand = 3, Working = 4, ToExitRoad = 5, Home = 6, IntoBay = 7, Done = 8,
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct EmergencyRunParams
+        {
+            public Vector3 Rvp, Stand, ExitRoad, Home;
+            public float Speed;
+            /// <summary>1 ⇒ called in at once (a Trigger now; the dispatch HQ later, through the same entry).</summary>
+            public byte CalledIn;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct EmergencyRunState
+        {
+            /// <summary><see cref="Leg"/>.</summary>
+            public byte Leg;
+            /// <summary>1 once the current leg's move has been issued.</summary>
+            public byte Issued;
+            /// <summary>⭐ <c>CE-13325</c> — decided ONCE, on leaving the scene: 1 = a P1 / P2 is aboard ⇒ priority home. ⛔ Never re-read per frame: a
+            /// casualty who dies on the way must not stand the run down mid-street, and a flapping beacon is a realism defect (<c>R-3130</c>).</summary>
+            public byte CarriesCasualty;
+            /// <summary>When the current leg's move last failed while it could still move; 0 = not waiting.</summary>
+            public double BlockedSince;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct EmergencyRunBlackboard
+        {
+            public EmergencyRunParams Params;
+            public EmergencyRunState State;
+        }
+
+        [BehaviorResolver(BehaviorNames.EmergencyRun)]
+        public static void Resolve(in EmergencyRunOrder order, ref EmergencyRunBlackboard block, EntityRepository world, Entity self)
+        {
+            block = default;
+            block.Params = new EmergencyRunParams
+            {
+                Rvp = (Vector3)order.Rvp, Stand = (Vector3)order.Stand, ExitRoad = (Vector3)order.ExitRoad, Home = (Vector3)order.Home,
+                Speed = order.Speed > 0f ? order.Speed : DefaultSpeed,
+                CalledIn = order.CalledIn != 0 ? (byte)1 : (byte)0,
+            };
+        }
+
+        [Behavior(BehaviorNames.EmergencyRun, Params = typeof(EmergencyRunOrder), Fulfils = nameof(OrderKind.EmergencyRun), Categories = BehaviorCategory.Civilian,
+            Description = "An emergency service's run: out of its bay, in traffic with beacon and siren to the rendezvous, staged there until called in, its own path to its stand, then home - with priority only while carrying a casualty.")]
+        [BTreeDefinition(BehaviorNames.EmergencyRun, Curated = true, Group = "Library/Orders", ParamsType = typeof(EmergencyRunBlackboard))]
+        public static BTreeBuilder<EmergencyRunBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<EmergencyRunBlackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Params, bb => bb.State, Tick);
+
+        /// <summary>
+        /// ⭐ <c>CE-13325</c> — is a P1 (<c>Incapacitated</c>) or P2 (<c>Wounded</c>) aboard <paramref name="vehicle"/>? ⭐ An index loop over the fixed
+        /// buffer: ⛔ no allocation, no LINQ (<c>R-2084</c>). ⚠ A cross-entity READ of a passenger's injury, declared and served from the tick-start view.
+        /// </summary>
+        public static bool CarriesCasualty(EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(vehicle)) return false;
+            ref readonly var buffer = ref world.GetComponentRO<PassengerBuffer>(vehicle);
+            if (buffer.Count == 0) return false;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var p = buffer.Passengers[i];
+                if (p.IsNull || !world.IsAlive(p)) continue;
+                // ⭐ MEASURED 2026-12-29: InjuryState is DERIVED, never stored — Injury.StateOf reads the replicated Health against the type's
+                //   InjuryThresholds (CE-2155, docs/DESIGN_Injury_States.md I1), so every node reads the same state. ⛔ There is no InjuryState
+                //   COMPONENT to read; a first draft of this method looked for one and did not compile.
+                var injury = Fdp.Toolkit.Combat.Injury.StateOf(world, p);
+                if (injury == Fdp.Toolkit.Combat.InjuryState.Incapacitated || injury == Fdp.Toolkit.Combat.InjuryState.Wounded) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐ The road use of the leg <paramref name="leg"/>. ⛔ <c>InTraffic*</c> only where SUMO actually does work — 📌 <c>CE-9010</c> measured that a
+        /// vehicle asked <c>InTraffic</c> on a scenario with no traffic settings is handed to NOBODY and stands still for ever; so it falls back to our own
+        /// route. ⭐ Home is priority ONLY with a casualty aboard (§18.2 <c>IR-28</c>).
+        /// </summary>
+        public static RoadUse RoadUseOf(Leg leg, bool carriesCasualty, bool trafficRuns)
+        {
+            if (!trafficRuns) return RoadUse.StronglyPrefer;            // ⭐ CE-9010 — never strand on a map SUMO does not drive
+            return leg switch
+            {
+                Leg.ToRvp => RoadUse.InTrafficPriority,                  // out: always priority (beacon + siren)
+                Leg.Home  => carriesCasualty ? RoadUse.InTrafficPriority : RoadUse.InTraffic,   // ⭐ CE-13325
+                _         => RoadUse.Never,                              // inside the cordon and the bay legs are OUR OWN path
+            };
+        }
+
+        /// <summary>⭐ Does the beacon burn on this leg? ⛔ OFF on an ordinary drive home — an empty ambulance with its beacon lit is what a viewer notices first.</summary>
+        public static bool BeaconOn(Leg leg, bool carriesCasualty)
+            => leg == Leg.ToRvp || leg == Leg.ToStand || leg == Leg.AtRvp || (leg == Leg.Home && carriesCasualty);
+
+
+        /// <summary>
+        /// ⭐ ONE TICK of the run — §16a's state diagram, one leg at a time. ⭐ Writes ONLY this vehicle (its locomotion, its own lights); a passenger's
+        /// injury is a declared READ (<c>R-4212</c>).
+        /// </summary>
+        public static NodeStatus Tick(ref EmergencyRunParams p, ref EmergencyRunState s, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<LocomotionChannel>(self)) return NodeStatus.Failure;
+            var leg = (Leg)s.Leg;
+            if (leg == Leg.Done) return NodeStatus.Success;
+
+            // ⭐ AtRvp is a WAIT, not a move: staged, engine running, until CALLED IN. ⛔ Never a timer — the dispatch HQ (CE-13315) orders it
+            //   through the same entry, and a sleep would race it.
+            if (leg == Leg.AtRvp)
+            {
+                SetBeacon(world, self, BeaconOn(leg, s.CarriesCasualty != 0));
+                if (p.CalledIn == 0) return NodeStatus.Running;
+                Advance(ref s, Leg.ToStand);
+                return NodeStatus.Running;
+            }
+
+            // ⭐ Working is another row's; this run holds its stand until it is released (CalledIn cleared by the scene).
+            if (leg == Leg.Working)
+            {
+                // ⭐ CE-13325 — the home leg is decided ONCE, HERE, on leaving. ⛔ Never re-read per frame (R-3130: a casualty dying mid-street
+                //   must not stand the run down, and a flapping beacon is the realism defect).
+                s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;
+                Advance(ref s, Leg.ToExitRoad);
+                return NodeStatus.Running;
+            }
+
+            bool carries = s.CarriesCasualty != 0;
+            SetBeacon(world, self, BeaconOn(leg, carries));
+
+            var goal = GoalOf(leg, in p);
+            double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
+
+            if (s.Issued == 0)
+            {
+                var use = RoadUseOf(leg, carries, TrafficRuns(world));
+                if (!LocomotionMoveTo.Issue(world, self, goal, p.Speed, ArriveM, MoveGait.Keep,
+                        source: LocomotionMoveTo.OrderSource(world, self), roadUse: use))
+                {
+                    // ⭐ CE-9017's shape — a leg that cannot be issued is retried, not given up on: a queue or a closed road clears.
+                    if (s.BlockedSince <= 0) s.BlockedSince = Math.Max(now, 1e-6);
+                    return now - s.BlockedSince < RetrySeconds ? NodeStatus.Running : NodeStatus.Failure;
+                }
+                s.Issued = 1; s.BlockedSince = 0;
+                return NodeStatus.Running;
+            }
+
+            var status = world.GetComponentRO<LocomotionChannel>(self).Status;
+            if (status == NodeStatus.Failure)
+            {
+                if (s.BlockedSince <= 0) s.BlockedSince = Math.Max(now, 1e-6);
+                if (now - s.BlockedSince < RetrySeconds) return NodeStatus.Running;
+                s.Issued = 0;                                    // ask again
+                return NodeStatus.Running;
+            }
+            if (status != NodeStatus.Success) return NodeStatus.Running;
+
+            Advance(ref s, Next(leg));
+            if ((Leg)s.Leg == Leg.Done)
+            {
+                SetBeacon(world, self, false);                   // ⭐ home and parked: the beacon is out
+                return NodeStatus.Success;
+            }
+            return NodeStatus.Running;
+        }
+
+        /// <summary>The leg after <paramref name="leg"/> (§16a's state diagram).</summary>
+        public static Leg Next(Leg leg) => leg switch
+        {
+            Leg.OutOfBay => Leg.ToRvp,
+            Leg.ToRvp => Leg.AtRvp,
+            Leg.AtRvp => Leg.ToStand,
+            Leg.ToStand => Leg.Working,
+            Leg.Working => Leg.ToExitRoad,
+            Leg.ToExitRoad => Leg.Home,
+            Leg.Home => Leg.IntoBay,
+            _ => Leg.Done,
+        };
+
+        private static void Advance(ref EmergencyRunState s, Leg to) { s.Leg = (byte)to; s.Issued = 0; s.BlockedSince = 0; }
+
+        /// <summary>⭐ <c>CE-13297</c> — this vehicle's OWN beacon (and the siren with it; <c>LightRuleSystem</c> sounds it only above a speed).
+        /// ⭐ Written as a whole value, never mutated in place (CLAUDE.md "NEW COMPONENTS"), and only on this entity (<c>R-4212</c>).</summary>
+        public static void SetBeacon(EntityRepository world, Entity self, bool on)
+        {
+            if (!world.IsComponentTypeRegistered<VehicleLights>() || !world.HasComponent<VehicleLights>(self)) return;
+            var lights = world.GetComponentRO<VehicleLights>(self);
+            // ⭐ MEASURED 2026-12-29: the beacon and siren live in VehicleLights.Emergency (BeaconBit | SirenBit), NOT in a 'Bits' field — a first
+            //   draft guessed the name and did not compile. LightRuleSystem sounds the siren only above a speed (CE-13297).
+            byte want = (byte)(on ? (lights.Emergency | VehicleLights.BeaconBit | VehicleLights.SirenBit)
+                                  : (lights.Emergency & ~(VehicleLights.BeaconBit | VehicleLights.SirenBit)));
+            if (want == lights.Emergency) return;                // ⛔ no write when nothing changes: a chunk-version bump per frame is churn
+            lights.Emergency = want;
+            world.SetComponent(self, lights);
+        }
+
+        /// <summary>⭐ <c>CE-9010</c> — can a vehicle be handed to SUMO here (a SUMO net AND the scenario's traffic settings)? 📌 Measured there: a vehicle
+        /// asked <c>InTraffic</c> where SUMO does no work is handed to NOBODY and stands still for ever.</summary>
+        public static bool TrafficRuns(EntityRepository world) => PlatformConvoyBehavior.TrafficRuns(world);
+
+        /// <summary>The goal of <paramref name="leg"/> under <paramref name="p"/>.</summary>
+        public static Vector3 GoalOf(Leg leg, in EmergencyRunParams p) => leg switch
+        {
+            Leg.OutOfBay or Leg.ToRvp => p.Rvp,
+            Leg.ToStand => p.Stand,
+            Leg.ToExitRoad => p.ExitRoad,
+            Leg.Home or Leg.IntoBay => p.Home,
+            _ => Vector3.Zero,
+        };
+    }
+}
