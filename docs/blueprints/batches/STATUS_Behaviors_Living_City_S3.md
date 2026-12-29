@@ -16,8 +16,8 @@ backend's S3 rows 1–3 (CE-13308 gestures, CE-13309 G1, CE-13310 the shelter qu
 
 | # | row | needs | state |
 |---|---|---|---|
-| 2 | CE-13313 walking wounded (SD-5) | — | ⏳ designed (§21.2 `de1ccf86fe`), the worker builds |
-| 3 | CE-13314 the attack macros (LC-2, §3.9, SD-9) | ⚠ `RaiseRequest` (row 4's piece, M9 — no backend need: built FIRST) | ⏳ designed (§21.3 `3f1a092079`) |
+| 2 | CE-13313 walking wounded (SD-5) | — | 🟡 BUILT `08692efc6e` (rails red-proved, Civilian 40/40 + parallel checks); ⏳ its rows in `ir-blast-civilians`, authored with row 1 |
+| 3 | CE-13314 the attack macros (LC-2, §3.9, SD-9) | ⚠ `RaiseRequest` (row 4's piece, M9 — no backend need: built FIRST) | 🟡 `RaiseRequest` BUILT `c0c1dc3a9b`; ✅ `incident-ram-then-blast` + `ir-ram-then-blast` 6/6 (findings CE-2625 / 2626 / 2627 → backend); ⏳ `incident-bomb`, `incident-car-bomb`; the civilian-reaction rows with row 1 |
 | 1 | CE-13312 civilians after a blast (SD-1…SD-4) | backend CE-13308 (PanicRun), CE-13310 (shelter query) | ⏳ design meanwhile |
 | 4 | CE-13315 the dispatch HQ (LC-1, SD-9…SD-12) | backend rows 1–3 | ⏳ |
 | 5 | CE-13316 patrol (IR-26, SD-13) | backend CE-13309 (G1) | ⏳ |

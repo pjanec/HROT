@@ -72,6 +72,8 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-2615</c> (📄 Water Jets &amp; Firefighting §6.2 F-4) — a fire engine to a burning building at the request's point, answered by the HQ like
         /// <see cref="Engineers"/> (APPENDED).</summary>
         FireService = 8,
+        /// <summary>⭐ <c>CE-13314</c> (Urban Incident §21.3, IR-7) — police to an incident at the request's point (APPENDED).</summary>
+        Police = 9,
     }
 
     /// <summary>⭐ <c>CE-2291</c> — SALUTE's S: the size of an element.</summary>
