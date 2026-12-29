@@ -5988,6 +5988,48 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13315</c> — an incident with only an ambulance (staged at the rendezvous, never on scene) still reaches Working after the no-police time,
+        /// and the ambulance is called in; with police in the roster, or a police station just ordered to launch, it keeps waiting.
+        /// 🔴 Red-proof (compiles): the Dispatched → Working edge dropped ⇒ Dispatched for ever.
+        /// </summary>
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void CE13315_WithNoPoliceAtAll_TheStagedAmbulanceIsCalledIn(bool policeInRoster, bool policeLaunching)
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var (_, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            if (policeInRoster) Responder(p, CallPoliceCar, new Vector3(0f, 100f, 0f));   // never ordered, never on scene
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            p.Ticks(3);
+            p.S.Pause(SupportCommandBehavior.DefaultSceneWaitSeconds);
+            p.Ticks(4);
+            Assert.Equal((Fdp.Toolkit.Squad.Command.IncidentState.Dispatched, 0), (Incident(p).State, RunTo(p, ambulance).CalledIn));
+            Running(p, ambulance, BehaviorNames.EmergencyRun);
+
+            p.S.Pause(SupportCommandBehavior.DefaultNoPoliceSeconds - 10.0);
+            p.Ticks(4);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Dispatched, Incident(p).State);
+            if (policeLaunching)   // a police call late in the wait: its station is ordered to launch, so police are on their way
+            {
+                Station(p, CallPoliceStation, CallPoliceCar, new Vector3(0f, 50f, 0f));
+                Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+                p.Ticks(4);
+            }
+            p.S.Pause(11.0);
+            p.Ticks(4);
+            if (policeInRoster || policeLaunching)
+            {
+                Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Dispatched, Incident(p).State);
+                return;
+            }
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal((2, 1), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), RunTo(p, ambulance).CalledIn));
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13315</c> §21.6 — a call far from the incident is not this incident's: the free vehicle drives to it (slice A's move). 🔴 Red-proof
         /// (compiles): every request taken for the incident's ⇒ no move.
         /// </summary>
