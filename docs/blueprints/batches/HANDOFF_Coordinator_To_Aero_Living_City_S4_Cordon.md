@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → aero: Living City S4's police cordon, in parallel with S3 (`2026-12-29`, R-4456)
 
-Dispatched at `b6f0c4eee4` — ⚠ RE-DISPATCHED to aero (rule 1a: ship had not started it, `0ef05c3afd` was not in `origin/ship`); 🔒 user, `2026-12-29`: *"please retarget the ship handoff to aero"*. Was: ship at `0ef05c3afd`. 🔒 User, `2026-12-29`: *"we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to
+Dispatched at `231320c30b` — ⚠ RE-DISPATCHED to aero (rule 1a: ship had not started it, `0ef05c3afd` was not in `origin/ship`); 🔒 user, `2026-12-29`: *"please retarget the ship handoff to aero"*. Was: ship at `0ef05c3afd`. 🔒 User, `2026-12-29`: *"we have multiple lanes idle, if something can be done in paralles (maybe something from S4 or S5), feel free to
 give it to drone lane or ship lane"*.
 
 **What it is:** the police cordon round an incident — computed from the scene, posts on every road in, warnings, SUMO kept out, and `scene secure` reported up —
