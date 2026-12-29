@@ -14,8 +14,8 @@ related-designs:
 | # | row | state |
 |---|---|---|
 | 1 | **CE-5522** prefill rail | ✅ `dff8fc7f17` — the RAIL's claim moved (bisect: `ef23e8b475` CE-5120 counts a stamped load as Reused); both routes pinned, red-proved; UTM §14.5. Was: IN PROGRESS — red at line 102: the first-use import writes NO `navtiles` folder (the prefill never writes). Bisecting in a worktree (scratchpad/bisect5522, script bisect5522.sh) from `6dbda709fa` (2026-12-24) to `4fea83ea33` |
-| 2 | **CE-5513** height-store rail vs levelled roads | 🔨 worker — worker: skip posts on a road corridor (the row's own fix) |
-| 3 | **CE-5133** a synth terrain without its road net, silently | 🔨 worker (after row 2) — lean: the IMPORTER (the one place every source passes) detects road plain files without `roads.net.xml` ⇒ an ImportReport WARNING, a `terrain.json` `warnings` entry, a logged warning |
+| 2 | **CE-5513** height-store rail vs levelled roads | ✅ `c439003053` (worker; reviewed) — worker: skip posts on a road corridor (the row's own fix) |
+| 3 | **CE-5133** a synth terrain without its road net, silently | ✅ `268479da16` (worker; reviewed) — the importer warns (report, terrain.json `warnings`, log) — lean: the IMPORTER (the one place every source passes) detects road plain files without `roads.net.xml` ⇒ an ImportReport WARNING, a `terrain.json` `warnings` entry, a logged warning |
 | 4 | **CE-5521** Štěchovice's old town cut off | 🔍 Opus measuring (no builds while the worker builds): deck `osm-bridge/26476508` spans y 706–829, its south end one corner 1.0 m over the ground | |
 | 5 | **CE-5520** the filtered coarse fetch | queued |
 
