@@ -1,0 +1,88 @@
+{
+ "$doc": "ir-triage-transport (CE-13330, MD-4) - the stretcher and the ambulance. \u2b50 The REALISM row is the wait: an ambulance does not drive off and leave its casualty behind, and it is released by the PASSENGER being aboard, never by a timer (EmergencyRunBehavior, Working leg, WaitsForCasualty). The bearer's order comes from a Trigger ENTITY authored in the scenario, not from a checks 'do' row (CE-2618). \u26a0 MEASURED 2026-12-29: an 'embark' cue is only 'has IsEmbarkedTag' and CANNOT name the vehicle (AnchorBook.EmbarkHolds), so it is TRUE the moment a bearer lifts the man onto his own back - a person carrier is an embark too. \u26d4 So 'he is in the ambulance' must be asserted with a 'close' cue naming the ambulance, not with 'embark'. The embark row is kept only as 'he is off his feet', which is what it really says.",
+ "runFor": 240,
+ "golden": {
+  "every": 30
+ },
+ "anchors": {
+  "inAmbulance": {
+   "on": "close",
+   "who": "Casualty",
+   "from": "Ambulance",
+   "m": 3.0
+  },
+  "atStand": {
+   "on": "near",
+   "who": "Ambulance",
+   "point": [
+    268.0,
+    268.0
+   ],
+   "within": 15
+  }
+ },
+ "expect": [
+  {
+   "name": "the ambulance reaches its stand beside the scene",
+   "on": "near",
+   "who": "Ambulance",
+   "point": [
+    268.0,
+    268.0
+   ],
+   "within": 15
+  },
+  {
+   "name": "REALISM: the casualty is not in the ambulance before it has reached its stand",
+   "never": {
+    "on": "close",
+    "who": "Casualty",
+    "from": "Ambulance",
+    "m": 3.0
+   },
+   "before": "atStand"
+  },
+  {
+   "name": "the casualty is taken off his feet by the bearer (carried or seated)",
+   "on": "embark",
+   "who": "Casualty",
+   "is": true
+  },
+  {
+   "name": "the casualty ends up in the ambulance",
+   "on": "close",
+   "who": "Casualty",
+   "from": "Ambulance",
+   "m": 3.0
+  },
+  {
+   "name": "the ambulance then reaches the hospital",
+   "on": "near",
+   "who": "Ambulance",
+   "point": [
+    150.0,
+    55.0
+   ],
+   "within": 25,
+   "after": "inAmbulance"
+  },
+  {
+   "name": "REALISM: the casualty arrives at the hospital too \u2014 he rode there",
+   "on": "near",
+   "who": "Casualty",
+   "point": [
+    150.0,
+    55.0
+   ],
+   "within": 25
+  },
+  {
+   "name": "he is still in the ambulance at the end",
+   "on": "close",
+   "who": "Casualty",
+   "from": "Ambulance",
+   "m": 3.0,
+   "atEnd": true
+  }
+ ]
+}

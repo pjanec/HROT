@@ -1,0 +1,210 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13330 (Living City S4, MD-4; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md 21.8) - the stretcher and the ambulance, on living-town. An Ambulance (EmergencyRun, called in at once, WaitsForCasualty 1) drives to its stand beside the scene and WAITS there. A Bearer stretchers the Casualty to it (StretcherToVehicle: take him, carry him, seat him in the vehicle, board it). Only once the casualty is aboard does the run leave - the PASSENGER is the signal, never a timer - and it drives to its Home, the Hospital. Judge: the ambulance reaches its stand and does NOT leave while nobody is aboard; the casualty ends up a passenger of the ambulance; the ambulance then reaches the Hospital, with the casualty still aboard. Fail: the ambulance leaves its stand empty, the casualty is never loaded, or the run never reaches the hospital. Note every unit is on ONE side (Friend) - CE-13329 measured that an armed man treats a Neutral casualty as a THREAT and a FightFromCover reaction then preempts the medical work. Check: scripts/scenario-regression.sh ir-triage-transport"
+ },
+ "entities": {
+  "13330000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     30.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "EmergencyRun",
+    "Origin": "Superior",
+    "Params": {
+     "Rvp": [
+      245.0,
+      245.0,
+      0.0
+     ],
+     "Stand": [
+      268.0,
+      268.0,
+      0.0
+     ],
+     "ExitRoad": [
+      245.0,
+      245.0,
+      0.0
+     ],
+     "Home": [
+      150.0,
+      55.0,
+      0.0
+     ],
+     "CalledIn": 1,
+     "Speed": 12,
+     "WaitsForCasualty": 1
+    }
+   }
+  },
+  "13330000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     262.0,
+     266.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 20,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Casualty",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13330000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     258.0,
+     262.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Bearer 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13330000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     260.0,
+     262.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Bearer 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13330000-0000-4000-8000-000000000020": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     55.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Friend"
+   }
+  },
+  "13330000-0000-4000-8000-000000000030": {
+   "EntityInfo": {
+    "Name": "Load him once the ambulance stands",
+    "ForceId": "Friend"
+   },
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Origin": "Superior",
+    "Params": {
+     "common": {
+      "title": "the bearer stretchers the casualty to the ambulance"
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "fromSeconds": 20
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "13330000-0000-4000-8000-000000000011",
+        "behavior": "StretcherToVehicle",
+        "params": {
+         "casualty": "13330000-0000-4000-8000-000000000010",
+         "vehicle": "13330000-0000-4000-8000-000000000001",
+         "speed": 2.5
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
