@@ -1715,19 +1715,6 @@ public sealed class DirectorRunnerTests : IDisposable
         Assert.Contains(ScenarioGolden.CompareNotCarried(straightRun, restoredRun, 2d, carried), d => d.Contains("Health"));
     }
 
-    /// <summary>⭐ CE-6671 — <c>DeviceInputBinding</c> is a derived reading of the input timers (they pause in a review and re-heal): never a difference, listed with the
-    /// not-carried. 🔴 Red-proof: the name removed from <c>DerivedReadings</c> ⇒ red.</summary>
-    [Fact]
-    public void CE6671_ADerivedDeviceReading_IsNotARestoreDifference()
-    {
-        static System.Text.Json.Nodes.JsonObject Run(string source) => System.Text.Json.Nodes.JsonNode.Parse(
-            "{\"snapshots\":[{\"t\":2,\"units\":{\"Rifle\":{\"components\":{\"DeviceInputBinding\":{\"Source\":\"" + source + "\"},\"BehaviorState\":{\"InstanceId\":2}}}}}]}")!.AsObject();
-
-        Assert.Empty(ScenarioGolden.CompareFrom(Run("Script"), Run("Virtual"), 2d));
-        Assert.Empty(ScenarioGolden.CompareFrom(Run("Script"), Run("Virtual"), 2d, _ => true));
-        Assert.Contains(ScenarioGolden.CompareNotCarried(Run("Script"), Run("Virtual"), 2d, _ => true), d => d.Contains("DeviceInputBinding"));
-    }
-
     private const string RunnerChecks = """
         { "runFor": 3, "golden": {"every": 1},
           "do": [{"name": "hurt", "at": 1.5, "set": {"who": "Runner", "component": "Health", "patch": {"Current": 40}}}],

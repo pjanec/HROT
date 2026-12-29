@@ -2428,11 +2428,6 @@ namespace Hrot.Editor.Director
         public static IReadOnlyList<string> CompareNotCarried(JsonObject straight, JsonObject restored, double t1, Func<string, bool> carried)
             => Compare(From(straight, t1, carried, false), From(restored, t1, carried, false));
 
-        /// <summary>⭐ <c>CE-6671</c> (docs/DESIGN_Simulated_User_Input.md §8.1a) — components that are a DERIVED READING, never state a checkpoint or a review carries:
-        /// <c>DeviceInputBinding</c> reads the input timers ("heard lately"), which genuinely pause during a review and re-heal on the next input, so on the frame of the
-        /// return it reads unheard. Listed with the not-carried ones instead of compared. ⛔ Add here only a reading that heals by itself.</summary>
-        private static readonly string[] DerivedReadings = { "DeviceInputBinding" };
-
         private static JsonObject From(JsonObject run, double t1, Func<string, bool>? carried, bool keepCarried)
         {
             var snapshots = new JsonArray();
@@ -2440,10 +2435,6 @@ namespace Hrot.Editor.Director
             {
                 if (ConditionBook.Num(n?["t"]) is not { } t || t < t1 - 1e-6) continue;
                 var snap = n!.DeepClone().AsObject();
-                if (keepCarried && snap["units"] is JsonObject all)
-                    foreach (var (_, unit) in all)
-                        if (unit?["components"] is JsonObject cs)
-                            foreach (var name in DerivedReadings) cs.Remove(name);
                 if (carried != null && snap["units"] is JsonObject units)
                     foreach (var (_, unit) in units)
                     {
@@ -2452,7 +2443,7 @@ namespace Hrot.Editor.Director
                         if (!keepCarried) { u.Remove("position"); u.Remove("health"); }
                         if (u["components"] is JsonObject comps)
                             foreach (var name in comps.Select(kv => kv.Key).ToList())
-                                if ((carried(name) && Array.IndexOf(DerivedReadings, name) < 0) != keepCarried) comps.Remove(name);
+                                if (carried(name) != keepCarried) comps.Remove(name);
                     }
                 snapshots.Add(snap);
             }
