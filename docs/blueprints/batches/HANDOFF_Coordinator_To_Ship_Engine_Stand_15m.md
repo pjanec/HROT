@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: the fire engine's stand stays 15 m from the fire, and is found (`2026-12-29`, R-4459)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. **After CE-13348 and CE-13349.**
+Dispatched at `5467f3147f`. Your scope is FROZEN at that sha. **After CE-13348 and CE-13349.**
 
 🔒 User, `2026-12-29`: *"is 2 meters from the big fire safe?"* → *"yes, keep 15 m and give it to ship"* (R-4459). ⭐ Backend's lean (the engine alone at the
 2 m keep-out) is REJECTED: 2 m from a burning room's circle is against the wall — heat, glass, the collapse zone.
