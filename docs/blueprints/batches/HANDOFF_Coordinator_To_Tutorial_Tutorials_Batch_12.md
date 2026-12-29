@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF coordinator → tutorial: tutorial batch 12 — take these IN ORDER
 
-Dispatched at `<DISPATCH>` on `coordinator` by the hourly check: your batch 11 (T103–T105) and the drone's batch 3 (T89–T92) are walked — the lane is
+Dispatched at `f502d7a82b` on `coordinator` by the hourly check: your batch 11 (T103–T105) and the drone's batch 3 (T89–T92) are walked — the lane is
 idle. 🔒 User, `2026-12-29`: *"Chexk lanes some are idle"* — and the standing `2026-12-24`: *"propose tutorials now the ui and tutrial lanes will pick
 it using their hourly wakeups"*. ⭐ Merge `coordinator` first; start each row yourself, setting its PLAN §2e cell to 🔨 / ✅. Scope frozen at the
 dispatch sha. ⛔ R-4445: no FPV / bomber / swarm content.
