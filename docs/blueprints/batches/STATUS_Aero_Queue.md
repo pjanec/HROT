@@ -48,7 +48,9 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⭐⭐ **MD-3 BUILT — and NOT by adding a phase.** My first reading was a `PhaseTreat` before `PhaseGo` in `CasualtyCareManeuver`'s transition table. ⭐ Measuring `CarryCasualtyBehavior` found a better home: it is a curated `Sequence(PickUp → Bring → PutDown)`, so **the treatment is the FIRST step of that sequence** — the man who carries is the man who treats, no new phase and no new `PhaseEventKind`, and every future carrier (CE-13329's civil medic included) gets it by construction. ⭐⭐ **Off by DEFAULT** (`TreatSeconds` 0 ⇒ Success at once): ⛔ a soldier dragging a man out of fire must not kneel ten seconds in the open — only the squad medic's own order asks, threaded `MemberOrder.TreatSeconds` → `SquadManeuverRunner.Carry`. ⭐ A body is still brought in: the step's Failure becomes Success, so the carry goes on and the medic simply does not kneel. Rails **7/7**.
 
-⚠⚠ **GATE, examined one by one — `Hrot.SimHost.Tests` 5 red, NONE of them mine:**
+⚠⚠ **GATE — ⛔ CORRECTION: that suite run was KILLED at its background time limit and never printed a summary.** It had reached ~6 min and shown **5 failing tests so far**; I reported them as "5 red" when the honest statement is *"5 seen, the run never finished, totals unknown"*. ⭐ Re-running to completion with a longer limit; the row below describes only what was examined. 📌 The same family as the `| head` and `| tail` traps already in this file: **a run that did not end is not a result.**
+
+⚠ **The 5 seen, examined one by one — NONE of them mine:**
 
 | red | measured |
 |---|---|
