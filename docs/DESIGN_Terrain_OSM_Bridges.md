@@ -199,6 +199,14 @@ graph TD
 
 **Gates (`2026-11-26`):** `ImporterTests.CE5057_*` 4 / 4 — each red-proved by a compiling mutation (no stage ⇒ 3 red; no net override ⇒ 2 red; no chaining ⇒ 1 red; no pairing of bridged edges ⇒ the committed-set rail red) · `Hrot.Terrain.Import.Tests` 93 / 1 / 1 — ⚠ the one red is **CE-5021** (*"red wherever SUMO is installed"* — SUMO was installed for this set's net; pre-existing) · `Hrot.Terrain.InputSet.Tests` 19 / 19 · `Fdp.Toolkits` deck / feature / world 109 / 109 · ⭐ **`scripts/scenario-regression.sh te-osm-bridge` — 3 / 3 PASS** (the tank reaches the east bank at 33 s, never below the banks' height over the river; the squad's objective Achieved).
 
+
+⭐ **CE-5521 (terrain, `2026-12-29`) — a deck at a chain's END lands on the bank road BEYOND its line.** 📐 Štěchovice `26476508` (Vltava south): netconvert's
+bridged edge begins where the approach edge ends, its first profile sample already down the bank (≈ 202.5 m) while the levelled approach stood at 204.58 m ⇒ the
+deck's end lay 1.2 m under the road and the old town south of it was cut off for men AND vehicles (`osm-two-insets`, and the dense import the same). Two changes
+in `Bridges.Spans`, both only at a chain's ends: ① D-3a's `SpanMargin` reaches PAST the line along its end direction (`Bridges.Beyond`), not clamped at it;
+② there the dip's bank height is the bank road's (`max(za, ground beyond)`). ⭐ Measured on the re-imported set: deck ↔ south junction 18 (men) / 134 (vehicles),
+the north bank ↔ the south town both ways; before: no route. Rail `CE5521_ADeckAtTheChainsEnd_StartsOnTheApproachRoad_BeyondItsLine` (on `Spans`, red-proved).
+Importer revision 16 (every import re-imports once). ⚠ Not this: vehicles still cannot take the old town's south main road from that junction — CE-5523.
 ### 8a. A fallen OSM bridge closes its road — CE-11075 (`terrain`, `2026-11-27`; `unreal-ig`'s live test: a SUMO HMMWV drove onto the fallen deck and stopped in the air)
 
 | piece | as built |
