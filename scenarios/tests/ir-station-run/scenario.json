@@ -1,0 +1,146 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13309 (Living City S3, SD-8; docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md \u00a78.1.1, G1) - an ambulance launched from the hospital bay, standing off the road net, drives our own path onto the road and is then taken by the SUMO traffic. At 5 s the operator launches one ambulance from the hospital station (StationLaunch), at 8 s it is ordered to the rendezvous point on the north road with right of way (RoadUse InTrafficPriority). Judge: it leaves its bay, SUMO takes it within 3 s of reaching the road point (no 8 s hold), its beacon and siren are on while it drives, and it reaches the RVP road point. Fail: it stands in the bay or at the road, SUMO takes it late or never, it drives without its siren, or it does not reach the RVP. Check: scripts/scenario-regression.sh ir-station-run"
+  },
+  "entities": {
+    "13309000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          92.8,
+          73.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 660
+      },
+      "EntityInfo": {
+        "Name": "Hospital",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital"
+      },
+      "DroneStock": {
+        "Type0": 176,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Count0": 1,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Launched": 0,
+        "Recovered": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0
+      }
+    },
+    "13309000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          92.8,
+          53.2,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Hospital road point",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "road-point"
+      }
+    },
+    "13309000-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          195.0,
+          148.2,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "RVP",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "rvp"
+      }
+    },
+    "13309000-0000-4000-8000-000000000004": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 25,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    },
+    "13309000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          92.8,
+          70.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8816
+      },
+      "EntityInfo": {
+        "Name": "Hospital bay",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital-bay"
+      }
+    }
+  }
+}

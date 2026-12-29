@@ -298,6 +298,65 @@ points, never wherever the car happens to stand. Each appearance and removal is 
 three generic pieces (backend: G1 drive-on, G2 entrance snap, G3 bay registry) and one shared helper (G5). ⚠ A scenario with no `TrafficDemand` still works: the
 whole trip is our own path (AQ93's rule), just without SUMO's traffic.
 
+#### 8.1.1 G1 built — the drive-on to the road *(backend, `2026-12-29`; CE-13309; build-state: BUILT — R-4456, SD-8)*
+
+**Proven solution** (car navigation): a route that starts off the road network has a short access leg to the nearest road before the road engine takes over.
+Adopted as that leg; the leg is our own planner's (one planner per mover, CE-9020).
+
+**INVENTORY** *(grep; `check_index_coverage` not available through the CLI)*: `TrafficRoadPoint.Near` / `OffNet` (where SUMO can take a point — lives in
+`Hrot.Traffic`, which `Fdp.Toolkits` cannot reference) · `MoveToExecutor.TryDriveOn` (the far-end mirror, CE-9020) · `TerrainWorld.AttachBeyond`
+(the net loader already hands the terrain a SUMO-derived capability, forwarded by the three world copiers) · no road-net query exists in FDP.
+
+```mermaid
+classDiagram
+  class IRoadNetSnap { <<NEW, Fdp.Toolkit.Terrain>> +TryRoadStart(at, toward, out road, out snapMetres) bool }
+  class TrafficRoadSnap { <<NEW, Hrot.Traffic>> model, placement }
+  class TrafficRoadPoint { <<existing>> +Near() +NearestOnNet() +SnapRadius }
+  class TerrainWorld { <<existing>> +RoadNet IRoadNetSnap? +AttachRoadNet() — NEW, forwarded by merge / derive / removal }
+  class SumoNetTerrainLoader { <<existing>> Prepare attaches the snap }
+  class MoveToExecutor { <<existing>> WriteIntent: drive-on · Execute: then hand over }
+  IRoadNetSnap <|.. TrafficRoadSnap
+  TrafficRoadSnap ..> TrafficRoadPoint
+  TerrainWorld o-- IRoadNetSnap
+  SumoNetTerrainLoader ..> TrafficRoadSnap : attaches
+  MoveToExecutor ..> TerrainWorld : reads RoadNet
+```
+*The one new seam is the interface: the executor (FDP) asks the terrain, and the SUMO answer comes from the loader that already owns the net.*
+
+```mermaid
+sequenceDiagram
+  participant B as brain (MoveTo, InTraffic)
+  participant M as MoveToExecutor
+  participant W as TerrainWorld.RoadNet
+  participant N as our planner / CarKinematics
+  participant S as SUMO
+  B->>M: OnEnter
+  M->>W: TryRoadStart(position, destination)
+  alt off the net
+    W-->>M: road point
+    M->>N: intent PathToPoint to the road point (arrival within snap/2)
+    N-->>M: Arrived (or a failed path)
+    M->>M: intent Traffic to the real destination, no second snap
+  else on the net, or no net
+    M->>S: intent Traffic (as before)
+  end
+  M->>S: TrafficHandoverSystem spawns the shadow on a lane, no 8 s hold
+```
+*The picture shows what prose hid: the second write is the same `WriteIntent`, so the arrival test is "the intent's destination differs from the move's" — no new state.*
+
+| decision | rejected — one line |
+|---|---|
+| the leg is detected by `intent.FinalDestination != MoveToParams.Destination` on an in-traffic move | a component flag — a second source of the same fact, and recorded |
+| the road point prefers the carriageway heading toward the destination (`NearestOnNet` with that heading) | the nearest lane — can be the opposite carriageway (CE-9020 measured) |
+| the far end's drive-on never snaps again (`WriteIntent(driveOn: false)`) | snapping there too — a priority move off the net would loop |
+| a failed access leg hands over where the body stands (the behaviour before this) | failing the move — the hand-over's own 8 s fallback still drives it |
+| closed edges are not known to the snap | the executor's node may not run SUMO (CE-13298 knows them only there) |
+
+**As built** (no deviation from the diagrams; `IRoadNetSnap.cs`, `TrafficRoadSnap` in `TrafficRoadPoint.cs`, `MoveToExecutor.TryHandOver`). The access leg's
+arrival radius is the move's own when it is smaller than half the snap radius. Scenario `ir-station-run`: the ambulance reaches the road point at 12.25 s and SUMO
+holds it at 14.75 s; with the drive-on off, the road point is reached at 20 s and SUMO only at 22.75 s. Rails:
+`MoveToExecutorTests.CE13309_…`, `AHandedOverVehicleFollowsItsShadowTests.CE13309_…`.
+
 ### 8.2 Cars made on demand; only VISIBLE parking is allocated *(2026-12-29; the user's model — SUPERSEDES §8.1 G3, G6, G7)*
 
 > 🔒 **User, `2026-12-29`, verbatim:** *"cars for pattern of life especially those in garages should not stay there idle - that would increase the number of

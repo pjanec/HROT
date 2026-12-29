@@ -437,6 +437,14 @@ namespace Fdp.Toolkit.Terrain
                 throw new InvalidOperationException("The ground beyond this terrain is already attached (set once).");
         }
 
+        private IRoadNetSnap? _roadNet;
+
+        /// <summary>⭐ <c>CE-13309</c> — the terrain's road net as a move asks it (<see cref="AttachRoadNet"/>), or null (no net). Forwarded by every copy of the world.</summary>
+        public IRoadNetSnap? RoadNet => _roadNet;
+
+        /// <summary>Attach the road net (set once, before the world is published; a second call is ignored).</summary>
+        public void AttachRoadNet(IRoadNetSnap roadNet) => Interlocked.CompareExchange(ref _roadNet, roadNet ?? throw new ArgumentNullException(nameof(roadNet)), null);
+
         private string? _overlayJson;
 
         /// <summary>

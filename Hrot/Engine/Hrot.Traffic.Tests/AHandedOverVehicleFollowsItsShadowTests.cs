@@ -137,6 +137,23 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.Equal(new Vector2(400, 305), road);
     }
 
+    /// <summary>⭐ <c>CE-13309</c> (📄 DESIGN_City_Pattern_Of_Life.md §8.1.1) — the near end's snap: a vehicle off the net is given the lane heading toward where it goes;
+    /// one on the net is not moved. 🔴 Red-proof: the nearest lane only ⇒ the westbound carriageway.</summary>
+    [Fact]
+    public void CE13309_TheAccessLeg_GoesToTheCarriagewayThatLeadsOn()
+    {
+        var model = Sim.Ingest.NetworkParser.ParseXml(
+            "<net><location netOffset=\"0,0\" convBoundary=\"0,0,600,600\" projParameter=\"!\"/>"
+            + "<edge id=\"east\" from=\"a\" to=\"b\"><lane id=\"east_0\" index=\"0\" speed=\"13.9\" length=\"600\" shape=\"0,300 600,300\"/></edge>"
+            + "<edge id=\"west\" from=\"b\" to=\"a\"><lane id=\"west_0\" index=\"0\" speed=\"13.9\" length=\"600\" shape=\"600,315 0,315\"/></edge></net>");
+        var snap = new TrafficRoadSnap(model, SumoNetPlacement.For(model, new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null));
+
+        Assert.True(snap.TryRoadStart(new Vector2(100, 380), new Vector2(500, 300), out var road, out float metres));
+        Assert.Equal(300f, road.Y, 1);   // eastbound: toward the destination, though the westbound lane is nearer
+        Assert.Equal((float)TrafficRoadPoint.SnapRadius, metres);
+        Assert.False(snap.TryRoadStart(new Vector2(100, 305), new Vector2(500, 300), out _, out _));   // on the net
+    }
+
     /// <summary>⭐ <c>CE-13298</c> — the snap never chooses a CLOSED edge: a destination nearest a closed road (or on it) goes to the nearest OPEN one, and every
     /// road closed ⇒ no road point. 🔴 Red-proof: the closed set ignored ⇒ the westbound (closed) carriageway ⇒ red.</summary>
     [Fact]

@@ -1100,6 +1100,56 @@ Rails: `EmbarkNodesTests.CE13308_LoadingACasualty_OpensTheAmbulancesRearDoors_An
 `BodyPartReplicationTests.CE4628_TheDemeanour_ReachesTheOtherNode_KindModeFearAndAnger`. ⚠ The loader still walks to the boarding point beside the hull, not to
 the rear doors.
 
+### 20.2 S3 row 3 — the shelter keeps away from the blast and from burning buildings *(backend, `2026-12-29`; CE-13310; build-state: BUILT — R-4456, SD-4)*
+
+**Proven solution** (cover / shelter selection in games and crowd sims): hard-filter hazardous candidates on the query that scores them, with a fallback when
+all are hazardous. Adopted as two more EQS filter tests; a burning building is excluded outright (entering one is never right).
+
+**INVENTORY** *(grep; `check_index_coverage` not available through the CLI)*: `FindEnterableShelter` (door candidates, indoors, reachable, nearest) · a burning
+building's state is the `FireState` record on its damage entity, read by `FireZones.CollectSpots` (CE-3906) · `EqsFilters.Run` already rejects a candidate
+INSIDE a fire spot's circle (CE-4870) — a house with one burning room still offers its far door · a POINT for context slot 1
+(`EqsSensor.ContextPoint1`, CE-3063, "hide from a point") is already on the sensor, on the wire and in the solver's share key (`EqsContextPoints`, CE-3272, is
+NOT in the share key) · no blast memory exists on the SimHost.
+
+```mermaid
+classDiagram
+  class FindEnterableShelter { <<existing template, CHANGED>> FilterCheap += NotBurningBuildingTest · FilterExpensive += AwayFromBlastTest }
+  class NotBurningBuildingTest { <<NEW IEqsTest>> }
+  class AwayFromBlastTest { <<NEW IEqsTest>> ClearOfBlastMetres = 60 }
+  class FireZones { <<existing>> CollectSpots() }
+  class EqsSensor { <<existing>> ContextPoint1 + Point1Bit = the blast point }
+  class CivilianBrain { <<behaviors, CE-13312>> writes the blast point }
+  FindEnterableShelter o-- NotBurningBuildingTest
+  FindEnterableShelter o-- AwayFromBlastTest
+  NotBurningBuildingTest ..> FireZones
+  AwayFromBlastTest ..> EqsSensor
+  CivilianBrain ..> EqsSensor : ThreatAim point
+```
+*What the picture shows: the blast reaches the solver as the asker's own input, not as a second world memory — the brain already holds where it was frightened from.*
+
+```mermaid
+sequenceDiagram
+  participant B as civilian brain
+  participant S as sensor (child entity)
+  participant E as EQS solver (SimHost)
+  B->>S: FindEnterableShelter + ContextPoint1 = the blast point (CE-13312)
+  E->>E: doors -> indoors -> NOT in a burning building -> reachable
+  E->>E: any survivor clear of every blast? then drop those within 60 m
+  E-->>B: nearest and cheapest survivor, or none (he cowers)
+```
+*The picture shows the order that matters: the away-from-blast filter runs after reachability, so "another clears it" means one he can walk to.*
+
+| decision | rejected — one line |
+|---|---|
+| the blast is the sensor's slot-1 point (`ContextPoint1`; the input slot §21.1 asks backend to decide) | a SimHost recent-blast memory fed by detonations — a second memory of the same fright, and it would hide a man from blasts he never heard |
+| no point ⇒ the test does nothing | reading `Fear` on the SimHost — brain-local, absent on a split cluster |
+| a burning building is any footprint holding a burning spot | the CE-4870 circle alone — the far door of a burning house stays offered |
+| one point — the latest blast | the `EqsContextPoints` list — not in the share key, and two civilians would share one answer |
+| `ClearOfBlastMetres` 60 is the template's default (SD-3) | a per-sensor override — no free field, and no scenario asks another distance |
+
+**Owed by behaviors (CE-13312):** ask the shelter with the blast as the aim's point — `new ThreatAim(Entity.Null, 1, fear.FrightFrom)` instead of
+`default` in `CivilianBehavior.Panic` (and re-point when a new blast frightens him). Until then the burning-building filter is live and the blast filter is idle.
+
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
 ### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: READY-TO-BUILD — R-4456; waits on backend CE-13308 `PanicRun`, CE-13310 the shelter query)*
