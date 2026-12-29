@@ -133,6 +133,28 @@ namespace Fdp.Toolkit.Combat
         /// kind, <c>BleedOutSystem</c> drops his bleed, the brain (its task dropped at death) takes the next order. ⛔ The kill already counted stays counted (RV-5).
         /// Returns null when revived, else why not (nothing is changed).
         /// </summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13328</c> (MD-1; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §20.1a) — STABILISE a casualty: he stops
+        /// bleeding toward death and ⛔ is NOT healed — still Incapacitated, still needing a stretcher. The ONE body, on either path (the owner
+        /// here, else the <c>$stabilise</c> patch), exactly as <see cref="Revive"/> is.
+        /// </summary>
+        /// <returns>null when it was applied, else why not.</returns>
+        public static string? Stabilise(EntityRepository repo, Entity entity)
+        {
+            if (!repo.IsAlive(entity)) return "the entity is gone";
+            if (!repo.IsComponentTypeRegistered<EffectState>()) return "this node does not model effects";
+            if (!repo.IsComponentTypeRegistered<Health>() || !repo.HasComponent<Health>(entity)) return "it has no health";
+            if (!HealthOwnership.AppliesHere(repo, entity)) return "its health is owned by another node";
+            ref readonly var health = ref repo.GetComponentRO<Health>(entity);
+            if (Injury.StateOf(repo, entity, in health) == InjuryState.Dead) return "he is dead";
+            // ⭐ the parallel rule: a component is ADDED with its final value, never added then written
+            if (!repo.HasComponent<EffectState>(entity)) { repo.AddComponent(entity, new EffectState { Stabilised = 1 }); return null; }
+            var state = repo.GetComponentRO<EffectState>(entity);
+            state.Stabilised = 1;
+            repo.SetComponent(entity, state);
+            return null;
+        }
+
         public static string? Revive(EntityRepository repo, Entity entity)
         {
             if (!repo.IsAlive(entity)) return "the entity is gone";

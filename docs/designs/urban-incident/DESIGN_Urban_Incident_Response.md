@@ -1230,7 +1230,7 @@ Unconscious); `CarryMode.Stretcher` shows `Wounded.Stretcher`; `Medic.Treat` wai
 on HROT's `LightKind`. ⇒ HROT owes: the `Treating` gesture, the stretcher's position for a carried man, the ambulance openings, and triage kinds if the
 look should differ by category (IR-8 says no colour tags yet).
 
-### 20.1 The treating posture — ONE shared step, planned for S4 *(coordinator, `2026-12-29`; R-4456)*
+### 20.1 The treating posture — ONE shared step *(coordinator, `2026-12-29`; DESIGNED by aero `2026-12-29` for CE-13328; build-state: READY-TO-BUILD — R-4456)*
 
 > 🔒 **User, `2026-12-29`:** *"unreal added another medic-kneeling-trating-wounded-laying-man animation, do you plan HROT sending the treatment animations?"* ·
 > *"no need for rush now … i just wanted to be sure you count with tha treating posture and plan behaviors that use it"*
@@ -1241,6 +1241,89 @@ look should differ by category (IR-8 says no colour tags yet).
 | ⭐ the step (S4) | `TreatCasualty`, ONE node: to the casualty's side, facing him · `Crouched` + `GestureKind.Treating` (CE-13308) for the treatment time (an SOP param, IR-23) · then the Stabilise interaction to his Health owner (the revive path, Injury §9) · gesture cleared |
 | ⭐ its users | the civil medic `MedicalResponse` (S4, §3.2) AND the squad medic `CasualtyCare` (treat before the carry) — ⛔ never two treatment steps |
 | ⭐ the look | HROT sends ONE `Treating` byte; Unreal picks among its kneel-and-treat clips per medic (seeded by id, as `Wounded.Lying.<id % 6>`), so each clip unreal-ig adds works with no HROT change. Treatment-specific clips (CPR / bandage) later = appended gesture values, only if wanted |
+
+#### 20.1a `TreatCasualty` — designed, and what STABILISED has to mean *(aero, `2026-12-29`; CE-13328)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI, so "missing" is "not found by these")*:
+`GestureKind.Treating = 12` ✅ exists (`Combat/Gestures.cs:37`, backend's CE-13308) · `CombatLife.Revive` ✅ one body (`CombatLife.cs:136`), reached from a
+non-owner by the `$revive` patch (`ReviveEdits`, Injury §9 RV-4) · `CasualtyCareBehavior` ✅ the squad medic — covers, runs, carries, ⛔ **no treatment phase**
+· `BleedOutSystem` ✅ the one bleed model · `search_graph ".*(Treat|Triage|Stabilis|Revive|Medic).*" label Class` → **nothing that treats or stabilises**.
+
+⛔⛔ **"Stabilised" has NO representation today, and the obvious two candidates are both wrong:**
+
+| candidate | measured | verdict |
+|---|---|---|
+| an `InjuryState` value | ⛔ `InjuryState` is **DERIVED from Health and never stored** (`Injury.cs:17`) — *"never sent, so every node reads the same state"* | ⛔ impossible by construction |
+| removing `BleedOut` | ⛔ `BleedOut` is only the ACCUMULATOR: `BleedOutSystem.cs:42-46` re-adds it next frame, because bleeding is `InjuryState == Incapacitated` and the type's `BleedPerSecond` | ⛔ removing it stops nothing |
+| ⭐ **calling `Revive`** | it sets **Health = Max** (RV-1) | ⛔ **it heals, it does not stabilise** — and it would empty row 3: a fully-healed man walks away, so nobody is left to stretcher to the ambulance. ⚠ The three rows only cohere if treatment STOPS HIM DYING and leaves him needing evacuation |
+
+⭐⭐ **The decision: `EffectState.Stabilised`, an APPENDED byte** — the exact precedent of `BurningUntil` (CE-4635, *"appended; the layout and the wire grow at
+the end"*), so no new component, no new id, and it reaches every node on `dtEffectState` as the body's other effects already do. `BleedOutSystem` honours it in
+its existing `bleeding &=` chain: a stabilised man is still Incapacitated, still needs a stretcher, and **no longer bleeds toward death**.
+
+⭐ **It is written through the HEALTH OWNER**, like a revive: a `$stabilise` patch beside `$revive` in `ReviveEdits`' shape, one body
+`CombatLife.Stabilise`. ⛔ Never a medic writing another man's component (the parallel rule), and ⛔ never a second verb vocabulary.
+
+```mermaid
+sequenceDiagram
+  participant M as the medic (TreatCasualty)
+  participant C as the casualty
+  participant O as his Health owner
+  M->>M: walk to his side, face him
+  M->>M: Crouched + GestureKind.Treating (Unreal picks a kneel-and-treat clip)
+  Note over M: the treatment time, an SOP param (IR-23)
+  M->>O: $stabilise (the $revive path, RV-4)
+  O->>C: EffectState.Stabilised = 1
+  Note over C: still Incapacitated, still needs a stretcher — but no longer bleeding out
+  M->>M: gesture cleared
+```
+*What the picture shows that the prose hid: the medic never touches the casualty's components — the owner does, on the verb the medic sends. And the casualty
+is NOT healed, which is what leaves row 3 (the stretcher to the ambulance) something to do.*
+
+```mermaid
+graph TD
+  TC[TreatCasualty: ONE node] --> MR["MedicalResponse (CE-13329, the civil medic)"]
+  TC --> CC["CasualtyCare (the squad medic: treat BEFORE the carry)"]
+  BO[BleedOutSystem] -->|reads| ES["EffectState.Stabilised (appended byte)"]
+  TC -->|$stabilise, via the owner| ES
+  style TC fill:#cfc
+```
+*What the picture shows that the prose hid: ⛔ there is ONE treatment step with TWO users — the civil medic and the squad medic — never two treatment steps
+(§20.1's own rule), and the only thing the bleed model learns is one flag.*
+
+| ⚠ to settle in the build | |
+|---|---|
+| the treatment time | an SOP param with a PLAN §11 default (MD-1); the scenario's realism row is the CROUCH + `Treating` for that time, not the number |
+| does a stabilised man ever bleed again? | ⭐ lean: no, until something wounds him afresh — `Revive` already clears `EffectState` wholesale, so a later revive resets it for free |
+
+#### 20.1b As built *(aero, `2026-12-29`; CE-13328 — the TREATMENT STEP built, the squad-medic wiring still open)*
+
+| built | where |
+|---|---|
+| ⭐ `EffectState.Stabilised`, the appended byte | `Combat/Effects.cs`; the wire grew at the end too (`EntityEffectState.Stabilised`, both translators) — the `BurningUntil` precedent exactly |
+| ⭐ the bleed model honours it | `BleedOutSystem` — one clause in its existing `bleeding &=` chain |
+| ⭐ the ONE body `CombatLife.Stabilise` | beside `Revive`; refuses the dead and says why; ⛔ adds `EffectState` WITH its final value (the parallel rule) |
+| ⭐ the `$stabilise` patch | `StabiliseEdits`, intercepted beside `$revive` in `UpdateEntityAttributeRequestSystem` — no new wire type, no new verb vocabulary |
+| ⭐ `TreatCasualtyNodes.Treat` | walks to his side · `LookRequest.AtEntity` to face him · `Crouched` + `Treating` for the treatment time · stabilises · clears the gesture. ⛔ The dead are passed by |
+| ⭐ the write is a FOLLOW-UP | the casualty is ANOTHER entity, so inside the parallel phase it is queued on the batch (`BatchContext.Later`) and played serially — the `ReturnToBase` rearm precedent |
+
+⭐ **Rails `TreatCasualtyTests` 6/6**, four of them red-proved by their own compiling mutation: the treatment time removed · `Revive` in place of `Stabilise`
+(⭐ which reddens the *"still needs a stretcher"* row — the proof that heal ≠ stabilise is not a matter of opinion) · the `Stabilised` clause dropped from the
+bleed model · the dead no longer passed by.
+
+⭐⭐ **MD-3 BUILT — the squad medic treats BEFORE he carries, and ⛔ NOT by adding a phase.** 📐 The first reading was that it needed a `PhaseTreat` before
+`PhaseGo` in `CasualtyCareManeuver`'s transition table. ⭐ Measuring `CarryCasualtyBehavior` showed a better home: it is a curated
+`Sequence(PickUp → Bring → PutDown)`, so **the treatment is simply the FIRST step of that sequence** — the man who carries is the man who treats, the play
+needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (the civil medic of CE-13329 included) gets it by construction.
+
+| | |
+|---|---|
+| ⭐ the step | `TreatCasualtyNodes.TreatStep`, bound by `CarryCasualty`'s tree before `PickUp` |
+| ⭐⭐ **off by DEFAULT** | `CarryCasualtyParamsJsonDto.TreatSeconds` = 0 ⇒ Success at once. ⛔ A soldier dragging a man out of fire must NOT kneel for ten seconds in the open; only a play that means it asks |
+| ⭐ who asks | `MemberOrder.TreatSeconds`, set by the squad medic's own order (`SquadCasualtyCarePlay.OrderFor` at `PhaseGo`) and threaded through `SquadManeuverRunner.Carry` |
+| ⭐ a body is still brought in | `TreatStep` turns the step's Failure (nobody to treat, or he is dead) into Success — the carry goes on, the medic simply does not kneel |
+
+
 
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
