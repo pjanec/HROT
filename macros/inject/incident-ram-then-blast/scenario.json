@@ -1,0 +1,264 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: Living City LC-2 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3, \u00a73.9; CE-13314) - the explosive car RAM: a car (key @RamCar) with a Hostile driver (@RamDriver) and an 8 kg charge in its boot rams 85 m ahead at 12 m/s to the point @Target (RamTarget); the car drives THROUGH the people there (RamTarget gives way to no one) and, when the ram ends at @Target, the 'Detonate' Trigger orders the driver - who wears the charge - to set it off (DetonateCharge; \u00a73.9: composed, no new param) - so the car hits people, then the blast. 15 s after the ram ends (the blast), the 'Emergency call' Trigger raises Casevac x4 and Police to the dispatch HQ keyed @Dispatch (an outside key, resolved through the world as control/counter-attack's @CounterAttackFrom is; SD-9 wants an EntityLink parameter - a '^hq' inside a trigger step is not bound by the macro engine yet, CE-2626) at @Target (RaiseRequest). Judge: inserted facing a crowd 85 m ahead, the car drives into it, a blast follows, and the HQ's picture holds the two requests.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  }
+ },
+ "entities": {
+  "13314000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1002
+   },
+   "EntityInfo": {
+    "Name": "Ram car",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "RamCar"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "13314000-0000-4000-8000-000000000002"
+    ],
+    "Seats": [
+     0
+    ]
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13314000-0000-4000-8000-000000000901",
+       "executingEngine": "",
+       "behaviorName": "RamTarget",
+       "behaviorParams": {
+        "At": "@Target",
+        "Speed": 12
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "13314000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Ram driver",
+    "ForceId": "Hostile"
+   },
+   "RefKey": {
+    "Value": "RamDriver"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13314000-0000-4000-8000-000000000001",
+    "Seat": 0
+   },
+   "Sop": {
+    "Name": "InertSop",
+    "Params": {},
+    "Origin": "Superior"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "13314000-0000-4000-8000-000000000003"
+    ],
+    "Seats": [
+     3
+    ]
+   }
+  },
+  "13314000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 618
+   },
+   "EntityInfo": {
+    "Name": "Ram charge (worn by the driver)",
+    "ForceId": "Neutral"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13314000-0000-4000-8000-000000000002",
+    "Seat": 3
+   }
+  },
+  "13314000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     85,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Ram target",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "Target"
+   }
+  },
+  "13314000-0000-4000-8000-000000000005": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Emergency call",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Emergency call"
+     },
+     "when": {
+      "$type": "TaskFinished",
+      "Unit": {
+       "NetworkId": 0,
+       "Ref": "13314000-0000-4000-8000-000000000001"
+      },
+      "Task": 1
+     },
+     "delay": 15,
+     "do": [
+      {
+       "act": "RaiseRequest",
+       "args": {
+        "to": "@Dispatch",
+        "kind": "Casevac",
+        "count": 4,
+        "at": "@Target"
+       }
+      },
+      {
+       "act": "RaiseRequest",
+       "args": {
+        "to": "@Dispatch",
+        "kind": "Police",
+        "count": 1,
+        "at": "@Target"
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13314000-0000-4000-8000-000000000006": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Detonate",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Detonate"
+     },
+     "when": {
+      "$type": "TaskFinished",
+      "Unit": {
+       "NetworkId": 0,
+       "Ref": "13314000-0000-4000-8000-000000000001"
+      },
+      "Task": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "13314000-0000-4000-8000-000000000002",
+        "behavior": "DetonateCharge",
+        "params": {
+         "Seconds": 0.5
+        }
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

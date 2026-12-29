@@ -1167,6 +1167,18 @@ cluster run carries it exactly as a unit's own request.*
 | `Police` APPENDED to `RequestKind` | reuse `Reinforce` for police — `SupportCommandBehavior.KindOf` would hand a police call to infantry |
 | the attack by existing carriers | a new self-detonating charge — §3.9 says compose first |
 
+⭐ **As built (the first macro, `incident-ram-then-blast` + `scenarios/tests/ir-ram-then-blast` 6/6 on `living-town`).** Deviations from the table above, each
+measured:
+
+| | as built — and the measurement that forced it |
+|---|---|
+| the detonation | ⛔ `TriggerIed` never fires on civilians: `KillZone.Hostile` (`TriggerIedBehavior.cs:117`) is THE side rule — *"another force, not a neutral one"*. ⇒ composed (§3.9): the driver WEARS the charge (seat 3, the `ua-armed-bomber` vest) and a 'Detonate' Trigger `Order`s him to `DetonateCharge` when the ram ends |
+| "when the ram ends" | ⛔ `TaskFinished` task 0 does not see a plain `Behavior` slot end ⇒ the car runs a ONE-task `MissionPlan` (`RamTarget`), watched as task 1 |
+| the impact | ✅ `RamTarget` at a point drives THROUGH the people (gives way to no one): a civilian is hurt at 9.5 s, the car within 3 m of the point at 10 s, the burst at 10.75 s |
+| the call | `TaskFinished` (the same event) + `delay` 15 s ⇒ `RaiseRequest` Casevac ×4, then Police — both reach the HQ at 25.03 s (`report` rows). ⛔ Keyed on the driver's death first: he SURVIVES his own charge inside the car (CE-2625, backend) |
+| the HQ | ⛔ a `^hq` in a step is never bound (CE-2626, the macro engine) ⇒ the macro names `@Dispatch` (an outside key, the `control/counter-attack` precedent); ⚠ SD-9's `EntityLink` parameter returns with CE-2626 — a one-word switch |
+| the picture row | the HQ's `SupportCommand` takes requests out of `CommandPicture.Requests` ⇒ the scenario checks the REPORTS (both calls), not a picture slot |
+
 ⭐ **As built `c0c1dc3a9b` (the `RaiseRequest` prerequisite, the worker; reviewed).** `ReportInjection.InjectTo` (`Inject` now ends in it — one publisher);
 `RequestKind.Police = 9` (appended; no `switch` over the enum anywhere, so no arm was needed); `Verbs/ServiceVerbs.cs` `RaiseRequest` (found by its
 `[SharedAiAction]`, checked through `IActionArgsCheck`); its sentence (`ActionSentence`) and a "Services ▸ Raise an emergency call when …" gallery entry.
