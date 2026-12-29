@@ -395,9 +395,10 @@ the station to S (that skips A's bus, the CE-1993 trap this section closed).
 
 | what | as built |
 |---|---|
-| `DeviceInputBinding` | a derived reading of the input timers, which pause in a review and re-heal on the next input ⇒ H5 lists it as **not carried** (`ScenarioGolden.DerivedReadings`), never a difference |
-| the device behaviour restarting on the return (`InstanceId` 2 → 3) | real: ui's CE-6672 `RestartIfReconfigured` compared `DeviceParams` by REFERENCE and a restore gives a new, equal record ⇒ compared by VALUE now (📐 logged: `equal=True had={"fireModes":11} now={"fireModes":11}`) |
-| measured after | the T76 review repro: `return exact`. ⚠ `after different` stays: the trainee bodies' `SopState` / `RecentSenses` are two ticks off after the resume — present before this change, not investigated |
+| the hearing state across a review | ⭐ backend (CE-3907, `87578261d9`; [Device Clock and Pause](designs/devices/DESIGN_Device_Clock_And_Pause.md) DCP-8): the device clock HOLDS while a review shows a recording and until the live point stands, so the merge no longer forgets |
+| `DeviceInputBinding` in H5 | **carried and compared** again. ⛔ SUPERSEDED: ui's exemption `ScenarioGolden.DerivedReadings` (decided, built and then removed the same day) |
+| the device behaviour restarting on the return (`InstanceId` 2 → 3) | real: ui's CE-6672 `RestartIfReconfigured` compared `DeviceParams` by REFERENCE and a restore gives a new, equal record ⇒ compared by VALUE now |
+| measured after | the T76 + `checks.review` repro: `return exact` with the binding compared. ⚠ `after different` stays: the trainee bodies' `SopState` / `RecentSenses` two ticks off — behaviors traced it to the asynchronous EQS module's harvest landing later BEFORE the review (CE-2623, backend's scheduling) |
 
 ## 9. AS BUILT — TI-2 (ui, `2026-11-30`) *(supersedes §2's class picture and §6 R-5 / R-6 / R-8 where they differ)*
 
