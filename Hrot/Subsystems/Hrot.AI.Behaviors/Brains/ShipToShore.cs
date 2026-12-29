@@ -216,7 +216,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// is never taken back.
         /// <para>⭐ <c>CE-13295</c> (Urban Incident §19.3) — the same rule for a STATION's vehicle (its HQ's type carries <c>StationDto</c>; a ground vehicle, or a
         /// landed helicopter): its order's destination and itself within <see cref="StationRecoverMetres"/> of the bay, at rest, nobody aboard but its seat-preset
-        /// crew. Then the bay's Garage door is closed.</para>
+        /// crew. Then the bay's Garage door is closed. ⭐ <c>CE-3921</c> — an aircraft of a station with a roof pad is home at the PAD
+        /// (<see cref="DroneStrikeGroups.TryPadOf"/>), and no door is shut after it.</para>
         /// </summary>
         public static bool TryRecover(EntityRepository world, Entity boat)
         {
@@ -239,6 +240,8 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (!naval && (!station || !AtRestForTheStation(world, boat))) return false;
             var home = DroneHqs.LaunchPointOf(world, ship, fwd, aside);
+            bool atPad = false;
+            if (station && Locomotions.IsAircraft(world, boat) && DroneStrikeGroups.TryPadOf(world, ship, out var pad)) { home = pad; atPad = true; }
             float radius = naval ? RecoverMetres : StationRecoverMetres;
             Vector3 to = world.GetComponentRO<NavigationIntent>(boat).FinalDestination;
             if (Flat(to, home) > radius) return false;   // not on its way home
@@ -257,7 +260,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
             }
             Remove(world, boat, naval ? "boat back in its ship's stock" : "vehicle back in its station's stock");
-            if (!naval) CloseBayDoor(world, ship, home);
+            if (!naval && !atPad) CloseBayDoor(world, ship, home);
             return true;
         }
 

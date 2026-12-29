@@ -925,6 +925,16 @@ sequenceDiagram
 ```
 *What the picture shows: one operator order to one removal; the only new decision is when a vehicle counts as home.*
 
+⭐ **As built, the pad (CE-3921, backend `2026-12-29`).** `DroneStrikeGroups.TryPadOf` = the pad's local point from `DroneHqs.LaunchPointOf`, `StationPadDto.HeightM` above the
+station's ground; `DroneStrikeGroups.Launch` starts each AIRCRAFT item there (a group of aircraft only starts there too), `ShipToShore.TryRecover` takes it as home.
+| detail | ⭐ as built |
+|---|---|
+| "idle at the pad" | landed (`FlightState.Airborne` 0), at rest, its order's destination and itself within 6 m of the pad on the ground plane (the height is not tested: it sets down on whatever roof is there) |
+| `HeightM` vs the roof | the stations' 10 m is a starter value; `living-town`'s hospital roof is 7 m, so the helicopter appears 3 m over it, hovering, and lands on the roof when ordered down |
+| more than one aircraft | spaced 1.5 m like drones (the stocks hold one helicopter each) — ⚠ two would overlap |
+
+Proof `scenarios/demos/living-city/lc-station-heli-launch`, rails `DroneStrikeGroupsTests.CE3921_*`, `ShipToShoreTests.CE3921_*`.
+
 
 ### 19.3 S1 row 6 — the three details §19.2 leaves open, decided *(behaviors, `2026-12-29`; CE-13295; build-state: READY-TO-BUILD — R-4453, D-25)*
 
@@ -942,8 +952,8 @@ Proof `scenarios/tests/lc-station-launch`, rails `DroneStrikeGroupsTests.CE13295
 | | ⭐ as built / measured |
 |---|---|
 | crew on board | the recovery is blocked by a live rider in a seat with NO preset (a patient), not by every passenger seat — the ambulance's paramedic sits in a passenger seat |
-| the pad | not built: an aircraft too is launched at, and recovered to, the BAY point (§19.2's pad is open) |
+| the pad (CE-3921, backend `2026-12-29`) | ✅ built: an AIRCRAFT (its type's locomotion moves in the air) starts at, and is recovered LANDED within `StationRecoverMetres` of, the pad — `DroneStrikeGroups.TryPadOf` is the one rule for both; vehicles keep the bay; drones and boats unchanged; no door is shut after an aircraft. ⛔ Superseded: "launched at, and recovered to, the BAY point" |
 | D-25 "the group under the station" | ⛔ NOT done: `DroneStrikeGroupSystem.Settle` subordinates the vehicles to their GROUP only; the group has no superior |
 | ⚠ the door's reach | a vehicle stopped farther than half its length + 1 m from a closed door never gets it opened (`DoorPassageSystem.ReachOf`; the car brakes short of it). The station template's bay point must lie within that of the door; the scenario's post stands 3.5 m behind a bay point 3.5 m inside |
-| ⚠ the post is in the way | the station post (a physical body) and a 5.9 m vehicle's collider circle (2.95 m) leave 0.25 m at the bay point: stopping on the point scrapes both, and a damaged vehicle is never taken back. The scenario orders it back to a point 1.5 m short of the bay point |
+| ✅ the post (CE-3920, backend `2026-12-29`) | a station is a MARKER: its types have no `WithPhysics` (no `VehicleParams` / locomotion ⇒ no hull, no avoidance) and no `WithCombat` (the combat translator gives every combat platform a collider, 2.5 m by default) ⇒ no body, no health, a round passes it; `Gen.Body.Geometry` keeps its 0.6 × 0.6 × 1.2 m size. ⛔ Superseded: "a physical body — the scenario orders the ambulance 1.5 m short"; it now goes to the bay point itself |
 

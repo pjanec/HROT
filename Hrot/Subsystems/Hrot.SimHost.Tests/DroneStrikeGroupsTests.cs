@@ -312,6 +312,52 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-3921</c> (Urban Incident §19.2) — a station's AIRCRAFT starts at its roof pad (the pad's local point, <c>HeightM</c> above the station), its
+        /// vehicle at the bay; a group of aircraft only starts at the pad too. 🔴 Red-proof (compiles): <c>Launch</c> ignoring the pad ⇒ the helicopter at the bay.
+        /// </summary>
+        [Fact]
+        public void CE3921_AStationsAircraft_StartsAtThePad_ItsVehicleAtTheBay()
+        {
+            const long StationType = 9467, Heli = 9468, Van = 9469;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var st = new Fdp.Interfaces.TkbTemplate("pad station", StationType);
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { BayForwardM = 3.5f, Pad = new() { ForwardM = 2f, LeftM = -10f, HeightM = 10f } });
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 3.5f });
+            db.Register(st);
+            var heli = new Fdp.Interfaces.TkbTemplate("test heli", Heli);
+            heli.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+            db.Register(heli);
+            var van = new Fdp.Interfaces.TkbTemplate("test van", Van);
+            van.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled });
+            db.Register(van);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var station = Post(fpv: 0, recon: 0);   // at (100, 100, 0), facing +x
+            _w.AddComponent(station, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            _w.SetComponent(station, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            {
+                Entries = new() { new() { Type = Heli, Count = 2 }, new() { Type = Van, Count = 1 } },
+            }));
+            static Vector3 At(EntityCreationRequest r) => ((SimTransform)r.InitialComponents!.Single(c => c is SimTransform)).Position;
+            var bay = new Vector3(103.5f, 100f, 0f);
+            var pad = new Vector3(102f, 90f, 10f);   // 2 m ahead, 10 m to its right, 10 m up
+
+            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Heli, 1), (Van, 1) }, "", ""));
+            var mixed = Asked();
+            var h = At(mixed.Single(r => (long)r.TkbType == Heli));
+            var v = At(mixed.Single(r => (long)r.TkbType == Van));
+            Assert.Equal((pad.X, pad.Z), (h.X, h.Z));
+            Assert.InRange(h.Y, pad.Y - 2f, pad.Y + 2f);   // side by side at its point
+            Assert.Equal((bay.X, bay.Z), (v.X, v.Z));
+            Assert.InRange(v.Y, bay.Y - 2f, bay.Y + 2f);
+            Assert.Equal(bay, At(mixed.Single(r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad)));
+
+            Assert.True(DroneStrikeGroups.Request(_w, station, new[] { (Heli, 1) }, "", ""));
+            var air = Asked();
+            Assert.Equal(pad, At(air.Single(r => (long)r.TkbType == Heli)));
+            Assert.Equal(pad, At(air.Single(r => r.TkbType == TkbEntityTypes.Unit_InfantrySquad)));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-2622</c> (PLAN_Living_City D-25) — a STATION's launched group settles UNDER the station (its vehicles under the group, as every group); a drone
         /// post's group is under nobody. 🔴 Red-proof: the station test dropped ⇒ no group-to-station assignment ⇒ red.
         /// </summary>

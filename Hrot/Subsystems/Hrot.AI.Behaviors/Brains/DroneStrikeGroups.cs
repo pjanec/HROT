@@ -26,6 +26,24 @@ namespace Hrot.AI.Behaviors.Brains
         internal static bool IsStation(EntityRepository world, Entity hq)
             => Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>() != null;
 
+        /// <summary>
+        /// ⭐ <c>CE-3921</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.2) — the ONE "where does a STATION's AIRCRAFT start and land":
+        /// its roof pad (<c>StationDto.Pad</c>: a local point, <c>HeightM</c> above the station's ground). False — the bay — for anything else: not a station, no pad.
+        /// </summary>
+        internal static bool TryPadOf(EntityRepository world, Entity hq, out Vector3 pad)
+        {
+            pad = default;
+            if (!Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(world, hq, out var t) || t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.StationDto>()?.Pad is not { } p) return false;
+            pad = DroneHqs.LaunchPointOf(world, hq, p.ForwardM, p.LeftM) + new Vector3(0f, 0f, p.HeightM);
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-3921</c> — is <paramref name="type"/> an aircraft (its type's locomotion moves in the air)?</summary>
+        private static bool IsAircraftType(EntityRepository world, long type)
+            => world.HasSingletonManaged<Fdp.Interfaces.ITkbDatabase>()
+               && world.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>()!.TryGetByType((TkbTypeId)type, out var t) && t != null
+               && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.LocomotionDto>() is { } l && Locomotions.DomainOf(l.Class) == MotionDomain.Air;
+
         /// <summary>The name a strike group carries after its HQ's: how the brain recognises it (no creation result reaches the brain node), and dissolves it when empty.</summary>
         public const string Marker = " strike ";
 
@@ -83,7 +101,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐ <c>CE-13111</c> (W&amp;B §10.11) — the ONE launch path of a carrier (a drone HQ's strike group, a ship's boat wave): asks ONE creation for the group unit
         /// <paramref name="group"/> and one per item (<paramref name="names"/> / <paramref name="types"/>, side by side at the launch point, each linked to its HQ, with
         /// <paramref name="extras"/>[k] added when given — a boat's <c>CarriedLoad</c>), writes the already-reduced <paramref name="stock"/> and remembers the group as
-        /// pending (<see cref="DroneStrikeGroupSystem"/> gives it its items and <paramref name="play"/> once they exist here).
+        /// pending (<see cref="DroneStrikeGroupSystem"/> gives it its items and <paramref name="play"/> once they exist here). ⭐ <c>CE-3921</c> — a station's
+        /// AIRCRAFT starts at its roof pad (<see cref="TryPadOf"/>), everything else at the launch point; a group of aircraft only starts there too.
         /// </summary>
         internal static void Launch(EntityRepository world, Entity hq, int hqNid, Fdp.Toolkit.Tkb.Domain.DroneHqDto? hqType, ref DroneStock stock, string group,
                                     string[] names, long[] types, object?[]? extras, string play, string paramsJson)
@@ -99,12 +118,16 @@ namespace Hrot.AI.Behaviors.Brains
             side = side.LengthSquared() < 1e-6f ? Vector3.UnitY : Vector3.Normalize(side);
             float spacing = extras != null ? BoatSpacingM : SpacingM;
 
-            AskForGroup(world, group, at, rot, info.ForceId);
             int total = names.Length;
+            bool hasPad = TryPadOf(world, hq, out var pad);
+            bool allAir = hasPad;
+            for (int n = 0; allAir && n < total; n++) allAir = IsAircraftType(world, types[n]);
+            AskForGroup(world, group, allAir ? pad : at, rot, info.ForceId);
             for (int n = 0; n < total; n++)
             {
                 float off = (n - (total - 1) * 0.5f) * spacing;
-                AskForItem(world, types[n], names[n], hqNid, at + side * off, rot, info.ForceId, flying ? platformVelocity : null,   // ⭐ CE-13090 — it leaves the rack at the platform's speed
+                var from = hasPad && IsAircraftType(world, types[n]) ? pad : at;
+                AskForItem(world, types[n], names[n], hqNid, from + side * off, rot, info.ForceId, flying ? platformVelocity : null,   // ⭐ CE-13090 — it leaves the rack at the platform's speed
                            extras != null && n < extras.Length ? extras[n] : null);
             }
             world.SetComponent(hq, stock);

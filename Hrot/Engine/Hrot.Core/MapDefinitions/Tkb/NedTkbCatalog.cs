@@ -2537,7 +2537,7 @@ namespace Hrot.Map.Definitions.Tkb
 
         /// <summary>
         /// ⭐ <c>CE-13294</c> / <c>CE-13296</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §19.1) — the ambulance, the news van, the three civil
-        /// helicopters and the four STATION posts. A station is a small static entity (0.6 × 0.6 m) with <c>Gen.Station</c>, a stock (<c>Gen.DroneStock</c>, the ONE stock)
+        /// helicopters and the four STATION posts. A station is a small static MARKER (0.6 × 0.6 m, no physical body, no health — CE-3920) with <c>Gen.Station</c>, a stock (<c>Gen.DroneStock</c>, the ONE stock)
         /// and launch offsets (<c>Gen.DroneHq</c>, = its bay point). Crew seats carry PRESETS, so one creation request brings the vehicle and its crew (WS-4).
         /// ⚠ All figures are STARTER design values, not sourced: sizes, health, speeds, stocks, beds, the pads (the building template decides).
         /// </summary>
@@ -2650,18 +2650,19 @@ namespace Hrot.Map.Definitions.Tkb
                 builder
                     .DefineVehicle(type, name)
                     .WithVisual(type, v => { v.SymbolCode = "SNGPI----------"; v.ColorHex = "#8A2BE2"; v.ShowLabel = true; })
-                    .WithPhysics(type, p =>
-                    {
-                        p.Mass = 500; p.Length = 0.6f; p.Width = 0.6f; p.Height = 1.2f;
-                        p.MaxSpeed = 0f; p.Acceleration = 0f; p.TurnRate = 0f;   // static
-                        p.Mobility = TerrainMobility.Wheeled;
-                    })
-                    .WithCombat(type, c => { c.MaxHealth = 500; c.BlastSusceptibility = 0.5f; c.EyeHeight = 1.2f; c.SensorRange = 100; })
                     .WithFaction(type, Civil)
                     .WithBehavior(type)
                     .WithDisType(type, Hrot.Core.Tkb.BuiltInDisTypes.Of(type));
                 const float bayAhead = 3.5f;
                 var t = tkbDb.GetByType(type)!;
+                // ⭐ CE-3920 — a MARKER, not an obstacle: no WithPhysics (no VehicleParams, no locomotion ⇒ no hull, no avoidance) and no WithCombat
+                //   (the combat translator gives every combat platform a collider, 2.5 m by default) ⇒ no body at all, like a named Point: it has no
+                //   health and a round passes it. Its SIZE only (the map symbol, the look).
+                t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
+                {
+                    ReferencePoint = Fdp.Toolkit.Tkb.Domain.ReferencePointKind.GroundCentre,
+                    Length = 0.6f, Width = 0.6f, Height = 1.2f, BodyCentreZ = 0.6f,
+                });
                 t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto
                 {
                     Service = service, BayForwardM = bayAhead, BayLeftM = 0f,
