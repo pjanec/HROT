@@ -48,7 +48,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
         private static IEnumerable<(TerrainDoorDef Door, TerrainOpening Opening)> Garages(TerrainWorld w)
-            => w.Doors.Where(d => d.Kind == TerrainDoorKind.Garage).Select(d => (d, w.Panels[d.Panel].Openings[d.Opening]));
+            => w.Doors.Where(d => w.Panels[d.Panel].Openings[d.Opening].DoorKind == TerrainDoorKind.Garage).Select(d => (d, w.Panels[d.Panel].Openings[d.Opening]));
 
         /// <summary>Each of the seven expands on flat ground and each Garage door is D-6's: 4.8 m wide, a head of at least 2.4 m. 🔴 Red-proof: a template with no Garage door.</summary>
         [Theory]
@@ -152,7 +152,7 @@ namespace Fdp.Toolkit.Terrain.Tests
             var square = new Vector3(150f, 150f, 0f);
             foreach (var station in new[] { "hospital", "fire-station", "police-station", "news-station" })
             {
-                var bays = w.Doors.Where(d => d.Kind == TerrainDoorKind.Garage && d.Key.Contains("/" + station + "/", StringComparison.Ordinal)).ToList();
+                var bays = w.Doors.Where(d => w.Panels[d.Panel].Openings[d.Opening].DoorKind == TerrainDoorKind.Garage && d.Key.Contains("/" + station + "/", StringComparison.Ordinal)).ToList();
                 Assert.NotEmpty(bays);
                 foreach (var bay in bays)
                     DrivesTo(nav, square, new Vector3(bay.Center.X, bay.Center.Y - 8f, 0f), 400f, $"a vehicle route from the square to {station}'s apron");
