@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF coordinator → tutorial: tutorial batch 12 — take these IN ORDER
 
-Dispatched at `<DISPATCH>` on `coordinator` — ⚠ RE-DISPATCHED AGAIN (rule 1a, unstarted: `tutorial` has not merged `1894a31a4e`): rows 2–3 (T115, T116) MOVED to the ui lane (its Living City batch waits — user: *"How can UI do Living City tutorials when Living City is not yet finished and working?"*); your batch is T114 alone. Was `1894a31a4e`; first: row 1 trimmed — T14 *Buildings that break* (ui, ✅ `2026-12-24`) already teaches the window, the wall breach and the tank through a garage. Was: `f502d7a82b`. By the hourly check: your batch 11 (T103–T105) and the drone's batch 3 (T89–T92) are walked — the lane is
+Dispatched at `05c5a951e8` on `coordinator` — ⚠ RE-DISPATCHED AGAIN (rule 1a, unstarted: `tutorial` has not merged `1894a31a4e`): rows 2–3 (T115, T116) MOVED to the ui lane (its Living City batch waits — user: *"How can UI do Living City tutorials when Living City is not yet finished and working?"*); your batch is T114 alone. Was `1894a31a4e`; first: row 1 trimmed — T14 *Buildings that break* (ui, ✅ `2026-12-24`) already teaches the window, the wall breach and the tank through a garage. Was: `f502d7a82b`. By the hourly check: your batch 11 (T103–T105) and the drone's batch 3 (T89–T92) are walked — the lane is
 idle. 🔒 User, `2026-12-29`: *"Chexk lanes some are idle"* — and the standing `2026-12-24`: *"propose tutorials now the ui and tutrial lanes will pick
 it using their hourly wakeups"*. ⭐ Merge `coordinator` first; start each row yourself, setting its PLAN §2e cell to 🔨 / ✅. Scope frozen at the
 dispatch sha. ⛔ R-4445: no FPV / bomber / swarm content.
