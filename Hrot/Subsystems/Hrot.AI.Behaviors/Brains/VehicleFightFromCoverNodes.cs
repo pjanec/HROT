@@ -134,6 +134,12 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2579</c> — since when a lane exposure has NOT seen its target (0 = it sees it now): past
         /// <see cref="VehicleFightFromCoverNodes.LaneLostSightSeconds"/> the crest is dry and the run backs off.</summary>
         public SimInstant LostSightSince;
+        /// <summary>⭐ <c>CE-2619</c> (R-2180) — 1 once a lane run's gun refused its target <c>OutOfArc</c> before its first round (the hull still pitched up on
+        /// the climb cannot depress onto a target below the crest): the run creeps on and stops on sight again only past <see cref="ArcPast"/> +
+        /// <see cref="VehicleFightFromCoverNodes.ArcCreepStepMetres"/>. Cleared when the lane run starts.</summary>
+        public byte ArcHeld;
+        /// <summary>⭐ <c>CE-2619</c> — how far along the lane (m) the hull was when its gun refused.</summary>
+        public float ArcPast;
     }
 
     /// <summary>
@@ -465,6 +471,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-2230 — the lane: out to its start at the approach speed; Exposing creeps on from there until it SEES its target
                 ws.FiringPoint = new Vector3(p.LaneStart.X, p.LaneStart.Y, 0f);
                 ws.Creeping = 0;
+                ws.ArcHeld = 0;   // ⭐ CE-2619
                 ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, ws.FiringPoint, p.ApproachSpeed, ArrivalRadius, onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
                 ws.SeenSince = (SimInstant)0;
                 ws.Initiative = (byte)(SeenByADangerousThreat(world, self, in p) ? 0 : 1);   // ⭐ R-2086 (a) — as the firing-point drive-out
@@ -560,6 +567,16 @@ namespace Hrot.AI.Behaviors.Brains
             ws.FiringPoint = at;
             return true;
         }
+
+        /// <summary>⭐ <c>CE-2619</c> — how far (m) a lane run creeps on after its gun refused the target out of arc, before sight may stop it again.</summary>
+        public const float ArcCreepStepMetres = 3f;
+
+        /// <summary>⭐ <c>CE-2619</c> — the aimed-fire executor's own answer (its status row): the gun refused this target OUT OF ARC (the row
+        /// <see cref="PeekAndFireNodes.Guiding"/> reads).</summary>
+        private static bool GunRefusedOutOfArc(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<ActionStatus>() && world.HasComponent<ActionStatus>(self)
+               && world.GetComponentRO<ActionStatus>(self).Weapon.ActionId == CombatConstants.ActionIdAimAndFire
+               && world.GetComponentRO<ActionStatus>(self).Weapon.Reason == ActionReason.OutOfArc;
 
         /// <summary>⭐ CE-2431 — how far the turning leg drives (m): a wheeled hull cannot pivot, it turns by driving a short leg on the heading.</summary>
         public const float TurnLegMetres = 8f;
@@ -671,9 +688,11 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Failure;
             var at3 = world.GetComponentRO<SimTransform>(self).Position;
             var at = new Vector2(at3.X, at3.Y);
-            if (StopIfSees(ref ws, self, world, in threat, at3)) return NodeStatus.Success;
             var dir = Vector2.Normalize(p.LaneDir);
             float past = Vector2.Dot(at - p.LaneStart, dir);
+            // ⭐ CE-2619 — after the gun refused OutOfArc, sight alone does not stop the hull: it creeps ArcCreepStepMetres on (the hull levels as it crests)
+            bool mayStop = ws.ArcHeld == 0 || past >= ws.ArcPast + ArcCreepStepMetres;
+            if (mayStop && StopIfSees(ref ws, self, world, in threat, at3)) return NodeStatus.Success;
             // ⭐⭐⭐ R-2180 (user, 2026-12-28) — VISION ONLY: the hull goes on until it SEES its target (StopIfSees above), then aims, fires its one
             //   round and backs. 🔒 "The tank should be going as far until it sees the targets below the hill … There is no extra waiting on the
             //   top. This is all controlled by the vision to the target, nothing else." · "Of course, this only makes sense if there is any target."
@@ -753,6 +772,23 @@ namespace Hrot.AI.Behaviors.Brains
                     Withdraw(ref ws, in p, ref mem, self, world, now);
                     return;
                 }
+            }
+            // ⭐⭐ CE-2619 (R-2180: "goes on until it sees the target, then aims and fires, only then returns") — a LANE run whose gun refused the target
+            //   OutOfArc before its first round has not finished: 📐 ua-hill-attack, the M1 saw the T-72 from the climb, still pitched ~11° nose-up, and its
+            //   -10° gun could not depress onto a target 9 m below at 180 m — the refusal read as "done" and it backed off unfired. It creeps on (the hull
+            //   levels as it crests) and fires again; the order's own limit (MaxOvershootMetres) still ends the run.
+            if (Lane(in p) && done && !hit && !guiding && ws.FiredHere == 0 && GunRefusedOutOfArc(world, self)
+                && world.HasComponent<SimTransform>(self))
+            {
+                var dir = Vector2.Normalize(p.LaneDir);
+                var here = world.GetComponentRO<SimTransform>(self).Position;
+                ws.ArcHeld = 1;
+                ws.ArcPast = Vector2.Dot(new Vector2(here.X, here.Y) - p.LaneStart, dir);
+                var ahead = p.LaneStart + dir * (Math.Max(ws.ArcPast, 0f) + p.MaxOvershootMetres + LaneCreepFromMetres + 10f);
+                ws.Creeping = 1;
+                ws.Moving = (byte)(LocomotionMoveTo.Issue(world, self, new Vector3(ahead.X, ahead.Y, 0f), p.CreepSpeed, ArrivalRadius,
+                                                          onSurface: true, source: MoveSource.CoverSearch) ? 1 : 0);
+                if (ws.Moving == 1) { ws.Phase = VehiclePhase.Exposing; return; }
             }
             // Guiding — a command missile needs its gunner: stay until it lands, unless hit
             if (hit || (!guiding && (done || overBudget || overTime || launch)))

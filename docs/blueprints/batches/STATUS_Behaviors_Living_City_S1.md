@@ -19,5 +19,5 @@ test projects you run; a premise that measures FALSE ⇒ `DECISIONS_Behaviors_Li
 |---|---|---|
 | 3 | CE-13292 vehicles through a Garage door | ✅ path + N2 + reach (`e13789873b`, ported onto backend's `DoorKindOf`) · ⏳ `lc-garage-drive` waits on `living-town` (terrain) |
 | 12 | CE-13301 `--macro` tier | ✅ `8783d57a10` |
-| 6 | CE-13295 station launch / recovery | ⏳ waits on backend's rows 5 (station types) + 7 (new types) — then build (Urban Incident §19.1) |
-| — | while waiting | ⭐ back to the [smoke-reds resume §0](../RESUME_Behaviors_Smoke_Reds_And_Approved_Fixes.md) queue: the smoke run for CE-2620 (resume `scripts/smoke-run.sh`, `artifacts/smoke-v0`), CE-2619 (the hill attack: Tank 1 backs off unfired) |
+| 6 | CE-13295 station launch / recovery | 🔨 the worker builds it (`StationLaunch` + the boat recovery generalised + the bay door shut + `lc-station-launch`); decisions in Urban Incident §19.3 |
+| — | done meanwhile | ✅ smoke 77/77 after CE-2621 (five frame reds were coordinator's CE-3425 fast path — guarded, `d4821a1066`) · ✅ CE-2619 `ua-hill-attack` PASSES (`7cbc758faa`) |
