@@ -1592,6 +1592,31 @@ outvoted by a distance, and there are no float ties. 📌 Railed directly: *an i
 ⭐ **Rails `CasualtiesGeneratorTests` 6/6**, two red-proved: the tier dropped from the key (⇒ the near WOUNDED man is answered first) and the `Stabilised`
 test dropped (⇒ a treated man is offered again and the medics loop on him).
 
+### 21.7 `MedicalResponse` — the behaviour, and the latch bug it repeated *(aero, `2026-12-29`; CE-13329, build-state: BUILDING — the scenario does NOT pass yet)*
+
+⭐ **The loop:** ask (§21.6's triage) → take the top casualty → treat him with §20.1's ONE step → let him go → ask again. ⭐ He is stabilised now, so
+the next ask skips him and the next casualty comes up **by itself**. ⛔ No list is kept on the brain, so none can go stale.
+
+⛔⛔ **A LATCH BUG, REPEATED FROM CE-13319 IN A SECOND SHAPE** — worth recording because the first fix did not generalise. `AskTerrainAll` answers
+**true with an EMPTY buffer** both for *"there was nothing to ask"* and for *"the scene is clear"*, and at t≈0 the casualties may not be registered.
+📌 My first version set `Done` on the first empty answer ⇒ **every medic finished his day at t≈0** and nobody was treated. ⭐ Now an empty answer is
+ignored during a warm-up and must repeat `EmptyAsksBeforeDone` times; any casualty found resets the count. Railed
+(`CE13329_OneEmptyAnswerDoesNotEndHisDay`), red-proved.
+
+⚠⚠ **AND THAT WAS NOT THE WHOLE CAUSE — stated plainly because the scenario still FAILS.** With the latch fixed, `ir-medics-treat` is unchanged: no
+casualty is stabilised and ⛔ **a medic never even reaches the scene**. Measured so far, by probe rows in the scenario itself:
+
+| probe | verdict |
+|---|---|
+| a medic runs SOME behaviour | ✅ PASS at t 0.25 s |
+| a medic leaves the start line | ✅ PASS |
+| the casualties carry `InjuryThresholds` / a bleed rate | ✅ PASS — ⛔ so the data is NOT the problem |
+| a medic reaches the scene (12 m) · reaches any casualty · ever shows `Treating` | ⛔ **FAIL** |
+| the dead man is never treated · nobody is healed | ✅ PASS (⚠ these pass vacuously while nobody is treated at all) |
+
+⇒ ⭐ the open question is whether the ask is ever ANSWERED on a live node — the log shows no EQS activity at all. ⛔ **Until `ir-medics-treat`
+passes, R-4277 says this feature does not work**, whatever the rails say.
+
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
 ### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: BUILT `2026-12-29` — R-4456; as-built table at the end of this section; scenario `ir-blast-civilians`)*
