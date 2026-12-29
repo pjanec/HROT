@@ -1582,6 +1582,31 @@ whatever else it gets right.*
 ⭐ **Still to decide when built, and small:** the outward arc's half-width, and whether `Hold` (how far he may be drawn off, default 3 m) wants a cordon value.
 Both are SOP params with a PLAN §7 default, per the handoff.
 
+#### 22.1c The GAP FILL is geometric — ⛔ not `CoveragePosts` *(aero, `2026-12-29`; a measured deviation from §22.1's class diagram)*
+
+📐 **Measured:** `CoveragePosts` (CE-2373) has ONE production driver — `DefencePlan.cs:827`, which builds a `WorldSurveyRequest.Fan` of 16 rays per candidate and
+reads the answer back. Its question is *"which of these posts SEE the defended area"*, and it costs a **survey round trip** on top of the crossings ask.
+
+⭐ **The cordon's cue is a different question.** `ir-police-cordon`'s row is *"no gap > 60 m without a post"* — about the RING, not about what can be seen. So the
+fill is geometric: the posts' bearings round the scene are sorted, and any stretch longer than the SOP's `MaxGap` gets evenly spaced posts on the ring until none
+is. With no road at all the whole ring is posted by the same rule, so a cordon in open ground is never empty.
+
+| | |
+|---|---|
+| ⭐ kept | one ask, not two; the answer is deterministic and needs no visibility data; the expect row is satisfied by construction |
+| ⚠ given up | a filled post may stand where it sees little. **If the scenario shows that, `CoveragePosts` is the right tool and this becomes a second pass over the FILLED posts only** — the roads' posts are never negotiable, they block the roads |
+| ⛔ not done | a second copy of either mechanism. `CoveragePosts` is untouched |
+
+#### 22.1d `CordonState` — the cordon as DATA, so the scene-secure row is machine-checkable *(aero, `2026-12-29`)*
+
+⚠ §22.1a-bis leaves `Secure` in the commander's blackboard. ⛔ **A blackboard is not in the entity dump, so no `checks.json` row can read it** — and R-4277 says a
+feature is done when the MACHINE judges it. ⛔ It is also unreadable from another node, and §18.1 puts the picture on the dispatch HQ.
+
+⇒ ⭐ the cordon's result is a small **unmanaged** component on the commander (the NEW COMPONENTS rule: fixed-size fields, no managed members; written only by its
+own entity's brain, so the parallel rule holds by construction), carrying how many posts the plan has, how many are held, and whether the scene is secure.
+⭐ A scenario then reads `{"on": "field", "who": "<commander>", "path": "CordonState.Secure", "op": "==", "value": 1}`, and behaviors' HQ reads the same component
+when CE-13315 lands — ⛔ **one producer, one piece of state**, which is exactly why no `IncidentPicture` is built here.
+
 ### 22.2 Row 2 — inside the cordon (CE-13320, PD-5) *(build-state: READY-TO-BUILD — R-4456)*
 
 ⭐ **The one writer**: the cordon implements **`IRoadClosureSource`** and is handed to `BridgeClosureSystem` through its existing `sources` list
