@@ -154,11 +154,11 @@ namespace Fdp.Toolkit.Navigation.Tests.ExecutorTests
 
         /// <summary>⭐ <c>CE-9020</c> (mode 1 → 2) — a move handed to the traffic whose traffic leg ARRIVED short of the destination (SUMO took it
         /// only to the nearest road point, or not at all) goes on as our own path (road use stepped down: in-traffic → Prefer, the escort's
-        /// priority → StronglyPrefer), and the channel keeps Running; a leg that ended within the traffic arrival slack is a real arrival.
+        /// priority → kept, on our own path: CE-3918), and the channel keeps Running; a leg that ended within the traffic arrival slack is a real arrival.
         /// 🔴 Red-proof: drop <c>TryDriveOn</c> ⇒ Success 70 m short ⇒ red.</summary>
         [Theory]
         [InlineData(RoadUse.InTraffic, 30f, RoadUse.Prefer)]
-        [InlineData(RoadUse.InTrafficPriority, 30f, RoadUse.StronglyPrefer)]
+        [InlineData(RoadUse.InTrafficPriority, 30f, RoadUse.InTrafficPriority)]   // ⭐ CE-3918 — priority kept: the beacon stays on
         [InlineData(RoadUse.InTraffic, 100f - NavigationConstants.TrafficArrivalSlackMetres + 1f, RoadUse.Unspecified)]   // arrived
         public void CE9020_ATrafficLegThatEndedShort_DrivesOnAsOurOwnPath(RoadUse use, float endedAtX, RoadUse drivesOn)
         {

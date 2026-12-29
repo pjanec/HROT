@@ -1,0 +1,127 @@
+{
+ "$doc": "lc-beacon — VehicleLights.Emergency bits: 1 beacon, 2 siren, 4 the crew's switch.",
+ "runFor": 45,
+ "$doOrdersAreOperatorInputs": "the operator switching a parked car's beacon on is the thing under test",
+ "golden": {
+  "every": 10
+ },
+ "do": [
+  {
+   "name": "switch",
+   "at": 2,
+   "lights": {
+    "who": "Police 1",
+    "beacon": "On"
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "Police 1 has no beacon before the switch",
+   "never": {
+    "on": "field",
+    "who": "Police 1",
+    "path": "VehicleLights.Emergency",
+    "op": "in",
+    "value": [
+     1,
+     3,
+     5,
+     7
+    ]
+   },
+   "before": "switch"
+  },
+  {
+   "name": "Police 1 lights its beacon when switched on",
+   "on": "field",
+   "who": "Police 1",
+   "path": "VehicleLights.Emergency",
+   "op": "in",
+   "value": [
+    5,
+    7
+   ],
+   "after": "switch",
+   "before": "switch+3"
+  },
+  {
+   "name": "Police 1 standing never sounds a siren",
+   "never": {
+    "on": "field",
+    "who": "Police 1",
+    "path": "VehicleLights.Emergency",
+    "op": "in",
+    "value": [
+     2,
+     3,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "name": "Police 1 still has its beacon at the end",
+   "on": "field",
+   "who": "Police 1",
+   "path": "VehicleLights.Emergency",
+   "op": "in",
+   "value": [
+    5
+   ],
+   "atEnd": true
+  },
+  {
+   "name": "Police 2 lights its beacon and siren while driving with priority",
+   "on": "field",
+   "who": "Police 2",
+   "path": "VehicleLights.Emergency",
+   "op": "==",
+   "value": 3,
+   "before": 20
+  },
+  {
+   "name": "Police 2 never drives without its siren",
+   "never": {
+    "on": "field",
+    "who": "Police 2",
+    "path": "VehicleLights.Emergency",
+    "op": "in",
+    "value": [
+     0,
+     1,
+     4,
+     5
+    ],
+    "also": [
+     {
+      "path": "SimVelocity.Linear.0",
+      "op": ">",
+      "value": 1.0
+     }
+    ]
+   },
+   "after": 1
+  },
+  {
+   "name": "Police 2 reaches the end of its road",
+   "on": "near",
+   "who": "Police 2",
+   "point": [
+    135,
+    55
+   ],
+   "within": 6,
+   "before": 40
+  },
+  {
+   "name": "Police 2 is silent once it has stopped",
+   "on": "field",
+   "who": "Police 2",
+   "path": "VehicleLights.Emergency",
+   "op": "==",
+   "value": 0,
+   "atEnd": true
+  }
+ ]
+}
