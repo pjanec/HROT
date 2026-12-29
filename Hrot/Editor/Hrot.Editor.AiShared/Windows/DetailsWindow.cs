@@ -747,6 +747,15 @@ public sealed class DetailsWindow
             var lb = fv.View.ListButtonRects;
             for (int i = 0; i < lb.Count; i++)
                 _fieldRects.Add(new DetailsFieldRect("button: " + lb[i].Label, lb[i].Min.X, lb[i].Min.Y, lb[i].Max.X, lb[i].Max.Y));
+            // ⭐⭐ CE-18109 — and the rows of a Choice combo that is OPEN, so a walk can PICK a value. 📌 Found walking T90:
+            //   a man's `Weapon` is a Choice and clicking it published nothing, because the popup is a transient ImGui
+            //   window the host does not list. ⭐ The row's own rectangle is the way in — the recipe already proven on the
+            //   Home runway pick (CE-18105) and the tool strips (CE-18110).
+            var cr = fv.View.ChoiceRows;
+            for (int i = 0; i < cr.Count; i++)
+                _fieldRects.Add(new DetailsFieldRect(
+                    "choice: " + cr[i].Label + (cr[i].Chosen ? " (chosen)" : ""),
+                    cr[i].Min.X, cr[i].Min.Y, cr[i].Max.X, cr[i].Max.Y));
         }
         else if (choice.View != null && _instances.TryGetValue(choice.View.Id, out var shown) && shown is IPublishesFieldRects pub)
             pub.AddFieldRects(_fieldRects);   // ⭐ CE-18043
