@@ -55,6 +55,8 @@ public sealed class BehaviorParamsSweepTests
                 string rel = Path.GetRelativePath(root, Path.GetDirectoryName(file)!).Replace('\\', '/');
                 JsonNode? doc;
                 try { doc = JsonNode.Parse(File.ReadAllText(file)); } catch (Exception) { continue; }
+                // ⭐ CE-19036 — judged as the LOAD judges it (ScenarioLoadStep): a run-variant range ($between, CE-2511) at its lower bound
+                doc = Fdp.Toolkit.Scenario.ScenarioVariants.WithLowerBounds(doc);
                 foreach (var (slot, name, p, entity) in ScenarioBehaviorSlots.Enumerate(doc))
                 {
                     checkedSlots++;
