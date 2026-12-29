@@ -68,7 +68,19 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⚠ **The full `Hrot.SimHost.Tests` run STALLED twice** (killed at its limit once, then hung 16 min with no output and one nonsensical summary of 232 tests in 35 s). ⇒ I still have **no trustworthy full-suite number** for this project and say so rather than quote a partial. The touched rail classes are green (17/17); the suite itself needs a look — likely a hanging test, worth its own row.
 
-⏳ **Next:** CE-13329 `MedicalResponse` (search → triage → treat) and `ir-medics-treat`.
+⭐⭐ **CE-13329 — TRIAGE BUILT as an EQS answer** (§21.6): `CasualtiesGenerator` + `FindCasualties`. *"The incapacitated first, then the wounded, nearest first"* is an ORDER over candidates, so the query answers it and ⛔ no brain-side sorting machine exists to drift from it. Left out, each for a reason a person would give: the DEAD (nothing to do), the already STABILISED (⭐ which is also what stops two medics looping on one man), anyone within 15 m of a FIRE (the scenario's own row), and a man who is Ok. ⭐ The order is ONE number — tier in the high bits, centimetres below — so a tier can never be outvoted by a distance. **Rails 6/6, two red-proved** (the tier dropped ⇒ the near wounded man wins; the Stabilised test dropped ⇒ a treated man is offered again).
+
+📋 **`CE-14041` FILED** — `Hrot.SimHost.Tests` HANGS: two attempts, one killed at its limit, one that printed a summary not fitting the project (232 tests / 35 s against a completed run's 1506) and then wrote nothing for 16 min with the process alive. ⇒ ⛔ no lane can honestly fill gate row 1 for that project until it is fixed; the rail CLASSES still run in seconds.
+
+⚠⚠ **CE-13329 — `MedicalResponse` IS BUILT AND DOES NOT WORK YET. Saying so plainly: by R-4277 the feature does not work until `ir-medics-treat` passes, and it does not pass.** Rails are 9/9 and 6/6, which is exactly the situation R-4277 exists for.
+
+⭐ **One real defect found and fixed on the way — CE-13319's LATCH BUG IN A SECOND SHAPE.** `AskTerrainAll` answers TRUE with an EMPTY buffer both for *"nothing to ask"* and for *"the scene is clear"*; my first version set `Done` on the first empty answer ⇒ **every medic finished his day at t≈0**. Now empties are ignored during a warm-up and must repeat three times. Railed + red-proved. ⛔ **But fixing it changed NOTHING in the scenario**, so it was not the (only) cause — I am not claiming the fix as the answer.
+
+📐 **What the probes have settled** (rows run inside the scenario, not guesses): a medic DOES run a behaviour at t 0.25 s and DOES leave the start line · the casualties DO carry `InjuryThresholds` and a bleed rate, so ⛔ the data is not the problem · ⛔ but no medic reaches the scene, reaches any casualty, or ever shows `Treating` · and the run log shows **no EQS activity at all**. ⇒ the live question is whether the ask is ever ANSWERED on a node; a probe pinning the medic's `ActiveBehaviorHash` to `MedicalResponse` (22427643) is running now.
+
+⚠ The two PASSING rows *"the dead man is never treated"* and *"nobody is healed"* pass **vacuously** while nobody is treated at all — ⛔ they are not evidence of anything yet.
+
+⏳ **Next:** settle whether the behaviour is the one running and whether its ask answers, then make `ir-medics-treat` pass.
 
 ⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
 

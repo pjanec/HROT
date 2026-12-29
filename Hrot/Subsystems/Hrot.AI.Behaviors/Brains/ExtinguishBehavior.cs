@@ -90,6 +90,8 @@ namespace Hrot.AI.Behaviors.Brains
                 .StatefulAction(bb => bb.Order, bb => bb.State, Run);
 
         [ThreadStatic] private static List<Vector4>? t_spots;
+        /// <summary>⭐ CE-13331 FR-4 — the people, collected once per <see cref="PriorityFire"/> call (x,y,z + w: 1 = a casualty). Grown, never shrunk (R-2084).</summary>
+        [ThreadStatic] private static List<Vector4>? t_folk;
 
         /// <summary>One tick.</summary>
         [SharedAiAction]
@@ -104,7 +106,8 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 case 0:   // the burning room nearest him, near the house
                 {
-                    if (!NearestFire(world, now, p.Target, p.SearchMetres, at, out var fire)) { Stop(world, self, ref s); return NodeStatus.Success; }
+                    // ⭐ CE-13331 FR-4 — the water order, one rule for every firefighter (PriorityFire; it falls back to NearestFire's answer)
+                    if (!PriorityFire(world, now, p.Target, p.SearchMetres, at, out var fire)) { Stop(world, self, ref s); return NodeStatus.Success; }
                     s.Aim = fire; s.Asks++; s.Stage = 1; s.Since = (SimInstant)now;
                     return NodeStatus.Running;
                 }
@@ -186,6 +189,76 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ The burning spot nearest <paramref name="from"/> among those within <paramref name="radius"/> of <paramref name="house"/> (2-D) — the fire records, read the
         /// shared way (<see cref="FireZones.CollectSpots"/>). False when none burns.</summary>
+        /// <summary>
+        /// ⭐⭐ <c>CE-13331</c> (<c>FR-4</c>, `R-4456`; 📄 ../urban-incident/DESIGN_Urban_Incident_Response.md §16b) — <b>WHICH ROOM GETS WATER FIRST.</b>
+        /// 🔒 The rule: *"water first on the room nearest a casualty, then a room on a spread path toward people, then the rest."*
+        /// <para>⭐ It lives HERE, in the room pick, and not in the fire play, because <see cref="FirefightBehavior"/> gives EVERY crewman the SAME order
+        /// (the house) and each man then chooses his own room — so a rule put here is followed by every firefighter whoever ordered him, BY CONSTRUCTION.
+        /// ⛔ A play that ordered each man a different room would be a second order source for one man, flapping against <c>Firefight</c>'s own loop.</para>
+        /// <para>⭐ The rank, among the burning spots within <paramref name="radius"/> of the house: ① a spot within <see cref="CasualtyReachM"/> of a
+        /// CASUALTY (incapacitated or wounded) — nearest such casualty first; ② else a spot nearest any live PERSON (the spread path toward people);
+        /// ③ else nearest <paramref name="from"/> — ⭐ which is exactly the old <see cref="NearestFire"/>, so a house with nobody near behaves as before.</para>
+        /// <para>⭐ Hot path (<c>R-2084</c>): the spot list is the existing <c>[ThreadStatic]</c> buffer and the people walk is an index-free query with no
+        /// allocation; ⚠ a person's injury is a READ (<c>Injury.StateOf</c>, derived from Health), never a write (<c>R-4212</c>).</para>
+        /// </summary>
+        public const float CasualtyReachM = 15f;   // ⭐ SP-2's danger radius: a casualty this close to fire is the one the water protects
+
+        /// <inheritdoc cref="CasualtyReachM"/>
+        public static bool PriorityFire(EntityRepository world, double now, Vector3 house, float radius, Vector3 from, out Vector3 fire)
+        {
+            var spots = t_spots ??= new List<Vector4>(16);
+            spots.Clear();
+            FireZones.CollectSpots(world, now, spots);
+            fire = default;
+            float r2 = radius * radius;
+            float bestCas = float.MaxValue, bestPerson = float.MaxValue, bestNear = float.MaxValue;
+            Vector3 casFire = default, personFire = default, nearFire = default;
+            bool anyCas = false, anyPerson = false, anyNear = false;
+            float reach2 = CasualtyReachM * CasualtyReachM;
+
+            // ⭐ R-2084 — the people are collected ONCE into a reused buffer; ⛔ a first draft re-ran the ECS query INSIDE the spot loop
+            //   (O(spots x people) queries per man per tick), which is the hot-path cost this rule exists to stop.
+            var folk = t_folk ??= new List<Vector4>(32);                    // x,y,z + w: 1 = a casualty, 0 = a live person
+            folk.Clear();
+            foreach (var man in world.Query().With<SimTransform>().With<Fdp.Toolkit.Combat.Components.Health>().Build())
+            {
+                if (!world.IsAlive(man)) continue;
+                var injury = Fdp.Toolkit.Combat.Injury.StateOf(world, man);
+                if (injury == Fdp.Toolkit.Combat.InjuryState.Dead) continue;
+                var pos = world.GetComponentRO<SimTransform>(man).Position.AsVector3;
+                bool casualty = injury == Fdp.Toolkit.Combat.InjuryState.Incapacitated || injury == Fdp.Toolkit.Combat.InjuryState.Wounded;
+                folk.Add(new Vector4(pos.X, pos.Y, pos.Z, casualty ? 1f : 0f));
+            }
+
+            for (int i = 0; i < spots.Count; i++)
+            {
+                var c = spots[i];
+                float hx = c.X - house.X, hy = c.Y - house.Y;
+                if (hx * hx + hy * hy > r2) continue;                       // not this house's fire
+                var at = new Vector3(c.X, c.Y, c.Z);
+
+                // ③ the old rule, kept as the fallback
+                float dx = c.X - from.X, dy = c.Y - from.Y, dz = c.Z - from.Z;
+                float d = dx * dx + dy * dy + dz * dz;
+                if (d < bestNear) { bestNear = d; nearFire = at; anyNear = true; }
+
+                // ① and ② — the nearest casualty, else the nearest live person, to THIS spot
+                for (int k = 0; k < folk.Count; k++)
+                {
+                    var m = folk[k];
+                    float mx = m.X - c.X, my = m.Y - c.Y, mz = m.Z - c.Z;
+                    float md = mx * mx + my * my + mz * mz;
+                    if (m.W > 0.5f) { if (md <= reach2 && md < bestCas) { bestCas = md; casFire = at; anyCas = true; } }
+                    else if (md < bestPerson) { bestPerson = md; personFire = at; anyPerson = true; }
+                }
+            }
+
+            if (anyCas) { fire = casFire; return true; }                    // ① nearest a casualty
+            if (anyPerson) { fire = personFire; return true; }              // ② toward people
+            if (anyNear) { fire = nearFire; return true; }                  // ③ as before
+            return false;
+        }
+
         public static bool NearestFire(EntityRepository world, double now, Vector3 house, float radius, Vector3 from, out Vector3 fire)
         {
             var spots = t_spots ??= new List<Vector4>(16);

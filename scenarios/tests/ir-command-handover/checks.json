@@ -1,5 +1,5 @@
 {
-  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.5 (CE-13315 slice B) - the incident picture on the HQ. States: Called, Dispatched, Assessing, Securing, Working (never back). No cordon behaviour runs here, so Working comes by the SOP standoff (120 s after Securing) - aero's ObjectiveSecure report shortens it. CE-2633 holds the vehicles 45-80 m out; OnSceneM is 60. The police station is 43 m from the blast, so the police car is on scene at once: Called, Dispatched and Assessing pass within a sample or two - the rows check the states that last (Securing, Working); IncidentMachine's rails prove each step.",
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5 (CE-13315 slice B) - the incident picture on the HQ. States: Called, Dispatched, Assessing, Securing, Working (never back). No cordon behaviour runs here, so Working comes by the SOP standoff (120 s after Securing) - aero's ObjectiveSecure report shortens it. CE-2633 holds the vehicles 45-80 m out; OnSceneM is 60. The police station is 43 m from the blast, so the police car is on scene at once: Called, Dispatched and Assessing pass within a sample or two - the rows check the states that last (Securing, Working); IncidentMachine's rails prove each step.",
   "runFor": 330,
   "golden": false,
   "later": [
@@ -69,6 +69,44 @@
         "op": "!=",
         "value": "Working"
       },
+      "after": "it reaches Working"
+    },
+    {
+      "name": "the police car reaches the scene (within 60 m — its stand)",
+      "on": "near",
+      "who": "Police station strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 60,
+      "after": "it reaches Securing (police on scene)"
+    },
+    {
+      "name": "the ambulance is staged outside the scene (40 m+) in the minute before Working",
+      "on": "far",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "m": 40,
+      "for": 30,
+      "after": "it reaches Securing (police on scene)",
+      "before": "it reaches Working"
+    },
+    {
+      "name": "the ambulance goes in once Working (within 60 m — its stand)",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 60,
       "after": "it reaches Working"
     }
   ]

@@ -1,0 +1,243 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13329 (Living City S4, MD-2; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md 21.6) - two paramedics work an incident at the central junction of living-town (150, 150). Each runs MedicalResponse: it asks FindCasualties, which triages them - the INCAPACITATED first, then the wounded, each nearest the medic first, with the dead, the already stabilised and anyone within 15 m of a fire left out - and the medic kneels beside each in turn with the Treating gesture for 6 s and STABILISES him. Stabilising is not healing: the man keeps his health and still needs a stretcher. The cast: Down 1 and Down 2 incapacitated (health 20), Hurt 1 and Hurt 2 wounded (50), Dead 1 (0). Judge: every one of the four living casualties ends Stabilised; the two incapacitated are stabilised BEFORE either wounded man; the dead man is never stabilised; no casualty is healed (each keeps the health he started with). Fail: a wounded man is treated before an incapacitated one, the dead man is treated, a casualty is healed instead of stabilised, or anyone is left untreated. Check: scripts/scenario-regression.sh ir-medics-treat"
+ },
+ "entities": {
+  "13329000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     146.0,
+     120.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Paramedic 1",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MedicalResponse",
+    "Params": {
+     "search": 100.0,
+     "treatSeconds": 6.0,
+     "scene": [
+      150.0,
+      150.0,
+      0.0
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13329000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     154.0,
+     120.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Paramedic 2",
+    "ForceId": "Friend"
+   },
+   "TargetMemory": {
+    "Entries": []
+   },
+   "Behavior": {
+    "Name": "MedicalResponse",
+    "Params": {
+     "search": 100.0,
+     "treatSeconds": 6.0,
+     "scene": [
+      150.0,
+      150.0,
+      0.0
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13329000-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     152.0,
+     154.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 20,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Down 1",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13329000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     144.0,
+     146.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 20,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Down 2",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13329000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     158.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 50,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Hurt 1",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13329000-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     142.0,
+     158.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 50,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Hurt 2",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "13329000-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     160.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 0,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 2002
+   },
+   "EntityInfo": {
+    "Name": "Dead 1",
+    "ForceId": "Neutral"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  }
+ }
+}

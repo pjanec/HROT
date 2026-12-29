@@ -1302,6 +1302,34 @@ namespace Hrot.Editor.Tests.Adapters
             Assert.Equal(vehicle,   events[0].Vehicle);
         }
 
+        /// <summary>⭐ <c>CE-6698</c> — a UNIT dropped on a vehicle boards its members, not the bodiless unit.
+        /// 🔴 Red-proof: <c>BoardAll</c>'s roster walk removed ⇒ one command, for the unit.</summary>
+        [Fact]
+        public void CE6698_AUnitDroppedOnAVehicle_BoardsItsMembers()
+        {
+            _world.RegisterComponent<Fdp.Core.CommandHierarchy.UnitRoster>();
+            _world.CreateEntity(); // burn index 0
+            var unit    = _world.CreateEntity();
+            var first   = _world.CreateEntity();
+            var second  = _world.CreateEntity();
+            var vehicle = _world.CreateEntity();
+            var roster = new Fdp.Core.CommandHierarchy.UnitRoster();
+            roster.SubordinateEntities[roster.Count++] = first;
+            roster.SubordinateEntities[roster.Count++] = second;
+            _world.AddComponent(unit, roster);
+            foreach (var (e, name) in new[] { (unit, "Squad"), (first, "One"), (second, "Two"), (vehicle, "Truck") })
+                _world.AddComponent(e, new EntityInfo { Name = new Fdp.Core.FixedString64(name) });
+
+            var adapter = CreateAdapter();
+            adapter.GetVisibleNodes("", new HashSet<int>());
+            adapter.RequestEmbark(unit.Index, vehicle.Index);
+
+            _bus.SwapBuffers();
+            var events = _bus.Read<EmbarkEntityCommand>().ToArray();
+            Assert.Equal(new[] { first, second }, events.Select(e => e.Passenger).ToArray());
+            Assert.All(events, e => Assert.Equal(vehicle, e.Vehicle));
+        }
+
         [Fact]
         public void RequestDisembark_PublishesDisembarkEntityCommand()
         {

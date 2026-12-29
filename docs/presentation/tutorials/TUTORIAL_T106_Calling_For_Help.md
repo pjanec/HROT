@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-27
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2026-12-29
+current-answer: §1 what it teaches · §4 the chain built in the editor and the answer key (§3 is the first, partial walk)
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · §2e R96 (this row, CE-13282)
   - docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Tutorials_Batch_11.md — batch 11 row 4 (dispatched at `c3f1a9ee94`)
@@ -62,3 +62,29 @@ assert the order of events: two parties, two behaviours, one causal row between 
 
 ⭐ 20 entities per model — ⚠ **the largest cast of batch 11**, so the walk authors the CHAIN, not the men: a spotter with `SpotForFire`, an HQ with
 `SupportCommand`, and the assets it may send. ⭐ T93 §3's Orders-tab recipe applies unchanged.
+
+## 4 · ⭐ Takes — **the chain built in the editor, `2026-12-29`** *(ui)*
+
+Answer key `scenarios/tutorials/tut-106-calling-for-help` on `demo-city`: **⭐ **PASS 8 / 8**, golden recorded (`2026-12-29`): the chain built in the editor: spotter, battery, defending platoon, HQ and its Apache; the Apache is tasked only after the guns fire (15 s)**
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 106.5 | 🖥 | `Add Entity ▸ Friendly...`: **Infantry Platoon** twice — the first is the HQ, the second the line | one type, two jobs |
+| 106.6 | 🖥 | **Orders ▸ + Add task ▸ Support command** on the first, **Defend** (Position: Pick Map) on the second | an HQ is what you tell it to be |
+| 106.7 | 🖥 | `Add Entity`: **AH-64 Apache**; in the **ORBAT drag** the line platoon and the Apache onto the HQ | the HQ can only send what it commands |
+| 106.8 | 🖥 | `Neutral ▸ Insurgent` 150 m north, `Hostile ▸ Artillery Battery` 2 km west | a spotter and his guns |
+| 106.9 | 🖥 | the spotter: **Orders ▸ Spot for fire** — Battery: **pick the battery**, Rounds 2 | he does the calling |
+| 106.10 | 🎬 | **Preview**: the guns fire at 9 s; the line platoon hears the launch and spots it | nobody was told where the guns are |
+| 106.11 | 🎬 | the **Reports** window: Spot ▸ Request FireSupport ▸ the HQ; at 15 s the Apache leaves | the call causes the help |
+
+### The weak spots — each shown, none hidden
+
+| what you see | why | its scenario |
+|---|---|---|
+| **no reserve squad** — an HQ in this scene, or in the model, does not send one | `uc-reinforce-dry` is red (2 of 4), noted to behaviors | `uc-reinforce-dry` ⏳ |
+| **no gunboat in this scene** — `demo-city` has no water; the same gestures on a coast give it | the Watch part plays `sr-call-for-fire` (10 / 10) | `sr-call-for-fire` |
+| air defence first is not built here | it needs a plane and a ZU-23; shown by its model | `uc-a10-zu23-dry` (2 / 2) |
+| the battery is three self-propelled guns, not the model's two 81 mm mortars | the picker has no mortar unit; the request chain is the same | `uc-request-chain` |
+
+**Finding, fixed:** **CE-6697** — a commander holding five or more heard launches relayed all of them every frame and lost its FireSupport
+request from the full outbox; in the editor the HQ then never answered. Fixed (`FDP/Toolkits/Fdp.Toolkits/Squad/Command`).

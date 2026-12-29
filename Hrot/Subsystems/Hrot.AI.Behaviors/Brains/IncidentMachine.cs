@@ -32,10 +32,13 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 case IncidentState.Dispatched:
                     if (picture.HasLead != 0) Enter(ref picture, IncidentState.Assessing, now);
+                    // ⭐ slice C — with no police at all nobody may ever be on scene (the others wait at the rendezvous until Working): work starts anyway
+                    else if (now - picture.StateSince >= NoPoliceWait(in p) && !PoliceExpected(in p, in ws, self, world, now))
+                        Enter(ref picture, IncidentState.Working, now);
                     break;
                 case IncidentState.Assessing:
                     if (picture.PoliceLeadNetId != 0) Enter(ref picture, IncidentState.Securing, now);
-                    else if (now - picture.StateSince >= (p.NoPoliceSeconds > p.StandoffSeconds ? p.NoPoliceSeconds : p.StandoffSeconds))
+                    else if (now - picture.StateSince >= NoPoliceWait(in p))
                         Enter(ref picture, IncidentState.Working, now);
                     break;
                 case IncidentState.Securing:
@@ -46,6 +49,25 @@ namespace Hrot.AI.Behaviors.Brains
                     if (picture.Secure == 0 && PoliceReportedSecure(in picture, self, world)) picture.Secure = 1;
                     break;
             }
+        }
+
+        /// <summary>How long work waits for police that are not there (never less than the standoff).</summary>
+        private static SimDuration NoPoliceWait(in SupportCommandParams p)
+            => p.NoPoliceSeconds > p.StandoffSeconds ? p.NoPoliceSeconds : p.StandoffSeconds;
+
+        /// <summary>A police vehicle is in the roster (wherever it is), or a police station was ordered to launch one not long ago.</summary>
+        private static bool PoliceExpected(in SupportCommandParams p, in SupportCommandState ws, Entity self, EntityRepository world, SimInstant now)
+        {
+            if (ws.PoliceLaunchedAt > 0d && now - ws.PoliceLaunchedAt < p.NoPoliceSeconds) return true;
+            if (!world.HasComponent<UnitRoster>(self)) return false;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Police) continue;
+                if (CombatLife.IsAlive(world, SupportCommandBehavior.VehicleOf(world, g))) return true;
+            }
+            return false;
         }
 
         private static void Enter(ref IncidentPicture picture, IncidentState state, SimInstant now)

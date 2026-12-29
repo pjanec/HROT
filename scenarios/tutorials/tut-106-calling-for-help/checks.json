@@ -1,0 +1,19 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T106_Calling_For_Help.md — the request chain built in the editor: spotter, battery, defending platoon, HQ and its helicopter. F rows feature, R rows realism (strict).",
+  "runFor": 90,
+  "golden": false,
+  "anchors": {
+    "the battery's first shot": { "on": "shot", "by": "*Artillery" },
+    "the Apache is sent": { "on": "task", "who": "AH-64 Apache (attack helicopter) 1", "is": "AirArmedSearch" }
+  },
+  "expect": [
+    { "name": "F the HQ runs SupportCommand", "on": "task", "who": "Infantry Platoon 1", "is": "SupportCommand" },
+    { "name": "F the platoon defends (PlatoonDefend)", "on": "task", "who": "Infantry Platoon 2", "is": "PlatoonDefend" },
+    { "name": "F the spotter runs SpotForFire", "on": "task", "who": "Insurgent 1", "is": "SpotForFire" },
+    { "name": "F the battery fires", "on": "shot", "by": "*Artillery", "before": 60 },
+    { "name": "F its rounds land", "on": "blast", "by": "*Artillery" },
+    { "name": "R nothing is sent before the first round is fired", "never": { "on": "task", "who": "AH-64 Apache (attack helicopter) 1", "is": "AirArmedSearch" }, "before": "the battery's first shot" },
+    { "name": "F the HQ sends the Apache on an armed search", "on": "task", "who": "AH-64 Apache (attack helicopter) 1", "is": "AirArmedSearch", "after": "the battery's first shot", "before": 80 },
+    { "name": "F the Apache leaves its start", "never": { "on": "near", "who": "AH-64 Apache (attack helicopter) 1", "point": [230, 250], "within": 40 }, "after": "the Apache is sent+30" }
+  ]
+}

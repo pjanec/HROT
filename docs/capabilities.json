@@ -1556,7 +1556,8 @@
      "scenarios": [
       "scenarios/demos/weapons-and-fires/uc-a10-zu23-dry",
       "scenarios/demos/weapons-and-fires/uc-request-chain",
-      "scenarios/demos/weapons-and-fires/uc-request-chain-dry"
+      "scenarios/demos/weapons-and-fires/uc-request-chain-dry",
+      "scenarios/tutorials/tut-106-calling-for-help"
      ]
     },
     {

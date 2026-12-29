@@ -481,3 +481,12 @@ Scenarios wait for terrain's `living-town` (CE-13302; `scripts/gen-living-town.p
 | 4 | CE-13311 a burst ignites burnable rooms | ✅ DONE (this commit) — the explosive charge lights every indoor room within 10 m; `ir-blast-fire` PASS; report [REPORT_Backend_To_Coordinator_Living_City_S3](REPORT_Backend_To_Coordinator_Living_City_S3.md) |
 
 SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-celebration`, `ua-armed-gas-throwback`) pass with behaviors' CE-2629 / CE-13312 reverted; noted to behaviors. **idle — waiting for a handoff.**
+
+## 2026-12-29 — Living City blockers ([handoff](HANDOFF_Coordinator_To_Backend_Living_City_Blockers.md), dispatched `c67783a77e`)
+
+| # | row | state |
+|---|---|---|
+| 1 | CE-2633 a priority drive stalls before an off-road point | ✅ cause: SUMO's queue behind cars abandoned at the burst; a priority vehicle standing 10 s drives on by itself (Q93 §14) |
+| 2 | CE-2630 a blast breaks stepped repeatability | ⏳ open |
+| 3 | CE-3926 `WarheadDto.FlameRangeM` not serialised | ⏳ a separate backend task |
+- CE-3926 ✅ (the warhead's flame reach is saved again; `[JsonIgnore]` back on the derived `HasAreaEffect`).

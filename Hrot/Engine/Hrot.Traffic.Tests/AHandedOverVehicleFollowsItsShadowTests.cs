@@ -83,6 +83,42 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.False(world.HasComponent<TrafficShadowFollow>(e));
     }
 
+    /// <summary>⭐ <c>CE-2633</c> — a PRIORITY drive (beacon and siren) standing in SUMO's queue — behind a lane obstacle SUMO never passes — leaves the traffic
+    /// after <see cref="TrafficShadowFollowSystem.PriorityStallSeconds"/>: the leg ends where it stands (arrived — <c>MoveToExecutor</c> drives on by our own
+    /// planner). A civilian's waits; a priority one still creeping on waits. 🔴 Red-proof: no stall exit ⇒ it stands for ever (📌 ir-dispatch, both vehicles
+    /// behind cars abandoned at the burst).</summary>
+    [Theory]
+    [InlineData(Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority, 0f, true)]
+    [InlineData(Fdp.Toolkit.Navigation.RoadUse.InTrafficPriority, 1f, false)]   // headway: 4 m each step
+    [InlineData(Fdp.Toolkit.Navigation.RoadUse.InTraffic, 0f, false)]           // a civilian waits
+    public void CE2633_APriorityDriveStandingInTheQueue_LeavesTheTraffic(Fdp.Toolkit.Navigation.RoadUse use, float creep, bool leaves)
+    {
+        using var world = World(out var e);
+        world.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>();
+        world.AddComponent(e, new Fdp.Toolkit.Navigation.NavigationIntent
+        {
+            Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic, IntentId = 1,
+            Flags = Fdp.Toolkit.Navigation.NavigationConstants.WithRoadUse(0, use),
+        });
+        var follow = new TrafficShadowFollowSystem();
+        double stall = TrafficShadowFollowSystem.PriorityStallSeconds;
+        double[] times = { 1.0, 1.0 + stall * 0.5, 1.0 + stall - 0.1 };
+        for (int i = 0; i < times.Length; i++)
+        {
+            Frame(world, new[] { Shadow(100 + i * 4 * creep, 50, 0f) }, times[i]);
+            follow.Execute(world, 0.05f);
+        }
+        Assert.Equal(KinematicsMode.Traffic, world.GetComponent<NavState>(e).Mode);   // not yet
+
+        Frame(world, new[] { Shadow(100 + 3 * 4 * creep, 50, 0f) }, 1.0 + stall + 0.1);
+        follow.Execute(world, 0.05f);
+
+        var nav = world.GetComponent<NavState>(e);
+        Assert.Equal(leaves ? KinematicsMode.None : KinematicsMode.Traffic, nav.Mode);
+        Assert.Equal(leaves ? 1 : 0, nav.HasArrived);
+        Assert.Equal(leaves, !world.HasComponent<TrafficShadowFollow>(e));
+    }
+
     /// <summary>⭐ <c>CE-9020</c> ② — the destination (400, 400) is 100 m off the only road (y = 300): the hand-over sent SUMO the nearest road
     /// point (400, 300), and a shadow gone THERE is the traffic leg's arrival (the executor drives on); gone elsewhere it is still lost.
     /// 🔴 Red-proof: the follow judging only the destination ⇒ "lost" at the road point ⇒ red.</summary>
