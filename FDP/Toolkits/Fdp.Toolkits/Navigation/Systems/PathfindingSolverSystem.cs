@@ -267,6 +267,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             if (_doors?.Damage is { CollapsedCount: > 0 } collapsed && _terrain != null && collapsed.InsideCollapsed(_terrain, req.Start))
                 return Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence);
             if (_doors?.Frames is { Count: > 0 } frames && SolveOnFrame(in req, handle, frames, out var onFrame)) return onFrame;   // ⭐ CE-3620 (E2) — a path inside a moving building
+            if (_doors?.Frames is { Count: > 0 } leaving && TryLeaveFrame(in req, handle, leaving, tileSequence, out var left)) return left;   // ⭐ CE-5074 (R-5087) — out of a STOPPED moving building by its cheapest open door
             // ⭐⭐ CE-3812 — and never OVERBOARD by accident: a man on a deck whose move nobody ordered (KeepAboard), sent to a point in the water on no deck (a cover or
             //   spread point computed beside the craft), is not sent through the bank — unreachable, he stays. Ashore, or ORDERED into the water (BW-3), as before.
             //   📐 measured (nv-well-firefight): 4 m beside the LCM's well ⇒ out over the bow and into the sea.
@@ -772,6 +773,137 @@ namespace Fdp.Toolkit.Navigation.Systems
         }
 
         /// <summary>⭐ CE-3812 — how far (m, vertically) a point may lie from frame <paramref name="index"/>'s floor and still be ON it (a move's points are deck heights).</summary>
+        // ── ⭐⭐ CE-5074 (R-5087; 📄 docs/designs/underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.6c) — leaving a moving building ─────────────
+
+        /// <summary>A frame slower than this (m/s) has STOPPED: a man may plan his way out of it.</summary>
+        public const float FrameStoppedMps = 0.1f;
+        /// <summary>How far (m) either side of a doorway the inner and outer points lie.</summary>
+        public const float DoorwayStepM = 0.8f;
+
+        private readonly List<Vector3> _leaveFrame = new(), _bestFrame = new(), _bestWorld = new();
+        private readonly List<byte> _leaveFrameTrav = new(), _bestFrameTrav = new(), _bestWorldTrav = new();
+        private readonly List<Vector2> _leaveCorners = new(), _cw = new(), _ccw = new();
+        /// <summary>How far (m) outside a building's box the way round it keeps.</summary>
+        public const float AroundBoxMarginM = 1.0f;
+
+        /// <summary>⭐ <c>CE-5074</c> — the corners (frame coordinates, the box grown by <see cref="AroundBoxMarginM"/>) a man walks past from <paramref name="o"/> (just outside a door) until
+        /// <paramref name="g"/> is in clear view of the box: the shorter of the two ways round; none when the line to the goal already clears it.</summary>
+        private void AroundBox(Vector2 o, Vector2 g, Fdp.Toolkit.Terrain.FramePieces box, List<Vector2> corners, out float length)
+        {
+            corners.Clear(); length = 0f;
+            float m = AroundBoxMarginM;
+            Vector2 lo = new(box.Min.X, box.Min.Y), hi = new(box.Max.X, box.Max.Y);
+            if (!Blocks(o, g, lo, hi)) return;
+            Span<Vector2> c = stackalloc Vector2[] { new(lo.X - m, lo.Y - m), new(hi.X + m, lo.Y - m), new(hi.X + m, hi.Y + m), new(lo.X - m, hi.Y + m) };
+            float lenCw = Walk(o, g, c, lo, hi, +1, _cw), lenCcw = Walk(o, g, c, lo, hi, -1, _ccw);
+            var pick = lenCw <= lenCcw ? _cw : _ccw;
+            corners.AddRange(pick); length = MathF.Min(lenCw, lenCcw);
+
+            static float Walk(Vector2 o, Vector2 g, Span<Vector2> c, Vector2 lo, Vector2 hi, int step, List<Vector2> into)
+            {
+                into.Clear();
+                int k = 0; float best = float.MaxValue;
+                for (int i = 0; i < 4; i++) if (!Blocks(o, c[i], lo, hi) && Vector2.Distance(o, c[i]) < best) { best = Vector2.Distance(o, c[i]); k = i; }
+                // start from the corner nearest the door that the door can see, then go round in the given direction until the goal is in view
+                var at = o; float len = 0f;
+                for (int n = 0; n < 4; n++)
+                {
+                    var p = c[(k + 4 + n * step) % 4];
+                    len += Vector2.Distance(at, p); into.Add(p); at = p;
+                    if (!Blocks(at, g, lo, hi)) return len + Vector2.Distance(at, g);
+                }
+                return float.MaxValue;
+            }
+        }
+
+        /// <summary>Does the segment a→b pass through the box (shrunk a hair so a walk along its grown edge does not count)?</summary>
+        private static bool Blocks(Vector2 a, Vector2 b, Vector2 lo, Vector2 hi)
+        {
+            const int N = 64;
+            for (int i = 1; i < N; i++)
+            {
+                var p = Vector2.Lerp(a, b, (float)i / N);
+                if (p.X > lo.X + 0.05f && p.X < hi.X - 0.05f && p.Y > lo.Y + 0.05f && p.Y < hi.Y - 0.05f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-5074</c> (R-5087) — a MAN standing on a moving building's floor (a <c>pathsAboard</c> template) sent to a goal OFF it: while the building has STOPPED
+        /// (<see cref="FrameStoppedMps"/>) his path is the frame-mesh leg to the inside of its cheapest OPEN doorway, posed into the world once (the frame is still), then the
+        /// world's path from just outside it — one ordinary world path. Moving, or every door shut ⇒ unreachable: he stays. ⛔ A move that must keep him aboard (KeepAboard)
+        /// never leaves. False: not such a request (the old routes answer it).
+        /// </summary>
+        private bool TryLeaveFrame(in PathfindingRequestEvent req, int handle, Fdp.Toolkit.Terrain.FramePoses frames, uint tileSequence, out PathfindingResultEvent result)
+        {
+            result = default;
+            if (req.KeepAboard != 0 || _navmesh == null || !NavLayerSelection.IsPerson((uint)req.NavLayerMask)) return false;
+            int i = Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(frames, req.Start, FrameFloorToleranceM);
+            if (i < 0) return false;
+            ref readonly var f = ref frames[i];
+            // ⭐ a template with NO doors (the LCM's open well, a ship's deck) is left to the routes it always had (the bank, the ramp) — R-5087 is about a building's DOORS
+            if (f.Pieces == null || !f.Pieces.PathsAboard || f.Pieces.Local.Doors.Count == 0 || InBox(f.ToLocal(req.End), f.Pieces)) return false;
+            var mesh = FrameNavmeshes?.For(f.Pieces);
+            if (mesh == null) return false;
+            if (f.Velocity.LengthSquared() > FrameStoppedMps * FrameStoppedMps) { result = Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence); return true; }
+            uint mask = req.NavLayerMask != 0 ? (uint)req.NavLayerMask : 0xFFFFFFFFu;
+            var ls = f.ToLocal(req.Start); var le = f.ToLocal(req.End);
+            var local = f.Pieces.Local;
+            float best = float.MaxValue;
+            for (int k = 0; k < local.Doors.Count; k++)
+            {
+                var d = local.Doors[k];
+                var state = f.Doors != null && k < f.Doors.Count ? f.Doors[k] : d.Initial;
+                if (state != Fdp.Toolkit.Terrain.TerrainDoorState.Open && state != Fdp.Toolkit.Terrain.TerrainDoorState.Destroyed) continue;
+                if (d.Panel < 0 || d.Panel >= local.Panels.Count) continue;
+                var panel = local.Panels[d.Panel];
+                var along = panel.B - panel.A;
+                if (along.LengthSquared() < 1e-6f) continue;
+                along = Vector2.Normalize(along);
+                var n = new Vector2(-along.Y, along.X) * DoorwayStepM;
+                var p0 = new Vector3(d.Center + n, d.SillZ); var p1 = new Vector3(d.Center - n, d.SillZ);
+                bool in0 = InBox(p0, f.Pieces) && OnFrameMesh(mesh, p0, mask), in1 = InBox(p1, f.Pieces) && OnFrameMesh(mesh, p1, mask);
+                if (in0 == in1) continue;   // a door between two rooms aboard (or both outside): not a way out
+                var inner = in0 ? p0 : p1; var outerLocal = in0 ? p1 : p0;
+                var q1 = new RouteQuery(ls, inner, RoadUse.Never, NavigationBackend.Navmesh, mask);
+                if (_planner.Plan(in q1, in _emptyRoads, mesh, f.Doors, out float d1) == null || !NearXY(_planner.Points, inner)) continue;
+                Copy(_planner.Points, _planner.TraversalsOrNull(), _leaveFrame, _leaveFrameTrav);
+                // ⭐ the world's mesh does not know the building: round its outline first (the shorter way past its corners) until the goal is in clear view of it
+                AroundBox(new Vector2(outerLocal.X, outerLocal.Y), new Vector2(le.X, le.Y), f.Pieces, _leaveCorners, out float around);
+                _leaveFrame.Add(outerLocal); _leaveFrameTrav.Add(0);
+                for (int c = 0; c < _leaveCorners.Count; c++) { _leaveFrame.Add(new Vector3(_leaveCorners[c], outerLocal.Z)); _leaveFrameTrav.Add(0); }
+                var from = f.ToWorld(_leaveFrame[^1]);
+                var q2 = new RouteQuery(from, req.End, req.RoadUse, NavigationBackend.Navmesh, mask);
+                if (_planner.Plan(in q2, in _activeRoadNetwork, _navmesh, _doors, out float d2) == null || !Arrives(req.End)) continue;
+                float total = d1 + 2f * DoorwayStepM + around + d2;
+                if (total >= best) continue;
+                best = total;
+                Copy(_planner.Points, _planner.TraversalsOrNull(), _bestWorld, _bestWorldTrav);
+                Copy(_leaveFrame, _leaveFrameTrav.ToArray(), _bestFrame, _bestFrameTrav);
+            }
+            if (best == float.MaxValue) { result = Unreachable(in req, handle, NavigationBackend.Navmesh, tileSequence); return true; }
+            var positions = new Vector3[_bestFrame.Count + _bestWorld.Count];
+            var traversals = new byte[positions.Length];
+            for (int k = 0; k < _bestFrame.Count; k++) { positions[k] = f.ToWorld(_bestFrame[k]); traversals[k] = _bestFrameTrav[k]; }
+            for (int k = 0; k < _bestWorld.Count; k++) { positions[_bestFrame.Count + k] = _bestWorld[k]; traversals[_bestFrame.Count + k] = _bestWorldTrav[k]; }
+            _trajectoryPool.RegisterTrajectoryWithKey(positions, handle, traversals, WaterLegs(_terrain, positions));
+            result = new PathfindingResultEvent
+            {
+                RequestId = req.RequestId, IsReachable = true, TotalDistanceMeters = best, RouteHandle = handle, SourceNodeId = req.SourceNodeId,
+                NavmeshVersionAtPlan = (int)_navmesh.QueryVersion(), PrimaryBackend = NavigationBackend.Navmesh, FailureReason = NavigationFailureReason.NoFailure,
+                TileSequenceAtPlan = tileSequence,
+            };
+            return true;
+
+            static bool NearXY(IReadOnlyList<Vector3> pts, Vector3 to)
+                => pts.Count > 0 && Vector2.Distance(new Vector2(pts[^1].X, pts[^1].Y), new Vector2(to.X, to.Y)) <= FrameGoalToleranceM + 0.25f;
+            static void Copy(IReadOnlyList<Vector3> pts, byte[]? trav, List<Vector3> to, List<byte> toTrav)
+            {
+                to.Clear(); toTrav.Clear();
+                for (int k = 0; k < pts.Count; k++) { to.Add(pts[k]); toTrav.Add(trav != null && k < trav.Length ? trav[k] : (byte)0); }
+            }
+        }
+
         private const float FrameFloorToleranceM = 0.3f;
 
         private static bool OnFrameFloor(Fdp.Toolkit.Terrain.FramePoses frames, int index, Vector3 world)

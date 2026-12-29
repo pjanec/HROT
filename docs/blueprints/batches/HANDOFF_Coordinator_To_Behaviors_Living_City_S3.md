@@ -42,7 +42,7 @@ answers with stations that launch onto SUMO; the patrol cars are already out. �
 | 2 | **CE-13313** | the walking wounded (SD-5): `Wounded` walks to a `CCS` marker or clear of the blast and waits; `Incapacitated` lies (as today) | §3.1, IR-14, §20 | `ir-blast-civilians` (the wounded half) |
 | 3 | **CE-13314** | LC-2's attack macros `inject/incident-bomb`, `-car-bomb`, `-ram-then-blast` (the ram-then-detonate composition, §3.9) — each raises its emergency call to the HQ given as its `EntityLink` parameter (SD-9) | §3.9; PLAN §5 LC-2 | `ir-ram-then-blast` · the bomb scenarios use the macros, no hand-made attack |
 | 4 | **CE-13315** | the dispatch HQ: LC-1's macro `services/emergency-services`; emergency asset kinds; `RaiseRequest` (+ its Rules gallery entry); stations as roster members (IR-25); the `IncidentPicture` (SD-10); the incident machine with timeouts and the lead hand-over (SD-11); a fire in the picture raises the fire request (SD-12, closing Water_Jets F-5) | §11, §18.1–§18.2, §19 | `ir-dispatch` · `ir-command-handover` |
-| 5 | **CE-13316** | patrol police cars (IR-26, SD-13): out on the streets in their district, each leg `InTraffic` (CE-13309 gets them onto the road); the HQ sends the nearest FREE one, else the station launches one | §16 IR-26 | `ir-patrol` |
+| 5 | ⛔ **WITHDRAWN AND REPLACED `2026-12-29`** — moved to drone ([steer](STEER_Coordinator_To_Behaviors_CE13316_Moves_To_Drone.md)) · **CE-13316** | patrol police cars (IR-26, SD-13): out on the streets in their district, each leg `InTraffic` (CE-13309 gets them onto the road); the HQ sends the nearest FREE one, else the station launches one | §16 IR-26 | `ir-patrol` |
 
 ## The scenarios — all on `living-town`
 

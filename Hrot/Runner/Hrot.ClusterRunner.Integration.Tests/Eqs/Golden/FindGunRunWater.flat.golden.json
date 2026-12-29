@@ -1,0 +1,136 @@
+{
+  "Name": "FindGunRunWater",
+  "BlueprintId": 319961866,
+  "Count": 16,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": -1.7484557E-06,
+      "PositionY": 10.000004,
+      "Score": 0.96666664,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 10.352759,
+      "PositionY": 8.637039,
+      "Score": 0.9550583,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -10.352768,
+      "PositionY": 8.637035,
+      "Score": 0.9550583,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 20,
+      "PositionY": 4.6410217,
+      "Score": 0.93156195,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -20.000004,
+      "PositionY": 4.641018,
+      "Score": 0.93156195,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 28.284273,
+      "PositionY": -1.7157269,
+      "Score": 0.9055458,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -28.284273,
+      "PositionY": -1.7157269,
+      "Score": 0.9055458,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 34.641018,
+      "PositionY": -9.999998,
+      "Score": 0.879815,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -34.64102,
+      "PositionY": -10.000006,
+      "Score": 0.8798149,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -38.63704,
+      "PositionY": -19.647242,
+      "Score": 0.8555149,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 38.637035,
+      "PositionY": -19.647236,
+      "Score": 0.8555149,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -40.000004,
+      "PositionY": -30.000004,
+      "Score": 0.8333333,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 40.000004,
+      "PositionY": -30,
+      "Score": 0.8333333,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -38.637035,
+      "PositionY": -40.352764,
+      "Score": 0.81377536,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 38.637035,
+      "PositionY": -40.35277,
+      "Score": 0.8137753,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 34.641026,
+      "PositionY": -49.999992,
+      "Score": 0.7972413,
+      "Flags": 2,
+      "FlagsMeaningful": 2
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

@@ -54,6 +54,76 @@ namespace Hrot.AI.Behaviors.Orders
     /// </summary>
     // ⭐ CE-1133 / CE-1978 (ui, cross-lane edit — said) — NO gesture: a ground right-click is the Move order's (ONE order per gesture). Bound to GroundClick as
     //   well, Convoy sorted first and took every RTS ground click — it needs a form (Lead, Rank), so no unit moved at all. DESIGN_Road_Convoy names no gesture.
+    /// <summary>
+    /// ⭐ <c>CE-13324</c> / <c>CE-13325</c> (`R-4456`; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §16a — the trip as §18.2 revised it) —
+    /// an ambulance / police car / fire engine's RUN: out of its bay, <c>InTrafficPriority</c> to <see cref="Rvp"/> (beacon and siren), WAIT there until
+    /// <see cref="CalledIn"/>, its own path to <see cref="Stand"/> inside the cordon, its own path back to <see cref="ExitRoad"/>, then <see cref="Home"/> —
+    /// ⛔ with priority ONLY while carrying a P1 (<c>Incapacitated</c>) or P2 (<c>Wounded</c>); otherwise in ordinary traffic with the beacon OFF.
+    /// Flat JSON, e.g. <c>{"Rvp":"@RVP","Stand":"@Stand","ExitRoad":"@Exit","Home":"@Station"}</c>.
+    /// </summary>
+    /// <summary>
+    /// ⭐ <c>CE-13331</c> / <c>CE-13332</c> (`R-4456`; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §16b, `FR-1`…`FR-5`) — the FIRE
+    /// COMMANDER's play. ⛔ It fights no fire itself: it orders its engine <c>Firefight</c> and its crews <c>CarryCasualty</c>, through the one command seam.
+    /// ⭐ Rescue comes FIRST (`FR-2`, the one exception to `C1`) and a casualty inside a fire's danger radius is carried out by FIREFIGHTERS (`FR-3`) —
+    /// ⚠ *"medics never enter"* is MD-2's own rule (SP-2's `HazardTest`) and is NOT re-implemented here.
+    /// Flat JSON, e.g. <c>{"Scene":"@Scene","Ccs":"@CCS"}</c>.
+    /// </summary>
+    [Order(nameof(OrderKind.FireResponse))]
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FireResponseOrder
+    {
+        /// <summary>The burning building (its centre) — what the engine and the crews work on.</summary>
+        [Required]
+        [JsonPropertyName("Scene")]
+        public Fdp.Toolkit.Replication.PointLink Scene;
+
+        /// <summary>The casualty clearing station a rescued man is carried to.</summary>
+        [JsonPropertyName("Ccs")]
+        public Fdp.Toolkit.Replication.PointLink Ccs;
+
+        /// <summary>⭐ The FIRE ENGINE this commander sets to work. ⚠ Named explicitly rather than sniffed from the roster: a man and an engine are
+        /// told apart today only by muscle-written components (<c>StanceStatus</c>) or by the TKB class, and ⛔ a brain-side play must key on neither
+        /// (<c>R-2037</c>). ⭐ The Trigger that starts the play knows which engine it sent, and so will the dispatch HQ (<c>CE-13315</c>).
+        /// None ⇒ the play rescues only.</summary>
+        [JsonPropertyName("Engine")]
+        public Fdp.Toolkit.Replication.EntityLink Engine;
+
+        /// <summary>How far around the scene its fire and its casualties count (m); 0 = the default.</summary>
+        [JsonPropertyName("SearchMetres")]
+        public float SearchMetres;
+    }
+
+    [Order(nameof(OrderKind.EmergencyRun))]
+    [StructLayout(LayoutKind.Sequential)]
+    public struct EmergencyRunOrder
+    {
+        /// <summary>The rendezvous point it stages at, on the OPEN side of the cordon (§18.2 IR-28).</summary>
+        [Required]
+        [JsonPropertyName("Rvp")]
+        public Fdp.Toolkit.Replication.PointLink Rvp;
+
+        /// <summary>Its stand at the scene — reached on our own path, because the cordon closes SUMO inside it.</summary>
+        [JsonPropertyName("Stand")]
+        public Fdp.Toolkit.Replication.PointLink Stand;
+
+        /// <summary>The road point it leaves by; ⚠ within 10 m of a lane or SUMO refuses the handover and it strands (IR-28, measured).</summary>
+        [JsonPropertyName("ExitRoad")]
+        public Fdp.Toolkit.Replication.PointLink ExitRoad;
+
+        /// <summary>Where it goes afterwards: its hospital when it carries a casualty, else its own station.</summary>
+        [JsonPropertyName("Home")]
+        public Fdp.Toolkit.Replication.PointLink Home;
+
+        /// <summary>1 ⇒ it is called in at once (no staging). ⭐ A Trigger sets this now; behaviors' dispatch HQ (<c>CE-13315</c>) will order it through the
+        /// same entry — ⛔ which is why the wait is on being CALLED IN and never on a timer.</summary>
+        [JsonPropertyName("CalledIn")]
+        public int CalledIn;
+
+        /// <summary>Driving speed (m/s); 0 = the default.</summary>
+        [JsonPropertyName("Speed")]
+        public float Speed;
+    }
+
     [Order(nameof(OrderKind.Convoy))]
     [StructLayout(LayoutKind.Sequential)]
     public struct ConvoyOrder

@@ -408,8 +408,13 @@ namespace Hrot.AI.Behaviors.Brains
             for (int k = 0; k < s.PrevFireCount && k < 8; k++) { weight[avoidCount] = PrevWaveWeight; avoid[avoidCount++] = s.PrevFireAlong[k]; }
             var picked = stackalloc float[8];
             int pickedCount = 0;
+            // ⭐ CE-13338 — the wave's members and the points drawn for them, before anybody is given one
+            var waveTank = stackalloc Entity[8];
+            var drawnSlot = stackalloc int[8];
+            var drawnT = stackalloc float[8];
+            int waveCount = 0;
 
-            for (int i = 0; i < rosterCount && s.ActiveAttackerCount < 8; i++)
+            for (int i = 0; i < rosterCount && waveCount < 8; i++)
             {
                 var sub = roster.SubordinateEntities[i];
                 long packed = (long)sub.PackedValue;
@@ -450,6 +455,22 @@ namespace Hrot.AI.Behaviors.Brains
                 weight[avoidCount] = 1f;
                 avoid[avoidCount++] = ft * lineLength;
                 picked[pickedCount++] = ft * lineLength;
+
+                waveTank[waveCount] = sub;
+                drawnSlot[waveCount] = firingSlot;
+                drawnT[waveCount++] = ft;
+            }
+
+            // ⭐⭐ CE-13338 — the lanes never cross: the drawn points go to the wave's tanks in their order along the line (the leftmost tank the leftmost
+            //   point). Which points were drawn is untouched; the slot and the point move together, the target and the hide stay with the tank.
+            var pointOf = stackalloc int[8];
+            PointsInTankOrder(world, waveTank, drawnT, waveCount, in p, pointOf);
+
+            for (int i = 0; i < waveCount; i++)
+            {
+                var sub = waveTank[i];
+                int firingSlot = drawnSlot[pointOf[i]];
+                float ft = drawnT[pointOf[i]];
 
                 // Interpolate firing-point world position.
                 float fx = p.StartX + (p.EndX - p.StartX) * ft;
@@ -510,7 +531,7 @@ namespace Hrot.AI.Behaviors.Brains
                     AttackDirY = p.AttackDirY,
                     TargetNetworkId = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(targetNetId)),
                     ApproachSpeed = 15f,
-                    CreepSpeed = 5f,   // ⭐ CE-2230 — one round per run is the tank's own doctrine now (R-2022)
+                    CreepSpeed = 2.5f,   // ⭐ CE-13337 (R-4457) — a walking-pace creep up to the crest (was 5): 📐 ua-hill-attack, at 5 m/s the hull braked ~4 m PAST its first sight · CE-2230 — one round per run is the tank's own doctrine now (R-2022)
                 };
 
                 orders[orderCount] = dto;
@@ -551,6 +572,43 @@ namespace Hrot.AI.Behaviors.Brains
             if (BehaviorLog.IsDebugEnabled)
                 BehaviorLog.Debug(self, world, "Wave dispatched. Wave=" + dispatchWave + " attackers=" + s.ActiveAttackerCount + " targets=" + targetCount + " nextWave=" + s.CurrentWave + ".");
             return NodeStatus.Success;
+        }
+
+        /// <summary>⭐ <c>CE-13338</c> — which drawn point each tank of the wave takes: <paramref name="pointOf"/>[k] for <paramref name="tanks"/>[k], the k-th tank
+        /// along the firing line (start to end) getting the k-th point. A tank with no position keeps the place of its own point.</summary>
+        private static unsafe void PointsInTankOrder(EntityRepository world, Entity* tanks, float* drawnT, int count, in PlatoonHillAttackParams p, int* pointOf)
+        {
+            var start = new Vector2(p.StartX, p.StartY);
+            var axis = new Vector2(p.EndX, p.EndY) - start;
+            float scale = axis.LengthSquared() > 1e-6f ? 1f / axis.LengthSquared() : 0f;
+            var along = stackalloc float[8];
+            var tankOrder = stackalloc int[8];
+            var pointOrder = stackalloc int[8];
+            for (int k = 0; k < count; k++)
+            {
+                along[k] = drawnT[k];
+                if (world.HasComponent<SimTransform>(tanks[k]))
+                {
+                    var at = world.GetComponentRO<SimTransform>(tanks[k]).Position;
+                    along[k] = Vector2.Dot(new Vector2(at.X, at.Y) - start, axis) * scale;
+                }
+                tankOrder[k] = k;
+                pointOrder[k] = k;
+            }
+            InsertionSort(tankOrder, along, count);
+            InsertionSort(pointOrder, drawnT, count);
+            for (int k = 0; k < count; k++) pointOf[tankOrder[k]] = pointOrder[k];
+        }
+
+        /// <summary>Stably orders the indices in <paramref name="order"/> by <paramref name="key"/> (≤ 8).</summary>
+        private static unsafe void InsertionSort(int* order, float* key, int count)
+        {
+            for (int i = 1; i < count; i++)
+            {
+                int o = order[i], j = i - 1;
+                for (; j >= 0 && key[order[j]] > key[o]; j--) order[j + 1] = order[j];
+                order[j + 1] = o;
+            }
         }
 
         /// <summary>⭐ CE-3891 ① — <paramref name="sub"/>'s rank among the roster's LIVE tanks ordered by entity index (0 = the lowest index).</summary>

@@ -35,6 +35,10 @@ namespace Fdp.Toolkit.Combat
         PanicRun = 11,
         /// <summary>⭐ <c>CE-13308</c> (SD-6, IR-9) — a medic kneeling over a casualty, treating him. ⚠ APPENDED, as above.</summary>
         Treating = 12,
+
+        /// <summary>⭐ <c>CE-13333</c> (PL-8, WC-4; 📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §9) — a WITNESS on the phone: he stands still and
+        /// calls the emergency services. ⚠ APPENDED — the value is on the wire (<c>EntityDemeanour.Kind</c>); never reorder.</summary>
+        PhoneCall = 13,
     }
 
     /// <summary>⭐ <c>CE-3224</c> — the one writer and the one reader of the GESTURE half of <see cref="Demeanour"/> (<see cref="Demeanour.Kind"/>; ⭐ CE-4628 §10c: the

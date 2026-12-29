@@ -1,0 +1,16 @@
+{
+  "Name": "FindBayDoor",
+  "BlueprintId": 3612029602,
+  "Count": 1,
+  "Rows": [
+    {
+      "EntityId": 4294967298,
+      "PositionX": 16.4,
+      "PositionY": 30,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

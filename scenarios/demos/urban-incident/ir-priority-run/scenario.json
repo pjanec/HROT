@@ -1,0 +1,76 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: on living-town, an ambulance is called in at once. It leaves its station, drives in traffic with beacon and siren to the rendezvous, goes on to its stand at the incident, and then comes home. It carries NOBODY, so the way home is ordinary traffic with the beacon OUT. Judge: it runs EmergencyRun; it reaches the stand; it ends back at its station; and it never has its beacon lit while driving home empty. CE-13324 + CE-13325 (\u00a716a; \u00a718.2's revised IR-28 \u2014 priority ONLY while carrying a P1/P2, which \u00a716's own diagram got wrong)."
+ },
+ "entities": {
+  "09210540-41ad-48ae-8f8a-b8ed15347595": {
+   "SimTransform": {
+    "Position": [
+     150,
+     30,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance 1",
+    "ForceId": "Friend"
+   },
+   "Behavior": {
+    "Name": "EmergencyRun",
+    "Origin": "Superior",
+    "Params": {
+     "Rvp": [
+      245,
+      245,
+      0
+     ],
+     "Stand": [
+      268,
+      268,
+      0
+     ],
+     "ExitRoad": [
+      245,
+      245,
+      0
+     ],
+     "Home": [
+      150,
+      55,
+      0
+     ],
+     "CalledIn": 1,
+     "Speed": 12
+    }
+   }
+  },
+  "1b49b6b9-8fa3-490b-96cc-fdf46089c3f2": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 40,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "CarSpawnPerStep": 8
+   }
+  }
+ }
+}

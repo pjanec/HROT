@@ -1,0 +1,235 @@
+{
+ "$doc": "DESIGN_Urban_Incident_Response.md §9.1 (CE-13321 / CE-13322) - the scene plan's EQS queries on living-town. The do rows are a tester's PROBES (ask): each asks the production solver one question and puts the answers on named markers, as the planner (S4) will; nothing in the scenario is carried by them but the queries.",
+ "$doOrdersAreOperatorInputs": "the ask rows are probes of the queries (the planner that will ask them is S4)",
+ "runFor": 20,
+ "golden": false,
+ "do": [
+  {
+   "name": "ccs",
+   "at": 5,
+   "ask": {
+    "template": "FindCasualtyClearingStation",
+    "scene": [
+     92,
+     165,
+     0
+    ],
+    "radius": 60,
+    "keepOut": 25,
+    "mark": [
+     "CCS"
+    ]
+   }
+  },
+  {
+   "name": "loading",
+   "at": 7,
+   "ask": {
+    "template": "FindVehicleStand",
+    "asker": "Ambulance",
+    "scene": [
+     92,
+     165,
+     0
+    ],
+    "radius": 60,
+    "keepOut": 25,
+    "toward": "CCS",
+    "mark": [
+     "Loading point"
+    ]
+   }
+  },
+  {
+   "name": "stands",
+   "at": 9,
+   "ask": {
+    "template": "FindVehicleStand",
+    "asker": "Ambulance",
+    "scene": [
+     92,
+     165,
+     0
+    ],
+    "radius": 60,
+    "keepOut": 25,
+    "toward": "Loading point",
+    "lane": [
+     "Access",
+     "CCS"
+    ],
+    "mark": [
+     "Stand 1",
+     "Stand 2",
+     "Stand 3"
+    ]
+   }
+  },
+  {
+   "name": "rvp",
+   "at": 11,
+   "ask": {
+    "template": "FindRendezvous",
+    "asker": "Police car",
+    "scene": [
+     92,
+     165,
+     0
+    ],
+    "radius": 60,
+    "keepOut": 25,
+    "toward": "Station",
+    "mark": [
+     "RVP"
+    ]
+   }
+  },
+  {
+   "name": "lz",
+   "at": 15,
+   "ask": {
+    "template": "FindLandingZone",
+    "scene": [
+     92,
+     165,
+     0
+    ],
+    "radius": 400,
+    "mark": [
+     "LZ"
+    ]
+   }
+  }
+ ],
+ "expect": [
+  {
+   "name": "the charge bursts",
+   "on": "blast",
+   "n": 1
+  },
+  {
+   "name": "the shop room burns",
+   "on": "fire",
+   "point": [
+    106,
+    166,
+    1
+   ],
+   "within": 8,
+   "before": 12
+  },
+  {
+   "name": "the rendezvous point is outside the outer ring",
+   "on": "far",
+   "who": "RVP",
+   "m": 108,
+   "after": "rvp",
+   "point": [
+    92,
+    165,
+    0
+   ]
+  },
+  {
+   "name": "on the responders' side",
+   "on": "near",
+   "who": "RVP",
+   "point": [
+    290,
+    150,
+    0
+   ],
+   "within": 130,
+   "after": "rvp"
+  },
+  {
+   "name": "the casualty station is outside the hazard",
+   "on": "far",
+   "who": "CCS",
+   "m": 25,
+   "after": "ccs",
+   "point": [
+    92,
+    165,
+    0
+   ]
+  },
+  {
+   "name": "the casualty station is inside the outer ring",
+   "on": "near",
+   "who": "CCS",
+   "point": [
+    92,
+    165,
+    0
+   ],
+   "within": 61,
+   "after": "ccs"
+  },
+  {
+   "name": "the casualty station is on nobody",
+   "on": "far",
+   "who": "CCS",
+   "m": 3,
+   "after": "ccs",
+   "from": "*Casualty"
+  },
+  {
+   "name": "the casualty station has a road within 30 m",
+   "on": "close",
+   "who": "CCS",
+   "from": "Loading point",
+   "m": 32,
+   "after": "loading"
+  },
+  {
+   "name": "the loading point is over no casualty",
+   "on": "far",
+   "who": "Loading point",
+   "m": 3,
+   "after": "loading",
+   "from": "*Casualty"
+  },
+  {
+   "name": "the stands are over no casualty",
+   "on": "far",
+   "who": "*Stand ",
+   "m": 3,
+   "after": "stands",
+   "from": "*Casualty",
+   "quantifier": "all"
+  },
+  {
+   "name": "the stands are outside the hazard",
+   "on": "far",
+   "who": "*Stand ",
+   "m": 25,
+   "after": "stands",
+   "point": [
+    92,
+    165,
+    0
+   ],
+   "quantifier": "all"
+  },
+  {
+   "name": "no stand is on the casualty lane",
+   "never": {
+    "on": "between",
+    "who": "*Stand ",
+    "from": "Access",
+    "to": "CCS",
+    "m": 4
+   },
+   "after": "stands"
+  },
+  {
+   "name": "the landing site has nobody on it",
+   "on": "far",
+   "who": "LZ",
+   "m": 25,
+   "after": "lz",
+   "from": "*Casualty"
+  }
+ ]
+}

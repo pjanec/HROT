@@ -1,0 +1,131 @@
+using System.Numerics;
+using Fdp.Core;
+using Fbt;
+using Fdp.Core.CommandHierarchy;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Combat;
+using Fdp.Toolkit.Combat.Components;
+using Fdp.Toolkit.Perception.Signatures;
+using Hrot.AI.Behaviors.Brains;
+using Hrot.Map.Common;
+using Xunit;
+
+namespace Hrot.SimHost.Tests
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13331</c> / <c>CE-13332</c> (<c>R-4456</c>; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §16b) — the fire commander's
+    /// play. ⭐ The row that matters is <c>FR-2</c>'s realism: <b>a crew goes in for a man caught in the fire BEFORE the engine is set to work</b> — the one
+    /// exception to <c>C1</c>.
+    /// 🔴 Red-proofs (compiling mutations): the rescue branch falling through to the fight ⇒ the "not while a man lies in the fire" row red ·
+    /// <c>CasualtyInDanger</c> ignoring the danger radius ⇒ the "a man well clear is not a rescue" row red.
+    /// </summary>
+    public sealed class FireResponseTests
+    {
+        private static EntityRepository World()
+        {
+            var w = new EntityRepository();
+            HrotSharedComponentRegistry.RegisterAll(w);
+            Hrot.CGF.CgfComponentRegistry.RegisterAll(w);
+            w.SetSingletonUnmanaged(new GlobalTime { TotalTime = 100.0, DeltaTime = 0.1f, TimeScale = 1f });
+            return w;
+        }
+
+        private static void Burning(EntityRepository w, Vector3 at)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var fire = new FireState();
+            fire.TryAdd(new FireSpot(at.X, at.Y, at.Z, 3f, (SimInstant)90.0, 300f, 1f), 90.0);
+            w.AddComponent(e, fire);
+        }
+
+        private static Entity Man(EntityRepository w, Vector3 at, int hp)
+        {
+            var e = w.CreateEntity();
+            w.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.AddComponent(e, new Health { Current = hp, Max = 100 });
+            w.AddComponent(e, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f });
+            return e;
+        }
+
+        private static Entity Commander(EntityRepository w, params Entity[] members)
+        {
+            var c = w.CreateEntity();
+            w.AddComponent(c, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var roster = new UnitRoster();
+            for (int i = 0; i < members.Length; i++) roster.SubordinateEntities[i] = members[i];
+            roster.Count = members.Length;
+            w.AddComponent(c, roster);
+            return c;
+        }
+
+        /// <summary>⭐ <c>FR-3</c> — a casualty lying in the fire's danger is found; one well clear of it is not.</summary>
+        [Fact]
+        public void CE13332_ACasualtyInTheFiresDanger_IsFound_AndOneWellClearIsNot()
+        {
+            var w = World();
+            var scene = new Vector3(100f, 100f, 0f);
+            Burning(w, scene);
+
+            var hurt = Man(w, new Vector3(104f, 100f, 0f), hp: 5);          // 4 m from the fire — in its danger
+            Assert.True(Injury.StateOf(w, hurt) is InjuryState.Incapacitated or InjuryState.Wounded,
+                "the staged man must really be a casualty, else this row proves nothing");
+            Assert.Equal(hurt, FireResponseBehavior.CasualtyInDanger(w, scene, 40f));
+
+            // ⛔ a hale man in the same place is no rescue
+            var w2 = World();
+            Burning(w2, scene);
+            Man(w2, new Vector3(104f, 100f, 0f), hp: 100);
+            Assert.True(FireResponseBehavior.CasualtyInDanger(w2, scene, 40f).IsNull);
+
+            // ⛔ and a casualty WELL CLEAR of the fire is the medics' (MD-2), not a firefighter's rescue
+            var w3 = World();
+            Burning(w3, scene);
+            Man(w3, new Vector3(100f + FireResponseBehavior.DangerM + 10f, 100f, 0f), hp: 5);
+            Assert.True(FireResponseBehavior.CasualtyInDanger(w3, scene, 40f).IsNull);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>FR-2</c>, the realism row: while a man lies in the fire, the play stays in RESCUE and the engine is NOT set to work.
+        /// ⭐ Once nobody is in danger it moves to FIGHT. ⛔ The reverse order is what the rule forbids.
+        /// </summary>
+        [Fact]
+        public void CE13332_TheEngineIsNotSetToWork_WhileAManLiesInTheFire()
+        {
+            var w = World();
+            var scene = new Vector3(100f, 100f, 0f);
+            Burning(w, scene);
+            var hurt = Man(w, new Vector3(104f, 100f, 0f), hp: 5);
+            var crew = Man(w, new Vector3(90f, 100f, 0f), hp: 100);
+            var engine = Man(w, new Vector3(85f, 100f, 0f), hp: 100);      // stands in for the engine entity
+            var fc = Commander(w, crew, engine);
+
+            var p = new FireResponseBehavior.FireResponseParams
+            {
+                Scene = scene, Ccs = new Vector3(60f, 100f, 0f), SearchMetres = 40f, EnginePacked = (long)engine.PackedValue,
+            };
+            var s = new FireResponseBehavior.FireResponseState();
+
+            for (int i = 0; i < 5; i++) Assert.Equal(NodeStatus.Running, FireResponseBehavior.Tick(ref p, ref s, fc, w));
+            Assert.Equal((byte)FireResponseBehavior.Phase.Rescue, s.Phase);
+            Assert.Equal(0, s.EngineWorking);                               // ⛔ NOT set to work while he lies there
+
+            // ⭐ he is carried clear (here: healed past the casualty line) ⇒ the play moves to the fire
+            w.SetComponent(hurt, new Health { Current = 100, Max = 100 });
+            Assert.Equal(NodeStatus.Running, FireResponseBehavior.Tick(ref p, ref s, fc, w));
+            Assert.Equal((byte)FireResponseBehavior.Phase.Fight, s.Phase);
+            Assert.Equal(1, s.EngineWorking);
+        }
+
+        /// <summary>⭐ The engine is NAMED by the order, never sniffed — and it is never sent as a stretcher bearer.</summary>
+        [Fact]
+        public void CE13331_TheNamedEngine_IsNeverTheStretcherBearer()
+        {
+            var w = World();
+            var crew = Man(w, new Vector3(90f, 100f, 0f), hp: 100);
+            var engine = Man(w, new Vector3(85f, 100f, 0f), hp: 100);
+            var fc = Commander(w, engine, crew);                            // ⚠ the engine is FIRST in the roster
+            Assert.Equal(crew, FireResponseBehavior.FreeCrewman(w, fc, (long)engine.PackedValue));
+        }
+    }
+}

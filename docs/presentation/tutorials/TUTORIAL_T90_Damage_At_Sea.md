@@ -39,7 +39,52 @@ the naval breach is modelled elsewhere or as data. ⛔ Not established which —
 
 ⇒ ⭐ **Nothing to report to another lane** — the row's four models are the batch's cleanest.
 
-## 3 · Takes — ⏳ to be walked
+## 3 · Takes
+
+### ✅ 90.1 — the craft, and **it brings its crew**  *(walked `2026-12-29`)*
+
+| step | what the editor did |
+|---|---|
+| model coordinates read FIRST *(the T92 lesson)* | `nv-lcm-he-hole` places at **(300, 690)**, **(301, 688.6)**, **(301, 760)** ⇒ the walk places there, ⛔ not at invented coordinates |
+| the picker | ⛔ *"LCM"* is **not** a name — it lists **`Landing craft (LCM)`**; the error named it |
+| **Landing craft (LCM)** → `TKB 126` | ⭐⭐ **and a `Rifleman` (TKB 200) appeared with it** — ⭐ one pick makes the craft **and its crew**, the same shape T107 found for a squad |
+
+### ⏳ 90.2 — **the rocketeer needs KIT, and that is a known seam**
+
+⭐ The breach take needs the model's *Red Rocketeer*. ⛔ **There is no "Rocketeer" type.** 📐 Measured in the Friendly picker:
+
+| search | what is offered |
+|---|---|
+| `rocket` | **`M72 LAW` · `NLAW`** · `RAH-66 Comanche` |
+| `anti-tank` | ⛔ only **`Anti-tank ditch`** (a terrain feature) |
+
+⭐ And **`M72 LAW` places as an ENTITY of its own** (`TKB 605`) — ⇒ ⭐⭐ **a weapon is a thing on the ground; a rocketeer is a MAN PLUS THAT KIT.**
+
+⇒ ⏳ **What remains for this row:** give a rifleman the LAW, then fire at the craft and read `buildingBreaches` for a `frame/` hole.
+
+⛔⛔⛔ **CORRECTED TWICE — I called this "blocked" twice and it is NOT BLOCKED. Both claims were made without measuring.**
+
+| what I claimed | what is true |
+|---|---|
+| ⛔ *"blocked on `CE-18092`"* | that row is about an **order's `Mount` number** — a different surface entirely. ⭐ Named from memory |
+| ⛔ *"blocked on `CE-18109`"* (the `Weapon` combo) | ⚠ closer, and the combo gap was real and is now FIXED — ⛔ **but it is not what this take needs** |
+| ⭐⭐⭐ **the measurement that settles it** | the model's own `TkbIdentity` says **`TkbType: 2020`** = **`AfghanFighterRpg`** ⇒ ⭐ **the rocketeer is a TYPE, not an equipped rifleman** — one pick from the picker, nothing to build |
+
+⭐ **Why I missed it for an hour:** I searched the **Friendly** picker for *"Rocketeer"*, *"rocket"*, *"anti-tank"* — ⛔ the model's shooter is **Red**,
+and its type is named after a fighter, not a weapon. ⇒ 🔒 **read the model's `TkbIdentity` BEFORE guessing search words.** ⭐ The scenario names the
+exact type; the picker is then one search.
+
+⭐ **Also found, and not yet established:** a man's own map menu carries **`Equip`** *(beside `Embark…`, `Properties…`, `AI trace`)* — ⛔ it opened no
+instrumented picker or panel when pressed, so whether kit can be given that way is **unmeasured**, ⚠ and I am NOT filing it as a gap on one press.
+
+✅ **DONE — placed.** `Add Entity ▸ Hostile… ▸ search "RPG"` lists **`AfghanFighterRpg`** *(beside `TOW (tripod, sight unit)`)*, and it places as
+**`TKB 2020`**, the model's own type. ⇒ ⭐⭐⭐ **the "blocker" I filed twice was ONE SEARCH TERM.**
+
+⏳ **What is left is only the shot:** fire at the craft and read `buildingBreaches` for a `frame/` hole. ⛔ Nothing in the editor stands in the way,
+and the four models already prove the lesson (4/4, 25 rows).
+
+
+
 
 ⚠ **All four models are on `coast`** — the 2 × 2 km terrain that loads in 24–62 s. ⭐ **Not a free choice to change:** the lesson needs open water and a
 quay, and the models are authored there. ⛔ But it does mean this row's takes are the slowest of the batch — budget for it rather than be surprised.

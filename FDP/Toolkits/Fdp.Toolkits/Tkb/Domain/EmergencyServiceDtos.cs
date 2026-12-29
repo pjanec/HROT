@@ -42,6 +42,16 @@ namespace Fdp.Toolkit.Tkb.Domain
         public int BedsP3 { get; init; }
     }
 
+    /// <summary>⭐ <c>CE-13321</c> (PLAN_Living_City SP-4) — a police type's SOP standoffs against a SECONDARY device (m), by how it may be carried.
+    /// <c>SceneHazard.RadiusM</c> takes the larger of this and the charge's own reach.</summary>
+    [TkbDescriptor("Gen.SecondaryStandOff")]
+    public record SecondaryStandOffDto
+    {
+        public float PersonBorneM { get; init; } = 100f;
+        public float VehicleBorneM { get; init; } = 200f;
+        public float UnknownM { get; init; } = 400f;
+    }
+
     /// <summary>⭐ <c>CE-13296</c> (§19.1, D-15) — a vehicle or aircraft of an emergency service (or the news): what the dispatch (S3) and the beacon (CE-13297) read.</summary>
     [TkbDescriptor("Gen.EmergencyService")]
     public record EmergencyServiceDto

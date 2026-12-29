@@ -1,0 +1,120 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "test-town",
+    "description": "What: CE-15035 repro - a bearer 4 m from a man who is down is ORDERED by a Trigger at 1 s to CarryCasualty him to (120,100). Judge: the casualty is carried and arrives."
+  },
+  "entities": {
+    "15035000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          100,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Bearer",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "15035000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          104,
+          100,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 20,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 2002
+      },
+      "EntityInfo": {
+        "Name": "Casualty",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      },
+      "Sop": {
+        "Name": "InertSop",
+        "Params": {},
+        "Origin": "Superior"
+      }
+    },
+    "15035000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8861
+      },
+      "EntityInfo": {
+        "Name": "Send the bearer",
+        "ForceId": "Friend"
+      },
+      "Behavior": {
+        "Name": "Trigger",
+        "Params": {
+          "common": {
+            "title": "Send the bearer"
+          },
+          "when": {
+            "$type": "ScenarioTime",
+            "fromSeconds": 0
+          },
+          "delay": 1,
+          "do": [
+            {
+              "act": "Order",
+              "args": {
+                "target": "15035000-0000-4000-8000-000000000001",
+                "behavior": "CarryCasualty",
+                "params": {
+                  "casualty": "15035000-0000-4000-8000-000000000002",
+                  "x": 120,
+                  "y": 100
+                }
+              }
+            }
+          ],
+          "fireIfTrueWhenArmed": true
+        },
+        "Origin": "Superior"
+      }
+    }
+  }
+}

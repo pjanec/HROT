@@ -1,0 +1,40 @@
+{
+  "Name": "FindEngineStand",
+  "BlueprintId": 906965052,
+  "Count": 4,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -50.00001,
+      "Score": 0.8271067,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -60.000008,
+      "Score": 0.74942064,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -70,
+      "Score": 0.67156065,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": -80.000015,
+      "Score": 0.5936267,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

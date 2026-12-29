@@ -1,0 +1,105 @@
+{
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.4 (CE-13315 slice A). Vehicle names follow the stock request: '<station> strike 1 #1'. VehicleLights.Emergency: 1 beacon, 2 siren. Slice B adds the HQ picture's casualty count and the incident machine. \u00b7 CE-2633: SUMO's queue behind the cars abandoned at the burst never clears, so a priority vehicle standing 10 s leaves the traffic and drives on by our own planner - hence the two 'reaches the blast point' rows.",
+  "runFor": 150,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the bomb bursts",
+      "on": "blast",
+      "n": 1
+    },
+    {
+      "name": "the call reaches the HQ",
+      "on": "report",
+      "by": "Emergency call",
+      "target": "Dispatch",
+      "is": "Request",
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "an ambulance leaves the hospital",
+      "on": "exists",
+      "who": "Hospital strike 1 #1",
+      "after": "the call reaches the HQ"
+    },
+    {
+      "name": "a police car leaves the police station",
+      "on": "exists",
+      "who": "Police station strike 1 #1",
+      "after": "the call reaches the HQ"
+    },
+    {
+      "name": "the ambulance drives with beacon and siren",
+      "on": "field",
+      "who": "Hospital strike 1 #1",
+      "path": "VehicleLights.Emergency",
+      "op": "==",
+      "value": 3,
+      "after": "an ambulance leaves the hospital"
+    },
+    {
+      "name": "the police car drives with beacon and siren",
+      "on": "field",
+      "who": "Police station strike 1 #1",
+      "path": "VehicleLights.Emergency",
+      "op": "==",
+      "value": 3,
+      "after": "a police car leaves the police station"
+    },
+    {
+      "name": "the ambulance reaches the scene's road (within 80 m of the blast)",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 80,
+      "after": "an ambulance leaves the hospital"
+    },
+    {
+      "name": "the police car drives off from its station (15 m+)",
+      "on": "far",
+      "who": "Police station strike 1 #1",
+      "point": [
+        188,
+        157,
+        0
+      ],
+      "m": 15,
+      "after": "a police car leaves the police station"
+    },
+    {
+      "name": "the ambulance reaches the blast point (within 20 m) - it does not stand in the jam",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 20,
+      "after": "an ambulance leaves the hospital"
+    },
+    {
+      "name": "the police car reaches the blast point (within 20 m) - it does not stand in the jam",
+      "on": "near",
+      "who": "Police station strike 1 #1",
+      "point": [
+        145,
+        150,
+        0
+      ],
+      "within": 20,
+      "after": "a police car leaves the police station"
+    }
+  ],
+  "later": [
+    "Dispatch",
+    "Hospital strike 1",
+    "Hospital strike 1 #1",
+    "Police station strike 1",
+    "Police station strike 1 #1"
+  ]
+}
