@@ -1639,6 +1639,53 @@ nothing)* · the solver snapshot's component mask *(components are snapshotable 
 `CE13329_TheQueryAnswersOnTheSolversSnapshot`)* · a zero search radius from unresolved params *(the trace shows `search=100` throughout)*.
 ⚠ A fourth, *"stepping breaks it"*, was **my own instrument lying**: `POST /sim/step {"steps":300}` advanced 0.05 s, not 5 s.
 
+### 21.8 S4 row 3 — THE STRETCHER AND THE AMBULANCE *(aero, `2026-12-29`; CE-13330, MD-4; build-state: READY-TO-BUILD)*
+
+**INVENTORY** *(graph + grep; ⚠ `check_index_coverage` is not available through the CLI)*: `search_graph ".*(Stretcher|Ambulance|EmergencyRun).*"`
+(53 hits) · `scripts/find.sh EmergencyRun` · greps for the carry, embark and opening seams.
+
+⭐⭐⭐ **EVERY PIECE THIS ROW NEEDS ALREADY EXISTS. It is COMPOSITION, not invention** — the seam law again, and the piece I most expected to be
+missing (the rear doors) is the one most fully built.
+
+| the piece | what already does it | ⛔ what is NOT there |
+|---|---|---|
+| a two-man stretcher carry | `CarryMode.Stretcher` · `PersonCarrier.StretcherSpeedFactor` (`CarryLoad.cs:26-35`) · `EmbarkedStateSystem` places the assistant behind · ⭐ a stretcher **refuses a lone man** (`PersonCarrierTests.TA_AStretcher_AndATwoManWeapon_NeedAFitSecondMan…`) | — |
+| the carry behaviour | `CarryCasualtyBehavior` (PickUp → Bring → PutDown) · `SquadManeuverRunner.Carry(..., treatSeconds)` — ⭐ already treats before lifting (§20.1) | ⚠ it puts a man DOWN on the ground; loading a VEHICLE is the new step |
+| ⭐⭐ **the rear doors** | **`VehicleOpeningsCatalog` + `VehicleOpeningsSystem`** — openings per type with `OpeningKind { Hatch, Door, Ramp, CargoDoor }`, opened and shut by the system; ⭐ **`EmbarkationSystem.HoldForRamp` already HOLDS a boarding until the opening is open** | — ⛔ **I had this filed as "no mechanism"; it is built** |
+| loading him aboard | `EmbarkEntityCommand` (⭐ its own doc-comment names *"team carry T-a … onto a PERSON carrier"*) · `CarrierSeats` · `PassengerBuffer` · `IsEmbarkedTag` | — |
+| the drive, with priority | ⭐ **`EmergencyRunBehavior`** (ship, §16a): legs `OutOfBay → ToRvp → AtRvp → ToStand → Working → ToExitRoad → Home → IntoBay → Done`, `DefaultSpeed 12`, `CalledIn` | — ⭐ **`Working` is exactly the leg the ambulance waits in while he is loaded** |
+
+#### The shape
+
+```mermaid
+sequenceDiagram
+    participant HQ as Dispatch HQ / Trigger
+    participant A as Ambulance (EmergencyRun)
+    participant M as Two medics (CarryCasualty, Stretcher)
+    participant C as The worst casualty
+    participant O as VehicleOpeningsSystem
+    HQ->>A: CalledIn
+    A->>A: OutOfBay, ToRvp, ToStand
+    A->>A: Working (waits at the stand)
+    M->>C: treat, then lift onto the stretcher (two men, refused to one)
+    M->>A: carry to the ambulance's load point
+    M->>O: ask the rear opening (Door/CargoDoor) to open
+    O-->>M: open — EmbarkationSystem holds the board until then
+    M->>A: EmbarkEntityCommand: he becomes a passenger
+    O->>A: shut
+    A->>A: Working ends, ToExitRoad, Home (the hospital)
+    A->>C: unload there
+```
+
+| ⭐ the decisions this row still owns | lean |
+|---|---|
+| **who ends `Working`** — the ambulance cannot see a blackboard | ⭐ the PASSENGER is the signal: `Working` ends when the casualty is aboard (`IsEmbarkedTag` + a seat on this vehicle). ⛔ Never a timer |
+| **what "the hospital" is** | ⭐ `Home` already is the run's last place — the ambulance's own bay. A hospital is `Home` with an unload, not a new concept |
+| **which casualty** | ⭐ the SAME triage answer (`FindCasualties`, §21.6) — ⛔ no second ranking |
+
+⚠ **`ir-triage-transport` is this row's proof** (R-4277), and its rows are the handoff's: *the worst casualty is stretchered by two medics · the rear
+doors open, he is loaded, they shut · it drives with priority · he is unloaded at the hospital.*
+
 ## 21. S3 — the behaviour half, designed *(behaviors, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Living_City_S3.md); every number an SOP param with PLAN_Living_City §7's default)*
 
 ### 21.1 Row 1 — civilians after a blast (CE-13312, SD-1…SD-4) *(build-state: BUILT `2026-12-29` — R-4456; as-built table at the end of this section; scenario `ir-blast-civilians`)*

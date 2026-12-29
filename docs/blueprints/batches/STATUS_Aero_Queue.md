@@ -82,7 +82,11 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⚠ **Claiming turned one row red, and that row was never realism (R-3130).** *"Down 1 (incapacitated) before Hurt 1 (wounded)"* — measured Hurt 1 at 30.5 s, Down 1 at 30.75 s. ⛔ Not a regression: once a medic has CLAIMED Down 1, the other medic rightly goes to the next UNCLAIMED man, and the worst man available to *him* may be wounded. ⭐ Reworded to what triage with two medics actually promises: **both incapacitated are stabilised before the LAST wounded man**. §21.7c.
 
-⏳ **Next:** CE-13330 (stretcher to the ambulance — ⭐ UNBLOCKED: drone REFUTED and closed CE-15035, "the casualty had bled out, there is no defect") and the CE-13320 remainder.
+⭐⭐ **CE-13330 DESIGNED (§21.8), READY-TO-BUILD — and the inventory says it is COMPOSITION, not invention.** Every piece exists: `CarryMode.Stretcher` + `PersonCarrier` (⭐ a stretcher already REFUSES a lone man), `CarryCasualtyBehavior` (PickUp → Bring → PutDown, treating first), `EmbarkEntityCommand` + `CarrierSeats` for loading him aboard, and `EmergencyRunBehavior` whose **`Working` leg is exactly where an ambulance waits while he is loaded**. ⭐⭐ **The piece I had expected to be missing — the rear doors — is the most fully built of all**: `VehicleOpeningsCatalog`/`VehicleOpeningsSystem` with `OpeningKind {Hatch, Door, Ramp, CargoDoor}`, and `EmbarkationSystem.HoldForRamp` already holds a boarding until the opening is open. ⛔ I had noted "no door mechanism" earlier in this session; that was wrong and is corrected in the design.
+
+⭐ **The decisions the row owns, with leans in §21.8:** `Working` ends on the PASSENGER being aboard, never a timer · "the hospital" is the run's existing `Home` plus an unload, not a new concept · the casualty is the SAME triage answer, no second ranking.
+
+⏳ **Next:** BUILD CE-13330 against §21.8 and make `ir-triage-transport` pass
 
 ⚠ **`rulings-check` exits 1 on `R-18000`** — a TUTORIAL-lane ruling whose quote moved in their own `STATUS_Tutorial_Queue.md`, which arrived with their merge. ⛔ Not mine and not chased (a red older than my change is noted to its lane); 903/904 otherwise verify.
 
