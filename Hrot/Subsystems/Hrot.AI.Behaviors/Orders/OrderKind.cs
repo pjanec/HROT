@@ -55,6 +55,10 @@ namespace Hrot.AI.Behaviors.Orders
         /// RUN to an incident and home: out of its bay, SUMO with beacon and siren to the rendezvous, WAIT there until called in, its own path to its stand
         /// inside the cordon, then home — priority ONLY while carrying a P1 / P2 (<see cref="EmergencyRunOrder"/>, <c>EmergencyRun</c>).</summary>
         EmergencyRun = 19,
+        /// <summary>⭐ <c>CE-13331</c> / <c>CE-13332</c> (`R-4456`; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §16b, FR-1…FR-5) — the FIRE
+        /// SERVICE at an incident: rescue first, carry casualties out of the fire's danger, then water. ⛔ The play ORDERS the built firefighting
+        /// (<c>Firefight</c>, <c>Extinguish</c>, <c>CarryCasualty</c>); it fights no fire of its own (<see cref="FireResponseOrder"/>).</summary>
+        FireResponse = 20,
     }
 
     /// <summary>

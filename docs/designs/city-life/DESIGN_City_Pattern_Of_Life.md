@@ -506,3 +506,22 @@ sequenceDiagram
 ⇒ `pl-witness` is **deliberately not committed**: a scenario that passes without the feature is worse than no scenario. 📄 `CE-15037` carries the next step
 (instrument which arm of the guard fails live), and the scenario is written and held beside it.
 
+### 9.6 ⭐⭐ THE DIAGNOSIS — why it cannot work from a guard *(drone, `2026-12-29`; `CE-15037`)*
+
+📐 **Instrumented live** (the guard printing every arm, every 30 s, on `living-town`): **five civilians DO hear the blast** — `class=6`, `hasFrom=1`,
+2–69 m away, none incapacitated, radius 150 — so **every input holds**, and the call still never fires.
+
+| ⛔ the two causes, both measured | |
+|---|---|
+| ⭐⭐⭐ **an HSM GUARD IS READ-ONLY** | its state is handed to it **by value**, so `ws.Due` / `ws.HasFrom` written in `WitnessDue` are thrown away — and a component **added** from a guard is dropped as well. ⇒ a witness can remember **nothing** from inside the guard. 📌 The telltale was `HASFROM=1` never once appearing in 854 instrumented lines |
+| ⭐⭐ **his FEAR FORGETS** | `Fear.LastClass` falls back to **0** as he calms, long before a 20–90 s shock is over, so the guard cannot re-read the fear later either. ⚠ `HeardAt` and `HasFrightFrom` DO survive — only the class is lost |
+
+⇒ ⭐ **The shape that must work:** an **ACTIVITY** captures the blast (activities' writes persist, as `CivilianMind.SetMode` already relies on) into a
+component; the guard only **reads** it. `GlobalComponentIds.WitnessCall = 487` is reserved for it.
+⚠ **A first attempt at exactly that broke five unrelated civilian rails and was reverted** — the behaviour is back at 47/47 green. The next round redoes
+the capture and must first check whether `WitnessCall` is readable by a `field` check at all (`[DataPolicy(NoScenario)]` may keep it out of the dump; if so
+the scenario observes the **phone gesture** instead).
+
+⭐ **Also learned, and kept:** the civilians nearest the bomb are killed or left incapacitated, and an incapacitated man never calls — so a witness scenario
+needs bystanders at a distance **by construction**.
+

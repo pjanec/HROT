@@ -276,6 +276,11 @@ namespace Hrot.AI.Behaviors.Brains
             p.WatchMaxMetres = Math.Max(0f, authored.WatchMaxMetres);                                       // ⭐ CE-7030
             p.FilmShare = authored.FilmShare > 0f ? Math.Clamp(authored.FilmShare, 0f, 1f) : DefaultFilmShare;
             p.BoldShare = Math.Clamp(authored.BoldShare, 0f, 1f);                                           // ⭐ CE-7031
+            // ⭐ CE-13333 (WC-1) — the witness call's three numbers, authorable like the rest; a NEGATIVE radius switches it off
+            if (authored.WitnessHeardWithinM != 0f) p.WitnessHeardWithinM = MathF.Max(0f, authored.WitnessHeardWithinM);
+            if (authored.CallAfterMinSeconds > 0f) p.CallAfterMinSeconds = (SimDuration)authored.CallAfterMinSeconds;
+            if (authored.CallAfterMaxSeconds > 0f) p.CallAfterMaxSeconds = (SimDuration)authored.CallAfterMaxSeconds;
+            if ((double)p.CallAfterMaxSeconds < (double)p.CallAfterMinSeconds) p.CallAfterMaxSeconds = p.CallAfterMinSeconds;
             block = new CivilianBlackboard { Params = p };
         }
 
