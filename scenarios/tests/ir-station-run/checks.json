@@ -1,0 +1,88 @@
+{
+  "$doc": "ir-station-run (CE-13309, G1) - the ambulance gets onto the road before SUMO. VehicleLights.Emergency bits: 1 beacon, 2 siren. The road point is reached at about 12 s; 'SUMO takes it' is 3 s later at most (the old 8 s refused-hold would pass 16 s).",
+  "$doOrdersAreOperatorInputs": "the dispatch HQ is S3 (PLAN_Living_City): the operator launches and sends the ambulance",
+  "runFor": 75,
+  "golden": {
+    "every": 10
+  },
+  "later": [
+    "Hospital strike 1",
+    "Hospital strike 1 #1"
+  ],
+  "do": [
+    {
+      "name": "launch",
+      "at": 5,
+      "order": {
+        "who": "Hospital",
+        "kind": "behavior",
+        "behavior": "StationLaunch",
+        "params": {
+          "Type": 176,
+          "Count": 1
+        }
+      }
+    },
+    {
+      "name": "drive",
+      "at": 8,
+      "order": {
+        "who": "Hospital strike 1 #1",
+        "kind": "move",
+        "x": 195.0,
+        "y": 148.2,
+        "speed": 8.0,
+        "arrivalRadius": 3.0,
+        "roadUse": "InTrafficPriority"
+      }
+    }
+  ],
+  "expect": [
+    {
+      "name": "the ambulance stands at the bay",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": "@hospital-bay",
+      "within": 3,
+      "after": "launch",
+      "before": "drive"
+    },
+    {
+      "name": "it reaches the road point",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": "@road-point",
+      "within": 6,
+      "after": "drive",
+      "before": "drive+30"
+    },
+    {
+      "name": "SUMO takes it within 3 s of the road point",
+      "on": "field",
+      "who": "Hospital strike 1 #1",
+      "path": "TrafficShadowFollow.Seen",
+      "op": "==",
+      "value": 1,
+      "after": "drive",
+      "before": "drive+8"
+    },
+    {
+      "name": "beacon and siren on",
+      "on": "field",
+      "who": "Hospital strike 1 #1",
+      "path": "VehicleLights.Emergency",
+      "op": "==",
+      "value": 3,
+      "after": "drive",
+      "before": "drive+20"
+    },
+    {
+      "name": "it reaches the RVP road point",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": "@rvp",
+      "within": 8,
+      "after": "drive"
+    }
+  ]
+}
