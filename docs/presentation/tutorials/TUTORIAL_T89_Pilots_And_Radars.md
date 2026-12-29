@@ -65,7 +65,28 @@ the editor telling you where a return-to-base is authored.
 | `details.brain` · `details.orders` | ✅ 2 each |
 | ⛔ **`details.homerunway`** · ⛔ `details.components` | 🔴 **NULL** |
 
-⇒ ⛔⛔ **`details.homerunway` publishing nothing BLOCKS T91 at its central lesson** *(the helicopter that returns to a ship under way)* — filed into
+### ✅ 89.3 — **FIXED, and the combo came with it**  *(built `2026-12-29`, CE-18105)*
+
+⭐ The view now publishes every frame it draws. Read LIVE from the rebuilt editor:
+
+```
+GET /panels/scenario_details_variables%2Fdetails.homerunway
+{ "applies": true, "hasTarget": true, "preview": "none (the one it starts at)",
+  "isSet": false, "open": false, "pickX": 1740, "pickY": 94, "pickX2": 2198, "pickY2": 114, "rows": [] }
+```
+
+| ⭐ what it buys | |
+|---|---|
+| ⭐⭐ **the walk can READ an aircraft's home** | `preview` is the closed pick's own text |
+| ⭐⭐⭐ **and CLICK the pick, then its ROWS** | clicking `pickX…pickY2` gives `open: true` and a row carrying its own rectangle and `chosen` ⇒ ⭐⭐ **this is `CE-18109` beaten for this surface**: ⛔ the walk never drives the ImGui popup, it clicks a published rectangle |
+| ⭐⭐ **"no home runway" ≠ "nothing published"** | the view publishes with `applies: false` for a unit that has none — ⛔ the exact confusion of 89.2 |
+| ⚠ the id's scope is **`scenario_details_variables`**, not `scenario_details` | ⭐ and the slash needs `%2F` |
+
+⚠ **One row only, and that is CORRECT, not a gap:** on `air-range` **and** on `airfield` the list offers just *"none"*, because
+⭐ **runways are DRAWN by the author** (`HomeRunwayOps.Runways` reads world entities — the same thing `TheRunwayAuthoringTests` draws), ⛔ they do not
+ship with a terrain. ⇒ proving a list of several is **T91's own walk**, not this row's.
+
+⇒ ⛔ **`details.homerunway` publishing nothing HAD BLOCKED T91 at its central lesson** *(the helicopter that returns to a ship under way)* — filed into
 **CE-18105**. ⭐ The selection was proved real first (`GET /selection` → `primary 1003`, `entityCount` 1, and the Unit view rendering 26 fields off that
 same selection) ⇒ ⛔ a null view with nothing selected would have proved nothing.
 
