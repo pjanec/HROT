@@ -1017,7 +1017,7 @@ fetching everything on the coarse area — a 40 km city download is hundreds of 
 Rails: `InputSetTests.ABrokenLayout_IsNamed(ring)` · `OsmAreaRulesTests` (4) · `ImportEstimateTests` (3) · `LayoutWriteTests` (3: one box alone = today's bytes; an inset ⇒ one layout set, buildings only inside; a hard problem refused before any download) · `OsmLayoutImportTests` (the set imports: one 1 m inset, a 20 m outer) — each red-proved.
 
 
-## 16. ⭐ LIVING CITY — points of interest and garages from OSM *(terrain, `2026-12-28`; build-state: READY-TO-BUILD — R-4453, CE-13304)*
+## 16. ⭐ LIVING CITY — points of interest and garages from OSM *(terrain, `2026-12-28`; build-state: BUILT — R-4453, CE-13304)*
 
 🔒 Basis: [PLAN_Living_City](designs/city-life/PLAN_Living_City.md) S1 item 1.11 and §6 D-5 / D-6 · [City Pattern of Life](designs/city-life/DESIGN_City_Pattern_Of_Life.md)
 §4.1 (activity spots DERIVED at load from OSM — one vocabulary, SumoSharp's `PedPoiKind`) and PL-16 (an OSM `building=garage` is a garage with a Garage door,
@@ -1087,3 +1087,17 @@ sequenceDiagram
 
 ⛔ WHY not a separate `pois.json` beside the world: every consumer already loads `world.geojson` on every node (R-4452 "derived at load"); a second file is a
 second loader. ⛔ WHY not `SpotKind` now: the vocabulary refinement is S2's (City §7), the `Tag` keeps the data for it.
+
+### 16.1 ✅ AS BUILT *(terrain, `2026-12-28`, CE-13304)*
+
+| §16 said | as built | why |
+|---|---|---|
+| `DoorKind: Garage`, width 4.8, head 2.4 | the constants are one place, `Hrot.Terrain.InputSet.GarageDoor` (kind, width, head, jamb) — read by the OSM rules and the importer; the template gets `"doorKind"` and `"headZ"` (≤ the storey height) | the importer does not reference the OSM library |
+| its road-facing wall ≥ 5.4 m | the longest free stretch of ONE footprint edge of that wall | the importer places openings per footprint edge: a wall split by a collinear node would lose the door |
+| door choice: reuse `PlaceDoors` | a garage ignores `entrance=*` nodes (a walker's way in is not the vehicle's) and gets no back door | one vehicle door |
+| — | `garage` also: tagged levels / roof shape are overridden (one flat storey) | §16 row 1 |
+| `TerrainWorld.Pois` | carried by the overlay merge and the obstacle bake's copy too (as the runway table); `TerrainPoi` in `Fdp.Toolkit.Terrain` | else a scenario overlay or a placed obstacle would drop them |
+| entrance = an `entrance=*` node | on the ring = within 0.6 m (as the buildings' entrance rule); `highway=bus_stop` as a NODE only | the mapping table |
+
+`pois.geojson` is written only when there is a point. Rails: `PoiRulesTests` (2) · `BuildingRulesTests` garages (3) · `ImporterTests` CE13304 (2) — each red-proved.
+
