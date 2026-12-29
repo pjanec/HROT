@@ -575,7 +575,8 @@
      "capability": "A jet holds one terrain-clearing altitude per route leg and starts climbing before higher ground.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ac-cruise-altitude"
+      "scenarios/demos/air/ac-cruise-altitude",
+      "scenarios/tutorials/tut-115-the-jet-and-the-ground"
      ]
     },
     {
@@ -593,7 +594,8 @@
      "capability": "A jet flies beyond the terrain grid edge and returns without trouble.",
      "mechanism": "air",
      "scenarios": [
-      "scenarios/demos/air/ac-map-edge"
+      "scenarios/demos/air/ac-map-edge",
+      "scenarios/tutorials/tut-115-the-jet-and-the-ground"
      ]
     },
     {
