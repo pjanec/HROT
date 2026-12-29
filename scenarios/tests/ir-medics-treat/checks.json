@@ -1,0 +1,97 @@
+{
+ "$doc": "ir-medics-treat (CE-13329, MD-2) - search, triage, treat. The triage order is the realism row: the two INCAPACITATED (Down 1, Down 2) must be stabilised before either WOUNDED man (Hurt 1, Hurt 2), however the distances fall. 'Stabilised' is EffectState.Stabilised = 1; it is NOT a heal, so each casualty keeps the health he started with. The dead man is never stabilised. NOT a 'do' row anywhere (CE-2618): the medics' behaviour is authored on them, so a live run plays it by itself.",
+ "runFor": 180,
+ "golden": {
+  "every": 20
+ },
+ "expect": [
+  {
+   "name": "Down 1 is stabilised",
+   "on": "field",
+   "who": "Down 1",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "Down 2 is stabilised",
+   "on": "field",
+   "who": "Down 2",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "Hurt 1 is stabilised",
+   "on": "field",
+   "who": "Hurt 1",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "Hurt 2 is stabilised",
+   "on": "field",
+   "who": "Hurt 2",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "the incapacitated are treated before the wounded (Down 1 before Hurt 1)",
+   "on": "field",
+   "who": "Down 1",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1,
+   "before": "hurt1Treated"
+  },
+  {
+   "name": "the dead man is never treated",
+   "never": {
+    "on": "field",
+    "who": "Dead 1",
+    "path": "EffectState.Stabilised",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "nobody is healed: Down 1 keeps his health",
+   "never": {
+    "on": "field",
+    "who": "Down 1",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 25
+   }
+  },
+  {
+   "name": "nobody is healed: Hurt 1 keeps his health",
+   "never": {
+    "on": "field",
+    "who": "Hurt 1",
+    "path": "Health.Current",
+    "op": ">",
+    "value": 55
+   }
+  },
+  {
+   "name": "PROBE the medic runs MedicalResponse",
+   "on": "field",
+   "who": "Paramedic 1",
+   "path": "BehaviorState.ActiveBehaviorHash",
+   "op": "==",
+   "value": 22427643
+  }
+ ],
+ "anchors": {
+  "hurt1Treated": {
+   "on": "field",
+   "who": "Hurt 1",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  }
+ }
+}

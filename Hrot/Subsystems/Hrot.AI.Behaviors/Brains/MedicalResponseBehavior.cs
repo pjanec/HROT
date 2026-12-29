@@ -1,0 +1,183 @@
+using System;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Fbt;
+using Fbt.Compiler;
+using Fbt.Kernel;
+using Fdp.Core;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Spatial.Eqs;
+using FDP.Eqs;
+using Hrot.Map.Definitions.Behavior;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13329</c> (MD-2; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §3.2, §21.6) — <c>MedicalResponse</c>, the
+    /// CIVIL MEDIC at a scene: SEARCH → TRIAGE → TREAT, over and over until nobody is left to treat.
+    ///
+    /// <para>⭐ <b>The triage is the ASK</b> (<see cref="FindCasualties"/>): the incapacitated first, then the wounded, each nearest him first,
+    /// with the dead, the already stabilised and anyone beside a fire left out. ⛔ No brain-side ranking exists to drift from it.</para>
+    ///
+    /// <para>⭐ <b>The treatment is the ONE step</b> (<see cref="TreatCasualtyNodes"/>, §20.1) — the same one the squad medic uses before he
+    /// carries. ⛔ Never a second treatment.</para>
+    ///
+    /// <para>⭐ He asks AGAIN after each man: the one he treated is stabilised, so the answer no longer offers him and the next casualty comes
+    /// up by itself. ⛔ No list is kept on the brain, so none can go stale.</para>
+    /// </summary>
+    public static class MedicalResponseBehavior
+    {
+        /// <summary>The child sensor that asks for the casualties (one per medic).</summary>
+        public const int CasualtiesSite = 0x13329001;
+
+        /// <summary>How far round the scene he looks for casualties (m); 0 keeps this.</summary>
+        public const float DefaultSearchMetres = 120f;
+
+        /// <summary>How long he waits for an answer before trying again (s).</summary>
+        public const float AskTimeoutSeconds = 5f;
+
+        /// <summary>⛔ <b>How many EMPTY answers in a row mean the scene really is clear.</b> 📌 CE-13319's lesson in a second shape: ONE empty
+        /// answer at t≈0 — before the casualties are registered, or before the solver's first pass — must never end a medic's day.</summary>
+        public const byte EmptyAsksBeforeDone = 3;
+
+        /// <summary>⛔ Empty answers before this much sim time has passed are not counted at all: the world is still settling.</summary>
+        public const float WarmUpSeconds = 5f;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MedicalResponseParams
+        {
+            public float Search;
+            public float TreatSeconds;
+            /// <summary>Where the incident is; valid when <see cref="HasScene"/> is 1, else where he stands when it starts.</summary>
+            public Vector3 Scene;
+            public byte HasScene;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MedicalResponseState
+        {
+            public EqsSensorHandle Sensor;
+            public uint LastAnswerTick;
+            public Vector3 Scene;
+            public byte HasScene;
+            /// <summary>1 while an ask is out.</summary>
+            public byte Asking;
+            public SimInstant Since;
+            /// <summary>The casualty he is treating (0 = none).</summary>
+            public long CasualtyPacked;
+            public TreatCasualtyNodes.TreatState Treating;
+            /// <summary>How many he has stabilised (⭐ a scenario reads it; diagnostics).</summary>
+            public byte Treated;
+            /// <summary>1 once the scene is CLEAR — several empty answers in a row, not one (see <see cref="EmptyAsksBeforeDone"/>).</summary>
+            public byte Done;
+            /// <summary>How many empty answers have come in a row; any casualty found resets it.</summary>
+            public byte EmptyAsks;
+            /// <summary>When he started, so an early empty answer can be ignored.</summary>
+            public SimInstant Started;
+            /// <summary>1 once <see cref="Started"/> is set.</summary>
+            public byte HasStarted;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MedicalResponseBlackboard
+        {
+            public MedicalResponseParams Params;
+            public MedicalResponseState State;
+        }
+
+        [BehaviorResolver(BehaviorNames.MedicalResponse)]
+        public static void Resolve(in MedicalResponseParamsJsonDto authored, ref MedicalResponseBlackboard block, EntityRepository world, Entity self)
+        {
+            var scene = authored.Scene.Local;
+            block.Params = new MedicalResponseParams
+            {
+                Search = authored.Search > 0f ? authored.Search : DefaultSearchMetres,
+                TreatSeconds = authored.TreatSeconds > 0f ? authored.TreatSeconds : TreatCasualtyNodes.DefaultTreatSeconds,
+                Scene = scene,
+                HasScene = scene == Vector3.Zero ? (byte)0 : (byte)1,
+            };
+            block.State = default;
+        }
+
+        [Behavior(BehaviorNames.MedicalResponse, Params = typeof(MedicalResponseParamsJsonDto),
+                  Categories = BehaviorCategory.Civilian | BehaviorCategory.AllMilitary, Description = "Searches a scene, triages the casualties and treats them.")]
+        [BTreeDefinition(BehaviorNames.MedicalResponse, Curated = true, Group = "Library/Casualties and engineering", ParamsType = typeof(MedicalResponseBlackboard))]
+        public static BTreeBuilder<MedicalResponseBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<MedicalResponseBlackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Params, bb => bb.State, Respond);
+
+        /// <summary>
+        /// One tick: treat the man he has, else ask for the next. ⭐ Running while anybody is left; Success once an answer comes back empty —
+        /// the scene's casualties are all stabilised.
+        /// </summary>
+        public static NodeStatus Respond(ref MedicalResponseParams p, ref MedicalResponseState ws, Entity self, EntityRepository world)
+        {
+            if (!world.HasComponent<SimTransform>(self)) return NodeStatus.Running;
+            if (ws.HasScene == 0)
+            {
+                ws.Scene = p.HasScene != 0 ? p.Scene : world.GetComponentRO<SimTransform>(self).Position;
+                ws.HasScene = 1;
+            }
+            if (ws.Done != 0) return NodeStatus.Success;
+
+            // ⭐ the man in hand first: one casualty at a time, to the end
+            if (ws.CasualtyPacked != 0)
+            {
+                var casualty = new Entity((ulong)ws.CasualtyPacked);
+                var status = TreatCasualtyNodes.Treat(world, self, casualty, p.TreatSeconds, ref ws.Treating);
+                if (status == NodeStatus.Running) return NodeStatus.Running;
+                if (status == NodeStatus.Success && ws.Treated < byte.MaxValue) ws.Treated++;
+                ws.CasualtyPacked = 0;          // ⭐ treated, or he is gone: ask again — he is stabilised now, so the answer skips him
+                ws.Treating = default;
+                return NodeStatus.Running;
+            }
+
+            double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
+            if (ws.HasStarted == 0) { ws.Started = (SimInstant)now; ws.HasStarted = 1; }
+            if (ws.Asking == 0) { ws.Asking = 1; ws.Since = (SimInstant)now; }
+
+            if (!SquadManeuverRunner.AskTerrainAll(world, self, ref ws.Sensor, ref ws.LastAnswerTick, FindCasualties.BlueprintId,
+                                                   CasualtiesSite, p.Search, self, ws.Scene, out var answers))
+            {
+                // ⚠ an ask that never answers must not freeze him: let it go and ask afresh
+                if (now - ws.Since > AskTimeoutSeconds) { Drop(world, ref ws); ws.Asking = 0; }
+                return NodeStatus.Running;
+            }
+            ws.Asking = 0;
+
+            var found = answers.GetSpanRO();
+            int answered = Math.Clamp(answers.Count, 0, found.Length);   // ⛔ the span is the CAPACITY, never the count (CE-13319's lesson)
+            if (answered == 0)
+            {
+                // ⛔⛔ CE-13319's lesson in a second shape: ONE empty answer must never end his day. AskTerrainAll answers TRUE with an empty
+                //   buffer both for "nothing to ask" and for a genuinely clear scene, and at t≈0 the casualties may not be registered yet.
+                //   ⭐ So: ignore empties while the world settles, and take the scene as clear only after several in a row.
+                if (now - ws.Started > WarmUpSeconds && ws.EmptyAsks < byte.MaxValue) ws.EmptyAsks++;
+                if (ws.EmptyAsks >= EmptyAsksBeforeDone) { ws.Done = 1; return NodeStatus.Success; }
+                return NodeStatus.Running;
+            }
+            ws.EmptyAsks = 0;   // ⭐ somebody is there: the count starts afresh
+
+            // ⭐ the top of the triage: the ask already put him there
+            ws.CasualtyPacked = found[0].EntityId;
+            ws.Treating = default;
+            return NodeStatus.Running;
+        }
+
+        /// <summary>Leaving the scene (a new order): the ask and the kneeling stop.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.MedicalResponseBehavior.Respond")]
+        public static void Deactivate_Respond(ref MedicalResponseParams p, ref MedicalResponseState ws, Entity self, EntityRepository world)
+        {
+            TreatCasualtyNodes.Leave(world, self, ref ws.Treating);
+            Drop(world, ref ws);
+            ws = default;
+        }
+
+        private static void Drop(EntityRepository world, ref MedicalResponseState ws)
+        {
+            if (ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId)) EqsChildSensor.Destroy(world, ws.Sensor.ChildId);
+            ws.Sensor = default;
+        }
+    }
+}
