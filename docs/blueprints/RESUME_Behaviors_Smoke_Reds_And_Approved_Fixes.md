@@ -16,7 +16,7 @@ related-designs:
 
 ## §0 — THE LIVE QUEUE (`2026-12-27` evening; the hourly self-wake-up reads THIS first)
 
-⭐⭐⭐ **`2026-12-28` night — THE LANE BUILDS LIVING CITY S1** (user: *"take the living city handoff. work autonomously overnight"*). ⇒ the hourly self-wake-up works from **[STATUS_Behaviors_Living_City_S1](batches/STATUS_Behaviors_Living_City_S1.md)** first; the table below is parked until that queue is done. ⭐ **`2026-12-29` 02:50 — that queue is DONE** (rows 3, 6, 12 ✅; CE-13292 `lc-garage-drive` 5/5). Hand-back SMOKE ✅ 78/78 at `b33aa86f81`. ⇒ the table below RESUMES (Living City S2 is not dispatched to behaviors yet).
+⭐⭐⭐ **`2026-12-28` night — THE LANE BUILDS LIVING CITY S1** (user: *"take the living city handoff. work autonomously overnight"*). ⇒ the hourly self-wake-up works from **[STATUS_Behaviors_Living_City_S1](batches/STATUS_Behaviors_Living_City_S1.md)** first; the table below is parked until that queue is done. ⭐ **`2026-12-29` 02:50 — that queue is DONE** (rows 3, 6, 12 ✅; CE-13292 `lc-garage-drive` 5/5). Hand-back SMOKE ✅ 78/78 at `b33aa86f81`. ⇒ the table below RESUMES (Living City S2 is not dispatched to behaviors yet). ⭐ **`2026-12-29` 03:40 — idle — waiting for a handoff:** row 6 (CE-2613) closed not-reproduced; left are row 4 (CE-2611, stopped with a lean — the user's call) and 2e (outcome reds, never blocking, R-3130).
 
 🔒 User, `2026-12-27` evening: *"fix (A). enable hourly wakeup"*. The old wake-up `trig_015daaem4DjxRfaxPRdophn4` was gone (deleted in the app); a new one was created for this session.
 
