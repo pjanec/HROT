@@ -1441,6 +1441,40 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-68 City bodies, the ambulance with rear doors, the police car, the stretcher — and the BEACON *(unreal-ig, `2026-12-29`; build-state: BUILDING)*
+
+🔒 User: *"few more soldier variation characters for rigging"* · *"ambulance - that one would need to cut openable rear doors to move stretcher with
+patients inside"* · *"the police car and ambulance have beacon on the roof - i will need it to be flashing when HROT says so - please prepare the
+effects and tell HROT"*. HROT's half: [NOTE_UnrealIg_To_Backend_City_Models](../../blueprints/batches/NOTE_UnrealIg_To_Backend_City_Models.md);
+the gateway's: `docs/clients/NOTE-2026-12-29-Unreal-Light-Groups-And-Openings.md` (SimNetGateway main).
+
+```mermaid
+graph TD
+  VL["VehicleLook.LightMask (bit i = type group i)"] --> AL["UHrotDpsWorld::ApplyLights"]
+  TK["DPS_TkbType light groups (⏳ not on the wire)"] -.-> GK["LightGroupKinds[type] = Kind per bit"]
+  GK --> AL
+  AL -->|SetLightKindOn Beacon| V["AHrotVehicle"]
+  V --> LENS["glowing lens parts (M_HrotBeacon: Colour, Glow) flashing by FlashHz / FlashPhase"]
+  V --> PL["kit point lights of that kind, flashing"]
+  OP["VehicleLook.Openings (every OpeningId)"] --> TO["TickOpenings"] -->|SetOpening id| V
+  V --> HP["hinged parts by FHrotVehiclePart.Opening (the ambulance: 0 left leaf, 1 right leaf)"]
+```
+*What the picture shows that prose hides: the beacon has no path from the wire until the type's groups arrive (dashed) — the client never guesses a bit.*
+
+| piece | as built |
+|---|---|
+| bodies | 7 Sketchfab CC-BY bodies that come **Mixamo-rigged in the glTF** (doctortex; Box Games): bone names cleaned (`mixamorig:LeftHand_011` → `LeftHand`), parts merged into ONE skinned mesh (`hrot_gltf_clips.py --merge`), each on its own skeleton (`hrot_person.py` BODY_MESHES, hand `RightHand`), the clip set retargeted (`retarget.py`, arms aligned as the firefighter's), kits `DA_Person_<name>` (27 roles) |
+| 📐 trap | ⛔ Unreal's glTF import applies a PARENT node's scale to the skinned MESH but not to its SKELETON ⇒ the body 100× tall in play (the mesh's import bounds looked right). ⭐ The centimetre scale is baked INTO the data (vertex positions, joint translations, inverse bind matrices × 0.01) and stripped from the nodes above — the source files' 0.01 node or none |
+| routing | ⭐ `Swat` → HROT's Security police **1201 / 1202 / 1203** (`PersonKitsByType`); the others wait for HROT's types (the note's ②) |
+| ambulance | `DA_Car_Ambulance` (Shvan '92, 5.9 m): the rear door leaves cut from the body (box cuts, `hrot_gltf_kit.py`), hinged on their outer edges (z axis, ±160°), opening 0 = left, 1 = right; the lightbar split in two red lenses flashing alternately at 2 Hz + a point light each |
+| police car | `DA_Car_PoliceCruiser` (Murphy '97, 5.3 m): red left / blue right lenses at 2.5 Hz + point lights |
+| stretcher | `DA_Prop_Stretcher` (2.0 m, Nanite) — a one-part kit, so HROT can place it as an entity |
+| beacon | ⭐ `FHrotVehiclePart` / `FHrotVehicleLight` gain `LightKind` + `FlashHz` / `FlashPhase` (+ the part's `GlowColour`); `AHrotVehicle::SetLightKindOn` lights them, the actor ticks only while one flashes, a wreck's is dark. `M_HrotBeacon` (`scripts/unreal/hrot_beacon_material.py`) |
+| openings | ⭐ `FHrotVehiclePart.Opening` (HROT's OpeningId) + `AHrotVehicle::SetOpening`; the world drives EVERY opening by id (the old first-opening rule stays for opening 0's parts: the C-130's ramp) |
+
+⏳ the beacon on the wire (the type's light groups — the gateway note; `EmergencyBeacon` groups on the types — HROT IR-10) · the siren · the climbing / rope /
+sitting clips (as the firefighter: they exist on the US soldier's skeleton only) · the lens colours and flash rates are the IG's own until HROT sends a pattern.
+
 ## ⭐ U-67 A scenario's own bridge draws its deck *(unreal-ig, `2026-12-28`; build-state: BUILT — live ✅ br-boat-under-bridge)*
 
 🔒 User: *"br-boat-under-bridge … boat stands idle, only the pylon is rendered from the bridge"*

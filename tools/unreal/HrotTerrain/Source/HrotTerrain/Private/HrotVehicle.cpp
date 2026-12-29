@@ -75,7 +75,7 @@ void AHrotVehicle::BeginPlay()
 void AHrotVehicle::Build()
 {
 	for (UStaticMeshComponent* C : PartComps) if (C) C->DestroyComponent();
-	PartComps.Reset(); PartOfComp.Reset();
+	PartComps.Reset(); PartOfComp.Reset(); GlowMids.Reset(); LightOfComp.Reset();
 	for (UPointLightComponent* L : LightComps) if (L) L->DestroyComponent();
 	LightComps.Reset();
 	if (SkinnedComp) { SkinnedComp->DestroyComponent(); SkinnedComp = nullptr; }
@@ -148,6 +148,18 @@ void AHrotVehicle::Build()
 		C->bReceivesDecals = false;   // ⭐ a ground decal (a crater, a blast's soot) projects through its box: measured, it painted soil on the technical in the crater
 		C->RegisterComponent();
 		PartComps.Add(C); PartOfComp.Add(PartIndex);
+		UMaterialInstanceDynamic* Glow = nullptr;   // U-68: a beacon's lens glows in its colour (M_HrotBeacon: Colour, Glow)
+		if (!P.LightKind.IsNone())
+		{
+			static UMaterialInterface* BeaconMat = HrotLoadRooted<UMaterialInterface>(TEXT("/Game/Hrot/Fx/M_HrotBeacon.M_HrotBeacon"));
+			if (BeaconMat)
+			{
+				Glow = UMaterialInstanceDynamic::Create(BeaconMat, this);
+				Glow->SetVectorParameterValue(TEXT("Colour"), P.GlowColour);
+				for (int32 M = 0; M < C->GetNumMaterials(); ++M) C->SetMaterial(M, Glow);
+			}
+		}
+		GlowMids.Add(Glow);
 	}
 	for (const FHrotVehicleLight& K : Kit->Lights)   // U-52b: lights inside (the Cinderella's garage)
 	{
@@ -160,10 +172,11 @@ void AHrotVehicle::Build()
 		L->SetAttenuationRadius(K.Radius); L->SetLightColor(K.Colour);
 		L->SetCastShadows(false);   // cheap: the box is closed, nothing inside to shade
 		L->RegisterComponent();
-		LightComps.Add(L);
+		LightComps.Add(L); LightOfComp.Add(LightComps.Num() - 1);
 	}
 	if (bPainted) SetPaint(Paint);
 	ApplyState();
+	ApplyLights();
 }
 
 int32 AHrotVehicle::SetPaint(FLinearColor NewPaint)
@@ -241,7 +254,73 @@ bool AHrotVehicle::AimSeatGun(int32 Seat, FVector WorldTarget)
 void AHrotVehicle::SetOpen(float NewOpen)
 {
 	Open = FMath::Clamp(NewOpen, 0.f, 1.f);
+	Openings.Add(0, Open);
 	ApplyState();
+}
+
+void AHrotVehicle::SetOpening(int32 OpeningId, float Progress)
+{
+	if (OpeningId == 0) { SetOpen(Progress); return; }
+	const float V = FMath::Clamp(Progress, 0.f, 1.f);
+	if (const float* Was = Openings.Find(OpeningId); Was && *Was == V) return;
+	Openings.Add(OpeningId, V);
+	ApplyState();
+}
+
+float AHrotVehicle::GetOpening(int32 OpeningId) const
+{
+	if (OpeningId == 0) return Open;
+	const float* V = Openings.Find(OpeningId);
+	return V ? *V : 0.f;
+}
+
+TArray<FName> AHrotVehicle::KitLightKinds() const
+{
+	TArray<FName> Out;
+	if (!Kit) return Out;
+	for (const FHrotVehiclePart& P : Kit->Parts) if (!P.LightKind.IsNone()) Out.AddUnique(P.LightKind);
+	for (const FHrotVehicleLight& L : Kit->Lights) if (!L.LightKind.IsNone()) Out.AddUnique(L.LightKind);
+	return Out;
+}
+
+bool AHrotVehicle::SetLightKindOn(FName Kind, bool bOn)
+{
+	const bool bWas = LightKindsOn.Contains(Kind);
+	if (bWas == bOn) return false;
+	if (bOn) LightKindsOn.Add(Kind); else LightKindsOn.Remove(Kind);
+	ApplyLights();
+	ApplyState();   // the tick follows bFlashing
+	return true;
+}
+
+// U-68: a light or a lens of a kind is lit while that kind is on and the vehicle is no wreck; a flashing one is on for the first half of each
+// period from its phase (two at 0 and 0.5 alternate). A lens off keeps its colour, dim (coloured plastic), never its burnt look's replacement
+void AHrotVehicle::ApplyLights()
+{
+	if (!Kit) return;
+	const bool bWreck = Damage == EHrotVehicleDamage::Destroyed;
+	bool bAnyFlash = false;
+	auto Lit = [&](FName Kind, float Hz, float Phase)
+	{
+		if (Kind.IsNone()) return true;
+		if (bWreck || !LightKindsOn.Contains(Kind)) return false;
+		if (Hz <= 0.f) return true;
+		bAnyFlash = true;
+		return FMath::Frac(FlashClock * Hz + Phase) < 0.5;
+	};
+	for (int32 I = 0; I < GlowMids.Num() && I < PartOfComp.Num(); ++I)
+	{
+		if (!GlowMids[I]) continue;
+		const FHrotVehiclePart& P = Kit->Parts[PartOfComp[I]];
+		GlowMids[I]->SetScalarParameterValue(TEXT("Glow"), Lit(P.LightKind, P.FlashHz, P.FlashPhase) ? 1.f : 0.f);
+	}
+	for (int32 I = 0; I < LightComps.Num() && I < LightOfComp.Num(); ++I)
+	{
+		if (!LightComps[I] || !Kit->Lights.IsValidIndex(LightOfComp[I])) continue;
+		const FHrotVehicleLight& K = Kit->Lights[LightOfComp[I]];
+		LightComps[I]->SetVisibility(Lit(K.LightKind, K.FlashHz, K.FlashPhase));
+	}
+	bFlashing = bAnyFlash;
 }
 
 void AHrotVehicle::SetFlying(bool bNewFlying)
@@ -273,6 +352,7 @@ void AHrotVehicle::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (!Kit) return;
 	FlapClock += DeltaTime;
+	if (bFlashing) { FlashClock += DeltaTime; ApplyLights(); }   // U-68: a lit beacon flashes
 	if (bFlying && Damage != EHrotVehicleDamage::Destroyed && (Kit->MainRotorRate != 0.f || Kit->TailRotorRate != 0.f))
 	{
 		RotorAngle = FMath::Fmod(RotorAngle + DeltaTime, 3600.f);
@@ -320,7 +400,7 @@ void AHrotVehicle::ApplyState()
 		if (P.OpenAngle == 0.f || !PartComps[I] || P.Parent != EHrotVehicleParent::Hull) continue;
 		const FTransform& Base = P.Transform;
 		const FVector Pivot = Base.TransformPosition(P.HingePivot);
-		const FQuat Q(P.HingeAxis.GetSafeNormal(), FMath::DegreesToRadians(Open * P.OpenAngle));
+		const FQuat Q(P.HingeAxis.GetSafeNormal(), FMath::DegreesToRadians(GetOpening(P.Opening) * P.OpenAngle));   // U-68: its own opening
 		FTransform H = Base;
 		H.SetRotation(Q * Base.GetRotation());
 		H.SetTranslation(Pivot + Q.RotateVector(Base.GetTranslation() - Pivot));
@@ -333,7 +413,8 @@ void AHrotVehicle::ApplyState()
 	if (!bFlap) { ApplyWings(0.f); Lift->SetRelativeLocation(FVector::ZeroVector); }   // at rest: the modelled pose, no bob
 	const bool bRotors = bFlying && !bWreck && (Kit->MainRotorRate != 0.f || Kit->TailRotorRate != 0.f);
 	if (RotorDisc) RotorDisc->SetVisibility(bRotors);
-	SetActorTickEnabled(bFlap || bRotors);
+	ApplyLights();   // U-68: a wreck's beacon goes dark; sets bFlashing
+	SetActorTickEnabled(bFlap || bRotors || bFlashing);
 	if (Damage == Shown) return;
 
 	// ---- the damage look, only when it changes ----------------------------------------------------------------------------------
