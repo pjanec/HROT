@@ -11,6 +11,19 @@ related-designs:
 
 ## 1. Now
 
+**Batch: Living City S4's FIRE RESPONSE** (`R-4456`), dispatched at `ce0bd161b4`, started at `325249cc21`.
+
+| row | state |
+|---|---|
+| **CE-13331** — `FireResponse`: the engine to `FindEngineStand`, crews out, the water order | 🔵 **IN PROGRESS** — §16b designed (3 diagrams, 51/51 parse); building next |
+| **CE-13332** — rescue first and carry from danger | ⏳ queued |
+
+⭐ Scenarios: `ir-blast-fire` (response half), `ir-fire-rescue`.
+
+⚠⚠ **A handoff premise measures FALSE and does not block:** it says *"the carry, now trigger-orderable — CE-15035 fixed by behaviors"*. **CE-15035 is REFUTED AND CLOSED** (drone, same day): *"there is no defect: the casualty had bled out."* ⇒ the carry was never broken; nothing is built on a repair that did not happen (R-106).
+
+## 2. Previous batch — DONE
+
 **Batch: Living City S4's emergency run** (`R-4456`), dispatched at `cc86b933b8`, merged and started at `6e5dc6b7a7`. Scope FROZEN at the dispatch sha.
 
 | row | state |
@@ -38,7 +51,7 @@ related-designs:
 | ⛔ **`docType` must be `Hrot.Scenario`** | I wrote `Fdp.Scenario`; the loader then reported *"no scenario file found"*, which reads like a deployment fault, not a typo |
 | 🔴 **the home row passed at `t 60 s` — before the ambulance had reached the incident at `t 91.5 s`** | it SPAWNS 25 m from its station, so a loose window held where it stood. ⭐ Tightened to `after 150`, `m 15`, with the reason in the scenario's `$doc` — **the same §3a trap as `pc-side-climb`'s companion row** |
 
-## 2. Parked — my own rows, not abandoned
+## 3. Parked — my own rows, not abandoned
 
 | row | where it stands |
 |---|---|

@@ -794,6 +794,85 @@ written (`R-4212`).*
 | `CE-13324` | `ir-priority-run` (out), `ir-staging` | it waits at `@RVP` until called in · none drives into the cordon before its call · each goes in on its own call |
 | `CE-13325` | `ir-priority-run` (home) | with a P1 aboard it runs to the hospital with priority; empty, it drives home **in traffic, beacon off** · it ends behind its own bay door |
 
+## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`)*
+
+<!-- build-state: READY-TO-BUILD (R-4456) -->
+
+🔒 **`FR-5` is the whole shape of this row:** *"⛔ never a second firefight or extinguish behaviour — this play ORDERS the existing ones."*
+
+### INVENTORY — the queries actually run *(`2026-12-29`)*
+
+| query | what it settled |
+|---|---|
+| `search_graph '.*(Firefight\|Extinguish\|FireResponse\|EngineStand).*'` + grep | ⛔ **no `FireResponse` exists**; ✅ `FirefightBehavior` and `ExtinguishBehavior` do (coverage uncheckable — `check_index_coverage` is not in the CLI) |
+| `grep "\[Behavior(" FirefightBehavior.cs ExtinguishBehavior.cs` | ✅ `BehaviorNames.Firefight` (engine up, crews out, monitor) · `BehaviorNames.Extinguish` (room by room) — **the two this play orders** |
+| `grep "CommandOrders.Assign"` → `CommandNodes.cs:146` | ✅ **the order seam**: `Assign(world, commander, member, behaviour, json, newOrder)` and `Gave(…)` for idempotency — ⭐ exactly how `FirefightBehavior:113` already orders `Disembark` |
+| `scripts/find.sh HazardTest` | ✅ **BUILT and already wired** into `SceneTemplates`' `FilterCheap` for `FindEngineStand` — *"outside the hazard radius and 15 m clear of every burning building"* |
+| `grep BehaviorNames.CarryCasualty` | ✅ the carry exists (`:172`) |
+| `grep FireZones` | ✅ `FireZones.KeepOutM = 2 m`, and `FireZones.Collect` is the ONE fire-spot formula the `fire` scenario cue already reads |
+
+⚠⚠ **ONE HANDOFF PREMISE MEASURES FALSE, and it does not block:** the handoff says *"the carry, now trigger-orderable — **CE-15035 fixed by behaviors**"*.
+📐 `CE-15035` is **REFUTED AND CLOSED** (`2026-12-29`, drone): *"THERE IS NO DEFECT: THE CASUALTY HAD BLED OUT."* ⇒ the carry was never broken and needs no
+fix — ⭐ the row proceeds unchanged, and nothing is built on the idea that a repair was needed (`R-106`).
+
+### What the play does, and what it never does
+
+```mermaid
+sequenceDiagram
+  participant T as Trigger (the HQ later)
+  participant FC as fire commander
+  participant E as engine
+  participant C as fire crew
+  participant F as the fire
+  T->>FC: FireResponse (the scene)
+  FC->>FC: FindEngineStand (its EQS, HazardTest already in the filter)
+  FC->>E: EmergencyRun to the stand
+  Note over FC,C: FR-2 RESCUE FIRST - the one exception to C1
+  FC->>C: CarryCasualty, for a casualty INSIDE the burning building
+  C->>F: in before the scene is Working
+  C-->>FC: he is out, at the CCS
+  FC->>E: Firefight (crews out, the monitor)
+  FC->>C: Extinguish, room by room in the FR-4 order
+  Note over FC,F: FR-4 nearest a casualty, then a spread path toward people, then the rest
+```
+*What the picture shows that prose hid: **every arrow out of the commander is an ORDER of a behaviour that already exists.** The play owns the CHOOSING —
+which casualty, which room, in what order — and owns no firefighting of its own (`FR-5`).*
+
+```mermaid
+classDiagram
+  class FireResponse { <<NEW - this row>> Phase · Scene · chooses who and which room }
+  class CommandOrders { <<existing, CommandNodes.cs:146>> Assign · Gave }
+  class FirefightBehavior { <<existing, CE-2615>> engine up, crews out, monitor }
+  class ExtinguishBehavior { <<existing, CE-2615>> room by room }
+  class CarryCasualty { <<existing>> the carry }
+  class EmergencyRun { <<existing, section 16a, CE-13324>> gets the engine there }
+  class FindEngineStand { <<existing, backend CE-13322>> where the engine stands }
+  class HazardTest { <<existing, SP-2>> 15 m clear of every burning building }
+  class FireZones { <<existing>> the ONE fire-spot formula }
+  FireResponse ..> CommandOrders : every order goes through this
+  CommandOrders ..> FirefightBehavior
+  CommandOrders ..> ExtinguishBehavior
+  CommandOrders ..> CarryCasualty
+  FireResponse ..> EmergencyRun : the engine's trip
+  FireResponse ..> FindEngineStand : the stand
+  FindEngineStand ..> HazardTest : already in its FilterCheap
+  FireResponse ..> FireZones : which room is burning, who is in danger
+```
+*What the picture shows: **one new box again.** ⛔ No new firefighting, no second carry, no second stand chooser, and no second fire formula — the row is a
+CHOOSER that drives built parts through one order seam.*
+
+| # | the decision | ⭐ why, where the diagram cannot say it |
+|---|---|---|
+| **FR-2** | a crew goes in **before** the scene is `Working` | ⭐ the ONE exception to `C1`, and it is a realism rule: real crews do not wait for a scene declaration while someone is inside |
+| **FR-3** | a casualty within a fire's danger radius is carried out **by firefighters** | ⚠ *"medics never enter"* is **already MD-2's**, through SP-2's `HazardTest` — ⛔ this row does not re-implement it, and must not |
+| **FR-4** | water: nearest a casualty → a spread path toward people → the rest | ⭐ the order is the realism; an engine that soaks the easiest room first is what a viewer calls wrong |
+| **FR-5** | every action is an ORDER through `CommandOrders` | ⛔ a second firefight behaviour would be the duplicate ruling 9 forbids |
+
+| row | scenario | the realism rows |
+|---|---|---|
+| `CE-13331` | `ir-blast-fire` (response half) | the engine stops on its stand, never over a lying man or on the ambulance lane · water goes first on the room nearest a casualty · the fire is out room by room |
+| `CE-13332` | `ir-fire-rescue` | a crew goes in **before** Working and carries him to the CCS · no medic enters the danger radius · a casualty within 15 m of a fire is carried out by firefighters |
+
 ## 17. Station buildings from the catalogue, the garage bay, and door kinds *(2026-12-28)*
 
 > 🔒 **User, `2026-12-28`, verbatim:** *"the police station as well as hospital. I think this should be a building which has an internal bay, maybe on the ground
