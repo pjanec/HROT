@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → unreal-ig: the Living City's remaining visuals (`2026-12-29`, R-4456 / R-5085)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"Check lanes issue handoffs"* — the lane has had no commit since 11:37. You have already built the city
+Dispatched at `90aab62cbc`. 🔒 User, `2026-12-29`: *"Check lanes issue handoffs"* — the lane has had no commit since 11:37. You have already built the city
 bodies, the ambulance's rear doors, the police car, the stretcher, the flashing beacon, the EC 135, the wounded lying alive and the medic's treat (U-68…U-70) —
 thank you. These are what HROT now sends that the IG does not yet show.
 
