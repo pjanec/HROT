@@ -1,0 +1,184 @@
+using System;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Fbt;
+using Fbt.Compiler;
+using Fbt.Kernel;
+using Fdp.Core;
+using Fdp.Core.CommandHierarchy;
+using Fdp.Toolkit.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Hrot.AI.Behaviors.Orders;
+using Hrot.Map.Definitions.Behavior;
+
+namespace Hrot.AI.Behaviors.Brains
+{
+    /// <summary>
+    /// ⭐⭐ <c>CE-13331</c> / <c>CE-13332</c> (<c>R-4456</c>; 📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md **§16b**, `FR-1`…`FR-5`) — the
+    /// FIRE COMMANDER's play at an incident.
+    /// <para>🔒 <c>FR-5</c> is its whole shape: <b>⛔ never a second firefight or extinguish behaviour — this play ORDERS the existing ones.</b> Every action
+    /// below goes out through <see cref="CommandOrders.Assign"/>, each once (<see cref="CommandOrders.Gave"/>), exactly as <see cref="FirefightBehavior"/>
+    /// already orders its crew.</para>
+    /// <para>⭐ <c>FR-2</c> RESCUE FIRST — the one exception to <c>C1</c>: while a casualty lies within a fire's danger radius, a crewman is ordered
+    /// <c>CarryCasualty</c> to the CCS BEFORE the engine is set to work. ⭐ <c>FR-3</c> the carry is a FIREFIGHTER's; ⚠ *"medics never enter the danger
+    /// radius"* is <c>MD-2</c>'s own rule through SP-2's <c>HazardTest</c> and is ⛔ NOT re-implemented here.</para>
+    /// <para>⭐ <c>FR-4</c>, the water order, is NOT here either — it lives in the ROOM PICK
+    /// (<see cref="ExtinguishBehavior.PriorityFire"/>), so every firefighter follows it whoever ordered him (§16b AS BUILT).</para>
+    /// <para>⭐ Parallel rules (<c>R-4212</c>): it writes only its OWN blackboard and issues ORDERS (the command seam's own buffer); a casualty's injury and
+    /// a subordinate's position are declared READS. Hot path (<c>R-2084</c>): index loops over the fixed roster, no allocation, no LINQ.</para>
+    /// </summary>
+    public static class FireResponseBehavior
+    {
+        public const float DefaultSearchMetres = 40f;
+        /// <summary>⭐ <c>FR-3</c> — a casualty this near a fire is in its danger and is carried out by firefighters (SP-2's radius, the same
+        /// <see cref="ExtinguishBehavior.CasualtyReachM"/> the water order uses: ⭐ ONE number for "in the fire's danger", never two).</summary>
+        public const float DangerM = ExtinguishBehavior.CasualtyReachM;
+
+        /// <summary>The play's phases. ⚠ Stored as a byte: ⛔ never renumber.</summary>
+        public enum Phase : byte { Rescue = 0, Fight = 1, Done = 2 }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct FireResponseParams
+        {
+            public Vector3 Scene, Ccs;
+            public float SearchMetres;
+            /// <summary>The fire engine, packed; 0 = none named ⇒ the play rescues only.</summary>
+            public long EnginePacked;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct FireResponseState
+        {
+            /// <summary><see cref="Phase"/>.</summary>
+            public byte Phase;
+            /// <summary>1 once the engine has been set to work (the <c>Firefight</c> order given).</summary>
+            public byte EngineWorking;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct FireResponseBlackboard
+        {
+            public FireResponseParams Params;
+            public FireResponseState State;
+        }
+
+        [BehaviorResolver(BehaviorNames.FireResponse)]
+        public static void Resolve(in FireResponseOrder order, ref FireResponseBlackboard block, EntityRepository world, Entity self)
+        {
+            block = default;
+            block.Params = new FireResponseParams
+            {
+                Scene = (Vector3)order.Scene,
+                Ccs = (Vector3)order.Ccs,
+                SearchMetres = order.SearchMetres > 0f ? order.SearchMetres : DefaultSearchMetres,
+                EnginePacked = Engine(world, in order),
+            };
+        }
+
+        [Behavior(BehaviorNames.FireResponse, Params = typeof(FireResponseOrder), Fulfils = nameof(OrderKind.FireResponse), Categories = BehaviorCategory.Civilian,
+            Description = "The fire commander at an incident: a crew goes in for anyone caught in the fire's danger BEFORE the engine is set to work, then the engine fights the fire. It orders the built firefighting; it fights none itself.")]
+        [BTreeDefinition(BehaviorNames.FireResponse, Curated = true, Group = "Library/Orders", ParamsType = typeof(FireResponseBlackboard))]
+        public static BTreeBuilder<FireResponseBlackboard, BTreeContext> BuildTree()
+            => new BTreeBuilder<FireResponseBlackboard, BTreeContext>()
+                .StatefulAction(bb => bb.Params, bb => bb.State, Tick);
+
+        /// <summary>
+        /// ⭐ <c>FR-2</c> / <c>FR-3</c> — the first casualty within <see cref="DangerM"/> of a burning spot near <paramref name="scene"/>, or a null entity.
+        /// ⭐ An index loop; ⛔ no allocation, no LINQ (<c>R-2084</c>). ⚠ A READ of another entity's injury and position, never a write.
+        /// </summary>
+        /// <summary>⭐ The engine the order names, packed (0 = none) — resolved ONCE, at resolve time, through the entity map.
+        /// ⚠ Named rather than sniffed from the roster: a man and an engine are told apart today only by muscle-written components
+        /// (<c>StanceStatus</c>) or by the TKB class, and ⛔ a brain-side play must key on neither (<c>R-2037</c>).</summary>
+        public static long Engine(EntityRepository world, in FireResponseOrder order)
+        {
+            if (order.Engine.IsNone || !world.HasSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>()) return 0;
+            var map = world.GetSingletonManaged<Fdp.Toolkit.Replication.Services.NetworkEntityMap>();
+            if (map != null && map.TryGetEntity(order.Engine.Ref.NetworkId, out var e) && world.IsAlive(e)) return (long)e.PackedValue;
+            Hrot.AI.Behaviors.Logging.BehaviorLog.ParseWarn("FireResponse engine=" + order.Engine.Ref.NetworkId + " not found in the entity map; the play will rescue only.");
+            return 0;
+        }
+
+        public static Entity CasualtyInDanger(EntityRepository world, Vector3 scene, float searchMetres)
+        {
+            double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
+            if (!ExtinguishBehavior.PriorityFire(world, now, scene, searchMetres, scene, out var fire)) return default;   // nothing burning here
+            float danger2 = DangerM * DangerM, scene2 = searchMetres * searchMetres;
+            foreach (var man in world.Query().With<SimTransform>().With<Fdp.Toolkit.Combat.Components.Health>().Build())
+            {
+                if (!world.IsAlive(man)) continue;
+                var injury = Fdp.Toolkit.Combat.Injury.StateOf(world, man);
+                if (injury != Fdp.Toolkit.Combat.InjuryState.Incapacitated && injury != Fdp.Toolkit.Combat.InjuryState.Wounded) continue;
+                if (world.HasComponent<IsEmbarkedTag>(man)) continue;                 // already aboard something: not lying in the fire
+                var at = world.GetComponentRO<SimTransform>(man).Position.AsVector3;
+                float sx = at.X - scene.X, sy = at.Y - scene.Y;
+                if (sx * sx + sy * sy > scene2) continue;                             // not at this incident
+                float fx = at.X - fire.X, fy = at.Y - fire.Y, fz = at.Z - fire.Z;
+                if (fx * fx + fy * fy + fz * fz <= danger2) return man;               // ⭐ in the fire's danger
+            }
+            return default;
+        }
+
+        /// <summary>The commander's first live subordinate that is a MAN with his hands free — ⛔ never the named engine. Null when there is none.</summary>
+        public static Entity FreeCrewman(EntityRepository world, Entity commander, long enginePacked = 0)
+        {
+            if (!world.HasComponent<UnitRoster>(commander)) return default;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(commander);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var m = roster.SubordinateEntities[i];
+                if (m.IsNull || !world.IsAlive(m)) continue;
+                if (enginePacked != 0 && (long)m.PackedValue == enginePacked) continue;                                        // ⛔ the engine is not a stretcher bearer
+                if (world.HasComponent<PassengerBuffer>(m) && world.GetComponentRO<PassengerBuffer>(m).Count > 0) continue;   // his hands are full
+                return m;
+            }
+            return default;
+        }
+
+        /// <summary>⭐ ONE TICK — §16b's sequence: rescue while anyone is in the fire's danger, then set the engine to work.</summary>
+        public static NodeStatus Tick(ref FireResponseParams p, ref FireResponseState s, Entity self, EntityRepository world)
+        {
+            var phase = (Phase)s.Phase;
+            if (phase == Phase.Done) return NodeStatus.Success;
+
+            // ⭐ FR-2 — RESCUE FIRST, before the engine is set to work. The one exception to C1.
+            var casualty = CasualtyInDanger(world, p.Scene, p.SearchMetres);
+            if (!casualty.IsNull)
+            {
+                var crew = FreeCrewman(world, self, p.EnginePacked);
+                if (!crew.IsNull)
+                {
+                    string json = CarryJson(world, casualty, p.Ccs);
+                    if (!CommandOrders.Gave(world, self, crew, BehaviorNames.CarryCasualty, json))
+                        CommandOrders.Assign(world, self, crew, BehaviorNames.CarryCasualty, json, newOrder: true);
+                }
+                s.Phase = (byte)Phase.Rescue;
+                return NodeStatus.Running;                     // ⛔ the engine is not set to work while a man lies in the fire
+            }
+
+            // ⭐ FR-1 — nobody left in danger: the engine fights the fire (Firefight drives it up, puts the crew out, plays the monitor)
+            s.Phase = (byte)Phase.Fight;
+            if (s.EngineWorking == 0)
+            {
+                if (p.EnginePacked == 0) { s.Phase = (byte)Phase.Done; return NodeStatus.Success; }   // ⭐ no engine named: the play rescued, and that is all it was given
+                var engine = new Entity((ulong)p.EnginePacked);
+                string json = FirefightJson(p.Scene, p.SearchMetres);
+                if (!CommandOrders.Gave(world, self, engine, BehaviorNames.Firefight, json))
+                    CommandOrders.Assign(world, self, engine, BehaviorNames.Firefight, json, newOrder: true);
+                s.EngineWorking = 1;
+            }
+            return NodeStatus.Running;
+        }
+
+        /// <summary>The <c>CarryCasualty</c> order json: who, and where to bring him.</summary>
+        public static string CarryJson(EntityRepository world, Entity casualty, Vector3 ccs)
+        {
+            int id = world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(casualty)
+                ? world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(casualty).Value : 0;
+            return System.FormattableString.Invariant($"{{\"casualty\":{id},\"x\":{ccs.X:0.###},\"y\":{ccs.Y:0.###},\"z\":{ccs.Z:0.###}}}");
+        }
+
+        /// <summary>The <c>Firefight</c> order json: the burning house and how far its fire counts.</summary>
+        public static string FirefightJson(Vector3 scene, float searchMetres)
+            => System.FormattableString.Invariant($"{{\"Target\":[{scene.X:0.###},{scene.Y:0.###},{scene.Z:0.###}],\"SearchMetres\":{searchMetres:0.###}}}");
+    }
+}
