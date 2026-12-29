@@ -396,6 +396,7 @@ are what keeps the squads alive, as for real.
 | **R-2** | the trench result's leg heading goes in `EqsResult.SignatureToken` (16 bits, meaningful only when the cover kind is a trench kind) — never in `Flags`; a rail pins that the trench templates run no other test |
 | **R-3** | `Score` = (the query's reach − the distance along the trench), so the NEAREST vertex ranks first |
 | **R-4** | ⭐ `GrenadeRules.Hurts` counts the TERRAIN shadow (`AreaEffect.TerrainShadow`) — the trench earth shields a man round the bend; a rail: a thrower 3 m from a bend may throw round it. ⚠ shared with the room drill (more throws allowed only where earth truly shields) |
+| ↳ **R-4 as built** (`CE-13042`, `2026-12-29`) | 📐 measured: FRAGMENTS round a bend were never vetoed — the earth is a ground crossing on the trace, `FragmentTransmission` stops them; the STUN prediction lacked the shadow ⇒ `Hurts` now applies `TerrainShadow` to a standing man's top (= the burst; errs safe). ⚠ a shallow bend shades weakly (0.55 / 0.79 at 2 / 3 m): a 6 s stun still stuns there — the burst's law |
 | **R-5** | `UseJammer` switches his jammer by a command (`BatchContext.Later`); a serial system owns the emission record |
 | **R-6** | TF-13: rebuild the cover cells into a copy and swap it in the serial pre-pass |
 | **R-7** | the CHALLENGE / ANSWER calls are exempt from the hush and alone rules |
