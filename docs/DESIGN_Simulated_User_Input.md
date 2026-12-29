@@ -385,10 +385,15 @@ the station to S (that skips A's bus, the CE-1993 trap this section closed).
 | at the return, `DeviceTickSystem.cs:71`: the device clock went backwards ⇒ `Merge.ForgetAll()` | logged 40 ms after `returned to the live point` |
 | the first differing H5 snapshot is the return instant (t = 12.0167 s): `DeviceInputBinding` `Script`/`Heard 1` → `Virtual`/`0` | it stays so until the source's next heal (≤ 1 s wall) |
 
-⇒ A hold buffer changes nothing here (built, measured: the same H5 diff; then removed). ⏳ **Open, needs a decision** (CE-6671): (a) a return from a review keeps what
-the merge heard (restamp, not forget) — the device tick is not ui's code; (b) the H5 comparison lists `DeviceInputBinding` as not carried (it is wall-derived,
-R-3120). Lean (b): the value is a liveness read of the wall clock, not replayed world state. ⚠ The same diff also shows the device's behaviour restarted on the
-return (`BehaviorState.InstanceId` 2 → 3), which neither option covers.
+⇒ A hold buffer changes nothing here (built, measured: the same H5 diff; then removed).
+
+**DECIDED and BUILT *(coordinator + ui, `2026-12-29`; CE-6671)*:**
+
+| what | as built |
+|---|---|
+| `DeviceInputBinding` | a derived reading of the input timers, which pause in a review and re-heal on the next input ⇒ H5 lists it as **not carried** (`ScenarioGolden.DerivedReadings`), never a difference |
+| the device behaviour restarting on the return (`InstanceId` 2 → 3) | real: ui's CE-6672 `RestartIfReconfigured` compared `DeviceParams` by REFERENCE and a restore gives a new, equal record ⇒ compared by VALUE now (📐 logged: `equal=True had={"fireModes":11} now={"fireModes":11}`) |
+| measured after | the T76 review repro: `return exact`. ⚠ `after different` stays: the trainee bodies' `SopState` / `RecentSenses` are two ticks off after the resume — present before this change, not investigated |
 
 ## 9. AS BUILT — TI-2 (ui, `2026-11-30`) *(supersedes §2's class picture and §6 R-5 / R-6 / R-8 where they differ)*
 

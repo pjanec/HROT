@@ -256,6 +256,12 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, devices.Restarts);                                           // the same record: no restart
             Assert.Equal(run, w.GetComponentRO<BehaviorState>(d).InstanceId);
 
+            // ⭐ CE-6671 — a restore (a review return) gives a NEW record object with the SAME params: no restart, the run keeps its id. 🔴 Red-proof: compare by reference ⇒ red.
+            w.SetManagedComponent(d, new DeviceParams { Json = "{\"zoom\":5}" });
+            Frame(); Frame();
+            Assert.Equal(0, devices.Restarts);
+            Assert.Equal(run, w.GetComponentRO<BehaviorState>(d).InstanceId);
+
             w.SetManagedComponent(d, new DeviceParams { Json = "{\"zoom\":10}" });
             Frame(); Frame();
             Assert.Equal(1, devices.Restarts);
