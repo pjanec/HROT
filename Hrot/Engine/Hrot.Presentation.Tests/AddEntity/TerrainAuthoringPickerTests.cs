@@ -36,6 +36,18 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
 
     private IReadOnlyList<TerrainPick> Shipped() => TerrainPickCatalog.Build(new[] { ContentLayout.TerrainRecipeAssets(_src) }, new[] { ContentLayout.BuildingAssets(_src) });
 
+    /// <summary>⭐ <c>CE-6702</c> — a template an earthwork places is not also a house tile: <i>Underground garage</i> stands once.
+    /// 🔴 Red-proof: the skip in <c>TerrainPickCatalog.Build</c> removed ⇒ two.</summary>
+    [Theory]
+    [InlineData("Underground garage")]
+    [InlineData("Underground post")]
+    [InlineData("Bunker")]
+    public void CE6702_AnEarthworksTemplate_IsNotAlsoAHouseTile(string name)
+    {
+        var pick = Assert.Single(Shipped(), p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(TerrainPickCatalog.Earthworks, pick.Group);
+    }
+
     // ── U-1: the groups ────────────────────────────────────────────────────
 
     [Fact]
@@ -43,7 +55,7 @@ public sealed class TerrainAuthoringPickerTests : IDisposable
     {
         var picks = Shipped();
         var recipes = Directory.EnumerateFiles(ContentLayout.TerrainRecipeAssets(_src), "*.recipe.json").Select(f => Path.GetFileName(f)[..^".recipe.json".Length]).Where(id => id is not ("street-clutter" or "undergrowth")).OrderBy(x => x).ToArray();   // ⭐ CE-5007: the scatter-only recipes are the scatter tool's, not Block tiles
-        var templates = Directory.EnumerateFiles(ContentLayout.BuildingAssets(_src), "*.building.json").Select(f => Path.GetFileName(f)[..^".building.json".Length]).OrderBy(x => x).ToArray();
+        var templates = Directory.EnumerateFiles(ContentLayout.BuildingAssets(_src), "*.building.json").Select(f => Path.GetFileName(f)[..^".building.json".Length]).Where(id => id is not ("bunker" or "underground-post" or "underground-garage")).OrderBy(x => x).ToArray();   // ⭐ CE-6702: an earthwork places those
         Assert.NotEmpty(recipes);
         Assert.Equal(recipes, picks.Where(p => p.Kind == TerrainPickKind.Block).Select(p => p.Id).OrderBy(x => x).ToArray());
         Assert.Equal(templates, picks.Where(p => p.Kind == TerrainPickKind.House).Select(p => p.Id).OrderBy(x => x).ToArray());
