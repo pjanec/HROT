@@ -158,6 +158,18 @@ namespace Fdp.Tests
             Assert.Equal((2f, 0L, (string?)null), (back.Waypoints[1].X, back.Waypoints[1].Hold.Ref, back.Waypoints[1].Hold.Spec));
         }
 
+        public sealed record SpecHolder { public Fdp.Core.RefSpec Exact { get; init; } public Fdp.Core.RefSpec Key { get; init; } public Fdp.Core.RefSpec None { get; init; } }
+
+        /// <summary>⭐ <c>CE-6701</c> — a reference's GUID survives the managed serializer (a preview's exit, a replay): <c>RefSpec</c> overlays
+        /// its GUID and its key, and the key read after the GUID wiped it. 🔴 Red-proof: drop <c>ReadRefSpec</c> ⇒ the Exact comes back empty.</summary>
+        [Fact]
+        public void CE6701_ARefSpec_KeepsItsGuid_ItsKey_AndNone()
+        {
+            var v = new SpecHolder { Exact = Fdp.Core.RefSpec.ByExact(System.Guid.Parse("2cc55e5d-1b1e-4b16-8bb4-fbda540ea890")), Key = Fdp.Core.RefSpec.ByKey("BlueHQ") };
+            var back = RoundTrip(v);
+            Assert.Equal((v.Exact.ToString(), "@BlueHQ", true), (back.Exact.ToString(), back.Key.ToString(), back.None.IsNone));
+        }
+
         [Fact]
         public void ARecord_IsClonedByReference()
         {

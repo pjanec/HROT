@@ -83,6 +83,8 @@ namespace Fdp.Core.FlightRecorder
         
         private static Action<T, BinaryWriter> GenerateSerializer<T>()
         {
+            if (typeof(T) == typeof(Fdp.Core.RefSpec)) return (Action<T, BinaryWriter>)(object)(Action<Fdp.Core.RefSpec, BinaryWriter>)WriteRefSpec;
+
             var type = typeof(T);
             var instance = Expression.Parameter(type, "instance");
             var writer = Expression.Parameter(typeof(BinaryWriter), "writer");
@@ -131,8 +133,39 @@ namespace Fdp.Core.FlightRecorder
                 Expression.Block(block), instance, writer).Compile();
         }
         
+        /// <summary>⭐ <c>CE-6701</c> — <see cref="Fdp.Core.RefSpec"/> OVERLAYS its GUID and its key, and the key is a fixed buffer with no member:
+        /// written member by member, a key was not written at all, and on the way back the empty key (assigned last) wiped the GUID — so every
+        /// reference in a recorded managed component (a route's <c>HoldUnit</c>) came back empty after a preview's exit or in a replay, and the
+        /// next save wrote a file that would not load. The bytes are as before (Bound, Exact, Form) plus, for a Key or Param form only, its
+        /// text.</summary>
+        private static void WriteRefSpec(Fdp.Core.RefSpec value, BinaryWriter writer)
+        {
+            writer.Write((byte)value.Bound);
+            writer.Write(value.Exact.ToByteArray());
+            writer.Write((byte)value.Form);
+            if (value.Form is Fdp.Core.RefForm.Key or Fdp.Core.RefForm.Param) writer.Write(value.Key.ToString());
+        }
+
+        private static Fdp.Core.RefSpec ReadRefSpec(BinaryReader reader)
+        {
+            var bound = (Fdp.Core.RefForm)reader.ReadByte();
+            var exact = new Guid(reader.ReadBytes(16));
+            var form = (Fdp.Core.RefForm)reader.ReadByte();
+            object box = default(Fdp.Core.RefSpec);
+            var type = typeof(Fdp.Core.RefSpec);
+            type.GetField(nameof(Fdp.Core.RefSpec.Bound))!.SetValue(box, bound);
+            type.GetField(nameof(Fdp.Core.RefSpec.Form))!.SetValue(box, form);
+            if (form is Fdp.Core.RefForm.Key or Fdp.Core.RefForm.Param)
+                type.GetField(nameof(Fdp.Core.RefSpec.Key))!.SetValue(box, new Fdp.Core.FixedString32(reader.ReadString()));
+            else
+                type.GetField(nameof(Fdp.Core.RefSpec.Exact))!.SetValue(box, exact);
+            return (Fdp.Core.RefSpec)box;
+        }
+
         private static Func<BinaryReader, T> GenerateDeserializer<T>()
         {
+            if (typeof(T) == typeof(Fdp.Core.RefSpec)) return (Func<BinaryReader, T>)(object)(Func<BinaryReader, Fdp.Core.RefSpec>)ReadRefSpec;
+
             var type = typeof(T);
             var reader = Expression.Parameter(typeof(BinaryReader), "reader");
             
