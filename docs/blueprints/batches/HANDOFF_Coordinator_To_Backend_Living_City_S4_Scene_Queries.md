@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: S4's scene-plan queries, ahead of the planner (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"Backend seems.finished, what next"*. Your S3 rows are all in (CE-13308…CE-13311).
+Dispatched at `7efbd178bf`. 🔒 User, `2026-12-29`: *"Backend seems.finished, what next"*. Your S3 rows are all in (CE-13308…CE-13311).
 
 **What it is:** every place an incident scene needs — the rendezvous point, the casualty clearing station, the landing site, the vehicle and engine stands, the
 hazard area — found by EQS queries solved on the SimHost (R-3151) from the incident point alone. Behaviors' planner (S4, after its HQ row CE-13315) composes them
