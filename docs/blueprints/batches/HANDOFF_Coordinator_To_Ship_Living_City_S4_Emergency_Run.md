@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: Living City S4's emergency run, in parallel (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"Ship lane and terrain lane are gree they could help with something"*.
+Dispatched at `cc86b933b8`. 🔒 User, `2026-12-29`: *"Ship lane and terrain lane are gree they could help with something"*.
 
 **What it is:** ONE shared `EmergencyRun` behaviour for the ambulance, the police car and the fire engine — out of its bay onto SUMO with beacon and siren, wait at
 the rendezvous point, our own path in to its stand, back out, and home (with priority only when it carries a P1 / P2). Started by a Trigger with marker points

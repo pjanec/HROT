@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → terrain: Living City S5's night — street lights and lit windows (`2026-12-29`, R-4456)
 
-Dispatched at `<DISPATCH>`. 🔒 User, `2026-12-29`: *"Ship lane and terrain lane are gree they could help with something"*.
+Dispatched at `cc86b933b8`. 🔒 User, `2026-12-29`: *"Ship lane and terrain lane are gree they could help with something"*.
 
 **What it is:** a town at night — street lights along its roads and windows lit by the hour, derived from the road net and the buildings at load (never authored),
 drawn through the EXISTING scene-light list (Sensor_View §9) and exported to the IG. ⛔ No second light model; ⛔ perception unchanged in this batch.
