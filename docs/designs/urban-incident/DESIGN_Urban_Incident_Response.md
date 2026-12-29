@@ -1435,6 +1435,60 @@ roofs, frames, set-back, hunters, shoot-and-move, a 900-line staged ask machine.
 `HoldTheLineBehavior` and `CoveragePosts` as §22.1 draws it, and takes nothing from `DefencePosts`. ⚠ If the cordon ever needs men ASSIGNED to posts by coverage,
 `DefencePlan.PickAll`'s nearest-free assignment is the piece to lift — not the table.
 
+#### 22.1b How a post is GIVEN and FACED — the commander→member seam, measured *(aero, `2026-12-29`; build-state: READY-TO-BUILD — R-4456)*
+
+⚠ **§22.1's class diagram draws `SecureSceneBehavior --> HoldTheLineBehavior : one per post, facing OUT` and says nothing about HOW.** Three things were
+measured before writing any of it, and two of them change what gets built.
+
+| the question | measured | consequence |
+|---|---|---|
+| how does a commander make a subordinate run a named behaviour? | **`AssignTacticalIntentEvent`** — `{ Entity = member, IntentId = "<BehaviorName>", JsonParams, Origin = BehaviorOrigin.Superior }`, published on the bus (`HillAttackCommanderNodes.cs:155` is the precedent: dispatch, then watch `BehaviorState.ActiveBehaviorHash` for the run to start) | ⭐ a **bus publish**, so the cross-entity effect is a command, never a direct write — the parallel rule is met by construction |
+| does `HoldTheLine` carry a post, or a facing? | ⛔ **neither.** `HoldTheLineParamsJsonDto` is `Reach` + `Hold` only; the post is "where he stood when the behaviour started" (`HoldTheLineBehavior.cs:82`) | ⇒ the man is MOVED to his crossing first, and the behaviour is assigned on arrival; **the facing must come from somewhere else** |
+| what makes a posted man FACE a direction? | **`SetEngagementAreaEvent`** with `Origin = Superior` — the one seam a commander already uses for a member's sector (`SquadManeuverRunner.Sector`, CE-2302 / DA-24) | ⭐ "facing out" = an arc centred on the OUTWARD bearing (scene → his post). ⛔ No new facing mechanism |
+
+⛔⛔ **REJECTED: posting the men with a squad play's `MemberOrderKind.Watch`** *(it looked right — `MemberOrder` already carries `Point` + `Sector`, and `SquadDefend`
+posts its men exactly so)*. 🔴 **The one fact that killed it: `EscalationLadder.Watch` has exactly ONE production caller — `HoldTheLineBehavior.cs:90`.** A
+`Watch`-posted policeman therefore **never warns anybody**; the gate's own ladder (`AimAndFireExecutor.cs:791`) applies only when he is already FIRING. ⇒ a cordon
+of `Watch` posts would stand silent, and *"a civilian walking in is warned and turns away"* is an expect row of `ir-police-cordon`. **§22.1's diagram was right.**
+
+```mermaid
+sequenceDiagram
+  participant P as police commander (SecureScene)
+  participant E as EQS (FindRoadCrossings, SimHost)
+  participant B as the bus
+  participant M as policeman i
+  P->>E: ask ONCE — scene in slot 1, radius = the outer ring
+  E-->>P: the crossings, nearest first
+  P->>P: CoveragePosts fills any gap wider than the SOP's
+  loop one per post, while he has no post
+    P->>B: AssignTacticalIntent MoveToLocation(post i), Origin Superior
+    B->>M: he walks to the crossing
+    M-->>P: within PostRadius of it
+    P->>B: AssignTacticalIntent HoldTheLine, Origin Superior
+    P->>B: SetEngagementArea arc round the OUTWARD bearing, Origin Superior
+    B->>M: he holds the post, facing out, warning what he sees
+  end
+  P->>P: every post held?
+  P->>B: scene secure (PD-6)
+```
+*What the picture shows that the prose hid: **two assignments per man, not one** — the move must finish before `HoldTheLine` starts, because the behaviour takes
+his post from where he is standing. And the facing is a THIRD message, on the sector seam, not a parameter of the behaviour.*
+
+```mermaid
+graph TD
+  SS[SecureScene on the commander] -->|AssignTacticalIntentEvent| BUS[the bus]
+  SS -->|SetEngagementAreaEvent| BUS
+  BUS --> ING[the behaviour ingress] --> MAN[policeman: MoveToLocation, then HoldTheLine]
+  MAN --> LAD["EscalationLadder.Watch — HoldTheLine's ONLY production caller"]
+  SS -.->|"rejected: a Watch order never reaches the ladder"| LAD
+  style LAD fill:#fdd
+```
+*What the picture shows that the prose hid: the warning ladder hangs off **one** behaviour. Any post route that does not end in `HoldTheLine` is a silent cordon,
+whatever else it gets right.*
+
+⭐ **Still to decide when built, and small:** the outward arc's half-width, and whether `Hold` (how far he may be drawn off, default 3 m) wants a cordon value.
+Both are SOP params with a PLAN §7 default, per the handoff.
+
 ### 22.2 Row 2 — inside the cordon (CE-13320, PD-5) *(build-state: READY-TO-BUILD — R-4456)*
 
 ⭐ **The one writer**: the cordon implements **`IRoadClosureSource`** and is handed to `BridgeClosureSystem` through its existing `sources` list
