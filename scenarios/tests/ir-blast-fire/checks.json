@@ -1,6 +1,6 @@
 {
- "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a720.4 (CE-13311, IR-6) - a burst lights the burnable rooms within its warhead's ignition reach; the house-fire model (CE-3906) spreads them.",
- "runFor": 70,
+ "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a720.4 (CE-13311, IR-6) - a burst lights the burnable rooms within its warhead's ignition reach; the house-fire model (CE-3906) spreads them. \u2b50 CE-13331 (ship): the RESPONSE half. The first six rows are backend's and are UNTOUCHED. \u26a0 The rescue rows live in ir-fire-rescue \u2014 measured here, the charge kills a man at 16 m, past the fire's 15 m danger, so no LIVING casualty is stageable beside it.",
+ "runFor": 240,
  "golden": false,
  "expect": [
   {
@@ -68,6 +68,28 @@
    "within": 1,
    "after": 25,
    "before": 60
+  },
+  {
+   "name": "(R) the fire commander runs the one shared FireResponse",
+   "on": "task",
+   "who": "Fire Commander",
+   "is": "FireResponse"
+  },
+  {
+   "name": "(R) the engine is NOT set to work before the house is alight",
+   "never": {
+    "on": "task",
+    "who": "Engine 1",
+    "is": "Firefight"
+   },
+   "before": 3
+  },
+  {
+   "name": "(R) and once it IS alight, the engine is set to work",
+   "on": "task",
+   "who": "Engine 1",
+   "is": "Firefight",
+   "after": 5
   }
  ]
 }
