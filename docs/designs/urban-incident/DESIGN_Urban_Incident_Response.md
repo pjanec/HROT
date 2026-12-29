@@ -802,3 +802,59 @@ stock, and the scene commanders are roles given to whoever arrives first, never 
 | **IR-39** | the HQ | a macro `services/emergency-services` placed once per city scenario | an HQ authored in every scenario — the duplication the user names |
 | **IR-40** | the HQ's roster | stations place themselves under the HQ of their area at run start | an authored roster — ties the macro to one map |
 | **IR-41** | scene commanders | a role the HQ gives to the first arriving group's leader of each service | separate commander entities — nothing for them to be before anyone arrives |
+
+
+### 19.1 S1 build — station types, launch and recovery *(backend, `2026-12-29`; CE-13294 / CE-13295 / CE-13296; build-state: READY-TO-BUILD — R-4453, PLAN_Living_City §6.1 / §6.4 D-1…D-3, D-15…D-18, D-25)*
+
+⭐ The station is the drone post's twin. Every box below except `StationDto` and `StationLaunch` exists; the stock and the launch are generalised IN PLACE (D-16: no persisted name changes).
+
+```mermaid
+classDiagram
+  class StationType { <<TKB 8829 hospital · 8831 fire · 8832 police · 8833 news>> }
+  class StationDto { <<NEW TKB descriptor>> Service · PadForwardM · PadSideM · PadHeightM (0 = no pad) }
+  class DroneHqDto { <<existing>> LaunchForwardM · LaunchSideM = the BAY point }
+  class DroneStockDto { <<existing>> type to count }
+  class DroneStock { <<existing component, recorded>> Count0..n · Launched }
+  class HospitalDto { <<section 10>> beds by priority }
+  class StationLaunch { <<NEW behaviour on the station>> order: type, count, crew, play + params }
+  class DroneStrikeGroups { <<existing>> Request · Launch: ONE creation for group + items }
+  class DroneStrikeGroupSystem { <<existing>> Settle · TryRecover generalised per kind · TryDissolve }
+  class DoorPassageSystem { <<existing, CE-13292>> opens the Garage door on the vehicle's path }
+  StationType --> StationDto
+  StationType --> DroneHqDto
+  StationType --> DroneStockDto
+  StationType --> HospitalDto : hospital only
+  DroneStockDto --> DroneStock : translated
+  StationLaunch ..> DroneStrikeGroups : Request (a follow-up after the phase)
+  DroneStrikeGroups ..> StationDto : an aircraft launches at the pad, a vehicle at the bay
+  DroneStrikeGroupSystem ..> DroneStock : +1 and vehicle + crew removed
+  DoorPassageSystem ..> StationLaunch : the bay door opens for the leaving vehicle
+```
+*What the picture shows: a station adds one descriptor (where its roof pad is) and one order behaviour; the stock, the one-request launch and the return are
+the drone post's, with "home" decided per kind.*
+
+| | ⭐ rule |
+|---|---|
+| the link | the station entity's scenario `@Key` = the building placement's `label` (D-3); a rail resolves the building from the station |
+| launch | the operator orders the station (`do` row with `$doOrdersAreOperatorInputs`, D-25); `StationLaunch` asks `DroneStrikeGroups.Request` for the type × count; the vehicle is created WITH its crew aboard in ONE request (the ShipToShore `extras` precedent — runtime creation returns no ids); a vehicle at the bay point, an aircraft at the pad (`PadHeightM` above the station's ground); the group is subordinated to the STATION and runs the order's play (S1: the scenario's authored mission plan) |
+| the bay door | nothing new: the vehicle's path leaves through the bay's closed Garage door, which `DoorPassageSystem` opens (CE-13292) |
+| home | a DRONE: unchanged (landed, unflown, near the launch point) · a GROUND VEHICLE: idle within the recovery radius of the bay point AND the bay's Garage door shut · an AIRCRAFT: landed within the radius of the pad; then the stock +1 and the vehicle AND every man aboard removed |
+| parallel | the request and every stock change run as a follow-up after the phase (`ParallelReadCheck.CurrentBatch.Later`, R-4212) |
+
+```mermaid
+sequenceDiagram
+  participant O as operator (do row)
+  participant S as station entity
+  participant G as DroneStrikeGroups
+  participant V as ambulance + 2 crew
+  participant D as DoorPassageSystem
+  participant R as DroneStrikeGroupSystem
+  O->>S: StationLaunch(type ambulance, 1, crew 2, play = mission plan)
+  S->>G: Request (follow-up): stock - 1, ONE creation request
+  G-->>V: created at the bay, crew aboard, group under the station
+  V->>D: path through the bay's closed Garage door
+  D-->>V: door opens, it drives its plan out and back
+  V->>R: idle at the bay, door shut again
+  R->>S: stock + 1, vehicle and crew removed
+```
+*What the picture shows: one operator order to one removal; the only new decision is when a vehicle counts as home.*
