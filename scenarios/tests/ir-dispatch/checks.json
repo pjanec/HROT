@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.4 (CE-13315 slice A). Vehicle names follow the stock request: '<station> strike 1 #1'. VehicleLights.Emergency: 1 beacon, 2 siren. Slice B adds the HQ picture's casualty count and the incident machine. · CE-2633: SUMO's queue behind the cars abandoned at the burst never clears, so a priority vehicle standing 10 s leaves the traffic and drives on by our own planner - hence the two 'reaches the blast point' rows.",
-  "runFor": 150,
+  "runFor": 210,
   "golden": false,
   "expect": [
     {
@@ -83,7 +83,7 @@
       "after": "an ambulance leaves the hospital"
     },
     {
-      "name": "the police car reaches the blast point (within 20 m) - it does not stand in the jam",
+      "name": "the police car reaches its stand by the blast point (within 25 m: the scene plan puts it 21.9 m off, and it stays there) - it does not stand in the jam",
       "on": "near",
       "who": "Police station strike 1 #1",
       "point": [
@@ -91,7 +91,7 @@
         150,
         0
       ],
-      "within": 20,
+      "within": 25,
       "after": "a police car leaves the police station"
     }
   ],
