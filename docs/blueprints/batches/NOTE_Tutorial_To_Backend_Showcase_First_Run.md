@@ -94,3 +94,9 @@ What still stops the chain, from the brain journals:
 | 3 | **the police car does not stay** | at its stand about 136 s, home again by 215 s. Nothing at the scene but two men on foot; the cordon has no car |
 | 4 | **the paramedics run after walking wounded** | called at 281 s; at 523 s one is at (852, 142), 330 m from the square. That is your CE-13361 |
 | 5 | **a blocked fire engine gives up for good** | `FailedBlocked` at (712, 640), never tried again. The spot was my bad placing (the garage building stands across that street; the fire station is moved now), but it stood there for 400 s without another attempt |
+
+## 11. A station launches onto a vehicle that is passing its bay *(`2026-12-30`)*
+
+With hospital, fire station and police station side by side on one street, the regression run scored 15 of 21 and lost the second ambulance at 92.5 s. A diagnostic run stopped at 95 s shows it: the ambulance is at x ≈ 290 in front of the fire station's bay (y ≈ 421, not on the street at y 400) when the engine appears there; both are damaged in the same quarter second, the ambulance fatally.
+
+Two general faults, both yours or behaviors': **a station does not look whether its bay front is free before it launches**, and §6 item 3 again, **vehicles drive along the forecourts instead of the street**. The showcase now has each service on its own street, so it no longer shows this; any scenario with two stations next to each other will.
