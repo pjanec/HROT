@@ -1837,6 +1837,14 @@ only their own entity, which is what the parallel rule asks for and also what ma
 ⚠ **A defect the rails caught before any scenario did:** the sentry's cool-down blocked his FIRST shout, because `now - LastWarned` is 0 at sim
 time 0 — a sentry posted at the start of a run would have stood mute. ⇒ an explicit `HasWarned` flag.
 
+⛔⛔ **A DEFECT I SHIPPED, found by BACKEND and not by me** *(`2026-12-30`)*: hearing is a **CROSS-ENTITY READ**, and I never declared it.
+`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 --verify ir-police-cordon` **crashed in 30 s** — *"a read of Utterance on entity 1 while processing 33 —
+the type is not in the declared last-tick mask"* — at `Utterances.HeardWithin` ← `WarnedOff`. ⇒ `Utterance` is now declared in `BrainReads`,
+as a **LAST-TICK** read because a speaker writes his own in this phase (`WarnAnyoneTooClose`) — ⭐ which is also right in the world: a man hears
+a shout a moment after it is made, never the instant it leaves the mouth. ✅ The cordon now passes WITH the checks on.
+⚠ **The miss was mine and it was procedural**: CLAUDE.md requires every new behaviour's rails to run under those checks, and I ran neither when
+I built this. ⛔ A green ordinary run says nothing about a parallel read.
+
 ⭐ **Rails `CordonWarningTests` 4/4, three red-proved** (the earshot test, the `Warn` flag, the direction stamp).
 ⭐ **`ir-police-cordon` 12/12** — the two new rows are realism: *an onlooker near a post is warned off and disperses* (t 24.25 s) and *he ends
 FURTHER from the post than he started* (t 180 s).
@@ -2765,4 +2773,27 @@ and without this change. Measured, not assumed.
 | ⛔ **a car the station LAUNCHED never takes an ordered behaviour** (`CE-15038`): ordered `CityPatrol` at 30 s — to the car AND to its unit — it does not move until the HQ dispatches it at 120 s. ⇒ **the HQ can only send cars it launched, and those cannot patrol**, so *"a call near one sends THAT patrolling car"* cannot be shown yet. The scenario proves the beat and the answer SEPARATELY and says so | |
 
 | ⭐ a defect of my own, fixed | the first draft treated *"not the corner I have just left"* as a RULE: on a short street every candidate was within `SameSpotM` of the last leg, nothing was chosen, and the car **parked for good after one leg** (📐 measured). It is now a PREFERENCE — the best in-district candidate is taken anyway and the memory of the last leg cleared |
+
+### 24.6 `OnLaunch` — what a station's launched vehicles DO *(drone, `2026-12-30`; CE-13316, `ir-shift` 4/4)*
+
+⛔⛔ **SUPERSEDES §19.2/§19.3's *"with no play — the operator orders the vehicle"*** for a station that authors `OnLaunch`. ⭐ The old contract is the
+DEFAULT and is unchanged: `OnLaunch` empty ⇒ no play, exactly as before.
+
+| ⭐ why it had to exist | |
+|---|---|
+| 📐 **A trigger cannot order a launched vehicle AT ALL** (`CE-15041`, measured): an order's target is `"@Key"`, `"^param"` or an entity GUID, and a car created at run time has **none of the three** | ⇒ *"the station's cars are on the beat"* had no way to be authored |
+| ⭐ **It rides the EXISTING seam, not a new one** | `DroneStrikeGroups.Launch` already carried a `play` for the GROUP (drone strikes) ⇒ `PlayEach` is its per-VEHICLE sibling, assigned in the same loop that already holds each member |
+| ⚠ **GROUP and PER-VEHICLE are NOT interchangeable** | 📐 measured: giving the GROUP a per-vehicle behaviour (`CityPatrol`) **CRASHED the sim** — `InvalidOperationException: Entity … missing NavigationIntent` — a unit is not a thing that drives. ⇒ that is why `PlayEach` exists beside `Play` rather than reusing it |
+
+```
+StationLaunch { Type, Count, OnLaunch: "CityPatrol" }
+   → StationLaunchPlan (component, id 507, NoScenario)      — the resolver writes it; a follow-up carries only (int, long)
+   → DroneStrikeGroups.Request(..., playEach: "CityPatrol")
+   → PendingStrikeGroup.PlayEach
+   → AssignBehaviorEvent per VEHICLE, Origin Superior
+```
+
+⭐ **Proved:** `ir-shift` **4/4** — both cars leave the yard and keep to their 400 m district. **Red-proved:** drop `OnLaunch` and the two drive rows fail
+(the cars sit in the yard). ⚠ **What this does NOT yet do:** the HQ still answers a call from STOCK, so a car already on the beat is not re-tasked —
+*"the call sends THAT patrolling car"* (IR-26's last row) stays open; `ir-patrol` covers the call being answered, separately.
 

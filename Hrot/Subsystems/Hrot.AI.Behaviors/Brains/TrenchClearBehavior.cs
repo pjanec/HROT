@@ -45,6 +45,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ Stage B (CE-13043's corners) — the file's step in the trench, the corner ahead and the leg it turns onto, where #1 holds short of
         /// it, where he stood when he asked (the file follows there), the way he asks toward, and how many corners are behind.</summary>
         public byte Step;
+        /// <summary>⭐ APPROACH (Trench Fighting §4 "Approach → Enter: at the trench") — 1 while the file closes up to a line short of the entry bay;
+        /// the line's centre and its side direction; when it started.</summary>
+        public byte Approaching;
+        public Vector3 ApproachAt, ApproachSide;
+        public SimInstant ApproachSince;
         public Vector3 Corner, Leg, HoldAt, Behind, Toward;
         public byte AtEnd, Corners;
         public SimInstant StepAt;
@@ -114,6 +119,10 @@ namespace Hrot.AI.Behaviors.Brains
         public const double ToThrowTimeoutSeconds = 30.0, ThrowTimeoutSeconds = 8.0, AfterBangSeconds = 0.5, FindTimeoutSeconds = 10.0;
         /// <summary>The grenade's thrown speed (m/s), for its flight time (the room drill's).</summary>
         public const float ThrowSpeed = 12f;
+
+        /// <summary>⭐ The file is at the trench when its centre is this close to the approach line (m); the approach is given up after this long (s).</summary>
+        public const float ApproachArrivedMetres = 5f, ApproachSpacingMetres = 2.5f;
+        public const double ApproachTimeoutSeconds = 150.0;
 
         public const byte GrenadeUndecided = 0, GrenadeToThrow = 1, GrenadeThrowing = 2, GrenadeThrown = 3, GrenadeDone = 4;
 
@@ -228,6 +237,13 @@ namespace Hrot.AI.Behaviors.Brains
             ushort phase = ctx.Squad.PhaseId;
             int rank = RankOf(in ctx, member);
             byte role = rank == 0 ? TrenchClearManeuver.RoleLead : member == p.Thrower ? TrenchClearManeuver.RoleThrower : TrenchClearManeuver.RoleFile;
+            if (phase == TrenchClearManeuver.PhaseGrenade && p.Approaching != 0)
+            {
+                // ⭐ APPROACH — the whole file to a line square to the enemy, short of the entry bay (#1 at its middle), on the surface; under fire the
+                //   bound (UnderFireMoveSystem) rushes and drops them, never a man walking up alone
+                float off = (rank - (LiveCount(in ctx) - 1) * 0.5f) * ApproachSpacingMetres;
+                return new MemberOrder { Kind = MemberOrderKind.AdvanceTo, Point = p.ApproachAt + p.ApproachSide * off, Speed = speed, RoleId = role, ArrivalRadius = 1.5f };
+            }
             if (phase == TrenchClearManeuver.PhaseGrenade && member == p.Thrower)
             {
                 if (p.GrenadeStep == GrenadeToThrow)
@@ -274,6 +290,7 @@ namespace Hrot.AI.Behaviors.Brains
             switch (p.GrenadeStep)
             {
                 case GrenadeUndecided:
+                    if (!Approached(ref p, ref ws, in ctx)) return false;   // ⭐ the file first closes up to the trench
                     if (!Decide(ref p, in ctx)) { p.GrenadeStep = GrenadeDone; return true; }
                     p.GrenadeStep = GrenadeToThrow;
                     p.StepSince = (SimInstant)ctx.Now;
@@ -341,6 +358,39 @@ namespace Hrot.AI.Behaviors.Brains
             p.ThrowFrom = from;
             p.Fuze = warhead.FuzeDelayS > 0f ? warhead.FuzeDelayS : 1.5f;
             return true;
+        }
+
+        /// <summary>⭐ APPROACH — true once the file is at the trench (its centre within <see cref="ApproachArrivedMetres"/> of the line
+        /// <see cref="ThrowBackMetres"/> short of the entry bay, on the squad's side) or the approach has run past its timeout; until then the file goes there.</summary>
+        private static bool Approached(ref TrenchClearParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
+        {
+            if (p.BayCount == 0) return true;
+            var centre = ctx.Centre(TrenchClearManeuver.ElementFile, out bool any);
+            if (!any) return true;
+            if (p.Approaching == 0 && p.ApproachSince == default)
+            {
+                var bay = p.Bay(0);
+                var back = Flat2(centre - bay);
+                p.ApproachAt = new Vector3(bay.X + back.X * ThrowBackMetres, bay.Y + back.Y * ThrowBackMetres, centre.Z);
+                p.ApproachSide = new Vector3(-back.Y, back.X, 0f);
+                p.ApproachSince = (SimInstant)ctx.Now;
+                if (Flat(centre - p.ApproachAt) <= ApproachArrivedMetres) return true;   // already there
+                p.Approaching = 1;
+                ws.Reissue = 1;
+                return false;
+            }
+            if (p.Approaching == 0) return true;
+            if (Flat(centre - p.ApproachAt) > ApproachArrivedMetres && ctx.Now - (double)p.ApproachSince < ApproachTimeoutSeconds) return false;
+            p.Approaching = 0;
+            ws.Reissue = 1;
+            return true;
+        }
+
+        private static int LiveCount(in SquadPlayContext ctx)
+        {
+            int n = 0;
+            for (int i = 0; i < ctx.Roster.Count; i++) if (ctx.Live(i, out _)) n++;
+            return n;
         }
 
         private static bool ThrowerLive(ref TrenchClearParams p, in SquadPlayContext ctx, out Entity man)

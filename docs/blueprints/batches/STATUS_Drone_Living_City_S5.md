@@ -13,13 +13,18 @@ current-answer: §1 the queue, §2 what is delivered
 | ✅ smoke | **75 / 76, 0 VOID** (`20261229-231357`). The one red, `ua-rpg-window` *"fires a second rocket"*, is **another lane's and already reported by them** (`91f9a528a1`, behaviors/hill-attack: *"the IFV fires back at 11.38 s"*) — an OUTCOME row under R-3130, not drone's |
 | 📋 older, still LIVE | [Tutorials Batch 1](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_1.md) · [Batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md) — ⚠ both already walked earlier in the programme; left LIVE for coordinator to close |
 
-### 1a. The orders thread — **three of my own rows refuted, one real finding, narrowed** *(drone, `2026-12-30`)*
-⭐ `CE-15038` · `CE-15039` · `CE-15040` — **all REFUTED, all mine**: orders land; `StationLaunch` honours `Count`; the station's key is `police`, not
-`@Police station`. 🔴 Every wrong framing came from measuring POSITION or from reading the wrong entity's journal.
-⭐ **The one real row is `CE-15041`** — an order to an unresolvable target is a SILENT no-op — and it is now NARROWED: `CommandVerbs.Order` already fails with
-*"target not found"*, ⛔ **but that code is never reached** (proved for a display name AND a well-formed GUID that is nobody, with the log verified present in the
-running dll). ⇒ the drop is UPSTREAM of the verb. ⚠ **I reverted my own fix rather than commit one I could not red-prove.**
-⏸ `ir-patrol` stays **5 / 5**; 6 / 6 needs either `CE-15041`'s fix or an `OnLaunch` param (`DECISIONS_Drone` §10). ⏸ `CE-13334` parked for the user.
+### 1a. Where the orders thread ended, and what is in flight *(drone, `2026-12-30`)*
+⭐ **`CE-15038/39/40/41` — ALL REFUTED or closed, and all were mine.** 🔴 The engine said it plainly at the FIRST run:
+`WARN | ScenarioLoadStep | … 1 behaviour problem(s) - admitted disabled: - <guid> Behavior 'Trigger': 'do' is invalid — step 0 ('Order'): EntityLink: '…' is
+neither "@Key", "^param" nor an entity GUID.` ⚠ **Five framings went by before I grepped for the right word.**
+⭐ **FIXED (the one real gap):** `scripts/scenario-regression.sh` now FAILS a run whose load disabled a behaviour slot (`[Gate] FAILED`, exit 1), quoting the
+engine's line — a regression must never pass with a dead Trigger. Red-proved both ways.
+⭐ **BUILT `CE-13316` (`OnLaunch`):** a station's launched shift goes straight on the beat — `ir-shift` **4/4**, red-proved; `ir-patrol` untouched at 5/5.
+⏳ **IN FLIGHT — `CE-13334` (the user chose the "starts active" switch, R-4463):** the three LC-2 macros gain a `call` param bound to the Emergency-call
+Trigger's `common.startActive` (`"^call"`, default `true` = today). ⭐ The switch and the binder may already carry it with NO engine change —
+`JsonParamSource.TryGet` deserializes the param node into the target type. ⚠ **Edits are PARKED in the scratchpad while `--smoke` runs** (a live macro edit
+would redden the running suite); they go back the moment it ends, then the A/B.
+📋 Open, not mine: `CE-15042` (the HQ answers from stock, so a patrolling car is never re-tasked — IR-26's last row).
 
 ## 2. Delivered this session *(all pushed, all scenario-proved, all red-proved)*
 | row | proof |
