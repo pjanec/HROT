@@ -79,6 +79,9 @@ namespace Hrot.AI.Behaviors.Brains
             public SquadPlayState BoundState;
             public SuppressAndManeuverParams Order;
             public SquadPlayState State;
+            /// <summary>⭐ <c>CE-13049</c> — after the assault, the trench assault (stage A: into the trench), when the enemy holds one.</summary>
+            public TrenchClearParams Trench;
+            public SquadPlayState TrenchState;
         }
 
         [BehaviorResolver(BehaviorNames.InfantrySquadAttack)]
@@ -89,6 +92,8 @@ namespace Hrot.AI.Behaviors.Brains
             block.State = default;
             block.Bound = default;
             block.BoundState = default;
+            block.Trench = new TrenchClearParams { TargetId = block.Order.TargetId, Speed = block.Order.Speed };   // ⭐ CE-13049
+            block.TrenchState = default;
             var place = (Vector3)order.Position;
             if (block.Order.TargetId == 0 && place != Vector3.Zero)
                 block.Bound = new BoundingOverwatchParams
@@ -112,6 +117,9 @@ namespace Hrot.AI.Behaviors.Brains
             => new BTreeBuilder<SquadAttackBlackboard, BTreeContext>()
                 .Sequence(s => s
                     .StatefulAction(bb => bb.Bound, bb => bb.BoundState, BoundToPlace)
-                    .StatefulAction(bb => bb.Order, bb => bb.State, SuppressAndManeuverBehavior.Run));
+                    .StatefulAction(bb => bb.Order, bb => bb.State, SuppressAndManeuverBehavior.Run)
+                    // ⭐⭐ CE-13049 / CE-13018 (Trench Fighting §4a) — the position held in a TRENCH: the squad gets INTO it (the bays asked, a grenade,
+                    //   the jump in); a threat held in no trench answers no bay and the attack ends as before
+                    .StatefulAction(bb => bb.Trench, bb => bb.TrenchState, TrenchClearBehavior.Run));
     }
 }
