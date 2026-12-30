@@ -107,6 +107,7 @@ namespace CarKinem.Systems
             _health = repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>();
             _convoy = repo.IsComponentTypeRegistered<CarKinem.Convoy.ConvoyTrail>();   // ⭐ CE-9001 (C-6)
             _animals = repo.IsComponentTypeRegistered<Fdp.Toolkit.Animals.AnimalState>();   // ⭐ CE-3457 — a world without animals never looks
+            _vehicleYield = repo.IsComponentTypeRegistered<VehicleParams>();                 // ⭐ CE-18117 — but a world with VEHICLES always brakes for one standing ahead
 
             // Read spatial grid from singleton (Data-Oriented dependency)
             if (!repo.HasSingleton<SpatialGridData>()) return;
@@ -263,6 +264,8 @@ namespace CarKinem.Systems
         private bool _convoy;
         [Fdp.Core.NotState("registration test read once at construction: is AnimalState registered")]
         private bool _animals;
+        /// <summary>⭐ <c>CE-18117</c> — a world that has vehicles at all: they brake for one standing ahead whether or not it has animals.</summary>
+        private bool _vehicleYield;
 
         /// <summary>⭐ R-249 — whether the movement model puts <paramref name="entity"/> on the surface: its ground-clamping flag, else yes.</summary>
         private bool Clamped(EntityRepository repo, Entity entity) => IsClamped(repo, entity, _clampFlags);
@@ -807,7 +810,10 @@ namespace CarKinem.Systems
             //   animal, a possessed hull (the player decides) or a rammer (RM-2). 📌 Before, a convoy drove at 6 m/s into a herd and only the herd's own
             //   fear cleared the lane (ua-animal-herd-road).
             bool nudging = false;   // ⭐ CE-18059 — at a walk past an animal that would not leave: never faster, whatever the avoidance asks
-            if (_animals && targetSpeed > 0f && !down && @params.Class != VehicleClass.Pedestrian && @params.Class != VehicleClass.Quadruped
+            // ⭐⭐ CE-18117 — the gate is no longer "_animals": the same scan now also brakes for a VEHICLE STANDING ahead, which must not depend on the
+            //   world having livestock. ⛔ `_animals` alone made the brake vanish in every world without animals — `lc-showcase-square` included, the very
+            //   scenario where three police cars and an ambulance hit a standing car.
+            if ((_animals || _vehicleYield) && targetSpeed > 0f && !down && @params.Class != VehicleClass.Pedestrian && @params.Class != VehicleClass.Quadruped
                 && nav.Mode != KinematicsMode.Manual && !RamOrder.On(repo, entity, out _))
             {
                 float yieldSpeed = AnimalYieldSpeed(repo, entity, pos2D, state.Speed < 0f ? -fwd2D : fwd2D, targetSpeed, spatialGrid, in @params);
@@ -2548,6 +2554,13 @@ namespace CarKinem.Systems
         }
 
         /// <summary>⭐ <c>CE-3457</c> — the gap (m) a yielding vehicle keeps between its nose and an animal in its way.</summary>
+        /// <summary>⭐⭐ <c>CE-18117</c> (R-4465, coordinator steer `2026-12-30`: ship owns it) — room left before a vehicle STANDING on the line (m, nose
+        /// to its centre), how far beside the lane one still blocks it, and the speed below which a vehicle counts as STANDING (m/s).
+        /// 📌 One defect in three places: the 2nd police car into the 1st (`ir-incident-medics` ~97 s), the ambulance into the standing police car
+        /// (`ir-dispatch`), three police cars and an ambulance at 10 m/s (`lc-showcase-square`).
+        /// ⚠ STANDING only — a queue of MOVING traffic stays SUMO's, exactly as <c>CE-13364</c> says of wrecks.</summary>
+        public const float VehicleYieldGapM = 4f, VehicleYieldSideM = 1.4f, VehicleStandingMps = 0.6f;
+
         public const float AnimalYieldGapM = 3f;
         /// <summary>⭐ <c>CE-3457</c> — an animal counts as IN the hull's way within its half-width plus this (m): a cow's half-width and a driver's margin.</summary>
         public const float AnimalYieldSideM = 1.2f;
@@ -2570,15 +2583,32 @@ namespace CarKinem.Systems
             for (int i = 0; i < n; i++)
             {
                 var (other, at) = near[i];
-                if (other.IsNull || other == self || !Fdp.Toolkit.Animals.Animals.IsAnimal(repo, other)) continue;
+                if (other.IsNull || other == self) continue;
+                // ⭐⭐⭐ CE-18117 — THE SAME YIELD, for a VEHICLE STANDING on his line. ⭐ It rides in THIS scan — one `QueryNeighbors`, no second pass —
+                //   and reuses CE-3457's envelope: an obstacle ahead is an obstacle ahead, animal or hull. ⇒ no new braking model.
+                // ⭐ EVERY vehicle, not only the emergency ones: this is the MUSCLE, so no host or behaviour can lack it.
+                bool animal = Fdp.Toolkit.Animals.Animals.IsAnimal(repo, other);
+                bool stopped = !animal && IsStandingVehicle(repo, other);
+                if (!animal && !stopped) continue;
                 var to = at - pos;
                 float along = Vector2.Dot(to, travel);
                 if (along <= 0f) continue;                                                       // behind the nose's line
-                if (MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + AnimalYieldSideM) continue;   // beside the lane
-                float gap = along - p.Length * 0.5f - AnimalYieldGapM;
+                float side = animal ? AnimalYieldSideM : VehicleYieldSideM;
+                float room = animal ? AnimalYieldGapM : VehicleYieldGapM;
+                if (MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + side) continue;   // beside the lane
+                float gap = along - p.Length * 0.5f - room;
                 best = MathF.Min(best, gap < 0.5f ? 0f : MathF.Sqrt(2f * decel * gap));   // inside the gap: stand
             }
             return best;
+        }
+
+        /// <summary>⭐⭐ <c>CE-18117</c> — <paramref name="e"/> is a VEHICLE and it is STANDING (under <see cref="VehicleStandingMps"/>). ⛔ Not a person,
+        /// not an animal: it carries <c>VehicleParams</c>. ⚠ A vehicle with no <c>SimVelocity</c> is standing by definition. 0 B, no LINQ: the hot path.</summary>
+        internal static bool IsStandingVehicle(EntityRepository repo, Entity e)
+        {
+            if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(e)) return false;
+            if (!repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(e)) return true;
+            return repo.GetComponentRO<SimVelocity>(e).Linear.Length() < VehicleStandingMps;
         }
 
         /// <summary>⭐ <c>CE-18059</c> — after this long (s) yielding to an animal that has not left, a vehicle nudges on at <see cref="NudgeMps"/> (a walk).</summary>

@@ -4540,6 +4540,51 @@ namespace CarKinem.Tests.Systems
             return n;
         }
 
+        /// <summary>⭐ <c>CE-18117</c> — a STANDING CAR on its line, parked for the rail (no AnimalState, so only the vehicle arm can see it).</summary>
+        private static Entity StandingCar(EntityRepository repo, Vector3 at)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Physics.Components.PhysicsCollider>()) repo.RegisterComponent<Fdp.Toolkit.Physics.Components.PhysicsCollider>();
+            var n = repo.CreateEntity();
+            repo.AddComponent(n, new VehicleState());
+            repo.AddComponent(n, new SimTransform { Position = at, Rotation = SimMath.FacingEast });
+            repo.AddComponent(n, new SimVelocity());
+            repo.AddComponent(n, new NavState { Mode = KinematicsMode.None });
+            repo.AddComponent(n, VehiclePresets.GetPreset(VehicleClass.PersonalCar));
+            repo.AddComponent(n, new Fdp.Toolkit.Physics.Components.PhysicsCollider { Radius = 1.2f, CollisionLayer = 1 });
+            return n;
+        }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-18117</c> (R-4465; coordinator steer `2026-12-30`, ship owns it) — A VEHICLE STOPS BEHIND ONE STANDING ON ITS PATH, and is not slowed
+        /// by one beside the lane. 📌 One defect in three places: the 2nd police car into the 1st (`ir-incident-medics` ~97 s), the ambulance into the
+        /// standing police car (`ir-dispatch`), three police cars and an ambulance at 10 m/s (`lc-showcase-square`).
+        /// ⭐ It rides in <c>CE-3457</c>'s own scan and envelope — an obstacle ahead is an obstacle ahead, animal or hull.
+        /// 🔴 Red-proof: the vehicle arm removed ⇒ it drives through the standing car at speed.
+        /// ⚠ NO animals in this world, deliberately: it also pins the widened gate (`_animals` alone made the brake vanish where there is no livestock).
+        /// </summary>
+        [Fact]
+        public void CE18117_ACar_StopsBehindOneStandingOnItsPath_AndIsNotSlowedByOneBeside()
+        {
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar);
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 10f, startSpeed: 10f, vehicle: car);
+            StandingCar(repo, new Vector3(45f, 0f, 0f));                               // on the line
+            StandingCar(repo, new Vector3(20f, car.Width * 0.5f + 4f, 0f));            // beside it: passed at speed
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float closest = float.MaxValue, speedPastBeside = 0f; string info = "";
+            for (int i = 0; i < 12 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var at = repo.GetComponent<SimTransform>(e).Position;
+                float d = Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(45f, 0f));
+                if (d < closest) { closest = d; info = $"at ({at.X:F2},{at.Y:F2}) speed {repo.GetComponent<VehicleState>(e).Speed:F2} t {i / 60f:F2}"; }
+                if (MathF.Abs(at.X - 20f) < 0.5f) speedPastBeside = repo.GetComponent<VehicleState>(e).Speed;
+            }
+            Assert.True(speedPastBeside > 7f, $"the car BESIDE the lane slowed it: {speedPastBeside:F2} m/s");
+            Assert.True(closest > car.Length * 0.5f + 1.5f, $"⛔ it drove into the standing car: closest {closest:F2} m {info}");
+            Assert.True(MathF.Abs(repo.GetComponent<VehicleState>(e).Speed) < 0.5f, $"it stands behind it: {repo.GetComponent<VehicleState>(e).Speed:F2} m/s {info}");
+            repo.Dispose();
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-3457</c> (P5, the bug queue; Animals AR-17) — a car driving its path at 8 m/s YIELDS to a cow standing in its lane: it slows and stands
         /// short of it (never touches it), and drives on once the cow has moved off; a cow BESIDE the lane does not slow it. 📌 Before, a vehicle drove at
