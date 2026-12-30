@@ -7,6 +7,7 @@ stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERS
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../vehicle-tactics/DESIGN_Vehicle_Collisions.md — §7 OWNS a vehicle against a vehicle, and the 425 m jump (CE-18118)
   - ../city-life/DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
   - ../../DESIGN_Add_Entity_Picker.md §2l — OWNS how the editor places a station (building + station entity, one undo step) and a population area (CE-13305, ui)
   - ../../DESIGN_Scenario_Macros.md — §19.3: the emergency-services macro (LC-1), the incident injects (LC-2) and the incident-response evaluation (LC-5)
@@ -2401,6 +2402,7 @@ CCS at 235 s. ⛔ **KNOWN RED:** ① the ambulance with him aboard cannot LEAVE 
 moving; the same stand held the empty ambulance for ever in `ir-dispatch` before any of this work, while the police car drives the identical exit from its
 own stand ⇒ a defect of the stand / the run's exit, not of the hand-over · ② the walking man is not yet treated at the CCS.
 
+
 ### 21.6f AS BUILT — CE-13364: the SMALL incident, and three fixes to the run *(drone, `2026-12-30`; [Everyday Calls §9](../city-life/DESIGN_Living_City_Everyday_Calls.md) owns it)*
 
 | | |
@@ -2409,6 +2411,45 @@ own stand ⇒ a defect of the stand / the run's exit, not of the hand-over · �
 | ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). Where SUMO runs the leg is passed at once; a vehicle SUMO refuses drives on by itself. ⭐ From the call on no road leads through a major incident's inner 50 m (`CordonClosureSource`, CE-15046) — never a traffic accident's |
 | ⭐ a crew gets out only of an ambulance that STANDS | `OrderMedics` ordered them out of one that drove past its stand |
 | ⭐ within 4 m of its stand a vehicle stops | its move could still fail there and be retried round the block |
+
+### 21.6g AS BUILT — CE-13370 / CE-18118: every vehicle its own place *(aero, `2026-12-30`; [plan](../../blueprints/batches/PLAN_Coordinator_Incident_Finish.md); build-state: BUILT)*
+
+**INVENTORY** *(grep over the merged lanes; the graph gave no more)*: the only sender of a run is `IncidentScene.Run`; it read `Rvp`, `PoliceStand`, `AmbulanceStand` for every vehicle of a service. `EqsCognitiveBuffer` holds up to 16
+answers and one was used. The fire engine takes its stand from `FindEngineStand` (15 m off the fire), not from here.
+
+```mermaid
+classDiagram
+  class IncidentPicture { <<existing>> Rvp; PoliceStand; AmbulanceStand; Waiting; Stands }
+  class IncidentPlaces { <<NEW table of 8>> At; Holder; For; Count; Add(); HeldBy(); Take() }
+  class IncidentScene { <<existing>> Ask() fills both tables; Run() takes a place; StandOf() reads it; QueueAhead() NEW }
+  class EmergencyRunBehavior { <<existing>> ToRvp stops behind a queue }
+  IncidentPicture *-- "2" IncidentPlaces
+  IncidentScene --> IncidentPicture
+  EmergencyRunBehavior --> IncidentScene : QueueAhead
+```
+*What the picture shows: one table type, used twice; no service has a rule of its own.*
+
+```mermaid
+sequenceDiagram
+  participant HQ as dispatch HQ
+  participant T as IncidentPlaces
+  participant A as ambulance 2
+  HQ->>T: Add the first place, then every other answer at least 12 m from the rest
+  HQ->>T: Take(ambulance 2)
+  T-->>HQ: a free place kept for its service, else one kept for nobody
+  HQ->>A: EmergencyRun, its own Rvp and Stand
+  Note over HQ,A: called in: the same order again, so the same places; a second trip: Take answers the place it holds
+```
+
+| decision | why |
+|---|---|
+| the places are the query's OTHER answers | the HQ computes no place itself (R-3151); no new query |
+| the first police and the first ambulance stand where they always did | nothing changes for a one-car call |
+| an accident: the next car of a service stands 12 m behind the first, in the closed lane | there is no query there (CE-13364) |
+| no free place ⇒ the shared point | then the vehicle queues: at the rendezvous a run stops behind one of ours that stands on its line, 2.5 m off (`QueueAhead`). Called in from the queue, within 30 m, it goes straight in |
+| ⏳ not here | a second fire ENGINE's stand: the HQ sends one, and `FindEngineStand` does not know of another |
+
+**The 425 m jump** was not here but in the vehicle contact: [DESIGN_Vehicle_Collisions](../vehicle-tactics/DESIGN_Vehicle_Collisions.md).
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
