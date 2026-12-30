@@ -1489,6 +1489,24 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.Repo.IsAlive(w.Unit));
         }
 
+        /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.
+        /// 📐 <c>pl-witness</c>: two bystanders hurt by the bomb called or never called by which came first. 🔴 Red-proof (compiles): Panic does not remember ⇒ red.</summary>
+        [Fact]
+        public void CE15049_AManWhoPanicsBeforeHeHearsTheBlast_StillRemembersIt()
+        {
+            var w = Walking(_ => true);
+            w.Fear(1f);                                                   // hit: his fear is full, nothing heard yet
+            for (int i = 0; i < 5; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(100f, 180f, 0f);
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            fear.HeardAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            for (int i = 0; i < 5; i++) w.Tick();
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), $"he forgot the blast; he is in {w.State()}");
+        }
+
         /// <summary>⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — a CAR CRASH alarms nobody and is still called in, as what it is and sooner
         /// than a bomb: he stays in his routine, remembers a crash, and phones within a quarter of his shock. 🔴 Red-proofs (compiling): Routine does not remember ⇒ no
         /// call · the delay share dropped ⇒ too late.</summary>

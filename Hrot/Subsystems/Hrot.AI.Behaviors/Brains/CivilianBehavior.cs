@@ -693,6 +693,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Panic(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Panic);
+            RememberBlast(in p, self, world);   // ⭐ CE-15049 — a man the blast HIT panics before he "hears" it: he never drops, and must still remember what he will report
             double now = world.SimulationTime;
             if (ws.Since == 0)
             {
@@ -805,6 +806,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Cower(ref CivilianParams p, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Cower);
+            RememberBlast(in p, self, world);   // ⭐ CE-15049
             LocomotionMoveTo.Stop(world, self);
             StanceRequest.Set(world, self, StanceId.Crouched, CrouchSeconds);
             Effects.SetCowering(world, self, true);
