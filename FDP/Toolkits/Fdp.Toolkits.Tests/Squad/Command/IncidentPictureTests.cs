@@ -71,5 +71,41 @@ namespace Fdp.Toolkits.Tests.Squad.Command
             Assert.False(w.HasComponent<IncidentPicture>(hq));
             Assert.True(w.HasComponent<CommandPicture>(hq));   // it landed in the command picture as before
         }
+
+        /// <summary>
+        /// ⭐ <c>CE-18119</c> — a commander of more than six hears the seventh: a full table gives up the row without a progress that has been silent longest, never one with a progress.
+        /// 📌 lc-showcase-square: the police lead's "scene secure" was lost because three stations, ordered once, held rows. 🔴 Red-proofs: no row gives way ⇒ the seventh is not heard; any
+        /// row may (the progress test dropped) ⇒ the squad that is Set is forgotten.
+        /// </summary>
+        [Fact]
+        public void CE18119_AFullTable_HearsTheSeventh_AndForgetsNoProgress()
+        {
+            using var w = World();
+            var hq = w.CreateEntity();
+            var units = new Entity[CommandPicture.MaxSubordinates];
+            for (int i = 0; i < units.Length; i++) units[i] = w.CreateEntity();
+            Progress(w, units[0], hq, ProgressKind.Set, 1.0);                                   // the oldest, but it carries a progress
+            for (int i = 1; i < units.Length; i++) Progress(w, units[i], hq, ProgressKind.NoProgress, 10.0 + i);
+            var police = w.CreateEntity();
+            Progress(w, police, hq, ProgressKind.ObjectiveSecure, 212.0);
+            Assert.Equal(ProgressKind.ObjectiveSecure, Heard(w, hq, police));
+            Assert.Equal(ProgressKind.Set, Heard(w, hq, units[0]));
+            Assert.Null(Heard(w, hq, units[1]));                                                // silent longest: it gave way
+            Assert.NotNull(Heard(w, hq, units[2]));
+
+            for (int i = 2; i < units.Length; i++) Progress(w, units[i], hq, ProgressKind.Set, 300.0);
+            Progress(w, w.CreateEntity(), hq, ProgressKind.Set, 301.0);                         // every row carries a progress: none gives way
+            Assert.Equal(ProgressKind.ObjectiveSecure, Heard(w, hq, police));
+        }
+
+        private static void Progress(EntityRepository w, Entity from, Entity hq, ProgressKind kind, double now)
+            => StaffInboxSystem.Fold(w, from, hq, new CommandReport { Kind = ReportKind.Progress, Subtype = (byte)kind, ObservedAt = (SimInstant)now }, (SimInstant)now);
+
+        private static ProgressKind? Heard(EntityRepository w, Entity hq, Entity unit)
+        {
+            var p = w.GetComponentRO<CommandPicture>(hq);
+            int row = CommandPictureOps.RowOf(in p, CommandPictureOps.NetIdOf(w, unit));
+            return row < 0 ? null : p.Subordinates.Items[row].Progress;
+        }
     }
 }
