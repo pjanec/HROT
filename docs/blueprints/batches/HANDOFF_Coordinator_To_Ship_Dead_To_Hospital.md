@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: the dead go to the hospital too — after the living, the same ambulances (`2026-12-30`, R-4462)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha. **After CE-13348.**
+Dispatched at `dc19098c15`. Your scope is FROZEN at that sha. **After CE-13348.**
 
 🔒 User, `2026-12-30`: *"explain casuality handling (already dead people), i think they should be taken to hospital for simplicity (no special coroner
 service with different car and body bags etc)"*.

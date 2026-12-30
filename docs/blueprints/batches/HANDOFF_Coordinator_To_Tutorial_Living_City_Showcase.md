@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → tutorial: the Living City SHOWCASE on demo-city — the whole incident response in one scenario (`2026-12-30`, R-4461)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. **After T114.**
+Dispatched at `dc19098c15`. Your scope is FROZEN at that sha; documents that change after it are FYI only. **After T114.**
 
 🔒 User, `2026-12-30`: *"I would like to have a scenario showing the complete incident response in living city. Some kind of a showcase created on the demo
 city terrain. Something that combines all parts, like firefighters and medics and police. That means the incident needs to light the building and wound people
