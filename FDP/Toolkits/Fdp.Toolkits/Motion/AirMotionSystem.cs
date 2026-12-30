@@ -139,8 +139,11 @@ namespace Fdp.Toolkit.Motion
             const float Tolerance = global::CarKinem.Systems.CarKinematicsSystem.AboardFloorTolerance;
             int i = Fdp.Toolkit.Terrain.TerrainWorld.FloorFrameAt(frames, restsAt, Tolerance);
             bool down = i >= 0 && Parked(repo, e, in frames[i], at.Z - surface);
+            // ⭐⭐ CE-3819 (aero, 2026-12-30) — PROBE at the floor, ANCHOR where the body IS. An aircraft's reference point sits on its gear,
+            //   so anchoring it at the floor made CarrySystem put it back down a gear-height every frame while its own model seated it on its
+            //   gear — and StepVelocity turned that fight into a vertical velocity of 1.75 ÷ dt (≈105 m/s at 60 Hz, which is what the IG drew).
             Fdp.Toolkit.Terrain.AboardMarking.Mark(repo, e, down ? frames : null, restsAt,
-                RotorcraftModel.YawOf(tf.Rotation), Tolerance);
+                RotorcraftModel.YawOf(tf.Rotation), Tolerance, anchorAt: at);
         }
 
         /// <summary>

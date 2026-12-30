@@ -278,6 +278,7 @@ the verdict leaves the process **by its exit code** — the command line and a C
 | `report` | ⭐ `CE-4676` (backend, `2026-11-22`; the LLM commander): the n-th report the brain node's inbox SAW (`SquadReportLog`) — sent `by` a unit (the sender), `target` the addressee, `is` its kind or kinds (`Contact` · `Spot` · `Sitrep` · `Lace` · `Progress` · `Request`) — at the time the inbox took it. 📌 `"anchors": {"spotted": {"on": "report", "target": "Platoon", "is": ["Spot", "Contact"]}}` — the first SPOT into the platoon. ⚠ the editor tier only (a live repository; a cluster node's log is not served) | `ScenarioVerification.ReadReports` over `SquadReportLog` |
 | `request` | ⭐ CE-2504 (`2026-12-04`, [DESIGN_Malfunctions](designs/malfunctions/DESIGN_Malfunctions.md) §8b): the LATEST outcome of a `malfunction` request a do-row sent to `who` has a status in `is` (`Applied` · `Refused` · `Pending`, or a list) and, with `reason: [op, text]`, a matching reason — `{"on": "request", "who": "Rangefinder", "is": "Refused", "reason": ["contains", "not in this type"]}` | the world's outcome log (`GET /edits/{requestId}`) |
 | `blast` | the n-th burst `by` a unit, `where` it matches (`"warheadSource": ["contains", "M67"]`) | `CombatReport.Detonations` rows |
+| `blast` … `victims` | ⭐ CE-13049 (the trench realism steer): `"victims": {"who": names, "within": m}` — only the bursts with a LIVE unit of that name within `m` (0…15) of the burst point when it was first seen, hurt or not; `never {blast by Squad 2, victims Squad 2 within 5}` = "no friend in its radius" | the verifier records the live units within 15 m of each burst as it reads it (`ConditionBook.NearBurst`) |
 | `field` | `who`'s component value at `path` (`Health.Current`, `CivilianState.Mode`) compares by `op` (`== != < <= > >= in contains`; value `"$now"` = the sim time) — for `any` (default), `all`, `atLeast:n` or ⭐ CE-13290 `atLeast:P%` of the units named (one parser, every cue that takes a `quantifier`) | the `/entities/{id}` dump |
 | `near` `task` `side` `health` `embark` `gesture` `hit` | as in a take (Film Director §4) | `AnchorBook.HoldsFor` |
 | ⭐ `near` with a HEIGHT — `"point": [x, y, z]`, optional `"dz"` | ⭐ (terrain, CE-3712, `2026-12-20`) — a row that gives a third coordinate is judged in 3-D: within `within` in plan AND within `dz` (default 1.5 m) of z; `[x, y]` stays 2-D. 📐 `ug-underground-post` F1 once "passed" with the man on the ground over the room (the cue was 2-D though the row wrote −3.8). ⚠ R-3150: z = 0 is a real height — a row that means "this spot on the ground" writes `[x, y]` (the 24 rows that wrote `[x, y, 0]` were made 2-D, their generators too: `gen-agg-scenarios.py`, `gen-front-line-terrain-scenario.py`). ONE test, `AnchorSpec.NearHolds` (the verifier, the live director, the recording's explanation). Rail `ScenarioChecksTests.CE3712_*` |
@@ -1868,3 +1869,17 @@ Rejected: a dedicated `order` cue — rows already name each other's times (`aft
 | ⚠ **why it is the worst shape** | the other four traps here were false PASSES, which hide a defect. ⭐ This one is a **false FAIL**, which MANUFACTURES one — the next reader chases a green simulation |
 | ⭐⭐ **the cost, measured** | `pc-side-climb` stayed **4 / 4** across **five different boarding behaviours**, four of which changed nothing ⇒ 🔒 **four scenario runs, zero signal.** ⭐ A rail on the two constants settled the same question in **one second** |
 | ⭐ **the habit** | ⛔ before using a cue on a component, check it is one the verifier can SEE — ⭐ and for anything transient, prefer a RAIL |
+## ⚠⚠ A BACKGROUNDED SUITE THAT DIES ON A BUILD ERROR LOOKS EXACTLY LIKE ONE THAT PASSED *(drone, `2026-12-30`)*
+
+📌 **Measured, and I reported the wrong thing from it before catching it.** `scripts/scenario-regression.sh --smoke` was backgrounded; it exited after
+**45 s** with **exit code 0** because the BUILD failed (`TrenchAlert` referenced but not yet defined — a merge had brought the callers ahead of the file).
+⛔ No scenario ran. ⚠ **Every signal a reader normally trusts was innocent:** the task reported *completed, exit code 0*; `artifacts/scenario-regression/`
+held a fresh `summary.json`; and that summary said **`pass 5 of 5`** — ⛔ **from the PREVIOUS run**, because the newest directory by mtime was not the smoke's.
+
+| ⭐ the checkable habit | |
+|---|---|
+| ⭐⭐⭐ **read the scenario COUNT, not the exit code** | smoke is **76**; a tier that reports 1 or 5 did not run. 📐 The count is what exposed this |
+| ⭐⭐ **a suite that finishes far too fast is a build failure until proved otherwise** | ~45 s for a tier whose honest wall time is ~50 min. ⭐ `grep -c "Error(s)"` the output before reading any tally |
+| ⚠ **do not take `summary.json` from the newest directory** | a dead run writes none, so the newest is an EARLIER run's — name the directory, or match the count you expect |
+| ⭐ **after merging another lane, BUILD before launching a long suite** | this is the third stale-binary trap's sibling: there the dependency graph was stale, here the CODE was half-merged — the callers arrived before the file |
+

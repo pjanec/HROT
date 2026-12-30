@@ -45,6 +45,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ Stage B (CE-13043's corners) — the file's step in the trench, the corner ahead and the leg it turns onto, where #1 holds short of
         /// it, where he stood when he asked (the file follows there), the way he asks toward, and how many corners are behind.</summary>
         public byte Step;
+        /// <summary>⭐ APPROACH (Trench Fighting §4 "Approach → Enter: at the trench") — 1 while the file closes up to a line short of the entry bay;
+        /// the line's centre and its side direction; when it started.</summary>
+        public byte Approaching;
+        public Vector3 ApproachAt, ApproachSide;
+        public SimInstant ApproachSince;
         public Vector3 Corner, Leg, HoldAt, Behind, Toward;
         public byte AtEnd, Corners;
         public SimInstant StepAt;
@@ -102,6 +107,9 @@ namespace Hrot.AI.Behaviors.Brains
         public const int MaxBays = 8;
         /// <summary>The bay query's site (with the run's owner stamp it finds the sensor again).</summary>
         public const int BaySite = 0x13049001;
+        /// <summary>⭐ The file gets in at ONE place: the bays it takes lie within this (m) of the entry bay; more men than bays stack in them. ⛔ WAS every bay
+        /// round the threat — 📐 front-trench-clear: men were posted beyond the next corner while jumping in, rounding it ungrenaded (the R1 rows red).</summary>
+        public const float EntrySpreadMetres = 6f;
         /// <summary>How far round the threat (m) a bay is its trench.</summary>
         public const float BaySearchMetres = 20f;
         /// <summary>⭐ How far back (m) from the bay #2 throws from: an M67 is ~5 m lethal (<see cref="GrenadeRules.LethalRadius"/>), so the friend check passes
@@ -109,20 +117,26 @@ namespace Hrot.AI.Behaviors.Brains
         public const float ThrowBackMetres = 8f;
         /// <summary>#2 is at his throwing point within this (m).</summary>
         public const float ThrowArrivalMetres = 1.5f;
-        /// <summary>A man is IN the trench when his feet are this close (m) above a bay's floor and he is within a bay's radius of it.</summary>
-        public const float InBayHeight = 0.6f, InBayMetres = 1.5f;
+        /// <summary>A man is IN the trench when he holds a fighting position at least this deep (m) — see <see cref="InFightingPosition"/>.</summary>
+        public const float InTrenchDepthMetres = 0.5f;
         public const double ToThrowTimeoutSeconds = 30.0, ThrowTimeoutSeconds = 8.0, AfterBangSeconds = 0.5, FindTimeoutSeconds = 10.0;
         /// <summary>The grenade's thrown speed (m/s), for its flight time (the room drill's).</summary>
         public const float ThrowSpeed = 12f;
+
+        /// <summary>⭐ The file is at the trench when its centre is this close to the approach line (m); the approach is given up after this long (s).</summary>
+        public const float ApproachArrivedMetres = 5f, ApproachSpacingMetres = 2.5f;
+        public const double ApproachTimeoutSeconds = 150.0;
 
         public const byte GrenadeUndecided = 0, GrenadeToThrow = 1, GrenadeThrowing = 2, GrenadeThrown = 3, GrenadeDone = 4;
 
         /// <summary>⭐ Stage B — the file's steps in the trench (Trench Fighting §4: File → HoldAtCorner → Grenade → Advance → File … → Cleared).</summary>
         public const byte StepAsk = 0, StepToCorner = 1, StepHold = 2, StepCornerGrenade = 3, StepRound = 4, StepCleared = 5;
         /// <summary>How far along the trench (m) #1 looks for the next corner; how far short of it he holds; how far round it he goes.</summary>
-        public const float AheadMetres = 40f, HoldShortMetres = 1.5f, RoundMetres = 3f;
-        /// <summary>An identified enemy within this of the corner (m) is "thought round it": a grenade first.</summary>
-        public const float EnemyNearCornerMetres = 25f;
+        public const float AheadMetres = 40f, RoundMetres = 3f;
+        /// <summary>⭐ How far short of the corner (m) the file holds while #2's grenade goes round it: just past an M67's lethal radius (~5 m,
+        /// <c>GrenadeRules.LethalRadius</c>). ⛔ WAS 1.5 m — 📐 front-trench-clear: on its ~67° bends the friend check (rightly) refused every throw with #1
+        /// 3.4 m from the burst, and the file rounded the corners ungrenaded (the R1 realism rows red).</summary>
+        public const float HoldShortMetres = 6f;
         /// <summary>A step not reached in this long is given up (s); a corner count past this ends the clear.</summary>
         public const double StepTimeoutSeconds = 40.0;
         public const int MaxCorners = 12;
@@ -166,8 +180,8 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Reissue = 1;
         }
 
-        /// <summary>⭐ The bays the file takes: the one nearest the squad is the ENTRY bay, then the next nearest it, each a bay's spacing from those
-        /// already taken (a man per bay). No allocation.</summary>
+        /// <summary>⭐ The bays the file takes: the one nearest the squad is the ENTRY bay, then the next nearest it within <see cref="EntrySpreadMetres"/>, each
+        /// a bay's spacing from those already taken. No allocation.</summary>
         public static unsafe void Pick(ref TrenchClearParams p, ReadOnlySpan<EqsResult> bays, Vector3 squad)
         {
             p.BayCount = 0;
@@ -185,6 +199,7 @@ namespace Hrot.AI.Behaviors.Brains
                         if (Vector3.Distance(at, p.Bay(k)) < DefencePostPicker.SpacingMetres - 1e-3f) spaced = false;
                     if (!spaced) { used[i] = true; continue; }
                     float d = Flat(at - anchor);
+                    if (p.BayCount > 0 && Vector3.Distance(at, p.Bay(0)) > EntrySpreadMetres) { used[i] = true; continue; }   // one entry point
                     if (d < bestD) { bestD = d; best = i; }
                 }
                 if (best < 0) break;
@@ -217,7 +232,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return Grenade(ref p, ref ws, in ctx);
             }
             evt = PhaseEventKind.DefiladeReached;
-            return phase == TrenchClearManeuver.PhaseEntering && AnyInTrench(ref p, in ctx);
+            return phase == TrenchClearManeuver.PhaseEntering && InFightingPosition(ctx.World, SquadManeuverRunner.FirstLive(in ctx));   // #1 is IN
         }
 
         public void BeginIssue(ref TrenchClearParams p, ref SquadPlayState ws, in SquadPlayContext ctx) { }
@@ -228,6 +243,13 @@ namespace Hrot.AI.Behaviors.Brains
             ushort phase = ctx.Squad.PhaseId;
             int rank = RankOf(in ctx, member);
             byte role = rank == 0 ? TrenchClearManeuver.RoleLead : member == p.Thrower ? TrenchClearManeuver.RoleThrower : TrenchClearManeuver.RoleFile;
+            if (phase == TrenchClearManeuver.PhaseGrenade && p.Approaching != 0)
+            {
+                // ⭐ APPROACH — the whole file to a line square to the enemy, short of the entry bay (#1 at its middle), on the surface; under fire the
+                //   bound (UnderFireMoveSystem) rushes and drops them, never a man walking up alone
+                float off = (rank - (LiveCount(in ctx) - 1) * 0.5f) * ApproachSpacingMetres;
+                return new MemberOrder { Kind = MemberOrderKind.AdvanceTo, Point = p.ApproachAt + p.ApproachSide * off, Speed = speed, RoleId = role, ArrivalRadius = 1.5f };
+            }
             if (phase == TrenchClearManeuver.PhaseGrenade && member == p.Thrower)
             {
                 if (p.GrenadeStep == GrenadeToThrow)
@@ -274,6 +296,7 @@ namespace Hrot.AI.Behaviors.Brains
             switch (p.GrenadeStep)
             {
                 case GrenadeUndecided:
+                    if (!Approached(ref p, ref ws, in ctx)) return false;   // ⭐ the file first closes up to the trench
                     if (!Decide(ref p, in ctx)) { p.GrenadeStep = GrenadeDone; return true; }
                     p.GrenadeStep = GrenadeToThrow;
                     p.StepSince = (SimInstant)ctx.Now;
@@ -343,27 +366,52 @@ namespace Hrot.AI.Behaviors.Brains
             return true;
         }
 
+        /// <summary>⭐ APPROACH — true once the file is at the trench (its centre within <see cref="ApproachArrivedMetres"/> of the line
+        /// <see cref="ThrowBackMetres"/> short of the entry bay, on the squad's side) or the approach has run past its timeout; until then the file goes there.</summary>
+        private static bool Approached(ref TrenchClearParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
+        {
+            if (p.BayCount == 0) return true;
+            var centre = ctx.Centre(TrenchClearManeuver.ElementFile, out bool any);
+            if (!any) return true;
+            if (p.Approaching == 0 && p.ApproachSince == default)
+            {
+                var bay = p.Bay(0);
+                var back = Flat2(centre - bay);
+                p.ApproachAt = new Vector3(bay.X + back.X * ThrowBackMetres, bay.Y + back.Y * ThrowBackMetres, centre.Z);
+                p.ApproachSide = new Vector3(-back.Y, back.X, 0f);
+                p.ApproachSince = (SimInstant)ctx.Now;
+                if (Flat(centre - p.ApproachAt) <= ApproachArrivedMetres) return true;   // already there
+                p.Approaching = 1;
+                ws.Reissue = 1;
+                return false;
+            }
+            if (p.Approaching == 0) return true;
+            if (Flat(centre - p.ApproachAt) > ApproachArrivedMetres && ctx.Now - (double)p.ApproachSince < ApproachTimeoutSeconds) return false;
+            p.Approaching = 0;
+            ws.Reissue = 1;
+            return true;
+        }
+
+        private static int LiveCount(in SquadPlayContext ctx)
+        {
+            int n = 0;
+            for (int i = 0; i < ctx.Roster.Count; i++) if (ctx.Live(i, out _)) n++;
+            return n;
+        }
+
         private static bool ThrowerLive(ref TrenchClearParams p, in SquadPlayContext ctx, out Entity man)
         {
             man = Entity.Null;
             return p.Thrower >= 0 && ctx.Live(p.Thrower, out man);
         }
 
-        /// <summary>A live man of the file stands in a bay: his feet on a bay's floor, within a bay's radius of it.</summary>
-        private static bool AnyInTrench(ref TrenchClearParams p, in SquadPlayContext ctx)
-        {
-            for (int i = 0; i < ctx.Roster.Count; i++)
-            {
-                if (!ctx.Live(i, out var m)) continue;
-                var at = ctx.At(m);
-                for (int k = 0; k < p.BayCount; k++)
-                {
-                    var bay = p.Bay(k);
-                    if (MathF.Abs(at.Z - bay.Z) <= InBayHeight && Flat(at - bay) <= InBayMetres) return true;
-                }
-            }
-            return false;
-        }
+        /// <summary>⭐ A man is IN the trench when he holds a fighting position in it (<see cref="Fdp.Toolkit.Terrain.FightingPositionOccupant"/>, its depth past
+        /// <see cref="InTrenchDepthMetres"/>) — the replicated marker, the scenario's own "in" (redIn). ⛔ WAS a feet-height test against the bays (0.6 m) — 📐 live on
+        /// front-trench-clear a man on the ground beside a 1 m trench passed it, and the play asked the trench graph from outside the trench.</summary>
+        public static bool InFightingPosition(EntityRepository world, Entity man)
+            => !man.IsNull && world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()
+               && world.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(man)
+               && world.GetComponentRO<Fdp.Toolkit.Terrain.FightingPositionOccupant>(man).Depth > InTrenchDepthMetres;
 
         /// <summary>⭐ Stage B (Trench Fighting §4, CE-13043) — one step of the file's clear, corner by corner. Every corner comes from an EQS ask
         /// (<see cref="TrenchAhead"/>, the trench graph on the SimHost node) — the brain never reads the terrain (R-4405).</summary>
@@ -378,6 +426,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 case StepAsk:
                 {
+                    if (p.Corners == 0 && !InFightingPosition(ctx.World, lead)) return;   // ⭐ the first ask only from INSIDE: outside the trench it has no answer
                     if (p.Corners == 0 && p.Toward == default) p.Toward = ws.ThreatPoint;
                     if (!SquadManeuverRunner.AskTerrainAll(ref ws, in ctx, TrenchAhead.BlueprintId, CornerSite, AheadMetres, lead, p.Toward, out var answer)) return;
                     var span = answer.GetSpanRO();
@@ -390,8 +439,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 case StepToCorner:
                     if (Flat(at - p.HoldAt) > 1.2f) return;
-                    if (p.AtEnd != 0) { Next(ref p, ref ws, in ctx, StepCleared); return; }   // the trench's end, reached: the line is held
-                    Next(ref p, ref ws, in ctx, StepHold);
+                    Next(ref p, ref ws, in ctx, StepHold);   // ⭐ an END too: its last bay is grenaded and entered like any corner
                     return;
                 case StepHold:
                     if (DecideCorner(ref p, in ctx)) { p.GrenadeStep = GrenadeToThrow; p.StepSince = (SimInstant)ctx.Now; Next(ref p, ref ws, in ctx, StepCornerGrenade); }
@@ -402,6 +450,7 @@ namespace Hrot.AI.Behaviors.Brains
                     return;
                 case StepRound:
                     if (Flat(at - (p.Corner + p.Leg * RoundMetres)) > 1.5f) return;
+                    if (p.AtEnd != 0) { Next(ref p, ref ws, in ctx, StepCleared); return; }   // ⭐ at the trench's END itself: the line is held
                     p.Corners++;
                     p.Toward = at + p.Leg * AheadMetres;   // on along the leg he turned onto
                     Next(ref p, ref ws, in ctx, p.Corners >= MaxCorners ? StepCleared : StepAsk);
@@ -449,13 +498,12 @@ namespace Hrot.AI.Behaviors.Brains
             return true;
         }
 
-        /// <summary>⭐ HoldAtCorner → Grenade (Trench Fighting §4, CB-67…70): an identified enemy within <see cref="EnemyNearCornerMetres"/> of the corner is
-        /// thought round it ⇒ #2 throws a FRAGMENTATION grenade (the backend note: a stun round a shallow bend stuns the file) from where he stands
+        /// <summary>⭐ HoldAtCorner → Grenade (Trench Fighting §4, CB-67…70): EVERY corner — #2 throws a FRAGMENTATION grenade (the backend note: a stun round a shallow bend stuns the file) from where he stands
         /// behind #1, aimed <see cref="RoundMetres"/> down the leg — if it spares every friend (the earth counted since CE-13042).</summary>
         private static bool DecideCorner(ref TrenchClearParams p, in SquadPlayContext ctx)
         {
-            if (p.Leg == default) return false;
-            if (!SquadManeuverRunner.TopContact(in ctx, 0, out _, liveOnly: true, near: p.Corner, radius: EnemyNearCornerMetres)) return false;
+            // ⭐ every corner is grenaded before it is rounded (the drill: "bomb every bay and corner"; the realism steer row 1) — a corner seen to be empty
+            //   is still blind round its bend, so the known contacts do not decide it; only no grenade, or a throw that would hurt a friend, skips it
             int slot = -1, mount = -1;
             Fdp.Toolkit.Tkb.Domain.WarheadDto warhead = null!;
             for (int pass = 0; pass < 2 && slot < 0; pass++)
@@ -465,7 +513,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (GrenadeCheck.Carried(ctx.World, m, RoomGrenadeKind.Fragmentation, out mount, out _, out warhead)) slot = i;
                 }
             if (slot < 0) return false;
-            var aim = p.Corner + p.Leg * RoundMetres + new Vector3(0f, 0f, 0.3f);
+            var aim = p.Corner + p.Leg * RoundMetres + new Vector3(0f, 0f, 0.3f);   // an END (no leg on): the end bay itself
             var from = p.HoldAt - Flat2(p.Corner - p.HoldAt) * 1f;
             Span<Vector3> men = stackalloc Vector3[Fdp.Core.CommandHierarchy.UnitRoster.Capacity];
             int n = 0;

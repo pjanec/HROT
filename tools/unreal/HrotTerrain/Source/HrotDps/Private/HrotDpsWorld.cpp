@@ -12,6 +12,7 @@
 #include "HrotVehicle.h"
 #include "HrotShotRenderer.h"
 #include "HrotSoundscape.h"
+#include "Components/AudioComponent.h"
 #include "HrotVoicePlayer.h"
 #include "HrotSoundLog.h"
 #include "HrotAmbience.h"
@@ -1348,6 +1349,9 @@ void UHrotDpsWorld::OnVehicleLook(const FHrotDpsSample& S)
 	}
 	if (D.LightMask != E.LightMask) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): lights mask %08X"), D.EntityId, *E.Name, D.LightMask);
 	E.LightMask = D.LightMask;   // U-68: ApplyLights turns it into the kit's light kinds (the beacon)
+	if (D.Siren != E.bSiren || D.EmergencyBeacon != E.bBeacon)   // U-73 (DD-051 P-2): HROT's beacon (also in LightMask) and siren, as sent
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): beacon %d siren %d"), D.EntityId, *E.Name, int32(D.EmergencyBeacon), int32(D.Siren));
+	E.bSiren = D.Siren; E.bBeacon = D.EmergencyBeacon;
 	ApplyLights(E);
 	ApplyBridgeLayer(E);
 	ApplyDamage(E);
@@ -1457,6 +1461,32 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 					for (const TSharedPtr<FJsonValue>& Op : Opts->AsArray())
 						if (const TSharedPtr<FJsonValue> K = Op->Type == EJson::Object ? Field(Op->AsObject(), TEXT("kind")) : nullptr; K.IsValid() && K->Type == EJson::String)
 						{ bOutfit = true; if (K->AsString() == TEXT("Uniform")) bUniformTop = true; }
+				continue;
+			}
+			if (T.IsValid() && T->AsString() == TEXT("VehicleLightsDto"))
+			{
+				// U-73 (gateway DD-051 P-4, T-117): HROT's EFFECTIVE light groups (the class's merged with the type's), in Id order, Kind by name; bit i of LightMask = the i-th of them.
+				// HROT's EmergencyBeacon is the kits' "Beacon" (U-68); every other kind keeps HROT's name
+				const TSharedPtr<FJsonValue> Data = Field(O, TEXT("data"));
+				const TSharedPtr<FJsonValue> Ls = Data.IsValid() && Data->Type == EJson::Object ? Field(Data->AsObject(), TEXT("lights")) : nullptr;
+				TArray<FName> Kinds;
+				if (Ls.IsValid() && Ls->Type == EJson::Array)
+					for (const TSharedPtr<FJsonValue>& Lg : Ls->AsArray())
+					{
+						const TSharedPtr<FJsonObject> G = Lg->Type == EJson::Object ? Lg->AsObject() : nullptr;
+						const TSharedPtr<FJsonValue> Id = G.IsValid() ? Field(G, TEXT("id")) : nullptr, Kd = G.IsValid() ? Field(G, TEXT("kind")) : nullptr;
+						if (!Id.IsValid() || Id->Type != EJson::Number || !Kd.IsValid() || Kd->Type != EJson::String) continue;
+						// ⚠ measured live (lc-beacon): the police car's groups are Id 1, 2, 3, 4, 9 and HROT lit bit 4 for its beacon - the bit is the group's
+						// PLACE in the id-ordered list (HROT LightRuleSystem.MaskOf: mask |= 1u << i over the list; VehicleLightsCatalog "in id order = the bit
+						// order of OnMask"), NOT its Id as the DPS guide says (noted to the gateway)
+						if (Kinds.Num() >= 32) break;
+						Kinds.Add(Kd->AsString() == TEXT("EmergencyBeacon") ? FName(TEXT("Beacon")) : FName(*Kd->AsString()));
+					}
+				FString Txt; for (int32 I = 0; I < Kinds.Num(); ++I) if (!Kinds[I].IsNone()) Txt += FString::Printf(TEXT(" %d=%s"), I, *Kinds[I].ToString());
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("type %lld (%s): light groups%s"), D.TypeId, *FString(UTF8_TO_TCHAR(D.Name ? D.Name : "")), *Txt);
+				Count(TEXT("tkb type: light groups"));
+				LightGroupKinds.Add(D.TypeId, Kinds);
+				for (TPair<int32, FEnt>& It : Ents) if (It.Value.TypeId == D.TypeId) { It.Value.LightMaskShown = 0xFFFFFFFFu; ApplyLights(It.Value); }
 				continue;
 			}
 			if (!T.IsValid() || T->AsString() != TEXT("WeaponSuiteDto")) continue;
@@ -1851,6 +1881,23 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		if (Clock >= 1.f && E.ClimbBlendAlpha >= 1.f) { St->BaseBlendForced = -1.f; St->BaseBlendFrom = nullptr; }
 		return E.ClimbBlendAlpha;
 	};
+	// U-72 (user 2026-12-30: "the ladder climbing visually ends more than 1 m ABOVE the ladder end ... showing the soldier floating 1 m above the ladder
+	// end ... it would look way better if the final phase of the climb started around 1.5 m lower"). 📐 measured live (lt-ladder-roof, "ladder drawn"):
+	// HROT's feet reach the roof's 8.2 m and no higher - the float was ours: Mixamo's ladder loop is authored ON the rungs, its lower foot 102-148 cm
+	// over the clip's origin (sampled from the clip: 125 on average), and nothing lowered it, so the whole climb was drawn ~1.25 m high. ⇒ on the rungs
+	// the body is lowered by that; UP, the last LadderRimRiseM of the rise and HROT's dismount play the rim-to-crouch clip the user approved for the
+	// trench (U-46 b: its root 2.45 m under the top, its feet starting 0.75-1.2 m over the root = ~1.5 m under the top, ending crouched on it)
+	static constexpr double LadderFootCm = 125.0, LadderRimRiseM = 1.45, RimRootUnderTopCm = 245.0;
+	const bool bLadder = L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkLadder && Base;
+	const bool bLadderUp = bLadder && E.Person.LinkTo.Z > E.Person.LinkFrom.Z;
+	UAnimSequence* LadderRim = bLadderUp ? K->Clip(TEXT("Cross.RimCrouch")) : nullptr;
+	float LadderRimFrom = 2.f;   // the crossing's share at which the rim clip starts (HROT's ladder path: 1 s mount, the rungs, 1 s dismount - LinkTraversals.At)
+	if (LadderRim && E.Person.LinkDuration > 0)
+	{
+		const double Rise = E.Person.LinkTo.Z - E.Person.LinkFrom.Z, M = FMath::Min(0.45, 1.0 / E.Person.LinkDuration);
+		LadderRimFrom = float(M + FMath::Clamp(1.0 - LadderRimRiseM / FMath::Max(Rise, 1e-3), 0.0, 1.0) * (1.0 - 2.0 * M));
+	}
+	const bool bLadderRim = LadderRim && L.CrossProgress >= LadderRimFrom;
 	UAnimSequence* RimCrouch = bClimbOut ? K->Clip(TEXT("Cross.RimCrouch")) : nullptr;
 	UAnimSequence* TrenchOut = bClimbOut ? (RimCrouch ? RimCrouch : K->Clip(TEXT("Cross.TrenchOut"))) : nullptr;
 	bool bTrenchCrawl = false; FVector TrenchAt = FVector::ZeroVector;
@@ -1943,7 +1990,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		// hold while the pelvis was high) left an unnatural switch (user 2026-12-22: "immediately switch to standing upright pose ... can you blend the poses?")
 		// ⭐ U-46 c (SUPERSEDES the hold): the crouch fades into his next pose over 0.5 s while the actor glides from where the climb drew him to HROT's point
 		// by the same weight - the fading crouch stays on the top, the coming pose arrives at his feet (the faded clip holds its last frame, the anim instance)
-		if (E.bClimbDrawn)
+		if (E.bClimbDrawn && !bLadderRim)   // U-72: (the ladder rim clip keeps it set while drawn)
 		{
 			E.bClimbDrawn = false; E.bClimbBlendIn = false; E.bClimbBlendOut = true; E.ClimbBlendFrom = E.LastTrenchAt + FVector(0, 0, E.MeshZ); E.ClimbBlendAlpha = 0.f;
 			E.ClimbBlendStart = Real;
@@ -1968,6 +2015,29 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), int32(L.bCrossing), int32(E.Person.LinkKind));
 		}
 	}
+	if (bLadder)   // U-72: the ladder drawn on HROT's feet (see LadderFootCm), up its last LadderRimRiseM the rim-to-crouch clip
+	{
+		FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
+		double WantZ = -LadderFootCm;
+		if (bLadderRim)
+		{
+			if (St->BaseAnim != LadderRim) Count(TEXT("drawn: ladder top (rim to crouch)"));
+			const float Len = float(LadderRim->GetPlayLength());
+			St->BaseAnim = LadderRim; St->bBaseLoops = false; St->PlayRate = 1.f; St->BlendTime = 0.3f;
+			St->BaseTimeForced = FMath::Clamp((L.CrossProgress - LadderRimFrom) / FMath::Max(1e-3f, 1.f - LadderRimFrom), 0.f, 1.f) * Len * 0.999f;
+			const double TopZ = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkTo), OriginCm).Z;
+			WantZ = TopZ - RimRootUnderTopCm - (BaseAt.Z - E.MeshZ);
+			E.bClimbDrawn = true;   // the trench's 0.5 s blend from the crouch into his next pose takes over when the crossing ends
+		}
+		// eased: the two anchors differ by ~25 cm at the switch, and the mount starts on the ground
+		// (its own field: the trench block above zeroes CrossShift every frame it is not climbing out)
+		E.LadderShiftZ = E.bLadderShift ? (Dt > 0 ? FMath::FInterpTo(E.LadderShiftZ, WantZ, float(Dt), 8.f) : WantZ) : FMath::Max(WantZ, -40.0);
+		E.bLadderShift = true;
+		E.CrossShift = FVector(0, 0, E.LadderShiftZ);
+		E.LastTrenchAt = BaseAt + E.CrossShift - FVector(0, 0, E.MeshZ);
+		A->SetActorLocation(BaseAt + E.CrossShift);
+	}
+	else if (E.bLadderShift) { E.bLadderShift = false; if (!E.bClimbBlendOut) E.CrossShift = FVector::ZeroVector; }
 	if (bClimb && !TrenchOut)
 	{
 		const float P = L.CrossProgress, Len = float(Base->GetPlayLength());
@@ -2015,7 +2085,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	}
 	else if (L.bReverse && St->BaseAnim && E.Person.DownSince > 0)   // U-70: played backwards once from when he went down, then held at its start
 		St->BaseTimeForced = FMath::Max(0.f, float(St->BaseAnim->GetPlayLength() - (SimNow - E.Person.DownSince)));
-	else if (!bClimb) St->BaseTimeForced = -1.f;
+	else if (!bClimb && !bLadderRim) St->BaseTimeForced = -1.f;
 	// ⚠ measured live: moving the LEADER mesh alone left the body in the air - the soldier's outfit parts copy its pose but keep their own
 	// place - so the drop goes onto the whole actor, in Place() (E.CrossDrop), measured here from the posed bones
 	const bool bSwim = L.bSwimming;
@@ -2026,6 +2096,21 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		|| L.Base == FName(TEXT("Fall.Trip")) || L.Base == FName(TEXT("Transition.LieDown"));   // U-70: the Mixamo falls are offset the same way
 	const bool bKneel = L.Base == FName(TEXT("Medic.Treat")) || L.Base == FName(TEXT("Medic.Treat.1"));   // U-71: the second treatment clip kneels too   // U-69: the kneeling medic - only his lowest bone onto the ground (measured: the doctor's kneel ~15 cm up)
 	if (!bLie && E.bLieShift) { E.CrossShift = FVector::ZeroVector; E.bLieShift = false; }
+	// U-72 (user 2026-12-30: "the ladder climbing visually ends more than 1 m ABOVE the ladder end"): what a ladder draws against HROT's feet, 4 lines a second
+	if (L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkLadder)
+	{
+		static double LastLadderLog = -1.0;
+		USkeletalMeshComponent* Lv = St->FindLeader();
+		if (Lv && Lv->GetBoneIndex(TEXT("foot_l")) != INDEX_NONE && FPlatformTime::Seconds() - LastLadderLog > 0.25)
+		{
+			LastLadderLog = FPlatformTime::Seconds();
+			const double Z = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			auto LUp = [&](const TCHAR* B) { return Lv->GetBoneIndex(B) != INDEX_NONE ? Lv->GetBoneLocation(B, EBoneSpaces::WorldSpace).Z - Z : -999.0; };
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("ladder drawn: person %d progress %.2f HROT z %.0f, over it: foot_l %.0f foot_r %.0f pelvis %.0f hand_l %.0f head %.0f cm; actor z %.0f MeshZ %.0f; clip %s forced %.2f s"), int32(EntityOfActor(A)),
+				L.CrossProgress, Z, LUp(TEXT("foot_l")), LUp(TEXT("foot_r")), LUp(TEXT("pelvis")), LUp(TEXT("hand_l")), LUp(TEXT("head")), A->GetActorLocation().Z, E.MeshZ,
+				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), St->BaseTimeForced);
+		}
+	}
 	if (USkeletalMeshComponent* Lead = (bClimb || bOver || bSwim || bLie || bKneel || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb / a swim (no per-frame churn otherwise)
 	{
 		float Want = 0.f;
@@ -3545,11 +3630,26 @@ void UHrotDpsWorld::TickOpenings(double SimNow)
 
 // U-68 (user 2026-12-29: "i will need it to be flashing when HROT says so"): VehicleLook.LightMask -> the kit's light kinds. Bit i is the type's
 // light group i, and WHICH group is the emergency beacon is the TYPE's (HROT Gen.Lights: Id, Kind, Socket - Urban Incident IR-10's new
-// EmergencyBeacon kind). ⏳ the gateway does not send a type's light groups yet (DPS_TkbType) - until it does, LightGroupKinds is empty and
-// nothing is switched: the client never guesses a bit (it never masks HROT's state either way)
+// EmergencyBeacon kind). ⭐ U-73: the gateway sends them now (DD-051 P-4: VehicleLightsDto in DPS_TkbType, OnTkbType); a type without them keeps nothing
+// switched: the client never guesses a bit (it never masks HROT's state either way)
 void UHrotDpsWorld::ApplyLights(FEnt& E)
 {
 	AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get());
+	// U-73 (DD-051 P-2): the siren while HROT says it sounds - a looping veh/siren on the vehicle, heard to ~600 m. U-74: veh/siren is the wail
+	// of freesound pack 3714 (CC0, two whole 7.7 s sweeps; sound_cut.py --set siren), started at a random point so two cars are not in step.
+	// Without veh/siren nothing plays and it is said once
+	if (V && E.bSiren != E.bSirenShown)
+	{
+		E.bSirenShown = E.bSiren;
+		if (UAudioComponent* Old = E.SirenAudio.Get()) { Old->Stop(); Old->DestroyComponent(); }
+		E.SirenAudio = nullptr;
+		UHrotSoundscape* Sc = E.bSiren ? UHrotSoundscape::Get(this) : nullptr;
+		if (USoundBase* Wail = Sc ? Sc->One(TEXT("veh/siren")) : nullptr)
+			E.SirenAudio = UGameplayStatics::SpawnSoundAttached(Wail, V->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true,
+				1.f, 1.f, FMath::FRandRange(0.f, 15.f), Sc->Falloff(8.f, 600.f));
+		else if (Sc) { static bool bTold = false; if (!bTold) { bTold = true; UE_LOG(LogHrotDpsWorld, Warning, TEXT("siren on but no veh/siren sound - not heard")); } }
+		if (E.bSiren) Count(E.SirenAudio.IsValid() ? TEXT("drawn: siren") : TEXT("siren: no sound"));
+	}
 	if (!V || E.LightMask == E.LightMaskShown) return;
 	const TArray<FName>* Kinds = LightGroupKinds.Find(E.TypeId);
 	if (!Kinds)

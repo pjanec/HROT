@@ -1045,9 +1045,9 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
 | ✅ | **police**: cars patrol their district in traffic; a call is answered by a car that can reach it in time | `ir-patrol` |
 | ✅ | **medics**: search, triage, the most urgent stabilised first, never two medics on one casualty | `ir-medics-treat` |
 | ✅ | **medics**: two carry a casualty on a stretcher to the ambulance, which waits until he is aboard and drives to the hospital | `ir-triage-transport` |
-| ⏳ | **medics**: the hospital admits him (a bed of his priority taken, counted) — rails pass, the scenario not yet | `ir-hospital-admission` |
+| ✅ | **medics**: the hospital admits him (a bed of his priority taken, counted; the ambulance's crew are not patients) | `ir-hospital-admission` (5 / 5, ship `ba1080f9`) |
 | ✅ | **fire service**: a bomb lights the rooms near it, the fire spreads; the fire commander sends the engine to its stand 15 m off, its monitor and the crews put the house out | `ir-blast-fire` (6 / 6), `ir-fire-response` (7 / 7) |
-| ⚠ | **fire service**: rescue first — no water while a man is trapped in the fire, and he lives beside the small incendiary where the 8 kg charge kills him ✅; a firefighter sent in to carry him out ⏳ (4 / 5) | `ir-fire-rescue` |
+| ✅ | **fire service**: rescue first — no water while a man is trapped in the fire, and he lives beside the small incendiary where the 8 kg charge kills him; a firefighter goes in and carries him out | `ir-fire-rescue` (5 / 5, ship `e4ca9dd4`) |
 | ✅ | **helicopters**: police and news helicopters circle the incident; the air ambulance lands at the scene, takes a stretchered casualty aboard and lands on the hospital roof | `ir-helicopters`, `ir-air-ambulance` |
 | ✅ | water on a burning house knocks it down wherever it lands (outside at half strength), the engine 15 m off aiming at the outside (R-4459, R-4460) | ship, CE-13350 — `ir-fire-response` |
 | ⏳ | the vehicles, doors, beacons, gestures and night lights drawn in Unreal | unreal-ig, CE-13306 / 13335 / 13336 |

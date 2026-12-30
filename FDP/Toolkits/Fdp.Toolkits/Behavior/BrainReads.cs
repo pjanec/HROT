@@ -112,6 +112,12 @@ namespace Fdp.Toolkit.Behavior
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Combat.Components.WeaponAmmo>();               // CE-4610 — the SITREP ammo colour (StaffComposerSystem.AmmoOf): a man's rounds, a tick old
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();      // a member aboard
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();    // SquadEmbarkPlay.Outcome — the carrier's seats
+            // ⭐⭐ CE-13320 (aero, 2026-12-30; found by BACKEND under HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 — ir-police-cordon threw in 30 s:
+            //   "a read of Utterance on entity 1 while processing 33") — HEARING A SHOUT IS A CROSS-ENTITY READ: Utterances.HeardWithin scans
+            //   the speakers round a listener (CivilianBehavior.WarnedOff — a cordon sentry's Warning). ⛔ A SPEAKER WRITES HIS OWN Utterance
+            //   IN THIS PHASE (HoldTheLineBehavior.WarnAnyoneTooClose), so this is a LAST-TICK read, not a stable one — ⭐ which is also right
+            //   in the world: a man hears a shout a moment after it is made, never the instant it leaves the mouth.
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Civilians.Utterance>();
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.EngagementArea>();     // EngagementAreas.HasSuperiorSet — the superior's sector
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.RecentSenses>();       // SquadDefendPlay.RoundAtAMan — a round at a member
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Motion.Locomotion>();                      // Locomotions.Of — a member's locomotion

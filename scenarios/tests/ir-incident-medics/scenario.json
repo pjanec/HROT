@@ -1,0 +1,359 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: Living City LC-1 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.4; CE-13315 slice A) - the DISPATCH HQ answers a call from its stations. The services macro (services/emergency-services) places the HQ (key @Dispatch); on its first ticks it takes the town's hospital and police station under it. The bomb macro goes off in the Square and its call (Casevac, then Police) reaches the HQ. Nothing is free, so the HQ orders the hospital and the police station to launch one vehicle each from their own stock; each new vehicle joins the HQ and is sent to the blast point in traffic with right of way - beacon and siren on. Judge: the call reaches the HQ, an ambulance and a police car leave their stations, drive with beacon and siren, and reach the blast area. Fail: no vehicle leaves, one drives without its siren, or it never arrives. Check: scripts/scenario-regression.sh ir-dispatch"
+  },
+  "entities": {
+    "13315000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          92.8,
+          73.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 660
+      },
+      "EntityInfo": {
+        "Name": "Hospital",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital"
+      },
+      "DroneStock": {
+        "Type0": 176,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13315000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          188,
+          157,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 662
+      },
+      "EntityInfo": {
+        "Name": "Police station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "police"
+      },
+      "DroneStock": {
+        "Type0": 178,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13315000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 25,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    },
+    "13315000-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Emergency services"
+      },
+      "MacroInstance": {
+        "Macro": "services/emergency-services",
+        "Args": {}
+      }
+    },
+    "13315000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          120,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Bomb attack"
+      },
+      "MacroInstance": {
+        "Macro": "inject/incident-bomb",
+        "Args": {}
+      }
+    },
+    "13315000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          143,
+          148,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13315000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          147,
+          152,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13315000-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          150,
+          149,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13315000-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          144,
+          154,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 4",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13355000-0000-4000-8000-000000000021": {
+      "SimTransform": {
+        "Position": [
+          160,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 55,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Casualty 1",
+        "ForceId": "Neutral"
+      }
+    },
+    "13355000-0000-4000-8000-000000000022": {
+      "SimTransform": {
+        "Position": [
+          145,
+          130,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 45,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Casualty 2",
+        "ForceId": "Neutral"
+      }
+    }
+  },
+  "description": "ir-incident-medics (CE-13355; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a73, \u00a721.8) - the medics with NOTHING authored: the bomb of ir-dispatch bursts, the HQ sends the ambulance, waits for the police cordon, calls it in, and once it stands at its stand ITS CREW are ordered MedicalResponse with their own ambulance (IncidentScene.OrderMedics): they get out, search, triage and treat, the first man treated is stretchered aboard, and the run (WaitsForCasualty) takes him to the hospital. Two wounded civilians lie near the blast (Casualty 1, Casualty 2). What: no medic, stretcher or wait is authored anywhere. Judge: the crew get out at the stand and reach a casualty; a casualty is stabilised, carried aboard and driven to the hospital. Fail: the ambulance drives off empty, or the crew stay in it."
+}

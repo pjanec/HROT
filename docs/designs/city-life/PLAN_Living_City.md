@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
   - DESIGN_Living_Town.md — OWNS the S1 building templates (car park, garages, the four stations, the underground garage) and the living-town terrain (D-14)
   - ../../DESIGN_Scenario_Macros.md — OWNS macros and the macro library (§19); the Living City macros LC-1…LC-5 are listed there, built here (§5)
   - DESIGN_City_Pattern_Of_Life.md — OWNS the living city (PL-1…PL-20): activity spots, schedules, groups, jobs, car parks, garages, households, the hand-back

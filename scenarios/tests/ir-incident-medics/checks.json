@@ -1,0 +1,96 @@
+{
+  "$doc": "ir-incident-medics (CE-13355). ⛔ KNOWN RED 2026-12-30 (backend), the last three rows - the HQ link is built and measured (the crew are out at the stand at ~135 s and a paramedic is within 2 m of Casualty 1 by 135 s), but the chain stops on two mechanics OUTSIDE the HQ, reported to the coordinator: (1) a WOUNDED civilian keeps walking (CivilianState Casualty, NavigationStatus Following) and stays ~2 m from the medic, who follows and never gets within treating reach - a wounded soldier (ir-medics-treat) stands still; (2) an INCAPACITATED casualty bleeds out 120 s after the threshold (InjuryDefDto.BleedOutSeconds), and this blast + the design's secure-then-call-in (police secure ~107 s, crew out ~135 s) reaches him after he is dead - measured with Health 20/25 at t 0. Also measured: this IED kills within ~5 m and leaves everyone 12-26 m away unhurt (no wounded band), so the casualties are authored, as in ir-medics-treat.",
+  "runFor": 300,
+  "golden": {
+    "every": 10
+  },
+  "expect": [
+    {
+      "name": "the bomb bursts",
+      "on": "blast",
+      "n": 1
+    },
+    {
+      "name": "the call reaches the HQ",
+      "on": "report",
+      "by": "Emergency call",
+      "target": "Dispatch",
+      "is": "Request",
+      "after": "the bomb bursts"
+    },
+    {
+      "name": "an ambulance leaves the hospital",
+      "on": "exists",
+      "who": "Hospital strike 1 #1",
+      "after": "the call reaches the HQ"
+    },
+    {
+      "name": "the ambulance reaches its stand beside the scene (the scene plan's)",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        152,
+        167,
+        0
+      ],
+      "within": 10,
+      "after": "an ambulance leaves the hospital"
+    },
+    {
+      "name": "its crew get out and go to a casualty: a paramedic within 4 m of Casualty 1",
+      "on": "near",
+      "who": "Paramedic",
+      "point": [
+        158,
+        148,
+        0
+      ],
+      "within": 6,
+      "after": "an ambulance leaves the hospital"
+    },
+    {
+      "name": "KNOWN RED: Casualty 1 is stabilised",
+      "on": "field",
+      "who": "Casualty 1",
+      "path": "EffectState.Stabilised",
+      "op": "==",
+      "value": 1
+    },
+    {
+      "name": "KNOWN RED: Casualty 1 is stretchered SEATED INTO the ambulance",
+      "on": "aboard",
+      "who": "Casualty 1",
+      "of": "Hospital strike 1 #1",
+      "how": "seated"
+    },
+    {
+      "name": "KNOWN RED: the ambulance then takes him to the hospital",
+      "on": "near",
+      "who": "Hospital strike 1 #1",
+      "point": [
+        92.8,
+        73.5,
+        0
+      ],
+      "within": 30,
+      "after": "aboard"
+    }
+  ],
+  "later": [
+    "Dispatch",
+    "Hospital strike 1",
+    "Hospital strike 1 #1",
+    "Police station strike 1",
+    "Police station strike 1 #1",
+    "Paramedic",
+    "Paramedic #2"
+  ],
+  "anchors": {
+    "aboard": {
+      "on": "aboard",
+      "who": "Casualty 1",
+      "of": "Hospital strike 1 #1",
+      "how": "seated"
+    }
+  }
+}
