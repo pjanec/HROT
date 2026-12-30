@@ -348,3 +348,17 @@ serves both cases.
 | **the row** | ✅ **`(R4)` PASSES** |
 | **rails** | `UnderFire\|Bound\|Embark\|Deck` **129/129**; parallel (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) **89/89** |
 | ⚠ **the scenario still FAILS overall** | on `(F7) the missile boat turns away` — **pre-existing**, measured red at the base before any of this |
+
+## 📐 `CE-13365` — **CAUSE NAMED: a man who goes OVER THE RAIL is never unseated, so the "aboard" tag survives** *(ship, `2026-12-30`; coordinator steer)*
+
+| | |
+|---|---|
+| ⭐⭐ **the owner of the tag** | `EmbarkedStateSystem` — its own words: *"listed and not tagged ⇒ `Board`; **tagged and no longer listed by its vehicle ⇒ `Leave`**"*, and only `Embarkation.Leave` (`:855`) removes `IsEmbarkedTag` |
+| 🔴 **the cause** | `CarrySystem.cs:251-255` (`CE-16001`, over the rail) does: `repo.RemoveComponent<Aboard>(e); Embarkation.StartOverSide(repo, e, pos, sea);` ⇒ ⛔ it drops the frame-riding component **but never unseats him from the vehicle**. He is still LISTED, so `EmbarkedStateSystem`'s rule never fires and the tag rides with him into the water |
+| ⇒ **why `pc-side-climb`'s row is a false PASS** | its *"ends up ABOARD her"* row reads that TAG, which is true of a man 16 m away in the sea |
+
+| ⛔ the fix is NOT a one-liner, and here is the decision it needs | |
+|---|---|
+| ⚠ **`Embarkation.Disembark` also MOVES him** (`StepOut` ⇒ *"beside the hull"*) and `Leave` writes his position too (`Leave(repo, p, StandAt(...))`) — ⛔ both would fight the over-side crossing, which is already carrying him from the rail into the sea | ⇒ 🔒 **the question is who owns his position while a crossing is playing** |
+| ⭐ **my lean** | unseat him from the vehicle's list at the rail and let `EmbarkedStateSystem` do the rest — ⭐ its designed job, no second path (ruling 9) — **but `Leave` must not move a man whose `LinkTraversal` is in flight**: the crossing owns his position until it ends. ⚠ That is a real change to `Leave`, so it gets a rail that red-proves on the old behaviour |
+| ⛔ **not built** — I named the cause (the steer's row 1) and stopped at the point where it needs that decision rather than guessing it at the end of a long run | |
