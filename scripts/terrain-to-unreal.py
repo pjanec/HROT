@@ -998,6 +998,11 @@ def main():
             sub = [{**x, "geometry": {"type": x["geometry"]["type"], "coordinates": ll(x["geometry"]["coordinates"])}} for x in sub]
         with open(os.path.join(a.out, f"{name}.{kind}s.geojson"), "w", encoding="utf-8") as f:
             json.dump({"type": "FeatureCollection", "name": f"{name}.{kind}s", "features": sub}, f)
+    # U-71 (CE-13336, night): HROT's road net beside the export, for the client's street lamps (look.py copies it into <project>/Data/<terrain>)
+    for rn in ("roads.json", f"{name}.roads.json", f"{name}-ground.roads.json"):
+        if os.path.exists(os.path.join(folder, rn)):
+            import shutil
+            shutil.copyfile(os.path.join(folder, rn), os.path.join(a.out, f"{name}.roads.json")); break
     if a.look and look.get("buildingMeshes") and os.path.exists(os.path.join(a.out, f"{name}.buildings-index.json")):
         import terrain_furniture   # U-24: furniture along the inside walls, Unreal only (reads the index + buildings.geojson just written)
         look["furniture"] = terrain_furniture.place(a.out, name, terrain_furniture.load_templates(TEMPLATE_DIRS))

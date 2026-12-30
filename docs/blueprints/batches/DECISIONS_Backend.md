@@ -5,6 +5,28 @@ related-designs:
 -->
 # DECISIONS — backend (newest at the top)
 
+## CE-3928 — a dispatched police car never secures the scene, so a staged ambulance waits for the standoff · `2026-12-30` · ⛔ **OPEN — `ir-dispatch` stays red on it**
+
+📐 Measured on `backend@e9787feb56` (coordinator merged), `ir-dispatch` (probe rows, then restored): the incident goes Dispatched → **Securing at 38.75 s and never Working** inside the
+150 s run; the ambulance is staged at its RVP (263.6, 150.1 — 118 m off, `EmergencyRun` `AtRvp`, IR-13: correct) and is never called in; the police car reaches the blast at 63 s, but
+**no police entity ever runs `SecureScene`** (no posts, nothing held, no secure). Securing ends only by the 120 s standoff (158.75 s, after the run). ⛔ Ruled out by revert-and-run:
+drone's `7ef2acb2` (nearest free car) and aero's `6c971d73c4` (CE-13320, the cordon's warning) — red with each reverted.
+
+⭐ **No commit broke it — two pieces were built the same afternoon on different branches and never met:** CE-2633 (backend, 18:07) added *"the ambulance reaches the blast point"*
+for a straight-in drive; CE-13315 slice C (18:54) made the HQ stage ambulances until **Working** and send the police an `EmergencyRun`, whose stand says *"Working is another row's"* —
+⛔ and **nothing in production orders `SecureScene`** (grep: only the behaviour itself). The design's sequence has it (`DESIGN_Urban_Incident_Response` §16: *"HQ->>Pol: SecureScene"*).
+⚠ And even ordered, aero's `SecureScene` (CE-13319, `ir-police-cordon` 10/10 with an infantry SQUAD) is secure only when EVERY post is held — its plan there was 8 posts; a patrol car
+brings 2 men ⇒ never secure.
+
+| # | the question | ⭐ lean | what changes the lean |
+|---|---|---|---|
+| ① | who starts the cordon? | **the HQ**, as the design's sequence says: when the police lead's run reaches its stand (`EmergencyRun` Working), the HQ orders that police GROUP `SecureScene` at the incident's scene point — one place (`IncidentScene`, beside `Run` / `CallIn`), behaviors' file | the police group starting it itself from its run (then `EmergencyRun` owns it — a second place that knows the incident) |
+| ② | how does a 2-man crew report secure? | **an initial cordon a crew can hold**: `SecureScene` takes the posts nearest the scene up to the men it has (the rest left for later units), and is secure when every post it TOOK is held — how a first patrol sets an inner perimeter; aero's behaviour | if a scene must not count as secure until every road is closed ⇒ then the HQ must send enough police, and a lone patrol leaves the incident in Securing until the standoff (today's behaviour — then `ir-dispatch` is reworded / runs past 160 s) |
+| ③ | `ir-dispatch` until then | ⭐ keep the row strict (realism: the ambulance must go in once called in); ⛔ not reworded to "stays staged" | — |
+
+⛔ Not built here: ① is behaviors' file (CE-13315), ② aero's (CE-13319) — and ② changes what "secure" means for every incident. ⭐ `ir-blast-fire` (ship's NOTE) is NOT this defect: it has no
+dispatch HQ (a `FireResponse` commander alone) — waiting for ship's engine-position measurement.
+
 ## CE-2630 — a blast breaks stepped repeatability: not reproducible often enough to fix · `2026-12-29` · ⛔ **OPEN — the row is stopped on the lean below**
 
 📐 `ir-blast-civilians`, this container, Debug, `stepped-hash.py --chunk 320`, 1 thread vs 1 thread, `HROT_PARALLEL_SIM=1`:

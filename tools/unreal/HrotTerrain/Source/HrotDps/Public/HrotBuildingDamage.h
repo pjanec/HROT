@@ -64,11 +64,11 @@ public:
 private:
 	struct FOpening { float At = 0, Width = 0, Sill = 0, Head = 0; bool bGlazed = false; };
 	struct FWall { FVector2D A, B; float Thickness = 0.2f, Base = 0, Top = 0; TArray<FOpening> Openings; };
-	struct FDoorRef { FString Key; int32 Panel = 0, Opening = 0; uint8 Initial = 1; int32 Into = 1; };
+	struct FDoorRef { FString Key; int32 Panel = 0, Opening = 0; uint8 Initial = 1; int32 Into = 1; uint8 Kind = 0; };   // U-71 Kind: 0 Single, 1 Double, 2 Garage (CE-13291)
 	struct FIndexed { FIntPoint Tile; int32 Index = 0; bool bPanels = false; bool bWallTile = false; float Base = 0, Top = 0; TArray<FVector2D> Footprint; TArray<FWall> Walls; TArray<FDoorRef> Doors; };
 	/** DD-041: one door leaf - a hinged actor; Angle 0 = closed in the opening, 90 = swung into the house */
 	struct FDoor { FString House; uint8 Initial = 1, State = 1; float Angle = 0, Target = 0; FVector Hinge = FVector::ZeroVector, Along = FVector::ForwardVector, Into = FVector::RightVector;
-	               float Width = 0, Height = 0; TWeakObjectPtr<AActor> Leaf; };
+	               float Width = 0, Height = 0; TWeakObjectPtr<AActor> Leaf; uint8 Kind = 0; TWeakObjectPtr<AActor> Leaf2; FVector Hinge2 = FVector::ZeroVector; };   // U-71: a Double's second leaf, hinged at the far jamb
 	struct FDoorIn { FString Key; uint8 State = 1; double SimTime = 0; };
 	TMap<FString, FDoor> Doors; TArray<FDoorIn> PendingDoors; FString DoorsTerrain; double DoorsRetryAt = 0;
 	void SpawnDoors(UWorld* World, const FString& Terrain);
@@ -88,6 +88,7 @@ private:
 	bool LoadIndex(const FString& Terrain);
 	FTile* TileOf(UWorld* World, const FString& Terrain, FIntPoint T, bool bWallTile = false);   // a free-standing wall line's tile: SM_<terrain>_walls_<x>_<y>
 	FHouse* TakeOut(UWorld* World, const FString& Terrain, const FString& Key, const FIndexed& H);
+	void PutBack(UWorld* World, const FString& Terrain, const FString& Key);   // U-71: HROT's damage disposed (STOP, seek back) - the house whole again
 	void Apply(UWorld* World, const FString& Terrain, const FHrotBuildingDamageIn& In, double SimNow);
 	void Cut(FHouse& House, const FIndexed& H, const FHrotBreachIn& B, bool bLive, UWorld* World);
 	void BreakGlass(FHouse& House, const FIndexed& H, int32 Panel, int32 Opening, bool bLive, UWorld* World);

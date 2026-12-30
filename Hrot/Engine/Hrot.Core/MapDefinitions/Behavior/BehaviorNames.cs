@@ -43,6 +43,8 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>⭐ CE-2123 — a squad commander's suppress-and-manoeuvre: base of fire + flank + assault through (DESIGN_Squad_Tactics §3).</summary>
         public const string SuppressAndManeuver = "SuppressAndManeuver";
+        /// <summary>⭐ <c>CE-13049</c> / <c>CE-13018</c> — the squad gets into a trench the enemy holds and clears it (Trench Fighting §4; stage A: into it).</summary>
+        public const string TrenchClear = "TrenchClear";
 
         /// <summary>⭐ CE-2436 AU-1 (A-1) — a squad commander's base of fire: hold at the support point and keep SUSTAINED fire on the REPORTED
         /// posts, seen or not (DESIGN_Assault_Under_Fire §5).</summary>

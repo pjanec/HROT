@@ -1201,6 +1201,7 @@ stock, the group unit, its play — the ship's boat waves already use it, `ShipT
 | station types (D-2) | a small static entity type per service carrying `StationDto` {Service, Bay (local point), Pad? (local point + height)} + `DroneStockDto` (what it holds) + `DroneHqDto` (launch offsets) + for 660 `HospitalDto` {beds by priority}; `StationDto` and `HospitalDto` are new DESCRIPTORS, ⛔ no new component (D-17) |
 | the link (D-3) | the station entity's `@Key` = the building placement's `label` — resolved by the terrain building index (`TerrainBuilding.Label`) |
 | crews | ambulance: driver + paramedic (2 × `Civilian_AdultMale` 1101 until a paramedic type exists — say so in the type's comment) · fire engine 170 keeps its carrier · police car 166 / helicopters: their existing seats; a preset per crew seat |
+| ↳ **crews, as built `2026-12-30` (CE-13351)** | ⭐ a POLICE car (the cruiser 178, the Defender 166 — and so the police station, whose stock they are) is crewed by **`Security_Patrol` 1204**, the patrol policeman: the `Security(...)` template (non-lethal ROE, self-defence lifts it, holds the line when given nothing) with the infantry `Pistol()` and the police uniform without the riot kit (DIS 3.1.0.50.13 law enforcement · handgun). 📐 Before: the civil `Crew` (`Civilian_AdultMale`) — two civilians fled the blast instead of ringing it (CE-3928, `ir-dispatch`). ⛔ The police helicopter keeps its crew; the ambulance its paramedic (CE-3924) |
 | `EmergencyServiceDto` (D-15) | a descriptor {Service: Police / Fire / Ambulance / News} on 166, 170, 176, 177, 427, 428, 429 — what the HQ (S3) and the beacon (CE-13297) read |
 | SUMO (IR-22, IR-30) | `TrafficVehicleDto { Weight: 0, VClass: "emergency" }` on 166, 170, 176 — in SUMO's type list, never in its random demand |
 | DIS | each new type a `BuiltInDisTypes` row beside the fire engine's (country 0, kind 1 / 4 domain, HROT category) |
@@ -2218,6 +2219,39 @@ neither stands still short of its goal with its move Running (CE-2633 by constru
 | ⭐ **a leg already reached is passed** (cross-lane edit in ship's `EmergencyRunBehavior.Tick`) | 📐 measured on `ir-command-handover`: the call-in re-order restarts the run at `OutOfBay` (goal = the RVP it stands on); a traffic move to where the vehicle already is FAILS and was retried every 2 s for good — the ambulance never went in. ⇒ before a leg's move is issued, a vehicle within `ArriveM` of its goal advances to the next leg. Rail `EmergencyRunTests.CE13315_ReorderedOnItsRvp_…` |
 | ⭐ **`OuterRingM` 60, and an EMPTY rendezvous answer is asked again with a smaller ring** (×0.6, floor 25 m, at most 3 times — `IncidentPicture.RvpTries`) | 📐 measured: ring 150 answered NOTHING on living-town (backend's `ir-scene-queries` uses 60), so the SceneWait fallback put the RVP ON the incident point and nobody was staged outside. Rail `SquadManeuverTests.CE13315_AnEmptyRendezvousAnswer_…` |
 | ⚠ the stand query's slot 0 is the HQ | the hull fit (`HullLengths`) is judged against the HQ, not the vehicle — probably not checked |
+
+### 21.6a AS BUILT — CE-3928: the HQ orders the cordon, a small crew secures what it can hold *(backend, `2026-12-30`; coordinator-approved leans, [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Dispatch_Cordon.md))*
+
+📐 Measured (`ir-dispatch`): nothing in production ordered `SecureScene`, so an incident left Securing only by the 120 s standoff and a staged ambulance waited at its RVP;
+and §22's cordon was secure only when EVERY post was held — a patrol car's crew could never be.
+
+```mermaid
+sequenceDiagram
+  participant HQ as SupportCommand (dispatch HQ)
+  participant M as IncidentMachine
+  participant S as IncidentScene
+  participant G as police GROUP (SecureScene)
+  participant C as its car's riders
+  HQ->>M: Advance (police lead on scene, so Securing)
+  HQ->>S: OrderCordon - lead's car within 10 m of its police stand
+  S->>G: CommandOrders.Assign SecureScene scene = the incident point (once)
+  G->>C: Disembark (a rider still aboard), then MoveToLocation to a post
+  C-->>G: on his post, HoldTheLine - every post it CAN man held, so secure
+  G-->>HQ: progress ObjectiveSecure, so Working, then CallIn the ambulances
+```
+*What the picture shows that prose hid: ONE new call on the HQ's tick (`OrderCordon`, beside `CallIn`) closes §3's loop — nothing else orders a cordon, and the
+cordon's own report (unchanged) is what moves the incident on.*
+
+| rule (as built) | where |
+|---|---|
+| the HQ orders the police LEAD's group `SecureScene` at the incident point, once, when its car is within `CordonStandM` 10 m of the police stand | `IncidentScene.OrderCordon` |
+| the cordon's MEN are its roster's non-vehicles AND the riders of its roster vehicles (a station's car is the roster entry, its crew in its seats); a vehicle is its body class, ⛔ never "it has a `PassengerBuffer`" (a man carrying a casualty has one) | `SecureSceneBehavior.NextCandidate` |
+| a rider still aboard is told `Disembark` first (stage `GettingOut`), then sent to his post | `SecureSceneBehavior.Man` |
+| fewer men than posts ⇒ the posts NEAREST THE SCENE are manned, the rest wait for more men, and secure = every post it can man held (with men enough: unchanged — every post) | `SecureSceneBehavior.NearestPosts` |
+
+⛔ **Not closed by this — the BLOCKER** (`ir-dispatch` still red): a police cruiser's crew are `Civilian_AdultMale` (`NedTkbCatalog.cs:2555` — the one `Crew` of every civil vehicle), so their
+own civilian brain flees the blast instead of taking the cordon (📐 one walked 55 m away and stood, one stood idle by the car); and the DRIVER's seat is not a `PassengerBuffer`
+rider (one man counted of two). ⇒ a police-officer person type (a crew that obeys its commander) is a content decision — reported, not built.
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 

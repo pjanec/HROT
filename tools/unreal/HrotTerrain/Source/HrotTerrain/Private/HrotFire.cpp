@@ -168,11 +168,11 @@ void AHrotGroundFire::ApplyState()
 	if (Scorch->GetDecalMaterial() != Mat) Scorch->SetDecalMaterial(Mat);
 	Scorch->DecalSize = FVector(150.f, Radius * 1.15f, Radius * 1.15f);   // the burnt ground outlasts the flames (Intensity 0)
 	Scorch->MarkRenderStateDirty();
-	if (FMath::IsNearlyEqual(ShownRadius, Radius) && FMath::IsNearlyEqual(ShownIntensity, Intensity)) return;
+	if (FMath::IsNearlyEqual(ShownRadius, Radius) && FMath::IsNearlyEqual(ShownIntensity, Intensity) && ShownDetail == Detail) return;
 	for (UFXSystemComponent* C : Fx) if (C) C->DestroyComponent();
 	Fx.Reset();
-	ShownRadius = Radius; ShownIntensity = Intensity;
-	if (Intensity <= 0.f || !GetWorld()) return;
+	ShownRadius = Radius; ShownIntensity = Intensity; ShownDetail = Detail;
+	if (Intensity <= 0.f || !GetWorld() || Detail >= 3) return;
 	const float I = FMath::Clamp(Intensity, 0.f, 2.f);
 	auto Add = [this](const TCHAR* Path, const FVector& At, float Scale)
 	{
@@ -180,7 +180,12 @@ void AHrotGroundFire::ApplyState()
 	};
 	// ⭐ low flames on a sunflower spiral over the disc (even cover, no grid lines), ~1 m flames 1.4 m apart, at most 24
 	const float Spacing = 140.f;
-	const int32 N = FMath::Clamp(FMath::RoundToInt(PI * Radius * Radius / (Spacing * Spacing)), 1, 24);
+	const int32 N = FMath::Clamp(FMath::RoundToInt(PI * Radius * Radius / (Spacing * Spacing)), 1, Detail == 0 ? 24 : Detail == 1 ? 4 : 1);
+	if (Detail >= 2)   // U-71: far - one flame the patch's size, no embers
+	{
+		Add(FHrotFireLook::FireBig, FVector::ZeroVector, FMath::Clamp(Radius / 400.f, 0.6f, 2.f) * I);
+		return;
+	}
 	const float Golden = PI * (3.f - FMath::Sqrt(5.f));
 	for (int32 K = 0; K < N; ++K)
 	{
@@ -190,7 +195,13 @@ void AHrotGroundFire::ApplyState()
 	}
 	// the heart + its smoke — ⚠ measured: at Radius/400 it dominated the patch (one big fire, flickers around): only for a wide patch, smaller
 	if (Radius >= 400.f) Add(FHrotFireLook::FireBig, FVector::ZeroVector, FMath::Clamp(Radius / 700.f, 0.5f, 1.5f) * I);
-	Add(FHrotFireLook::Embers, FVector(0.f, 0.f, 50.f), FMath::Clamp(Radius / 300.f, 0.5f, 3.f));
+	if (Detail == 0) Add(FHrotFireLook::Embers, FVector(0.f, 0.f, 50.f), FMath::Clamp(Radius / 300.f, 0.5f, 3.f));
+}
+
+void AHrotGroundFire::SetDetail(int32 NewDetail)
+{
+	Detail = FMath::Clamp(NewDetail, 0, 3);
+	if (Detail != ShownDetail) ApplyState();
 }
 
 // ==== UHrotFlamethrower ==============================================================================================================

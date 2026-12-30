@@ -1,0 +1,96 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "air-range",
+  "description": "What: CE-6705 (aero, 2026-12-29; from ui's walk of tutorial T115 - docs/designs/air-attack/DESIGN_Air_Combat.md AC-4a) - a jet ordered along a ROUTE whose legs are 50 m above the ground, over the hills of air-range. An F-16 starts at (-3000, 1500) flying east at 220 m/s and follows a route through (1500, 1500) and (3000, 1500), each leg 50 m above ground. Judge: GCAS takes the stick at least once (FighterPilotState.GcasCount >= 1) and the jet NEVER goes below 8 m above the ground (FighterPilotState.MinAgl), and it is still alive at the end. Fail: it flies into a hill - which is exactly what it did before CE-6705: measured 942, 859, 819 m over four seconds and then health 0, no weapon and no blast. Why this scenario exists beside ac-gcas-ridge: that one orders the SAME low crossing as a direct POINT and always passed. The POINT branch looked the ordered flight ahead (PointOrderSafe) and the ROUTE branch did not, so only a route order flew into the ground. Check: scripts/scenario-regression.sh ac-gcas-route-ridge"
+ },
+ "entities": {
+  "06705000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     -3000.0,
+     1500.0,
+     1100.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.0,
+     1.0
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     220,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 401
+   },
+   "EntityInfo": {
+    "Name": "Viper Route",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 400,
+    "Max": 400
+   },
+   "Behavior": {
+    "Name": "FollowRoute",
+    "Origin": "Superior",
+    "Params": {
+     "routeEntityId": "06705000-0000-4000-8000-000000000002",
+     "Speed": 220
+    }
+   }
+  },
+  "06705000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     -3000.0,
+     1500.0,
+     0.0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8802
+   },
+   "EntityInfo": {
+    "Name": "Low route",
+    "ForceId": "Friend"
+   },
+   "RoutePlan": {
+    "Waypoints": [
+     {
+      "X": 1500.0,
+      "Y": 1500.0,
+      "Z": 0.0,
+      "TargetSpeed": 220,
+      "HeightAgl": 50
+     },
+     {
+      "X": 3000.0,
+      "Y": 1500.0,
+      "Z": 0.0,
+      "TargetSpeed": 220,
+      "HeightAgl": 50
+     }
+    ],
+    "IsLoop": false
+   }
+  }
+ }
+}

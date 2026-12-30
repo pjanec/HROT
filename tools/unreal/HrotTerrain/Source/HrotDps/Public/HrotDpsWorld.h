@@ -545,10 +545,21 @@ private:
 	// U-18h — fires and scorches by their holder (FireSpots / GroundMarks keyed by EntityId; the holder need not be drawn)
 	struct FSpot { FVector3d P; float Radius = 0, Intensity = 0, Seconds = 0; double Since = 0; TWeakObjectPtr<AHrotGroundFire> Fire; float ShownStrength = -1; };
 	TMap<int32, TArray<FSpot>> Spots;
+	void FireDetail();   // U-71: the fires' detail by distance, within FireBudget emitters
+	static constexpr int32 FireBudget = 500;
+	double NextFireDetail = 0;
+	TArray<TPair<double, class AHrotGroundFire*>> FireOrder;
+	// U-71 (CE-13336, HrotDpsNight.cpp): street lamps along HROT's roads, windows lit by the hour - by the sun HROT sends
+	void TickNight();
+	void BuildLamps();
+	static float LitShare(float SunElDeg, float SunAzDeg);
+	TWeakObjectPtr<AActor> LampHolder; TWeakObjectPtr<class UMaterialInstanceDynamic> LampGlow;
+	TArray<FVector> LampHeads; TArray<TWeakObjectPtr<class UPointLightComponent>> LampPool; TArray<TPair<double, int32>> NearLamps;
+	FString LampsTerrain; int32 LampTries = 0; double NextNight = 0; bool bHaveSun = false, bLampsOn = false; float NightSunEl = 45.f, NightSunAz = 180.f;
 	// U-66 (CE-11139, DD-050) — a hose's water / a flamethrower's fuel: ONE arc per thrower (LiquidStream keyed by EntityId), as HROT traced it.
 	// Water is drawn as the arc (AHrotLiquidStream); flame by the thrower's flamethrower look aimed at the stream's landing (drawn once)
 	struct FLiquid { bool bActive = false, bWater = false, bSteam = false, bDirty = true; FVector3d Origin, Velocity, Landing; float Flight = 0, Half = 0, Splash = 0;
-		uint8 LandedOn = 0; TWeakObjectPtr<AHrotLiquidStream> Arc; };
+		uint8 LandedOn = 0; TWeakObjectPtr<AHrotLiquidStream> Arc; double NextSpray = 0; };
 	TMap<int32, FLiquid> Liquids;
 	TMap<int32, TArray<TWeakObjectPtr<ADecalActor>>> Scorches;
 	// T-083 (DD-035): a laid bridge per span entity, its deck and ramps from Deck (ground-relative corners laid on OUR terrain)

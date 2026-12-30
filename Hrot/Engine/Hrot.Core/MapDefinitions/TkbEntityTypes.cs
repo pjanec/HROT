@@ -821,6 +821,10 @@ namespace Hrot.Map.Common
         public const long Security_Shield = 1201;
         public const long Security_Baton = 1202;
         public const long Security_Launcher = 1203;
+        /// <summary>⭐ <c>CE-13351</c> (DESIGN_Urban_Incident_Response §19.1) — the PATROL POLICEMAN: the crew of a police car (the cruiser 178, the Defender 166, the
+        /// police station's cars) — the <c>Security</c> template's non-lethal law-enforcement man with a SIDEARM and patrol dress, no shield or riot kit; he obeys the
+        /// dispatch HQ's cordon (CE-3928). 1204 measured free on every lane 2026-12-30.</summary>
+        public const long Security_Patrol = 1204;
 
         // ⭐ CE-6559 — and the presentation types: effects (71xx), sounds (73xx), the map camera (7201).
 

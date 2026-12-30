@@ -1,5 +1,9 @@
 // CE-4651 (U-17j) — see the header.
 #include "HrotRiding.h"
+#include "Misc/PackageName.h"
+#include "Animation/AnimSequence.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Actor.h"
@@ -42,10 +46,26 @@ bool UHrotRiding::SitOn(AActor* Rider, AActor* Mount, int32 Seat)
 	if (S.Pose)
 		if (UHrotPersonState* P = Rider->FindComponentByClass<UHrotPersonState>())
 		{
-			P->BaseAnim = S.Pose; P->bBaseLoops = true; P->UpperAnim = nullptr;
+			P->BaseAnim = OwnClip(Rider, S.Pose); P->bBaseLoops = true; P->UpperAnim = nullptr;   // U-71: his body's own copy (a foreign skeleton laid him flat)
 			P->ApplyAnimation();
 		}
 	return true;
+}
+
+UAnimSequence* UHrotRiding::OwnClip(AActor* Rider, UAnimSequence* Clip)
+{
+	if (!Rider || !Clip) return Clip;
+	TArray<USkeletalMeshComponent*> Bodies; Rider->GetComponents<USkeletalMeshComponent>(Bodies);
+	const USkeletalMesh* Mesh = nullptr;
+	for (const USkeletalMeshComponent* B : Bodies) if (B && B->GetSkeletalMeshAsset()) { Mesh = B->GetSkeletalMeshAsset(); break; }
+	const USkeleton* Skel = Mesh ? Mesh->GetSkeleton() : nullptr;
+	if (!Skel || Clip->GetSkeleton() == Skel) return Clip;
+	// /Game/Hrot/People/Doctor/SK_Doctor -> /Game/Hrot/People/Anims_Doctor/<clip>
+	const FString MeshDir = FPackageName::GetLongPackagePath(Mesh->GetPackage()->GetName());
+	const FString Parent = FPackageName::GetLongPackagePath(MeshDir), Leaf = FPackageName::GetShortName(MeshDir);
+	const FString Path = FString::Printf(TEXT("%s/Anims_%s/%s.%s"), *Parent, *Leaf, *Clip->GetName(), *Clip->GetName());
+	UAnimSequence* Own = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	return Own && Own->GetSkeleton() == Skel ? Own : Clip;
 }
 
 bool UHrotRiding::Embark(AActor* Person, AActor* Vehicle)

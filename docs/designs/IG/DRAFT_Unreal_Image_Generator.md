@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — a DRAFT (recorded direction, not a buildable design)
-updated: 2026-12-26
+updated: 2026-12-30
 current-answer: the whole file; the measured results in "Measured on Windows `2026-11-17`"
 stale-below: none
 known-rot: none
@@ -1440,6 +1440,58 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 |---|---|
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
+
+## ⭐ U-71 The user's scenario walk-through, fixed on the IG side *(unreal-ig, `2026-12-30`; build-state: BUILDING — rails ✅ `Hrot.Dps.People.*` 3/3, labs ✅, live ⏳)*
+
+🔒 User, `2026-12-30`, going over the scenarios in Unreal (27 notes) — the IG items below; the HROT ones went to HROT, not fixed here (*"if they are really HROT errors, we will fix it in HROT"*).
+
+```mermaid
+graph LR
+  T["HROT TKB id"] --> K{"KitsByType has it?"}
+  K -->|"was no: 132 147-155 168-178 427 2001 107"| BOX["grey 5 m box"]
+  K -->|"U-71: routed"| KIT["the kit we built (stand-in where no model)"]
+  SP["a kit seat's pose clip (Anims_USSoldier)"] --> OC{"rider's skeleton = the clip's?"}
+  OC -->|"no (Sketchfab / Mixamo bodies)"| OWN["UHrotRiding::OwnClip: Anims_body/same name"]
+  OC -->|"yes"| SAME["played as is"]
+```
+*What the picture shows that prose hid: two causes produced most of the "not rendered" and "lying on his back" notes — one missing table and one foreign skeleton.*
+
+| user note | cause (measured) | fix |
+|---|---|---|
+| jet ski, tanker, nv-deck-cover ship, convoy APC, Shell Gun drawn as grey blocks / missing | HROT gave our kits TKB ids (CE-13187, CE-3899, CE-3908, CE-13296, CE-3924) and the routing was never added | `KitsByType` for 147–154, 168/169, 171–176, 178, 427; stand-ins 132 → feeder, 2001 / 143 → VAB, 107 → Leclerc, 155 → M-ATV, 177 → city van |
+| mortar crew, horse rider, motorcycle riders lie on their backs | every kit seat names the USSoldier's `RTG_Driving`; the U-68 bodies are on other skeletons | the rider's own copy (`Anims_<body>/<same name>`) — the lab reproduced it on the EC 135 and showed it fixed |
+| ramps start down and rise | a never-moved opening arrives Closed with `ChangedAt` 0; the edit clock stands at ~0 ⇒ the lerp drew it from the other end | `ChangedAt` ≤ 0 or `Progress` = `TargetProgress` ⇒ settled, drawn at its target |
+| STOP keeps the destruction | the gateway disposes each house's damage at a rewind (measured "alive 0") — the client never restored a house | `PutBack`: the house back into its tile, rubble / cracks / its fire gone, its doors shown |
+| unit cards blurred while moving | a translucent card writes no velocity: the background's blur | `M_HrotCard` writes its own velocity (After-Motion-Blur would drop the depth test) |
+| boat gunner / driver run | an exposed seat's speed is the boat's | in a seat the gait is idle (rail) |
+| jets sound like propellers | the pack's "aircraft idle loop" is in its HELICOPTERS folder (a 59 Hz beat) | `veh/jet_idle` = the steady 3 s of a jet pass |
+| drone silent | the quadcopter is not an `AHrotVehicle` — the soundscape never saw it | its own `veh/drone` loop, ~250 m |
+| no splash at the stream's end (fw-*) | the mist path pointed at `Particles/Hit/` (the asset is under `Smoke/`) | the path, plus a spray thrown every 0.25 s where the water lands |
+| dust clears too slowly | — | the dust puffs' life halved (55 … 18 s → 27.5 … 9 s) |
+| Stechovice 1 FPS | every fire spot ran its full look (≤ 24 flame emitters + embers) | detail by camera distance, 500-emitter budget, the far ones step down first |
+| UH-60 rotor eccentric | the kit's rotor pivot was at x 0, the rotor mesh shifted −87 | pivot (−87, 0, 360) — lab ✅ |
+| EC 135: keep the pilots (user) | HROT seats two real men up front (backend note §4) | the modelled pilots kept; the kit has no seats ⇒ HROT's men there are drawn as inside |
+
+Also built in U-71 — the Living City handoff ([HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals](../../blueprints/batches/HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals.md)):
+row 1 (CE-13306 B) the index carries each door's `doorKind`; a Double swings two half leaves from both jambs, a Garage rolls its panel up — needs each look level re-exported;
+row 2 (CE-13335) `PanicRun` 11 (a panic run, the plain run until a clip exists), `Treating` 12 (`Medic.Treat` / `.1`, kneeling), `PhoneCall` 13 (the phone) — the gateway
+asked to append them to the DPS enum by HROT's numbers (`NOTE-2026-12-30-Unreal-Living-City-Gestures`); row 3 (CE-13336, night) BUILT (`HrotDpsNight.cpp`): a lamp
+every 30 m along HROT's own road net (`Data/<terrain>/<terrain>.roads.json`, carried by `terrain-to-unreal.py` → `look.py`), alternating sides past the kerb, none
+on a road under 5 m, lit below −4° of sun, 16 real lights on the nearest; windows lit by `MPC_HrotNight.LitShare` (`hrot_night_assets.py`: a per-window hash
+in `M_HrotGlass` — ~55 % in the evening, 12–30 % after midnight, by the sun's azimuth) — ✅ live `2026-12-30` (test-town at 22:30: lamps on at sun −6.6°, 42 % of windows lit; 600 cd / 18 m after the first look read as floodlights); the windows' glow not yet seen up close.
+
+**Measured by the new sample trace** (`-HrotIgTrace=<entity id>`: every EntityState as it arrives) — three user notes are HROT's data, sent as notes, not masked:
+
+| user note | measured on the wire | note |
+|---|---|---|
+| the carrier jet jumps above the deck and flutters | on the deck z stays 19.54 m while `LinearVelocity.z` is 98–117 m/s (the IG dead-reckons by it); it also circles 360° on the deck | [NOTE_UnrealIg_To_Aero_Carrier_Jet_Deck_Velocity](../../blueprints/batches/NOTE_UnrealIg_To_Aero_Carrier_Jet_Deck_Velocity.md) |
+| the lift ride is not smooth | the height rises smoothly (2 → 8 m in 4.3 s) but the velocity stays his walk's (6.8 m/s horizontal, 0 vertical) | [NOTE_UnrealIg_To_Backend_Lift_Rider_Velocity](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Lift_Rider_Velocity.md) |
+| the ferry does not carry the jeep when moved | in edit the jeep is a plain entity; the editor moves only the one dragged | [NOTE_UnrealIg_To_Ui_Editor_Move_Carries_The_Deck](../../blueprints/batches/NOTE_UnrealIg_To_Ui_Editor_Move_Carries_The_Deck.md) |
+| os-ships-cross: the ships pass through each other | the scenario's own description: expected red until ships give way (CE-5088, backend S-5) | — (known) |
+
+Missing levels (air-range, beach-deep, cqb-village, indirect-fire-range, living-town, roadblock-street, sparse-sea-tiny, te-osm-bridge) and stale ones (coast: the
+brook and the deep sea beyond the quay, CE-5104 / CE-5105; bt-range: tiles and walls HROT added) rebuilt by the terrain chain. The netted road: the 30 net parts ARE
+drawn (measured) — near-black at a 35 % far veil they were lost on the asphalt: now olive grey at 50 %.
 
 ## ⭐ U-69 The wounded lie ALIVE, the stretcher, the medic's treating pose *(unreal-ig, `2026-12-29`; build-state: BUILT — lab ✅, the medic waits for HROT's Treating gesture)*
 

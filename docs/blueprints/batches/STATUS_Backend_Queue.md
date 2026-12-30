@@ -490,3 +490,26 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 | 2 | CE-2630 a blast breaks stepped repeatability | ⛔ stopped: 1 differing pair in 32, source not found ([DECISIONS_Backend](DECISIONS_Backend.md)) |
 | 3 | CE-3926 `WarheadDto.FlameRangeM` not serialised | ✅ `e5fd0a437c` |
 - CE-3926 ✅ (the warhead's flame reach is saved again; `[JsonIgnore]` back on the derived `HasAreaEffect`).
+
+## 2026-12-29 — Trench stage 1 ([handoff](HANDOFF_Coordinator_To_Backend_Trench_Stage_1.md), dispatched `bbf9d12167`) · user: *"run autonomously overnight"* (the hourly self-wake-up re-enabled)
+
+| # | row | state |
+|---|---|---|
+| 1 | CE-13042 the grenade check counts the earth | ✅ measured first: fragments round a bend were never vetoed; the STUN prediction lacked the burst's terrain shadow — added (to a standing man's top, errs safe). Rails red-proved; NOTE to behaviors |
+| 2 | CE-13043 trench corners as EQS answers | ✅ `TrenchSections` + ONE `TrenchPointsGenerator` behind `TrenchAhead` / `TrenchCornersNear` / `TrenchDistance`; cover kinds 3–6; heading in `SignatureToken`; nearest first; goldens; NOTE to behaviors. ⏳ SMOKE + the report |
+- ✅ Trench stage 1 DONE — [REPORT](REPORT_Backend_To_Coordinator_Trench_Stage_1.md). SMOKE 77/78: `ua-rpg-window` red, not this work (red with both commits reverted) — NOTE to behaviors. **idle — waiting for a handoff.**
+
+## 2026-12-30 — coordinator's notes: emergency vehicles stop short of their last off-road point (`ir-dispatch` ambulance, `ir-blast-fire` engine) — backend leads
+- 🔧 started: coordinator merged; measuring `ir-dispatch` first.
+- 📐 `ir-dispatch` measured: the ambulance is not in a jam — it drives to its RVP (263.6, 150.1; 118 m east, by design IR-13 / §16a `AtRvp`) and is never CALLED IN; the police car reaches the blast. ⛔ drone's `7ef2acb2` ruled out (red with it reverted). Slice C (`431c21171a`, CE-13315) had it 8/8 ⇒ 🔧 bisecting `431c21171a..HEAD`.
+- 📐 **CE-3928** filed + DECISIONS: `ir-dispatch` — the scene is never secured (nothing orders `SecureScene`; a 2-man crew could not hold its 8 posts), so the staged ambulance waits for the standoff. Not a commit (CE-2633 × slice C). ⏸ two questions (behaviors' HQ, aero's cordon) — NOTE to coordinator. `ir-blast-fire` is a different case (no HQ) — waiting for ship's measurement. **idle — waiting for answers / a handoff.**
+- ✅ **CE-3929** (unreal-ig): a lift rider is sent with the car's velocity, not his last walk's — rail red-proved, `mb-lift-ride` PASS; NOTE to unreal-ig. 📖 read: coordinator withdrew the fire-engine half (ship's own scenario); ship split `ir-blast-fire` (6/6 again). ⏸ CE-3928 still waits for the answer. **idle — waiting for answers / a handoff.**
+
+## 2026-12-30 — CE-3928 dispatch cordon ([handoff](HANDOFF_Coordinator_To_Backend_Dispatch_Cordon.md), dispatched `c44473512f`; both leans approved by the coordinator)
+- 🔧 started: coordinator merged. ① the HQ orders the police group SecureScene · ② a small crew secures the posts it can hold.
+- 🟡 **CE-3928** ① + ② BUILT ([REPORT](REPORT_Backend_To_Coordinator_Dispatch_Cordon.md)): the HQ orders the police group's cordon; a small crew (its car's riders, out first) secures the posts it can hold. `ir-police-cordon` + `ir-no-run-over` PASS. ⛔ `ir-dispatch` still red on a BLOCKER: the cruiser's crew are `Civilian_AdultMale` (they flee the blast) and the driver isn't a rider — a police-officer type is content, reported. NOTE to aero (an undeclared `Utterance` read, theirs). **idle — waiting for the blocker's answer / a handoff.**
+- `2026-12-30 05:1x` self-wake-up: nothing new addressed to backend. **idle — waiting for a handoff** (CE-3928's crew-type blocker with the coordinator).
+
+## 2026-12-30 — CE-13351 the patrol policeman ([handoff](HANDOFF_Coordinator_To_Backend_Police_Officer_Crew.md), dispatched `135a984d4d`)
+- 🔧 started: coordinator merged. One new person type (the `Security(...)` template), the crew of the cruiser (178), the police Defender (166) and the police station.
+- ✅ **CE-13351** the patrol policeman (1204) crews the police cars ⇒ **`ir-dispatch` 10 / 10** (CE-3928 closed; its ambulance row 20 → 25 m: the stand is 20.2 m off). The other four scenarios PASS. SMOKE 78 / 78; [REPORT](REPORT_Backend_To_Coordinator_Police_Officer_Crew.md). **idle — waiting for a handoff.** NOTE to ship (632 reddens the picker rails).

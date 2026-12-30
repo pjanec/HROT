@@ -2621,8 +2621,9 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ── ⭐ CE-3924 (②B) — the CITY POLICE CAR: a US cruiser (unreal-ig's 5.30 × 2.18 × 1.64), the police Defender's skin, seats and crew presets ──
             var cruiser = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
-            cruiser.Seats[0] = cruiser.Seats[0] with { StartWith = Crew };
-            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = Crew });
+            // ⭐ CE-13351 (§19.1) — a police car is crewed by POLICEMEN, not the civil vehicles' civilian Crew: 📐 ir-dispatch, two civilians fled the blast instead of ringing it
+            cruiser.Seats[0] = cruiser.Seats[0] with { StartWith = TkbEntityTypes.Security_Patrol };
+            cruiser.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit, StartWith = TkbEntityTypes.Security_Patrol });
             builder
                 .DefineVehicle(TkbEntityTypes.Car_PoliceCruiser, "Police cruiser")
                 .WithVisual(TkbEntityTypes.Car_PoliceCruiser, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; v.BodyStyle = nameof(Fdp.Toolkit.Tkb.Domain.CarBodyStyle.Sedan); })
@@ -4022,9 +4023,9 @@ namespace Hrot.Map.Definitions.Tkb
 
             // ── the police DEFENDER 110: an unarmed car, a driver and four; the civilian car's soft skin ──
             var police = Fdp.Toolkit.Tkb.Domain.CarrierDefDto.PassengerSeats(4);
-            police.Seats[0] = police.Seats[0] with { StartWith = TkbEntityTypes.Civilian_AdultMale };   // ⭐ CE-13296 (§19.1) — his partner; a civilian until a police type exists
+            police.Seats[0] = police.Seats[0] with { StartWith = TkbEntityTypes.Security_Patrol };   // ⭐ CE-13351 (§19.1) — his partner, a patrol policeman (was a civilian until the type existed, CE-13296)
             police.Seats.Add(new SeatDto { Role = Fdp.Toolkit.Behavior.Components.SeatRole.Driver, X = 0.25f, Y = 0.42f, Z = 0.75f, Pose = Fdp.Toolkit.Tkb.Domain.SeatPose.Sit,
-                StartWith = TkbEntityTypes.Civilian_AdultMale });
+                StartWith = TkbEntityTypes.Security_Patrol });
             builder
                 .DefineVehicle(TkbEntityTypes.Car_DefenderPolice, "Police car (Defender 110)")
                 .WithVisual(TkbEntityTypes.Car_DefenderPolice, v => { v.SymbolCode = "SNGPEVC--------"; v.ColorHex = "#2A4B8D"; v.ShowLabel = true; })

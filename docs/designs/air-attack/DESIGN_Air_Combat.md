@@ -121,6 +121,11 @@ avoidance firing about a dozen times, and `ac-gcas-ridge` — **the same low cro
 advances at the jet's own ground speed, the height follows the leg's ordered height at no more than the climb rate, and **the ground is sampled
 UNDER THE PATH** — so a ridge between two waypoints is seen while the nose still points at open sky.
 
+⭐⭐ **Its scenario, `ac-gcas-route-ridge`** — ui's exact repro as a regression test, **3/3**, golden captured, in the air group beside
+`ac-gcas-ridge`. 🔴 **Red-proved at the pre-fix commit**: the jet flies into the ground and DIES there.
+⚠ **The nuance the two runs expose:** `GcasCount >= 1` PASSES on both sides, at t 9.5 s — ⛔ **avoidance was never absent, it was LATE.**
+⇒ the rows that discriminate are `MinAgl` and *still alive*, ⛔ never "did GCAS fire".
+
 ⭐ **Rails in the feature's own suite** (`FixedWingModelTests`, 23/23): `CE6705_AJetOnA50mRouteOverAHill_DoesNotFlyIntoIt` — 🔴 **red-proved by
 removing the look-ahead** (the code as it was: it flies into the hill) — and `CE6705_TheSame50mRouteOverFlatGround_NeverTripsGcas`, which stays
 green under that mutation and guards against a look-ahead that cries wolf and makes every low route unflyable.

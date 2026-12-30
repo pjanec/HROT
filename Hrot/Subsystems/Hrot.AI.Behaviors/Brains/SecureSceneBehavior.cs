@@ -272,10 +272,18 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<UnitRoster>(self)) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
 
+            // ⭐⭐ CE-3928 ② — a SMALL crew rings what it can hold: with fewer men than posts it mans the posts NEAREST THE SCENE (the first patrol's
+            //   inner perimeter), the rest wait for later units, and the scene is secure when every post it can man is held. ⛔ A full cordon (men
+            //   enough) is untouched: every post, in plan order. 📐 ir-dispatch: a patrol car's 2 men against an 8-post plan were never "secure".
+            int men = LiveMen(in roster, ref ws, world);
+            Span<bool> manned = stackalloc bool[MaxPosts];
+            int canMan = Math.Min(ws.Count, men);
+            NearestPosts(ref ws, canMan, manned);
             int held = 0;
             for (int k = 0; k < ws.Count; k++)
             {
                 var man = ws.ManOf[k] == 0 ? Entity.Null : new Entity((ulong)ws.ManOf[k]);
+                if (man.IsNull && !manned[k]) continue;   // ⭐ CE-3928 ② — a post beyond what the crew can man waits for more men
                 // ⭐ a man who is down frees his post — the next free man takes it, so a cordon heals
                 if (!man.IsNull && !CombatLife.IsAlive(world, man)) { ws.ManOf[k] = 0; ws.Stage[k] = 0; man = Entity.Null; }
 
@@ -284,6 +292,17 @@ namespace Hrot.AI.Behaviors.Brains
                     man = FreeMan(in roster, ref ws, world);
                     if (man.IsNull) continue;
                     ws.ManOf[k] = (long)man.PackedValue;
+                    // ⭐ CE-3928 ② — a crew still IN its car gets out first (the commander→member Disembark, SquadManeuverRunner.Dismount's seam);
+                    //   📐 ir-dispatch: the patrol's two men rode inside the car and a walk order never moved them
+                    if (Aboard(world, man)) { ws.Stage[k] = GettingOut; Send(world, man, BehaviorNames.Disembark, "{}"); continue; }
+                    ws.Stage[k] = 1;
+                    Send(world, man, BehaviorNames.MoveToLocation,
+                         MoveToLocationParamsJsonDto.Json(ws.PostX[k], ws.PostY[k], p.Speed, 1.0f));
+                    continue;
+                }
+                if (ws.Stage[k] == GettingOut)
+                {
+                    if (Aboard(world, man)) continue;   // still getting out
                     ws.Stage[k] = 1;
                     Send(world, man, BehaviorNames.MoveToLocation,
                          MoveToLocationParamsJsonDto.Json(ws.PostX[k], ws.PostY[k], p.Speed, 1.0f));
@@ -306,7 +325,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             // ⭐ PD-6 — secure only once EVERY post is held; one unmanned crossing and the cordon is not secure
             byte was = ws.Secure;
-            ws.Secure = (byte)(ws.Count > 0 && held == ws.Count ? 1 : 0);
+            ws.Secure = (byte)(ws.Count > 0 && canMan > 0 && held >= canMan ? 1 : 0);   // ⭐ CE-3928 ② — every post it can man (all of them, with men enough)
             // ⭐⭐ CE-13319 (PD-6) — SCENE SECURE IS REPORTED UP, on the ordinary report path, the moment it RISES (⛔ never every tick).
             //   📄 behaviors' NOTE_Behaviors_To_Aero_Secure_As_A_Progress_Report: the dispatch HQ (CE-13315) reads this group's row as
             //   Progress == ObjectiveSecure and moves the incident to Working. ⛔ No IncidentPicture is written here — one producer (§22.1a-bis).
@@ -328,17 +347,88 @@ namespace Hrot.AI.Behaviors.Brains
             state.Scene = new WorldPoint(ws.Scene.X, ws.Scene.Y, ws.Scene.Z);
         }
 
-        /// <summary>A live subordinate not already holding or walking to a post.</summary>
-        private static unsafe Entity FreeMan(in UnitRoster roster, ref SecureSceneState ws, EntityRepository world)
+        /// <summary>⭐ CE-3928 ② — a post's stage while its man gets out of the car (0 none · 1 walking · 2 held · 3 getting out).</summary>
+        public const byte GettingOut = 3;
+
+        private static bool Aboard(EntityRepository world, Entity man)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man);
+
+        /// <summary>⭐ CE-3928 ② — the commander's live MEN: the people in its roster and the RIDERS of the vehicles in it (a station's car is the
+        /// roster entry and its crew ride in its seats — StationLaunch), counting a man already on a post once (a crewman who got out is no longer a rider).</summary>
+        private static unsafe int LiveMen(in UnitRoster roster, ref SecureSceneState ws, EntityRepository world)
         {
-            for (int i = 0; i < roster.Count; i++)
+            int n = 0;
+            for (int k = 0; k < ws.Count; k++)
+                if (ws.ManOf[k] != 0 && CombatLife.IsAlive(world, new Entity((ulong)ws.ManOf[k]))) n++;
+            int i = 0, seat = 0;
+            while (NextCandidate(in roster, world, ref i, ref seat, out var man))
+                if (!Assigned(ref ws, man)) n++;
+            return n;
+        }
+
+        /// <summary>⭐ CE-3928 ② — walks the candidates: each live roster entry that is not a vehicle, and each live rider of a roster vehicle (one that carries riders)
+        /// (its <see cref="Fdp.Toolkit.Behavior.Components.PassengerBuffer"/> — a declared stable read of the brain phase). No allocation.</summary>
+        private static bool NextCandidate(in UnitRoster roster, EntityRepository world, ref int i, ref int seat, out Entity man)
+        {
+            bool buffers = world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            for (; i < roster.Count; i++, seat = 0)
             {
                 var sub = roster.SubordinateEntities[i];
-                if (sub.PackedValue == 0 || !CombatLife.IsAlive(world, sub)) continue;
-                bool taken = false;
-                for (int k = 0; k < ws.Count && !taken; k++) taken = ws.ManOf[k] == (long)sub.PackedValue;
-                if (!taken) return sub;
+                if (sub.PackedValue == 0 || !world.IsAlive(sub)) continue;
+                // a VEHICLE holds no post: its riders are the men; ⭐ every other roster entry is a man, as before. ⚠ A VEHICLE is its body class (not a
+                //   pedestrian) — never "it has a PassengerBuffer": a man carrying a casualty has one too (📐 ir-police-cordon's constables were counted as cars)
+                if (!buffers || !IsVehicle(world, sub) || !world.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(sub))
+                {
+                    if (seat == 0 && CombatLife.IsAlive(world, sub)) { seat = 1; man = sub; return true; }
+                    continue;
+                }
+                ref readonly var buf = ref world.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(sub);
+                while (seat < buf.Count)
+                {
+                    var rider = buf.Passengers[seat++];
+                    if (!rider.IsNull && CombatLife.IsAlive(world, rider)) { man = rider; return true; }
+                }
             }
+            man = Entity.Null;
+            return false;
+        }
+
+        /// <summary>⭐ CE-3928 ② — a vehicle: its body class is not a person's.</summary>
+        private static bool IsVehicle(EntityRepository world, Entity e)
+            => world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() && world.HasComponent<CarKinem.Core.VehicleParams>(e)
+               && world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Class is not (CarKinem.Core.VehicleClass.Pedestrian or CarKinem.Core.VehicleClass.Quadruped);
+
+        private static unsafe bool Assigned(ref SecureSceneState ws, Entity man)
+        {
+            for (int k = 0; k < ws.Count; k++) if (ws.ManOf[k] == (long)man.PackedValue) return true;
+            return false;
+        }
+
+        /// <summary>⭐ CE-3928 ② — marks the <paramref name="count"/> posts nearest the scene (all of them when count covers the plan). A selection over at
+        /// most <see cref="MaxPosts"/> — no allocation.</summary>
+        private static unsafe void NearestPosts(ref SecureSceneState ws, int count, Span<bool> manned)
+        {
+            for (int k = 0; k < ws.Count; k++) manned[k] = count >= ws.Count;
+            if (count >= ws.Count) return;
+            for (int pick = 0; pick < count; pick++)
+            {
+                int best = -1; float bestD = float.MaxValue;
+                for (int k = 0; k < ws.Count; k++)
+                {
+                    if (manned[k]) continue;
+                    float d = (ws.PostX[k] - ws.Scene.X) * (ws.PostX[k] - ws.Scene.X) + (ws.PostY[k] - ws.Scene.Y) * (ws.PostY[k] - ws.Scene.Y);
+                    if (d < bestD) { bestD = d; best = k; }
+                }
+                if (best >= 0) manned[best] = true;
+            }
+        }
+
+        /// <summary>A live MAN (a person in the roster, or a rider of a roster vehicle — CE-3928 ②) not already holding or walking to a post.</summary>
+        private static Entity FreeMan(in UnitRoster roster, ref SecureSceneState ws, EntityRepository world)
+        {
+            int i = 0, seat = 0;
+            while (NextCandidate(in roster, world, ref i, ref seat, out var man))
+                if (!Assigned(ref ws, man)) return man;
             return Entity.Null;
         }
 
