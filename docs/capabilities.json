@@ -4008,7 +4008,8 @@
      "mechanism": "infantry-tactics",
      "scenarios": [
       "scenarios/demos/modern-front/front-trench-assault",
-      "scenarios/demos/modern-front/front-trench-clear"
+      "scenarios/demos/modern-front/front-trench-clear",
+      "scenarios/demos/modern-front/front-trench-junction"
      ]
     },
     {

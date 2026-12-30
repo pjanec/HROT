@@ -482,6 +482,7 @@ namespace Hrot.Editor.Director
                 case "field":
                 {
                     var units = UnitsNamed(a.Who!).ToList();
+                    if (c.SinceEach is { } sinceEach) units = units.Where(id => SinceOpen(c, sinceEach, id)).ToList();   // ⭐ CE-13049 — each from when it held for him
                     if (c.Dead) units = units.Where(id => HealthOf(id) is <= 0f).ToList();   // ⭐ CE-4672 — only the dead the name matches
                     if (c.Fighting) units = units.Where(InTheFight).ToList();                // ⭐ CE-2455 — only the men still in the fight
                     var want = c.Value is JsonValue v && v.ToString() == "$now" ? JsonValue.Create(_rel + _t0) : c.Value;
@@ -2091,6 +2092,18 @@ namespace Hrot.Editor.Director
                 _blasts.Add(row);
                 _blastSeen = Math.Max(_blastSeen, (long)(Num(row["seq"]) ?? -1));
             }
+        }
+
+        private readonly Dictionary<CheckCue, HashSet<int>> _sinceOpen = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>⭐ <c>CE-13049</c> — has <paramref name="since"/> held for unit <paramref name="id"/> at any sample so far (this one included)? Sticky per unit.</summary>
+        private bool SinceOpen(CheckCue c, CheckCue since, int id)
+        {
+            if (!_sinceOpen.TryGetValue(c, out var open)) _sinceOpen[c] = open = new HashSet<int>();
+            if (open.Contains(id)) return true;
+            if (!FieldHolds(FieldSource(since, id), since.Path!, since.Op, since.Value, since.Elements, since.Where)) return false;
+            open.Add(id);
+            return true;
         }
 
         /// <summary>⭐ <c>CE-13049</c> — how far from a burst (m) the verifier records who stood there (the victims cue's reach).</summary>
