@@ -1,0 +1,16 @@
+{
+  "Name": "FindCasualties",
+  "BlueprintId": 564720331,
+  "Count": 1,
+  "Rows": [
+    {
+      "EntityId": 4294967303,
+      "PositionX": 8,
+      "PositionY": -3,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

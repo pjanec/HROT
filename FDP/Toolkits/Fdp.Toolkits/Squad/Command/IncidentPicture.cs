@@ -60,6 +60,10 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-13364</c> — the accident's stands were taken from the wrecks: which way their lane runs (unit vector) and where its rear and front ends are.</summary>
         public Vector2 LaneWay;
         public Vector3 WreckRear, WreckFront;
+        /// <summary>⭐ <c>CE-13360</c> (§3.1, IR-14) — the scene plan's CASUALTY CLEARING STATION (<c>FindCasualtyClearingStation</c>), where the police carry the
+        /// urgent cases and the walking wounded go; <see cref="CcsPublished"/> 1 once it stands on the map as a <c>CCS</c> Point marker.</summary>
+        public System.Numerics.Vector3 Ccs;
+        public byte HasCcs, CcsPublished;
     }
 
     /// <summary>⭐ <c>CE-13315</c> — how a request report lands in the incident picture.</summary>

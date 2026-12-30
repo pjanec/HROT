@@ -49,5 +49,15 @@ namespace Hrot.Map.Definitions.Behavior
         /// (<c>"@Key"</c> / a GUID). Unset ⇒ the commander's own position when the behaviour starts.</summary>
         [JsonPropertyName("scene")]
         public Fdp.Toolkit.Replication.PointLink Scene;
+
+        /// <summary>⭐ <c>CE-13360</c> (R-4466) — the INCIDENT police's step: while a casualty lies incapacitated inside the cordon, one man is kept off the posts to
+        /// treat him and carry him to <see cref="Ccs"/>. ⛔ Only the dispatch HQ's order for its incident sets it — an authored cordon, a riot line or a patrol
+        /// never starts treating on its own.</summary>
+        [JsonPropertyName("firstAid")]
+        public bool FirstAid;
+
+        /// <summary>⭐ <c>CE-13360</c> — where the first aider carries a casualty: the incident's casualty clearing station.</summary>
+        [JsonPropertyName("ccs")]
+        public Fdp.Toolkit.Replication.PointLink Ccs;
     }
 }

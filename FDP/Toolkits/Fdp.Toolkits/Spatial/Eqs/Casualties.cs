@@ -28,6 +28,10 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// <summary>The context slot the search is centred on. Default 1 — the SCENE; the ORDER is still nearest the medic.</summary>
         public byte AnchorSlot { get; set; } = 1;
 
+        /// <summary>⭐ <c>CE-13362</c> — true ⇒ the already STABILISED are offered too (skipped for treatment, never for TRANSPORT): the CCS hand-over's question
+        /// <i>"who waits here to be loaded?"</i> (<see cref="FindWaitingCasualties"/>). False (every treatment ask) ⇒ as before.</summary>
+        public bool OfferStabilised { get; set; }
+
         [ThreadStatic] private static List<Vector3>? t_fires;   // ⭐ R-220 — per thread, reused, never a shared static
 
         /// <inheritdoc/>
@@ -64,7 +68,7 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 //   so this reads the medics, not the casualties — the CoverClaim pattern.)
                 if (ClaimedByAnother(repo, self, e, now)) continue;
                 // ⛔ someone has already stabilised him — the next man has not
-                if (repo.IsComponentTypeRegistered<EffectState>() && repo.HasComponent<EffectState>(e)
+                if (!OfferStabilised && repo.IsComponentTypeRegistered<EffectState>() && repo.HasComponent<EffectState>(e)
                     && repo.GetComponentRO<EffectState>(e).Stabilised != 0) continue;
 
                 var at = repo.GetComponentRO<SimTransform>(e).Position;
@@ -123,6 +127,26 @@ namespace Fdp.Toolkit.Spatial.Eqs
             BlueprintId   = BlueprintId,
             Generator     = new CasualtiesGenerator { AnchorSlot = 1 },
             MaxCandidates = 16,
+        };
+    }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13362</c> (📄 DESIGN_Urban_Incident_Response §21.6e; the CCS hand-over) — WHO WAITS AT THE CCS TO BE LOADED: the same generator and the same
+    /// triage order (incapacitated, then wounded, the dead last; claimed and beside-a-fire left out), the STABILISED included, round context slot 1 (the CCS).
+    /// 📐 Why: the treatment ask leaves the stabilised out, and a medic stretchered only the man HE had just treated ⇒ a P1 the police stabilised and carried to
+    /// the CCS was never loaded. ⛔ No second generator, no second ranking.
+    /// </summary>
+    [EqsTemplate(AssetId)]
+    public static class FindWaitingCasualties
+    {
+        public const string AssetId = "6b2d41af-9c05-4a7e-8d31-70e2b4133362";
+        public const uint BlueprintId = 0x29A52DCCu;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId   = BlueprintId,
+            Generator     = new CasualtiesGenerator { AnchorSlot = 1, OfferStabilised = true },
+            MaxCandidates = 8,
         };
     }
 }
