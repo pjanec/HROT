@@ -309,11 +309,11 @@
     "Target": "news-station-1"
    }
   },
-  "6ab69798-3fa6-4045-be36-baec87f19ced": {
+  "b13ac3fe-e384-49a5-be7e-3de583967900": {
    "SimTransform": {
     "Position": [
-     350.799988,
-     426,
+     250.800003,
+     673,
      0
     ],
     "Rotation": [
@@ -388,39 +388,6 @@
    },
    "RefKey": {
     "Value": "police-station-1"
-   }
-  },
-  "6f9fc9a6-5ca7-472c-a26c-5b348e7ec495": {
-   "SimTransform": {
-    "Position": [
-     330,
-     427,
-     0
-    ],
-    "Rotation": [
-     0,
-     0,
-     0.707106769,
-     0.707106769
-    ]
-   },
-   "TkbIdentity": {
-    "TkbType": 8818
-   },
-   "MapDisplayComponent": {
-    "LayerMask": 4294967295
-   },
-   "EntityInfo": {
-    "Name": "Police station",
-    "ForceId": "Neutral"
-   },
-   "TerrainFeature": {
-    "Kind": 1,
-    "Template": "police-station",
-    "HeadingDeg": 0,
-    "Pad": 0,
-    "Seed": 0,
-    "Target": "police-station-1"
    }
   },
   "e8564004-b016-4089-96e6-dc5662f9edd2": {
@@ -540,8 +507,8 @@
   "e1ac839c-fd02-46fe-8a0d-73b138b22c45": {
    "SimTransform": {
     "Position": [
-     280,
-     436.532959,
+     230,
+     683.532959,
      259.999573
     ],
     "Rotation": [
@@ -570,11 +537,44 @@
     "LayerMask": 4294967295
    }
   },
-  "b50af790-bff1-4fb0-8f34-9da696c09f08": {
+  "0fb7d211-866b-443b-83eb-187dca29ca42": {
    "SimTransform": {
     "Position": [
-     296.399994,
-     426,
+     230,
+     674,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "police-station",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0,
+    "Target": "police-station-1"
+   }
+  },
+  "860ad3d5-1e60-4856-b0ef-99ecb948fb3a": {
+   "SimTransform": {
+    "Position": [
+     256.399994,
+     179,
      0
     ],
     "Rotation": [
@@ -651,11 +651,11 @@
     "Value": "fire-station-1"
    }
   },
-  "427cf162-bcc1-4105-8ca7-010d9a5f478d": {
+  "01976d71-bac1-437f-b32e-522a62ca7047": {
    "SimTransform": {
     "Position": [
-     280,
-     427,
+     240,
+     180,
      0
     ],
     "Rotation": [
