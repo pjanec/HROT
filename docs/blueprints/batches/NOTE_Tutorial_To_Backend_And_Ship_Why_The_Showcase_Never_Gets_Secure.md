@@ -10,6 +10,8 @@ related-designs:
 
 `lc-showcase-square` is at **17 of 21** on `tutorial` with the street legs, the smarter recovery and drone's "police stay on their stand". Read over the harness's debug port, 190 to 268 s, about twice a second (ten times a second round 263 s).
 
+⭐ **Update 22:50 (user):** CE-18119 is built by **tutorial**; CE-18118 goes to **aero** ([handoff](HANDOFF_Tutorial_To_Aero_The_Ambulance_That_Teleports.md)). Backend and ship: nothing to do on either.
+
 ## 1. The scene IS secured, and the HQ cannot hear it — CE-18119 (backend)
 
 | sim time | measured |
@@ -33,7 +35,7 @@ and a fire engine, and the picture is a recorded component of every commander. �
 | to 263.3 s | the ambulance stands at (651.6, 533.8), 6 m from its RVP (650, 540); its intent is still `Mode: Traffic`, IntentId 2, `HasArrived 1` |
 | 263.4 s | the incident goes to `Working` ⇒ the HQ orders the run anew (called in). The intent is `Mode: None`, IntentId 3; the body is at **(247.8, 398.5)** with 0 hp |
 
-⇒ It happens in the 0.1 s in which the finished **traffic** move is dropped, before any new move is given: so it is **not** SUMO inserting the car anew for a second trip, as I first wrote. (247.8, 398.5) is about where the ambulance entered the traffic by
+⇒ It happens in the 0.1 s in which the finished **traffic** move is dropped, before any new move is given: ⛔ and I concluded from that that it is not SUMO inserting the car anew. **That does not follow:** the vehicle is dead in the same sample, which may be why its intent reads `None`. Open. (247.8, 398.5) is about where the ambulance entered the traffic by
 the hospital at the start. ⚠ Not traced to a line: which system writes that position. I would look first at what is restored when an entity leaves `NavigationMode.Traffic`.
 
 ⭐ With row 1 fixed the call-in comes at about 212 s instead of 263 s, and the jump comes with it: **both are needed** for the four rows. `ir-dispatch` calls its ambulance in without a jump, so it is not every call-in; what differs is not measured.
