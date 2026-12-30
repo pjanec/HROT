@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: police first aid — the urgent cases are stabilised and carried to the collection point (`2026-12-30`, R-4466)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Before CE-15042.
+Dispatched at `042f8d7210`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ Before CE-15042.
 
 🔒 User, `2026-12-30`: *"approved, the police can treat the urgent cases and carry them to the collection point where the medics can reach them. Unreal is adding new
 animations for carrying. Which HROT is already supporting. So there is likely nothing new to do for HROT regarding the carrying."*
