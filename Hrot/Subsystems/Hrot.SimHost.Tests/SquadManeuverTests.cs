@@ -147,6 +147,8 @@ namespace Hrot.SimHost.Tests
             public Func<Vector3, Vector3[]>? HolesNear;
             /// <summary>⭐ CE-13049 stage B — the trench-ahead ask (CE-13043's <c>TrenchAhead</c>): the answer for (the asker's position, the point he asks toward).</summary>
             public Func<Vector3, Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? TrenchAheadOf;
+            /// <summary>⭐ CE-13049 — the trench-corners-near ask (CE-13043's <c>TrenchCornersNear</c>: every leg at the vertices near the asker, both ways), for the asker's position.</summary>
+            public Func<Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? TrenchNearOf;
 
             /// <summary>⭐ <c>CE-6605</c> (R-4437) — the answer the march's works ask gets at once (standing in for SimHost's FindFightingPosition at the objective):
             /// none by default (the objective is not in the works ⇒ over the top, as ruled); null = never answered (the ask's give-up).</summary>
@@ -173,12 +175,18 @@ namespace Hrot.SimHost.Tests
 
             private void AnswerTrenchAhead()
             {
-                if (TrenchAheadOf == null) return;
-                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, TrenchClearPlay.CornerSite);
+                AnswerTrench(TrenchClearPlay.CornerSite, TrenchAheadOf == null ? null : (from, toward) => TrenchAheadOf(from, toward));
+                AnswerTrench(TrenchClearPlay.BackSite, TrenchNearOf == null ? null : (from, _) => TrenchNearOf(from));
+            }
+
+            private void AnswerTrench(int site, Func<Vector3, Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? of)
+            {
+                if (of == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, site);
                 if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
                     || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
                 ref readonly var q = ref Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child);
-                var answer = TrenchAheadOf(Repo.GetComponentRO<SimTransform>(q.ContextSlot0).Position, q.ContextPoint1);
+                var answer = of(Repo.GetComponentRO<SimTransform>(q.ContextSlot0).Position, q.ContextPoint1);
                 var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = answer.Length, LastUpdateTick = ++_trenchTick };
                 for (int i = 0; i < answer.Length; i++) buf.GetSpanRW()[i] = answer[i];
                 Repo.SetComponent(child, buf);
@@ -7885,10 +7893,15 @@ namespace Hrot.SimHost.Tests
             s.HolesNear = _ => bays;
             var corner = new Vector3(42f, 0f, -1.5f);
             var end = new Vector3(42f, 15f, -1.5f);
+            // ⭐ as CE-13043 answers: TrenchAhead NEVER the leg he came by (an end's only leg excepted); TrenchCornersNear every leg, both ways
             s.TrenchAheadOf = (from, toward) => from.Y < 2f
-                ? new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(-1f, 0f), 30f),     // back along his leg
-                          TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) }     // the leg round it
+                ? new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) }     // the leg round it
                 : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(0f, -1f), 25f) };
+            s.TrenchNearOf = from => from.Y < 2f
+                ? new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(-1f, 0f), 30f),     // back along his leg
+                          TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) }
+                : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(0f, -1f), 25f),
+                          TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 27f) };
             var enemy = s.Repo.CreateEntity();
             s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(32f, 0f, -1.5f), Rotation = Quaternion.Identity });
             s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
@@ -7927,6 +7940,36 @@ namespace Hrot.SimHost.Tests
         {
             if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
             s.Repo.AddComponent(m, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at, LipFacing = new Vector2(1f, 0f), Depth = 1.5f });
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13049</c> — the hold lies ON the leg he came by even when he stands off its centre line: 📐 logged on front-trench-clear, #1 at (603.94, 109.58)
+        /// beside corner 1 (605,110) is 1.2 m off the leg (590,100) → (605,110), and "back toward him" points 13° off it — 9 m along that put the hold and the
+        /// throwing point 2.5 m off the trench, on the surface. The leg's own heading comes from the TrenchCornersNear answer at the corner. 🔴 Red-proof:
+        /// BackLeg skipped ⇒ the heading toward him.
+        /// </summary>
+        [Fact]
+        public void CE13049_TheHold_LiesOnTheLegHeCameBy_EvenWhenHeStandsOffItsLine()
+        {
+            var corner = new Vector3(605f, 110f, 0.5f);
+            var p = new TrenchClearParams { Corner = corner };
+            var lead = new Vector3(603.94214f, 109.58477f, 0.92f);
+            var along = Vector2.Normalize(new Vector2(-15f, -10f));      // the leg (605,110) → (590,100)
+            var next = Vector2.Normalize(new Vector2(15f, -10f));        // the leg on, (605,110) → (620,100)
+            var answers = new[]
+            {
+                TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, along, 30f),
+                TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, next, 30f),
+            };
+            p.Back = Vector3.Normalize(new Vector3(lead.X - corner.X, lead.Y - corner.Y, 0f));   // what PickCorner leaves: toward him
+            TrenchClearPlay.BackLeg(ref p, answers, lead);
+            Assert.InRange(Vector2.Dot(new Vector2(p.Back.X, p.Back.Y), along), 0.999f, 1.001f);
+            var hold = corner + p.Back * TrenchClearPlay.HoldShortMetres;
+            // ON the leg's line (590,100) → (605,110): the distance from the line is ~0
+            var a0 = new Vector2(590f, 100f); var ab = new Vector2(15f, 10f);
+            var h2 = new Vector2(hold.X, hold.Y) - a0;
+            float off = MathF.Abs(h2.X * ab.Y - h2.Y * ab.X) / ab.Length();
+            Assert.True(off < 0.05f, $"the hold is {off:0.00} m off the trench line");
         }
 
         private static AdvanceToParamsJsonDto AdvanceToOf(Squad s, Entity m)
