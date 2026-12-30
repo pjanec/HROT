@@ -2614,7 +2614,11 @@ namespace CarKinem.Systems
                 float along = Vector2.Dot(to, travel);
                 if (along <= 0f) continue;                                                       // behind the nose's line
                 float side = animal ? AnimalYieldSideM : VehicleYieldSideM;
-                float room = animal ? AnimalYieldGapM : VehicleYieldGapM;
+                // ⭐ CE-18117 — the room counts the OTHER hull's half-length too. 🔒 Tutorial measured a TOUCH as it stopped (`ir-dispatch`: the ambulance
+                //   320 → 317.7 hp, the police car 300 → 295.8) because the gap was measured to the other's CENTRE ⇒ a long vehicle ahead left none.
+                float room = animal ? AnimalYieldGapM
+                                    : VehicleYieldGapM + (repo.IsComponentTypeRegistered<VehicleParams>() && repo.HasComponent<VehicleParams>(other)
+                                        ? repo.GetComponentRO<VehicleParams>(other).Length * 0.5f : 0f);
                 if (MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + side) continue;   // beside the lane
                 float gap = along - p.Length * 0.5f - room;
                 float may = gap < 0.5f ? 0f : MathF.Sqrt(2f * decel * gap);   // inside the gap: stand
@@ -2630,6 +2634,11 @@ namespace CarKinem.Systems
         internal static bool IsStandingVehicle(EntityRepository repo, Entity e)
         {
             if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(e)) return false;
+            // ⛔⛔ CE-18117 — IT MUST BE A HULL. 🔒 Found by TUTORIAL (NOTE_Tutorial_To_Ship_Your_Brake_Stops_For_Standing_Men): a PERSON carries
+            //   `VehicleParams` too (`Class = Pedestrian`), and so does an animal (`Quadruped`) ⇒ my first version braked for any MAN STANDING near the
+            //   line instead of steering past him, and reddened `CE6014_AvoidanceNeverSteersAHullIntoAWall_TheTankKeepsItsPath` (the tank held at x=19.5).
+            // ⭐ `HullClearance.HasHull` is the existing test and leaves out both classes — ⛔ a man is for the avoidance, never for this brake.
+            if (!HasHull(repo, e)) return false;
             if (!repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(e)) return true;
             return repo.GetComponentRO<SimVelocity>(e).Linear.Length() < VehicleStandingMps;
         }
