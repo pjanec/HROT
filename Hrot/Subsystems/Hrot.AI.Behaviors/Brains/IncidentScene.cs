@@ -252,6 +252,34 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        /// <summary>⭐ <c>CE-18118</c> — the room two waiting vehicles leave between them (m, bumper to bumper).</summary>
+        public const float QueueGapM = 2.5f;
+
+        /// <summary>
+        /// ⭐ <c>CE-18118</c> — one of OUR vehicles stands right in front of <paramref name="vehicle"/>, on its line: the one it queues behind at the rendezvous. ⛔ Never a car of the traffic: that
+        /// queue is SUMO's. 📐 Every vehicle of an incident is sent to the same point, and two ambulances waited 0.9 m apart, one inside the other.
+        /// </summary>
+        public static bool QueueAhead(EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()
+                || !world.HasComponent<CarKinem.Core.VehicleParams>(vehicle)) return false;
+            var t = world.GetComponentRO<SimTransform>(vehicle);
+            var f = Vector3.Transform(Vector3.UnitX, t.Rotation);
+            var way = Vector2.Normalize(new Vector2(f.X, f.Y));
+            var here = new Vector2(t.Position.X, t.Position.Y);
+            float half = 0.5f * world.GetComponentRO<CarKinem.Core.VehicleParams>(vehicle).Length;
+            foreach (var e in Wrecks(world))
+            {
+                if (e == vehicle || world.HasComponentByTypeId(e, GlobalComponentIds.TrafficCar) || !Standing(world, e)) continue;
+                if (world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Class is CarKinem.Core.VehicleClass.Pedestrian or CarKinem.Core.VehicleClass.Quadruped) continue;
+                var at = world.GetComponentRO<SimTransform>(e).Position;
+                var d = new Vector2(at.X, at.Y) - here;
+                float along = Vector2.Dot(d, way);
+                if (along > 0f && along <= half + 0.5f * world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Length + QueueGapM && MathF.Abs(d.X * way.Y - d.Y * way.X) <= WreckBesideM) return true;
+            }
+            return false;
+        }
+
         private static bool Standing(EntityRepository world, Entity e)
             => !world.IsComponentTypeRegistered<SimVelocity>() || !world.HasComponent<SimVelocity>(e) || world.GetComponentRO<SimVelocity>(e).Linear is var v && v.X * v.X + v.Y * v.Y < 0.25f;   // ⭐ over the ground: 📐 a blown-up car kept a vertical 0.51 m/s and was "driving"
 
