@@ -172,7 +172,24 @@ reach the same `FireAtPointNodes.FireAtPoint`. ⇒ 🔒 **the suspect is `Firefi
 race, and their gates are **opposite** — the walking climb needs him **within 0.6 m**, the seated one fires when he is **beyond 1.0 m** and is not
 reach-gated. ⇒ a swimmer coming in from 16 m always gets the seated route and is flown to his seat.
 
-### ⭐⭐ My lean — **make him SWIM to her side first**
+### ✅⭐⭐⭐ DECIDED BY THE USER `2026-12-30` — **side-distance, water vessels only. ⛔ NOT BUILT YET (user: "record to do it … do not build yet")**
+
+> 🔒 **User, verbatim:** *"When swimming, even the seat route should make the swimmer first go to the side of the ship, then climb up to the board and
+> only then the seated flow ramp (if there is no walkable surface) should fly him to his seat."* · *"yes, record to do it side-distance, water vessels
+> only, do not build yet."*
+
+| the change, as decided | |
+|---|---|
+| ⭐⭐⭐ **`EmbarkNodes.Embark`'s "am I close enough?" test becomes SIDE-DISTANCE** — the nearest point on her hull — ⛔ not `Distance(me, her CENTRE) > BoardingRange` as today | 📐 `BoardingRange = HullRadius + DismountClearance 1.5 + BoardingSlack 1.0`, a **circle round her middle**: on a long hull it swallows the water off her side, so the brain never swims him in. 📌 The live numbers say it: *to-origin 4.98 m* (inside) while *to-seat 16.17 m* |
+| ⭐⭐ **WATER VESSELS ONLY** | ⛔ land vehicles keep today's centre test untouched |
+| ⭐ **then the sequence the user asked for falls out** | ① he SWIMS to her side (`LocomotionMoveTo` + `BoardingWaterMask` already swim) → ② the reach-gated climb takes him over (`TryBeginSideClimb`) → ③ the seated hop runs ONLY where there is no walkable deck |
+| ⛔⛔ **why NOT a single point** — the `2026-12-28` attempt that "stopped boarding entirely" | 📐 it gated on `BoardingPoint`, ONE spot amidships; a swimmer at her bow can never reach it. ⇒ 🔒 **a circle round her centre is too LOOSE, one point too STRICT — her SIDE is the answer** |
+| ⚠ **the frame box is the existing representation of her extent** | `TryBeginSideClimb` already uses `BoxHolds` per frame ⇒ nearest-point-on-box needs no new geometry (ruling 9) |
+| ⚠ **proof when it is built** | `pc-side-climb` (a walkable-deck ferry — TKB 158 is `Ship_CarFerryLct`, despite the scenario's name) + a ladder case for a high freeboard. ⛔ Blast radius is every man boarding every vessel, incl. other lanes' ferry/carrier scenarios |
+
+### ⛔ SUPERSEDED — my lean before the user decided
+
+
 
 | | |
 |---|---|

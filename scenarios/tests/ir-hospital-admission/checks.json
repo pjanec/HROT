@@ -24,6 +24,32 @@
    "of": "Ambulance 1",
    "is": false,
    "atEnd": true
+  },
+  {
+   "name": "(R) DIAG does the ambulance actually REACH the hospital? (within AtHospitalM 25 m of it)",
+   "on": "close",
+   "who": "Ambulance 1",
+   "point": [
+    55,
+    55,
+    0
+   ],
+   "m": 25,
+   "atEnd": true
+  },
+  {
+   "name": "(R) DIAG does it even LEAVE the incident?",
+   "never": {
+    "on": "close",
+    "who": "Ambulance 1",
+    "point": [
+     150,
+     150,
+     0
+    ],
+    "m": 5
+   },
+   "after": 30
   }
  ]
 }
