@@ -1,0 +1,72 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: CE-13334 (WC-5) \u2014 `call: false` SILENCES THE MACRO'S OWN EMERGENCY CALL. The bomb macro is instanced with `Args: {\"call\": false}`, bound onto its \"Emergency call\" Trigger's `common.startActive` through ParamBindings (\u26d4 a \"^\" leaf binds only in a LINK slot \u2014 the engine refuses that loudly and names this remedy itself). Judge: the bomb still bursts, and NO request of any kind reaches the HQ. \u26a0 There are NO bystanders here ON PURPOSE: with witnesses present (CE-13333) a call to the HQ cannot be told apart from the macro's own, so this scenario removes them and proves silence unambiguously. \u2b50 The witnesses' own call is proved by `pl-witness` (8/8), and the DEFAULT (`call` absent \u21d2 the macro calls) by `ir-bomb-macros` (6/6). Check: scripts/scenario-regression.sh ce13334-call-none",
+  "name": "ce13334-call-none"
+ },
+ "entities": {
+  "13314400-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 305
+   },
+   "EntityInfo": {
+    "Name": "Emergency dispatch",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "Dispatch"
+   },
+   "Behavior": {
+    "Name": "SupportCommand",
+    "Params": {},
+    "Origin": "Superior"
+   }
+  },
+  "13314400-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     120,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Bomb attack"
+   },
+   "MacroInstance": {
+    "Macro": "inject/incident-bomb",
+    "Args": {
+     "call": false
+    }
+   }
+  }
+ }
+}

@@ -102,6 +102,9 @@ namespace Hrot.AI.Behaviors.Brains
                 if (v.IsNull || !CombatLife.IsAlive(world, v)) continue;
                 var service = SupportCommandBehavior.ServiceOf(world, v)!.Service;
                 if (service is not (EmergencyService.Police or EmergencyService.Fire or EmergencyService.Ambulance)) continue;
+                // ⭐ CE-13357 — a helicopter over the scene WATCHES; it is never the scene's commander. 📐 Without this the police helicopter, overhead first,
+                //   became the police lead, the cordon waited for it at the police stand, and the scene fell back on the 120 s standoff (ir-incident-helicopters)
+                if (SupportCommandBehavior.IsAircraft(world, v)) continue;
                 int id = CommandPictureOps.NetIdOf(world, g);
                 if (id == picture.PoliceLeadNetId) police = true;
                 if (id == picture.FireLeadNetId) fire = true;

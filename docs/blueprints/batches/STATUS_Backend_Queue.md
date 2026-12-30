@@ -513,3 +513,7 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 ## 2026-12-30 — CE-13351 the patrol policeman ([handoff](HANDOFF_Coordinator_To_Backend_Police_Officer_Crew.md), dispatched `135a984d4d`)
 - 🔧 started: coordinator merged. One new person type (the `Security(...)` template), the crew of the cruiser (178), the police Defender (166) and the police station.
 - ✅ **CE-13351** the patrol policeman (1204) crews the police cars ⇒ **`ir-dispatch` 10 / 10** (CE-3928 closed; its ambulance row 20 → 25 m: the stand is 20.2 m off). The other four scenarios PASS. SMOKE 78 / 78; [REPORT](REPORT_Backend_To_Coordinator_Police_Officer_Crew.md). **idle — waiting for a handoff.** NOTE to ship (632 reddens the picker rails).
+
+## 2026-12-30 — the incident's missing links ([handoff](HANDOFF_Coordinator_To_Backend_Incident_Missing_Links.md), dispatched `6d84549042`)
+- 🔧 started: coordinator merged. Order 1 → 2 → 3: **CE-13355** medics + stretchers · **CE-13356** the fire service (+ CE-13315's rest) · **CE-13357** the helicopters.
+- ✅ **CE-13356** the fire service starts itself (`ir-incident-fire` 9/9) · 🟡 **CE-13357** police + news helicopters watch (`ir-incident-helicopters` 11/11), ⏳ the air ambulance (C4) not built — lean: own row · 🟡 **CE-13355** the HQ starts the medics; `ir-incident-medics` KNOWN RED on two mechanics outside the HQ (a walking wounded civilian; P1 bleed-out vs secure-then-call-in) — leans in the [REPORT](REPORT_Backend_To_Coordinator_Incident_Missing_Links.md). ⏳ SMOKE.

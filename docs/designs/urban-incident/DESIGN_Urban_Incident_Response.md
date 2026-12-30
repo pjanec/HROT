@@ -7,6 +7,7 @@ stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERS
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../city-life/DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
   - ../../DESIGN_Add_Entity_Picker.md §2l — OWNS how the editor places a station (building + station entity, one undo step) and a population area (CE-13305, ui)
   - ../../DESIGN_Scenario_Macros.md — §19.3: the emergency-services macro (LC-1), the incident injects (LC-2) and the incident-response evaluation (LC-5)
   - ../city-life/PLAN_Living_City.md — OWNS the staged build plan (S0…S6) of the Living City programme this design is part of
@@ -1837,6 +1838,14 @@ only their own entity, which is what the parallel rule asks for and also what ma
 ⚠ **A defect the rails caught before any scenario did:** the sentry's cool-down blocked his FIRST shout, because `now - LastWarned` is 0 at sim
 time 0 — a sentry posted at the start of a run would have stood mute. ⇒ an explicit `HasWarned` flag.
 
+⛔⛔ **A DEFECT I SHIPPED, found by BACKEND and not by me** *(`2026-12-30`)*: hearing is a **CROSS-ENTITY READ**, and I never declared it.
+`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 --verify ir-police-cordon` **crashed in 30 s** — *"a read of Utterance on entity 1 while processing 33 —
+the type is not in the declared last-tick mask"* — at `Utterances.HeardWithin` ← `WarnedOff`. ⇒ `Utterance` is now declared in `BrainReads`,
+as a **LAST-TICK** read because a speaker writes his own in this phase (`WarnAnyoneTooClose`) — ⭐ which is also right in the world: a man hears
+a shout a moment after it is made, never the instant it leaves the mouth. ✅ The cordon now passes WITH the checks on.
+⚠ **The miss was mine and it was procedural**: CLAUDE.md requires every new behaviour's rails to run under those checks, and I ran neither when
+I built this. ⛔ A green ordinary run says nothing about a parallel read.
+
 ⭐ **Rails `CordonWarningTests` 4/4, three red-proved** (the earshot test, the `Warn` flag, the direction stamp).
 ⭐ **`ir-police-cordon` 12/12** — the two new rows are realism: *an onlooker near a post is warned off and disperses* (t 24.25 s) and *he ends
 FURTHER from the post than he started* (t 180 s).
@@ -2252,6 +2261,105 @@ cordon's own report (unchanged) is what moves the incident on.*
 ⛔ **Not closed by this — the BLOCKER** (`ir-dispatch` still red): a police cruiser's crew are `Civilian_AdultMale` (`NedTkbCatalog.cs:2555` — the one `Crew` of every civil vehicle), so their
 own civilian brain flees the blast instead of taking the cordon (📐 one walked 55 m away and stood, one stood idle by the car); and the DRIVER's seat is not a `PassengerBuffer`
 rider (one man counted of two). ⇒ a police-officer person type (a crew that obeys its commander) is a content decision — reported, not built.
+
+### 21.6b AS BUILT — CE-13355: the HQ starts the medics *(backend, `2026-12-30`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Incident_Missing_Links.md); build-state: BUILT, its scenario ⛔ KNOWN RED on two mechanics outside the HQ)*
+
+```mermaid
+sequenceDiagram
+  participant HQ as Dispatch HQ
+  participant Run as ambulance EmergencyRun
+  participant M as each crew man
+  participant C as casualty
+  HQ->>Run: EmergencyRun, WaitsForCasualty 1 (ambulance only)
+  Note over HQ: Working, and the ambulance within 10 m of its stand
+  HQ->>M: MedicalResponse, scene = incident point, vehicle = HIS ambulance (once)
+  M->>M: Disembark (seated in a vehicle), then search, triage, treat
+  M->>C: treat, then take him, seat him in his ambulance, board
+  Run->>Run: a casualty aboard, so it leaves for the hospital
+```
+*What the picture shows that the prose hid: the HQ only ever ORDERS — every rider of an ambulance standing on its stand gets one `MedicalResponse` naming his
+OWN vehicle; getting out and the stretcher are the medic's own steps, and the run's departure is the passenger, never a timer.*
+
+| ⭐ rule, as built | where |
+|---|---|
+| ⭐ the HQ's run sets `WaitsForCasualty = 1` for an ambulance, `0` for police | `IncidentScene.Run` |
+| ⭐ **every SEAT is walked** — a `PassengerBuffer` slot is a seat and never compacts, so a loop to `Count` missed the DRIVER (seat 4). ⭐ One walker for the cordon and the medics. 📐 This was CE-3928's "the driver is not counted" | `VehicleRiders.Next` (+ `SecureSceneBehavior.NextCandidate`) |
+| ⭐ `IncidentScene.OrderMedics` (beside `OrderCordon` / `CallIn`): Working + the ambulance on its stand ⇒ `MedicalResponse {scene, vehicle}` to each live, unhurt rider, once | `IncidentScene.cs`, called from `SupportCommandBehavior` |
+| ⭐ `MedicalResponse` gains an optional `vehicle`: a crew man SEATED in a vehicle gets out first (`EmbarkNodes.Disembark`); the first man he treats while that vehicle carries no casualty he stretchers to it with `StretcherToVehicle`'s own three nodes (`PickUp` → `LoadCasualty` → `Embark`). ⛔ Unset ⇒ unchanged (`ir-medics-treat`) | `MedicalResponseBehavior.cs` |
+
+⛔ **`ir-incident-medics` stays red on its last three rows** — measured: the crew are out at ~135 s and a paramedic is within 2 m of Casualty 1, then:
+
+| ⛔ what stops the chain, outside the HQ | measured |
+|---|---|
+| a **wounded civilian keeps walking** (`CivilianState` Casualty, nav Following) ~2 m ahead of the medic, who follows and never gets within treating reach | Casualty 1's track vs Paramedic, 125–175 s; ⭐ a wounded SOLDIER stands still (`ir-medics-treat` treats Hurt 1/2) |
+| an **incapacitated casualty bleeds out 120 s after the threshold** (`InjuryDefDto.BleedOutSeconds`), and secure-then-call-in reaches him at ~135 s | Health 20 / 25 at t 0 → 0 by ~100 s; ⚠ a scenario cannot override the bleed — `InjuryTkbTranslator` rewrites `InjuryThresholds` from the type at spawn |
+| and this **IED kills within ~5 m and wounds nobody 12–26 m away** — no wounded band, so a scene's casualties must be authored | four bystanders at 12–26 m, Health 100 to the end |
+
+### 21.6c AS BUILT — CE-13356: the fire service starts itself *(backend, `2026-12-30`; takes over CE-13315's SD-12 + the fire-station fallback; build-state: BUILT — `ir-incident-fire` 9 / 9)*
+
+```mermaid
+sequenceDiagram
+  participant R as a responder on scene
+  participant HQ as Dispatch HQ
+  participant St as Fire station
+  participant G as engine group
+  participant E as fire engine
+  Note over R: its vehicle within 60 m of the incident point
+  R->>HQ: Request FireService at the burning room (SD-12, once per incident)
+  HQ->>St: StationLaunch (no engine free)
+  St->>G: the engine and its group join the HQ
+  HQ->>G: FireResponse, scene, Ccs = the RVP, Engine = its engine
+  G->>E: Firefight, stand off 15 m (after any rescue)
+```
+*What the picture shows that the prose hid: the HQ never SEES the fire — a responder of its own, on scene, reports it through the one report path
+(Water_Jets F-5: no omniscient HQ); and a station's engine is answered as a GROUP whose commander runs the fire commander's play, while a bare engine
+placed in the roster (no commander) still gets `Firefight` straight.*
+
+| ⭐ rule, as built | where |
+|---|---|
+| ⭐ **SD-12** — a responder group whose vehicle stands within `FireSightM` (60 m) of the incident point and SEES a burning room near it (`ExtinguishBehavior.PriorityFire`) sends a `FireService` request to the HQ through `ReportInjection` (as `RaiseRequest` does), ONCE (`IncidentPicture.FireReported`); a refused report is an `ActionFailure` | `IncidentScene.ReportFire` |
+| ⭐ **the station fallback** — no engine free ⇒ the nearest Fire station holding an engine launches one, once per `LaunchRetrySeconds` (`FireLaunchedAt`), the ambulance's and the police's pattern | `SupportCommandBehavior.FireService` |
+| ⭐ a GROUP whose vehicle is of the Fire service IS the fire service (`KindOf`); it gets **`FireResponse`** {scene, Ccs = the incident's RVP, Engine}. ⚠ A bare placed engine keeps `Firefight` (`CE2615_…` unchanged): it has no commander to run the play | `SupportCommandBehavior.KindOf` / `FireService` |
+
+📐 **Measured, `ir-incident-fire`** (ir-dispatch's bomb beside house C, no engine placed, nothing authored): the room alight at 24.75 s · the call at 39.7 s ·
+the police car within 60 m and the fire reported at ~53 s · the station's engine out at 53 s, its group on `FireResponse`, `Firefight` at once (nobody in the
+fire's danger) · at the incident by 99.25 s, ~12 m from the room, never inside 10 m · the room out before 540 s.
+
+### 21.6d AS BUILT — CE-13357: the watching helicopters come by themselves *(backend, `2026-12-30`; build-state: BUILT for the police and news machines; ⏳ the air ambulance (C4) NOT built — below)*
+
+```mermaid
+sequenceDiagram
+  participant HQ as Dispatch HQ
+  participant PS as Police station
+  participant NS as News station
+  participant PH as police helicopter
+  participant NH as news helicopter
+  Note over HQ: an incident is open (from the call on)
+  HQ->>PS: StationLaunch its HELICOPTER (never a car for this)
+  HQ->>NS: StationLaunch its helicopter
+  PS->>PH: joins the HQ as a group
+  HQ->>PH: WatchOrbit, PD-1 police ring (400 m, 150 m)
+  NS->>NH: joins the HQ as a group
+  HQ->>NH: WatchOrbit, 600 m, 300 m up, centre stood off 300 m
+  Note over HQ,PH: the road call still takes the police CAR, and a helicopter is never a scene lead
+```
+*What the picture shows that the prose hid: the helicopter and the car are the SAME service, so "which vehicle" is decided by what it is — a rotorcraft
+watches, a car drives the road run — in both the roster pick and the station's stock pick; and the incident machine must not let an aircraft overhead
+become the scene's commander.*
+
+| ⭐ rule, as built | where |
+|---|---|
+| ⭐ from the call on, once per incident each: a free police / news helicopter of the roster is ordered `WatchOrbit` over the incident point; else the nearest station of the service holding one launches it (`LaunchRetrySeconds`) | `SupportCommandBehavior.Helicopters` / `Watch` |
+| ⭐ the news ring is PD-1's (`NewsOrbitRadiusM` 600, `NewsOrbitHeightAgl` 300, `NewsOrbitStandoffM` 300); the police's is the play's defaults (400, 150) | same |
+| ⭐ **a rotorcraft is never a road run's vehicle** (`FreeVehicle`), and **a station's stock pick matches air to air** (`NearestStation(air)`) | `IsAircraft` |
+| ⭐ **an aircraft is never the scene's lead** — 📐 without it the police helicopter, overhead first, became the police lead, the cordon waited for it at the police stand and the scene fell back on the 120 s standoff | `IncidentMachine.Leads` |
+| ⭐ a News group is no support asset (`KindOf` → None): never a reinforcement | `SupportCommandBehavior.KindOf` |
+| ⭐ **ONE launch entry, and it never overwrites**: a station still on its last launch order (busy, or ordered within the 2 s grace) is asked again next tick. 📐 Two launches to one station in one tick — the road call's car, then the helicopter — and the second REPLACED the first: the car came 25 s late and stood in the jam | `SupportCommandBehavior.Launch` (road call, fire, helicopter) |
+
+⏳ **NOT built — the air ambulance by C4.** Its run (`ir-air-ambulance`) needs a LANDING SITE and a ROUTE with a Pickup hold; both are AUTHORED there, and
+nothing makes them at runtime yet (the scene plan's HLS is IR-37's). ⭐ Lean: its own row — the scene plan answers an HLS (as it answers the RVP and the
+stands, §21.6), the HQ builds the route to it, and C4's trigger (a P1 with the hospital's road time over the threshold, or P1s outnumbering the
+ambulances) sends it.
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
@@ -2765,4 +2873,71 @@ and without this change. Measured, not assumed.
 | ⛔ **a car the station LAUNCHED never takes an ordered behaviour** (`CE-15038`): ordered `CityPatrol` at 30 s — to the car AND to its unit — it does not move until the HQ dispatches it at 120 s. ⇒ **the HQ can only send cars it launched, and those cannot patrol**, so *"a call near one sends THAT patrolling car"* cannot be shown yet. The scenario proves the beat and the answer SEPARATELY and says so | |
 
 | ⭐ a defect of my own, fixed | the first draft treated *"not the corner I have just left"* as a RULE: on a short street every candidate was within `SameSpotM` of the last leg, nothing was chosen, and the car **parked for good after one leg** (📐 measured). It is now a PREFERENCE — the best in-district candidate is taken anyway and the memory of the last leg cleared |
+
+
+## 10a. ⭐⭐ THE DEAD GO TO THE HOSPITAL TOO — **after the living, in the same ambulances** *(ship, `2026-12-30`, `R-4462`, `CE-13354`; `build-state: BUILT`)*
+
+> 🔒 **User, `2026-12-30`:** *"explain casuality handling (already dead people), i think they should be taken to hospital for simplicity (no special
+> coroner service with different car and body bags etc)"*
+
+⛔ **SUPERSEDES C4** (*"the dead stay for police"*) and the *"the dead are never admitted"* half of §10.
+
+### ⭐ INVENTORY — the queries that found the seams *(`2026-12-30`)*
+
+| query | what it settled |
+|---|---|
+| `scripts/cbm.sh search_graph '{"name_pattern":".*(Casualt\|Triage\|Admission).*","label":"Class"}'` | ⭐ **18 results**; the offering seam is **`CasualtiesGenerator`** (`Spatial/Eqs/Casualties.cs`) — ⛔ there is no separate triage class to change |
+| grep `InjuryState.Dead` across `FDP/` + `Hrot/` | ⭐ the dead are excluded in exactly **ONE** place for this purpose: `Casualties.cs:59` |
+| the admission's own guard | `HospitalAdmission.cs:96` — `if (p != 1 && p != 2) continue;` (today's rule, `CE-13348`) |
+
+### ⭐⭐ The change — **two lines of policy, no new mechanism**
+
+```mermaid
+graph LR
+  M["a medic looking for work"] -->|"CasualtiesGenerator, Key(state, metres)"| T{"tier"}
+  T -->|"0 — Incapacitated"| A["carried first"]
+  T -->|"1 — Wounded"| B["then these"]
+  T -->|"⭐ 2 — DEAD (new)"| C["only once no living casualty is left"]
+  C --> H["the same ambulance → the hospital"]
+  H -->|"⛔ NO BED — beds are for the living"| D["counted DEAD ON ARRIVAL, removed from the scene"]
+```
+
+| ⭐ | |
+|---|---|
+| **① the offering** | `Casualties.cs:59` admits `Dead` as well, and `Key`'s tier becomes **0 Incapacitated · 1 Wounded · 2 Dead** ⇒ ⭐ the ordering ALONE guarantees *"after the living"* — ⛔ no phase, no flag, no second generator |
+| **② the admission** | `HospitalAdmission` admits `p == 0` (dead) **without taking a bed**, counted separately as dead on arrival ⇒ ⛔ `TryTake` is skipped for them, so a hospital full of living patients still receives bodies |
+| ⛔ **not built** | a coroner, body bags, a second vehicle, a morgue capacity (the user: *"for simplicity"*) |
+| ⚠ **the rail that must change** | `CasualtiesGeneratorTests.CE13329_TheDead_TheWell_AndTheAlreadyStabilised_AreNotOffered` — ⭐ the DEAD half is now wrong by design (`R-4462`); the well and the stabilised stay excluded. ⇒ split it rather than delete it |
+
+### ✅ AS BUILT *(`2026-12-30`)* — and the one thing the design did not foresee
+
+| | |
+|---|---|
+| ⭐ **the tally has a home** | the hospital counts bodies under **`HospitalAdmission.DeadOnArrivalKey` (−4)** in the SAME station `DroneStock` as the beds — ⛔ no new component id (🔒 the user's constraint). It is PUT, never taken ⇒ a hospital never refuses a body |
+| ⛔⛔ **the write-back had to change too** | the stock was saved only `if (admitted > 0)`; `admitted` counts the LIVING ⇒ **a run carrying nothing but bodies lost its tally.** Now `admitted > 0 \|\| deadOnArrival > 0`, pinned by its own rail |
+| ⚠ **a regression I caused and the rails caught in a minute** | adding the dead arm I DROPPED the `p != 1 && p != 2` guard ⇒ healthy CREW were admitted to P3 beds again — the very defect fixed hours earlier. ⭐ `CE13348_AHealthyCrewman_IsNotAdmitted` went red at once; the guard is now explicit (`if (p == 3) continue;`) |
+| ⭐ **the invalidated rail was SPLIT, not deleted** (R-3130) | `CE13329_TheDead_..._AreNotOffered` → `..._AndTheDeadComeLAST`: the well and the stabilised are still never offered, and the living must still come FIRST |
+| ⭐ **proof** | `ir-dead-to-hospital` **3 / 3** (two wounded + one body: all three taken in, the crew drive away) · rails `HospitalAdmission` 8/8 + `CasualtiesGenerator` 9/9, red-proved by a COMPILING mutation |
+### 24.6 `OnLaunch` — what a station's launched vehicles DO *(drone, `2026-12-30`; CE-13316, `ir-shift` 4/4)*
+
+⛔⛔ **SUPERSEDES §19.2/§19.3's *"with no play — the operator orders the vehicle"*** for a station that authors `OnLaunch`. ⭐ The old contract is the
+DEFAULT and is unchanged: `OnLaunch` empty ⇒ no play, exactly as before.
+
+| ⭐ why it had to exist | |
+|---|---|
+| 📐 **A trigger cannot order a launched vehicle AT ALL** (`CE-15041`, measured): an order's target is `"@Key"`, `"^param"` or an entity GUID, and a car created at run time has **none of the three** | ⇒ *"the station's cars are on the beat"* had no way to be authored |
+| ⭐ **It rides the EXISTING seam, not a new one** | `DroneStrikeGroups.Launch` already carried a `play` for the GROUP (drone strikes) ⇒ `PlayEach` is its per-VEHICLE sibling, assigned in the same loop that already holds each member |
+| ⚠ **GROUP and PER-VEHICLE are NOT interchangeable** | 📐 measured: giving the GROUP a per-vehicle behaviour (`CityPatrol`) **CRASHED the sim** — `InvalidOperationException: Entity … missing NavigationIntent` — a unit is not a thing that drives. ⇒ that is why `PlayEach` exists beside `Play` rather than reusing it |
+
+```
+StationLaunch { Type, Count, OnLaunch: "CityPatrol" }
+   → StationLaunchPlan (component, id 507, NoScenario)      — the resolver writes it; a follow-up carries only (int, long)
+   → DroneStrikeGroups.Request(..., playEach: "CityPatrol")
+   → PendingStrikeGroup.PlayEach
+   → AssignBehaviorEvent per VEHICLE, Origin Superior
+```
+
+⭐ **Proved:** `ir-shift` **4/4** — both cars leave the yard and keep to their 400 m district. **Red-proved:** drop `OnLaunch` and the two drive rows fail
+(the cars sit in the yard). ⚠ **What this does NOT yet do:** the HQ still answers a call from STOCK, so a car already on the beat is not re-tasked —
+*"the call sends THAT patrolling car"* (IR-26's last row) stays open; `ir-patrol` covers the call being answered, separately.
 

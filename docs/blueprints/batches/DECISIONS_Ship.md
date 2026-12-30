@@ -41,7 +41,7 @@ so there is no rescue to make) · ⛔ a Trigger that wounds him after the burst 
 set to work before the house is alight, and **is** once it is. ⭐ `ir-fire-rescue` is committed with its rows as the specification they are, and is
 **expected red until a fire source exists**; its description says so in its own words.
 
-## 2. 🟡 `CE-13348` — the CODE is rail-proved; **its scenario is not green, and here is exactly where it stands** *(`2026-12-29`)*
+## 2. ✅ RESOLVED `2026-12-30` — ~~`CE-13348`'s scenario is not green~~ · **`ir-hospital-admission` is 5 / 5.** ⭐ The blocker was the OBSERVABLE, and a real defect it hid: the admission was hospitalising the ambulance's CREW. 📄 See the report. *(the account below is kept — it is how the cue traps were found)*
 
 ⭐ **Built and proved:** `HospitalAdmissionTests` **6 / 6**, three compiling mutations **3 / 6 red**, parallel checks clean. ⭐ Both carrier paths, the
 full-hospital case and the dead case are rail-proved. ⛔ **`ir-hospital-admission` is NOT green** — committed expected-red with its reason.
@@ -172,7 +172,32 @@ reach the same `FireAtPointNodes.FireAtPoint`. ⇒ 🔒 **the suspect is `Firefi
 race, and their gates are **opposite** — the walking climb needs him **within 0.6 m**, the seated one fires when he is **beyond 1.0 m** and is not
 reach-gated. ⇒ a swimmer coming in from 16 m always gets the seated route and is flown to his seat.
 
-### ⭐⭐ My lean — **make him SWIM to her side first**
+### ✅⭐⭐⭐ DECIDED BY THE USER `2026-12-30`, **AND BUILT** (user: *"So are you going to fix it?"*) — side-distance, water vessels only
+
+| as built | |
+|---|---|
+| ⭐ **`Embarkation.SideDistance(repo, vehicle, at, out metres)`** | the nearest point of her **frame box, clamped in HER frame** (so her heading counts; ⛔ a world AABB would not), in the XY plane. ⭐ Returns **false** for anything that is not a water vessel with a frame ⇒ the caller keeps the old centre test, untouched |
+| ⭐ **`EmbarkNodes.Embark`** | `far = SideDistance(...) ? side > BoardingSlack : Distance(at, centre) > range` ⇒ ⭐ **water vessels are judged by their SIDE, everything else exactly as before** |
+| ✅ **regression** | `pc-side-climb` **4 / 4** — my own acceptance condition (*"it changes nothing where nothing is wrong"*) holds |
+| ⛔⛔ **NOT YET PROVEN TO FIX THE SYMPTOM** | ⚠ a live probe of `pc-side-climb` shows the last crossing is `From [250,988] → To [234,989.2]` — **vessel → water, a DISEMBARK** — and the man ends **16 m away still tagged `IsEmbarkedTag`**. ⇒ that scenario cannot show the boarding approach, and its *"ends up ABOARD her"* row is satisfied by a TAG that does not match his position |
+| ⭐ **the measurement that would settle it** | probe the BOARDING crossing's `From`/`To` (not the end state) on a swimmer approaching from well off her side — i.e. a fixture whose run ENDS while he is aboard, not after he has left |
+
+> 🔒 **User, verbatim:** *"When swimming, even the seat route should make the swimmer first go to the side of the ship, then climb up to the board and
+> only then the seated flow ramp (if there is no walkable surface) should fly him to his seat."* · *"yes, record to do it side-distance, water vessels
+> only, do not build yet."*
+
+| the change, as decided | |
+|---|---|
+| ⭐⭐⭐ **`EmbarkNodes.Embark`'s "am I close enough?" test becomes SIDE-DISTANCE** — the nearest point on her hull — ⛔ not `Distance(me, her CENTRE) > BoardingRange` as today | 📐 `BoardingRange = HullRadius + DismountClearance 1.5 + BoardingSlack 1.0`, a **circle round her middle**: on a long hull it swallows the water off her side, so the brain never swims him in. 📌 The live numbers say it: *to-origin 4.98 m* (inside) while *to-seat 16.17 m* |
+| ⭐⭐ **WATER VESSELS ONLY** | ⛔ land vehicles keep today's centre test untouched |
+| ⭐ **then the sequence the user asked for falls out** | ① he SWIMS to her side (`LocomotionMoveTo` + `BoardingWaterMask` already swim) → ② the reach-gated climb takes him over (`TryBeginSideClimb`) → ③ the seated hop runs ONLY where there is no walkable deck |
+| ⛔⛔ **why NOT a single point** — the `2026-12-28` attempt that "stopped boarding entirely" | 📐 it gated on `BoardingPoint`, ONE spot amidships; a swimmer at her bow can never reach it. ⇒ 🔒 **a circle round her centre is too LOOSE, one point too STRICT — her SIDE is the answer** |
+| ⚠ **the frame box is the existing representation of her extent** | `TryBeginSideClimb` already uses `BoxHolds` per frame ⇒ nearest-point-on-box needs no new geometry (ruling 9) |
+| ⚠ **proof when it is built** | `pc-side-climb` (a walkable-deck ferry — TKB 158 is `Ship_CarFerryLct`, despite the scenario's name) + a ladder case for a high freeboard. ⛔ Blast radius is every man boarding every vessel, incl. other lanes' ferry/carrier scenarios |
+
+### ⛔ SUPERSEDED — my lean before the user decided
+
+
 
 | | |
 |---|---|

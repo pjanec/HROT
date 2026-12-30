@@ -359,12 +359,14 @@ private:
 		double LipEnd = -1.0;   // U-46: when the measured climb ends (sim s) - the 1.5 s after it are logged (live: "teleports few meters above and then falls")
 		// U-46 c (user 2026-12-22: "there is not smooth transition but unnatural switch - can you blend the poses?"): the climb-out's blend IN (from where he
 		// was drawn before the crossing) and OUT (from the crouch where the climb left him) - the actor glides with the pose crossfade, same alpha
+		bool bLadderShift = false; double LadderShiftZ = 0.0;   // U-72: the ladder body lowered onto HROT feet (CrossShift.Z)
 		bool bClimbBlendIn = false, bClimbBlendOut = false, bClimbDrawn = false; FVector ClimbBlendFrom = FVector::ZeroVector; float ClimbBlendAlpha = 0.f; double ClimbBlendStart = 0.0;
 		float SwimPitch = 0.f;   // U-43: a swimmer's body tilted head-up (deg) - a soldier in kit swims head up, legs low   // U-43: where his hips were drawn on his last seat (world cm) - over a boat's side he starts from there
 		bool bHasOpening0 = false; float Open0Target = 0.f, Open0Seconds = 0.f, Open0Shown = -1.f; double Open0ChangedAt = 0;
 		// U-68: EVERY opening by HROT's OpeningId (the ambulance's two rear doors) - a kit part turns by its own (FHrotVehiclePart.Opening)
 		struct FOpenIn { float Target = 0.f, Seconds = 0.f, Shown = -1.f; double ChangedAt = 0; };
 		TMap<int32, FOpenIn> Opens;
+		bool bSiren = false, bSirenShown = false, bBeacon = false; TWeakObjectPtr<class UAudioComponent> SirenAudio;   // U-73: DD-051 VehicleLook.Siren / EmergencyBeacon
 		uint32 LightMask = 0, LightMaskShown = 0xFFFFFFFFu;   // U-68: VehicleLook.LightMask (bit i = the type's light group i)
 		bool bLadderLinked = false;
 		FVector3d LadderFoot = FVector3d::ZeroVector, LadderTop = FVector3d::ZeroVector;

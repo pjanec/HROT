@@ -132,7 +132,10 @@ public sealed class TrafficReplicas
                 if (!_anchors.AnyWithin(at, Radius + Hysteresis)) { Destroy(key, e); continue; }
                 Pose(e, car);
             }
-            else if (car.NetworkId != 0 && _anchors.AnyWithin(at, Radius) && !IsShadow(car))   // ⭐ §14 G6 — a shadow car's body IS the entity
+            else if (car.NetworkId != 0 && _anchors.AnyWithin(at, Radius) && !IsShadow(car)   // ⭐ §14 G6 — a shadow car's body IS the entity
+                     // ⭐ CE-18111 — never over a live id (the pedestrians' rule below): the id may be our own body already (an abandoned car), or this car's old handle, dropped after this loop.
+                     //   ⛔ Was: Register threw every step ("NetworkId 1772 already registered"), the step was aborted there and one more car entity was left behind each time.
+                     && (_entityMap is null || !_entityMap.TryGetEntity(car.NetworkId, out _)))
             {
                 _replicas[key] = Create(car);
             }

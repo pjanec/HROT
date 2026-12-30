@@ -59,3 +59,20 @@ name said, and the grammar gate did not catch it.
 
 ⭐ **The habit that found it, worth keeping:** run the scenario with the CAUSE REMOVED — the row still failed with **no incendiary in the scenario at
 all**. ⇒ 🔒 **a cue row that cannot be red-proved is not evidence.**
+
+## ✅ HAND-BACK `2026-12-30` — **every row green, SMOKE 78 / 78**
+
+| | |
+|---|---|
+| ⭐⭐ **SMOKE** (R-4443), tree `d3e5902d6c` | **78 / 78 PASS, 0 FAIL, 0 VOID, 50 min** (10:43 → 11:33) |
+| ⚠ **and `ua-rpg-window` passed this time** | it was the lone red of the earlier run (and red at the pre-batch base too) ⇒ 🔒 **it is FLAKY, not broken** — ⭐ worth a `FlakyFact` mark by its owner rather than chasing. ⛔ I did not mark it: it is not mine |
+
+| row | proof |
+|---|---|
+| **CE-13349** a small incendiary | `Hrot.Core.Tests` 535/535; premise re-measured (the 8 kg charge kills at t 3.25 s, the incendiary does not) |
+| **CE-13350** water outside · stand 15 m · the monitor's aim | `ir-blast-fire` 6/6 · `ir-fire-response` 7/7 — **the house goes OUT** |
+| **CE-13331** FireResponse · **CE-13332** rescue first | `ir-fire-rescue` **5/5** |
+| **CE-13348** hospital admission | `ir-hospital-admission` **5/5**; it had been admitting the CREW |
+| **CE-13354** the dead to the hospital | `ir-dead-to-hospital` **3/3** |
+| backend's type-632 NOTE | `EntityTypeCatalogTests` **54/54** |
+| rails | `HospitalAdmission`+`EmergencyRun` 22/22 · `CasualtiesGenerator` 9/9 · `Fdp.Toolkits` fire suites 851/851 · all red-proved by COMPILING mutations |
