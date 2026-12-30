@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 23:10** — tutorial, aero, backend each sent a holding note (the user asked them to wait for the coordinator) ⇒ [answers](STEER_Coordinator_To_Lanes_Answers_2300.md): CE-18118 aero alone (ship drops it); tutorial's plan go + **CE-13369 going round a standing vehicle** (after ship's braking); backend's window-duel plan go (a realism finding: an unaimed round now reaches the window man; a ready defender holds fire ~6 s) — the move-the-attacker question withdrawn.
+
 ⭐ **`2026-12-30` 23:00** — user: drone and ship are on the same thing (cars running into each other) ⇒ [steer: one owner, ship's CE-18117](STEER_Coordinator_To_Drone_And_Ship_One_Owner_For_Collisions.md); drone hands its measurements over and is free unless it found a different cause.
 
 ⭐ **`2026-12-30` 22:45** — merged tutorial 9, aero 5 (user relayed: aero on the ambulance jump CE-18118, tutorial on the HQ's limit of six subordinates, drone on the second police car hitting the first). tutorial: **CE-18119** why the showcase never gets secure — the HQ's table of six subordinates is full; a commander of more than six now hears the seventh (the longest silent row gives way; Command Chain §6); handed CE-18118 to aero (started). backend NOTE: SMOKE 77/78 — `gw-fire-out` an OUTCOME red under CE-3931 (the window rifleman is pinned before he fires); lean (to the user): the attacker starts out of his sight and walks in. aero: submarine weapons stay open and wanted (user).
