@@ -497,6 +497,8 @@ namespace Hrot.Editor.Director
                     return Lasted(c, -1, _w.World is { } ww && (c.Of != null ? FrameWindowHolds(ww, c) : WindowHolds(ww, c))) ? _rel : null;
                 case "aboard":
                     return AboardHolds(c) ? _rel : null;       // ⭐ CE-13146 — per unit
+                case "crossing":
+                    return CrossingHolds(c) ? _rel : null;     // ⭐ CE-13366 — a crossing that HAPPENED (latched at its start)
                 case "throughwall":
                     return ThroughWallHolds(c) ? _rel : null;  // ⭐ CE-13146 — per unit
                 case "bearing":
@@ -1469,6 +1471,68 @@ namespace Hrot.Editor.Director
             => q.LengthSquared() > 1e-12f ? System.Numerics.Quaternion.Normalize(q) : System.Numerics.Quaternion.Identity;
 
         /// <summary><c>aboard</c>: <c>standing</c> = his <c>Aboard.Frame</c> is the vehicle; <c>seated</c> = <c>IsEmbarkedTag</c> on it. Editor tier only.</summary>
+        // ⭐⭐⭐ CE-13366 (coordinator steer, 2026-12-30) — the CROSSING cue: boarding, a ladder, a shore link, a lift and the boat-side climb all cross by
+        //   `LinkTraversal`, and until now NOTHING in the grammar could see one.
+        // ⛔ Why a LATCH and not a sampled read: a crossing is TRANSIENT (~3 s). 📐 Measured (ship, NOTE f9627746): a `field` row on `LinkTraversal.To.X` is
+        //   accepted by the gate and then ALWAYS RED — a false FAIL, the worst kind — because the component is usually absent when the row is judged.
+        //   ⇒ every crossing is recorded THE TICK IT APPEARS and kept, so a row can ask about one that has long since finished.
+        /// <summary>⭐ <c>CE-13366</c> — every crossing seen, per unit: its kind, where it went from and to, and when it started.</summary>
+        private readonly Dictionary<int, List<(string Kind, System.Numerics.Vector3 From, System.Numerics.Vector3 To, double At)>> _linkCrossings = new();
+
+        /// <summary>⭐ <c>CE-13366</c> — records a unit's crossing the tick it appears; the same one is not recorded twice (it lives several ticks).</summary>
+        private void NoteCrossings()
+        {
+            if (_w.World is not { } w || !w.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>()) return;
+            foreach (var e in w.Query().With<Fdp.Toolkit.Navigation.LinkTraversal>().Build())
+            {
+                ref readonly var t = ref w.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(e);
+                // ⛔ keyed by NETWORK id, not Entity.Index: `UnitsNamed` yields network ids and the cues resolve them with
+                //   `new EntityRef(id).Resolve(world)` (see AboardHolds). 📌 Keying by Index made the latch unfindable and every row a false FAIL.
+                if (!w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()
+                    || !w.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e)) continue;
+                int key = (int)w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(e).Value;
+                if (!_linkCrossings.TryGetValue(key, out var list)) _linkCrossings[key] = list = new();
+                string kind = t.Kind.ToString();
+                // the SAME crossing across its ticks: same kind and same ends
+                if (list.Count > 0)
+                {
+                    var last = list[^1];
+                    if (last.Kind == kind && System.Numerics.Vector3.Distance(last.From, t.From) < 0.01f && System.Numerics.Vector3.Distance(last.To, t.To) < 0.01f) continue;
+                }
+                list.Add((kind, t.From, t.To, _rel));
+            }
+        }
+
+        /// <summary>⭐ <c>CE-13366</c> — holds when the units <see cref="AnchorSpec.Who"/> names made a crossing: of <c>kind</c> when given, from <c>point</c>
+        /// and/or to <c>to</c> within <c>m</c> when given. ⭐ It asks about a crossing that HAPPENED, so it is true ever after.</summary>
+        private bool CrossingHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who) return false;
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                units++;
+                if (!_linkCrossings.TryGetValue(id, out var list)) continue;
+                float m = c.M > 0f ? c.M : 2f;   // a default tolerance: a crossing's ends are a navmesh link's, not an exact pose
+                bool any = false;
+                foreach (var x in list)
+                {
+                    if (c.Spec.Is?.ToString() is { } k && !string.Equals(k, x.Kind, StringComparison.OrdinalIgnoreCase)) continue;
+                    // ⭐ `point` + `m`: EITHER end of the crossing. ⚠ The grammar has one point per cue (`c.Spec.Point`, resolved by `PointOf`), and `to` is
+                    //   already a NAME elsewhere — so a row says "he crossed near HERE", which is what a scenario asks; it cannot pin both ends at once.
+                    if (PointOf(c) is { } want)
+                    {
+                        double df = Math.Sqrt((want.X - x.From.X) * (want.X - x.From.X) + (want.Y - x.From.Y) * (want.Y - x.From.Y));
+                        double dt = Math.Sqrt((want.X - x.To.X) * (want.X - x.To.X) + (want.Y - x.To.Y) * (want.Y - x.To.Y));
+                        if (df > m && dt > m) continue;
+                    }
+                    any = true; break;
+                }
+                if (Lasted(c, id, any)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
+        }
+
         private bool AboardHolds(CheckCue c)
         {
             if (c.Spec.Who is not { } who || c.Of is not { } of || _w.World is not { } world) return false;
@@ -2059,6 +2123,7 @@ namespace Hrot.Editor.Director
             // ⭐ the event rows (shots, blasts, reports) ACCUMULATE over the live run, and a REVIEW restores PAST records: reading the rows while one is up would count them twice. (An IndexOutOfRangeException in QueryCandidateIndex.Build during a review's restore is a SEPARATE engine finding — this guard does not fix it.)
             if (_w.InReview) return;
             ReadReports();
+            NoteCrossings();   // ⭐ CE-13366 — a crossing is transient (~3 s): record it the tick it appears, or a row can never see it
             foreach (var r in _w.Shots().OfType<JsonObject>())
             {
                 long seq = (long)(Num(r["seq"]) ?? -1);
