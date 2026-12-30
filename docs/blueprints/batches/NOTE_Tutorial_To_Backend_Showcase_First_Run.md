@@ -100,3 +100,14 @@ What still stops the chain, from the brain journals:
 With hospital, fire station and police station side by side on one street, the regression run scored 15 of 21 and lost the second ambulance at 92.5 s. A diagnostic run stopped at 95 s shows it: the ambulance is at x ≈ 290 in front of the fire station's bay (y ≈ 421, not on the street at y 400) when the engine appears there; both are damaged in the same quarter second, the ambulance fatally.
 
 Two general faults, both yours or behaviors': **a station does not look whether its bay front is free before it launches**, and §6 item 3 again, **vehicles drive along the forecourts instead of the street**. The showcase now has each service on its own street, so it no longer shows this; any scenario with two stations next to each other will.
+
+## 12. Score now: 17 of 21 *(`2026-12-30`, regression run, your work + CE-18114, each service on its own street)*
+
+The fire service works end to end: engine out at 111 s, at the hall by 213 s, no fire there from 470 s on. The four red rows:
+
+| row | |
+|---|---|
+| no vehicle is lost | the THIRD police car, at 160.5 s; not traced |
+| the police report the scene secure | §10 items 1 to 3. **This is the one the rest hangs on** |
+| the ambulance goes in after that report | judged after the row above, so it cannot pass before it |
+| a casualty is taken aboard | §10 item 4, your CE-13361 |
