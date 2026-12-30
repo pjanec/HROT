@@ -287,3 +287,78 @@ which means EVERY move the order makes, until its objective is reached.
 | ⭐⭐ **so the defect is REAL and UNFIXED for him**, while the two quay gunners ARE fixed (Standing throughout, gun reached in 43 s instead of 75) | ⇒ the row stays 🔴 RED and honest. ⛔ Narrowing its `who` to the gunners that pass would be gaming it |
 | ⭐ **what the row's RED actually proves** | `UnderFireMove` is PRESENT on him with `Gait: 0` (`Tactical`) ⇒ **something still stamps him with a kept gait during the order**, and it is not the Embark move (gait `Upright`, measured: reflex ABSENT at first) nor the deck walk (never stamps at all). ⭐ THAT is the next thing to find |
 | ⚠ **a cue trap worth keeping** | `flicker`'s `over` is a **TRAILING** window, so `after: 62` still saw the t 58.5 missile drop. The row is anchored at **70**. ⭐ And a man at his post who drops as a missile lands is **CORRECT** — the realism claim is only about the man RUNNING TO HIS WEAPON |
+
+### 📐 `CE-13359` — **the real cause found and PARTLY fixed; the row stays RED, and here is exactly why** *(ship, `2026-12-30`)*
+
+| ⭐ the cause, and it is a genuine bug | |
+|---|---|
+| **`UnderFireMoveSystem.cs:183`** | the branch fires for THREE different things — *"arrived, failed, **another action**"* — and `CE-6595`'s bound-on-arrival fired for all of them ⇒ ⛔ **a man whose move was SUPERSEDED was bounded as if he had arrived** |
+| **why it hit the Deck Gunner and not the quay** | his gun is ON the ship, so `SetUpWeapon` hands him to a DECK WALK (`WalkAboard`, `ActionIdMoveAboard` — `EmbarkNodes.cs:169` / `CE-19039`). The reflex let the move go and then dropped him anyway, over and over. ⛔ **No gait on the order could ever have reached it** — the drop came AFTER the release |
+| ⭐ **the fix** | `bool arrived = ch.ActiveAction == ActionIdMoveTo && ch.Status == Success;` — which is what `CE-6595`'s own words already said (*"down ON ARRIVAL"*, *"a 13 m formation move ENDED"*) |
+| ✅ **measured** | deep in the dash: **before** `Prone/Down ↔ Crouched/Moving` cycling · **after** 16 of 16 samples `Crouched`, `Moving`, **no `Prone` at all**. Rails `UnderFire\|Bound\|Embark` **121/121** on a freshly built TEST project |
+
+| 🔴 **and it is NOT the whole fix — the row still fails** | |
+|---|---|
+| 📐 **the tell** | the row fails at **exactly its anchor**, every time: anchored 62 ⇒ FAIL t 62 · 70 ⇒ t 70 · 75 ⇒ t 75. ⇒ ⭐⭐ **`after` does not restrict what the cue SEES, only when it is JUDGED**: `flicker`'s track accumulates from the start of the run, so at the anchor its trailing `over` window already holds earlier changes |
+| ⇒ **what that proves** | there ARE stance changes in t 65–75, i.e. **he still flickers EARLY in the dash**. ⭐ My probe that showed him steady was at t ≈ 130 — late. ⇒ **the fix cures the late dash, not the early one** |
+| ⛔ **what I did NOT do** | push the anchor further until it went green. That would be tuning the test to the defect |
+
+⭐ **Next:** measure t 60–90 directly and find what drops him there; it is a different site from the bound-on-arrival.
+⚠ **Also worth knowing:** `(F7) the missile boat turns away` is RED at the base — pre-existing, so this scenario does not gate green either way.
+
+### 📐 `CE-13359` — **the early flicker MEASURED: the reflex is on his EMBARK move, so the authored `Upright` did not reach it** *(ship, `2026-12-30`)*
+
+📐 Sampled every 2 s through the Deck Gunner's dash (`act` = the locomotion channel's `ActiveAction`):
+
+```
+Standing   reflex=-        act=0  inst=0  st=Failure      <- before the order
+Prone      reflex=Down     act=1  inst=1  st=Running      <- act 1 = ActionIdMoveTo: THE EMBARK MOVE
+Crouched   reflex=Moving   act=1  inst=1  st=Running         and THE REFLEX IS ON IT, cycling
+Prone      reflex=Down     act=1  inst=1  st=Running
+Crouched   reflex=Moving   act=11 inst=2  st=Running      <- act 11 = the deck walk: STEADY (the CE-6595 fix)
+Crouched   reflex=Moving   act=11 inst=3  st=Running
+```
+
+| ⭐ what it proves | |
+|---|---|
+| ⭐⭐⭐ **the reflex HAS his Embark move** | `Stamp` only creates `UnderFireMove` for a gait it KEEPS ⇒ **his Embark move was issued `Tactical`, not the authored `Upright`** — unlike the quay gunners, whose reflex measured ABSENT on the same move |
+| ⭐⭐ **the deck-walk half is genuinely fixed** | `act 11` is steady Crouched/Moving the whole way ⇒ the bound-on-arrival fix holds |
+| ⛔ **so the remaining bug is: the order's gait reaches the quay gunners' Embark move and NOT his** | ⭐ the difference is his PATH — he is already aboard the ship (`EmbarkNodes` `byGangway && StandsIn == ship`, `CE-19039`), the quay gunners are not. ⚠ `TakeSeatFromDeck` (`:248`) rebuilds a fresh `EmbarkParams { VehicleEntity, MaxBoardingRange, Role }` — **carrying no gait** — which is the first place to look |
+| ⛔ **NOT yet measured** | which call actually issues his `act 1`, and with what gait. ⭐ The decisive probe is a log of `EmbarkNodeParams.Gait` at `EmbarkNodes.cs:224` for him |
+
+### ✅ `CE-13359` — **COMPLETE: the gangway walk was the missing half, and it was the user's SECOND report all along** *(ship, `2026-12-30`)*
+
+📐 **The last measurement that found it:** his early dash ran on `act 1` = `ActionIdMoveTo`, source `Embark`, **with the reflex ON it**. `EmbarkNodes` has
+exactly ONE `Issue` (`:224`, which carries the gait) but calls `DeckNodes` **nine** times ⇒ the move came from **`DeckNodes.GoAboard`** — *going aboard by the
+GANGWAY* — which took no gait and so issued `Tactical`, which the reflex keeps.
+
+⇒ 🔒 **That is the user's second report** — *"the guy was running on the board of a ship from the land using the gangway"* — **the same site**. One parameter
+serves both cases.
+
+| the three defects, all measured, all fixed | |
+|---|---|
+| ⭐ **the order's gait did not exist** | `SetUpWeaponParamsJsonDto.Gait` + `EmbarkParamsJsonDto.Gait`; `MoveGait` moved beside `SeatRole` so `Hrot.Core` can see it |
+| ⭐ **`CE-6595` bounded a SUPERSEDED move as if it had ARRIVED** | `bool arrived = ActiveAction == MoveTo && Status == Success` — what its own words said |
+| ⭐ **the gangway walk took no gait** | `DeckNodes.GoAboard(..., gait)` and `Stand`'s own `p.Gait` |
+
+| ✅ proof | |
+|---|---|
+| **Deck Gunner, early dash** | before `Prone/Down ↔ Crouched/Moving` cycling · **after `Standing`, reflex ABSENT**, `act 1` → `act 11` → his gun |
+| **quay gunners** | Standing throughout; gun reached **t 43 s instead of 75 s** |
+| **the row** | ✅ **`(R4)` PASSES** |
+| **rails** | `UnderFire\|Bound\|Embark\|Deck` **129/129**; parallel (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) **89/89** |
+| ⚠ **the scenario still FAILS overall** | on `(F7) the missile boat turns away` — **pre-existing**, measured red at the base before any of this |
+
+## 📐 `CE-13365` — **CAUSE NAMED: a man who goes OVER THE RAIL is never unseated, so the "aboard" tag survives** *(ship, `2026-12-30`; coordinator steer)*
+
+| | |
+|---|---|
+| ⭐⭐ **the owner of the tag** | `EmbarkedStateSystem` — its own words: *"listed and not tagged ⇒ `Board`; **tagged and no longer listed by its vehicle ⇒ `Leave`**"*, and only `Embarkation.Leave` (`:855`) removes `IsEmbarkedTag` |
+| 🔴 **the cause** | `CarrySystem.cs:251-255` (`CE-16001`, over the rail) does: `repo.RemoveComponent<Aboard>(e); Embarkation.StartOverSide(repo, e, pos, sea);` ⇒ ⛔ it drops the frame-riding component **but never unseats him from the vehicle**. He is still LISTED, so `EmbarkedStateSystem`'s rule never fires and the tag rides with him into the water |
+| ⇒ **why `pc-side-climb`'s row is a false PASS** | its *"ends up ABOARD her"* row reads that TAG, which is true of a man 16 m away in the sea |
+
+| ⛔ the fix is NOT a one-liner, and here is the decision it needs | |
+|---|---|
+| ⚠ **`Embarkation.Disembark` also MOVES him** (`StepOut` ⇒ *"beside the hull"*) and `Leave` writes his position too (`Leave(repo, p, StandAt(...))`) — ⛔ both would fight the over-side crossing, which is already carrying him from the rail into the sea | ⇒ 🔒 **the question is who owns his position while a crossing is playing** |
+| ⭐ **my lean** | unseat him from the vehicle's list at the rail and let `EmbarkedStateSystem` do the rest — ⭐ its designed job, no second path (ruling 9) — **but `Leave` must not move a man whose `LinkTraversal` is in flight**: the crossing owns his position until it ends. ⚠ That is a real change to `Leave`, so it gets a rail that red-proves on the old behaviour |
+| ⛔ **not built** — I named the cause (the steer's row 1) and stopped at the point where it needs that decision rather than guessing it at the end of a long run | |

@@ -189,7 +189,17 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-6595 — the BOUND (CE-13015) also at the END of a move: up longer than a bound, seen, in the open ⇒ down on arrival, as the bound's
                 //   own drop (he rises into his next move after BoundDown). 📐 tut-m1-ground: a 13 m formation move ended inside ArrivingMetres before the bound
                 //   came due, and he stood at the post in an enemy's sight until the next play — the bound timed ONE move, his exposure ran across moves.
-                if (BoundsOnArrival(world, self, in u, now))
+                // ⛔⛔⛔ CE-13359 (R-4465) — ONLY A MOVE THAT ARRIVED BOUNDS. The branch above fires for three different things — "arrived, failed,
+                //   another action" — and CE-6595's bound-on-arrival used to fire for ALL of them. ⇒ a man whose move was SUPERSEDED by another action
+                //   was bounded as though he had got there.
+                // 📐 Measured on usv-harbour-attack: the Deck Gunner's gun is on the ship, so his SetUpWeapon hands him to a DECK WALK
+                //   (`WalkAboard`, ActionIdMoveAboard — EmbarkNodes.cs:169 / CE-19039). The reflex let the move go, then dropped him anyway, again and
+                //   again: Crouched/Moving -> Prone/Down -> Crouched/Moving the whole way to his gun. That is the user's run-drop-run, and no gait on
+                //   the order could reach it — the drop came AFTER the reflex had already released the move.
+                // ⭐ CE-6595's own words are "down ON ARRIVAL" and "a 13 m formation move ENDED": this makes the code say that. A move that failed, or
+                //   that another action replaced, is not an arrival.
+                bool arrived = ch.ActiveAction == NavigationConstants.ActionIdMoveTo && ch.Status == NodeStatus.Success;
+                if (arrived && BoundsOnArrival(world, self, in u, now))
                 {
                     GoDown(world, self, ref u, now);
                     u.Bounding = 1;

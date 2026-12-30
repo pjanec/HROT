@@ -81,7 +81,12 @@ namespace Hrot.AI.Behaviors.Brains
         /// One tick of going aboard over the gangway: to its foot, wait for it to be down, up its middle line. Success = he stands on the deck inside it. Failure = she lies at no quay (he holds) or he
         /// cannot get there. Stateless: where he stands and the move he runs say which leg is next.
         /// </summary>
-        public static NodeStatus GoAboard(Entity self, EntityRepository world, Entity craft, int slot, OpeningDto gangway, float speed)
+        // ⭐⭐⭐ CE-13359 (R-4465) — `gait` is the ORDER's, carried in (🔒 user: "it's part of the order"). 📐 Measured: the Deck Gunner of
+        //   usv-harbour-attack goes aboard BY THE GANGWAY, and this walk was issued with the default `Tactical`, which the under-fire reflex KEEPS ⇒ with
+        //   his unit in contact he bounded the whole way (act 1 = MoveTo, reflex cycling Prone/Down ↔ Crouched/Moving). ⭐ This is also the user's SECOND
+        //   report — "the guy was running on the board of a ship from the land using the gangway" — so one parameter serves both.
+        public static NodeStatus GoAboard(Entity self, EntityRepository world, Entity craft, int slot, OpeningDto gangway, float speed,
+                                          Fdp.Toolkit.Behavior.Components.MoveGait gait = Fdp.Toolkit.Behavior.Components.MoveGait.Tactical)
         {
             if (!world.HasComponent<LocomotionChannel>(self) || !world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(craft)) return NodeStatus.Failure;
             int id = (int)world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(craft).Value;
@@ -107,7 +112,7 @@ namespace Hrot.AI.Behaviors.Brains
                         var going = LocomotionMoveTo.Status(world, self);
                         if (going != NodeStatus.Success) return going;   // on his way — or no way there (Failure)
                     }
-                    return LocomotionMoveTo.Issue(world, self, foot, speed, OnLineM * 0.75f, onSurface: true, source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;
+                    return LocomotionMoveTo.Issue(world, self, foot, speed, OnLineM * 0.75f, gait, onSurface: true, source: MoveSource.Embark) ? NodeStatus.Running : NodeStatus.Failure;   // ⭐ CE-13359 — the order's gait
                 }
                 if (!RampDown(world, craft, slot, gangway))
                 {
@@ -149,7 +154,7 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     if (p.Walking != 1) p.Walks = 0;
                     if (p.Walks >= EmbarkNodes.MaxWalks) { p.Walking = 0; p.Walks = 0; return NodeStatus.Failure; }
-                    if (!LocomotionMoveTo.Issue(world, self, foot, speed, ArriveM, onSurface: true, source: MoveSource.Embark,
+                    if (!LocomotionMoveTo.Issue(world, self, foot, speed, ArriveM, p.Gait, onSurface: true, source: MoveSource.Embark,   // ⭐ CE-13359 — the order's gait
                                                 layerMask: Embarkation.BoardingWaterMask(world, vehicle))) return NodeStatus.Failure;   // ⭐ CE-3824 (R3 ②)
                     p.Walking = 1; p.WalkTo = foot; p.Walks++;
                     return NodeStatus.Running;
