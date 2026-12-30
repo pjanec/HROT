@@ -2,9 +2,11 @@
 state: LIVE
 updated: 2026-12-29 (§6 an armoured hull keeps its armour's share of a contact's harm, CE-3917)
 build-state: BUILT (2026-12-23; §5 the as-built)
-current-answer: §1 the rule table · §2 the diagrams · §3 tasks · §4 the scenarios · §5 AS BUILT
+current-answer: §7 the put-back never uses an old place (CE-18118) · §1 the rule table · §2 the diagrams · §3 tasks · §4 the scenarios · §5 AS BUILT
 stale-below: nothing
 related-designs:
+  - ../urban-incident/DESIGN_Urban_Incident_Response.md — §21.6g OWNS where the vehicles of an incident wait and stand (CE-13370)
+  - ../../blueprints/Architect_Question_93_Sumo_Traffic_Node.md — §14 OWNS handing a vehicle to SUMO and back
   - ../city-life/DESIGN_Living_City_Everyday_Calls.md — §9 the traffic accident: OWNS the staged crash, the small incident and the closed lane
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.10a OWNS a MOVING BUILDING against a vehicle and a man (built: it stops; men pushed out or crushed); §7.10b is this design's seed — this design generalises its put-back to every ground vehicle
   - DESIGN_Checkpoint_And_Ramming.md — RM-1 OWNS a vehicle against a PERSON (VehicleImpactSystem: strike, run-over); RM-2 `RamTarget` is what drives a hull into another on purpose
@@ -147,3 +149,14 @@ smoothly and reuses the one armour model.
 ⭐ A hull-to-hull contact now publishes `HitEffect.Collision` (it was `Kinetic`), and EVERYONE aboard loses the same SHARE of health as the hull (`EmbarkedStateSystem.CrashOccupants`). ⛔ Before,
 the bullet's rule applied: one man, 30 % of the time, the hull's absolute points. 📐 At 6 m/s closing a driver was untouched or dead. The contact is also a sound of its own, `SoundSourceClass.Crash`,
 heard 200 m. 📄 [Everyday Calls §9](../city-life/DESIGN_Living_City_Everyday_Calls.md).
+
+## 7. The put-back never uses an old place *(aero, `2026-12-30`, CE-18118; build-state: BUILT)*
+
+📐 `lc-showcase-square` and `ir-incident-medics`: an ambulance called in from the rendezvous jumped 425 m to the street by the hospital, and it and its neighbour died.
+
+| | |
+|---|---|
+| cause | `FrameContacts` keeps every hull's place of the last tick, and passes over a hull SUMO drives (CE-5078). So the ambulance's kept place stayed where it had ENTERED the traffic. Called in, it was ours again, touched its neighbour, was "put back" there, and the 425 m of that one tick counted as the closing speed. ⛔ SUMO had no part in it |
+| why not every call-in | it needs a neighbour it touches: `ir-dispatch` has none |
+| fix | the kept place carries the tick it was kept in; an older one is not believed. The first tick after a gap has no contact, the next is ordinary. ⭐ It holds for any gap: a vehicle unloaded from an aircraft too |
+| rail | `CE18118_ACarGivenBackByTheTraffic_IsNeverPutBackToWhereItEnteredIt` |
