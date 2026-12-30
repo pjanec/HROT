@@ -35,6 +35,12 @@
     "is": true
    },
    "before": 5
+  },
+  {
+   "name": "(C1) CE-13366 \u2014 he CROSSES THE SIDE: the boat-side climb is a LinkTraversal, and until this cue nothing in the grammar could see one (a `field` row on it is accepted and then always red, because a crossing lives ~3 s). Recorded the tick it starts, so it is seen even though it is long over",
+   "on": "crossing",
+   "who": "Swimmer Low",
+   "is": "OverSide"
   }
  ]
 }

@@ -1883,3 +1883,27 @@ held a fresh `summary.json`; and that summary said **`pass 5 of 5`** — ⛔ **f
 | ⚠ **do not take `summary.json` from the newest directory** | a dead run writes none, so the newest is an EARLIER run's — name the directory, or match the count you expect |
 | ⭐ **after merging another lane, BUILD before launching a long suite** | this is the third stale-binary trap's sibling: there the dependency graph was stale, here the CODE was half-merged — the callers arrived before the file |
 
+
+
+## ⭐⭐ `crossing` — **a cue that sees a LINK TRAVERSAL happen** *(ship, `2026-12-30`, `CE-13366`, coordinator steer)*
+
+⭐ Boarding, a ladder, a shore link, a lift and the boat-side climb all cross by **`LinkTraversal`**, and until this cue **nothing in the grammar could see one**.
+
+```json
+{ "name": "he crosses the side", "on": "crossing", "who": "Swimmer Low", "is": "OverSide" }
+{ "name": "someone goes up the ladder near the window", "on": "crossing", "who": "*Rifleman", "is": "Ladder", "point": [120, 300], "m": 3 }
+```
+
+| key | |
+|---|---|
+| `who` | the units, as every cue |
+| `is` | the `TraversalKind` by name — `OverSide`, `Ladder`, `Climb`, `Door`, `Jump`, `Fly`, `Walk` (case-insensitive). Omit for any |
+| `point` + `m` | ⭐ **either END** of the crossing within `m` (default 2 m). ⚠ The grammar has ONE point per cue and `to` is already a NAME elsewhere, so a row says *"he crossed near HERE"* — ⛔ it cannot pin both ends at once |
+
+| ⛔ why it is LATCHED, and it matters | |
+|---|---|
+| ⭐⭐⭐ **a crossing is TRANSIENT (~3 s)** | the cue records every one **the tick it appears** and keeps it, so a row can ask about one long finished. ⭐ It is therefore true EVER AFTER — ⛔ it is not a "is he crossing now?" cue |
+| 📌 **the trap it replaces** | a `field` row on `LinkTraversal.To.X` is accepted by the gate and then **ALWAYS RED** — a false FAIL, because the component is usually absent when the row is judged (§26's fifth trap) |
+| ⚠ **keyed by NETWORK id** | 📌 measured: keying the latch by `Entity.Index` made it unfindable (`UnitsNamed` yields network ids, resolved with `new EntityRef(id).Resolve(world)`) and every row a silent false FAIL |
+
+⭐ **Red-proved** on `pc-side-climb`: `is: OverSide` ⇒ 1/1 PASS at t 7 s · `is: Ladder` ⇒ 0/1 FAIL.
