@@ -165,3 +165,21 @@ reach the same `FireAtPointNodes.FireAtPoint`. ⇒ 🔒 **the suspect is `Firefi
 
 ⚠ **That is `CE-13331`'s wiring (mine), not `CE-13350`'s dousing.** ⭐ **Next measurement:** assert `PrioritySpot` finds a spot for the engine's own
 `p.Target` / `SearchMetres` — a unit rail, seconds, ⛔ not another 9-minute scenario run.
+
+## 5. ⭐ `CE-16039` — **explained, and the fix needs the USER: which gate owns a man 16 m out?** *(`2026-12-30`)*
+
+⭐ **The cause is settled** (📄 [DESIGN_Piracy_And_Ship_Defence](../../designs/naval/DESIGN_Piracy_And_Ship_Defence.md) §CE-16039): two routes to a deck
+race, and their gates are **opposite** — the walking climb needs him **within 0.6 m**, the seated one fires when he is **beyond 1.0 m** and is not
+reach-gated. ⇒ a swimmer coming in from 16 m always gets the seated route and is flown to his seat.
+
+### ⭐⭐ My lean — **make him SWIM to her side first**
+
+| | |
+|---|---|
+| ⭐ **the change** | a man whose target is aboard a vessel with a walkable deck swims to her **side** (into the walking climb's 0.6 m), then climbs and WALKS to his seat. ⇒ the seated route's job shrinks to vessels with **no** walkable deck, where there is nowhere to walk |
+| ⭐ **why this one** | it is what a real boarder does; it needs **no new crossing** (`TryBeginSideClimb` already lands men walking); and it explains both reverted `2026-12-28` fixes — they re-aimed the crossing instead of changing which route runs |
+| ⚠ **the blast radius, and why this is YOUR call** | it changes how **every** man boards **every** vessel, including the ferry and carrier scenarios other lanes own. ⛔ Not a thing to build unattended |
+| ⭐ **the cheap alternative, if you want it smaller** | leave the routes alone and only CAP the seated crossing's length — ⚠ cosmetic: he would still be seated by teleport, just over a shorter hop |
+
+⚠ **Not yet done:** a live log of both gates at the deciding tick. ⭐ The route that fires was measured `2026-12-28`; the WHY above is read from the two
+conditions and their constants.
