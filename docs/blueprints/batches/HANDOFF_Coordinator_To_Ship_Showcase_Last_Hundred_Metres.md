@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: the showcase fails in its last hundred metres — CE-18116, CE-18117, CE-18118; and CE-13365 approved (`2026-12-30`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `5e7a503496`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 ⭐ `lc-showcase-square` is at **16 / 21**: the drive works (~12 m/s through traffic, the fire is put out); it fails between the RVP and the stands. The tutorial
 lane measured all of it (the note above). You are idle; the rows are in `EmergencyRunBehavior` and the vehicle driving — ⚠ drone edited `EmergencyRunBehavior`
