@@ -128,6 +128,47 @@ stateDiagram-v2
 | #3 | watches the AIR (SkyWatch, CE-13030) | L90: *"the third covers the air"* |
 | the rest | watch the rear and the ground above the trench | the conversation |
 
+### 4a Stage A — the way IN, built before backend's stage 1 *(behaviors, `2026-12-30`; handoff [Trench Assault](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Trench_Assault.md))*
+
+⭐ `TrenchClear`'s first three states (Approach · Enter · the jump in) need neither CE-13042 (the grenade check counts the earth) nor CE-13043 (trench
+corners as EQS answers): they are built now, from existing pieces. ⛔ File · HoldAtCorner · Grenade-round-a-corner · Junction wait for CE-13043 — no
+local stand-in (the handoff).
+
+```mermaid
+graph TD
+  ATK["InfantrySquadAttack (EXISTING) - Order.Attack on a squad"] --> SM["SuppressAndManeuver (EXISTING) - base of fire + the assault element, to the threat"]
+  ATK --> TC["SquadTrenchClearPlay (NEW) - runs after it, only when the threat holds a trench"]
+  TC -->|"asks (SimHost answers, R-4405)"| EQ["FindFightingPositionNearPoint (EXISTING EQS) - free bays near the threat"]
+  TC -->|"the grenade before entry"| GC["GrenadeCheck.Choose / Carried / SafeFor (EXISTING, the room drill CB-67..70)"]
+  TC -->|"Hold + a HOLE post per man"| AT["CombatPosture post (EXISTING) -> Advance.MayClimb -> the climb mask (CE-13040, VT-4): how the defenders climb INTO their bays"]
+  TC -. "waits for CE-13043" .-> FILE["File / HoldAtCorner / Junction (stage B)"]
+```
+*What it shows: the trench is found by the same bay ask the defence uses, the grenade by the room drill's own checks, the jump in by the hole post the
+defenders already climb in by — the only new code is the play's order of steps. ⛔ A `JumpIn` flag on `AdvanceTo` was drafted and dropped: a second
+way to the same climb (one implementation per concept).*
+
+```mermaid
+sequenceDiagram
+  participant P as SquadTrenchClearPlay
+  participant E as SimHost EQS
+  participant T as No.2 (the thrower)
+  participant F as the file
+  P->>E: free bays near the threat (FindFightingPositionNearPoint)
+  E-->>P: bays (none => not a trench: Success, the attack is done)
+  P->>T: to the lip by the entry bay, then the grenade at the nearest defended bay (GrenadeCheck.SafeFor: no friend in its radius)
+  T-->>P: thrown, then the bang (fuze + flight)
+  P->>F: Hold, each on a HOLE post at a bay (No.1 the entry bay, the rest the next ones)
+  F-->>P: No.1 in a fighting position (FightingPositionOccupant on him)
+  P-->>P: stage B (CE-13043) or, until it lands, hold the entry bay and fight from it
+```
+
+| piece | where | rail |
+|---|---|---|
+| the play's entry: ask · grenade · jump in | `SquadTrenchClearPlay` (NEW, `Brains/TrenchClearBehavior.cs`) + `TrenchClearManeuver` (NEW phase table, kind 22) | the play's steps on a fake squad (SquadManeuverTests) |
+| the grenade's throwing point | #2 throws from **8 m back** on the squad's side, the file holding where it is until the bang — an M67 is ~5 m lethal (`GrenadeRules.LethalRadius`); the friend check is the real one (`GrenadeCheck.SafeFor` → `GrenadeRules.Hurts`, which counts the earth since CE-13042, backend `2026-12-29`) | `CE13049_TrenchClear_AGrenadeAtTheEntryBay_*` |
+| ⏳ stage B — File · HoldAtCorner · Grenade round a corner · Junction | waits for **CE-13043** (trench corners as EQS answers, backend, OPEN). Until then the file holds the bays it took and fights from them (`Outcome` Running) | — |
+| the attack runs it after the assault | `InfantrySquadAttackBehavior.BuildTree` | `front-trench-assault` rows 2 and 3 |
+
 ## 5. TrenchDefend — holding the trench
 
 ```mermaid

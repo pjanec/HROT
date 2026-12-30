@@ -164,11 +164,17 @@ namespace Hrot.SimHost.Tests
 
             private void AnswerHoles()
             {
-                if (Holes == null) return;
-                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, SquadDefendPlay.HoleSite);
+                AnswerHoles(SquadDefendPlay.HoleSite);
+                AnswerHoles(TrenchClearPlay.BaySite);   // ⭐ CE-13049 — the trench assault's bay ask, answered the same way
+            }
+
+            private void AnswerHoles(int site)
+            {
+                if (Holes == null && HolesNear == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, site);
                 if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
                     || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
-                var answer = Holes;
+                var answer = Holes ?? Array.Empty<Vector3>();
                 if (HolesNear != null)   // ⭐ CE-13015 — the solver's answer depends on who asks (slot 0): the bays nearest him
                 {
                     ref readonly var q = ref Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child);
@@ -7606,6 +7612,71 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>Time passes: <paramref name="seconds"/> of 16 ms frames (⚠ not <c>Ticks(s, n)</c>, which counts FRAMES).</summary>
         private static void TickFor(Squad s, double seconds) { for (int i = 0; i < (int)(seconds / 0.016) + 1; i++) s.Tick(); }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> / <c>CE-13018</c> (Trench Fighting §4a, stage A) — four AssaultRiflemen 30 m short of an enemy in a trench (three bays,
+        /// 1.5 m deep, the bay ask answered at the enemy): #2 goes to a point 8 m back from the ENTRY bay (the bay nearest the squad) and throws an
+        /// M67 (his frag mount) at its floor; the file holds until the bang; then each man gets a HOLE post at a bay (the climb in, CE-13040), #1 the
+        /// entry bay; #1 in it ⇒ the squad is in the trench. ✅ Red-proofs: the bang wait dropped ⇒ the posts before the bang; Hole left off ⇒ no climb.
+        /// </summary>
+        [Fact]
+        public void CE13049_TrenchClear_AGrenadeAtTheEntryBay_ThenTheFileJumpsIn_EachOnAHolePost()
+        {
+            var s = new Squad(members: 4);
+            AssaultRiflemen(s);
+            var bays = new[] { new Vector3(30f, 0f, -1.5f), new Vector3(32.5f, 0f, -1.5f), new Vector3(35f, 0f, -1.5f) };
+            s.HolesNear = _ => bays;
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(32f, 0f, -1.5f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
+            Assert.True(GrenadeCheck.Carried(s.Repo, s.Members[1], RoomGrenadeKind.Fragmentation, out int frag, out _, out _), "#2 carries M67s");
+            s.Order("{}", BehaviorNames.TrenchClear);
+            TickFor(s, 0.5);
+            Assert.Equal(TrenchClearManeuver.PhaseGrenade, s.Phase);
+            var throwFrom = AdvanceOf(s, s.Members[1]);
+            Assert.InRange(Vector3.Distance(new Vector3(throwFrom.X, throwFrom.Y, 0f), new Vector3(30f, 0f, 0f)), 7.5f, 8.5f);
+            Assert.True(throwFrom.X < 30f, "thrown from the squad's side of the entry bay");
+            s.Teleport(s.Members[1], new Vector3(throwFrom.X, throwFrom.Y, 0f));
+            TickFor(s, 0.1);
+            var fire = FireOf(s, s.Members[1]);
+            Assert.Equal(frag, fire.Mount);
+            Assert.Equal(1, fire.Rounds);
+            Assert.InRange(fire.X, 29.9f, 30.1f);
+            var mount = Fdp.Toolkit.Combat.PersonHands.MountEntity(s.Repo, s.Members[1], frag);
+            s.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.WeaponState>(mount).Ammo--;   // the throw
+            var m67 = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(s.Repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(), TkbEntityTypes.Munition_M67Grenade).Warhead!;
+            double bang = (m67.FuzeDelayS > 0f ? m67.FuzeDelayS : 1.5f) + 8.0 / TrenchClearPlay.ThrowSpeed + TrenchClearPlay.AfterBangSeconds;
+            TickFor(s, bang - 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseGrenade, s.Phase);   // the file holds for the bang (the fuze + the flight)
+            TickFor(s, 0.6);
+            Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);
+            var lead = PostureOf(s, s.Members[0]);
+            Assert.True(lead.Post.Hole, "#1's post is a hole: his move may climb in");
+            Near(bays[0], lead.Post.Point, "#1 to the entry bay");
+            for (int k = 1; k < 4; k++) Assert.True(PostureOf(s, s.Members[k]).Post.Hole, $"man {k} jumps in too");
+            Near(bays[1], PostureOf(s, s.Members[1]).Post.Point, "#2 the next bay");
+            s.Teleport(s.Members[0], bays[0]);
+            TickFor(s, 0.1);
+            Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
+        }
+
+        /// <summary>⭐ <c>CE-13049</c> — the enemy holds no trench (the bay ask answers nothing): the trench assault ends at once, Success — the attack
+        /// ends as before it existed. ✅ Red-proof: an empty answer left as "still finding" ⇒ the play runs on.</summary>
+        [Fact]
+        public void CE13049_TrenchClear_NoTrenchAtTheEnemy_EndsAtOnce()
+        {
+            var s = new Squad(members: 4);
+            s.HolesNear = _ => Array.Empty<Vector3>();
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(30f, 0f, 0f), reporters: 1);
+            s.Order("{}", BehaviorNames.TrenchClear);
+            bool done = false; Fbt.NodeStatus result = default;
+            for (int i = 0; i < 30 && !done; i++) { s.Tick(); done = s.Finished(out result); }
+            Assert.True(done, "no trench there: nothing to clear");
+            Assert.Equal(Fbt.NodeStatus.Success, result);
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.AdvanceTo || o.IntentId == BehaviorNames.FireAtPoint);
+        }
 
         /// <summary>
         /// ⭐ <c>CE-2257</c> BC-1 (CB-50, CB-51, CB-52) — the plan, pure: the stack stands outside the wall on the side with LESS room (the
