@@ -62,6 +62,30 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(20f, Vector2.Distance(new Vector2(stand.X, stand.Y), new Vector2(112f, 104f)), 2);   // 5 m room + 15 m
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18115</c> ② — a driving engine stops the moment it is 15 m off the edge of a fire of the house, wherever its road brought it, and not before. 📌 ir-incident-fire: it missed its
+        /// point, drove on along the burning wall and round again. 🔴 Red-proof: the check dropped ⇒ it is still driving 6 m from the fire.
+        /// </summary>
+        [Theory]
+        [InlineData(135f, 1)]    // 21 m off the edge: drives on
+        [InlineData(120f, 2)]    // 6 m off: stops, the crew gets out
+        public void CE18115_ADrivingEngine_StopsAtTheFiresEdge(float x, int stage)
+        {
+            using var w = FireWorld(out var house);
+            var holder = w.CreateEntity();
+            w.AddComponent(holder, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var f = new FireState();   // the behaviour reads world.SimulationTime (0 here)
+            f.TryAdd(new FireSpot(100f, 100f, 1f, 14f, (SimInstant)0.0, 300f, 1f), 0.0);
+            w.AddComponent(holder, f);
+            var engine = w.CreateEntity();
+            w.AddComponent(engine, new SimTransform { Position = new Vector3(x, 100f, 0f), Rotation = Quaternion.Identity });
+            w.AddComponent(engine, new Fdp.Toolkit.Behavior.Components.LocomotionChannel { ActiveAction = 1, Status = Fbt.NodeStatus.Running });
+            var p = new FirefightParams { Target = house, StandOffMetres = 15f, SearchMetres = 25f, Seconds = 900f };
+            var s = new FirefightState { Started = 1, StartedAt = (SimInstant)0.0, Stage = 1 };
+            FirefightBehavior.Run(ref p, ref s, engine, w);
+            Assert.Equal(stage, s.Stage);
+        }
+
         // ───────────────────────── CE-13331 FR-4 — the water order ─────────────────────────
 
         private static EntityRepository FireWorld(out Vector3 house)
