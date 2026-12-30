@@ -46,6 +46,10 @@ namespace Fdp.Toolkit.Squad.Command
         public byte RvpTries;
         /// <summary>⭐ <c>CE-13356</c> (SD-12) — 1 once a responder on scene has reported the incident's fire to the HQ (a FireService request, once).</summary>
         public byte FireReported;
+        /// <summary>⭐ <c>CE-13360</c> (§3.1, IR-14) — the scene plan's CASUALTY CLEARING STATION (<c>FindCasualtyClearingStation</c>), where the police carry the
+        /// urgent cases and the walking wounded go; <see cref="CcsPublished"/> 1 once it stands on the map as a <c>CCS</c> Point marker.</summary>
+        public System.Numerics.Vector3 Ccs;
+        public byte HasCcs, CcsPublished;
     }
 
     /// <summary>⭐ <c>CE-13315</c> — how a request report lands in the incident picture.</summary>

@@ -248,7 +248,8 @@ namespace Hrot.AI.Behaviors.Brains
             Helicopters(ref ws, self, world, now);   // ⭐ CE-13357 — the police and the news machines watch the incident
             IncidentMachine.Advance(in p, in ws, self, world, now);
             IncidentScene.OrderCordon(self, world);
-            IncidentScene.OrderMedics(self, world);   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
+            IncidentScene.OrderMedics(self, world);
+            IncidentScene.PublishCcs(self, world);   // ⭐ CE-13361 — the scene plan's CCS stands on the map for the walking wounded   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
             IncidentScene.CallIn(self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
             return NodeStatus.Running;
         }

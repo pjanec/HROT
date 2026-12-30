@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "living-town",
-    "description": "What: Living City LC-1 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.4; CE-13315 slice A) - the DISPATCH HQ answers a call from its stations. The services macro (services/emergency-services) places the HQ (key @Dispatch); on its first ticks it takes the town's hospital and police station under it. The bomb macro goes off in the Square and its call (Casevac, then Police) reaches the HQ. Nothing is free, so the HQ orders the hospital and the police station to launch one vehicle each from their own stock; each new vehicle joins the HQ and is sent to the blast point in traffic with right of way - beacon and siren on. Judge: the call reaches the HQ, an ambulance and a police car leave their stations, drive with beacon and siren, and reach the blast area. Fail: no vehicle leaves, one drives without its siren, or it never arrives. Check: scripts/scenario-regression.sh ir-dispatch"
+    "description": "ir-incident-medics (CE-13355 + CE-13360 / 61 / 62; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.6b, \u00a721.6e) - the casualties with NOTHING authored: ir-dispatch's bomb bursts; Casualty 1 lies incapacitated (a P1, bleeding at the type's rate) and Casualty 2 is wounded and can walk. The HQ's police cordon keeps its nearest man off the posts: he kneels, treats Casualty 1 (bleeding stopped) and carries him to the casualty clearing station the scene plan published (CCS 1). The ambulance is called in once the scene is secure; its crew get out, tell the walking man to go to the CCS, and stretcher the police's P1 from the CCS into their ambulance. Judge: the P1 never dies, is stabilised by a policeman before any medic comes, waits at the CCS, is loaded; the walking man goes to the CCS himself; no medic enters before the scene is secure. Fail: the P1 bleeds out, a medic chases a walking man, or a medic is in before secure."
   },
   "entities": {
     "13315000-0000-4000-8000-000000000001": {
@@ -317,7 +317,7 @@
         ]
       },
       "Health": {
-        "Current": 55,
+        "Current": 28,
         "Max": 100
       },
       "TkbIdentity": {
@@ -355,5 +355,5 @@
       }
     }
   },
-  "description": "ir-incident-medics (CE-13355; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a73, \u00a721.8) - the medics with NOTHING authored: the bomb of ir-dispatch bursts, the HQ sends the ambulance, waits for the police cordon, calls it in, and once it stands at its stand ITS CREW are ordered MedicalResponse with their own ambulance (IncidentScene.OrderMedics): they get out, search, triage and treat, the first man treated is stretchered aboard, and the run (WaitsForCasualty) takes him to the hospital. Two wounded civilians lie near the blast (Casualty 1, Casualty 2). What: no medic, stretcher or wait is authored anywhere. Judge: the crew get out at the stand and reach a casualty; a casualty is stabilised, carried aboard and driven to the hospital. Fail: the ambulance drives off empty, or the crew stay in it."
+  "description": "ir-incident-medics (CE-13355 + CE-13360 / 61 / 62; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.6b, \u00a721.6e) - the casualties with NOTHING authored: ir-dispatch's bomb bursts; Casualty 1 lies incapacitated (a P1, bleeding at the type's rate) and Casualty 2 is wounded and can walk. The HQ's police cordon keeps its nearest man off the posts: he kneels, treats Casualty 1 (bleeding stopped) and carries him to the casualty clearing station the scene plan published (CCS 1). The ambulance is called in once the scene is secure; its crew get out, tell the walking man to go to the CCS, and stretcher the police's P1 from the CCS into their ambulance. Judge: the P1 never dies, is stabilised by a policeman before any medic comes, waits at the CCS, is loaded; the walking man goes to the CCS himself; no medic enters before the scene is secure. Fail: the P1 bleeds out, a medic chases a walking man, or a medic is in before secure."
 }
