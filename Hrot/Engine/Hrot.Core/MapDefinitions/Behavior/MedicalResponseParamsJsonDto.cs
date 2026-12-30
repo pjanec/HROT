@@ -24,5 +24,11 @@ namespace Hrot.Map.Definitions.Behavior
         /// Unset ⇒ where he stands when the behaviour starts.</summary>
         [JsonPropertyName("scene")]
         public Fdp.Toolkit.Replication.PointLink Scene;
+
+        /// <summary>⭐ <c>CE-13355</c> (§21.8, §2 <i>"stretcher to the ambulance"</i>) — HIS OWN vehicle (an entity, <c>"@Key"</c>): set ⇒ the first man he
+        /// treats while it carries no casualty yet he stretchers to it himself (<c>StretcherToVehicle</c>'s three nodes) and boards it — the dispatch HQ
+        /// sets it for an ambulance's crew. Unset ⇒ he only treats, as before.</summary>
+        [JsonPropertyName("vehicle")]
+        public Fdp.Toolkit.Replication.EntityLink Vehicle;
     }
 }

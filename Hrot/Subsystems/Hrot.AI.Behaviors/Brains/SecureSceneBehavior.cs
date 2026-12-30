@@ -382,12 +382,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (seat == 0 && CombatLife.IsAlive(world, sub)) { seat = 1; man = sub; return true; }
                     continue;
                 }
-                ref readonly var buf = ref world.GetComponentRO<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(sub);
-                while (seat < buf.Count)
-                {
-                    var rider = buf.Passengers[seat++];
-                    if (!rider.IsNull && CombatLife.IsAlive(world, rider)) { man = rider; return true; }
-                }
+                if (VehicleRiders.Next(world, sub, ref seat, out man)) return true;   // ⭐ CE-13355 — every SEAT (the driver sits in seat 4), not the first Count
             }
             man = Entity.Null;
             return false;

@@ -57,6 +57,8 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>Where the incident is; valid when <see cref="HasScene"/> is 1, else where he stands when it starts.</summary>
             public Vector3 Scene;
             public byte HasScene;
+            /// <summary>⭐ <c>CE-13355</c> — his own vehicle (Null = he only treats).</summary>
+            public Entity Vehicle;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -82,6 +84,15 @@ namespace Hrot.AI.Behaviors.Brains
             public SimInstant Started;
             /// <summary>1 once <see cref="Started"/> is set.</summary>
             public byte HasStarted;
+            /// <summary>⭐ <c>CE-13355</c> — the man he is stretchering to his vehicle (0 = none), and the step: 1 take, 2 seat him, 3 board.</summary>
+            public long StretcherPacked;
+            public byte StretcherStep;
+            public PickUpNodeParams Take;
+            public LoadCasualtyNodeParams Load;
+            public EmbarkNodeParams Board;
+            /// <summary>⭐ <c>CE-13355</c> — the crew get out first (§2 <i>"crew out"</i>): his own disembark, while he still sits in a vehicle.</summary>
+            public DisembarkNodeParams Out;
+            public byte IsOut;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -101,6 +112,7 @@ namespace Hrot.AI.Behaviors.Brains
                 TreatSeconds = authored.TreatSeconds > 0f ? authored.TreatSeconds : TreatCasualtyNodes.DefaultTreatSeconds,
                 Scene = scene,
                 HasScene = scene == Vector3.Zero ? (byte)0 : (byte)1,
+                Vehicle = authored.Vehicle.Ref.Resolve(world),   // ⭐ CE-13355
             };
             block.State = default;
         }
@@ -130,6 +142,30 @@ namespace Hrot.AI.Behaviors.Brains
             }
             if (ws.Done != 0) return NodeStatus.Success;
 
+            // ⭐ CE-13355 — a crew man ordered from his seat gets out first (⛔ a man CARRIED is a casualty, never a medic: only a seated rider)
+            if (ws.IsOut == 0)
+            {
+                if (SeatedInAVehicle(world, self))
+                {
+                    // ⚠ Failure = refused (the vehicle still moving): asked again next tick. Out ⇒ an unset scene is where he stands NOW, not where he sat
+                    if (EmbarkNodes.Disembark(ref ws.Out, self, world) != NodeStatus.Success) return NodeStatus.Running;
+                    ws.Out = default;
+                    ws.HasScene = 0;
+                    ws.IsOut = 1;
+                    return NodeStatus.Running;
+                }
+                ws.IsOut = 1;
+            }
+
+            // ⭐⭐ CE-13355 — the man he treated goes to HIS vehicle: take him, seat him, board (StretcherToVehicle's own three nodes, ⛔ no second carry)
+            if (ws.StretcherPacked != 0)
+            {
+                var status = Stretcher(ref ws, self, world);
+                if (status == NodeStatus.Success) { ws.Done = 1; return NodeStatus.Success; }   // aboard with him: the run takes them to the hospital
+                if (status == NodeStatus.Failure) ws.StretcherPacked = 0;   // ⚠ he could not: he goes on treating
+                return NodeStatus.Running;
+            }
+
             // ⭐ the man in hand first: one casualty at a time, to the end
             if (ws.CasualtyPacked != 0)
             {
@@ -137,6 +173,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var status = TreatCasualtyNodes.Treat(world, self, casualty, treatFor, ref ws.Treating);
                 if (status == NodeStatus.Running) return NodeStatus.Running;
                 if (status == NodeStatus.Success && ws.Treated < byte.MaxValue) ws.Treated++;
+                if (status == NodeStatus.Success && WantsHim(world, p.Vehicle, casualty)) StartStretcher(ref ws, casualty, p.Vehicle);   // ⭐ CE-13355
                 ws.CasualtyPacked = 0;          // ⭐ treated, or he is gone: ask again — he is stabilised now, so the answer skips him
                 ws.Treating = default;
                 Unclaim(world, self);           // ⭐ CE-14042 — my claim dies with my interest in him
@@ -206,6 +243,40 @@ namespace Hrot.AI.Behaviors.Brains
             Unclaim(world, self);   // ⭐ CE-14042 — a medic pulled off the scene releases his man to the others
             Drop(world, ref ws);
             ws = default;
+        }
+
+        /// <summary>⭐ <c>CE-13355</c> — he sits in a vehicle's seat (embarked, seated — never a man being carried).</summary>
+        private static bool SeatedInAVehicle(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self)
+               && world.GetComponentRO<IsEmbarkedTag>(self).Mode == CarryMode.Seated;
+
+        /// <summary>⭐ <c>CE-13355</c> — his vehicle is still here, carries no casualty yet, and the man is down and in nobody's hands.</summary>
+        private static bool WantsHim(EntityRepository world, Entity vehicle, Entity casualty)
+            => !vehicle.IsNull && world.IsAlive(vehicle) && world.IsAlive(casualty) && !EmergencyRunBehavior.CarriesCasualty(world, vehicle)
+               && !(world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(casualty));
+
+        private static void StartStretcher(ref MedicalResponseState ws, Entity casualty, Entity vehicle)
+        {
+            ws.StretcherPacked = (long)casualty.PackedValue;
+            ws.StretcherStep = 1;
+            ws.Take = new PickUpNodeParams { Casualty = casualty, Mode = CarryMode.Carried };   // ⭐ carried, as StretcherToVehicle's default
+            ws.Load = new LoadCasualtyNodeParams { Vehicle = vehicle };
+            ws.Board = new EmbarkNodeParams { Vehicle = vehicle };
+        }
+
+        /// <summary>⭐ <c>CE-13355</c> — one tick of the three nodes, in order. ⚠ His vehicle took another man first ⇒ he puts this one down and goes on.</summary>
+        private static NodeStatus Stretcher(ref MedicalResponseState ws, Entity self, EntityRepository world)
+        {
+            if (ws.StretcherStep == 1 && EmergencyRunBehavior.CarriesCasualty(world, ws.Load.Vehicle)) return NodeStatus.Failure;
+            var step = ws.StretcherStep switch
+            {
+                1 => CarryNodes.PickUp(ref ws.Take, self, world),
+                2 => CarryNodes.LoadCasualty(ref ws.Load, self, world),
+                _ => EmbarkNodes.Embark(ref ws.Board, self, world),
+            };
+            if (step == NodeStatus.Running) return NodeStatus.Running;
+            if (step == NodeStatus.Failure) { ws.StretcherStep = 0; return NodeStatus.Failure; }
+            return ++ws.StretcherStep > 3 ? NodeStatus.Success : NodeStatus.Running;
         }
 
         private static void Drop(EntityRepository world, ref MedicalResponseState ws)
