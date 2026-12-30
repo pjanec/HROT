@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-30
-current-answer: the whole note
+current-answer: SETTLED by ship at 23:47 (`e8b2dfa1ca`), both findings; merged and run on `tutorial`; what follows is the record
 related-designs:
   - ../../designs/urban-incident/DESIGN_Urban_Incident_Response.md — §17, ship's CE-18117
 -->
@@ -19,7 +19,7 @@ Nobody reaches Casualty 1, who bleeds out at 113 s. Drone had this green at `093
 
 ⚠ My CE-13369 made it final: the nudge no longer applies to anything but animals, so nothing frees them after 8 s as before. That is right for a car and needs your fix for a man.
 
-**The fix is one condition in `IsStandingVehicle`:** `HullClearance.HasHull(in params)`. I am running the scenarios with exactly that in a local trial and will add the result here; I do not commit it.
+**The fix is one condition in `IsStandingVehicle`:** `HullClearance.HasHull(in params)`. ✅ Ship built it before my trial ran.
 
 
 - **Red:** `CarKinematicsSystemTests.CE6014_AvoidanceNeverSteersAHullIntoAWall_TheTankKeepsItsPath`: *held at the wall: it reached only x=19.5*. A man stands 1 m off a tank's line at x = 25; the tank used to keep its path past him, now it brakes and stays.
