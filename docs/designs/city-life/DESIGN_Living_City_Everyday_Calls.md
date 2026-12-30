@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30 (E15 / E16 armed crime added, user)
+updated: 2026-12-30 (E15 / E16 armed crime; E17 / E18 + three shared pieces from the open-world games survey, user)
 build-state: DESIGN — ideas recorded and inventoried (user `2026-12-30`); nothing approved to build; the UML per slice comes before dispatch
 current-answer: §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces · §5 risks to measure first · §6 suggested order
 stale-below: nothing
@@ -84,6 +84,8 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | **E7** | **crowd panic at a stadium or square** (user) | a fire, an explosion, an aircraft crash; the crowd runs for the exits and jams at the gates | ⭐ may have NO response at all — a situation to watch from a UAV; optionally police and medics afterwards | ✅ panic + flee, doors, walls, the blast / fire / crash causes · ⭐ crowd steering where many people press through a narrow gate (§5 risk 2), a stadium terrain or a walled square, optionally crush injuries |
 | **E15** | **armed robbery in a side street + the escape** (user) | a robber (or two) threatens a passer-by with a gun, takes the bag, runs — on foot or to a waiting car; a witness calls | cars converge; a foot chase or a car pursuit (E10); he is cornered, challenged ("Police — drop it!"), surrenders and is arrested — or raises the gun and is shot in self-defence | ✅ ArmedHostile, Surrender, Custody, the police ROE and self-defence, priority driving, combat · ⭐ a robber play (threaten · take · flee), the foot chase, the challenge, the arrest, a getaway driver |
 | **E16** | **gang war / shootout** (user) | two gangs fight in a street with guns; civilians flee and shelter; calls pour in | the first patrols contain (cover, the cordon, warn people away) and fire only when in danger; an ARMED RESPONSE UNIT comes and fights the gang that keeps shooting; the wounded to the CCS chain; arrests after | ✅ **the military combat stack almost for free** (squads, fire and movement, cover, suppression, injuries), civilians flee / shelter, the cordon, the medics · ⭐ gang and armed-response TYPES and kits (the look), three sides (gang A · gang B · police, civilians neutral — risk 5), "defence of others" for the police, the armed-response team (an infantry squad play under the police ROE) |
+| **E17** | **traffic stop** (games survey, user) | a patrol sees a car breaking a rule (speeding, swerving — a drunk driver) | lights on, the car pulls over, an officer walks up and talks: a warning, a ticket, or an arrest (E9's arrest) | ✅ the patrol, priority driving, cars pulling over (Road Convoy C-1…C-3) · ⭐ a car that breaks a rule, the patrol noticing it, the stop-and-talk |
+| **E18** | **background crimes by civilians** (games survey, user) — an ATM mugging, a car or bike theft, a drunk driver | the pattern of life, at a low rate, by place and hour | ⭐ the police respond ONLY if a witness reports it (the witness call, PL-8) — a quiet side street means a late response or none; the witness gives a DESCRIPTION | ✅ the witness call, the HQ · ⭐ the crimes themselves (small plays), the description |
 | E8 | person collapses in the street | a passer-by calls | the ambulance alone | ✅ almost all — the smallest everyday call |
 | E9 | shoplifter held by a store guard | the guard calls | one car collects him: arrest, back of the car, the station | ⭐ only the arrest — the smallest arrest case |
 | E10 | car chase | a patrol spots a stolen car; it flees | priority driving through traffic, a second car blocks ahead, the stop, the arrest | ✅ priority driving, StopAtSignal · ⭐ a pursuit, a roadblock car |
@@ -102,6 +104,10 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | ⭐ **POLICE USE OF FORCE** — not to kill at any cost, only when in danger (user): the police default NonLethal; self-defence lifts it against THAT target (exists); ⭐ add **defence of others** (a civilian or a colleague threatened by that man lifts it too) and the **challenge** before lethal force ("Police — drop the weapon", a callout, a pause) | E3 E4 E15 E16 | ✅ `RoeForceLevel`, `ForceLevels` (AW-18), `EscalationLadder`; ⭐ defence of others, the challenge |
 | ⭐ **ARMED RESPONSE UNIT** — a police tactical team: rifles, vests, an infantry squad's plays (fire and movement, cover, room clearing) under the POLICE ROE | E4 E15 E16 | ✅ every squad play; ⭐ the type, its kit, the HQ sending it when a call says "shots fired" |
 | ⭐ **CRIMINAL / GANG types** — armed civilians in civilian clothes, a side of their own | E4 E15 E16 | ✅ ArmedHostile, the soldier types' weapons; ⭐ the types and kits (ui / unreal-ig looks) |
+| ⭐ **SUSPECT DESCRIPTION + SEARCH AT THE LAST KNOWN POSITION** (games survey) — a witness passes what he saw (clothes, a car); a pursuer who loses sight searches round where he last saw him, sets a perimeter, the helicopter helps; it grows into a manhunt or is called off | E10 E11 E15 E16 E18 | ✅ the witness call, sensors and memory (last seen), the helicopter orbit; ⭐ the description, the search pattern + perimeter |
+| ⭐ **ROADBLOCKS AND SPIKE STRIPS** in a pursuit (games survey) — a car parked across the road ahead, a strip laid where the fleeing car will pass | E10 E15 | ✅ priority driving, a car stopping on a point, tyre / mobility damage (Body Parts); ⭐ the roadblock play, the strip as a placed object that punctures tyres |
+| ⭐ **CIVILIANS REACT TO A VISIBLE WEAPON** (games survey) — people edge away from, or scatter from, an armed man before any shot; a few confront him | E4 E15 E16 | ⚠ the fear model may already partly do it — MEASURE first (risk 6); ⭐ only what is missing |
+| ⭐ **OFFICERS DIFFER** (games survey, optional) — fitness varies, so a foot chase does not always end the same way | E4 E15 | ✅ per-type run speed; ⭐ a per-man spread, seeded |
 | ⭐ **situations that stand alone** — each situation runs with NO response and is worth watching (a UAV, the film) | all, E7 first | 🔒 the user's principle (R-4467) |
 | ⭐ **everyday calls from the pattern of life** — at a low rate, by place and hour (bars at night, shops by day), never scripted | all | ✅ Pattern of Life; ⭐ the rate table |
 
@@ -114,6 +120,7 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? |
 | 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? |
 | 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
+| 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? |
 
 ## 6. Suggested order *(user `2026-12-30`: "Order is fine" — with E15 / E16 added as step 4)*
 
@@ -123,3 +130,20 @@ by four calls, and a situation must also stand alone, with no response at all (t
 4. **armed crime: E15 the street robbery and its escape, then E16 the gang war** — on the arrest, the chase and the police use of force (after risk 5).
 5. **E7 crowd panic** as a standing situation (after risk 2), **E5 / E6 animals**.
 6. the rest (E4, E8, E10–E14) as scenarios over the shared pieces.
+
+## 7. Inspiration — what open-world games do *(survey `2026-12-30`; fan guides and preview coverage, not developer documentation)*
+
+🔒 User: *"check on the internet what is interesting in the games like GTA 5 or GTA 6 … Maybe we can find some inspiration there"* → *"Yes, very good. Please add those."*
+
+| the games | adopted here as |
+|---|---|
+| GTA V's ~57 random events (bike thieves, ATM muggings, store robberies, drunk drivers, a crash rescue) | E17, E18; situations stand alone (R-4467) |
+| GTA 6 previews: police respond to crimes by ANYONE; witnesses pass identifying details | E18 + the suspect description |
+| RDR2: a crime is reported only if a witness reaches the law; unknown vs known suspect | E18 (no witness ⇒ no response) |
+| GTA (mods): search where the suspect was last seen, a perimeter, a manhunt | the search at the last known position |
+| GTA V: roadblocks and spike strips | the roadblock and spike-strip piece |
+| GTA 6 previews: crowds edge away from a visible weapon; officers differ physically | the visible-weapon reaction (risk 6); officers differ |
+| RDR2 / GTA: daily schedules, people busy with things; response by region | ✅ already the pattern of life and the HQ's nearest stations |
+
+Sources: gtabase.com (GTA V random events) · gamepressure.com (GTA 5 random events) · insider-gaming.com (GTA 6 reactive NPCs, police) · games.gg (GTA 6 NPC system) ·
+gta.wiki (Roadblocks, Spike Strip) · gta5-mods.com (Police Remastered; PEV dispatch and tactics) · gamespot.com (RDR2 witnesses) · gamesradar.com (RDR2 wanted level; GTA 6 crowds) · allkeyshop.com (GTA 6 police fitness).

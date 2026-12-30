@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 16:00** — S6 design extended from an open-world games survey (user: *"Please add those"*): E17 traffic stop, E18 background crimes reported only by a witness, the suspect description + last-known-position search, roadblocks and spike strips, civilians reacting to a visible weapon (risk 6), officers differ; §7 the sources.
+
 ⭐ **`2026-12-30` 15:40** — [drone: S6 E1 the traffic accident](HANDOFF_Coordinator_To_Drone_S6_Traffic_Accident.md) — CE-13363 measure risk 3 (a staged SUMO crash) first, then CE-13364 the small incident (police lane closure, ambulance, engine if it burns; no helicopters).
 
 ⭐ **`2026-12-30` 15:30** — S6 order approved (user: *"Order is fine"*) and extended: E15 armed street robbery + escape / chase, E16 gang war with an armed response unit (the combat stack reused; police fire only when in danger — self-defence exists, defence of others + the challenge are new); risk 5 three sides at once. Next: a lane measures risk 3 (the staged crash) before E1 is dispatched.
