@@ -1,14 +1,15 @@
 {
- "$doc": "CE-13332 + CE-13349 \u2014 rescue first (FR-2) and the carry from danger (FR-3), on the small incendiary. Realism rows first (R-3130). \u26a0 FOUR OF FIVE ROWS PASS, including FR-2 core realism row (the engine is not set to work while a man is in the fire). The carry row is still RED: the play finds him and issues the order, but the crewman does not take it up \u2014 see DECISIONS_Ship \u00a73 for what is ruled out and what to measure next. The rows are kept as the SPECIFICATION of the rescue.",
+ "$doc": "CE-13332 + CE-13349 \u2014 rescue first (FR-2) and the carry from danger (FR-3), on the small incendiary. Realism rows first (R-3130). \u26a0 FOUR OF FIVE ROWS PASS, including FR-2 core realism row (the engine is not set to work while a man is in the fire). The carry row is still RED: the play finds him and issues the order, but the crewman does not take it up \u2014 see DECISIONS_Ship \u00a73 for what is ruled out and what to measure next. The rows are kept as the SPECIFICATION of the rescue. \u26a0\u26a0 2026-12-30: the survival row was MALFORMED \u2014 it read {on:health, is:'alive'}, but the health cue takes BELOW (a fraction of max), not `is`. He is staged at 45/100, so the row never meant what its name said and failed even with NO INCENDIARY IN THE SCENARIO. Now written as never-below-0.05. THIRD cue-grammar trap in this batch, after `close` (to/within vs point/m) and `exists`/`health` not seeing a passenger.",
  "runFor": 180,
  "golden": null,
  "expect": [
   {
-   "name": "(R) the man SURVIVES the burst \u2014 the dead are no casualty, so this is what makes the rescue real",
-   "on": "health",
-   "who": "Trapped Man",
-   "is": "alive",
-   "after": 10
+   "name": "(R) the man SURVIVES \u2014 he never drops to death's door, so there is someone to rescue",
+   "never": {
+    "on": "health",
+    "who": "Trapped Man",
+    "below": 0.05
+   }
   },
   {
    "name": "(R) and the room he is in is alight",
