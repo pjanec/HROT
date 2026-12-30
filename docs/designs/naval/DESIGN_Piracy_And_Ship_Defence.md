@@ -661,3 +661,23 @@ time, and flies him to his seat.** ⛔ That is `CE-16039`, and it is a RACE betw
 | ⛔ **not** a new crossing, ⛔ **not** re-aiming `StartOverSide` blindly | both were tried and reverted (`2026-12-28`) — now it is clear why: they treated the symptom |
 | ⭐ the question is **which gate should own a man who is 16 m out** | ⭐ he should SWIM to her side first *(entering the walking climb's 0.6 m)*, and only then climb — ⇒ the seated route's job shrinks to vessels with **no** walkable deck |
 | ⚠ **still not measured in a live run** | ⭐ ② already measured that the SEATED route fires; this section says WHY from the two conditions. ⛔ A live log of both gates at the deciding tick would close it completely |
+
+#### ⭐⭐⭐ HOW THE THREE-SEGMENT BOARD IS CONTROLLED — **nothing owns the sequence** *(user asked, `2026-12-30`)*
+
+> 🔒 **User:** *"Which part of the simulation system is planning those three movements … Is there any state machine for that? Is it implemented by muscle, everything, or is the brain included somehow?"*
+
+| segment | driver | where its state lives |
+|---|---|---|
+| ① **swim to her side** | ⭐ **BRAIN** — `EmbarkNodes.Embark` (a BTree node): picks `BoardingPoint`, runs `TryInterceptAim` for a moving vessel, issues `LocomotionMoveTo` with `BoardingWaterMask` so the walk may SWIM | the node's own params: `Walking`, `WalkTo`, `Walks`, `MaxWalks` — a small retry machine |
+| ② **climb her side** | ⭐ **MUSCLE** — `CarKinematicsSystem.TryBeginSideClimb`, whose own header says *"MUSCLE, NOT BRAIN … this takes NO decision to board"* | a **`LinkTraversal` component on the man** |
+| ③ **hop to the seat** | ⭐ **MUSCLE** — `CarrySystem:161` → `Embarkation.StartOverSide` | the SAME `LinkTraversal` component |
+
+⭐ **The crossing is a COMPONENT, not a plan**: `LinkTraversal { Kind, Phase, From, To, seconds }`. `LinkTraversals.Advance` moves him along it each tick;
+at its end the component is removed and `OffMeshTraversalEndedEvent` fires. ⚠ **Two** systems call that one `Advance` — `OffMeshLinkDetectionSystem` (the
+ordinary walker and crowd) and `CarrySystem`, which also **retargets `To` every tick** because the boat moves.
+
+| ⛔⛔ **the structural fact behind `CE-16039`** | |
+|---|---|
+| ⭐ **a man holds at most ONE `LinkTraversal`** — both creators guard on `HasComponent<LinkTraversal>` | ⇒ the segments are sequential **by OCCUPANCY, not by design**: whichever system's condition fires first claims the slot, and the two conditions know nothing of each other |
+| ⛔ **there is NO leg/stage machine for boarding** | ⚠ the codebase DOES use them elsewhere — `FirefightBehavior.s.Stage` (0→3) and `EmergencyRunBehavior`'s `Leg` enum — ⇒ boarding is the exception, not the rule |
+| ⭐⭐ **why the decided fix needs no new machine** | side-distance makes segment ① END inside segment ②'s 0.6 m gate ⇒ the order happens **by construction** instead of by race. ⛔ Both `2026-12-28` attempts re-aimed the CROSSING instead, which is why they failed |
