@@ -62,4 +62,4 @@ With §1 and CE-18111 out of the way the HQ sends the vehicles to the right plac
 
 ## 7. The variant terrain
 
-`assets/terrain/demo-city-roads` holds a `roads.json` and **points at demo-city's own net and ground** (`../demo-city/…`), so nothing is copied. ⚠ Tried in the editor only: a cluster that fetches a terrain folder by itself, and Unreal, are untested.
+`assets/terrain/demo-city-roads` is a copy of `demo-city`'s net and ground (1.6 MB, as `demo-city-green` is) plus `roads.json`. Pointing at demo-city's files instead was tried and fails in the scenario harness: a node stages only the terrain's own folder.

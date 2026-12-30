@@ -20,7 +20,7 @@ related-designs:
 
 ⭐ **CE-13352, `scenarios/demos/living-city/lc-showcase-square`** ([handoff](batches/HANDOFF_Coordinator_To_Tutorial_Living_City_Showcase.md), scope frozen at `dc19098c15`; the user: *"take the handoff about incident showcase"*). Built in the editor so far:
 hospital (217, 427), police (330, 427), fire (705, 674) and news (330, 674) stations · 40 walkers round `com-hall` · 200 cars · the dispatch HQ · a rule that brings the ram car in at 0:30 from (766, 398), heading 305.7°.
-⭐ Runs on **`demo-city-roads`** (demo-city by reference + `roads.json` from `scripts/roads-from-sumo.py`). The attack works; the rows are in its `checks.json`, red ones marked *(open: link n)*.
+⭐ Runs on **`demo-city-roads`** (a copy of demo-city + `roads.json` from `scripts/roads-from-sumo.py`). The attack works; the rows are in its `checks.json`, red ones marked *(open: link n)*.
 ⏳ **Waiting for backend** on [what stops the services](batches/NOTE_Tutorial_To_Backend_Showcase_First_Run.md) (§6: the squad SOP takes the police car off its run; pile-up) and [the missing links](batches/NOTE_Tutorial_To_Coordinator_Incident_Missing_Links.md) (fire call, medics, stretchers, helicopters). Merge `backend` when they land, run the scenario, then SMOKE and the report.
 ⭐ The hourly wake-up is ON again (the user, `2026-12-30`).
 
