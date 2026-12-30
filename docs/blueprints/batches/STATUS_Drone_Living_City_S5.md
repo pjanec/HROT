@@ -10,7 +10,7 @@ current-answer: §1 the queue, §2 what is delivered
 |---|---|---|
 | ⭐ **NOW** | [Orders and the macro call](HANDOFF_Coordinator_To_Drone_Living_City_Orders_And_Macro_Call.md) — dispatched `724db045fc` | **row 1 `CE-15038`**: ONE investigation behind TWO stuck scenarios — a station-launched car never takes an ordered `CityPatrol`, and ship's firefighter never takes an ordered `CarryCasualty`. Find the rule that decides whether an order is TAKEN; fix it in behaviors' command code (cross-lane, said in the commit) or make the launch / FireResponse set up what it needs. ⛔ no second order path. **row 2 `CE-13334`**: the macros' `call: auto \| none` — ⭐ **option A approved** (DECISIONS §9) |
 | ⏳ waiting on another lane | `CE-13318`'s hospital end = **ship's CE-13348** (unload + admission). ⛔ drone builds no unload of its own |
-| ⏳ in flight | `--smoke` running in the background; its row goes in the hand-back report |
+| ✅ smoke | **75 / 76, 0 VOID** (`20261229-231357`). The one red, `ua-rpg-window` *"fires a second rocket"*, is **another lane's and already reported by them** (`91f9a528a1`, behaviors/hill-attack: *"the IFV fires back at 11.38 s"*) — an OUTCOME row under R-3130, not drone's |
 | 📋 older, still LIVE | [Tutorials Batch 1](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_1.md) · [Batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md) — ⚠ both already walked earlier in the programme; left LIVE for coordinator to close |
 
 ### 1a. Row 1 (`CE-15038`) — where the investigation stands *(drone, `2026-12-29`)*
@@ -21,7 +21,10 @@ already running at rank ≥ 3. 📌 The same gate's refusals are already visible
 order loses. ⛔ Not yet confirmed — the first line of `Admit` also refuses any non-`Self` order to a DEVICE, which is a second candidate.
 ⭐ **The probe is written and waiting** (`/tmp/claude-0/s/526494763803/scratchpad/order-probe/`): launch a car at 5 s, order it `CityPatrol` at 40 s, and read
 `BehaviorState.Origin` before and after. ⚠ Kept OUT of the repo on purpose — by design only one of its rows can pass, so committing it would red the full set.
-⏳ It needs the machine, which `--smoke` holds.
+⭐ **Ran `2026-12-30`: REPRODUCED TWICE** (launched-then-ordered, and dispatched-then-ordered) — the car takes neither. ⛔ **Which of the two candidate rules
+(origin RANK vs the DEVICE line) is still NOT measured**, because the `task` / `field` cues cannot read that car's `BehaviorState` at all — even `is: "Idle"`
+does not match. ⏭ **Next: instrument `BehaviorIngressSystem.Admit` to log its refusal reason** (the method that cracked CE-15037), then fix it in its owner and
+NOTE ship.
 
 ## 2. Delivered this session *(all pushed, all scenario-proved, all red-proved)*
 | row | proof |
