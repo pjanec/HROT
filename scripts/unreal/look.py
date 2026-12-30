@@ -226,6 +226,11 @@ def main():
         import shutil
         os.makedirs(data, exist_ok=True); shutil.copyfile(idx, os.path.join(data, f"{name}.buildings-index.json"))
         print(f"building index -> {data}")
+    rd = os.path.join(folder, f"{name}.roads.json")   # U-71: the road net for the client's street lamps (HrotDpsNight.cpp)
+    if os.path.exists(rd) and os.path.abspath(folder) != os.path.abspath(data):
+        import shutil
+        os.makedirs(data, exist_ok=True); shutil.copyfile(rd, os.path.join(data, f"{name}.roads.json"))
+        print(f"road net -> {data}")
     # the water (hrot_water_mesh.py tiles) is laid by its own pass into the finished level - run it whenever the terrain has water tiles, so a
     # rebuild never drops the river (2026-11-25: the Stechovice rebuild lost the Vltava, added by hand on 2026-11-23)
     wm = os.path.join(folder, f"{name}.water-mesh.json")
