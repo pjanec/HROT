@@ -497,3 +497,4 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 |---|---|---|
 | 1 | CE-13042 the grenade check counts the earth | ✅ measured first: fragments round a bend were never vetoed; the STUN prediction lacked the burst's terrain shadow — added (to a standing man's top, errs safe). Rails red-proved; NOTE to behaviors |
 | 2 | CE-13043 trench corners as EQS answers | ✅ `TrenchSections` + ONE `TrenchPointsGenerator` behind `TrenchAhead` / `TrenchCornersNear` / `TrenchDistance`; cover kinds 3–6; heading in `SignatureToken`; nearest first; goldens; NOTE to behaviors. ⏳ SMOKE + the report |
+- ✅ Trench stage 1 DONE — [REPORT](REPORT_Backend_To_Coordinator_Trench_Stage_1.md). SMOKE 77/78: `ua-rpg-window` red, not this work (red with both commits reverted) — NOTE to behaviors. **idle — waiting for a handoff.**
