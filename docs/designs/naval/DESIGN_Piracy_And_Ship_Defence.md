@@ -590,3 +590,53 @@ graph LR
 | ⚠ **the risk it carries** | he becomes a walking passenger mid-crossing: the handover from `LinkTraversal` to aboard-walking is the part to design carefully, and `StandUpAboard` (`CE-3759`) is the precedent to copy |
 | ✅⭐⭐ **MEASURED `2026-12-30`, and the split is REAL** | `assets/buildings/damen-lsv-deck.building.json` and `cvn65-flight-deck.building.json` both carry **`pathsAboard: true`** ⇒ a big vessel HAS a walkable deck. ⛔ `pc-side-climb` holds only a **Low Craft (TKB 158)**, which has no such deck ⇒ the small-boat arm is the one that scenario exercises, and it is UNCHANGED. ⇒ 🔒 **the lean's test discriminates exactly as intended** |
 | ⚠ **the correction that came with it** | ⛔ I had written *"the 130 m hull in `pc-side-climb`"* — **she is not in that scenario at all.** The 80 m flight was seen on a different vessel; ⇒ **the build needs a scenario with a WALKABLE-DECK ship**, and `pc-side-climb` cannot prove this row either way |
+
+#### ⛔⛔⛔ `2026-12-30` — **THE FIXTURE FOUND A BIGGER DEFECT: a swimmer CANNOT BOARD a walkable-deck ship AT ALL**
+
+⭐ `scenarios/tests/pc-deck-climb` is `pc-side-climb` with a **Damen LSV (163)** in place of the Low Craft — the first fixture that can exercise this row.
+📐 **Measured: *"he gets aboard her at all"* FAILS.** ⇒ 🔒 **the 80 m flight does not even reproduce here, because boarding never happens.**
+
+| ⇒ what this changes | |
+|---|---|
+| ⛔ **my design's premise above is INCOMPLETE** | it assumed the climb happens and only ENDS in the wrong place. ⭐ On the one vessel class the fix targets, **there is no climb to re-aim** |
+| ⭐⭐ **and it likely JOINS `CE-16038`** — *"the freeboard gate let a man onto a 2.13 m deck"* | 📐 the LSV's main deck is **z +3.7** (`NedTkbCatalog.cs:2891`). ⇒ **the freeboard gate is the common mechanism**: too low and a man boards what he should not (`CE-16038`), too high and he cannot board what he should (here). ⛔ **One gate, two rows, opposite symptoms** |
+| ⚠ **so where was the user's 80 m flight?** | ⛔ **not measured.** It was on a vessel he COULD board — ⇒ **find that vessel before building either fix**, because the two rows may be one |
+| ⚠ **the fixture's second row is VACUOUS** | *"he ends near where he started"* passes **because he never moves.** ⭐ Labelled so in the file — ⛔ it proves nothing until the first row is green |
+
+#### ⛔⛔⛔ `2026-12-30`, ONE HOUR LATER — **I WAS WRONG TWICE ABOVE. `pc-deck-climb`'s refusal is CORRECT, and the walking-aboard climb ALREADY EXISTS**
+
+⚠ **Withdrawing the section above**, and the design before it, on measurement.
+
+| what I claimed | what the code says |
+|---|---|
+| ⛔ *"a swimmer CANNOT BOARD a walkable-deck ship — a bigger defect"* | ✅ **CORRECT BEHAVIOUR.** `CarKinematicsSystem.TryBeginSideClimb` (`CE-16032`): *"**the two refusals ARE the design**: under a step he wades up; over his reach (his own, or his LADDER's) **her freeboard beats him**"*. 📐 `OwnReachM` **1.8 m** vs the LSV's deck at **z +3.7** ⇒ ⭐ **a man cannot haul himself 3.7 m unaided, and should not.** ⛔ My fixture simply gave him no ladder |
+| ⛔ *"the fix: make the climb end at the rail, then WALK — a new build"* | ⭐⭐⭐ **IT ALREADY EXISTS.** The same `TryBeginSideClimb` lands him *"to a point on the frame's own floor … so he ends up **WALKING aboard, never seated**"* ⇒ 🔒 **the seam law again: the thing I proposed building is built, and under-adopted** |
+| ⛔ *"the freeboard gate is the common mechanism with `CE-16038`"* | ⚠ **unproven** — plausible, but I inferred it from a failure that was not a failure |
+
+#### ⭐⭐ So what `CE-16039` actually is, restated
+
+⭐ **Two routes to a deck exist**: `TryBeginSideClimb` (`CE-16032`, muscle, ends WALKING, reach-gated) and `CarrySystem:161` → `StartOverSide` (`CE-3737`,
+ends SEATED at the seat pose, **not** reach-gated). ⇒ ⭐⭐ **the 80 m flight is the SEATED route firing where the WALKING one belongs.**
+⇒ 🔒 **the question is no longer "build a walk-aboard climb" but "why is the seated route chosen here?"** — ⛔ and `ruling 9` says the answer is not a third
+implementation.
+
+⭐ **Next measurement:** in a run where the flight happens, which of the two fires, and why the other does not *(reach? `Aboard`? the man's target not being
+on her deck — the muscle's own precondition?)*. ⛔ **Not another fixture until that is known.**
+
+#### ⭐⭐⭐ `2026-12-30` — **THE PICTURE, after three of my own claims were withdrawn.** Measured vs read, kept apart
+
+⚠ **A third correction first:** I wrote that `pc-side-climb` holds *"only a Low Craft, which has no walkable deck"*. ⛔ **Both halves are wrong.**
+📐 TKB **158 is `Ship_CarFerryLct`** — a car ferry — and its `lct-cardeck` carries **`pathsAboard: true`**. ⇒ ⭐ **that scenario DOES have a walkable-deck
+vessel, and it DOES exercise this row** (the tracker's own *"to-seat 16.17 m"*).
+
+| # | fact | how I know it |
+|---|---|---|
+| ① | **two routes to a deck exist** — `TryBeginSideClimb` (`CE-16032`: muscle, reach-gated, ends **WALKING**) and `CarrySystem:161 → StartOverSide` (`CE-3737`: ends **SEATED** at the seat pose, not reach-gated) | ⭐ **read**, both files |
+| ② | in `pc-side-climb` the **SEATED** route fires | ⭐⭐ **MEASURED** `2026-12-28` by instrumenting every `OverSide` creator in a live run |
+| ③ | her deck is walkable, so ① is available to her | ⭐⭐ **MEASURED** today: `lct-cardeck` `pathsAboard: true` |
+| ④ | ⭐ **the likely selector: the walking climb fires *"only where the man's OWN TARGET — set by the brain — already lies on her deck"*.** A man boarding AS A PASSENGER has a **SEAT** for a target, not a spot on deck ⇒ the muscle excludes him and the seated route takes him | ⛔⛔ **READ, NOT MEASURED** — this is the one load-bearing claim still unproven, and it is exactly the kind I have been wrong about three times tonight |
+
+⇒ ⭐⭐ **If ④ holds, `CE-16039` is not a bug in either route**: it is that *"board her"* is expressed as *"sit in seat N"*, and a seat 16 m away is then flown to.
+⇒ 🔒 **The fix would be about what the ORDER asks for, not about the crossing** — and that is a design question for the user, ⛔ not a thing to build tonight.
+
+⭐ **The one measurement that settles ④:** log the man's target at the tick `StartOverSide` fires in `pc-side-climb`. ⛔ Until then, ④ stays marked READ.
