@@ -1,0 +1,52 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13049 (TrenchClear, docs/designs/modern-front/DESIGN_Trench_Fighting.md \u00a74a/\u00a74b, \u00a78 front-trench-clear). R-3130: realism rows strict; outcomes not judged strictly.",
+  "runFor": 480,
+  "golden": false,
+  "anchors": {
+    "redIn": {
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "FightingPositionOccupant.Depth",
+      "op": ">",
+      "value": 0.5
+    }
+  },
+  "expect": [
+    {
+      "name": "(1) an attacker gets into the trench (CE-13049 stage A)",
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "FightingPositionOccupant.Depth",
+      "op": ">",
+      "value": 0.5,
+      "before": 400
+    },
+    {
+      "name": "(2) a grenade bursts at the trench before the first attacker enters it",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "before": "redIn"
+    },
+    {
+      "name": "(3) once in, a grenade bursts ahead of the file (round a corner, stage B)",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "after": "redIn",
+      "before": "redIn+300",
+      "if": "redIn"
+    },
+    {
+      "name": "(4) the trench is cleared: no defender alive in a fighting position 300 s after entry (outcome)",
+      "never": {
+        "on": "field",
+        "who": "*Squad 1 ",
+        "path": "FightingPositionOccupant.Depth",
+        "op": ">",
+        "value": 0.5,
+        "fighting": true
+      },
+      "after": "redIn+300",
+      "if": "redIn"
+    }
+  ]
+}

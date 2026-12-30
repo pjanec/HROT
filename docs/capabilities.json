@@ -4007,7 +4007,8 @@
      "capability": "A squad assaults a trench: fire, grenade into it, get in and clear it",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/modern-front/front-trench-assault"
+      "scenarios/demos/modern-front/front-trench-assault",
+      "scenarios/demos/modern-front/front-trench-clear"
      ]
     },
     {

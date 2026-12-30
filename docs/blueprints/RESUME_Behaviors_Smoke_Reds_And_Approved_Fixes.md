@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-27
-current-answer: §0 (the live queue, `2026-12-27` evening) — §1 is the morning's four, now done or re-planned in §0
+current-answer: §00 (the trench assault, `2026-12-30`), then §0 (the live queue, `2026-12-27` evening) — §1 is the morning's four, now done or re-planned in §0
 stale-below: none
 related-designs:
   - batches/HANDOFF_Coordinator_To_Behaviors_Smoke_Reds.md — the batch this continues (B-1 … B-5)
@@ -13,6 +13,17 @@ related-designs:
   - ../DESIGN_Scenario_Regression.md — the `exposed` cue's `upright` (a man in a fighting position)
 -->
 # RESUME — behaviors lane: the smoke reds and the four approved fixes (`2026-12-27`)
+
+## §00 — THE TRENCH ASSAULT (`2026-12-30`, handoff [Trench Assault](batches/HANDOFF_Coordinator_To_Behaviors_Trench_Assault.md), scope frozen at `bbf9d12167`)
+
+| | state |
+|---|---|
+| backend CE-13042 (grenade check counts the earth) · CE-13043 (trench corners as EQS) | ✅ both DONE on backend; merged into behaviors `2026-12-30` |
+| stage A — the way in (`b0a340e25`) | ✅ built: `TrenchClearBehavior.cs`, `TrenchClearManeuver` (kind 22), run by `InfantrySquadAttack` after the assault. Design [Trench Fighting §4a](../designs/modern-front/DESIGN_Trench_Fighting.md) |
+| stage B — corner by corner (`0f85b6603`) | ✅ built on `TrenchAhead`. §4b. ⛔ not built: junction drill, SkyWatch in the file, the hold facing back |
+| rails | `SquadManeuverTests.CE13049_*` (3), red-proved; squad + intent suites 569/569 under the parallel checks |
+| ⏳ next | `front-trench-assault` 4/4 (run 1 was stage A only); then the new `front-trench-clear` scenario (a zig-zag trench, defenders round corners); `--smoke` once; the tracker rows CE-13049/CE-13018 |
+| ⏳ also for behaviors | backend's NOTE: smoke canary `ua-rpg-window` red — the RPG man never fires a second rocket (not backend's; not bisected) |
 
 ## §0 — THE LIVE QUEUE (`2026-12-27` evening; the hourly self-wake-up reads THIS first)
 
