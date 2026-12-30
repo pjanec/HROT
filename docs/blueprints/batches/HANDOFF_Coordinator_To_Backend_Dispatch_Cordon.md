@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: CE-3928 — the HQ orders the cordon, and a small crew secures what it can hold (`2026-12-30`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `c44473512f`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 ⭐ Your own measurement and leans (DECISIONS_Backend "CE-3928"), **both APPROVED by the coordinator**: they follow the design's own sequence
 (Urban Incident §3: *HQ ->> Pol: SecureScene* … *Pol ->> HQ: scene secure*) and change no ruling. ⭐ You found it; you build it — cross-lane edits into
