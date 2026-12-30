@@ -20,7 +20,7 @@ namespace Fdp.Toolkit.Terrain.Tests
         private static readonly Vector2[] Line = { new(590, 100), new(605, 110), new(620, 100), new(635, 110), new(650, 100) };
         private static readonly Vector2 Tee = new(612.5f, 105f), BranchEnd = new(612.5f, 85f);
 
-        private static TerrainWorld World(bool bunker = false)
+        internal static TerrainWorld World(bool bunker = false)   // ⭐ CE-13358 — shared with TrenchAlertTests (one trench fixture)
         {
             int n = 161; var h = new float[n * n]; Array.Fill(h, 2.0f);
             var flat = new TerrainWorld { Name = "b", BoundsMin = new Vector2(540f, 40f), BoundsMax = new Vector2(700f, 200f), Height = new TerrainHeightGrid(new Vector2(540f, 40f), 1f, n, n, h) };
