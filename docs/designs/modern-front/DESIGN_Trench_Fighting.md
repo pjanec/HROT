@@ -244,10 +244,19 @@ graph TD
 | GRENADE | ⏳ measure `HiddenTargetThrow` in `front-trench-defend` first — build only what it does not do |
 
 📐 **Measured `2026-12-30` (behaviors):** `front-trench-defend` baseline — D1 (never climbs out) ✅, the defence fights back (an attacker down at 14.75 s) ✅; ⛔ D2 (a
-defender's grenade near an attacker) and ⛔ D3 (the next section reaches the first bend) red. ⚠ A first TrenchLayer (fall back + reinforce on `SquadDefendPlay`'s post
-table) was built and **NOT kept**: its rails passed with the layer REMOVED — the defence's existing post re-pick already shifts men toward an enemy on the boards — and
-it did not move D2 / D3. ⏭ next: measure WHICH existing pass moves the posts (`Displace` / `Flanked` / `Manned` / the round), and why no man walks the boards to the
-first bend in the scenario (the bays the plan holds may stop short of it); the grenade: why the existing `HiddenTargetThrow` never throws round a corner here
+defender's grenade near an attacker) and ⛔ D3 (the next section reaches the first bend) red. ⚠ A first layer's rails passed with the layer REMOVED: a trace showed every move
+was **`Flanked`** — the intruder stood outside the men's arcs, so each took his "alternate" post at once (a whole-squad shuffle round the bays, no direction).
+
+| ✅ as built (`SquadDefendPlay.TrenchLayer`, run before `Flanked`; `b89fa1ad3`) | |
+|---|---|
+| "on our boards" | an identified, live contact within 1.5 m of one of the squad's own bays (`OnOurBoards`) — ⭐ `Flanked` LEAVES such a contact to the layer |
+| FALL BACK | only the man NEAREST him, his bay within 3 m, to the nearest free bay ≥ 5 m further from him; ⭐ one fall-back per 10 s squad-wide (`TrenchFellBackAt`) — 📐 without it the next-nearest man went the next tick and the squad ran bay after bay |
+| REINFORCE | men whose bay is > 12 m from him come to the free bay nearest him (never within 4 m, at least 3 m closer); at most 2 near him at once (a standing cap) |
+| everyone else | holds his bay, his arc turned to face him |
+| rails | `SquadManeuverTests.CE13358_AnEnemyInTheTrench_*` (fall back: nobody else moves; reinforce: nobody moves away) — red-proved (the layer removed ⇒ both red) |
+
+⏳ Still red in the scenario: D2 / D3 — ⚠ the scenario itself needs fixing first (five attackers authored on ONE spot; the defenders start on the open ground, not in the
+trench). D2: the weapon brain's `HiddenTargetThrow` needs a live NAMED contact; a man heard round a corner (TrenchAlert A) is anonymous by design — the next question.
 
 
 ## 6. The hand-held jammer and direction finding *(the user's idea)*

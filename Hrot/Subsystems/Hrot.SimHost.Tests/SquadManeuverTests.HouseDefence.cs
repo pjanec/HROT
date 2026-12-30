@@ -195,6 +195,64 @@ namespace Hrot.SimHost.Tests
             var corners = new[] { new Vector3(0.4f, 0.4f, 0), new Vector3(9.6f, 0.4f, 0), new Vector3(9.6f, 7.6f, 0), new Vector3(0.4f, 7.6f, 0) };
             Assert.DoesNotContain(posts, p => corners.Any(c => Vector3.Distance(c, p.Post.Point) < 0.01f));
         }
+        /// <summary>⭐ <c>CE-13358</c> — four men defending a straight trench's ten bays (0 … 22.5 m, every 2.5 m), posted (the defence takes the four nearest its point:
+        /// 0, 2.5, 5, 7.5); then an identified enemy appears ON THE BOARDS at <paramref name="intruder"/>; the posts before and after a few ticks.</summary>
+        private static (Vector3[] Bays, Vector3[] Before, Vector3[] After) TrenchDefence(Vector3 intruder)
+        {
+            var s = new Squad(members: 4);
+            s.Holes = null;
+            NorthArc(s, new Vector3(11, 4, 0));
+            s.Order("{\"Position\":[11,4,0],\"SearchRadius\":30}", BehaviorNames.SquadDefend);
+            s.Tick(); s.Tick(); s.Tick();
+            for (int i = 0; i < 4; i++) s.Teleport(s.Members[i], new Vector3(9f + 1.5f * i, 4f, 0f));
+            s.Tick(); s.Tick(); s.Tick();
+            var bays = Enumerable.Range(0, 10).Select(k => new Vector3(2.5f * k, 10f, -1.5f)).ToArray();
+            s.Holes = bays;
+            AnswerAsks(s, 40, (site, q) => site == SquadDefendPlay.CoverSite ? new[] { new Vector3(11, -3, 0) } : Array.Empty<Vector3>());
+            var before = s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray();
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = intruder, Rotation = Quaternion.Identity });
+            s.Pool(enemy, intruder, reporters: 1);
+            for (int t = 0; t < 4; t++) s.Tick();
+            return (bays, before, s.Members.Select(m => (Vector3)PostureOf(s, m).Post.Point).ToArray());
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13358</c> (TrenchDefend, Trench Fighting §5a; user: "they keep moving in the trenches, they keep fighting inside the trenches") — FALL BACK: an enemy
+        /// on the boards at the trench's west end, beside the man in its first bay ⇒ that man moves to a bay at least 5 m further from him; every post still a bay.
+        /// 🔴 Red-proof: the trench layer not called ⇒ he stays.
+        /// </summary>
+        [Fact]
+        public void CE13358_AnEnemyInTheTrench_TheManWhoseBayHeReached_FallsBack()
+        {
+            var intruder = new Vector3(0.5f, 10f, -1.5f);
+            var (bays, before, after) = TrenchDefence(intruder);
+            int near = Array.FindIndex(before, b => Vector3.Distance(b, intruder) <= SquadDefendPlay.FallBackNearMetres);
+            Assert.True(near >= 0, "a man is posted in the bay the enemy reaches");
+            Assert.All(after, a => Assert.Contains(a, bays));
+            Assert.True(Vector3.Distance(after[near], intruder) >= Vector3.Distance(before[near], intruder) + SquadDefendPlay.FallBackGainMetres - 0.01f,
+                        "the man whose bay he reached falls back at least 5 m");
+            for (int i = 0; i < 4; i++)   // ⭐ a DIRECTED move: nobody else leaves his bay (📐 before: the flank response shuffled all four round the bays)
+                if (i != near) Near(before[i], after[i], $"man {i} keeps his bay");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13358</c> — REINFORCE: an enemy on the boards at the trench's FAR end (22.5 m), 15 m and more from every posted man ⇒ up to two of them come
+        /// along the trench to free bays nearer him (never within 4 m of him); every post still a bay. 🔴 Red-proof: the trench layer not called ⇒ nobody moves.
+        /// </summary>
+        [Fact]
+        public void CE13358_AnEnemyInTheTrench_TheFarSectionComesAlongToHelp()
+        {
+            var intruder = new Vector3(22.5f, 10f, -1.5f);
+            var (bays, before, after) = TrenchDefence(intruder);
+            Assert.All(after, a => Assert.Contains(a, bays));
+            int came = Enumerable.Range(0, 4).Count(i => Vector3.Distance(after[i], intruder) < Vector3.Distance(before[i], intruder) - 3f
+                                                           && Vector3.Distance(after[i], intruder) >= SquadDefendPlay.ReinforceNearestMetres);
+            Assert.InRange(came, 1, SquadDefendPlay.Reinforcers);
+            for (int i = 0; i < 4; i++)   // ⭐ nobody goes AWAY from him (📐 before: the flank response shuffled the squad round the bays)
+                Assert.True(Vector3.Distance(after[i], intruder) <= Vector3.Distance(before[i], intruder) + 0.01f, $"man {i} does not move away from him");
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-13015</c> (DA-107, R-4406) — a squad of three defending a point with a TRENCH round it: the fighting-position ask answers three
         /// bays (the first twice — a bay's two lips are one point) and every man is posted in a bay, before any window or plain cover. 📐 front-trench-occupy:
