@@ -305,3 +305,23 @@ which means EVERY move the order makes, until its objective is reached.
 
 ⭐ **Next:** measure t 60–90 directly and find what drops him there; it is a different site from the bound-on-arrival.
 ⚠ **Also worth knowing:** `(F7) the missile boat turns away` is RED at the base — pre-existing, so this scenario does not gate green either way.
+
+### 📐 `CE-13359` — **the early flicker MEASURED: the reflex is on his EMBARK move, so the authored `Upright` did not reach it** *(ship, `2026-12-30`)*
+
+📐 Sampled every 2 s through the Deck Gunner's dash (`act` = the locomotion channel's `ActiveAction`):
+
+```
+Standing   reflex=-        act=0  inst=0  st=Failure      <- before the order
+Prone      reflex=Down     act=1  inst=1  st=Running      <- act 1 = ActionIdMoveTo: THE EMBARK MOVE
+Crouched   reflex=Moving   act=1  inst=1  st=Running         and THE REFLEX IS ON IT, cycling
+Prone      reflex=Down     act=1  inst=1  st=Running
+Crouched   reflex=Moving   act=11 inst=2  st=Running      <- act 11 = the deck walk: STEADY (the CE-6595 fix)
+Crouched   reflex=Moving   act=11 inst=3  st=Running
+```
+
+| ⭐ what it proves | |
+|---|---|
+| ⭐⭐⭐ **the reflex HAS his Embark move** | `Stamp` only creates `UnderFireMove` for a gait it KEEPS ⇒ **his Embark move was issued `Tactical`, not the authored `Upright`** — unlike the quay gunners, whose reflex measured ABSENT on the same move |
+| ⭐⭐ **the deck-walk half is genuinely fixed** | `act 11` is steady Crouched/Moving the whole way ⇒ the bound-on-arrival fix holds |
+| ⛔ **so the remaining bug is: the order's gait reaches the quay gunners' Embark move and NOT his** | ⭐ the difference is his PATH — he is already aboard the ship (`EmbarkNodes` `byGangway && StandsIn == ship`, `CE-19039`), the quay gunners are not. ⚠ `TakeSeatFromDeck` (`:248`) rebuilds a fresh `EmbarkParams { VehicleEntity, MaxBoardingRange, Role }` — **carrying no gait** — which is the first place to look |
+| ⛔ **NOT yet measured** | which call actually issues his `act 1`, and with what gait. ⭐ The decisive probe is a log of `EmbarkNodeParams.Gait` at `EmbarkNodes.cs:224` for him |
