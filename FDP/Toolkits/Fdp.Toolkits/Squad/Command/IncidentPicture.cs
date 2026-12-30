@@ -64,7 +64,7 @@ namespace Fdp.Toolkit.Squad.Command
         /// urgent cases and the walking wounded go; <see cref="CcsPublished"/> 1 once it stands on the map as a <c>CCS</c> Point marker.</summary>
         public System.Numerics.Vector3 Ccs;
         public byte HasCcs, CcsPublished;
-        /// <summary>⭐⭐ <c>CE-13370</c> (§21.6e) — every place the scene plan gave, and which vehicle holds it: the waiting places round <see cref="Rvp"/> and the stands
+        /// <summary>⭐⭐ <c>CE-13370</c> (§21.6g) — every place the scene plan gave, and which vehicle holds it: the waiting places round <see cref="Rvp"/> and the stands
         /// (<see cref="PoliceStand"/> and <see cref="AmbulanceStand"/> first). One vehicle, one place, for the whole incident.</summary>
         public IncidentPlaces Waiting, Stands;
     }
@@ -77,7 +77,7 @@ namespace Fdp.Toolkit.Squad.Command
     public struct IncidentPlaceServices { private byte _0; }
 
     /// <summary>
-    /// ⭐⭐ <c>CE-13370</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6e) — a fixed table of places: where each is, which service it is kept for
+    /// ⭐⭐ <c>CE-13370</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6g) — a fixed table of places: where each is, which service it is kept for
     /// (<see cref="Any"/> = anyone) and the network id of the vehicle that holds it (0 = free). 📐 Before, every vehicle of a service was sent to ONE point: two ambulances waited
     /// 0.9 m apart and the second police car drove onto the first.
     /// </summary>

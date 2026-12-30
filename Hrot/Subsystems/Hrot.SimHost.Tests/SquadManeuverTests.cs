@@ -6146,7 +6146,7 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13370</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6e) — two ambulances and two police cars: every one its own stand and its own waiting place, at least
+        /// ⭐⭐ <c>CE-13370</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6g) — two ambulances and two police cars: every one its own stand and its own waiting place, at least
         /// 12 m apart, the first of each service on the stand it always had; called in, an ambulance gets the SAME places again; an answer too near another is nobody's place.
         /// 🔴 Red-proofs (compiling): Take answers the first place of the service whoever holds it ⇒ two share one · the places not kept ⇒ the call-in sends it elsewhere.
         /// </summary>
