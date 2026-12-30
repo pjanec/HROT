@@ -150,7 +150,7 @@ namespace HrotDust
 			const float Lift = float(LiftM * 100.0) * FMath::Lerp(0.25f, 1.8f, Up) * FMath::FRandRange(0.8f, 1.1f);   // cm travelled up
 			const FVector Vel(S.Out.X * Side * Drag, S.Out.Y * Side * Drag, Lift * Drag);
 			const float LifeScale = FMath::Lerp(0.45f, 1.f, Scale);
-			const float Life = FMath::Lerp(55.f, 18.f, Up) * LifeScale * FMath::FRandRange(0.85f, 1.15f);
+			const float Life = FMath::Lerp(27.5f, 9.f, Up) * LifeScale * FMath::FRandRange(0.85f, 1.15f);   // U-71 (user 2026-12-30: "the dust after building destruction disperses way too slow, should 2 time faster"): was 55 .. 18 s
 			const float Hold = FMath::Lerp(0.40f, 0.20f, Up);
 			const float Grow = FMath::Lerp(1700.f, 1100.f, Up) * Scale * FMath::FRandRange(0.85f, 1.15f);
 			SR->AddPuffTinted(S.At, FMath::FRandRange(250.f, 400.f) * Scale, Grow, Life, Dust * FMath::FRandRange(0.82f, 1.08f),
@@ -201,7 +201,7 @@ bool UHrotBuildingDamage::LoadIndex(const FString& Terrain)
 {
 	if (IndexTerrain == Terrain) return Index.Num() > 0;
 	IndexTerrain = Terrain; Index.Reset(); Tiles.Reset(); Houses.Reset();
-	for (TPair<FString, FDoor>& D : Doors) if (AActor* A = D.Value.Leaf.Get()) A->Destroy();   // DD-041: another terrain's doors
+	for (TPair<FString, FDoor>& D : Doors) { if (AActor* A = D.Value.Leaf.Get()) A->Destroy(); if (AActor* B = D.Value.Leaf2.Get()) B->Destroy(); }   // DD-041: another terrain's doors
 	Doors.Reset(); DoorsTerrain.Reset();
 	const FString Path = FPaths::Combine(FPaths::ProjectDir(), TEXT("Data"), Terrain, Terrain + TEXT(".buildings-index.json"));
 	FString Text;
@@ -246,7 +246,8 @@ bool UHrotBuildingDamage::LoadIndex(const FString& Terrain)
 			for (const TSharedPtr<FJsonValue>& Dv : *Ds)
 			{
 				const TArray<TSharedPtr<FJsonValue>>& Q = Dv->AsArray();
-				if (Q.Num() >= 5) H.Doors.Add({ Q[0]->AsString(), int32(Q[1]->AsNumber()), int32(Q[2]->AsNumber()), uint8(Q[3]->AsNumber()), Q[4]->AsNumber() < 0 ? -1 : 1 });
+				if (Q.Num() >= 5) H.Doors.Add({ Q[0]->AsString(), int32(Q[1]->AsNumber()), int32(Q[2]->AsNumber()), uint8(Q[3]->AsNumber()), Q[4]->AsNumber() < 0 ? -1 : 1,
+					uint8(Q.Num() >= 6 ? FMath::Clamp(int32(Q[5]->AsNumber()), 0, 2) : 0) });   // U-71: the door's kind (an older index: single)
 			}
 		Index.Add(It.Key, MoveTemp(H));
 	}
@@ -688,7 +689,10 @@ void UHrotBuildingDamage::TickDebris(UWorld* World)
 
 void UHrotBuildingDamage::Apply(UWorld* World, const FString& Terrain, const FHrotBuildingDamageIn& In, double SimNow)
 {
-	if (!In.bAlive) return;   // damage gone (a reload): the house stays as it is drawn - ⏳ restoring it is later work
+	// U-71 (user 2026-12-30: "in preview mode when i press STOP the world rewinds to initial but unreal keeps the building destructions"): the gateway
+	// DISPOSES a house's damage when HROT's world goes back (STOP, a seek back, a reload - measured: "alive 0" for every damaged house at each epoch) -
+	// the house is put back whole into its tile (was: "restoring it is later work")
+	if (!In.bAlive) { PutBack(World, Terrain, In.Key); return; }
 	if (!LoadIndex(Terrain)) return;
 	const FIndexed* H = Index.Find(In.Key);
 	if (!H) { UE_LOG(LogHrotBuildings, Warning, TEXT("buildings: %s is not in the index"), *In.Key); return; }
@@ -715,8 +719,31 @@ void UHrotBuildingDamage::Apply(UWorld* World, const FString& Terrain, const FHr
 	{
 		House->RubbleHeight = In.RubbleHeight; House->bBlastCollapse = In.bBlastCollapse;
 		Collapse(World, *House, *H, Live(In.CollapsedAt));
-		for (TPair<FString, FDoor>& D : Doors) if (D.Value.House == In.Key) if (AActor* A = D.Value.Leaf.Get()) A->SetActorHiddenInGame(true);   // DD-041: under the rubble
+		for (TPair<FString, FDoor>& D : Doors) if (D.Value.House == In.Key) { if (AActor* A = D.Value.Leaf.Get()) A->SetActorHiddenInGame(true); if (AActor* B = D.Value.Leaf2.Get()) B->SetActorHiddenInGame(true); }   // DD-041: under the rubble
 	}
+}
+
+void UHrotBuildingDamage::PutBack(UWorld* World, const FString& Terrain, const FString& Key)
+{
+	FHouse* House = Houses.Find(Key);
+	if (!House) return;   // never taken out: nothing drawn differs
+	if (AActor* A = House->Actor.Get()) A->Destroy();
+	if (AActor* R = House->Rubble.Get()) R->Destroy();
+	for (const TPair<int64, TWeakObjectPtr<AActor>>& C : House->Cracks) if (AActor* A = C.Value.Get()) A->Destroy();
+	Houses.Remove(Key);
+	for (TPair<FString, FDoor>& D : Doors) if (D.Value.House == Key) { if (AActor* A = D.Value.Leaf.Get()) A->SetActorHiddenInGame(D.Value.State == 3); if (AActor* B = D.Value.Leaf2.Get()) B->SetActorHiddenInGame(D.Value.State == 3); }   // out from under the rubble
+	const FIndexed* H = LoadIndex(Terrain) ? Index.Find(Key) : nullptr;
+	FTile* Tile = H ? Tiles.Find(FIntVector(H->Tile.X, H->Tile.Y, H->bWallTile ? 1 : 0)) : nullptr;
+	if (!Tile) { UE_LOG(LogHrotBuildings, Warning, TEXT("buildings: %s put back - no tile of it known"), *Key); return; }
+	Tile->Out.Remove(H->Index);
+	if (Tile->Out.Num() == 0)   // the tile is whole again: its own static mesh, the stand-in rest gone
+	{
+		if (AActor* Dyn = Tile->Dynamic.Get()) Dyn->Destroy();
+		Tile->Dynamic = nullptr;
+		if (AStaticMeshActor* S = Cast<AStaticMeshActor>(Tile->Static.Get())) { S->SetActorHiddenInGame(false); S->GetStaticMeshComponent()->SetVisibility(true); }
+	}
+	else RebuildTile(World, *Tile);
+	UE_LOG(LogHrotBuildings, Display, TEXT("buildings: %s put back whole (HROT's damage gone)"), *Key);
 }
 
 void UHrotBuildingDamage::Tick(UWorld* World, const FString& Terrain, double SimNow)
@@ -811,15 +838,28 @@ void UHrotBuildingDamage::SpawnDoors(UWorld* World, const FString& Terrain)
 			const FVector2D Hg = W.A + E * (O.At + 0.02f);
 			D.Hinge = Ue(Hg.X, Hg.Y, O.Sill + 0.005f);
 			D.Width = (O.Width - 0.04f) * 100.f; D.Height = (O.Head - O.Sill - 0.015f) * 100.f;
-			FActorSpawnParameters P; P.ObjectFlags |= RF_Transient;
-			AStaticMeshActor* A = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(D.Hinge), P);
+			D.Kind = R.Kind;
+			auto Leaf = [&](const FVector& At) -> AStaticMeshActor*
+			{
+				FActorSpawnParameters P; P.ObjectFlags |= RF_Transient;
+				AStaticMeshActor* A = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(At), P);
+				if (!A) return nullptr;
+				UStaticMeshComponent* C = A->GetStaticMeshComponent();
+				C->SetMobility(EComponentMobility::Movable);
+				C->SetStaticMesh(Cube);
+				if (Mat) C->SetMaterial(0, Mat);
+				C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				return A;
+			};
+			AStaticMeshActor* A = Leaf(D.Hinge);
 			if (!A) continue;
-			UStaticMeshComponent* C = A->GetStaticMeshComponent();
-			C->SetMobility(EComponentMobility::Movable);
-			C->SetStaticMesh(Cube);
-			if (Mat) C->SetMaterial(0, Mat);
-			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			D.Leaf = A;
+			if (D.Kind == 1)   // U-71: a DOUBLE door - two half leaves, the second hinged at the far jamb, both swinging into the house
+			{
+				D.Width *= 0.5f;
+				D.Hinge2 = D.Hinge + D.Along * (O.Width - 0.04f) * 100.f;
+				D.Leaf2 = Leaf(D.Hinge2);
+			}
 			SetDoor(D, R.Initial, false);
 			Doors.Add(R.Key, MoveTemp(D));
 			++N;
@@ -832,8 +872,9 @@ void UHrotBuildingDamage::SpawnDoors(UWorld* World, const FString& Terrain)
 void UHrotBuildingDamage::SetDoor(FDoor& D, uint8 State, bool bLive)
 {
 	D.State = State;
-	D.Target = State == 1 ? 90.f : 0.f;   // Open swung into the house; Closed / Locked in the opening; Destroyed = no leaf (a breach)
+	D.Target = State == 1 ? 90.f : 0.f;   // Open swung into the house (a garage's: rolled up); Closed / Locked in the opening; Destroyed = no leaf (a breach)
 	if (AActor* A = D.Leaf.Get()) A->SetActorHiddenInGame(State == 3);
+	if (AActor* A = D.Leaf2.Get()) A->SetActorHiddenInGame(State == 3);
 	if (!bLive) D.Angle = D.Target;
 	PoseDoor(D);
 }
@@ -842,6 +883,20 @@ void UHrotBuildingDamage::PoseDoor(FDoor& D)
 {
 	AActor* A = D.Leaf.Get();
 	if (!A) return;
+	if (D.Kind == 2)   // U-71: a GARAGE door - one panel the opening's width ROLLING UP: open, it is a 15 cm roll under the head
+	{
+		const float Up = D.Angle / 90.f, H = FMath::Max(D.Height * (1.f - Up), 15.f);
+		A->SetActorTransform(FTransform(FRotationMatrix::MakeFromXZ(D.Along, FVector::UpVector).Rotator(), D.Hinge + D.Along * (D.Width * 0.5f) + FVector(0, 0, D.Height - H * 0.5f),
+			FVector(D.Width / 100.f, Up >= 1.f ? 0.3f : 0.04f, H / 100.f)));
+		return;
+	}
+	if (AActor* B = D.Leaf2.Get())   // U-71: a double door's second leaf mirrors the first from the far jamb
+	{
+		const float R2 = FMath::DegreesToRadians(D.Angle);
+		const FVector Dir2 = -D.Along * FMath::Cos(R2) + D.Into * FMath::Sin(R2);
+		B->SetActorTransform(FTransform(FRotationMatrix::MakeFromXZ(Dir2, FVector::UpVector).Rotator(), D.Hinge2 + Dir2 * (D.Width * 0.5f) + FVector(0, 0, D.Height * 0.5f),
+			FVector(D.Width / 100.f, 0.04f, D.Height / 100.f)));
+	}
 	const float R = FMath::DegreesToRadians(D.Angle);
 	const FVector Dir = D.Along * FMath::Cos(R) + D.Into * FMath::Sin(R);
 	A->SetActorTransform(FTransform(FRotationMatrix::MakeFromXZ(Dir, FVector::UpVector).Rotator(), D.Hinge + Dir * (D.Width * 0.5f) + FVector(0, 0, D.Height * 0.5f),

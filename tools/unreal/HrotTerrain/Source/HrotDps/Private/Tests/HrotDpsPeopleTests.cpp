@@ -105,6 +105,17 @@ bool FHrotDpsPeopleLookTest::RunTest(const FString&)
 		FIn H; H.Now = 10; H.Speed = 1.2f; H.Injury = InjuryWounded; TestEqual(TEXT("wounded walking limps"), Look(H).Base, FName(TEXT("Wounded.Walk")));
 		H.Injury = InjuryOk; H.CivilianMode = CivCasualty; H.EntityId = 4; TestEqual(TEXT("a casualty walks in shock"), Look(H).Base, FName(TEXT("Shock.Walk.1")));
 		H.Held = HeldWeapon; TestEqual(TEXT("an armed man does not stagger"), Look(H).Base, FName(TEXT("Rifle.Stand.Walk")));
+		// U-71: a gunner in an exposed seat of a moving boat stands at his post - the boat's speed is not his legs'
+		FIn G; G.Now = 10; G.Speed = 9.f; G.Held = HeldWeapon; G.bInSeat = true; G.bSeatExposed = true;
+		TestEqual(TEXT("a seated gunner on a moving boat does not run"), Look(G).Base, FName(TEXT("Rifle.Stand.Idle")));
+		G.bInSeat = false; TestEqual(TEXT("off the seat, the same speed runs"), Look(G).Base, FName(TEXT("Rifle.Stand.Run")));
+		// U-71 (CE-13335): HROT's appended gestures - the panic run, the medic's treatment, the witness's phone call
+		FIn P; P.Now = 10; P.Speed = 4.f; P.Gesture = GesturePanicRun; P.EntityId = 3;
+		TestEqual(TEXT("a panicking civilian runs his panic run"), Look(P).Base, FName(TEXT("Panic.Run.1")));
+		TestEqual(TEXT("a kit without it runs"), ResolveRole(TEXT("Panic.Run.1"), [](FName R) { return R == FName(TEXT("Unarmed.Stand.Run")); }), FName(TEXT("Unarmed.Stand.Run")));
+		FIn T; T.Now = 10; T.Gesture = GestureTreating; T.EntityId = 4; TestEqual(TEXT("the medic treats"), Look(T).Base, FName(TEXT("Medic.Treat")));
+		T.EntityId = 5; TestEqual(TEXT("the other medic clip"), Look(T).Base, FName(TEXT("Medic.Treat.1")));
+		FIn C; C.Now = 10; C.Gesture = GesturePhoneCall; TestEqual(TEXT("the witness phones"), Look(C).Base, FName(TEXT("Phone")));
 		auto OnlyWalk = [](FName R) { return R == FName(TEXT("Unarmed.Stand.Walk")); };
 		TestEqual(TEXT("an old kit walks"), ResolveRole(TEXT("Shock.Walk.2"), OnlyWalk), FName(TEXT("Unarmed.Stand.Walk")));
 	}

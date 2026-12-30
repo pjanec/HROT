@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE — a DRAFT (recorded direction, not a buildable design)
-updated: 2026-12-26
+updated: 2026-12-30
 current-answer: the whole file; the measured results in "Measured on Windows `2026-11-17`"
 stale-below: none
 known-rot: none
@@ -1440,6 +1440,42 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 |---|---|
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
+
+## ⭐ U-71 The user's scenario walk-through, fixed on the IG side *(unreal-ig, `2026-12-30`; build-state: BUILDING — rails ✅ `Hrot.Dps.People.*` 3/3, labs ✅, live ⏳)*
+
+🔒 User, `2026-12-30`, going over the scenarios in Unreal (27 notes) — the IG items below; the HROT ones went to HROT, not fixed here (*"if they are really HROT errors, we will fix it in HROT"*).
+
+```mermaid
+graph LR
+  T["HROT TKB id"] --> K{"KitsByType has it?"}
+  K -->|"was no: 132 147-155 168-178 427 2001 107"| BOX["grey 5 m box"]
+  K -->|"U-71: routed"| KIT["the kit we built (stand-in where no model)"]
+  SP["a kit seat's pose clip (Anims_USSoldier)"] --> OC{"rider's skeleton = the clip's?"}
+  OC -->|"no (Sketchfab / Mixamo bodies)"| OWN["UHrotRiding::OwnClip: Anims_body/same name"]
+  OC -->|"yes"| SAME["played as is"]
+```
+*What the picture shows that prose hid: two causes produced most of the "not rendered" and "lying on his back" notes — one missing table and one foreign skeleton.*
+
+| user note | cause (measured) | fix |
+|---|---|---|
+| jet ski, tanker, nv-deck-cover ship, convoy APC, Shell Gun drawn as grey blocks / missing | HROT gave our kits TKB ids (CE-13187, CE-3899, CE-3908, CE-13296, CE-3924) and the routing was never added | `KitsByType` for 147–154, 168/169, 171–176, 178, 427; stand-ins 132 → feeder, 2001 / 143 → VAB, 107 → Leclerc, 155 → M-ATV, 177 → city van |
+| mortar crew, horse rider, motorcycle riders lie on their backs | every kit seat names the USSoldier's `RTG_Driving`; the U-68 bodies are on other skeletons | the rider's own copy (`Anims_<body>/<same name>`) — the lab reproduced it on the EC 135 and showed it fixed |
+| ramps start down and rise | a never-moved opening arrives Closed with `ChangedAt` 0; the edit clock stands at ~0 ⇒ the lerp drew it from the other end | `ChangedAt` ≤ 0 or `Progress` = `TargetProgress` ⇒ settled, drawn at its target |
+| STOP keeps the destruction | the gateway disposes each house's damage at a rewind (measured "alive 0") — the client never restored a house | `PutBack`: the house back into its tile, rubble / cracks / its fire gone, its doors shown |
+| unit cards blurred while moving | a translucent card writes no velocity: the background's blur | `M_HrotCard` writes its own velocity (After-Motion-Blur would drop the depth test) |
+| boat gunner / driver run | an exposed seat's speed is the boat's | in a seat the gait is idle (rail) |
+| jets sound like propellers | the pack's "aircraft idle loop" is in its HELICOPTERS folder (a 59 Hz beat) | `veh/jet_idle` = the steady 3 s of a jet pass |
+| drone silent | the quadcopter is not an `AHrotVehicle` — the soundscape never saw it | its own `veh/drone` loop, ~250 m |
+| no splash at the stream's end (fw-*) | the mist path pointed at `Particles/Hit/` (the asset is under `Smoke/`) | the path, plus a spray thrown every 0.25 s where the water lands |
+| dust clears too slowly | — | the dust puffs' life halved (55 … 18 s → 27.5 … 9 s) |
+| Stechovice 1 FPS | every fire spot ran its full look (≤ 24 flame emitters + embers) | detail by camera distance, 500-emitter budget, the far ones step down first |
+| UH-60 rotor eccentric | the kit's rotor pivot was at x 0, the rotor mesh shifted −87 | pivot (−87, 0, 360) — lab ✅ |
+| EC 135: keep the pilots (user) | HROT seats two real men up front (backend note §4) | the modelled pilots kept; the kit has no seats ⇒ HROT's men there are drawn as inside |
+
+Also built in U-71 — the Living City handoff ([HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals](../../blueprints/batches/HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals.md)):
+row 1 (CE-13306 B) the index carries each door's `doorKind`; a Double swings two half leaves from both jambs, a Garage rolls its panel up — needs each look level re-exported;
+row 2 (CE-13335) `PanicRun` 11 (a panic run, the plain run until a clip exists), `Treating` 12 (`Medic.Treat` / `.1`, kneeling), `PhoneCall` 13 (the phone) — the gateway
+asked to append them to the DPS enum by HROT's numbers (`NOTE-2026-12-30-Unreal-Living-City-Gestures`); row 3 (night) ⏳.
 
 ## ⭐ U-69 The wounded lie ALIVE, the stretcher, the medic's treating pose *(unreal-ig, `2026-12-29`; build-state: BUILT — lab ✅, the medic waits for HROT's Treating gesture)*
 

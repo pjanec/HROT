@@ -28,6 +28,10 @@ prop(m, "blend_mode", unreal.BlendMode.BLEND_ALPHA_COMPOSITE)
 prop(m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
 prop(m, "two_sided", True)
 prop(m, "translucency_pass", unreal.MaterialTranslucencyPass.MTP_AFTER_DOF)
+# U-71 (user 2026-12-30: "the unit cards are motion blurred when entity is moving, making them unreadable"): a following camera moves the
+# background, and the card - which writes no velocity of its own - took the background's blur. Writing its OWN velocity (it moves with the
+# entity, so ~0 on screen) keeps it sharp; After Motion Blur would also do it but turns off the depth test the cards rely on (hidden behind walls)
+prop(m, "output_translucent_velocity", True)
 prop(m, "use_translucency_vertex_fog", False)
 prop(m, "compute_fog_per_pixel", False)
 
