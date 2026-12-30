@@ -96,3 +96,29 @@ the same seam `FirefightBehavior:131` uses for `Disembark`. ⛔ The crewman does
 
 ⇒ ⭐ **The next measurement, for whoever takes it:** whether a man needs more than a `UnitRoster` entry to accept a commander's order — a command
 relationship the scenario does not author. ⛔ I did not guess at it.
+
+## 4. 🔴 `CE-13350` — the house does NOT go out, and **my change is not the reason** *(`2026-12-30`)*
+
+⭐ Nine of `ir-blast-fire`'s ten rows pass, the engine included (*"once it IS alight, the engine is set to work"*, t 5 s). ⛔ The tenth — **the house goes
+out**, which is what `R-4460` is actually for — fails.
+
+### ⭐⭐ The measurement that matters: it is NOT the half strength
+
+| run | the house at 380 s of 420 s |
+|---|---|
+| `ExteriorShare = 0.5` (as built) | ⛔ **still burning** |
+| ⭐⭐ `ExteriorShare = 1.0` (**probe**, full strength, reverted) | ⛔ **still burning** |
+
+⇒ 🔒 **Doubling every drop of water changes nothing**, so the factor `CE-13350` ① introduced is not the limiter. ⛔ Tuning it would be chasing the wrong
+number. ⚠ The design's own arithmetic predicts *a few minutes* (≈ 300 L a room, the monitor 30 L/s), so the gap is large, not marginal.
+
+### ⭐ What that leaves, and the next measurement
+
+⭐ **My lean: the engine's water never reaches the burning spots at all** — the engine has the ORDER (the row proves it) but nothing proves a
+`FireDouseEvent` ever lands on a spot. ⇒ ⭐ **The next measurement is one rail on the water path**: does the monitor publish `FireDouseEvent`s, and does
+`FireDouseSystem` cool anything? That separates *"it never fires"* from *"it fires and misses"* — ⛔ I did not guess between them.
+
+⚠ Candidates, untested: the stand is out of the monitor's reach (⇒ the reach filter PLAN SP-3 names and I deliberately did not build — see its as-built
+note); the monitor's turret never bears; the crews never reach their rooms; or the spread outruns any dousing.
+
+⭐ The row is kept in `ir-blast-fire` as the SPECIFICATION, expected red. ⛔ The other nine, backend's six included, are green.

@@ -1,6 +1,6 @@
 {
- "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a720.4 (CE-13311, IR-6) - a burst lights the burnable rooms within its warhead's ignition reach; the house-fire model (CE-3906) spreads them. \u2b50 CE-13331 (ship): the RESPONSE half. The first six rows are backend's and are UNTOUCHED. \u26a0 The rescue rows live in ir-fire-rescue \u2014 measured here, the charge kills a man at 16 m, past the fire's 15 m danger, so no LIVING casualty is stageable beside it.",
- "runFor": 240,
+ "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a720.4 (CE-13311, IR-6) - a burst lights the burnable rooms within its warhead's ignition reach; the house-fire model (CE-3906) spreads them. \u2b50 CE-13331 (ship): the RESPONSE half. The first six rows are backend's and are UNTOUCHED. \u26a0 The rescue rows live in ir-fire-rescue \u2014 measured here, the charge kills a man at 16 m, past the fire's 15 m danger, so no LIVING casualty is stageable beside it. \u26a0 CE-13350: the 'house GOES OUT' row is EXPECTED RED and kept as the SPECIFICATION. Measured 2026-12-30: the house is still burning at 380 s of a 420 s run \u2014 AND IT IS STILL BURNING WITH ExteriorShare PROBED TO 1.0 (full strength), so the half-strength factor is NOT the limiter. See DECISIONS_Ship \u00a74.",
+ "runFor": 420,
  "golden": false,
  "expect": [
   {
@@ -90,6 +90,19 @@
    "who": "Engine 1",
    "is": "Firefight",
    "after": 5
+  },
+  {
+   "name": "(R) and the HOUSE GOES OUT \u2014 the rescue services actually extinguish it (CE-13350, R-4460) \u2014 the design predicts a few minutes: 300 L a room, the monitor 30 L/s at half strength",
+   "never": {
+    "on": "fire",
+    "point": [
+     237.5,
+     260.5,
+     1
+    ],
+    "within": 3
+   },
+   "after": 380
   }
  ]
 }
