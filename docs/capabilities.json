@@ -6895,7 +6895,8 @@
      "capability": "A bomb sets alight the burnable rooms within its ignition reach and the fire spreads through the house; the fire commander sends the engine to its stand and the crews put the fire out room by room",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/tests/ir-blast-fire"
+      "scenarios/tests/ir-blast-fire",
+      "scenarios/tests/ir-fire-response"
      ]
     },
     {

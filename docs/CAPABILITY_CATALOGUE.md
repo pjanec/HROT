@@ -177,7 +177,7 @@ Helicopters and jets ride, launch from and recover onto a moving carrier deck.
 Jets and rotorcraft hold safe altitude, recover from dives, fly beyond the map edge and fly aerobatic and formation displays.
 
 - `AIR-CRUISE-ALTITUDE` — A jet holds one terrain-clearing altitude per route leg and starts climbing before higher ground. · `ac-cruise-altitude`, `tut-115-the-jet-and-the-ground`
-- `AIR-GCAS` — Ground-collision avoidance takes the stick and recovers a jet from a dive, inversion, ridge or unclimbable wall. · `ac-gcas-inverted`, `ac-gcas-ridge`, `ac-gcas-steep-ridge`
+- `AIR-GCAS` — Ground-collision avoidance takes the stick and recovers a jet from a dive, inversion, ridge or unclimbable wall. · `ac-gcas-inverted`, `ac-gcas-ridge`, `ac-gcas-route-ridge`, `ac-gcas-steep-ridge`
 - `AIR-BEYOND-MAP-EDGE` — A jet flies beyond the terrain grid edge and returns without trouble. · `ac-map-edge`, `tut-115-the-jet-and-the-ground`
 - `PEOPLE-ROTOR-FLIGHT` — A rotorcraft (dragon) flies a route, lands and takes off again · `dr-dragon-flight`
 - ⚠ `AIR-AEROBATIC-FIGURES` — An aircraft flies named aerobatic figures where its route puts them, with correct attitude and speed. · `as-full-show`, `as-solo`
@@ -1136,7 +1136,7 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-STATION-PAD-AIRCRAFT` — A station launches its aircraft from the roof pad and takes it back when it has landed there · `lc-station-heli-launch`
 - `CITY-ATTACK-MACROS` — An attack macro (car ram then blast, bomb, car bomb) placed anywhere hurts people where it goes off and calls the dispatch HQ (Casevac and Police) · `ir-ram-then-blast`, `ir-bomb-macros`
 - `CITY-BLAST-CIVILIANS` — Civilians after a blast hear it, drop flat, one in five freezes, the rest run 60 m clear and then take shelter away from it; the walking wounded walk to the collection point · `ir-blast-civilians`
-- ⚠ `CITY-BLAST-FIRE` — A bomb sets alight the burnable rooms within its ignition reach and the fire spreads through the house; the fire commander sends the engine to its stand and the crews put the fire out room by room · `ir-blast-fire`
+- ⚠ `CITY-BLAST-FIRE` — A bomb sets alight the burnable rooms within its ignition reach and the fire spreads through the house; the fire commander sends the engine to its stand and the crews put the fire out room by room · `ir-blast-fire`, `ir-fire-response`
 - `CITY-DISPATCH-HQ` — A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren; it keeps one incident picture (casualties, the lead) and moves it from Called to Working by reports and SOP timeouts, the police taking the lead · `ir-dispatch`, `ir-command-handover`
 - `CITY-GARAGE-DRIVE` — A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door · `lc-garage-drive`
 - `CITY-EMERGENCY-RUN` — An emergency vehicle runs out with beacon and siren to the rendezvous point, waits there until it is called in, and goes home with priority only while it carries a casualty — in traffic, beacon off, when empty · `ir-priority-run`, `ir-staging`, `ir-station-run`
