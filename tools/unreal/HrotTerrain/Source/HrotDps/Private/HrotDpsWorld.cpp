@@ -1314,6 +1314,10 @@ void UHrotDpsWorld::OnVehicleLook(const FHrotDpsSample& S)
 		const FString L = UTF8_TO_TCHAR(D.Layout);
 		if (L != E.Layout) { E.Layout = L; E.LayoutBuilt = -1; if (!L.IsEmpty()) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): layout %s"), D.EntityId, *E.Name, *L); }
 	}
+	// U-71 (user 2026-12-30: "all craft with ramp start with ramp down and raising the ramp to closed state"): a ramp that HROT has never moved comes
+	// as Closed with ChangedAt 0 (its Since) - in an edit session the sim clock stands at ~0, so the lerp from the OTHER end drew it down and raised it
+	// when play began. HROT's own Progress says whether a change is in flight: settled (Progress == Target) ⇒ shown at its target, no animation
+	auto SettledAt = [](const SimNetGateway_Protocol_DdsPlayer_OpeningLook& O) { return (O.ChangedAt <= 0.0 || FMath::Abs(O.Progress - O.TargetProgress) < 1e-3f) ? -1e9 : O.ChangedAt; };   // the contract: ChangedAt 0 = "already there"
 	// U-39: the kit's hinged parts follow the vehicle's FIRST opening - 0 (the landing craft's bow ramp) or, when it has no 0, the lowest id
 	// (U-49: the C-130's rear ramp is its opening 1, "ramp_rear"); a kit with no hinged part ignores it
 	int32 First = -1;
@@ -1323,14 +1327,14 @@ void UHrotDpsWorld::OnVehicleLook(const FHrotDpsSample& S)
 		{
 			const auto& O = D.Openings._buffer[First];
 			if (!E.bHasOpening0 || O.TargetProgress != E.Open0Target) Count(O.TargetProgress > 0.5f ? TEXT("opening 0: lowering") : TEXT("opening 0: raising"));
-			E.bHasOpening0 = true; E.Open0Target = O.TargetProgress; E.Open0ChangedAt = O.ChangedAt; E.Open0Seconds = O.Seconds;
+			E.bHasOpening0 = true; E.Open0Target = O.TargetProgress; E.Open0ChangedAt = SettledAt(O); E.Open0Seconds = O.Seconds;
 		}
 	for (uint32 I = 0; I < D.Openings._length; ++I)   // U-68: every opening by its id (the ambulance's rear doors: one per leaf)
 	{
 		const auto& O = D.Openings._buffer[I];
 		FEnt::FOpenIn& Q = E.Opens.FindOrAdd(O.OpeningId);
 		if (Q.Target != O.TargetProgress && O.OpeningId != 0) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): opening %d -> %.2f over %.1f s"), D.EntityId, *E.Name, O.OpeningId, O.TargetProgress, O.Seconds);
-		Q.Target = O.TargetProgress; Q.ChangedAt = O.ChangedAt; Q.Seconds = O.Seconds;
+		Q.Target = O.TargetProgress; Q.ChangedAt = SettledAt(O); Q.Seconds = O.Seconds;
 	}
 	if (D.LightMask != E.LightMask) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): lights mask %08X"), D.EntityId, *E.Name, D.LightMask);
 	E.LightMask = D.LightMask;   // U-68: ApplyLights turns it into the kit's light kinds (the beacon)
@@ -1644,6 +1648,35 @@ AActor* UHrotDpsWorld::SpawnPerson(FEnt& E, const FTransform& At)
 	return A;
 }
 
+namespace
+{
+	/** U-71: the body's OWN copy of a clip named for another skeleton (a kit's seat pose is the USSoldier's): the kit's clip of that name, else the
+	 *  same name beside the kit's clips (its Anims_<body> folder); the clip itself when it already fits the body or no copy exists (logged once) */
+	UAnimSequence* OwnSeatClip(const UHrotPersonKit* K, UAnimSequence* Pose)
+	{
+		if (!K || !Pose) return Pose;
+		const USkeleton* Body = K->BodyMesh ? K->BodyMesh->GetSkeleton() : nullptr;
+		if (!Body || Pose->GetSkeleton() == Body) return Pose;
+		static TMap<TPair<const UHrotPersonKit*, const UAnimSequence*>, TWeakObjectPtr<UAnimSequence>> Memo;
+		const TPair<const UHrotPersonKit*, const UAnimSequence*> Key(K, Pose);
+		if (const TWeakObjectPtr<UAnimSequence>* M = Memo.Find(Key)) return M->IsValid() ? M->Get() : Pose;
+		UAnimSequence* Own = nullptr;
+		for (const TPair<FName, TObjectPtr<UAnimSequence>>& C : K->Clips) if (C.Value && C.Value->GetFName() == Pose->GetFName()) { Own = C.Value; break; }
+		if (!Own)
+			for (const TPair<FName, TObjectPtr<UAnimSequence>>& C : K->Clips)
+				if (C.Value && C.Value->GetSkeleton() == Body)
+				{
+					const FString Dir = FPackageName::GetLongPackagePath(C.Value->GetPackage()->GetName());
+					Own = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Dir, *Pose->GetName(), *Pose->GetName()), nullptr, LOAD_NoWarn | LOAD_Quiet);
+					if (Own && Own->GetSkeleton() != Body) Own = nullptr;
+					break;
+				}
+		if (!Own) UE_LOG(LogHrotDpsWorld, Warning, TEXT("person kit %s: no own copy of the seat clip %s - played on a foreign skeleton"), *K->GetName(), *Pose->GetName());
+		Memo.Add(Key, Own);
+		return Own ? Own : Pose;
+	}
+}
+
 void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 {
 	UHrotPersonKit* K = E.Kit.IsValid() ? E.Kit.Get() : PersonKit.Get();
@@ -1691,7 +1724,10 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		while (!Base && !Role.IsNone() && !Tried.Contains(Role)) { Tried.Add(Role); Role = HrotDpsPeople::Fallback(Role); if (!Role.IsNone()) Base = K->Clip(Role); }
 	}
 	// U-18i — a RIDER: his body sits (the seat's clip, U-17j), his upper body still readies and aims (firing from the saddle)
-	if (E.bRiding && E.SeatPose.IsValid()) { Base = E.SeatPose.Get(); Role = TEXT("Seat.Riding"); }
+	// U-71 (user 2026-12-30, the mortar crew, the war-party horse rider, the motorcycle riders lying on their backs, legs up): the seat's clip is the
+	// KIT's (a USSoldier clip - every vehicle kit names Anims_USSoldier/RTG_Driving), and a body on another skeleton (the Sketchfab / Mixamo bodies,
+	// U-68) played it through foreign bone axes. Each body has its own retargeted copy under the same name - play that one
+	if (E.bRiding && E.SeatPose.IsValid()) { Base = OwnSeatClip(K, E.SeatPose.Get()); if (Base == E.SeatPose.Get()) Base = UHrotRiding::OwnClip(A, Base); Role = TEXT("Seat.Riding"); }
 	// a hit on him (U-18e): the flinch plays once over the body, unless he is going down (his Injury wins) or prone
 	const double Real = RealNow();
 	if (St->BaseAnim != Base)   // the live hunt for the lying civilians (2026-11-22): every change of a person's body clip, on change only
@@ -1978,7 +2014,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// (or the stretcher's deck: HROT's z), eased like a climb's drop
 	const bool bLie = (L.Base.ToString().StartsWith(TEXT("Wounded.")) && L.Base != FName(TEXT("Wounded.Walk")))
 		|| L.Base == FName(TEXT("Fall.Trip")) || L.Base == FName(TEXT("Transition.LieDown"));   // U-70: the Mixamo falls are offset the same way
-	const bool bKneel = L.Base == FName(TEXT("Medic.Treat"));   // U-69: the kneeling medic - only his lowest bone onto the ground (measured: the doctor's kneel ~15 cm up)
+	const bool bKneel = L.Base == FName(TEXT("Medic.Treat")) || L.Base == FName(TEXT("Medic.Treat.1"));   // U-71: the second treatment clip kneels too   // U-69: the kneeling medic - only his lowest bone onto the ground (measured: the doctor's kneel ~15 cm up)
 	if (!bLie && E.bLieShift) { E.CrossShift = FVector::ZeroVector; E.bLieShift = false; }
 	if (USkeletalMeshComponent* Lead = (bClimb || bOver || bSwim || bLie || bKneel || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb / a swim (no per-frame churn otherwise)
 	{
@@ -2266,6 +2302,12 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 			for (const FVector2D D : { FVector2D(1, 1), FVector2D(1, -1), FVector2D(-1, 1), FVector2D(-1, -1) })
 				Part(Disc, FVector(D.X * Arm * 0.7071, D.Y * Arm * 0.7071, Span * 0.06), FRotator::ZeroRotator, FVector(Rotor, Rotor, 1.0));
 			E.DrawnAs = FString::Printf(TEXT("drone quadcopter %.2f m"), DroneSpanM);
+			// U-71 (user 2026-12-30, front-drone-house-look: "quadrocopter drone does no sounds in unreal"): the drone is not an AHrotVehicle, so the
+			// soundscape's engines never saw it - its own looping buzz (veh/drone: the steady flight of a drone take), heard to ~250 m, pitched by its size
+			if (UHrotSoundscape* Sc = UHrotSoundscape::Get(this))
+				if (USoundBase* Buzz = Sc->One(TEXT("veh/drone")))
+					UGameplayStatics::SpawnSoundAttached(Buzz, Root, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true,
+						0.8f, FMath::Clamp(0.6f / FMath::Max(DroneSpanM, 0.2f), 0.7f, 1.4f), FMath::FRandRange(0.f, 5.f), Sc->Falloff(4.f, 250.f));
 		}
 		else if (Gun)
 		{
@@ -2479,7 +2521,13 @@ void UHrotDpsWorld::OnTerrainPart(const FHrotDpsSample& S)
 	const bool bDeck = bDeckKind && !Structure.IsEmpty();
 	const bool bDrawn = (!D.GroundRelative || bDeckKind) && (!Mat.IsEmpty() || bBunker || bBuried || bDeck) && D.Points._length >= 3
 		&& (bDeckKind || D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindBuilding || bBuried);
-	if (!bDrawn) { if (TerrainParts.Remove(Label)) PartsChangedAt = RealNow(); Count(TEXT("terrain part: not drawn")); return; }
+	if (!bDrawn)
+	{
+		static TSet<FString> Told;   // U-71 (front-netted-road: "unreal is not rendering any netted road"): say once what a skipped part was
+		if (!Told.Contains(Label)) { Told.Add(Label); UE_LOG(LogHrotDpsWorld, Display, TEXT("terrain part %s NOT drawn: kind %d, template '%s', material '%s', structure '%s', %d points, ground-relative %d, height %.2f, base %.2f"),
+			*Label, int32(D.Kind), *Tpl, *Mat, *Structure, int32(D.Points._length), int32(D.GroundRelative), D.Height, D.BaseZ); }
+		if (TerrainParts.Remove(Label)) PartsChangedAt = RealNow(); Count(TEXT("terrain part: not drawn")); return;
+	}
 	FPartIn P; P.Kind = uint8(D.Kind); P.Height = D.Height; P.BaseZ = D.BaseZ; P.Material = Mat; P.Template = Tpl; P.Structure = Structure; P.bGroundRel = D.GroundRelative;
 	if (bDeck) UE_LOG(LogHrotDpsWorld, Display, TEXT("bridge part %s (%s): %s, %d points, %s, material '%s'"), *Label, *Structure,
 		D.Kind == SimNetGateway_Protocol_DdsPlayer_TerrainPartKindSlab ? TEXT("slab") : TEXT("ramp"), int32(D.Points._length), D.GroundRelative ? TEXT("ground-relative") : TEXT("absolute"), *Mat);
@@ -3380,6 +3428,12 @@ void UHrotDpsWorld::OnBuildingDamage(const FHrotDpsSample& S)
 	}
 	Count(TEXT("building damage"));
 	if (In.bAlive && (D.FireSince > 0 || D.FireSeconds > 0)) HouseFire(In.Key, D.FireSince, D.FireSeconds);   // DD-033
+	if (!In.bAlive)   // U-71: HROT's damage gone (STOP, a seek back) - its fire too
+		if (FHouseFire* F = HouseFires.Find(In.Key))
+		{
+			if (TArray<FSpot>* L = Spots.Find(F->SpotsKey)) { for (FSpot& Sp : *L) if (AActor* A = Sp.Fire.Get()) A->Destroy(); Spots.Remove(F->SpotsKey); }
+			HouseFires.Remove(In.Key);
+		}
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("building damage %s: alive %d, collapsed %d, %d breaches, %d windows"), *In.Key, In.bAlive, In.bCollapsed,
 		In.Breaches.Num(), In.Windows.Num());
 	Buildings()->Queue(MoveTemp(In));
@@ -4156,6 +4210,30 @@ void UHrotDpsWorld::DefaultLife()
 			{ 415, TEXT("DA_Air_CH47") }, { 416, TEXT("DA_Air_MH6") }, { 417, TEXT("DA_Air_RAH66") }, { 418, TEXT("DA_Air_Cessna172") }, { 419, TEXT("DA_Air_MB339") } };   // 419: the MB-339 PAN (acro lane, CE-11136)
 		for (const TPair<int64, const TCHAR*>& T : Ten) if (!KitsByType.Contains(T.Key)) KitsByType.Add(T.Key, Kit(T.Value));
 	}
+	// U-71 (2026-12-30, user going over the scenarios: "jet ski - not rendered", "nv-tanker … tanker not shown", "uc-convoy-hit … the apc shows a gray block",
+	// "sc-garage-shelled … Shell Gun … gray block", "nv-deck-cover … no ship"): HROT gave our kits their TKB ids (CE-13187, CE-3899, CE-3908, CE-13296, CE-3924)
+	// and the routing was never added - the kits were built, the types fell to a box. ⭐ The ones with no model of their own take the nearest kit (a stand-in).
+	{
+		const TPair<int64, const TCHAR*> Routed[] = {
+			{ 147, TEXT("Boats/DA_Ship_FFG7") }, { 148, TEXT("Boats/DA_Ship_Type054A") },
+			{ 149, TEXT("DA_IFV_Puma") }, { 150, TEXT("DA_Tank_T72B3") }, { 151, TEXT("DA_Truck_EQ240") }, { 152, TEXT("DA_Truck_HEMTT") },
+			{ 153, TEXT("DA_Car_Tigr") }, { 154, TEXT("DA_MRAP_MATV") },
+			{ 168, TEXT("Boats/DA_Boat_JetSki") }, { 169, TEXT("Boats/DA_Boat_JetSki2") },
+			{ 171, TEXT("Boats/DA_Ship_SuezTanker") }, { 172, TEXT("Boats/DA_Ship_Tanker") }, { 173, TEXT("Boats/DA_Ship_Coaster") },
+			{ 174, TEXT("Boats/DA_Boat_Patrol18") }, { 175, TEXT("Boats/DA_Boat_PatrolM21") },
+			{ 176, TEXT("DA_Car_Ambulance") }, { 178, TEXT("DA_Car_PoliceCruiser") }, { 427, TEXT("DA_Air_EC135") },
+			// stand-ins (no model of their own yet): 132 the 60 m small ship - the 64 m feeder; 2001 the urban APC - the VAB; 107 the M109 - the Leclerc's
+			// hull and turret (a tracked gun); 155 Foxhound - the M-ATV; 143 AAV7 - the VAB; 177 the news van - the city van
+			{ 132, TEXT("Boats/DA_Ship_Coaster") }, { 2001, TEXT("DA_FR_VAB_Green") }, { 107, TEXT("DA_FR_Leclerc_Green") }, { 155, TEXT("DA_MRAP_MATV") },
+			{ 143, TEXT("DA_FR_VAB_Green") }, { 177, TEXT("DA_City_vehicle01_Van") } };
+		for (const TPair<int64, const TCHAR*>& T : Routed)
+			if (!KitsByType.Contains(T.Key))
+			{
+				const FString Path(T.Value);
+				int32 Slash; const FString Name = Path.FindLastChar(TEXT('/'), Slash) ? Path.Mid(Slash + 1) : Path;
+				KitsByType.Add(T.Key, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(FString::Printf(TEXT("/Game/Hrot/Vehicles/%s.%s"), T.Value, *Name))));
+			}
+	}
 	if (!KitsByDomain.Contains(TEXT("Air"))) KitsByDomain.Add(TEXT("Air"), Kit(TEXT("DA_Air_F16D")));   // any other aircraft (U-50: the F-16D)
 	if (CarKits.Num() == 0)
 		for (const TCHAR* N : { TEXT("DA_City_vehicle02_Car"), TEXT("DA_City_vehicle03_Car"), TEXT("DA_City_vehicle05_Car"), TEXT("DA_City_vehicle06_Car") })
@@ -4325,6 +4403,15 @@ void UHrotDpsWorld::TickLiquids()
 	for (TPair<int32, FLiquid>& P : Liquids)
 	{
 		FLiquid& L = P.Value;
+		// U-71: the SPRAY where the water lands (a wall, the ground, inside, the water) - the shot renderer's splash, re-thrown while it flows; sized
+		// by HROT's splash radius (0.5 m at the least: a jet that hits does splash)
+		if (L.bActive && L.bWater && L.Flight > 0.f && L.LandedOn != SimNetGateway_Protocol_DdsPlayer_StreamLandingAim && L.LandedOn != SimNetGateway_Protocol_DdsPlayer_StreamLandingNone)
+			if (const double Real = RealNow(); Real >= L.NextSpray)
+				if (UHrotShotRenderer* Sr = UHrotShotRenderer::Get(GetWorld()))
+				{
+					L.NextSpray = Real + 0.25;
+					Sr->AddSplash(ToUe(L.Landing, OriginCm), FMath::Clamp(L.Splash, 0.5f, 3.f) * 0.6f);
+				}
 		if (!L.bDirty) continue;
 		L.bDirty = false;
 		AHrotLiquidStream* A = L.Arc.Get();
@@ -4560,6 +4647,36 @@ void UHrotDpsWorld::TickSpots(double SimNow)
 			// the burning disc: the spot's radius, within FlameLook's 0.3–8 m (the flames themselves are the ground fire's ~1 m ones)
 			if (G) G->SetFire(FMath::Clamp(Sp.Radius, 0.4f, 8.f) * 100.f, Strength);
 		}
+	}
+	FireDetail();
+}
+
+// U-71 (user 2026-12-30: "stechovice-battle is 1 FPS in unreal, maybe because of the fire spred? house on fire and forest of fire create quite a lot of
+// fire effects"): every burning spot ran its full look (up to 24 flame emitters + embers) wherever it was - a burning forest is hundreds of spots. Twice a
+// second each fire gets a detail by its distance from the camera (full within 120 m, 4 flames within 500 m, one flame within 2.5 km, beyond only the
+// scorch), and the nearest keep theirs within a budget of FireBudget emitters - the far ones step down first
+void UHrotDpsWorld::FireDetail()
+{
+	const double Real = RealNow();
+	if (Real < NextFireDetail) return;
+	NextFireDetail = Real + 0.5;
+	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	if (!PC || !PC->PlayerCameraManager) return;
+	const FVector Cam = PC->PlayerCameraManager->GetCameraLocation();
+	FireOrder.Reset();
+	for (TPair<int32, TArray<FSpot>>& H : Spots)
+		for (FSpot& Sp : H.Value)
+			if (AHrotGroundFire* G = Sp.Fire.Get()) FireOrder.Add(TPair<double, AHrotGroundFire*>(FVector::DistSquared(Cam, G->GetActorLocation()), G));
+	FireOrder.Sort([](const TPair<double, AHrotGroundFire*>& A, const TPair<double, AHrotGroundFire*>& B) { return A.Key < B.Key; });
+	int32 Used = 0;
+	for (const TPair<double, AHrotGroundFire*>& F : FireOrder)
+	{
+		const double M = FMath::Sqrt(F.Key) / 100.0;
+		int32 D = M < 120.0 ? 0 : M < 500.0 ? 1 : M < 2500.0 ? 2 : 3;
+		const int32 Cost[4] = { 26, 5, 1, 0 };
+		while (D < 3 && Used + Cost[D] > FireBudget) ++D;   // over the budget: this (farther) one steps down
+		Used += Cost[D];
+		F.Value->SetDetail(D);
 	}
 }
 

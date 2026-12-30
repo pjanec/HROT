@@ -154,7 +154,11 @@ R_PRO = [
     ("veh/tank_turret", "Tank turret moving or turning", "shots", 3, 1, 6, -6, 1.5),
     ("veh/heli_idle", "Military helicopter idle engine loop", "loopfile", 0, 1, 0, -16),
     ("veh/heli", "Military helicopter flying forward loop", "loopfile", 0, 1, 0, -14),
-    ("veh/jet_idle", "Military aircraft idle engine loop", "loopfile", 0, 1, 0, -16),
+    # U-71 (user 2026-12-30: "jet aircraft keep the propeller sound"): the pack's "aircraft idle engine loop" sits in its HELICOPTERS folder and is
+    # a prop / rotor drone (a 59 Hz beat, peak/median 266 in its spectrum) - the jet's loop is now the steady 3 s before the peak of a jet pass
+    ("veh/jet_idle", "Military aircraft fast pass by 5", "loop", 3, 1, 0, -16),
+    # U-71 (user: "quadrocopter drone does no sounds in unreal"): the drone's buzz - the steady flight before the blast (1 .. 10 s, a ~450 Hz whine)
+    ("veh/drone", "Military drone flight and explosion 2", "loop", 6, 1, 0, -18),
     ("veh/jet_pass", "Military aircraft fast pass by", "shots", 6, 1, 5, -1, 4),
     ("veh/truck_horn", "Military truck horn honk", "shots", 2.5, 1, 2, -3),
     # people
