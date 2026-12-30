@@ -41,7 +41,7 @@ so there is no rescue to make) · ⛔ a Trigger that wounds him after the burst 
 set to work before the house is alight, and **is** once it is. ⭐ `ir-fire-rescue` is committed with its rows as the specification they are, and is
 **expected red until a fire source exists**; its description says so in its own words.
 
-## 2. 🟡 `CE-13348` — the CODE is rail-proved; **its scenario is not green, and here is exactly where it stands** *(`2026-12-29`)*
+## 2. ✅ RESOLVED `2026-12-30` — ~~`CE-13348`'s scenario is not green~~ · **`ir-hospital-admission` is 5 / 5.** ⭐ The blocker was the OBSERVABLE, and a real defect it hid: the admission was hospitalising the ambulance's CREW. 📄 See the report. *(the account below is kept — it is how the cue traps were found)*
 
 ⭐ **Built and proved:** `HospitalAdmissionTests` **6 / 6**, three compiling mutations **3 / 6 red**, parallel checks clean. ⭐ Both carrier paths, the
 full-hospital case and the dead case are rail-proved. ⛔ **`ir-hospital-admission` is NOT green** — committed expected-red with its reason.
@@ -165,3 +165,38 @@ reach the same `FireAtPointNodes.FireAtPoint`. ⇒ 🔒 **the suspect is `Firefi
 
 ⚠ **That is `CE-13331`'s wiring (mine), not `CE-13350`'s dousing.** ⭐ **Next measurement:** assert `PrioritySpot` finds a spot for the engine's own
 `p.Target` / `SearchMetres` — a unit rail, seconds, ⛔ not another 9-minute scenario run.
+
+## 5. ⭐ `CE-16039` — **explained, and the fix needs the USER: which gate owns a man 16 m out?** *(`2026-12-30`)*
+
+⭐ **The cause is settled** (📄 [DESIGN_Piracy_And_Ship_Defence](../../designs/naval/DESIGN_Piracy_And_Ship_Defence.md) §CE-16039): two routes to a deck
+race, and their gates are **opposite** — the walking climb needs him **within 0.6 m**, the seated one fires when he is **beyond 1.0 m** and is not
+reach-gated. ⇒ a swimmer coming in from 16 m always gets the seated route and is flown to his seat.
+
+### ✅⭐⭐⭐ DECIDED BY THE USER `2026-12-30` — **side-distance, water vessels only. ⛔ NOT BUILT YET (user: "record to do it … do not build yet")**
+
+> 🔒 **User, verbatim:** *"When swimming, even the seat route should make the swimmer first go to the side of the ship, then climb up to the board and
+> only then the seated flow ramp (if there is no walkable surface) should fly him to his seat."* · *"yes, record to do it side-distance, water vessels
+> only, do not build yet."*
+
+| the change, as decided | |
+|---|---|
+| ⭐⭐⭐ **`EmbarkNodes.Embark`'s "am I close enough?" test becomes SIDE-DISTANCE** — the nearest point on her hull — ⛔ not `Distance(me, her CENTRE) > BoardingRange` as today | 📐 `BoardingRange = HullRadius + DismountClearance 1.5 + BoardingSlack 1.0`, a **circle round her middle**: on a long hull it swallows the water off her side, so the brain never swims him in. 📌 The live numbers say it: *to-origin 4.98 m* (inside) while *to-seat 16.17 m* |
+| ⭐⭐ **WATER VESSELS ONLY** | ⛔ land vehicles keep today's centre test untouched |
+| ⭐ **then the sequence the user asked for falls out** | ① he SWIMS to her side (`LocomotionMoveTo` + `BoardingWaterMask` already swim) → ② the reach-gated climb takes him over (`TryBeginSideClimb`) → ③ the seated hop runs ONLY where there is no walkable deck |
+| ⛔⛔ **why NOT a single point** — the `2026-12-28` attempt that "stopped boarding entirely" | 📐 it gated on `BoardingPoint`, ONE spot amidships; a swimmer at her bow can never reach it. ⇒ 🔒 **a circle round her centre is too LOOSE, one point too STRICT — her SIDE is the answer** |
+| ⚠ **the frame box is the existing representation of her extent** | `TryBeginSideClimb` already uses `BoxHolds` per frame ⇒ nearest-point-on-box needs no new geometry (ruling 9) |
+| ⚠ **proof when it is built** | `pc-side-climb` (a walkable-deck ferry — TKB 158 is `Ship_CarFerryLct`, despite the scenario's name) + a ladder case for a high freeboard. ⛔ Blast radius is every man boarding every vessel, incl. other lanes' ferry/carrier scenarios |
+
+### ⛔ SUPERSEDED — my lean before the user decided
+
+
+
+| | |
+|---|---|
+| ⭐ **the change** | a man whose target is aboard a vessel with a walkable deck swims to her **side** (into the walking climb's 0.6 m), then climbs and WALKS to his seat. ⇒ the seated route's job shrinks to vessels with **no** walkable deck, where there is nowhere to walk |
+| ⭐ **why this one** | it is what a real boarder does; it needs **no new crossing** (`TryBeginSideClimb` already lands men walking); and it explains both reverted `2026-12-28` fixes — they re-aimed the crossing instead of changing which route runs |
+| ⚠ **the blast radius, and why this is YOUR call** | it changes how **every** man boards **every** vessel, including the ferry and carrier scenarios other lanes own. ⛔ Not a thing to build unattended |
+| ⭐ **the cheap alternative, if you want it smaller** | leave the routes alone and only CAP the seated crossing's length — ⚠ cosmetic: he would still be seated by teleport, just over a shorter hop |
+
+⚠ **Not yet done:** a live log of both gates at the deciding tick. ⭐ The route that fires was measured `2026-12-28`; the WHY above is read from the two
+conditions and their constants.

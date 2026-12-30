@@ -11,21 +11,16 @@ related-designs:
 
 ## 1. Now — ⭐ **IDLE, waiting for a handoff** *(`2026-12-30`)*
 
-⭐ Batch **`CE-13349` + `CE-13350`** handed back: 📄 [REPORT](REPORT_Ship_Fire_Response_And_Incendiary.md) · **SMOKE 77 / 78, 0 VOID, 62 min**
-(the one red, `ua-rpg-window`, **measured PRE-EXISTING** at base `706b850284`).
-
 | row | state |
 |---|---|
-| **CE-13349** a small incendiary | ✅ **DONE** — and its premise re-verified: the 8 kg charge kills the man at t 3.25 s, the incendiary does not |
-| **CE-13350** water outside · stand 15 m · the monitor's aim | ✅ **DONE** — **the house goes OUT** (`ir-fire-response` 7/7) |
-| **CE-13331** FireResponse | ✅ **DONE** — `ir-blast-fire` back to backend's 6/6 |
+| **CE-13349** incendiary · **CE-13350** the house goes out · **CE-13331** FireResponse | ✅ **DONE** |
+| **CE-13348** hospital admission | ✅ **DONE** (`db9e62becd`) — `ir-hospital-admission` **5 / 5**, rails 7/7. ⚠ A live run found it was admitting the ambulance's CREW |
 | **CE-13332** rescue first | 🟡 `ir-fire-rescue` **4 / 5** — the one red is the carry order, **drone's `CE-15038`** |
-| **CE-13348** hospital admission | 🟡 rail-proved 6/6, scenario red — [DECISIONS_Ship §2](DECISIONS_Ship.md) |
+| **CE-16039** the flight to a seat | ⭐ **EXPLAINED + DECIDED by the user** (side-distance, water vessels only) — ⛔ **NOT BUILT**, as instructed. [DECISIONS_Ship §5](DECISIONS_Ship.md) |
 
-⚠ **Read before trusting any of my earlier rows:** the REPORT's correction table — one malformed `health` cue produced a false green, a phantom
-regression and a wrong explanation for both. ⭐ **A cue row that cannot be red-proved is not evidence.**
-
-⚠ **Parked** (take when the queue is empty): CE-16038, CE-16039, CE-16028/29/30.
+⭐ **SMOKE 77 / 78**, 0 VOID, 62 min; its one red (`ua-rpg-window`) measured **pre-existing** at base `706b850284`.
+⚠ **Read before trusting any of my rows:** [DESIGN_Scenario_Regression §26](../../DESIGN_Scenario_Regression.md) — four cue traps in this batch, two of which the grammar gate did NOT catch.
+⚠ **Parked:** CE-16038 (likely related to CE-16039's gates), CE-16028/29/30.
 
 ## 2. Previous batch — DONE
 
