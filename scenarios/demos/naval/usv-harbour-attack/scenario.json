@@ -601,7 +601,8 @@
        "behaviorName": "SetUpWeapon",
        "behaviorParams": {
         "weapon": "ce190310-0000-4000-8000-00000000000b",
-        "speed": 6
+        "speed": 6,
+        "gait": "Upright"
        },
        "triggers": [
         {
@@ -694,7 +695,8 @@
        "behaviorName": "SetUpWeapon",
        "behaviorParams": {
         "weapon": "ce190310-0000-4000-8000-00000000000c",
-        "speed": 6
+        "speed": 6,
+        "gait": "Upright"
        },
        "triggers": [
         {
@@ -787,7 +789,8 @@
        "behaviorName": "SetUpWeapon",
        "behaviorParams": {
         "weapon": "ce190310-0000-4000-8000-000000000014",
-        "speed": 6
+        "speed": 6,
+        "gait": "Upright"
        },
        "triggers": [
         {

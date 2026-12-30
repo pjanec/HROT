@@ -20,7 +20,7 @@ namespace Hrot.AI.Behaviors.Brains
     public static class IncidentScene
     {
         /// <summary>The three child sensors' sites.</summary>
-        public const int RendezvousSite = 0x13315001, PoliceStandSite = 0x13315002, AmbulanceStandSite = 0x13315003;
+        public const int RendezvousSite = 0x13315001, PoliceStandSite = 0x13315002, AmbulanceStandSite = 0x13315003, CcsSite = 0x13315004;
         /// <summary>Two vehicles' stands are at least this far apart (m).</summary>
         public const float StandSeparationMetres = 8f;
 
@@ -81,6 +81,19 @@ namespace Hrot.AI.Behaviors.Brains
                     picture.AmbulanceStand = picture.Point;
                     if (!child.IsNull) Nearest(world, child, picture.Point, picture.PoliceStand, ref picture.AmbulanceStand);
                     picture.HasAmbulanceStand = 1;
+                    EqsChildSensor.Destroy(world, child);
+                }
+            }
+            // ⭐ CE-13360 (§3.1) — the CASUALTY CLEARING STATION, asked beside the stands (⛔ not part of Ready: the runs never wait for it); no answer in time ⇒
+            //   the rendezvous stands in (outside the ring, so never at the blast)
+            if (picture.HasCcs == 0 && picture.HasRvp != 0)
+            {
+                var config = Sensor(FindCasualtyClearingStation.BlueprintId, self, picture.Point, p.OnSceneM, Entity.Null);
+                if (Answer(world, self, CcsSite, in config, late, out var child))
+                {
+                    picture.Ccs = picture.Rvp;
+                    if (!child.IsNull) Best(world, child, ref picture.Ccs);
+                    picture.HasCcs = 1;
                     EqsChildSensor.Destroy(world, child);
                 }
             }
@@ -300,6 +313,39 @@ namespace Hrot.AI.Behaviors.Brains
                 JsonSerializer.Serialize(order, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13361</c> (IR-14; the handoff's SCOPE) — the incident PUBLISHES its CCS: once the scene plan has answered it, a Point marker named
+        /// <c>CCS &lt;incident&gt;</c> is created there through the ONE creation path (transient, its id derived from the HQ's), ONCE — so the walking wounded's
+        /// own walk to a collection point (<c>FindCollectionPoint</c>, CE-13313) finds it. ⛔ No incident ⇒ no marker ⇒ every other scenario as today.
+        /// </summary>
+        public static void PublishCcs(Entity self, EntityRepository world)
+        {
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)
+                || !world.Bus.IsRegisteredManaged<Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest>()) return;
+            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            if (picture.HasCcs == 0 || picture.CcsPublished != 0) return;
+            picture.CcsPublished = 1;
+            var at = picture.Ccs;
+            string name = "CCS " + picture.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            System.Guid asker = world.IsComponentTypeRegistered<Fdp.Toolkit.Scenario.EntityGuid>() && world.HasComponent<Fdp.Toolkit.Scenario.EntityGuid>(self)
+                ? world.GetComponentRO<Fdp.Toolkit.Scenario.EntityGuid>(self).Value : System.Guid.Empty;
+            var guid = Fdp.Toolkit.Scenario.EntityGuidDerivation.Derive(asker, "ccs:" + name);
+            var components = new System.Collections.Generic.List<object>
+            {
+                new Fdp.Toolkit.Scenario.EntityGuid(guid), new EntityInfo { Name = name, ForceId = ForceId.Neutral },
+                new SimTransform { Position = at, Rotation = Quaternion.Identity },
+            };
+            Objectives.RuleAfterPhase.Run(world, self, w => w.Bus.PublishManaged(new Fdp.Toolkit.NetworkSpawning.Events.EntityCreationRequest
+            {
+                RequestId = System.Guid.NewGuid(),
+                OwnerAppInstanceId = Hrot.Core.Network.EntityCreationRouting.DefaultEntityCreationRequestProcessor,
+                TkbType = (TkbTypeId)Hrot.Map.Common.TkbEntityTypes.Point,
+                InitType = Fdp.Toolkit.Replication.ReliableInitType.None,
+                IsTransient = true,   // SR-171: the incident is saved, never what it raised
+                InitialComponents = components,
+            }));
+        }
+
         /// <summary>A police vehicle within this (m) of its police stand is on it: its crew is ordered to ring the scene.</summary>
         public const float CordonStandM = 10f;
 
@@ -326,7 +372,10 @@ namespace Hrot.AI.Behaviors.Brains
                 if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.PoliceStand.X, picture.PoliceStand.Y)) > CordonStandM) return;
                 if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once
                 var scene = picture.Point;
-                string json = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]}}");
+                // ⭐ CE-13360 (R-4466) — the INCIDENT cordon carries the first-aid step and the CCS (the rendezvous until the plan answers one)
+                var ccs = picture.HasCcs != 0 ? picture.Ccs : picture.Rvp;
+                string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"firstAid\":true,\"ccs\":[{ccs.X:R},{ccs.Y:R},{ccs.Z:R}]}}");
                 CommandOrders.Assign(world, self, g, BehaviorNames.SecureScene, json, newOrder: true);
                 return;
             }
@@ -358,8 +407,9 @@ namespace Hrot.AI.Behaviors.Brains
                 if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.AmbulanceStand.X, picture.AmbulanceStand.Y)) > MedicStandM) continue;
                 if (!Standing(world, v)) continue;   // ⭐ CE-13364 — driving past its stand is not being on it
                 var scene = picture.Point;
+                var ccs = picture.HasCcs != 0 ? picture.Ccs : scene;   // ⭐ CE-13362 — the men waiting at the CCS are loaded first
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}}}");   // ⭐ a bare network id (EntityLinkJsonConverter)
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)},\"ccs\":[{ccs.X:R},{ccs.Y:R},{ccs.Z:R}]}}");   // ⭐ a bare network id (EntityLinkJsonConverter)
                 for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
                 {
                     // a casualty aboard is no medic

@@ -2363,7 +2363,44 @@ nothing makes them at runtime yet (the scene plan's HLS is IR-37's). ⭐ Lean: i
 stands, §21.6), the HQ builds the route to it, and C4's trigger (a P1 with the hospital's road time over the threshold, or P1s outnumbering the
 ambulances) sends it.
 
-### 21.6e AS BUILT — CE-13364: the SMALL incident, and three fixes to the run *(drone, `2026-12-30`; [Everyday Calls §9](../city-life/DESIGN_Living_City_Everyday_Calls.md) owns it)*
+### 21.6e AS BUILT — CE-13360 / 61 / 62: police first aid, the walking wounded and the CCS hand-over *(backend, `2026-12-30`, R-4466; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Police_First_Aid.md); build-state: BUILT — `ir-incident-medics` green to the loading, ⛔ two rows KNOWN RED, below)*
+
+```mermaid
+sequenceDiagram
+  participant HQ as Dispatch HQ
+  participant Pol as police cordon (SecureScene)
+  participant A as the first aider
+  participant P1 as an incapacitated casualty
+  participant W as a walking wounded
+  participant M as a medic of the ambulance
+  HQ->>HQ: the scene plan answers the CCS, published as a Point marker CCS id
+  HQ->>Pol: SecureScene, firstAid, ccs (the incident's own order)
+  Pol->>A: CarryCasualty P1 to the CCS, treat first (the nearest man, off his post)
+  A->>P1: kneel, Stabilised (bleeding stops), carry, put down at the CCS
+  A->>Pol: back to the post he left
+  Note over HQ,M: secure, called in, at its stand, the crew get MedicalResponse with vehicle and ccs
+  M->>W: CmdMove, go to the CCS (never followed)
+  W->>W: asks its collection point again, walks to CCS id
+  M->>P1: a stabilised man at the CCS goes straight to the stretcher, into his ambulance
+```
+*What the picture shows that the prose hid: every step starts from the INCIDENT's own objects — the HQ's cordon order carries `firstAid`, the medic's order
+carries the CCS, and the walking wounded find the CCS only because the incident PUBLISHED it — so no policeman, civilian or medic does any of this anywhere
+else (the handoff's SCOPE).*
+
+| ⭐ rule, as built | where |
+|---|---|
+| ⭐ **the CCS**: `FindCasualtyClearingStation` asked beside the stands (not part of `Ready`); no answer in time ⇒ the RVP stands in. **Published** as a `CCS <id>` Point marker through the one creation path (transient), once | `IncidentScene.Ask` / `PublishCcs`; `IncidentPicture.Ccs / HasCcs / CcsPublished` |
+| ⭐ **CE-13360 police first aid** — a step of the HQ's own cordon order only (`SecureSceneParamsJsonDto.firstAid` + `ccs`; ⛔ an authored cordon never asks for casualties). While a P1 lies inside the cordon — not carried, not at the CCS, not within a fire's danger (C3) — the cordon man NEAREST him (from its own post table: a man out of the car is no longer its rider) leaves his post and is ordered `CarryCasualty` with `treatSeconds` (the one treatment step, then the carry). One aider; he goes BACK to the post he left; the posts are manned by the rest and secure counts what they can man | `SecureSceneBehavior.FirstAid / Dispatch / AidJson` |
+| ⭐ **CE-13361** — at an incident (a CCS in the medic's order) a WOUNDED man away from the CCS is told `CmdMove` (addressed, through `Utterances.Say` after the phase) and passed over — 📐 *why the medic used to follow him:* the triage offers the wounded in one tier whether he lies or walks, and the treatment step re-issues its walk to wherever he is. The civilian casualty who hears it asks his collection point again, once, and walks to the published CCS; he has arrived within 3 m (a CCS is crowded: 1 m made him shuffle round it for ever) | `MedicalResponseBehavior` (`Tell`); `CivilianBehavior.Casualty` (`Told`, `CollectionArriveMetres`) |
+| ⭐ **CE-13362 the CCS hand-over** — `FindWaitingCasualties`, the SAME generator with `OfferStabilised` (the triage order, the stabilised included) round the CCS: a medic with room in his own vehicle takes the first living man waiting there; a man already stabilised goes straight to the stretcher (⛔ no second kneel — 📐 both medics of one ambulance took him in one frame and crowded each other out of reach) | `CasualtiesGenerator.OfferStabilised`, `FindWaitingCasualties`; `MedicalResponseBehavior.Waiting` |
+
+📐 **Measured, `ir-incident-medics`**: the P1 (health 28, the type's bleed) is reached by a policeman at ~65 s, stabilised and carried to the CCS by 90 s, never
+dies; the scene is secure with one man on a post; the medics come at ~125 s and the P1 is aboard the ambulance at 199 s; the walking man, told, reaches the
+CCS at 235 s. ⛔ **KNOWN RED:** ① the ambulance with him aboard cannot LEAVE its scene-plan stand (152, 167) — its own-path exit move fails every ~3 s without
+moving; the same stand held the empty ambulance for ever in `ir-dispatch` before any of this work, while the police car drives the identical exit from its
+own stand ⇒ a defect of the stand / the run's exit, not of the hand-over · ② the walking man is not yet treated at the CCS.
+
+### 21.6f AS BUILT — CE-13364: the SMALL incident, and three fixes to the run *(drone, `2026-12-30`; [Everyday Calls §9](../city-life/DESIGN_Living_City_Everyday_Calls.md) owns it)*
 
 | | |
 |---|---|

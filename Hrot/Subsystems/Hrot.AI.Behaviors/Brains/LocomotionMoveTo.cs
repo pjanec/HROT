@@ -15,18 +15,6 @@ using Hrot.MuscleCharacter.Animation.Stance;
 
 namespace Hrot.AI.Behaviors.Brains
 {
-    /// <summary>⭐ <c>AQ88</c> B (R-265) — the body a move is made in. 📄 docs/blueprints/Architect_Question_88_Soldier_Speed_And_Retreat_Under_Fire.md §5.</summary>
-    public enum MoveGait : byte
-    {
-        /// <summary>A soldier's default: crouched while THREATENED (<see cref="TacticalGait.Threatened"/>), upright otherwise.</summary>
-        Tactical = 0,
-        /// <summary>Upright whatever happens — a civilian runs upright (§4 B).</summary>
-        Upright = 1,
-        /// <summary>Crouched whatever happens — a CAUTIOUS move (a danger-area crossing).</summary>
-        Crouched = 2,
-        /// <summary>Leave the stance alone — the caller manages it (PeekAndFire's side-steps between hide and peek).</summary>
-        Keep = 3,
-    }
 
     /// <summary>⭐ <c>AQ88</c> B (R-265) — the ONE rule for the body a moving unit holds: <i>"run in slightly crouched pose whenever
     /// they feel threatened or are just cautious"</i>. The crouch also halves the top speed (<see cref="StanceSpeed"/>).</summary>

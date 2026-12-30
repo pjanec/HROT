@@ -194,6 +194,16 @@
     "value": 1
    },
    "before": "alongside"
+  },
+  {
+   "name": "(R1) REALISM CE-13359 \u2014 the gunners run to their guns upright: ordered to a weapon with nobody firing at them, they never flicker stance (run-drop-run)",
+   "never": {
+    "on": "flicker",
+    "what": "stance",
+    "who": "*Gunner",
+    "changes": 2,
+    "over": 10
+   }
   }
  ]
 }

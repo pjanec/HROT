@@ -20,6 +20,11 @@ namespace Hrot.AI.Behaviors.Brains
         public Entity Vehicle;
         /// <summary>Walking speed (m/s); 0 ⇒ <see cref="EmbarkNodes.DefaultSpeed"/>.</summary>
         public float Speed;
+
+        /// <summary>⭐⭐ <c>CE-13359</c> (R-4465) — HOW he goes, carried from the authored order (🔒 user: <i>"it's part of the order"</i>).
+        /// <c>Upright</c> is the ordered dash — the under-fire reflex does not keep an upright move, so he does not bound on the way to the gun.
+        /// Default <c>Tactical</c>: an order that does not say behaves as before, and the setting ends when the order does.</summary>
+        public Fdp.Toolkit.Behavior.Components.MoveGait Gait;
         /// <summary>Runtime: 1 while this node's walk to the boarding point is on the locomotion channel — never authored.</summary>
         [JsonIgnore] public byte Walking;
         /// <summary>Runtime: where that walk goes (re-issued when the vehicle moved) — never authored.</summary>
@@ -212,7 +217,12 @@ namespace Hrot.AI.Behaviors.Brains
                     if (p.Walks >= MaxWalks) { p.Walks = 0; return NodeStatus.Failure; }   // walked MaxWalks times, still out of reach
                     // ⭐ WS-6 — the walk ended (arrived short, or failed) and the unit is out of reach: walk again (below)
                 }
-                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.5f, source: MoveSource.Embark,
+                // ⭐⭐⭐ CE-13359 (R-4465) — the gait comes from the ORDER (🔒 user: "it's part of the order"), not inferred here. `Upright` is the
+                //   ordered dash: the under-fire reflex does not keep an upright move, so a man sent to the gun RUNS instead of bounding. Unauthored
+                //   ⇒ Tactical, i.e. today's behaviour. ⛔ An earlier attempt inferred it from the SEAT ROLE inside the engine; the user ruled that
+                //   out — the author says how the order is executed, and the setting ends with the order.
+                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.5f,
+                                            gait: p.Gait, source: MoveSource.Embark,
                                             layerMask: Embarkation.BoardingWaterMask(world, vehicle)))   // ⭐ CE-3824 (R3 ②) — a vessel in the water: the walk may swim to it
                 {
                     Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: the entity has no LocomotionChannel. (entity {self.Index})");

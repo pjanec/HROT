@@ -147,6 +147,12 @@ public sealed class EqsFlatTerrainGoldenTests
             // the asker's one spot, seen or hidden by the threat he remembers (beyond the wall)
             [MoverExposure.BlueprintId] = (nameof(MoverExposure),
                 () => CaptureOnFlatGround(nameof(MoverExposure), MoverExposure.BlueprintId, 1f, dressSelf: RememberAHostileBeyondTheWall)),
+            // ⭐ CE-13362 — who waits at the CCS to be loaded: the stabilised P1 IS offered (first), the wounded too; an unhurt man and one beyond the radius are not
+            [FindWaitingCasualties.BlueprintId] = (nameof(FindWaitingCasualties),
+                () => CaptureOnFlatGround(nameof(FindWaitingCasualties), FindWaitingCasualties.BlueprintId, 8f, configure: WaitingAtCcs)),
+            // ⭐ CE-13362 — the treatment ask over the same men: the stabilised P1 is NOT offered (someone has treated him), the wounded man is
+            [FindCasualties.BlueprintId] = (nameof(FindCasualties),
+                () => CaptureOnFlatGround(nameof(FindCasualties), FindCasualties.BlueprintId, 8f, configure: WaitingAtCcs)),
             [FindCollectionPoint.BlueprintId] = (nameof(FindCollectionPoint),
                 () => CaptureOnFlatGround(nameof(FindCollectionPoint), FindCollectionPoint.BlueprintId, 60f, configure: CollectionMarkers)),
             [FindRoadCrossings.BlueprintId] = (nameof(FindRoadCrossings),
@@ -291,6 +297,30 @@ public sealed class EqsFlatTerrainGoldenTests
             }
         };
 
+    /// <summary>⭐ CE-13362 — men round a CCS at (10, 0): a stabilised P1, a wounded man, an unhurt man; a stabilised P1 beyond the 8 m.</summary>
+    private static void WaitingAtCcs(EntityRepository repo, Entity sensor)
+    {
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.InjuryThresholds>()) repo.RegisterComponent<Fdp.Toolkit.Combat.Components.InjuryThresholds>();
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.EffectState>()) repo.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();
+        void Man(Vector2 at, float health, bool stabilised)
+        {
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(at, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(man, new Fdp.Toolkit.Combat.Components.Health { Current = health, Max = 100f });
+            repo.AddComponent(man, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f, BleedPerSecond = 0.01f });
+            if (stabilised) repo.AddComponent(man, new Fdp.Toolkit.Combat.EffectState { Stabilised = 1 });
+        }
+        Man(new Vector2(12f, 2f), 20f, stabilised: true);    // the police's P1, put down at the CCS — offered FIRST
+        Man(new Vector2(8f, -3f), 50f, stabilised: false);   // a walking wounded who came — offered after
+        Man(new Vector2(9f, 1f), 100f, stabilised: false);   // unhurt — never
+        Man(new Vector2(40f, 0f), 20f, stabilised: true);    // beyond the radius — never
+        ref var s = ref repo.GetComponentRW<EqsSensor>(sensor);
+        s.ContextSlot1 = Entity.Null;   // ⭐ point-aimed, as the medic asks (AskTerrainAll): an entity in slot 1 would be the anchor instead
+        s.ContextPoint1 = new Vector3(10f, 0f, 0f);
+        s.ContextPointMask |= EqsSensor.Point1Bit;
+    }
+
     /// <summary>Flat ground past every ring a wide template lays (beyond its bounds the terrain's outer hills start).</summary>
     private static Fdp.Toolkit.Terrain.TerrainWorld WideFlat() => new() { BoundsMin = new Vector2(-1500), BoundsMax = new Vector2(1500) };
 
@@ -421,6 +451,8 @@ public sealed class EqsFlatTerrainGoldenTests
     [InlineData(nameof(FindCasualtyClearingStation))]
     [InlineData(nameof(FindVehicleStand))]
     [InlineData(nameof(FindEngineStand))]
+    [InlineData(nameof(FindWaitingCasualties))]   // ⭐ CE-13362
+    [InlineData(nameof(FindCasualties))]          // ⭐ CE-13362 — its golden was missing (the coverage rule was red)
     public void TerrainStarterTemplate_FlatTerrain_MatchesGolden(string template) => RunGoldenForTemplate(template);
 
     [Fact]
