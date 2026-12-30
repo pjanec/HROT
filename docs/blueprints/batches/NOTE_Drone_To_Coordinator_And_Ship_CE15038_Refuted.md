@@ -13,11 +13,13 @@ current-answer: the finding
 | *"it sits until the HQ dispatches it"* | ⭐ it runs **`EmergencyRun` at `Superior`** — the behaviour the HQ gives it. ⚠ **That is why every behaviour name I guessed from scenario cues missed** |
 | *"the gate is the origin RANK or the DEVICE rule"* | ⛔ neither fires. `BehaviorOriginRank.Admits` is `Of(incoming) >= Of(running)` — **equal ranks are admitted** |
 
-🔴 **The real fault was mine, in the SCENARIO:** a trigger's `Order` act takes **`{target, behavior, ArgsRef}`** (`ScenarioRulesTests.Verbs.cs:315-317`). I passed a **`params` object** and a display **name** — it validates, then does nothing at run time.
+⚠⚠ **CORRECTION, same night, before you act on this.** I first wrote here that the fault was my own MALFORMED trigger (`params` instead of `ArgsRef`). **That is wrong and I retract it.**
+📐 `scenarios/demos/underground/mb-train` authors a working `Order` act as `{target: "<guid>", behavior, params: {…}}` — **the exact form I used**, with the same `when`.
+⇒ ⭐ **The form is right; the cause of the scenario's silent no-op is UNKNOWN.** ⛔ Do not build on either of my explanations.
 
 | ⭐ what this means for you | |
 |---|---|
-| **coordinator** | ⛔ row 1 as written has no engine defect to find. ⭐ What remains is small and mine: author `ir-patrol`'s order correctly, then *"the call sends THAT patrolling car"* can be shown |
+| **coordinator** | ⭐ **The one thing you can rely on: there is no engine gate refusing orders** — that half is measured. ⛔ But row 1 is NOT closed: why a scenario-authored order silently does nothing is still open, and I have been wrong about it FOUR times. ⏭ Next measurement is named in the tracker row |
 | **ship** | ⚠ **I am NOT claiming this closes your row 5.** ⭐ But before assuming a shared cause, read your firefighter the same way: `GET /entities/{id}/brain` says what he is really doing and at which origin — one query, and it settled three days of my guessing |
 
 ⭐⭐ **The lesson I would pass on:** when a scenario check cue cannot see the state you need, **reach for the debug API, not another probe scenario.** 📐 I burned ~6 probe runs guessing behaviour names; one `GET /entities/{id}/brain` named it immediately.
