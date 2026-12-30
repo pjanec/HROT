@@ -325,3 +325,26 @@ Crouched   reflex=Moving   act=11 inst=3  st=Running
 | ⭐⭐ **the deck-walk half is genuinely fixed** | `act 11` is steady Crouched/Moving the whole way ⇒ the bound-on-arrival fix holds |
 | ⛔ **so the remaining bug is: the order's gait reaches the quay gunners' Embark move and NOT his** | ⭐ the difference is his PATH — he is already aboard the ship (`EmbarkNodes` `byGangway && StandsIn == ship`, `CE-19039`), the quay gunners are not. ⚠ `TakeSeatFromDeck` (`:248`) rebuilds a fresh `EmbarkParams { VehicleEntity, MaxBoardingRange, Role }` — **carrying no gait** — which is the first place to look |
 | ⛔ **NOT yet measured** | which call actually issues his `act 1`, and with what gait. ⭐ The decisive probe is a log of `EmbarkNodeParams.Gait` at `EmbarkNodes.cs:224` for him |
+
+### ✅ `CE-13359` — **COMPLETE: the gangway walk was the missing half, and it was the user's SECOND report all along** *(ship, `2026-12-30`)*
+
+📐 **The last measurement that found it:** his early dash ran on `act 1` = `ActionIdMoveTo`, source `Embark`, **with the reflex ON it**. `EmbarkNodes` has
+exactly ONE `Issue` (`:224`, which carries the gait) but calls `DeckNodes` **nine** times ⇒ the move came from **`DeckNodes.GoAboard`** — *going aboard by the
+GANGWAY* — which took no gait and so issued `Tactical`, which the reflex keeps.
+
+⇒ 🔒 **That is the user's second report** — *"the guy was running on the board of a ship from the land using the gangway"* — **the same site**. One parameter
+serves both cases.
+
+| the three defects, all measured, all fixed | |
+|---|---|
+| ⭐ **the order's gait did not exist** | `SetUpWeaponParamsJsonDto.Gait` + `EmbarkParamsJsonDto.Gait`; `MoveGait` moved beside `SeatRole` so `Hrot.Core` can see it |
+| ⭐ **`CE-6595` bounded a SUPERSEDED move as if it had ARRIVED** | `bool arrived = ActiveAction == MoveTo && Status == Success` — what its own words said |
+| ⭐ **the gangway walk took no gait** | `DeckNodes.GoAboard(..., gait)` and `Stand`'s own `p.Gait` |
+
+| ✅ proof | |
+|---|---|
+| **Deck Gunner, early dash** | before `Prone/Down ↔ Crouched/Moving` cycling · **after `Standing`, reflex ABSENT**, `act 1` → `act 11` → his gun |
+| **quay gunners** | Standing throughout; gun reached **t 43 s instead of 75 s** |
+| **the row** | ✅ **`(R4)` PASSES** |
+| **rails** | `UnderFire\|Bound\|Embark\|Deck` **129/129**; parallel (`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1`) **89/89** |
+| ⚠ **the scenario still FAILS overall** | on `(F7) the missile boat turns away` — **pre-existing**, measured red at the base before any of this |

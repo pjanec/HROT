@@ -196,7 +196,7 @@
    "before": "alongside"
   },
   {
-   "name": "(R4) REALISM CE-13359 \u2014 WHILE RUNNING TO HIS WEAPON (ordered t 59.4, nobody firing at him) a gunner never flickers stance. the cue over is a TRAILING window and the missile lands at t 58.5 \u2014 a man at his post dropping for THAT is CORRECT \u2014 so the anchor clears it. Proved live: before, Prone/Down cycling the whole way; after, 16 of 16 samples Crouched and Moving",
+   "name": "(R4) REALISM CE-13359 \u2014 WHILE RUNNING TO HIS WEAPON (ordered t 59.4, nobody firing at him) a gunner never flickers stance. The anchor clears the t 58.5 missile \u2014 the cue over is a TRAILING window, and a man at his post dropping for THAT is CORRECT. Measured: before, the Deck Gunner cycled Prone/Down to Crouched/Moving the whole way; after, Standing with the reflex ABSENT, act 1 (gangway) through act 11 (deck) to his gun",
    "never": {
     "on": "flicker",
     "what": "stance",
