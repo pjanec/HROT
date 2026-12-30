@@ -2219,6 +2219,39 @@ neither stands still short of its goal with its move Running (CE-2633 by constru
 | ⭐ **`OuterRingM` 60, and an EMPTY rendezvous answer is asked again with a smaller ring** (×0.6, floor 25 m, at most 3 times — `IncidentPicture.RvpTries`) | 📐 measured: ring 150 answered NOTHING on living-town (backend's `ir-scene-queries` uses 60), so the SceneWait fallback put the RVP ON the incident point and nobody was staged outside. Rail `SquadManeuverTests.CE13315_AnEmptyRendezvousAnswer_…` |
 | ⚠ the stand query's slot 0 is the HQ | the hull fit (`HullLengths`) is judged against the HQ, not the vehicle — probably not checked |
 
+### 21.6a AS BUILT — CE-3928: the HQ orders the cordon, a small crew secures what it can hold *(backend, `2026-12-30`; coordinator-approved leans, [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Dispatch_Cordon.md))*
+
+📐 Measured (`ir-dispatch`): nothing in production ordered `SecureScene`, so an incident left Securing only by the 120 s standoff and a staged ambulance waited at its RVP;
+and §22's cordon was secure only when EVERY post was held — a patrol car's crew could never be.
+
+```mermaid
+sequenceDiagram
+  participant HQ as SupportCommand (dispatch HQ)
+  participant M as IncidentMachine
+  participant S as IncidentScene
+  participant G as police GROUP (SecureScene)
+  participant C as its car's riders
+  HQ->>M: Advance (police lead on scene, so Securing)
+  HQ->>S: OrderCordon - lead's car within 10 m of its police stand
+  S->>G: CommandOrders.Assign SecureScene scene = the incident point (once)
+  G->>C: Disembark (a rider still aboard), then MoveToLocation to a post
+  C-->>G: on his post, HoldTheLine - every post it CAN man held, so secure
+  G-->>HQ: progress ObjectiveSecure, so Working, then CallIn the ambulances
+```
+*What the picture shows that prose hid: ONE new call on the HQ's tick (`OrderCordon`, beside `CallIn`) closes §3's loop — nothing else orders a cordon, and the
+cordon's own report (unchanged) is what moves the incident on.*
+
+| rule (as built) | where |
+|---|---|
+| the HQ orders the police LEAD's group `SecureScene` at the incident point, once, when its car is within `CordonStandM` 10 m of the police stand | `IncidentScene.OrderCordon` |
+| the cordon's MEN are its roster's non-vehicles AND the riders of its roster vehicles (a station's car is the roster entry, its crew in its seats); a vehicle is its body class, ⛔ never "it has a `PassengerBuffer`" (a man carrying a casualty has one) | `SecureSceneBehavior.NextCandidate` |
+| a rider still aboard is told `Disembark` first (stage `GettingOut`), then sent to his post | `SecureSceneBehavior.Man` |
+| fewer men than posts ⇒ the posts NEAREST THE SCENE are manned, the rest wait for more men, and secure = every post it can man held (with men enough: unchanged — every post) | `SecureSceneBehavior.NearestPosts` |
+
+⛔ **Not closed by this — the BLOCKER** (`ir-dispatch` still red): a police cruiser's crew are `Civilian_AdultMale` (`NedTkbCatalog.cs:2555` — the one `Crew` of every civil vehicle), so their
+own civilian brain flees the blast instead of taking the cordon (📐 one walked 55 m away and stood, one stood idle by the car); and the DRIVER's seat is not a `PassengerBuffer`
+rider (one man counted of two). ⇒ a police-officer person type (a crew that obeys its commander) is a content decision — reported, not built.
+
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*
