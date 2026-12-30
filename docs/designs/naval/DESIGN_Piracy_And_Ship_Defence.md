@@ -602,3 +602,23 @@ graph LR
 | ⭐⭐ **and it likely JOINS `CE-16038`** — *"the freeboard gate let a man onto a 2.13 m deck"* | 📐 the LSV's main deck is **z +3.7** (`NedTkbCatalog.cs:2891`). ⇒ **the freeboard gate is the common mechanism**: too low and a man boards what he should not (`CE-16038`), too high and he cannot board what he should (here). ⛔ **One gate, two rows, opposite symptoms** |
 | ⚠ **so where was the user's 80 m flight?** | ⛔ **not measured.** It was on a vessel he COULD board — ⇒ **find that vessel before building either fix**, because the two rows may be one |
 | ⚠ **the fixture's second row is VACUOUS** | *"he ends near where he started"* passes **because he never moves.** ⭐ Labelled so in the file — ⛔ it proves nothing until the first row is green |
+
+#### ⛔⛔⛔ `2026-12-30`, ONE HOUR LATER — **I WAS WRONG TWICE ABOVE. `pc-deck-climb`'s refusal is CORRECT, and the walking-aboard climb ALREADY EXISTS**
+
+⚠ **Withdrawing the section above**, and the design before it, on measurement.
+
+| what I claimed | what the code says |
+|---|---|
+| ⛔ *"a swimmer CANNOT BOARD a walkable-deck ship — a bigger defect"* | ✅ **CORRECT BEHAVIOUR.** `CarKinematicsSystem.TryBeginSideClimb` (`CE-16032`): *"**the two refusals ARE the design**: under a step he wades up; over his reach (his own, or his LADDER's) **her freeboard beats him**"*. 📐 `OwnReachM` **1.8 m** vs the LSV's deck at **z +3.7** ⇒ ⭐ **a man cannot haul himself 3.7 m unaided, and should not.** ⛔ My fixture simply gave him no ladder |
+| ⛔ *"the fix: make the climb end at the rail, then WALK — a new build"* | ⭐⭐⭐ **IT ALREADY EXISTS.** The same `TryBeginSideClimb` lands him *"to a point on the frame's own floor … so he ends up **WALKING aboard, never seated**"* ⇒ 🔒 **the seam law again: the thing I proposed building is built, and under-adopted** |
+| ⛔ *"the freeboard gate is the common mechanism with `CE-16038`"* | ⚠ **unproven** — plausible, but I inferred it from a failure that was not a failure |
+
+#### ⭐⭐ So what `CE-16039` actually is, restated
+
+⭐ **Two routes to a deck exist**: `TryBeginSideClimb` (`CE-16032`, muscle, ends WALKING, reach-gated) and `CarrySystem:161` → `StartOverSide` (`CE-3737`,
+ends SEATED at the seat pose, **not** reach-gated). ⇒ ⭐⭐ **the 80 m flight is the SEATED route firing where the WALKING one belongs.**
+⇒ 🔒 **the question is no longer "build a walk-aboard climb" but "why is the seated route chosen here?"** — ⛔ and `ruling 9` says the answer is not a third
+implementation.
+
+⭐ **Next measurement:** in a run where the flight happens, which of the two fires, and why the other does not *(reach? `Aboard`? the man's target not being
+on her deck — the muscle's own precondition?)*. ⛔ **Not another fixture until that is known.**

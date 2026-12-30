@@ -1,5 +1,5 @@
 {
- "$doc": "CE-16039's fixture, and it found something BIGGER: a swimmer CANNOT BOARD a Damen LSV at all (walkable deck, freeboard z +3.7). \u26a0 Committed EXPECTED RED. The second row passes only because he never moves \u2014 it is VACUOUS until the first row is green, and it is labelled so. See DESIGN_Piracy_And_Ship_Defence \u00a7CE-16039.",
+ "$doc": "\u26a0\u26a0 THIS FIXTURE IS WRONG, not the code. A swimmer with no ladder CANNOT haul himself onto a 3.7 m deck, and TryBeginSideClimb refuses him BY DESIGN (OwnReachM 1.8 m; \"the two refusals ARE the design\"). To exercise CE-16039 he needs a LADDER (CarryReach.Of), as zz-ladder-on-a-hull gives one. Kept expected-red as the record of that measurement; see DESIGN_Piracy_And_Ship_Defence \u00a7CE-16039.",
  "runFor": 90,
  "golden": null,
  "expect": [
