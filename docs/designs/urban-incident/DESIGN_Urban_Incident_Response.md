@@ -1837,6 +1837,14 @@ only their own entity, which is what the parallel rule asks for and also what ma
 ⚠ **A defect the rails caught before any scenario did:** the sentry's cool-down blocked his FIRST shout, because `now - LastWarned` is 0 at sim
 time 0 — a sentry posted at the start of a run would have stood mute. ⇒ an explicit `HasWarned` flag.
 
+⛔⛔ **A DEFECT I SHIPPED, found by BACKEND and not by me** *(`2026-12-30`)*: hearing is a **CROSS-ENTITY READ**, and I never declared it.
+`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 --verify ir-police-cordon` **crashed in 30 s** — *"a read of Utterance on entity 1 while processing 33 —
+the type is not in the declared last-tick mask"* — at `Utterances.HeardWithin` ← `WarnedOff`. ⇒ `Utterance` is now declared in `BrainReads`,
+as a **LAST-TICK** read because a speaker writes his own in this phase (`WarnAnyoneTooClose`) — ⭐ which is also right in the world: a man hears
+a shout a moment after it is made, never the instant it leaves the mouth. ✅ The cordon now passes WITH the checks on.
+⚠ **The miss was mine and it was procedural**: CLAUDE.md requires every new behaviour's rails to run under those checks, and I ran neither when
+I built this. ⛔ A green ordinary run says nothing about a parallel read.
+
 ⭐ **Rails `CordonWarningTests` 4/4, three red-proved** (the earshot test, the `Warn` flag, the direction stamp).
 ⭐ **`ir-police-cordon` 12/12** — the two new rows are realism: *an onlooker near a post is warned off and disperses* (t 24.25 s) and *he ends
 FURTHER from the post than he started* (t 180 s).
