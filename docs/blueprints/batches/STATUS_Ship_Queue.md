@@ -9,7 +9,7 @@ related-designs:
 -->
 # STATUS — ship lane queue
 
-## 1. Now — ⭐ **everything in the queue is DONE; smoke running for the hand-back** *(`2026-12-30`)*
+## 1. Now — ⭐⭐ **HANDED BACK: every row DONE, SMOKE 78 / 78** *(`2026-12-30`)*
 
 | row | state |
 |---|---|
@@ -19,6 +19,8 @@ related-designs:
 | **CE-13354** the dead to the hospital | ✅ **DONE** (`d3e5902d6c`) — `ir-dead-to-hospital` 3/3 |
 | backend's NOTE: type 632 picker rails | ✅ **answered** — 54/54 (photo packed, golden line, and a third rail I broke while fixing the two) |
 | **CE-16039** the flight to a seat | ⭐ **EXPLAINED + DECIDED by the user** (side-distance, water vessels only) — ⛔ **NOT BUILT**, as instructed |
+
+⭐ **SMOKE 78/78, 0 VOID, 50 min** (tree `d3e5902d6c`); ⚠ `ua-rpg-window`, red twice earlier and green here, is FLAKY — noted for its owner, not marked by me.
 
 ⚠ **Read before trusting any scenario row of mine:** [DESIGN_Scenario_Regression §26](../../DESIGN_Scenario_Regression.md) — four cue traps, two of
 which the grammar gate did NOT catch.
