@@ -172,7 +172,15 @@ reach the same `FireAtPointNodes.FireAtPoint`. ⇒ 🔒 **the suspect is `Firefi
 race, and their gates are **opposite** — the walking climb needs him **within 0.6 m**, the seated one fires when he is **beyond 1.0 m** and is not
 reach-gated. ⇒ a swimmer coming in from 16 m always gets the seated route and is flown to his seat.
 
-### ✅⭐⭐⭐ DECIDED BY THE USER `2026-12-30` — **side-distance, water vessels only. ⛔ NOT BUILT YET (user: "record to do it … do not build yet")**
+### ✅⭐⭐⭐ DECIDED BY THE USER `2026-12-30`, **AND BUILT** (user: *"So are you going to fix it?"*) — side-distance, water vessels only
+
+| as built | |
+|---|---|
+| ⭐ **`Embarkation.SideDistance(repo, vehicle, at, out metres)`** | the nearest point of her **frame box, clamped in HER frame** (so her heading counts; ⛔ a world AABB would not), in the XY plane. ⭐ Returns **false** for anything that is not a water vessel with a frame ⇒ the caller keeps the old centre test, untouched |
+| ⭐ **`EmbarkNodes.Embark`** | `far = SideDistance(...) ? side > BoardingSlack : Distance(at, centre) > range` ⇒ ⭐ **water vessels are judged by their SIDE, everything else exactly as before** |
+| ✅ **regression** | `pc-side-climb` **4 / 4** — my own acceptance condition (*"it changes nothing where nothing is wrong"*) holds |
+| ⛔⛔ **NOT YET PROVEN TO FIX THE SYMPTOM** | ⚠ a live probe of `pc-side-climb` shows the last crossing is `From [250,988] → To [234,989.2]` — **vessel → water, a DISEMBARK** — and the man ends **16 m away still tagged `IsEmbarkedTag`**. ⇒ that scenario cannot show the boarding approach, and its *"ends up ABOARD her"* row is satisfied by a TAG that does not match his position |
+| ⭐ **the measurement that would settle it** | probe the BOARDING crossing's `From`/`To` (not the end state) on a swimmer approaching from well off her side — i.e. a fixture whose run ENDS while he is aboard, not after he has left |
 
 > 🔒 **User, verbatim:** *"When swimming, even the seat route should make the swimmer first go to the side of the ship, then climb up to the board and
 > only then the seated flow ramp (if there is no walkable surface) should fly him to his seat."* · *"yes, record to do it side-distance, water vessels

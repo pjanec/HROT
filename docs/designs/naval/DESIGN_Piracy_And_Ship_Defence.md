@@ -700,3 +700,22 @@ exactly as it does for the 16 m flight.
 | ⭐⭐ **`CE-16038` and `CE-16039` are ONE defect with two symptoms** | the seated route ignores **where** he ends (`CE-16039`) and **how high** he climbs (`CE-16038`) |
 | ⭐⭐ **the user's decided fix covers BOTH** | side-distance routes him into the reach-gated climb ⇒ the freeboard is consulted again by construction. ⛔ No second gate to add |
 | ⚠ **evidence class** | ⭐ the two conditions are **READ** from the code; ⭐ *"the seated route is the one that fires"* was **MEASURED** `2026-12-28` by instrumenting every `OverSide` creator. ⛔ I have NOT re-measured it on the ferry specifically |
+
+#### ⭐⭐⭐ `2026-12-30` — **THE FIX WORKS ON THE APPROACH. MEASURED, with the remaining half named exactly**
+
+📐 Live probe of `pc-side-climb` (the current binary), sampling every 2 s from t 0:
+
+| t | where he is | what is happening |
+|---|---|---|
+| 0 | `[250, 984, 0]`, in the water | 16 m off her |
+| 2–4 | `984.9` → `986.3` → **`988.0`** | ⭐⭐ **HE SWIMS TO HER SIDE FIRST** — this is the user's clause ① and it is the side-distance change working |
+| ~6 | `EMBARKED`, crossing begins | `From [250, 988]` → `To [234, 989.2, 0.85]` |
+| after | `[234, 989.2]` | he is AT the seat |
+
+| ⭐ what this settles | |
+|---|---|
+| ✅ **clause ① — "first go to the side of the ship"** | **DONE and measured.** Before the change the brain judged him arrived at 4.98 m from her CENTRE and he never swam in |
+| ⛔ **clauses ② and ③ — "then climb up to the board, and only then … fly him to his seat"** | ⚠ **STILL ONE HOP.** The crossing runs straight from her side to seat 2 — ⭐ and the seat is genuinely **≈16 m from her origin** (she is a long car ferry, identity rotation, vessel at `[250, 992]`) ⇒ 🔒 **the crossing is not aiming WRONG; it is doing in ONE move what should be TWO** |
+| ⭐⭐ **so the remaining work is exactly the user's clause ②→③** | on a vessel with a **walkable deck** (`pathsAboard`, which this ferry has) the climb should land him **on the board** and he should then **WALK** to his seat — ⭐ the seam already exists: **`EmbarkNodes.TakeSeatFromDeck`** (`:159`), used today when a man is already aboard. ⛔ The seated flight stays only for a vessel with NO walkable deck, which is what the user said |
+
+⚠ **And a separate finding about the fixture:** `pc-side-climb`'s *"ends up ABOARD her, walking her deck"* row is satisfied by `IsEmbarkedTag`, not by position — the man finishes in a seat 16 m from her hull and the row still passes. ⇒ ⭐ it cannot prove clause ②/③ either way; a row on the crossing's own `To` would.
