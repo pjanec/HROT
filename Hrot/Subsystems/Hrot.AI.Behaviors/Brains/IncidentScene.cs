@@ -136,7 +136,7 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
-        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7.3) — how far from the wrecks the services stand, in the wrecks' lane; how far beyond
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9.3) — how far from the wrecks the services stand, in the wrecks' lane; how far beyond
         /// the stands the lane is closed; how near the called point a damaged standing vehicle belongs to the accident (m).</summary>
         public const float AccidentStandM = 14f, LaneClosedBeyondM = 10f, WreckNearM = 20f;
 
@@ -304,6 +304,11 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-13364 — the police car shields the accident: 📐 without it the car reached its stand and drove home, its officers aboard
                 HoldsStand = service == EmergencyService.Police && picture.Kind == IncidentKind.TrafficAccident ? (byte)1 : (byte)0,
             };
+            if (picture.Kind == IncidentKind.TrafficAccident && picture.LaneWay != Vector2.Zero)
+            {
+                order.RoundFrom = picture.WreckRear; order.RoundTo = picture.WreckFront;
+                order.RoundStep = new Vector3(-picture.LaneWay.Y, picture.LaneWay.X, 0f) * CloseLaneBehavior.DefaultShiftM;   // the oncoming lane
+            }
             CommandOrders.Assign(world, self, vehicle, BehaviorNames.EmergencyRun,
                 JsonSerializer.Serialize(order, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
         }

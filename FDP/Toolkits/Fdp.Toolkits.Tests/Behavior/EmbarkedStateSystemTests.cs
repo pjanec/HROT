@@ -390,7 +390,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             return n;
         }
 
-        /// <summary>⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7.3) — two hulls crash: EVERYONE aboard loses the SHARE of health the car
+        /// <summary>⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9.3) — two hulls crash: EVERYONE aboard loses the SHARE of health the car
         /// lost (never its absolute points, never one man by a roll), armour or not. 🔴 Red-proofs (compiling): the Collision branch dropped ⇒ nobody is hurt · the share
         /// not taken (TotalDamage passed on) ⇒ 120 points on a man of 100.</summary>
         [Theory]

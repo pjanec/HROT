@@ -1,11 +1,10 @@
-using System.Numerics;
 using System.Text.Json.Serialization;
 using Fdp.Core;
 using Fdp.Toolkit.Replication;
 
 namespace Hrot.Map.Definitions.Behavior
 {
-    /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — the authored contract of <c>CloseLane</c>, run by a police GROUP: the stretch of lane it closes.</summary>
+    /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — the authored contract of <c>CloseLane</c>, run by a police GROUP: the stretch of lane it closes.</summary>
     [ParamsDto]
     public struct CloseLaneParamsJsonDto
     {
@@ -13,9 +12,9 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>Where the closed stretch begins and ends, on the closed lane's centre line, in its driving direction (world m).</summary>
         [JsonPropertyName("from")]
-        public Vector3 From;
+        public PointLink From;
         [JsonPropertyName("to")]
-        public Vector3 To;
+        public PointLink To;
 
         /// <summary>How far to the left of its lane a waved car drives (m): the oncoming lane; 0 = 3.5.</summary>
         [JsonPropertyName("shift")]
@@ -23,11 +22,11 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>How long one side passes before the other gets its turn (s); 0 = 20.</summary>
         [JsonPropertyName("turnSeconds")]
-        public float TurnSeconds;
+        public SimDuration TurnSeconds;
 
         /// <summary>How long nobody is let in between two turns, so the stretch empties (s); 0 = 8.</summary>
         [JsonPropertyName("clearSeconds")]
-        public float ClearSeconds;
+        public SimDuration ClearSeconds;
     }
 
     /// <summary>⭐ <c>CE-13364</c> — the authored contract of <c>DirectTraffic</c>, run by one officer.</summary>
@@ -38,9 +37,9 @@ namespace Hrot.Map.Definitions.Behavior
 
         /// <summary>Where he stands, and what he looks at (world m).</summary>
         [JsonPropertyName("post")]
-        public Vector3 Post;
+        public PointLink Post;
         [JsonPropertyName("look")]
-        public Vector3 Look;
+        public PointLink Look;
 
         /// <summary>The group that closed the lane: whose turn it is is read from it.</summary>
         [JsonPropertyName("group")]

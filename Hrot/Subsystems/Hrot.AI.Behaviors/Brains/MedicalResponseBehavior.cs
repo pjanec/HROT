@@ -359,7 +359,7 @@ namespace Hrot.AI.Behaviors.Brains
             => !vehicle.IsNull && world.IsAlive(vehicle) && world.IsAlive(casualty) && !EmergencyRunBehavior.CarriesCasualty(world, vehicle)
                && (!world.IsComponentTypeRegistered<IsEmbarkedTag>() || !world.HasComponent<IsEmbarkedTag>(casualty) || SeatedInAWreck(world, casualty, vehicle, out _));
 
-        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — he sits in the seat of ANOTHER vehicle that is no ambulance (a crashed car): the medic
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — he sits in the seat of ANOTHER vehicle that is no ambulance (a crashed car): the medic
         /// gets him out before he is carried. ⛔ Never a man in somebody's hands, nor one an ambulance already has.</summary>
         private static bool SeatedInAWreck(EntityRepository world, Entity casualty, Entity ambulance, out Entity wreck)
         {

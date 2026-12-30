@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: Living City E1 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7; CE-13364) - the traffic accident of ir-traffic-accident, hit harder: the car is wrecked and BURNS, its driver is killed. The call, the police car, the closed lane and the ambulance are the same; the first service on scene sees the fire and reports it, and only then the HQ sends the fire engine. The engine stands off the burning car and puts it out. Judge: the car burns, the engine leaves its station after the report, stops well short of the car and sprays it, and the fire goes out. Fail: no engine comes, it drives into the fire, or it is sent before anybody saw the fire. Check: scripts/scenario-regression.sh ir-traffic-accident-fire"
+  "description": "What: Living City E1 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9; CE-13364) - the traffic accident of ir-traffic-accident, hit harder: the car is wrecked and BURNS, its driver is killed. The call, the police car, the closed lane and the ambulance are the same; the first service on scene sees the fire and reports it, and only then the HQ sends the fire engine. The engine stands off the burning car and puts it out. Judge: the car burns, the engine leaves its station after the report, stops well short of the car and sprays it, and the fire goes out. Fail: no engine comes, it drives into the fire, or it is sent before anybody saw the fire. Check: scripts/scenario-regression.sh ir-traffic-accident-fire"
  },
  "entities": {
   "13315000-0000-4000-8000-000000000001": {

@@ -1313,7 +1313,7 @@ namespace Hrot.AI.Behaviors.Brains
                      ? world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).From      // ⭐ the place HE remembers
                      : world.HasComponent<Fear>(self) ? (Vector3)world.GetComponentRO<Fear>(self).FrightFrom : default;
             byte wia = EmergencyDispatch.WoundedHeNoticed(world, self, from, p.WitnessHeardWithinM);
-            // ⭐ CE-13364 (Everyday Calls §7) — a car crash is ONE call of its own kind, with how many are hurt: the HQ sizes the response from it
+            // ⭐ CE-13364 (Everyday Calls §9) — a car crash is ONE call of its own kind, with how many are hurt: the HQ sizes the response from it
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Crash != 0)
             {
                 var accident = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.TrafficAccident, At = from, Count = 1,
@@ -1365,7 +1365,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return;   // he remembers the FIRST one
             if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return;
             ref readonly var fear = ref world.GetComponentRO<Fear>(self);
-            bool crash = fear.LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §7)
+            bool crash = fear.LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §9)
             if ((fear.LastClass != (byte)SoundSourceClass.Explosion && !crash) || fear.HeardAt <= 0 || fear.HasFrightFrom == 0) return;
             var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
             var from = (Vector3)fear.FrightFrom;
