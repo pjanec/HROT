@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 14:04 hourly check** — merged drone 4 (a NOTE to backend: CE-13356's tracker box and text disagree; drone idle). Quiet otherwise: backend has not yet started the police first-aid handoff (`b5e5eddc2f`); behaviors on TrenchClear / TrenchDefend; ship on CE-13359; tutorial on the showcase. Idle: drone, ui, terrain. ⏳ USER: nothing open.
+
 ⭐ **`2026-12-30` 14:50** — the police first-aid handoff re-dispatched (rule 1a, unstarted) with a SCOPE section (user): every row only at an incident scene — police first aid a step of the incident's SecureScene order (never the policeman's default), walking wounded only to a CCS marker (measured gap: an unscripted incident publishes none — it must), medics only by the HQ's order; a no-incident rail per gate.
 
 ⭐ **`2026-12-30` 14:35** — the police first-aid handoff re-dispatched again (rule 1a, unstarted): row 2 CE-13361 is now the design's walking-wounded chain (told to go to the CCS, treated there), user: *"yes, send walking wounded to the collection point"*.
