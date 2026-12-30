@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 14:20** — the police first-aid handoff RE-DISPATCHED (rule 1a, unstarted) with row 3 **CE-13362 the CCS hand-over** (user: how a carried-out casualty chains to the medics) — measured: the medics' search skips the already stabilised and a medic loads only the man he just treated ⇒ a police-stabilised P1 at the CCS would never be loaded. The user does NOT want a secondary device.
+
 ⭐ **`2026-12-30` 14:00 — R-4466** (user): [backend: CE-13360 police first aid + carry to the CCS, CE-13361 a walking casualty waits for the medic](HANDOFF_Coordinator_To_Backend_Police_First_Aid.md), before CE-15042. Backend's CE-13355…57 landed (`c29f6ada`: `ir-incident-fire` 9/9, `ir-incident-helicopters` 11/11, `ir-incident-medics` red on the P1 bleed-out — this answers it).
 
 ⭐ **`2026-12-30` 13:04 hourly check** — merged behaviors 2, unreal-ig 1, drone 3, ship 2; checks OK. drone: **Living City done bar one row** — CE-15042 (the HQ answers from stock, never re-tasks a patrolling car) ⇒ [steer: backend takes it after CE-13355…57](STEER_Coordinator_To_Backend_CE15042_After_The_Links.md) (same file); drone idle. ship: CE-16039 side-distance BUILT (water vessels only), the approach works, the remaining half named; next CE-13359. behaviors: TrenchClear holds 6 m short of a corner (past the lethal radius), the trench END grenaded like a corner; building sixth-sense untouched. unreal-ig: U-74 the siren sound. Idle: drone, ui, terrain. ⏳ USER: nothing open.
