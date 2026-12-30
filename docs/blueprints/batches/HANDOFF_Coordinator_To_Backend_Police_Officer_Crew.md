@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: the police car's crew are POLICEMEN, not civilians (`2026-12-30`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `135a984d4d`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 ⭐ Your own blocker (`55a8cb3e`): the police cruiser's crew are `Civilian_AdultMale` (`NedTkbCatalog.cs:2555` `const long Crew`), so they flee the blast
 and `ir-dispatch` stays red. ⭐ **Decided by the coordinator** (content, within the design — police at an incident): a patrol policeman type.
