@@ -64,6 +64,65 @@ namespace Fdp.Toolkit.Squad.Command
         /// urgent cases and the walking wounded go; <see cref="CcsPublished"/> 1 once it stands on the map as a <c>CCS</c> Point marker.</summary>
         public System.Numerics.Vector3 Ccs;
         public byte HasCcs, CcsPublished;
+        /// <summary>⭐⭐ <c>CE-13370</c> (§21.6e) — every place the scene plan gave, and which vehicle holds it: the waiting places round <see cref="Rvp"/> and the stands
+        /// (<see cref="PoliceStand"/> and <see cref="AmbulanceStand"/> first). One vehicle, one place, for the whole incident.</summary>
+        public IncidentPlaces Waiting, Stands;
+    }
+
+    [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
+    public struct IncidentPlacePoints { private Vector3 _0; }
+    [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
+    public struct IncidentPlaceHolders { private int _0; }
+    [System.Runtime.CompilerServices.InlineArray(IncidentPlaces.Max)]
+    public struct IncidentPlaceServices { private byte _0; }
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13370</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6e) — a fixed table of places: where each is, which service it is kept for
+    /// (<see cref="Any"/> = anyone) and the network id of the vehicle that holds it (0 = free). 📐 Before, every vehicle of a service was sent to ONE point: two ambulances waited
+    /// 0.9 m apart and the second police car drove onto the first.
+    /// </summary>
+    public struct IncidentPlaces
+    {
+        public const int Max = 8;
+        /// <summary>A place kept for no service in particular.</summary>
+        public const byte Any = 0;
+        public IncidentPlacePoints At;
+        public IncidentPlaceHolders Holder;
+        public IncidentPlaceServices For;
+        public byte Count;
+
+        /// <summary>The value of <see cref="For"/> for a service.</summary>
+        public static byte Of(EmergencyService service) => (byte)((byte)service + 1);
+
+        /// <summary>One more place, unless the table is full or it is nearer than <paramref name="apart"/> (m) to one already there.</summary>
+        public bool Add(Vector3 at, byte forService, float apart)
+        {
+            if (Count >= Max) return false;
+            for (int i = 0; i < Count; i++)
+                if (Vector2.Distance(new Vector2(At[i].X, At[i].Y), new Vector2(at.X, at.Y)) < apart) return false;
+            At[Count] = at; For[Count] = forService; Holder[Count] = 0;
+            Count++;
+            return true;
+        }
+
+        /// <summary>The place <paramref name="vehicle"/> holds, or −1.</summary>
+        public readonly int HeldBy(int vehicle)
+        {
+            if (vehicle == 0) return -1;
+            for (int i = 0; i < Count; i++) if (Holder[i] == vehicle) return i;
+            return -1;
+        }
+
+        /// <summary>The place <paramref name="vehicle"/> holds; else it takes the first free one kept for its service, else the first free one kept for nobody; −1 when none is free.</summary>
+        public int Take(int vehicle, EmergencyService service)
+        {
+            int held = HeldBy(vehicle);
+            if (held >= 0 || vehicle == 0) return held;
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < Count; i++)
+                    if (Holder[i] == 0 && For[i] == (pass == 0 ? Of(service) : Any)) { Holder[i] = vehicle; return i; }
+            return -1;
+        }
     }
 
     /// <summary>⭐ <c>CE-13315</c> — how a request report lands in the incident picture.</summary>
