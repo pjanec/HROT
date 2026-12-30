@@ -242,3 +242,38 @@ as a defect.**
 | ⛔ **it cannot be scenario-proved today** | every row available reads the EMBARK TAG or a POSITION, and both are satisfied by the defect |
 | ⭐⭐ **so the next attempt starts with a RAIL, not a scenario** | a unit rail that calls the boarding path and asserts WHERE `StartOverSide` aims — ⭐ that is directly testable, needs no cue, and would have caught all four of my failed attempts in seconds instead of ~20 minutes a run |
 | ⚠ **do not take another swing at the behaviour first** | 📌 four attempts, four scenario runs, zero signal — because the fixture could not see the thing being changed |
+
+## ✅ `CE-16039` / `CE-16038` — **DECIDED `2026-12-30` by the user: the water route is swim-to-the-side then the seat crossing; the deck walk is PARKED**
+
+> 🔒 **User, verbatim:** *"regarding the boarding from the water to the seat. i lean to the following: 1. swim to the side, then use the existing seat
+> crossing which flies the map like on an invisible ramp directly to his seat. 2. Park the deck walk as a later polish for big ships with walkable
+> decks. In real life, boarding from the water is mostly small boats, where the hop is short and looks fine."*
+
+| | |
+|---|---|
+| ⭐⭐ **①, the accepted route, IS ALREADY BUILT** | `Embarkation.SideDistance` (`Embarkation.cs:631`) measures to the HULL, not the centre, and `EmbarkNodes.cs:193` gates the approach on it ⇒ he swims to the SIDE; the existing seat crossing then carries him to his seat. ⇒ **nothing to build; the row closes** |
+| ⭐ **②, the deck walk, is PARKED — not abandoned** | the climb-then-walk clause (`CE-16039` ②→③) was attempted four times and reverted every time; the user's reasoning retires the need: boarding from the water is small boats, where the hop is short and reads fine. ⭐ It returns as polish **for big ships with walkable decks** |
+| ⚠ **what this means for `CE-16038`** | the freeboard question (a man onto a 2.13 m deck) is part of the same parked polish — ⛔ it is NOT a live defect to chase |
+
+⭐ **The honest note:** I spent four attempts on ②→③ and reported each failure. The decision that retired it took one sentence of the user's domain
+knowledge — ⚠ a reminder to surface a *"is this worth doing at all?"* question earlier, instead of trying harder.
+
+## 🔴 `CE-13359` — **the realism row is RED on the DECK GUNNER: the order's gait reaches ONE of its moves, not all of them** *(ship, `2026-12-30`)*
+
+⭐ The row the user asked for (`usv-harbour-attack` `(R1)`) **works and found a case the live probe missed.** 📐 Measured:
+
+| | |
+|---|---|
+| ⭐ **West / East Gunner** | ✅ Standing throughout; the row passes for them |
+| 🔴 **Deck Gunner** | ⛔ flickers ⇒ `(R1)` FAILS at t 58.75 s |
+| 📐 **his journal** | `t 59.42 move action 1 to (1525,822) **(Embark)**` — the ordered dash, carrying the authored `Upright` · then `t 86.39 move action **11** to (1525,816)` and `t 91.22 move action 11 to (1537,813)` — **no source tag, and not the order's gait** · `t 115.98 SetUpWeapon ended: Success` |
+
+⇒ ⭐⭐ **The gait rides the EMBARK move only.** The order makes other moves and they take the default `Tactical`, so the reflex keeps them and he bounds.
+⚠ **That is a gap in the design as built, not a one-off** — 🔒 the user's words were *"the order itself contains the parameters of how it should be executed"*,
+which means EVERY move the order makes, until its objective is reached.
+
+| ⛔ what I could NOT name, and did not guess | |
+|---|---|
+| **who issues action 11** | ⛔ `WeaponSystemNodes.DeployWeapon` issues NO move at all; the deck walk (`DeckNodes.cs:254`) and the cabin moves (`CabinNodes.cs:79,143`) all pass `source: MoveSource.Embark`, which would print `(Embark)` — these do not. **Unidentified; the next step is to find it, not to patch around it** |
+
+⭐ **(F7) "the missile boat turns away after the strike" fails at the base too** — pre-existing, not from this change (measured: same FAIL with the row stashed).

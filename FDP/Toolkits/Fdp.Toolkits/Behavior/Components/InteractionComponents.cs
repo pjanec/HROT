@@ -116,6 +116,22 @@ namespace Fdp.Toolkit.Behavior.Components
 
     /// <summary>⭐ <c>CE-2151</c> (R-2009) — the role a carrier's seat serves (<c>Gen.Carrier</c>). A <see cref="Passenger"/> seat takes anyone;
     /// a crew seat takes only a boarding that asks for its role (seats by slot: B-b). Crew stay abstract until a type needs them (§7.4 B5).</summary>
+    // ⭐⭐ CE-13359 (R-4465) — MOVED HERE from Hrot.AI.Behaviors.Brains so an AUTHORED ORDER can carry it (the DTOs live in Hrot.Core, which
+    //   cannot see Hrot.AI.Behaviors). 🔒 User, 2026-12-30: "the scenario can specify not just the speed but also the gait … it's part of the
+    //   order". ⭐ Same path SeatRole already travels: authored in Hrot.Core, read by the behaviour nodes.
+    /// <summary>⭐ <c>AQ88</c> B (R-265) — the body a move is made in. 📄 docs/blueprints/Architect_Question_88_Soldier_Speed_And_Retreat_Under_Fire.md §5.</summary>
+    public enum MoveGait : byte
+    {
+        /// <summary>A soldier's default: crouched while THREATENED (<see cref="TacticalGait.Threatened"/>), upright otherwise.</summary>
+        Tactical = 0,
+        /// <summary>Upright whatever happens — a civilian runs upright (§4 B).</summary>
+        Upright = 1,
+        /// <summary>Crouched whatever happens — a CAUTIOUS move (a danger-area crossing).</summary>
+        Crouched = 2,
+        /// <summary>Leave the stance alone — the caller manages it (PeekAndFire's side-steps between hide and peek).</summary>
+        Keep = 3,
+    }
+
     public enum SeatRole : byte
     {
         Passenger = 0,
