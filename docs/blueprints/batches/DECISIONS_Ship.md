@@ -242,3 +242,18 @@ as a defect.**
 | ⛔ **it cannot be scenario-proved today** | every row available reads the EMBARK TAG or a POSITION, and both are satisfied by the defect |
 | ⭐⭐ **so the next attempt starts with a RAIL, not a scenario** | a unit rail that calls the boarding path and asserts WHERE `StartOverSide` aims — ⭐ that is directly testable, needs no cue, and would have caught all four of my failed attempts in seconds instead of ~20 minutes a run |
 | ⚠ **do not take another swing at the behaviour first** | 📌 four attempts, four scenario runs, zero signal — because the fixture could not see the thing being changed |
+
+## ✅ `CE-16039` / `CE-16038` — **DECIDED `2026-12-30` by the user: the water route is swim-to-the-side then the seat crossing; the deck walk is PARKED**
+
+> 🔒 **User, verbatim:** *"regarding the boarding from the water to the seat. i lean to the following: 1. swim to the side, then use the existing seat
+> crossing which flies the map like on an invisible ramp directly to his seat. 2. Park the deck walk as a later polish for big ships with walkable
+> decks. In real life, boarding from the water is mostly small boats, where the hop is short and looks fine."*
+
+| | |
+|---|---|
+| ⭐⭐ **①, the accepted route, IS ALREADY BUILT** | `Embarkation.SideDistance` (`Embarkation.cs:631`) measures to the HULL, not the centre, and `EmbarkNodes.cs:193` gates the approach on it ⇒ he swims to the SIDE; the existing seat crossing then carries him to his seat. ⇒ **nothing to build; the row closes** |
+| ⭐ **②, the deck walk, is PARKED — not abandoned** | the climb-then-walk clause (`CE-16039` ②→③) was attempted four times and reverted every time; the user's reasoning retires the need: boarding from the water is small boats, where the hop is short and reads fine. ⭐ It returns as polish **for big ships with walkable decks** |
+| ⚠ **what this means for `CE-16038`** | the freeboard question (a man onto a 2.13 m deck) is part of the same parked polish — ⛔ it is NOT a live defect to chase |
+
+⭐ **The honest note:** I spent four attempts on ②→③ and reported each failure. The decision that retired it took one sentence of the user's domain
+knowledge — ⚠ a reminder to surface a *"is this worth doing at all?"* question earlier, instead of trying harder.
