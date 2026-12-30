@@ -118,7 +118,7 @@ namespace Hrot.AI.Behaviors.Brains
             bool byGangway = !ship.IsNull && Fdp.Toolkit.Motion.Gangways.Of(world, ship, out _, out _);
             if (byGangway && p.Started == 0 && DeckNodes.ByTheGangway(world, self, ship, out int gwSlot, out var gangway))
             {
-                var over = DeckNodes.GoAboard(self, world, ship, gwSlot, gangway, p.Speed > 0f ? p.Speed : DefaultSpeed);
+                var over = DeckNodes.GoAboard(self, world, ship, gwSlot, gangway, p.Speed > 0f ? p.Speed : DefaultSpeed, p.Gait);   // ⭐ CE-13359 — the gangway walk is part of the order
                 if (over != NodeStatus.Success) return over;
             }
 
