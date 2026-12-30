@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 15:30** — S6 order approved (user: *"Order is fine"*) and extended: E15 armed street robbery + escape / chase, E16 gang war with an armed response unit (the combat stack reused; police fire only when in danger — self-defence exists, defence of others + the challenge are new); risk 5 three sides at once. Next: a lane measures risk 3 (the staged crash) before E1 is dispatched.
+
 ⭐ **`2026-12-30` 15:10 — R-4467** (user): [Living City S6 — everyday calls and situations](../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md) recorded with an inventory: E1 traffic accident · E2 window rescue by ladder · E3 street fight · E4 shop robbery · E5 dog attack · E6 escaped buffalo · E7 stadium crowd panic (stands alone) · E8–E14 smaller calls; shared new piece the ARREST (Surrender + Custody exist); four risks to measure first. ⏳ USER: approve the order / first slice.
 
 ⭐ **`2026-12-30` 14:04 hourly check** — merged drone 4 (a NOTE to backend: CE-13356's tracker box and text disagree; drone idle). Quiet otherwise: backend has not yet started the police first-aid handoff (`b5e5eddc2f`); behaviors on TrenchClear / TrenchDefend; ship on CE-13359; tutorial on the showcase. Idle: drone, ui, terrain. ⏳ USER: nothing open.

@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30
+updated: 2026-12-30 (E15 / E16 armed crime added, user)
 build-state: DESIGN — ideas recorded and inventoried (user `2026-12-30`); nothing approved to build; the UML per slice comes before dispatch
 current-answer: §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces · §5 risks to measure first · §6 suggested order
 stale-below: nothing
@@ -28,6 +28,11 @@ streets, like a buffalo … people panicking and police hunting it … a crowd o
 … the simulator should be creating such situations, not just them to be responded to, but as a situation that can be observed, for example, from a UAV … Please
 record these ideas. And check what they might require."*
 
+🔒 User, then: *"Order is fine, but maybe we can add some more … armed criminals situations. Either the robber escaping or some act of armed robbery on the street,
+in some side street. And then the police chasing the robber, or it could be a gang. There could be a gang war, some shootout, and the police trying to fight them.
+That would reuse all the combat features we are having in the HROT almost for free. Just the players might look differently and the police might be driven by
+different codecs, like not to kill the enemy at any cost, only when in danger."* (⇒ E15, E16, the police use-of-force piece, risk 5)
+
 ## 1. INVENTORY *(2026-12-30)*
 
 Queries run: graph `search_graph name_pattern` (label Class) for `.*(Animal|Dog|Herd|Zoo|Stray).*`, `.*(Crowd|Stampede|Crush|Bottleneck|Evacuat|Egress|Exit|Density).*`,
@@ -44,7 +49,9 @@ Queries run: graph `search_graph name_pattern` (label Class) for `.*(Animal|Dog|
 | ladders: template ladders + PLACED ladder entities (`Obstacle_Ladder` 8827), the ladder links (any wall, to a window within reach), every person may climb | Link Traversal LT-12, `LadderLinks.cs` (⚠ bake time only) | the window rescue |
 | vehicle against vehicle (stop · crush · push), a vehicle hurting a person (RM-1), the crew of a destroyed vehicle killed | Vehicle Collisions, Checkpoint & Ramming | the traffic accident |
 | the witness call (PL-8), the pattern of life | `pl-witness`, Pattern of Life | who calls, and how often calls happen |
-| ⛔ NOT found | — | an arrest drive to the station · a foot chase / car pursuit · a robber · civilians fighting EACH OTHER · a tow truck · a runtime-raised ladder · a stadium terrain · crowd-crush injuries · pedestrian crowd steering in SimHost (dtCrowd was Stride-only, capped 128 — Civilians §130) |
+| police use of force: `RoeForceLevel` Warn / NonLethal / Lethal; the police default NonLethal; **self-defence lifts the cap against THAT target only** (AW-18, `ForceLevels.cs:12`); the `EscalationLadder` (warn → warning shot → …) | `Roe.cs:27`, `ForceLevels.cs`, `EscalationLadder.cs` | E15 / E16: police fire only when in danger |
+| the whole combat stack — infantry squads, fire and movement, cover, suppression, hit location, injuries, vehicles | the military features | E16's gangs and the armed response unit — almost for free (user) |
+| ⛔ NOT found | — | an arrest drive to the station · a foot chase / car pursuit · a robber · civilians fighting EACH OTHER · a tow truck · a runtime-raised ladder · a stadium terrain · crowd-crush injuries · a "defence of others" rule (a policeman firing because a CIVILIAN or a colleague is threatened — self-defence covers only himself) · gang / armed-response types and kits · pedestrian crowd steering in SimHost (dtCrowd was Stride-only, capped 128 — Civilians §130) |
 
 ## 2. The picture
 
@@ -59,6 +66,7 @@ graph TD
   SMALL --> MED["medics / CCS chain (EXISTING + CE-13360…62)"]
   SMALL --> RESC["fire: window RESCUE by ladder (NEW play over existing ladders)"]
   SMALL --> HUNT["police vs an animal (NEW play over existing fire + AN-12)"]
+  SMALL --> ARU["armed response unit (NEW type; EXISTING squad plays) under the POLICE ROE: fire only when in danger"]
 ```
 *What the picture shows that prose hid: almost every call is a SITUATION + the EXISTING small incident; the new pieces are few and shared — the arrest is used
 by four calls, and a situation must also stand alone, with no response at all (the user: the simulator creates situations, not only answers them).*
@@ -74,6 +82,8 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | **E5** | **dog attacking people** (user) | a stray or guard dog turns on passers-by | police come; people get away; the dog is driven off, caught, or shot | ✅ the dog (AN-5), animals destructible + neutral (AN-12), melee bite, civilians flee · ⭐ "attack people" as a stray's behaviour (beyond guarding its yard), a police play against an animal |
 | **E6** | **escaped zoo animal — a buffalo** (user) | it runs through the streets; people panic and scatter; cars stop | police follow and hunt it (or herd it into a yard) | ✅ the animal brain (panic zone), breaks a small fence (AN-7), civilians panic · ⭐ a BUFFALO species (the Unreal model exists — TKB + kit), a loose-animal play, the police hunt |
 | **E7** | **crowd panic at a stadium or square** (user) | a fire, an explosion, an aircraft crash; the crowd runs for the exits and jams at the gates | ⭐ may have NO response at all — a situation to watch from a UAV; optionally police and medics afterwards | ✅ panic + flee, doors, walls, the blast / fire / crash causes · ⭐ crowd steering where many people press through a narrow gate (§5 risk 2), a stadium terrain or a walled square, optionally crush injuries |
+| **E15** | **armed robbery in a side street + the escape** (user) | a robber (or two) threatens a passer-by with a gun, takes the bag, runs — on foot or to a waiting car; a witness calls | cars converge; a foot chase or a car pursuit (E10); he is cornered, challenged ("Police — drop it!"), surrenders and is arrested — or raises the gun and is shot in self-defence | ✅ ArmedHostile, Surrender, Custody, the police ROE and self-defence, priority driving, combat · ⭐ a robber play (threaten · take · flee), the foot chase, the challenge, the arrest, a getaway driver |
+| **E16** | **gang war / shootout** (user) | two gangs fight in a street with guns; civilians flee and shelter; calls pour in | the first patrols contain (cover, the cordon, warn people away) and fire only when in danger; an ARMED RESPONSE UNIT comes and fights the gang that keeps shooting; the wounded to the CCS chain; arrests after | ✅ **the military combat stack almost for free** (squads, fire and movement, cover, suppression, injuries), civilians flee / shelter, the cordon, the medics · ⭐ gang and armed-response TYPES and kits (the look), three sides (gang A · gang B · police, civilians neutral — risk 5), "defence of others" for the police, the armed-response team (an infantry squad play under the police ROE) |
 | E8 | person collapses in the street | a passer-by calls | the ambulance alone | ✅ almost all — the smallest everyday call |
 | E9 | shoplifter held by a store guard | the guard calls | one car collects him: arrest, back of the car, the station | ⭐ only the arrest — the smallest arrest case |
 | E10 | car chase | a patrol spots a stolen car; it flees | priority driving through traffic, a second car blocks ahead, the stop, the arrest | ✅ priority driving, StopAtSignal · ⭐ a pursuit, a roadblock car |
@@ -89,6 +99,9 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | ⭐ **ARREST** — cover · the order · `Surrender` · `Custody` · escort to the car · seat him · drive to the police station · hand over | E3 E4 E9 E10 (E5 for a dog's owner) | ✅ Surrender + Custody exist; ⭐ the escort, the seat in the back, the station hand-over |
 | ⭐ **the SMALL incident** — the same machine with a size: one or two cars, no helicopters, maybe one ambulance / engine | E1 E3 E4 E5 E6 E8–E14 | ✅ the incident machine; ⭐ a size / kind on the call so the HQ sends little |
 | ⭐ **a patrol SEES it** — a patrolling car notices a disturbance in sight, stops, its officers get out and report it as a call | E3 E10 E11 | ✅ patrol, sensors, the HQ's picture; ⭐ "a disturbance is a thing a policeman notices" |
+| ⭐ **POLICE USE OF FORCE** — not to kill at any cost, only when in danger (user): the police default NonLethal; self-defence lifts it against THAT target (exists); ⭐ add **defence of others** (a civilian or a colleague threatened by that man lifts it too) and the **challenge** before lethal force ("Police — drop the weapon", a callout, a pause) | E3 E4 E15 E16 | ✅ `RoeForceLevel`, `ForceLevels` (AW-18), `EscalationLadder`; ⭐ defence of others, the challenge |
+| ⭐ **ARMED RESPONSE UNIT** — a police tactical team: rifles, vests, an infantry squad's plays (fire and movement, cover, room clearing) under the POLICE ROE | E4 E15 E16 | ✅ every squad play; ⭐ the type, its kit, the HQ sending it when a call says "shots fired" |
+| ⭐ **CRIMINAL / GANG types** — armed civilians in civilian clothes, a side of their own | E4 E15 E16 | ✅ ArmedHostile, the soldier types' weapons; ⭐ the types and kits (ui / unreal-ig looks) |
 | ⭐ **situations that stand alone** — each situation runs with NO response and is worth watching (a UAV, the film) | all, E7 first | 🔒 the user's principle (R-4467) |
 | ⭐ **everyday calls from the pattern of life** — at a low rate, by place and hour (bars at night, shops by day), never scripted | all | ✅ Pattern of Life; ⭐ the rate table |
 
@@ -100,11 +113,13 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 2 | ⚠ crowds through a bottleneck — dtCrowd was Stride-only (128 agents); SimHost persons move by `HumanGait` | E7's jam at the gate only appears if people push against each other | 300 civilians fleeing through one 3 m gate: do they queue and press, or pass through each other? |
 | 3 | a crash in SUMO traffic | SUMO never crashes by itself | can an inject make two SUMO cars collide and leave the traffic as wrecks? |
 | 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? |
+| 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
 
-## 6. Suggested order *(a lean, not approved)*
+## 6. Suggested order *(user `2026-12-30`: "Order is fine" — with E15 / E16 added as step 4)*
 
 1. **E1 traffic accident** — the closest to what exists (the incident, smaller), and the user's first pick.
 2. **E2 window rescue** — after risk 1 is measured.
 3. **the ARREST + E9 shoplifter + E3 street fight** — the arrest first, then its two smallest users.
-4. **E7 crowd panic** as a standing situation (after risk 2), **E5 / E6 animals**.
-5. the rest (E4, E8, E10–E14) as scenarios over the shared pieces.
+4. **armed crime: E15 the street robbery and its escape, then E16 the gang war** — on the arrest, the chase and the police use of force (after risk 5).
+5. **E7 crowd panic** as a standing situation (after risk 2), **E5 / E6 animals**.
+6. the rest (E4, E8, E10–E14) as scenarios over the shared pieces.
