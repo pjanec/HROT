@@ -31,6 +31,94 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(25f, Vector2.Distance(new Vector2(diag.X, diag.Y), new Vector2(house.X, house.Y)), 3);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18115</c> (R-4459) — the stand is clear of the EDGE of every fire of the house, on the line the engine comes by: a big room pushes it back by its radius, a second burning
+        /// room on the near side pushes it further, one far off counts for nothing; no fire ⇒ the plain stand-off. 🔴 Red-proofs: the spot's radius dropped · only the first spot kept.
+        /// </summary>
+        [Fact]
+        public void CE18115_TheEngineStandsClearOfTheEdgeOfEveryFireOfTheHouse()
+        {
+            using var w = FireWorld(out var house);   // (100, 100)
+            var from = new Vector3(300f, 100f, 0f);
+            float Back() => FirefightBehavior.ClearOfFires(w, 100.0, from, house, 25f, 15f);
+            Assert.Equal(15f, Back(), 3);                                        // nothing burns
+
+            void Fire(float x, float y, float radius)
+            {
+                var e = w.CreateEntity();
+                w.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                var f = new FireState();
+                f.TryAdd(new FireSpot(x, y, 1f, radius, (SimInstant)90.0, 300f, 1f), 90.0);
+                w.AddComponent(e, f);
+            }
+            Fire(100f, 100f, 14f);                                               // the market hall: half of its 24 x 16 m diagonal
+            Assert.Equal(29f, Back(), 2);
+            Fire(200f, 100f, 14f);                                               // another house, 100 m on
+            Assert.Equal(29f, Back(), 2);
+            Fire(112f, 104f, 5f);                                                // the next room, on the engine's side
+            float back = Back();
+            Assert.True(back > 30f, $"{back}");
+            var stand = FirefightBehavior.StandOff(from, house, back);
+            Assert.Equal(20f, Vector2.Distance(new Vector2(stand.X, stand.Y), new Vector2(112f, 104f)), 2);   // 5 m room + 15 m
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-18115</c> ② — a driving engine stops the moment it is 15 m off the edge of a fire of the house, wherever its road brought it, and not before. 📌 ir-incident-fire: it missed its
+        /// point, drove on along the burning wall and round again. 🔴 Red-proof: the check dropped ⇒ it is still driving 6 m from the fire.
+        /// </summary>
+        [Theory]
+        [InlineData(135f, 1)]    // 21 m off the edge: drives on
+        [InlineData(120f, 2)]    // 6 m off: stops, the crew gets out
+        public void CE18115_ADrivingEngine_StopsAtTheFiresEdge(float x, int stage)
+        {
+            using var w = FireWorld(out var house);
+            var holder = w.CreateEntity();
+            w.AddComponent(holder, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var f = new FireState();   // the behaviour reads world.SimulationTime (0 here)
+            f.TryAdd(new FireSpot(100f, 100f, 1f, 14f, (SimInstant)0.0, 300f, 1f), 0.0);
+            w.AddComponent(holder, f);
+            var engine = w.CreateEntity();
+            w.AddComponent(engine, new SimTransform { Position = new Vector3(x, 100f, 0f), Rotation = Quaternion.Identity });
+            w.AddComponent(engine, new Fdp.Toolkit.Behavior.Components.LocomotionChannel { ActiveAction = 1, Status = Fbt.NodeStatus.Running });
+            var p = new FirefightParams { Target = house, StandOffMetres = 15f, SearchMetres = 25f, Seconds = 900f };
+            var s = new FirefightState { Started = 1, StartedAt = (SimInstant)0.0, Stage = 1 };
+            FirefightBehavior.Run(ref p, ref s, engine, w);
+            Assert.Equal(stage, s.Stage);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-18115</c> ③ — the monitor follows its fire: the first room out, the running order is given anew at the next room. 📌 ir-fire-response: it played on the first fire it
+        /// picked for good. 🔴 Red-proof: the re-lay dropped ⇒ the order still holds the first room's point.
+        /// </summary>
+        [Fact]
+        public void CE18115_TheMonitor_GoesOnToTheNextFire()
+        {
+            using var w = FireWorld(out var house);
+            var holder = w.CreateEntity();
+            w.AddComponent(holder, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var first = new FireSpot(100f, 100f, 1f, 4f, (SimInstant)0.0, 300f, 1f);
+            var next = new FireSpot(100f, 115f, 1f, 4f, (SimInstant)0.0, 300f, 1f);
+            var f = new FireState(); f.TryAdd(first, 0.0); f.TryAdd(next, 0.0);
+            w.AddComponent(holder, f);
+            var engine = w.CreateEntity();
+            w.AddComponent(engine, new SimTransform { Position = new Vector3(120f, 98f, 0f), Rotation = Quaternion.Identity });
+            w.AddComponent(engine, new Fdp.Toolkit.Behavior.Components.WeaponChannel());
+            var p = new FirefightParams { Target = house, StandOffMetres = 15f, SearchMetres = 25f, Seconds = 900f };
+            var s = new FirefightState { Started = 1, StartedAt = (SimInstant)0.0, Stage = 3 };
+            FirefightBehavior.Run(ref p, ref s, engine, w);
+            Assert.True(OrderedPoint(w, engine).Y < 105f, "it begins with the nearest room");
+            var left = new FireState(); left.TryAdd(next, 0.0);
+            w.SetComponent(holder, left);
+            FirefightBehavior.Run(ref p, ref s, engine, w);
+            Assert.True(OrderedPoint(w, engine).Y > 108f, "and goes on to the one still burning");
+        }
+
+        private static unsafe Vector3 OrderedPoint(EntityRepository w, Entity e)
+        {
+            ref var ch = ref w.GetComponentRW<Fdp.Toolkit.Behavior.Components.WeaponChannel>(e);
+            return (Vector3)System.Runtime.CompilerServices.Unsafe.As<byte, Fdp.Toolkit.Combat.Executors.FireAtPointParams>(ref ch.Params[0]).Point;
+        }
+
         // ───────────────────────── CE-13331 FR-4 — the water order ─────────────────────────
 
         private static EntityRepository FireWorld(out Vector3 house)

@@ -75,6 +75,27 @@ public sealed class CordonClosesTheRoadsInTests
         }
     }
 
+    /// <summary>⭐ <c>CE-15046</c> — from the CALL a major incident's inner area closes the roads through it, with no cordon yet; a traffic accident closes none (its queue passes).
+    /// 🔴 Red-proof (compiles): the incident's circle dropped ⇒ the first row closes nothing (📐 <c>ir-incident-medics</c>: the ambulance drove through the bombed square).</summary>
+    [Theory]
+    [InlineData(Fdp.Toolkit.Squad.Command.IncidentKind.Major, true)]
+    [InlineData(Fdp.Toolkit.Squad.Command.IncidentKind.TrafficAccident, false)]
+    public void CE15046_FromTheCall_NoRoadLeadsThroughAMajorIncident(Fdp.Toolkit.Squad.Command.IncidentKind kind, bool closes)
+    {
+        using var w = new EntityRepository();
+        w.RegisterComponent<Fdp.Toolkit.Squad.Command.IncidentPicture>();
+        var source = new CordonClosureSource();
+        source.Refresh(w);
+        int before = source.Version;
+        w.AddComponent(w.CreateEntity(), new Fdp.Toolkit.Squad.Command.IncidentPicture
+            { Id = 1, State = Fdp.Toolkit.Squad.Command.IncidentState.Called, Kind = kind, Point = new Vector3(SceneX, SceneY, 0f) });
+        source.Refresh(w);
+        Assert.Equal(closes, source.Version != before);
+        var closed = new List<string>();
+        source.AddClosedEdges(w, LivingTownNet(), closed);
+        Assert.Equal(closes, closed.Count > 0);
+    }
+
     /// <summary>⛔ A cordon that has not been planned yet (no radius) closes nothing — the town keeps driving.</summary>
     [Fact]
     public void CE13320_WithNoRadiusYet_NothingIsClosed()

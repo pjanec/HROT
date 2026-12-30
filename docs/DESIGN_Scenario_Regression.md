@@ -278,6 +278,7 @@ the verdict leaves the process **by its exit code** — the command line and a C
 | `report` | ⭐ `CE-4676` (backend, `2026-11-22`; the LLM commander): the n-th report the brain node's inbox SAW (`SquadReportLog`) — sent `by` a unit (the sender), `target` the addressee, `is` its kind or kinds (`Contact` · `Spot` · `Sitrep` · `Lace` · `Progress` · `Request`) — at the time the inbox took it. 📌 `"anchors": {"spotted": {"on": "report", "target": "Platoon", "is": ["Spot", "Contact"]}}` — the first SPOT into the platoon. ⚠ the editor tier only (a live repository; a cluster node's log is not served) | `ScenarioVerification.ReadReports` over `SquadReportLog` |
 | `request` | ⭐ CE-2504 (`2026-12-04`, [DESIGN_Malfunctions](designs/malfunctions/DESIGN_Malfunctions.md) §8b): the LATEST outcome of a `malfunction` request a do-row sent to `who` has a status in `is` (`Applied` · `Refused` · `Pending`, or a list) and, with `reason: [op, text]`, a matching reason — `{"on": "request", "who": "Rangefinder", "is": "Refused", "reason": ["contains", "not in this type"]}` | the world's outcome log (`GET /edits/{requestId}`) |
 | `blast` | the n-th burst `by` a unit, `where` it matches (`"warheadSource": ["contains", "M67"]`) | `CombatReport.Detonations` rows |
+| `field` … `sinceEach` | ⭐ CE-13049 (the trench realism steer, row 2): `"sinceEach": {field cue}` — each unit is judged only FROM the first sample at which the inner field cue held FOR HIM, and from then on whatever it does (sticky per unit); `never {field z > 1.4, sinceEach {FightingPositionOccupant.Depth > 0.5}}` = "an attacker who got in never stands on top again". ⛔ Not `since` — that key names a TIME on `heading` / `grows` (CE-4774, CE-13290) | `ConditionBook.SinceOpen` |
 | `blast` … `victims` | ⭐ CE-13049 (the trench realism steer): `"victims": {"who": names, "within": m}` — only the bursts with a LIVE unit of that name within `m` (0…15) of the burst point when it was first seen, hurt or not; `never {blast by Squad 2, victims Squad 2 within 5}` = "no friend in its radius" | the verifier records the live units within 15 m of each burst as it reads it (`ConditionBook.NearBurst`) |
 | `field` | `who`'s component value at `path` (`Health.Current`, `CivilianState.Mode`) compares by `op` (`== != < <= > >= in contains`; value `"$now"` = the sim time) — for `any` (default), `all`, `atLeast:n` or ⭐ CE-13290 `atLeast:P%` of the units named (one parser, every cue that takes a `quantifier`) | the `/entities/{id}` dump |
 | `near` `task` `side` `health` `embark` `gesture` `hit` | as in a take (Film Director §4) | `AnchorBook.HoldsFor` |
@@ -1883,3 +1884,27 @@ held a fresh `summary.json`; and that summary said **`pass 5 of 5`** — ⛔ **f
 | ⚠ **do not take `summary.json` from the newest directory** | a dead run writes none, so the newest is an EARLIER run's — name the directory, or match the count you expect |
 | ⭐ **after merging another lane, BUILD before launching a long suite** | this is the third stale-binary trap's sibling: there the dependency graph was stale, here the CODE was half-merged — the callers arrived before the file |
 
+
+
+## ⭐⭐ `crossing` — **a cue that sees a LINK TRAVERSAL happen** *(ship, `2026-12-30`, `CE-13366`, coordinator steer)*
+
+⭐ Boarding, a ladder, a shore link, a lift and the boat-side climb all cross by **`LinkTraversal`**, and until this cue **nothing in the grammar could see one**.
+
+```json
+{ "name": "he crosses the side", "on": "crossing", "who": "Swimmer Low", "is": "OverSide" }
+{ "name": "someone goes up the ladder near the window", "on": "crossing", "who": "*Rifleman", "is": "Ladder", "point": [120, 300], "m": 3 }
+```
+
+| key | |
+|---|---|
+| `who` | the units, as every cue |
+| `is` | the `TraversalKind` by name — `OverSide`, `Ladder`, `Climb`, `Door`, `Jump`, `Fly`, `Walk` (case-insensitive). Omit for any |
+| `point` + `m` | ⭐ **either END** of the crossing within `m` (default 2 m). ⚠ The grammar has ONE point per cue and `to` is already a NAME elsewhere, so a row says *"he crossed near HERE"* — ⛔ it cannot pin both ends at once |
+
+| ⛔ why it is LATCHED, and it matters | |
+|---|---|
+| ⭐⭐⭐ **a crossing is TRANSIENT (~3 s)** | the cue records every one **the tick it appears** and keeps it, so a row can ask about one long finished. ⭐ It is therefore true EVER AFTER — ⛔ it is not a "is he crossing now?" cue |
+| 📌 **the trap it replaces** | a `field` row on `LinkTraversal.To.X` is accepted by the gate and then **ALWAYS RED** — a false FAIL, because the component is usually absent when the row is judged (§26's fifth trap) |
+| ⚠ **keyed by NETWORK id** | 📌 measured: keying the latch by `Entity.Index` made it unfindable (`UnitsNamed` yields network ids, resolved with `new EntityRef(id).Resolve(world)`) and every row a silent false FAIL |
+
+⭐ **Red-proved** on `pc-side-climb`: `is: OverSide` ⇒ 1/1 PASS at t 7 s · `is: Ladder` ⇒ 0/1 FAIL.

@@ -487,6 +487,44 @@ kill (CE-2197), so it never reached the wall. The runs vary; the table's tank ru
 
 ✅ Rail `CarKinematicsSystemTests.CE4041_AHullDrivesUpARampItCanClimb_NeverHeld` (a tank up a HEIGHT-GRID hillside, flat then 0.3 m/m — the ridge's own ground model), red with the centre-relative rise; `CarKinem` + `Terrain` rails 537/537. ⚠ On a SLAB ramp (a prism over flat ground) `SurfaceZ` hinted with the centre's height returns the ground UNDER the slab once a corner is a step above it — a hull on a built ramp steeper than StepHeight ÷ (L/2) is still not covered; the terrain uses height grids, and no scenario has such a ramp.
 
+### 5f.2 Amended — the PATH can be wrong too: a held hull swings wide (`CE-18116`, `2026-12-30`, tutorial — cross-lane, user)
+
+🔒 User: *"maybe the car stuck recovery code is too dumb?"* · *"fix both here"*
+
+📌 **Measured:** `lc-showcase-square`, a police car (4.6 × 2.04 m) in a street 21.6 m wide: held at one shop corner five times in 40 s, each round about 8 s, always at (660.3, 492.6). Rebuilt as a rail: a path
+0.2 to 0.8 m clear of a building's corner that turns up to 1 m early; 6 of 32 variants stood for good. ⛔ §5f's caption *"the path is kept; it was never wrong"* is SUPERSEDED for this case: the navmesh keeps a disc clear, not a hull.
+
+```mermaid
+sequenceDiagram
+    participant K as CarKinematicsSystem
+    participant R as HullRecovery
+    participant C as HullClearance
+    K->>R: held 0.5 s ⇒ Begin (full lock, or STRAIGHT when the last full-lock try was held within 0.5 m)
+    loop every 0.25 m backed
+      K->>R: Rewound(nav): the path progress goes back with the hull
+      K->>R: FindWayOn
+      R->>C: Touches (hull + 0.1 m a side)? ⇒ back further
+      R->>C: WayOnClear, 3 hull lengths past the held spot: the path, then the path shifted 0.5 … 3 m to either side
+      C-->>R: the least shift that is clear ⇒ WideM, until 2 hull lengths past the spot
+    end
+    K->>K: drives on: its aim point is shifted by WideAt until WideUntilS, then the path itself
+```
+
+*Caption:* the exit test now has a CHOICE of ways on, and judges each from where the hull really stands; before, it could only say yes or no to the one path.
+
+| rule | why |
+|---|---|
+| the way on must be clear for the metres backed + **3 hull lengths** | it stopped after one aligned hull length, before the corner |
+| a hull (+ 0.1 m a side) still **touching** the wall is not clear | the step guard lets a touching hull move, so the rehearsal passed through the wall it was held at |
+| the **path progress goes back** by the metres backed, the watchdog's best progress with it | after 8 m of backing it aimed past the corner and cut it again |
+| the rehearsal starts **from rest** | a slow hull looks nearer and steers harder than one at full speed |
+| a full-lock try held within **0.5 m** does not count; the next goes **straight** and always counts | beside a wall full lock swings the hull's end into it, to either side: three tries were gone in 0.2 s |
+| the shift is bound to the trajectory it was chosen on | a replanned path starts unshifted |
+
+⚠ Not built: nothing remembers the spot across a NEW order. A box with no way out is still given up after 3 counted tries, and a behaviour that orders the same goal again starts afresh.
+
+✅ Rail `CarKinematicsSystemTests.CE18116_ACarOnAPathTooCloseRoundACorner_SwingsWide_AndArrives` (the six that stood), red-proved: no shift ⇒ 6 of 6 red · progress not taken back ⇒ 5 · a try held at once counted ⇒ 2.
+
 ## 5g. A wreck never moves, and a vehicle that is not driving is never pushed — `CE-3287` (`2026-10-20`, backend; R-3026)
 
 🔒 User, `2026-10-20`: *"I have seen destroyed vehicle still moving, maybe being pushed by people coming close"* · *"parked vehicles should not be pushed either"*

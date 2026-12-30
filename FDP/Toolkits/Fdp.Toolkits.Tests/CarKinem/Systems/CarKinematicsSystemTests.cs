@@ -1237,6 +1237,47 @@ namespace CarKinem.Tests.Systems
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-18116</c> (user, `2026-12-30`: <i>"maybe the car stuck recovery code is too dumb?"</i>) — a car whose PATH runs too close round a building's corner is held there, backs
+        /// out, SWINGS WIDE past the corner and arrives. 📌 lc-showcase-square: a police car drove into one shop corner five times in 40 s, in a street 21.6 m wide; these six stood for good.
+        /// 🔴 Red-proofs: <c>WideAt</c> = 0 · the progress not taken back (<c>Rewound</c>) · the try held at once counted ⇒ rows red.
+        /// </summary>
+        [Theory]
+        [InlineData(1.2f, 0f, 5f)]
+        [InlineData(1.2f, 1f, 5f)]
+        [InlineData(1.2f, 1f, 10f)]
+        [InlineData(1.5f, 1f, 5f)]
+        [InlineData(1.5f, 1f, 10f)]
+        [InlineData(1.8f, 1f, 5f)]
+        public void CE18116_ACarOnAPathTooCloseRoundACorner_SwingsWide_AndArrives(float offTheWall, float turnsEarly, float speed)
+        {
+            var south = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 4.6f; car.Width = 2.04f;   // the police Defender's hull
+            var (repo, e, pool) = HullWorld(new Vector2(-offTheWall, 34f), south,
+                new[] { new Vector3(-offTheWall, 34f, 0f), new Vector3(-offTheWall, 10f + turnsEarly, 0f), new Vector3(30f, -20f, 0f) }, startSpeed: 5f);
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = speed; repo.SetComponent(e, nav);
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            float deepest = 0f;
+            bool held = false;
+            int arrivedAt = -1;
+            for (int i = 0; i < 30 * 60 && arrivedAt < 0; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                deepest = MathF.Max(deepest, CornerDepth(repo, e));
+                held |= repo.GetComponent<FrustrationTicks>(e).WallHeldSeconds > 0f;
+                if (repo.GetComponent<NavState>(e).HasArrived == 1) arrivedAt = i;
+            }
+            var end = repo.GetComponent<SimTransform>(e).Position;
+            Assert.True(held, "the corner never held it — the case proves nothing");
+            Assert.True(arrivedAt >= 0, $"never arrived in 30 s — at ({end.X:F1}, {end.Y:F1}), recoveries {repo.GetComponent<FrustrationTicks>(e).Recoveries}");
+            Assert.True(deepest <= 0.05f, $"a corner stood {deepest:F2} m inside the block");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-5052</c> — a hull TURNING beside a building's convex corner never swings its long side onto it: 📐 live (Stechovice) a recovery reversing
         /// while turning put a house's corner ~1 m inside an M1's left-rear quarter, between the traced corners, and held it there both ways for good.
         /// A hull whose side already crosses the wall may still turn back out.

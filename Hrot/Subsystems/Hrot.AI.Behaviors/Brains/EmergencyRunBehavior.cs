@@ -135,11 +135,10 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 Leg.ToRvp => RoadUse.InTrafficPriority,                  // out: always priority (beacon + siren)
                 Leg.Home  => carriesCasualty ? RoadUse.InTrafficPriority : RoadUse.InTraffic,   // ⭐ CE-13325
-                // ⭐ CE-3933 (tutorial's showcase note row 1) — inside the cordon still OUR OWN path (never a SUMO handover: the cordon closes SUMO there), but ON THE
-                //   STREET. 📐 With Never, lc-showcase-square's police car drove along the shop fronts from the RVP, caught on a shop corner 100 m short of its stand
-                //   and was rammed dead by the cars behind it; with StronglyPrefer it is at its stand at ~178 s and no police car is lost.
+                // ⭐ CE-18116 (user, 2026-12-30: "if the road leads to the incident, why the vehicles go different way?") — our own planner, but ALONG THE STREET. ⛔ Was Never: "SUMO is closed
+                //   in there" had become "stay off the road", so it drove along the shop fronts and caught on a corner (lc-showcase-square)
                 Leg.ToStand or Leg.ToExitRoad => RoadUse.StronglyPrefer,
-                _         => RoadUse.Never,                              // the bay legs (out of / into the station) are off the street
+                _         => RoadUse.Never,                              // the bay legs: off the road, in and out of the building
             };
         }
 
@@ -161,6 +160,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-13364 — out of the bay is a SHORT way to the road (§16a), never the trip. Where SUMO drives, the traffic takes it from beside its lane, or refuses it and it
             //   drives on by itself (CE-9020 ③), so the leg has nothing to do. 📐 Its goal was the rendezvous: every emergency vehicle drove its WHOLE way out by itself, across
             //   yards, beacon and siren dark (`SUMO took vehicle` never named one)
+            //   ⚠ The roads keep out of a major incident's inner area from the call on (CordonClosureSource, CE-15046): 📐 the hospital's route ran through the bombed square
             if (leg == Leg.OutOfBay && s.Issued == 0 && TrafficRuns(world)) { Advance(ref s, Leg.ToRvp); return NodeStatus.Running; }
 
             // ⭐ AtRvp is a WAIT, not a move: staged, engine running, until CALLED IN. ⛔ Never a timer — the dispatch HQ (CE-13315) orders it
@@ -243,7 +243,10 @@ namespace Hrot.AI.Behaviors.Brains
             if (leg is Leg.ToRvp or Leg.ToStand && s.Issued != 0 && world.HasComponent<SimTransform>(self))
             {
                 var now2 = world.GetComponentRO<SimTransform>(self).Position;
-                if (Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y)) <= OnStandM)
+                float left = Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y));
+                // ⭐ and a wreck in its way near the stand: it stops short of it, there (an accident's own wrecks it goes round)
+                if (left <= OnStandM || (leg == Leg.ToStand && left <= StopShortM && p.RoundStep == Vector3.Zero 
+                    && (IncidentScene.WreckAhead(world, self) || IncidentScene.WreckOn(world, goal))))
                 {
                     LocomotionMoveTo.Stop(world, self);
                     Advance(ref s, Next(leg));
@@ -299,6 +302,9 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13364</c> — this near its goal it IS there, though its move has not ended (m).</summary>
         public const float OnStandM = 4f;
+
+        /// <summary>⭐ <c>CE-13364</c> — this near its stand, a wreck in its way ends the drive (m).</summary>
+        public const float StopShortM = 30f;
 
         /// <summary>⭐ <c>CE-13364</c> — how fast it drives beside an accident (m/s), how near a point beside the wrecks counts as reached, and how close to the wrecks its straight
         /// way may pass (m).</summary>

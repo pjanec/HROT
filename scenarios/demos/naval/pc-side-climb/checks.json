@@ -35,6 +35,20 @@
     "is": true
    },
    "before": 5
+  },
+  {
+   "name": "(C1) CE-13366 \u2014 he CROSSES THE SIDE: the boat-side climb is a LinkTraversal, and until this cue nothing in the grammar could see one (a `field` row on it is accepted and then always red, because a crossing lives ~3 s). Recorded the tick it starts, so it is seen even though it is long over",
+   "on": "crossing",
+   "who": "Swimmer Low",
+   "is": "OverSide"
+  },
+  {
+   "name": "(C2) CE-13365 \u2014 and ABOARD means ABOARD: at the end he is within 6 m of her. \u26d4 The aboard row above reads IsEmbarkedTag, and a man who went over the rail used to keep that tag 16 m out in the water \u2014 a FALSE PASS. This row pins the tag to where he actually is",
+   "on": "close",
+   "who": "Swimmer Low",
+   "m": 6,
+   "atEnd": true,
+   "from": "Low Craft"
   }
  ]
 }

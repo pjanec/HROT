@@ -200,7 +200,8 @@ same grenade step the entry uses.*
 | the leg | `PickCorner`: the nearest vertex at least 1 m off #1; of its legs, not the one back toward him (dot > 0.7), the one most toward where he is going; none left, or a `TrenchEnd` ⇒ he goes there and the trench is cleared |
 | every corner | grenaded before it is rounded (`2026-12-30`, the realism steer row 1) — ⛔ WAS: only when an identified enemy was within 25 m of it; 📐 measured on `front-trench-clear`: with the remnant down or unseen the file rounded every corner blind |
 | stuck | a step not done in 40 s ⇒ ask again from where he stands |
-| ⛔ not built | the JUNCTION drill (a branch cleared first — a junction is walked as a corner, the leg toward the threat taken); #3 SkyWatch in the file; the hold facing back once cleared |
+| the JUNCTION (`2026-12-30`, the realism steer row 4) | `PickCorner` marks the BRANCH — the leg on that is neither the one he came by nor the one taken (toward the threat) — and the corner grenade goes DOWN THE BRANCH first; past the junction the file's LAST live man (never #1, never the thrower) stays ON it as the rear guard: a Watch post there, his arc down the branch (±30°), until the clear ends. Rail `CE13049_AtAJunction_*`, scenario `front-trench-junction` (J1 / J2) |
+| ⛔ not built | #3 SkyWatch in the file; the hold facing back once cleared; ⏸ the corner grenade itself never flies in the scenarios yet (the thrower, fighting in his bay, does not walk to his throwing point — CE-13049 tracker row) |
 | rails | `SquadManeuverTests.CE13049_StageB_TheFileWalksTheTrench_CornerByCorner_ToItsEnd` (red-proved: the back-leg filter dropped ⇒ he turns back) |
 | the attack runs it after the assault | `InfantrySquadAttackBehavior.BuildTree` | `front-trench-assault` rows 2 and 3 |
 
@@ -219,6 +220,29 @@ stateDiagram-v2
 ```
 *`Hold` is defined in §13.1 (R-4416). What it shows: every move the defence makes stays on the boards — the climb links stay closed for the defender (VT-4), which is what makes "help
 from the neighbouring section" an inside-the-trench move.*
+
+### 5a The build (CE-13358, R-4464) — the trench layer ON the squad defence, never a second defence *(behaviors, `2026-12-30`, ⏳ BUILDING)*
+
+🔒 User `2026-12-30`: *"They keep moving in the trenches, they keep fighting inside the trenches"* · *"the defenders should be active … they should respond
+and fight the attacker"* · *"if the attacker jumps in the trench behind their back … they should turn, they should feel him"*.
+
+```mermaid
+graph TD
+  SD["SquadDefendPlay (EXISTING, CE-2275) - posts the men in the trench's bays (DefencePlan, hole posts)"] --> TL["TrenchLayer (NEW, in its Update) - when an attacker is IN the trench"]
+  TL -->|"the posts nearest him keep fighting; the far ones"| RE["REINFORCE: move along the boards toward him (KeepToWorks)"]
+  TL -->|"the man whose bay he reached"| FB["FALL BACK: to the next bay away from him (KeepToWorks)"]
+  W["WatchCorner = TrenchAlert + FaceHeard (BUILT, 2b7c54daa)"] -.-> SD
+  G["Grenade at a corner = HiddenTargetThrow (EXISTING weapon brain) - measured first"] -.-> SD
+```
+*What it shows: the only new code is the trench layer's two moves; turning to the corner and throwing round it are what every defender already does.*
+
+| piece | lean |
+|---|---|
+| "an attacker IN the trench" | an identified enemy contact within 1.5 m of one of the squad's own trench posts (a bay — `Posts.Hole`), i.e. on the boards; ⛔ never the terrain |
+| REINFORCE | the posts more than 12 m from him move to the free bays nearest him on the boards (each one bay apart), ⛔ never over the top |
+| FALL BACK | a man whose own post he is within 3 m of moves to the nearest free post at least 5 m further from him |
+| GRENADE | ⏳ measure `HiddenTargetThrow` in `front-trench-defend` first — build only what it does not do |
+
 
 ## 6. The hand-held jammer and direction finding *(the user's idea)*
 

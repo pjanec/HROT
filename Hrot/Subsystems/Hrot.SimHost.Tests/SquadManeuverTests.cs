@@ -8058,6 +8058,58 @@ namespace Hrot.SimHost.Tests
             Assert.True(off < 0.05f, $"the hold is {off:0.00} m off the trench line");
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> — the JUNCTION drill (Trench Fighting §4; the realism steer row 4): coming along a trench from the west to a junction at (42,0) whose
+        /// trench goes on east (toward the enemy) and whose branch runs south, the play takes the leg east and marks the branch; past the junction the file's LAST
+        /// man stays ON it as the rear guard (a watch post there) while #1 goes on east. 🔴 Red-proofs: the branch not recorded ⇒ no rear guard; the rear guard not
+        /// ordered ⇒ the last man follows the file.
+        /// </summary>
+        [Fact]
+        public void CE13049_AtAJunction_TheBranchIsMarked_AndTheLastManStaysAsItsRearGuard()
+        {
+            var junction = new Vector3(42f, 0f, -1.5f);
+            // the leg choice itself: east is taken, south is the branch
+            var p = new TrenchClearParams { Toward = new Vector3(70f, 0f, -1.5f) };
+            Assert.True(TrenchClearPlay.PickCorner(ref p, new[]
+            {
+                TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(1f, 0f), 30f),
+                TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(0f, -1f), 30f),
+            }, new Vector3(30f, 0f, -1.5f)));
+            Assert.Equal(1f, p.Leg.X, 3);
+            Assert.Equal(-1f, p.Branch.Y, 3);
+
+            var s = new Squad(members: 4);
+            var bays = new[] { new Vector3(30f, 0f, -1.5f), new Vector3(32.5f, 0f, -1.5f), new Vector3(35f, 0f, -1.5f), new Vector3(37.5f, 0f, -1.5f) };
+            s.HolesNear = _ => bays;
+            var end = new Vector3(60f, 0f, -1.5f);
+            s.TrenchAheadOf = (from, toward) => from.X < 41f
+                ? new[] { TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(1f, 0f), 30f),
+                          TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(0f, -1f), 30f) }
+                : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(-1f, 0f), 25f) };
+            s.TrenchNearOf = from => from.X < 41f
+                ? new[] { TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(-1f, 0f), 30f),
+                          TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(1f, 0f), 30f),
+                          TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(0f, -1f), 30f) }
+                : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(-1f, 0f), 25f),
+                          TrenchVertex(junction, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchJunction, new Vector2(1f, 0f), 27f) };
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(55f, 0f, -1.5f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(55f, 0f, -1.5f), reporters: 1);
+            s.Order("{}", BehaviorNames.TrenchClear);
+            TickFor(s, 0.5);
+            for (int k = 0; k < 4; k++) { var to = AdvanceOf(s, s.Members[k]); s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f)); }
+            TickFor(s, 0.3);
+            for (int k = 0; k < 4; k++) { s.Teleport(s.Members[k], bays[k]); InAFightingPosition(s, s.Members[k], bays[k]); }
+            TickFor(s, 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
+            s.Teleport(s.Members[0], AdvanceToOf(s, s.Members[0]).Objective);   // to the hold point
+            TickFor(s, 0.3);
+            s.Teleport(s.Members[0], AdvanceToOf(s, s.Members[0]).Objective);   // round the junction, east
+            TickFor(s, 0.3);
+            Near(junction, PostureOf(s, s.Members[3]).Post.Point, "the file's last man stays ON the junction: its rear guard");
+            Assert.True(((Vector3)AdvanceToOf(s, s.Members[0]).Objective).X > 42f, "#1 goes on east, past the junction");
+        }
+
         private static AdvanceToParamsJsonDto AdvanceToOf(Squad s, Entity m)
         {
             var o = s.Orders.Last(x => x.Entity.Equals(m) && (x.IntentId == BehaviorNames.AdvanceTo || x.IntentId == BehaviorNames.CombatPosture));

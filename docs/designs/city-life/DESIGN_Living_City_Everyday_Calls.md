@@ -324,3 +324,10 @@ graph TD
 | "trapped in the car" | nobody is ever trapped: a medic gets anyone out in 6 s; the engine is sent for a FIRE only |
 | the pickup's driver | walking wounded, treated at his car, not taken: the walking wounded's way is CE-13361 (backend) |
 
+⭐ **What driving out through the traffic uncovered** (CE-15046: every emergency vehicle starts in the traffic; from the CALL no road leads through a major incident's inner 50 m, `CordonClosureSource` — 📐 without it the ambulance drove through the bombed square before it was secure):
+
+| 📐 measured | ⭐ rule |
+|---|---|
+| `ir-incident-fire`: the engine missed its 3 m stopping point, circled for it, and ended beside the burning room | the tutorial lane's CE-18115 owns it: `Firefight` stops at its stand-off from the EDGE of a fire (a second rule built here was taken out at the merge) |
+| `pl-witness`: a police car drove at 10 m/s into a car the bomb had wrecked beside its stand, and a bystander phoned THAT in as an accident | within 30 m of its stand a run stops short of a WRECK ahead, inside its braking distance (`IncidentScene.WreckAhead`); a queue does not stop it |
+| `ir-incident-medics`: the police stand lay on a wreck; the car stopped 12 m off, its officers stayed aboard, and the casualty beside them bled out | a vehicle standing short of its stand behind a wreck IS on it (`IncidentScene.OnItsStand`) |
