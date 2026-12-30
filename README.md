@@ -1,9 +1,15 @@
 # HROT — High-Realism Operations Technology
 
-**A simulation engine for military training and analysis: forces that think, a world that breaks, and every run on the record.**
+**A simulation engine for military and civil-security training and analysis: soldiers, police, rescuers and civilians that think and act together, a world that breaks, and every run on the record.**
 
 > 🎞️ **[See the presentation](docs/presentation/PRESENTATION.md)** — a short overview, then a deep dive into the architecture, the behaviours, the data model and the training, as infographics viewable right here on GitHub.
 
+- **Ready-made behaviours for a wide range of situations — the battlefield and the city** — about 190 behaviours, plays and standing orders,
+  tuned and proven by scenarios: the rifleman, the squad, the battalion, the tank crew, the drone team, the boarding party and the pilot; and the police
+  cordon and patrol, the paramedic, the firefighter, the rioter, the passer-by who phones it in and the stray dog. Assign one in the editor — no
+  programming — and the people act on their own.
+- **Groups that coordinate** — a squad covers and bounds, a staff reports up and orders down, a convoy keeps its order; at a city incident one dispatch
+  HQ brings police, medics, firefighters and helicopters together, each service doing its own job and handing over to the next.
 - **Computer-generated forces that fight like soldiers** — they react to fire, use cover, suppress, bound, break contact and break under
   stress, from the single rifleman up to a battalion — in open country and room by room inside a building.
 - **A synthetic environment that changes under fire** — walls are breached, ground is cratered, buildings burn, bridges are laid and blown, minefields are cleared lane
@@ -48,6 +54,8 @@ from real places (a coarse outer land and sea carrying high-resolution insets su
 
 | | |
 |---|---|
+| **Ready-made behaviours, for the battlefield and the city** | Not an empty shell: about 190 behaviours, plays and standing orders ship ready to assign — infantry, armour, air, sea, the modern front with its drones and trenches, crowds and riots, and a living city with its police, medics and firefighters. Each is tuned for the situations it meets and proven by scenarios the machine judges, so a scenario is authored by placing people and giving them tasks, not by programming them. |
+| **Groups that act together** | People coordinate the way their organisations do: a squad covers and bounds, a commander's staff reports up and orders down, a platoon flanks; at a city incident a dispatch HQ answers the call and police secure the scene, medics triage and carry, firefighters rescue first and then put the fire out — each service handing over to the next, nothing scripted. |
 | **AI that fights like soldiers** | Behaviour is driven by what each soldier perceives and how much stress he is under, not by scripts. A suppressed man goes to cover; a squad bounds from cover to cover; a defence that breaks rallies, reports and does not walk back into the ground it lost. |
 | **A world that changes** | Breaches, craters, collapsing buildings, fires that spread from room to room and house to house until firefighters put them out, felled trees, laid and blown bridges and cleared minefield lanes change sight, fire and movement for every unit in the same tick, and survive save, replay and seek. |
 | **Real places, on demand** | An area built from OpenStreetMap or imported from another simulator's terrain — heights, roads, woods, walls and every building enterable — ready for the AI to fight in. Large worlds are a coarse outer terrain, land and sea, carrying high-resolution insets such as cities or islands, and units cross between them on one route. |
@@ -184,11 +192,11 @@ from real places (a coarse outer land and sea carrying high-resolution insets su
 | | |
 |---|---|
 | ✅ **The town** | stations (police, fire, hospital, news), ambulances, fire engines, police cars and helicopters; single, double and garage doors; car parks and underground garages; population areas that fill a district with people |
-| ✅ **An incident** | a car ram, a bomb or a car bomb placed anywhere; people drop, freeze or run and take shelter; the walking wounded make for the casualty collection point; a witness phones it in |
+| ✅ **An incident** | a car ram, a bomb or a car bomb placed anywhere — or a traffic accident in live traffic (a smaller response: one lane closed, an ambulance, the engine if a car burns); people drop, freeze or run and take shelter; the walking wounded make for the casualty collection point; a witness phones it in |
 | ✅ **The dispatch** | one HQ takes the town's stations under it, answers the call and sends the nearest vehicles — beacon and siren on, through live traffic that gives way; they wait at the rendezvous until called in |
-| ✅ **Police** | a cordon with a post on every road into the scene, the inside cleared and closed to traffic; patrol cars working their district answer the nearest call |
-| ✅ **Medics** | triage — the most urgent first; treatment on the spot; a stretcher to the waiting ambulance; the air ambulance lands on the hospital roof (🚧 the hospital admitting him) |
-| ✅ **Firefighters** | the engine at its stand 15 m off, its monitor and the crews putting the house out; water on the house knocks the fire down wherever it lands; rescue first — no water while a man is trapped (🚧 a firefighter sent in to carry him out) |
+| ✅ **Police** | a cordon with a post on every road into the scene, the inside cleared and closed to traffic; officers give the most urgent casualties first aid and carry them to the collection point; patrol cars working their district answer the nearest call |
+| ✅ **Medics** | triage — the most urgent first; treatment on the spot; a stretcher to the waiting ambulance; the air ambulance lands on the hospital roof; the hospital admits him, and the dead are brought in after the living |
+| ✅ **Firefighters** | the engine at its stand 15 m off, its monitor and the crews putting the house out; water on the house knocks the fire down wherever it lands; rescue first — no water while a man is trapped, and a firefighter goes in and carries him out |
 | ✅ **In the air** | police and news helicopters circle the scene |
 
 ### Sensors and the environment

@@ -3004,3 +3004,49 @@ StationLaunch { Type, Count, OnLaunch: "CityPatrol" }
 (the cars sit in the yard). ⚠ **What this does NOT yet do:** the HQ still answers a call from STOCK, so a car already on the beat is not re-tasked —
 *"the call sends THAT patrolling car"* (IR-26's last row) stays open; `ir-patrol` covers the call being answered, separately.
 
+
+## ⭐⭐ §17 `CE-18117` — **a vehicle on its own path brakes for one standing ahead** *(ship, `2026-12-30`, R-4465; build-state **READY-TO-BUILD**)*
+
+📌 **The defect:** on `lc-showcase-square`, *three police cars and an ambulance hit a standing car at 10 m/s*. ⭐ The rule wanted: **every** vehicle driving its
+own path slows and stops behind a vehicle standing on it — ⛔ not only the emergency ones, and not only for wrecks.
+
+### `INVENTORY` — **graph + grep, as `R-129` requires**
+
+| query | answer |
+|---|---|
+| `scripts/cbm.sh search_graph '{"name_pattern":".*Ahead.*\|.*Brake.*\|.*Yield.*","label":"Class"}'` | **13 classes, NONE a vehicle-follow brake**: `MinefieldAheadBehavior`, `DangerAheadParams`, `CoveredByFireAheadBehavior` (all brain-level, other concerns), `BrakeLights` (cosmetic), `LocalAuthorityYieldSystem` (replication) |
+| grep `WreckAhead` | `IncidentScene.cs:208` (`CE-13364`, drone) — ⭐ the right SHAPE, wrong scope: *"Only wrecks: a queue is the traffic's"*, and only on `Leg.ToStand` |
+| grep the kinematics | ⭐⭐⭐ **the braking machinery already exists and is under-adopted** — `CarKinematicsSystem` caps speed with `StoppingSpeed(in @params, remaining, speedNow)`, the `v = √(2·MaxDecel·d)` envelope, to brake for the **END of the trajectory** (`CE-2059`) |
+| ⛔ coverage | `check_index_coverage` is NOT available through the CLI, so completeness is not proved |
+
+⇒ 🔒 **The design is one more cap on the SAME line**, with `remaining` = the gap to the vehicle ahead instead of the distance to the path's end. ⛔ Not a new
+braking model, and ⛔ not a brain behaviour — a brain cannot give it to *every* vehicle.
+
+```mermaid
+sequenceDiagram
+    participant K as CarKinematicsSystem (muscle, every vehicle, every frame)
+    participant H as SpatialHashSystem
+    participant V as the vehicle ahead
+    K->>K: speed = trajectory speed
+    K->>K: cap by nav.TargetSpeed (CE-2060)
+    K->>H: neighbours within reach = Room + v²/(2·MaxDecel)
+    H-->>K: candidates (no allocation: a reused buffer)
+    K->>V: is it ON my line? along in (0, reach], |beside| <= BesideM
+    V-->>K: gap
+    K->>K: cap by StoppingSpeed(params, gap - Room, speedNow)  ⭐ CE-18117
+    K->>K: cap by the trajectory-end envelope (CE-2059)
+```
+
+⭐ **Caption — what the picture shows that prose hid:** the new cap is **one `MathF.Min` among three**, in the muscle, after the intent's cap and beside the
+existing end-of-path envelope. ⇒ it cannot be bypassed by a host or a behaviour, and a vehicle with `MaxDecel <= 0` (an unknown profile, `CE-103`) is capped by
+nothing, exactly as `CE-2059` already decided.
+
+| ⛔ the constraints this design is bound by | |
+|---|---|
+| ⭐⭐⭐ **HOT PATH** (CLAUDE.md): every vehicle, every frame ⇒ ⛔ **no LINQ, no allocation** — the neighbour scan uses the spatial hash and a reused buffer, never `Wrecks(world)`-style enumeration over the world | ⚠ `WreckAhead` scans a filtered set and runs only near a stand; this runs always, so it must be O(neighbours) |
+| ⭐ **"standing"** = speed below a threshold; a vehicle moving off is not an obstacle | ⛔ a queue of MOVING traffic stays SUMO's, as `CE-13364` already says |
+| ⭐ **drone's note (`2026-12-30`)** | once this brakes for every standing vehicle, **take `WreckAhead` out of the run** and keep `IncidentScene.WreckOn` + `OnItsStand` — those decide that a crew gets out where the stand is taken, which braking does not |
+| ⭐ **"or goes round it when there is room"** (the handoff) | ⛔ **NOT in this section**: steering round is a path decision, not a speed cap. Braking first; the round-step already exists on the run (`p.RoundStep`) |
+
+⭐ **Done when:** a rail red-proved by a compiling mutation (a vehicle approaching a standing one stops short of it; with the cap removed it does not); the
+showcase's *"no vehicle of the services is lost"* row holds for this cause; `ir-dispatch` and `ir-traffic-accident` still pass.
