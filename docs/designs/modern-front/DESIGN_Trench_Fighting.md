@@ -243,6 +243,12 @@ graph TD
 | FALL BACK | a man whose own post he is within 3 m of moves to the nearest free post at least 5 m further from him |
 | GRENADE | ⏳ measure `HiddenTargetThrow` in `front-trench-defend` first — build only what it does not do |
 
+📐 **Measured `2026-12-30` (behaviors):** `front-trench-defend` baseline — D1 (never climbs out) ✅, the defence fights back (an attacker down at 14.75 s) ✅; ⛔ D2 (a
+defender's grenade near an attacker) and ⛔ D3 (the next section reaches the first bend) red. ⚠ A first TrenchLayer (fall back + reinforce on `SquadDefendPlay`'s post
+table) was built and **NOT kept**: its rails passed with the layer REMOVED — the defence's existing post re-pick already shifts men toward an enemy on the boards — and
+it did not move D2 / D3. ⏭ next: measure WHICH existing pass moves the posts (`Displace` / `Flanked` / `Manned` / the round), and why no man walks the boards to the
+first bend in the scenario (the bays the plan holds may stop short of it); the grenade: why the existing `HiddenTargetThrow` never throws round a corner here
+
 
 ## 6. The hand-held jammer and direction finding *(the user's idea)*
 
