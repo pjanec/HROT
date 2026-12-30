@@ -96,6 +96,10 @@ namespace Hrot.AI.Behaviors.Brains
             var me = world.GetComponentRO<SimTransform>(self).Position;
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
 
+            // ⭐ CE-13364 (Everyday Calls §7) — a man in a vehicle's seat is reached at its SIDE. 📐 Before, the medics circled a crashed car: its hull kept them out of reach
+            var side = Beside(world, casualty, new Vector2(him.X, him.Y), new Vector2(me.X, me.Y));
+            if (side is { } door) him = new WorldPoint(door.X, door.Y, him.Z);
+
             if (Vector2.Distance(new Vector2(me.X, me.Y), new Vector2(him.X, him.Y)) > ReachMetres)
             {
                 // to his side; the walk itself turns the medic toward him
@@ -123,6 +127,26 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.Asked == 0) { ws.Asked = 1; Stabilise(world, self, casualty); }
             Gestures.Set(world, self, GestureKind.None);
             return NodeStatus.Success;
+        }
+
+        /// <summary>How far from the hull's side the medic works on a seated man (m).</summary>
+        public const float BesideHullMetres = 0.6f;
+
+        /// <summary>⭐ <c>CE-13364</c> — where to stand for a man SEATED in a vehicle: beside its hull, level with him, on the side the medic is on; null for a man who is not.</summary>
+        internal static Vector2? Beside(EntityRepository world, Entity casualty, Vector2 him, Vector2 me)
+        {
+            if (!world.IsComponentTypeRegistered<IsEmbarkedTag>() || !world.HasComponent<IsEmbarkedTag>(casualty)) return null;
+            var tag = world.GetComponentRO<IsEmbarkedTag>(casualty);
+            var v = tag.VehicleEntity;
+            if (tag.Mode != CarryMode.Seated || v.IsNull || !world.IsAlive(v) || Embarkation.IsPersonCarrier(world, v) || !world.HasComponent<SimTransform>(v)
+                || !world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() || !world.HasComponent<CarKinem.Core.VehicleParams>(v)) return null;
+            var t = world.GetComponentRO<SimTransform>(v);
+            var f = Vector3.Transform(Vector3.UnitY, t.Rotation);
+            var left = Vector2.Normalize(new Vector2(f.X, f.Y));
+            var centre = new Vector2(t.Position.X, t.Position.Y);
+            var way = new Vector2(left.Y, -left.X);
+            float along = Vector2.Dot(him - centre, way), hand = Vector2.Dot(me - centre, left) >= 0f ? 1f : -1f;
+            return centre + way * along + left * hand * (world.GetComponentRO<CarKinem.Core.VehicleParams>(v).Width * 0.5f + BesideHullMetres);
         }
 
         /// <summary>Leaving the treatment (a new order, the casualty gone): the gesture and the walk stop.</summary>

@@ -153,6 +153,22 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, s.CarriesCasualty);
         }
 
+        /// <summary>⭐ <c>CE-13364</c> — a run that HOLDS its stand (the police car shielding an accident) stays whatever is aboard. 🔴 Red-proof (compiles): the HoldsStand clause
+        /// dropped ⇒ it drives home from the scene (📐 measured live).</summary>
+        [Fact]
+        public void CE13364_APoliceCarAtAnAccident_HoldsItsStand()
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0), Speed = 12f, CalledIn = 1, HoldsStand = 1,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Working };
+            for (int i = 0; i < 20; i++) Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.Working, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-13315</c> slice C — a vehicle re-ordered while it stands ON its RVP (the HQ calling it in: the run restarts at OutOfBay) passes the
         /// legs whose goal it is already at, without a move, and goes on to its stand. 🔴 Red-proof (compiles): the "already there" pass dropped ⇒ it asks a
         /// move to where it stands, stays on OutOfBay (📌 ir-command-handover: the ambulance never went in).</summary>

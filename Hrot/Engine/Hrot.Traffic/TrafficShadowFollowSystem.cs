@@ -146,7 +146,16 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
         {
             bool following = world.HasComponent<NavState>(e) && world.GetComponentRO<NavState>(e).Mode == KinematicsMode.Traffic
                              && world.HasComponent<SimTransform>(e) && world.HasAuthority<SimTransform>(e) && world.HasComponent<NetworkIdentity>(e);
-            if (!following) world.RemoveComponent<TrafficShadowFollow>(e);
+            if (following) continue;
+            // ⭐ CE-13364 — it was HELD for a shadow SUMO never spawned and got another order meanwhile: this system's hold ends with its follow
+            //   (📐 a car ordered to drive on by itself stood for good, IsBlocked 1)
+            if (world.GetComponentRO<TrafficShadowFollow>(e).Seen == 0 && world.HasComponent<NavState>(e) && world.GetComponentRO<NavState>(e).IsBlocked != 0)
+            {
+                var held = world.GetComponent<NavState>(e);
+                held.IsBlocked = 0;
+                world.SetComponent(e, held);
+            }
+            world.RemoveComponent<TrafficShadowFollow>(e);
         }
     }
 

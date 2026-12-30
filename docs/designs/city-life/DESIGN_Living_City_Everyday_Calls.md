@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2026-12-30 (E15 / E16 armed crime added, user)
 build-state: DESIGN — ideas recorded and inventoried (user `2026-12-30`); nothing approved to build; the UML per slice comes before dispatch
-current-answer: §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces · §5 risks to measure first · §6 suggested order
+current-answer: §7 (E1 the traffic accident, being built);  §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces · §5 risks to measure first · §6 suggested order
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -142,3 +142,102 @@ by four calls, and a situation must also stand alone, with no response at all (t
 4. **armed crime: E15 the street robbery and its escape, then E16 the gang war** — on the arrest, the chase and the police use of force (after risk 5).
 5. **E7 crowd panic** as a standing situation (after risk 2), **E5 / E6 animals**.
 6. the rest (E4, E8, E10–E14) as scenarios over the shared pieces.
+
+## 7. E1 — the traffic accident (CE-13364) *(drone, `2026-12-30`; build-state: BUILDING)*
+
+### 7.1 INVENTORY
+
+*Graph: `search_graph` `.*(Traffic|Incident|Accident|Wreck).*` (label Class) + grep; ⚠ index coverage cannot be checked through the CLI.* No class for an accident, a lane closure or a wreck exists.
+
+| need | found — reuse | missing |
+|---|---|---|
+| two cars crash | `RamTargetBehavior`, `FrameContacts` (hull against hull), `MoveToLocation` `InTraffic` (§5.1) | an accident that is no attack |
+| people aboard hurt | `EmbarkedStateSystem.HitOccupants` — one bullet's rule | a crash's rule |
+| the call | `RaiseRequest`, `RequestKind`, `ReportInjection.InjectTo`, `CivilianBehavior.Calling` (PL-8) | a kind that says "accident"; a crash as something a witness notices |
+| the response | `SupportCommandBehavior`, `IncidentMachine`, `IncidentScene`, `EmergencyRun`, `MedicalResponse`, `FireResponse` (Urban Incident §21) | its size |
+| traffic round the scene | `TrafficBodyFeedSystem` (our bodies as SUMO obstacles), `TrafficMirror` (where a car is drawn), `CordonState` as the data pattern | passing in the oncoming lane: SumoSharp's own (`lcOpposite`) needs `bidi` lanes, no net of ours has them |
+| a burning car | `FireState` on a vehicle; `FireZones.CollectSpots` already lists vehicles | water on a fire in the open (`Extinguish` demands a stream INSIDE a building) |
+
+### 7.2 The picture
+
+```mermaid
+classDiagram
+  direction LR
+  class RamTargetParams { <<existing>> +byte Accident NEW }
+  class EmbarkedStateSystem { <<existing>> HitOccupants +CrashOccupants NEW }
+  class RequestKind { <<existing, APPENDED>> +TrafficAccident = 10 }
+  class IncidentPicture { <<existing>> +IncidentKind Kind NEW }
+  class IncidentKind { <<NEW>> Major, TrafficAccident }
+  class IncidentPictureOps { <<existing>> FoldRequest +Split NEW }
+  class SupportCommandBehavior { <<existing>> Helicopters, Emergency }
+  class IncidentScene { <<existing>> +AccidentStands NEW +OrderLaneClosure NEW }
+  class CloseLaneBehavior { <<NEW, the police group>> }
+  class DirectTrafficBehavior { <<NEW, one officer>> }
+  class LaneClosure { <<NEW component on the police group>> +Vector3 From +Vector3 To +float Shift +byte Go }
+  class TrafficBodyFeedSystem { <<existing>> }
+  class TrafficMirror { <<existing>> }
+  class LaneDetour { <<NEW>> Gather, Shift }
+  IncidentPictureOps --> IncidentPicture
+  IncidentPicture --> IncidentKind
+  SupportCommandBehavior --> IncidentScene
+  IncidentScene ..> CloseLaneBehavior : orders the group
+  CloseLaneBehavior --> LaneClosure : writes
+  CloseLaneBehavior ..> DirectTrafficBehavior : orders its officers
+  DirectTrafficBehavior ..> LaneClosure : reads whose turn it is
+  TrafficBodyFeedSystem --> LaneDetour : the gates
+  TrafficMirror --> LaneDetour : the sideways shift
+  LaneDetour ..> LaneClosure : reads
+```
+*What the picture shows that prose hid: the police and the traffic meet only in ONE piece of data, `LaneClosure`; neither calls the other, as with `CordonState`.*
+
+```mermaid
+sequenceDiagram
+  participant A as front car
+  participant B as rear car
+  participant W as a witness
+  participant HQ as dispatch HQ
+  participant P as police group
+  participant T as traffic (SUMO)
+  participant M as ambulance crew
+  A->>A: drives in traffic, its move ends
+  B->>A: RamTarget, Accident 1 (no hostile act)
+  Note over A,B: FrameContacts: both stop, everyone aboard hurt by the car's share
+  T->>T: the lane queues behind the wrecks
+  W->>HQ: TrafficAccident (how many hurt)
+  HQ->>HQ: Kind TrafficAccident, split into Police and, with hurt people, Casevac
+  HQ->>P: EmergencyRun, stand 14 m BEFORE the wrecks, called in at once
+  HQ->>M: EmergencyRun, stand 14 m PAST the wrecks, called in at once
+  HQ->>P: CloseLane
+  P->>T: LaneClosure (Go: this lane, nobody, the other lane, nobody)
+  T->>T: the waved side passes in the oncoming lane
+  M->>M: MedicalResponse, then the hospital (Urban Incident 21.6b)
+```
+*What the picture shows that prose hid: no step waits for "secure": with no attacker there is no cordon and no standoff, so the ambulance goes straight in.*
+
+```mermaid
+graph TD
+  MAC[macro inject/traffic-accident] --> CARS[2 cars + drivers + a Trigger]
+  CARS -->|FrameContacts, Simulation phase, every ground node| WR[the wrecks]
+  HQ[SupportCommand tick, brain node] -->|CommandOrders| CL[CloseLane, police group's brain]
+  CL -->|LaneClosure component| FEED[TrafficBodyFeedSystem, Input phase, serving traffic node]
+  CL -->|LaneClosure component| MIR[TrafficMirror, every node that draws cars]
+  FEED --> SUMO[SUMO step]
+  SUMO --> MIR
+  DDS[LaneClosure over DDS to another node]:::dead
+  classDef dead fill:#fdd,stroke:#c00
+```
+*Red = not there: like `CordonState`, `LaneClosure` lives on the node that runs the police brain. In the editor that is every reader; in a split cluster the traffic node does not see it (nor a cordon) — one shared gap, reported.*
+
+### 7.3 Decisions
+
+| piece | ⭐ decision | rejected |
+|---|---|---|
+| the crash | two cars of ours drive in the traffic; when the front one's move ends a Trigger orders the rear one to `RamTarget` it with `Accident` 1 | making two ordinary SUMO cars collide — SUMO keeps them apart (§5.1) |
+| who is hurt | in a collision EVERYONE aboard loses the same SHARE of health as the car | the bullet rule: one man, 30 %, the car's absolute points |
+| the size | a new request KIND: the HQ's picture keeps `TrafficAccident`; the call is split into the Police and Casevac requests that exist | a new field on the report — a wire change for what the subtype already says |
+| helicopters | none for a `TrafficAccident` | a count or a threshold |
+| the stands | in the wrecks' lane: police 14 m before the rear one, the ambulance 14 m past the front one | the scene plan's nearest road point — it can lie in the oncoming lane |
+| passing traffic | the two sides take turns: 20 s each, 8 s between; a side without its turn meets a gate (a body told to SUMO); the closed lane's own bodies are not told; a car passing is DRAWN one lane to the left | converting each queued car into one of ours · changing the vendored SumoSharp |
+| a vehicle of ours in the oncoming lane inside the zone | both gates stay shut | cars driving through a manoeuvring ambulance |
+| the engine | only on a fire: SD-12's report by a responder on scene, as built | sending it on every accident |
+

@@ -33,6 +33,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)
                 || !world.IsComponentTypeRegistered<EqsSensor>() || !world.IsComponentTypeRegistered<EqsCognitiveBuffer>()) return;
             ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            if (picture.Kind == IncidentKind.TrafficAccident) AccidentStands(world, ref picture);   // ⭐ CE-13364 — before the ask: only the rendezvous is left to it
             if (Ready(in picture)) return;
             if (picture.SceneAskedAt <= 0d) picture.SceneAskedAt = (SimInstant)System.Math.Max(now, 1e-3);
             bool late = now - picture.SceneAskedAt >= p.SceneWaitSeconds;
@@ -122,6 +123,102 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7.3) — how far from the wrecks the services stand, in the wrecks' lane; how far beyond
+        /// the stands the lane is closed; how near the called point a damaged standing vehicle belongs to the accident (m).</summary>
+        public const float AccidentStandM = 14f, LaneClosedBeyondM = 10f, WreckNearM = 20f;
+
+        /// <summary>
+        /// ⭐ <c>CE-13364</c> — an accident's stands, from the wrecks themselves (what a caller says: which way they point): the police BEFORE the rear one, the ambulance PAST the
+        /// front one, both in the wrecks' lane, which is the lane the police close. No wreck found (not in the world yet) ⇒ nothing is decided and the scene plan's ask goes on.
+        /// </summary>
+        public static void AccidentStands(EntityRepository world, ref IncidentPicture picture)
+        {
+            if (picture.HasPoliceStand != 0 || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()
+                || !world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) return;
+            var point = new Vector2(picture.Point.X, picture.Point.Y);
+            Entity nearest = Entity.Null;
+            float best = WreckNearM;
+            foreach (var e in Wrecks(world))
+            {
+                if (!IsWreck(world, e)) continue;
+                var at = world.GetComponentRO<SimTransform>(e).Position;
+                float d = Vector2.Distance(new Vector2(at.X, at.Y), point);
+                if (d < best) { best = d; nearest = e; }
+            }
+            if (nearest.IsNull) return;
+            var t = world.GetComponentRO<SimTransform>(nearest);
+            var f = Vector3.Transform(Vector3.UnitX, t.Rotation);
+            var way = Vector2.Normalize(new Vector2(f.X, f.Y));
+            var origin = new Vector2(t.Position.X, t.Position.Y);
+            float rear = 0f, front = 0f;
+            foreach (var e in Wrecks(world))
+            {
+                if (!IsWreck(world, e)) continue;
+                var at = world.GetComponentRO<SimTransform>(e).Position;
+                var here = new Vector2(at.X, at.Y);
+                if (Vector2.Distance(here, point) > WreckNearM) continue;
+                float along = Vector2.Dot(here - origin, way), half = world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Length * 0.5f;
+                rear = System.MathF.Min(rear, along - half); front = System.MathF.Max(front, along + half);
+            }
+            var o = (Vector3)t.Position;
+            var w3 = new Vector3(way.X, way.Y, 0f);
+            picture.LaneWay = way;
+            picture.WreckRear = o + w3 * rear;
+            picture.WreckFront = o + w3 * front;
+            picture.PoliceStand = picture.WreckRear - w3 * AccidentStandM;
+            picture.AmbulanceStand = picture.WreckFront + w3 * AccidentStandM;
+            // nobody waits outside an accident: there is no rendezvous to ask for (📐 the ambulance drove PAST the wrecks to one, its crew jumping out on the way)
+            picture.Rvp = picture.PoliceStand;
+            picture.HasPoliceStand = picture.HasAmbulanceStand = picture.HasRvp = 1;
+        }
+
+        private struct WrecksTag { }
+        private static EntityQuery Wrecks(EntityRepository world)
+            => Fdp.Toolkit.World.PerThreadQuery<WrecksTag>.On(world, static v => v.Query().With<CarKinem.Core.VehicleParams>().With<Fdp.Toolkit.Combat.Components.Health>().With<SimTransform>().Build());
+
+        /// <summary>A vehicle (never a person) that is damaged and stands.</summary>
+        private static bool IsWreck(EntityRepository world, Entity e)
+        {
+            if (world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Class is CarKinem.Core.VehicleClass.Pedestrian or CarKinem.Core.VehicleClass.Quadruped) return false;
+            ref readonly var h = ref world.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(e);
+            if (h.Current >= h.Max) return false;
+            return Standing(world, e);
+        }
+
+        private static bool Standing(EntityRepository world, Entity e)
+            => !world.IsComponentTypeRegistered<SimVelocity>() || !world.HasComponent<SimVelocity>(e) || world.GetComponentRO<SimVelocity>(e).Linear.LengthSquared() < 0.25f;
+
+        /// <summary>The police car this near its stand (m), queue or no queue in front of it, closes the lane: the queue passes and frees the stand.</summary>
+        public const float LaneClosureNearM = 40f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13364</c> — the accident's <see cref="OrderCordon"/>: the police lead's group closes the wrecks' lane (<see cref="BehaviorNames.CloseLane"/>), ONCE, from before
+        /// its own car's stand to past the ambulance's.
+        /// </summary>
+        public static void OrderLaneClosure(Entity self, EntityRepository world)
+        {
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
+            ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
+            if (picture.Kind != IncidentKind.TrafficAccident || picture.PoliceLeadNetId == 0 || picture.LaneWay == Vector2.Zero) return;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g) || CommandPictureOps.NetIdOf(world, g) != picture.PoliceLeadNetId) continue;
+                var v = SupportCommandBehavior.VehicleOf(world, g);
+                if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
+                var at = world.GetComponentRO<SimTransform>(v).Position;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.PoliceStand.X, picture.PoliceStand.Y)) > LaneClosureNearM) return;
+                if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.CloseLane) return;   // once
+                var way = new Vector3(picture.LaneWay.X, picture.LaneWay.Y, 0f);
+                CommandOrders.Assign(world, self, g, BehaviorNames.CloseLane, JsonSerializer.Serialize(new CloseLaneParamsJsonDto
+                {
+                    From = picture.PoliceStand - way * LaneClosedBeyondM, To = picture.AmbulanceStand + way * LaneClosedBeyondM,
+                }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+                return;
+            }
+        }
+
         /// <summary>The query's best answer, when it has one.</summary>
         private static void Best(EntityRepository world, Entity child, ref Vector3 place)
         {
@@ -180,15 +277,19 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Orders <paramref name="vehicle"/> its run to the incident: police called in at once, anyone else once the incident is Working.</summary>
         public static void Run(EntityRepository world, Entity self, Entity vehicle, EmergencyService service, in IncidentPicture picture)
         {
+            var stand = service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand;
+            var rvp = picture.Kind == IncidentKind.TrafficAccident ? stand : picture.Rvp;   // ⭐ CE-13364 — straight to its stand
             var order = new EmergencyRunOrder
             {
-                Rvp = picture.Rvp,
-                Stand = service == EmergencyService.Police ? picture.PoliceStand : picture.AmbulanceStand,
-                ExitRoad = picture.Rvp,
+                Rvp = rvp,
+                Stand = stand,
+                ExitRoad = rvp,
                 Home = HomeOf(world, self, vehicle),
-                CalledIn = service == EmergencyService.Police || picture.State >= IncidentState.Working ? 1 : 0,
+                CalledIn = service == EmergencyService.Police || picture.State >= IncidentState.Working || picture.Kind == IncidentKind.TrafficAccident ? 1 : 0,   // ⭐ CE-13364 — nobody waits outside an accident
                 // ⭐ CE-13355 (§21.8) — an ambulance holds its stand until a casualty is aboard (CE-13330): 📐 the HQ's run left it unset, so it drove off empty
                 WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
+                // ⭐ CE-13364 — the police car shields the accident: 📐 without it the car reached its stand and drove home, its officers aboard
+                HoldsStand = service == EmergencyService.Police && picture.Kind == IncidentKind.TrafficAccident ? (byte)1 : (byte)0,
             };
             CommandOrders.Assign(world, self, vehicle, BehaviorNames.EmergencyRun,
                 JsonSerializer.Serialize(order, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
@@ -250,6 +351,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.AmbulanceStand.X, picture.AmbulanceStand.Y)) > MedicStandM) continue;
+                if (!Standing(world, v)) continue;   // ⭐ CE-13364 — driving past its stand is not being on it
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
                     $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}}}");   // ⭐ a bare network id (EntityLinkJsonConverter)

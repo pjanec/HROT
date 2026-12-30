@@ -31,6 +31,8 @@ public sealed class TrafficMirror
     private readonly KinematicReconstructor _recon = new();
     private readonly Dictionary<VehicleHandle, double> _lastResolved = new();
     private readonly List<VehicleHandle> _gone = new();
+    // ⭐ CE-13364 — a car passing a closed lane: where its lane put it last, and how far left of that it is drawn now (Everyday Calls §7)
+    private readonly Dictionary<VehicleHandle, (float X, float Y, float Left)> _detour = new();
     private readonly SumoNetPlacement _placement;
     private readonly int _owner;
 
@@ -46,7 +48,7 @@ public sealed class TrafficMirror
     /// <summary>Resolves every live car on <paramref name="source"/> at cluster time <paramref name="time"/> and APPENDS it to
     /// <paramref name="into"/>. <paramref name="drape"/> (R-4030): a FLAT net's ground, added to the car's z.</summary>
     public void Resolve(IReplicationSource source, ILaneShapeSource lanes, double time, List<TrafficCarPose> into,
-                        Func<float, float, float>? drape = null)
+                        Func<float, float, float>? drape = null, ReadOnlySpan<Hrot.Map.Common.Components.LaneClosure> closures = default)
     {
         foreach (var kv in source.History)
         {
@@ -67,6 +69,7 @@ public sealed class TrafficMirror
             var (x, y) = _placement.ToLocal(r.CenterX, r.CenterY);
             // SumoSharp's heading is a COMPASS bearing (0 = north, clockwise: dx = sin h, dy = cos h); HROT yaw is 0 = east, CCW.
             float yaw = (float)(Math.PI / 2.0 - r.HeadingDeg * Math.PI / 180.0);
+            if (closures.Length > 0 || _detour.Count > 0) Detour(handle, closures, ref x, ref y, ref yaw);
             source.Names.TryGetValue(handle, out var id);
             id ??= handle.Index.ToString(System.Globalization.CultureInfo.InvariantCulture);
             int netId = int.TryParse(id, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0;
@@ -79,6 +82,22 @@ public sealed class TrafficMirror
         _gone.Clear();
         foreach (var h in _lastResolved.Keys)
             if (!source.Dims.ContainsKey(h)) _gone.Add(h);
-        foreach (var h in _gone) _lastResolved.Remove(h);
+        foreach (var h in _gone) { _lastResolved.Remove(h); _detour.Remove(h); }
+    }
+
+    /// <summary>⭐ <c>CE-13364</c> — moves a car that passes a closed lane sideways, by at most <see cref="LaneDetour.SidewaysPerMetre"/> of the way it drove since the last
+    /// frame, and turns it to match. A car with no detour, and one back in its lane, is untouched and not remembered.</summary>
+    private void Detour(VehicleHandle handle, ReadOnlySpan<Hrot.Map.Common.Components.LaneClosure> closures, ref double x, ref double y, ref float yaw)
+    {
+        float want = LaneDetour.ShiftOf(closures, new System.Numerics.Vector2((float)x, (float)y), yaw);
+        bool have = _detour.TryGetValue(handle, out var was);
+        if (!have) { if (want == 0f) return; was = ((float)x, (float)y, 0f); }
+        float drove = MathF.Sqrt(((float)x - was.X) * ((float)x - was.X) + ((float)y - was.Y) * ((float)y - was.Y));
+        float step = drove * LaneDetour.SidewaysPerMetre;
+        float left = was.Left + Math.Clamp(want - was.Left, -step, step);
+        if (left == 0f && want == 0f) { _detour.Remove(handle); return; }
+        _detour[handle] = ((float)x, (float)y, left);
+        x += -MathF.Sin(yaw) * left; y += MathF.Cos(yaw) * left;
+        if (drove > 1e-3f) yaw += MathF.Atan2(left - was.Left, drove);
     }
 }

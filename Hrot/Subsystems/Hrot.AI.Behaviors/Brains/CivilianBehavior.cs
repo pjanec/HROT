@@ -474,6 +474,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Routine(ref CivilianParams p, ref RoutineState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Routine);
+            if (HeardACrash(world, self)) RememberBlast(in p, self, world);   // ⭐ CE-13364 — a crash alarms nobody: he notices it from his routine
             double now = world.SimulationTime;
             if (ws.Walking != 0)
             {
@@ -874,6 +875,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Gather(ref CivilianParams p, ref GatherState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Gather);
+            if (HeardACrash(world, self)) RememberBlast(in p, self, world);   // ⭐ CE-13364
             if (!world.HasComponent<CivilianState>(self) || !world.HasComponent<SimTransform>(self)) return NodeStatus.Running;
             ref readonly var mind = ref world.GetComponentRO<CivilianState>(self);
             if (mind.HasFocus == 0) return NodeStatus.Running;
@@ -1294,6 +1296,14 @@ namespace Hrot.AI.Behaviors.Brains
                      ? world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).From      // ⭐ the place HE remembers
                      : world.HasComponent<Fear>(self) ? (Vector3)world.GetComponentRO<Fear>(self).FrightFrom : default;
             byte wia = EmergencyDispatch.WoundedHeNoticed(world, self, from, p.WitnessHeardWithinM);
+            // ⭐ CE-13364 (Everyday Calls §7) — a car crash is ONE call of its own kind, with how many are hurt: the HQ sizes the response from it
+            if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Crash != 0)
+            {
+                var accident = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.TrafficAccident, At = from, Count = 1,
+                                                   Wia = EmergencyDispatch.HurtHeNoticed(world, self, from, AccidentSightM) };
+                Hrot.AI.Behaviors.Brains.Objectives.RuleAfterPhase.Run(world, self, w => ReportInjection.InjectTo(w, self, hq, accident));
+                return NodeStatus.Success;
+            }
             // ⭐ WC-2 — what a man actually says: "there has been an explosion" (the POLICE call), and "people are hurt" when he can see them
             //   (the CASEVAC). 📐 The LC-2 bomb macro's own scripted trigger raises exactly this pair; a witness is not more use than that.
             var police = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.Police, At = from, Count = 1 };
@@ -1308,6 +1318,15 @@ namespace Hrot.AI.Behaviors.Brains
             });
             return NodeStatus.Success;
         }
+
+        /// <summary>⭐ <c>CE-13364</c> — a crash is no bomb: nobody has to get over a shock first, he calls after this share of his delay.</summary>
+        public const float CrashCallDelayShare = 0.25f;
+
+        private static bool HeardACrash(EntityRepository world, Entity self)
+            => world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self).LastClass == (byte)SoundSourceClass.Crash;
+
+        /// <summary>⭐ <c>CE-13364</c> — how near the crash a hurt person belongs to it (m).</summary>
+        public const float AccidentSightM = 15f;
 
         /// <summary>He hangs up: the phone goes away.</summary>
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Calling")]
@@ -1329,15 +1348,16 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return;   // he remembers the FIRST one
             if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return;
             ref readonly var fear = ref world.GetComponentRO<Fear>(self);
-            if (fear.LastClass != (byte)SoundSourceClass.Explosion || fear.HeardAt <= 0 || fear.HasFrightFrom == 0) return;
+            bool crash = fear.LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §7)
+            if ((fear.LastClass != (byte)SoundSourceClass.Explosion && !crash) || fear.HeardAt <= 0 || fear.HasFrightFrom == 0) return;
             var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
             var from = (Vector3)fear.FrightFrom;
             if (new System.Numerics.Vector2(at.X - from.X, at.Y - from.Y).Length() > p.WitnessHeardWithinM) return;
             // ⭐ added WITH its final value (the parallel rule, D-31): an add inside the brain phase lands next tick
             world.AddComponent(self, new Hrot.Map.Common.Components.WitnessCall
             {
-                From = from, HasFrom = 1, Called = 0,
-                Due = (SimInstant)((double)fear.HeardAt + CallDelayOf(in p, self)),
+                From = from, HasFrom = 1, Called = 0, Crash = crash ? (byte)1 : (byte)0,
+                Due = (SimInstant)((double)fear.HeardAt + CallDelayOf(in p, self) * (crash ? CrashCallDelayShare : 1f)),
             });
         }
 

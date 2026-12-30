@@ -753,6 +753,20 @@ namespace Fdp.Toolkit.Squad.Command
             }
         }
 
+        /// <summary>A request into the picture's list: the newest last, the oldest dropped when it is full.</summary>
+        private static void AddRequest(EntityRepository repo, ref CommandPicture picture, int from, in CommandReport r, SimInstant now, Entity subject)
+        {
+            if (picture.Requests.Count == CommandPicture.MaxRequests) RemoveAt(ref picture.Requests, 0);
+            picture.Requests.Items[picture.Requests.Count++] = new PendingRequest
+            {
+                FromNetId = from, Kind = (RequestKind)r.Subtype, At = r.At, ReceivedAt = now, Seq = r.Seq,
+                SubjectNetId = subject.IsNull ? 0 : CommandPictureOps.NetIdOf(repo, subject),
+                Round = (RequestKind)r.Subtype == RequestKind.FireSupport && (r.Equipment & ElementEquipment.Smoke) != 0
+                    ? FireSupportRound.Smoke : FireSupportRound.HighExplosive,   // ⭐ CE-7025
+                Rounds = (RequestKind)r.Subtype == RequestKind.FireSupport ? r.Count : (byte)0,   // ⭐ CE-2436 AU-3 (A-5) — a sustained mission
+            };
+        }
+
         /// <summary>What a report does to the addressee's picture, NOW (the inbox and the HTTP fake share it). <c>false</c> = dropped.
         /// ⭐ <c>CE-2305</c> RQ-2 — a REQUEST keeps <paramref name="subject"/> (the notification's) as its network id.</summary>
         public static bool Fold(EntityRepository repo, Entity fromUnit, Entity toUnit, CommandReport r, SimInstant now, Entity subject = default)
@@ -783,15 +797,13 @@ namespace Fdp.Toolkit.Squad.Command
                     FoldElement(ref picture, from, r, now);
                     break;
                 case ReportKind.Request:
-                    if (picture.Requests.Count == CommandPicture.MaxRequests) RemoveAt(ref picture.Requests, 0);
-                    picture.Requests.Items[picture.Requests.Count++] = new PendingRequest
+                    if ((RequestKind)r.Subtype == RequestKind.TrafficAccident)   // ⭐ CE-13364 — one call, the requests that exist (Everyday Calls §7)
                     {
-                        FromNetId = from, Kind = (RequestKind)r.Subtype, At = r.At, ReceivedAt = now, Seq = r.Seq,
-                        SubjectNetId = subject.IsNull ? 0 : CommandPictureOps.NetIdOf(repo, subject),
-                        Round = (RequestKind)r.Subtype == RequestKind.FireSupport && (r.Equipment & ElementEquipment.Smoke) != 0
-                            ? FireSupportRound.Smoke : FireSupportRound.HighExplosive,   // ⭐ CE-7025
-                        Rounds = (RequestKind)r.Subtype == RequestKind.FireSupport ? r.Count : (byte)0,   // ⭐ CE-2436 AU-3 (A-5) — a sustained mission
-                    };
+                        IncidentPictureOps.Split(repo, toUnit, in r, out bool police, out bool casevac);
+                        if (police) { var ask = r; ask.Subtype = (byte)RequestKind.Police; AddRequest(repo, ref picture, from, in ask, now, subject); }
+                        if (casevac) { var ask = r; ask.Subtype = (byte)RequestKind.Casevac; AddRequest(repo, ref picture, from, in ask, now, subject); }
+                    }
+                    else AddRequest(repo, ref picture, from, in r, now, subject);
                     IncidentPictureOps.FoldRequest(repo, toUnit, in r, now);   // ⭐ CE-13315 (Urban Incident §21.5)
                     break;
             }
