@@ -4554,6 +4554,84 @@ namespace CarKinem.Tests.Systems
             return n;
         }
 
+        /// <summary>A street along x, its house fronts at y = ±<paramref name="half"/>.</summary>
+        private static Fdp.Toolkit.Terrain.TerrainWorld Street(float half)
+        {
+            string h = half.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string Side(string near, string far) => "{\"type\":\"Feature\",\"properties\":{\"kind\":\"building\",\"height\":8,\"label\":\"S" + near + "\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[-40," + near + "],[90," + near + "],[90," + far + "],[-40," + far + "],[-40," + near + "]]]}}";
+            return Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("{\"type\":\"FeatureCollection\",\"hrot\":{\"schemaVersion\":1,\"bounds\":[-100,-100,200,100],\"groundZ\":0},\"features\":["
+                + Side(h, "30") + "," + Side("-30", "-" + h) + "]}");
+        }
+
+        /// <summary>A police car (4.6 × 2.04 m) drives x −20 → 60 along a street at 10 m/s; another stands at (20, <paramref name="parkedY"/>). Answers where it ended, the least gap between the two boxes'
+        /// centres it allowed as "touched", and the slowest it went backwards.</summary>
+        private static (bool Arrived, bool Touched, float EndX, float Slowest, string Log) DrivePastParked(float half, float parkedY, bool queueing = false, float seconds = 40f)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-20f, 0f), Quaternion.Identity, new[] { new Vector3(-20f, 0f, 0f), new Vector3(60f, 0f, 0f) }, startSpeed: 10f, world: Street(half));
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 4.6f; car.Width = 2.04f;
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 10f; repo.SetComponent(e, nav);
+            repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationIntent>(); repo.RegisterComponent<Fdp.Toolkit.Navigation.NavigationStatus>();
+            var parked = StandingCar(repo, new Vector3(20f, parkedY, 0f));
+            repo.SetComponent(parked, car);
+            repo.AddComponent(parked, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = queueing ? Fdp.Toolkit.Navigation.NavigationMode.DirectPoint : Fdp.Toolkit.Navigation.NavigationMode.None });
+            repo.AddComponent(parked, new Fdp.Toolkit.Navigation.NavigationStatus { Result = Fdp.Toolkit.Navigation.NavigationResult.InProgress });
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            var hull = new CarKinem.Controllers.ParkedHull(new Vector2(20f, parkedY), Vector2.UnitX, 2.3f, 1.02f);
+            bool touched = false; float slowest = 0f; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < seconds * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var tf = repo.GetComponent<SimTransform>(e);
+                var f3 = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+                var at = new Vector2(tf.Position.X, tf.Position.Y);
+                touched |= hull.Overlaps(at, Vector2.Normalize(new Vector2(f3.X, f3.Y)), car.Length, car.Width);
+                slowest = MathF.Min(slowest, repo.GetComponent<VehicleState>(e).Speed);
+                if (i % 60 == 0) log.Append($" {i / 60}s({at.X:F1},{at.Y:F1})");
+                if (repo.GetComponent<NavState>(e).HasArrived == 1) break;
+            }
+            var end = repo.GetComponent<SimTransform>(e).Position;
+            bool arrived = repo.GetComponent<NavState>(e).HasArrived == 1;
+            pool.Dispose(); repo.Dispose();
+            return (arrived, touched, end.X, slowest, log.ToString());
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13369</c> (Motion Domains §5f.3) — a car behind one PARKED on its line goes round it, in the open and in a street down to 8 m between the house fronts, and never touches it.
+        /// 📌 ir-dispatch: the called-in ambulance stood behind the police car on its stand for good. 🔴 Red-proofs: no going round ⇒ all red · the rehearsal blind to the parked one ⇒ touched ·
+        /// avoidance left on beside it, or the first try on full lock ⇒ the narrow rows red.
+        /// </summary>
+        [Theory]
+        [InlineData(12f, 0f)]
+        [InlineData(6f, 0f)]
+        [InlineData(5f, 0f)]
+        [InlineData(5f, 1.5f)]
+        [InlineData(5f, -1.5f)]
+        [InlineData(4f, 0f)]
+        public void CE13369_ACarBehindAParkedOne_GoesRoundIt_AndTouchesNothing(float half, float parkedY)
+        {
+            var r = DrivePastParked(half, parkedY);
+            Assert.False(r.Touched, "it touched the parked car:" + r.Log);
+            Assert.True(r.Arrived, "it never got past it:" + r.Log);
+        }
+
+        /// <summary>⭐ <c>CE-13369</c> — no room between the house fronts (6 m): it stays behind the parked car and never pushes into it. 🔴 Red-proof: the cow nudge given to vehicles again ⇒ touched.</summary>
+        [Fact]
+        public void CE13369_NoRoomToPass_ItStaysBehind_AndNeverPushes()
+        {
+            var r = DrivePastParked(3f, 0f, seconds: 60f);
+            Assert.False(r.Touched, "it pushed into the parked car:" + r.Log);
+            Assert.True(r.EndX < 17f, "past a parked car it had no room for:" + r.Log);
+        }
+
+        /// <summary>⭐ <c>CE-13369</c> — the car ahead is still on its own drive (a queue, a barrier): it waits behind it, room or not. 🔴 Red-proof: parked = standing ⇒ it overtakes the queue.</summary>
+        [Fact]
+        public void CE13369_ACarWaitingInItsOwnDrive_IsNotOvertaken()
+        {
+            var r = DrivePastParked(6f, 0f, queueing: true);
+            Assert.True(!r.Touched && !r.Arrived && r.EndX < 17f && r.Slowest > -0.2f, "it did not wait its turn:" + r.Log);
+        }
+
         /// <summary>
         /// ⭐⭐⭐ <c>CE-18117</c> (R-4465; coordinator steer `2026-12-30`, ship owns it) — A VEHICLE STOPS BEHIND ONE STANDING ON ITS PATH, and is not slowed
         /// by one beside the lane. 📌 One defect in three places: the 2nd police car into the 1st (`ir-incident-medics` ~97 s), the ambulance into the

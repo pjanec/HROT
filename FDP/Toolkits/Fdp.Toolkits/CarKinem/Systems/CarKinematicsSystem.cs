@@ -201,6 +201,9 @@ namespace CarKinem.Systems
                 .Unmanaged<Fdp.Toolkit.Replication.Components.NetworkIdentity>()
                 // ⭐ CE-3457 — a car yields to an animal: is the neighbour one (AnimalState) — written by the animals' own systems, never in this phase (CE-3868, found under HROT_READ_CHECK=1)
                 .Unmanaged<Fdp.Toolkit.Animals.AnimalState>()
+                // ⭐ CE-13369 — is the vehicle standing ahead PARKED or only waiting in its own drive: its intent (the brain's) and the watchdog's answer, both written before this phase
+                .Unmanaged<Fdp.Toolkit.Navigation.NavigationIntent>()
+                .Unmanaged<Fdp.Toolkit.Navigation.NavigationStatus>()
                 // ⭐ CE-3616 — a lift's rider reads his CAR's place and phase: written only by TrackMotionSystem, a serial system after this phase
                 .Unmanaged<Fdp.Toolkit.Terrain.Track>()
                 .Unmanaged<Fdp.Toolkit.Terrain.TrackState>();
@@ -516,13 +519,14 @@ namespace CarKinem.Systems
                 if (ft.RecoverDir == 0 && MathF.Abs(state.Speed) < HullRecovery.StandingSpeed && ft.CheckedMoveKey != HullRecovery.MoveKey(in nav))
                 {
                     ft.CheckedMoveKey = HullRecovery.MoveKey(in nav);
+                    ft.PastParkedM = 0f;
                     if (ft.Recoveries < HullRecovery.MaxRecoveries && !HullClearance.WayOnClear(_terrain!, _trajectoryPool, in nav, in @params, pos2D, fwd2D, tf.Position.Z))
                         HullRecovery.Begin(ref ft, -1, fwd2D, AimOf(in nav, in @params, pos2D, state.Speed) - pos2D);
                     repo.SetComponent(entity, ft);
                 }
                 if (ft.RecoverDir != 0)
                 {
-                    DriveRecovery(repo, entity, ref state, ref nav, ref tf, ref vel, in @params, ref ft, pos2D, fwd2D, dt);
+                    DriveRecovery(repo, entity, ref state, ref nav, ref tf, ref vel, in @params, ref ft, pos2D, fwd2D, dt, spatialGrid);
                     return;
                 }
             }
@@ -816,12 +820,14 @@ namespace CarKinem.Systems
             if ((_animals || _vehicleYield) && targetSpeed > 0f && !down && @params.Class != VehicleClass.Pedestrian && @params.Class != VehicleClass.Quadruped
                 && nav.Mode != KinematicsMode.Manual && !RamOrder.On(repo, entity, out _))
             {
-                float yieldSpeed = AnimalYieldSpeed(repo, entity, pos2D, state.Speed < 0f ? -fwd2D : fwd2D, targetSpeed, spatialGrid, in @params);
+                float yieldSpeed = AnimalYieldSpeed(repo, entity, pos2D, state.Speed < 0f ? -fwd2D : fwd2D, targetSpeed, spatialGrid, in @params,
+                    recoverable && HullRecovery.Passing(in ft, in nav), out bool forAnimal);
                 byte yielding = yieldSpeed < targetSpeed ? (byte)1 : (byte)0;
                 // ⭐⭐ CE-18059 (decided by the coordinator, `2026-12-26`) — an animal that never leaves: after NudgeAfterSeconds of yielding the vehicle NUDGES on at a walk
                 //   (how drivers move livestock); VehicleImpactSystem pushes the animal aside, never strikes or crushes it. ⛔ Before: it waited for ever (the watchdog exempts the yield)
                 bool frustration = _recovery && repo.HasComponent<FrustrationTicks>(entity);
-                if (yielding != 0 && frustration && (float)repo.GetComponentRO<FrustrationTicks>(entity).YieldingSeconds >= NudgeAfterSeconds)
+                // ⭐ CE-13369 — animals only: a car is not pushed aside, it is gone round (below)
+                if (yielding != 0 && forAnimal && frustration && (float)repo.GetComponentRO<FrustrationTicks>(entity).YieldingSeconds >= NudgeAfterSeconds)
                 {
                     yieldSpeed = MathF.Max(yieldSpeed, MathF.Min(NudgeMps, targetSpeed));
                     nudging = true;
@@ -838,6 +844,8 @@ namespace CarKinem.Systems
                         rw.YieldingSeconds = (SimDuration)now2;
                     }
                 }
+                if (recoverable && nav.Mode == KinematicsMode.CustomTrajectory && (ft.BehindParkedSeconds != 0f || yielding != 0 && !forAnimal))
+                    GoRound(repo, entity, in nav, in @params, pos2D, fwd2D, tf.Position.Z, state.Speed, yielding != 0 && !forAnimal, dt, spatialGrid);
             }
             Vector2 desiredVelocity = targetHeading * targetSpeed;
             
@@ -847,7 +855,8 @@ namespace CarKinem.Systems
             //   ⭐ CE-2321 — nor is a man down: avoidance turned him to face away from whoever came close.
             // ⭐ CE-4040 — the walker whose TURN it is at a doorway (DoorPassageSystem holds the rest) does not give way: the
             //   others stand waiting round the door, and giving way to them pushed him off the doorway's axis for good (a deadlock)
-            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || doorTurn
+            // ⭐ CE-13369 — nor does a hull going round a parked one on the way it rehearsed: bent off it, it met the parked one or the wall it had cleared
+            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
                                           spatialGrid, @params, repo, entity);
@@ -1103,7 +1112,10 @@ namespace CarKinem.Systems
                 {
                     ft.WallHeldSeconds += dt;
                     if (ft.WallHeldSeconds >= HullRecovery.HoldSeconds && ft.Recoveries < HullRecovery.MaxRecoveries)
+                    {
+                        ft.PastParkedM = 0f;
                         HullRecovery.Begin(ref ft, (sbyte)(forward ? -1 : 1), facing, AimOf(in nav, in @params, at, state.Speed) - at);
+                    }
                 }
                 repo.SetComponent(entity, ft);
             }
@@ -1122,15 +1134,21 @@ namespace CarKinem.Systems
         /// (blocked behind) or <see cref="HullRecovery.MaxHullLengths"/> driven also ends it; the next try steers the other way.
         /// </summary>
         private void DriveRecovery(EntityRepository repo, Entity entity, ref VehicleState state, ref NavState nav, ref SimTransform tf,
-            ref SimVelocity vel, in VehicleParams p, ref FrustrationTicks ft, Vector2 pos2D, Vector2 fwd2D, float dt)
+            ref SimVelocity vel, in VehicleParams p, ref FrustrationTicks ft, Vector2 pos2D, Vector2 fwd2D, float dt, SpatialHashGrid grid)
         {
+            // ⭐ CE-13369 — the vehicles standing about: it backs into none of them, and its way on is judged against them as against the walls
+            Span<ParkedHull> parked = stackalloc ParkedHull[MaxParked];
+            parked = parked[..StandingAbout(repo, entity, pos2D, tf.Position.Z, grid, parked)];
+            Vector2 pos0 = pos2D, fwd0 = fwd2D;
             float target = HullRecovery.Speed(in p, ft.RecoverDir);
             float accel = SpeedController.CalculateAcceleration(state.Speed, target, p.AccelGain, p.MaxAccel, p.MaxDecel);
             float steer = ft.RecoverSteer * p.MaxSteerAngle;
             var before = pos2D;
             float yawRate = BicycleModel.Integrate(ref pos2D, ref fwd2D, ref state, steer, accel, dt, p.WheelBase,
                 ft.RecoverDir < 0 ? -target : 0f, p.MaxSpeedFwd > 0f ? p.MaxSpeedFwd : float.MaxValue, p.MaxLatAccel);
-            bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D, fwd2D * state.Speed, yawRate, false, dt, hull: p);
+            bool bumps = parked.Length > 0 && ParkedHull.AnyOverlaps(parked, pos2D, fwd2D, p.Length, p.Width) && !ParkedHull.AnyOverlaps(parked, pos0, fwd0, p.Length, p.Width);
+            if (bumps) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
+            bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D, fwd2D * state.Speed, yawRate, false, dt, hull: p) || bumps;
             var at = new Vector2(tf.Position.X, tf.Position.Y);
             ft.RecoverMetres += Vector2.Distance(before, at);
             var back = HullRecovery.Rewound(in nav, in ft);   // ⭐ CE-18116 — where it stands on its path now
@@ -1139,7 +1157,7 @@ namespace CarKinem.Systems
             if (!over && ft.RecoverMetres - ft.RecoverCheckedMetres >= HullRecovery.CheckEveryM)
             {
                 ft.RecoverCheckedMetres = ft.RecoverMetres;
-                over = clear = HullRecovery.FindWayOn(_terrain!, _trajectoryPool, in back, in p, ref ft, at, FacingOf(tf.Rotation), tf.Position.Z);
+                over = clear = HullRecovery.FindWayOn(_terrain!, _trajectoryPool, in back, in p, ref ft, at, FacingOf(tf.Rotation), tf.Position.Z, parked);
             }
             if (over)
             {
@@ -2571,8 +2589,10 @@ namespace CarKinem.Systems
         /// stop from <paramref name="cap"/> (≤ 40 m). The neighbours come from the spatial grid (tick-start positions); an animal is a body carrying
         /// <c>AnimalState</c> (a presence read). 0 B: a stack span.
         /// </summary>
-        internal static float AnimalYieldSpeed(EntityRepository repo, Entity self, Vector2 pos, Vector2 travel, float cap, SpatialHashGrid grid, in VehicleParams p)
+        internal static float AnimalYieldSpeed(EntityRepository repo, Entity self, Vector2 pos, Vector2 travel, float cap, SpatialHashGrid grid, in VehicleParams p,
+                                                bool passing, out bool forAnimal)
         {
+            forAnimal = false;
             // half the hull's braking: the speed controller follows the cap with a lag, and a planned stop at full braking overran the gap
             //   (📌 the rail: a car planned at 4 m/s² stood with its nose ON the cow)
             float decel = 0.5f * (p.MaxDecel > 0.1f ? p.MaxDecel : 4f);
@@ -2597,7 +2617,10 @@ namespace CarKinem.Systems
                 float room = animal ? AnimalYieldGapM : VehicleYieldGapM;
                 if (MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + side) continue;   // beside the lane
                 float gap = along - p.Length * 0.5f - room;
-                best = MathF.Min(best, gap < 0.5f ? 0f : MathF.Sqrt(2f * decel * gap));   // inside the gap: stand
+                float may = gap < 0.5f ? 0f : MathF.Sqrt(2f * decel * gap);   // inside the gap: stand
+                // ⭐ CE-13369 — on its way round: judged by the two hulls as they are, not by the lane's margin, and at a crawl while it is still turning out
+                if (stopped && passing && HasHull(repo, other)) may = FreeAhead(repo, other, at, pos, travel, in p) is var free && free > 0f ? MathF.Max(PassingCrawlMps, MathF.Sqrt(2f * decel * MathF.Max(0f, free - 0.5f))) : 0f;
+                if (may < best) { best = may; forAnimal = animal; }
             }
             return best;
         }
@@ -2609,6 +2632,103 @@ namespace CarKinem.Systems
             if (!repo.IsComponentTypeRegistered<VehicleParams>() || !repo.HasComponent<VehicleParams>(e)) return false;
             if (!repo.IsComponentTypeRegistered<SimVelocity>() || !repo.HasComponent<SimVelocity>(e)) return true;
             return repo.GetComponentRO<SimVelocity>(e).Linear.Length() < VehicleStandingMps;
+        }
+
+        /// <summary>⭐ <c>CE-13369</c> — how many standing vehicles about are looked at, how far (m), the crawl of a hull turning out round one (m/s), and the most it does beside one.</summary>
+        private const int MaxParked = 16;
+        private const float ParkedReachM = 30f;
+        /// <summary>⭐ <c>CE-13369</c> — the room kept to a parked vehicle on every side of it, beside the hull's own <see cref="HullRecovery.WayOnMarginM"/> (m): a door, a mirror, the drive that is not the rehearsal.</summary>
+        private const float ParkedMarginM = 0.2f;
+        public const float PassingCrawlMps = 1f;
+
+        /// <summary>⭐ <c>CE-13369</c> — how far this hull can drive straight on before it touches <paramref name="other"/> (m, its own box widened by 0.1 m a side; 0 = it all but touches, 40 = past it).</summary>
+        private static float FreeAhead(EntityRepository repo, Entity other, Vector2 at, Vector2 pos, Vector2 travel, in VehicleParams p)
+        {
+            var hull = HullOf(repo, other, at);
+            for (float d = 0f; d <= 6f; d += 0.25f)
+                if (hull.Overlaps(pos + travel * d, travel, p.Length + 0.2f, p.Width + 0.2f)) return d;
+            return 40f;
+        }
+
+        /// <summary>A vehicle's body: ⚠ a person and an animal carry <see cref="VehicleParams"/> too.</summary>
+        private static bool HasHull(EntityRepository repo, Entity e) => HullClearance.HasHull(in repo.GetComponentRO<VehicleParams>(e));
+
+        private static ParkedHull HullOf(EntityRepository repo, Entity e, Vector2 at)
+        {
+            ref readonly var v = ref repo.GetComponentRO<VehicleParams>(e);
+            return new ParkedHull(at, FacingOf(repo.GetComponentRO<SimTransform>(e).Rotation), v.Length * 0.5f, v.Width * 0.5f);
+        }
+
+        /// <summary>⭐ <c>CE-13369</c> — the vehicles standing within <see cref="ParkedReachM"/> on this storey, as boxes. 0 B: stack spans.</summary>
+        private static int StandingAbout(EntityRepository repo, Entity self, Vector2 pos, float z, SpatialHashGrid grid, Span<ParkedHull> into)
+        {
+            Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[64];
+            int n = grid.QueryNeighbors(pos, ParkedReachM, near), k = 0;
+            for (int i = 0; i < n && k < into.Length; i++)
+            {
+                var (other, at) = near[i];
+                if (other.IsNull || other == self || !IsStandingVehicle(repo, other) || !HasHull(repo, other) || !repo.HasComponent<SimTransform>(other)) continue;
+                if (MathF.Abs(repo.GetComponentRO<SimTransform>(other).Position.Z - z) > AvoidanceStoreyGapM) continue;
+                var box = HullOf(repo, other, at);
+                into[k++] = box with { HalfLength = box.HalfLength + ParkedMarginM, HalfWidth = box.HalfWidth + ParkedMarginM };
+            }
+            return k;
+        }
+
+        /// <summary>⭐ <c>CE-13369</c> — PARKED: standing, and not on a drive of its own (an order still in progress: it waits in a queue, at a barrier, for a cow, and will go on).</summary>
+        internal static bool IsParked(EntityRepository repo, Entity e)
+        {
+            if (!IsStandingVehicle(repo, e)) return false;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationIntent>() || !repo.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)
+                || repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).Mode == Fdp.Toolkit.Navigation.NavigationMode.None) return true;
+            return repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.NavigationStatus>() && repo.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(e)
+                   && repo.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(e).Result != Fdp.Toolkit.Navigation.NavigationResult.InProgress;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13369</c> (Motion Domains §5f.3) — a vehicle that has stood <see cref="HullRecovery.GoRoundAfterSeconds"/> behind one PARKED on its line goes round it: the recovery's own search
+        /// (<see cref="HullRecovery.FindWayOn"/>, now against the standing vehicles as well as the walls) from where it stands, else it backs out first. No way: it stays behind it.
+        /// </summary>
+        private void GoRound(EntityRepository repo, Entity entity, in NavState nav, in VehicleParams p, Vector2 pos, Vector2 fwd, float z, float speed, bool behind, float dt, SpatialHashGrid grid)
+        {
+            ref var ft = ref repo.GetComponentRW<FrustrationTicks>(entity);
+            if (!behind || MathF.Abs(speed) > VehicleStandingMps) { ft.BehindParkedSeconds = 0f; return; }
+            ft.BehindParkedSeconds += dt;
+            if (ft.BehindParkedSeconds < HullRecovery.GoRoundAfterSeconds) return;
+            ft.BehindParkedSeconds = HullRecovery.GoRoundAfterSeconds - HullRecovery.LookAgainSeconds;
+            if (ft.Recoveries >= HullRecovery.MaxRecoveries || !ParkedAhead(repo, entity, pos, fwd, grid, in p, out float past)) return;
+            Span<ParkedHull> parked = stackalloc ParkedHull[MaxParked];
+            parked = parked[..StandingAbout(repo, entity, pos, z, grid, parked)];
+            ft.PastParkedM = past;
+            ft.RecoverMetres = 0f;
+            if (!HullRecovery.FindWayOn(_terrain!, _trajectoryPool, in nav, in p, ref ft, pos, fwd, z, parked))
+            {
+                ft.StraightNext = 1;   // straight back first, as a driver does: on full lock its tail met the house front of a 10 m street
+                HullRecovery.Begin(ref ft, -1, fwd, AimOf(in nav, in p, pos, speed) - pos);
+            }
+            ft.BehindParkedSeconds = 0f;
+        }
+
+        /// <summary>⭐ <c>CE-13369</c> — the nearest vehicle standing in the lane ahead, if it is PARKED; <paramref name="past"/> = how far on the hull is past it, tail and all (m).</summary>
+        private static bool ParkedAhead(EntityRepository repo, Entity self, Vector2 pos, Vector2 travel, SpatialHashGrid grid, in VehicleParams p, out float past)
+        {
+            past = 0f;
+            Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[32];
+            int n = grid.QueryNeighbors(pos, p.Length * 0.5f + VehicleYieldGapM + 4f, near);
+            float first = float.MaxValue;
+            Entity ahead = Entity.Null;
+            for (int i = 0; i < n; i++)
+            {
+                var (other, at) = near[i];
+                if (other.IsNull || other == self || !IsStandingVehicle(repo, other) || !HasHull(repo, other)) continue;
+                var to = at - pos;
+                float along = Vector2.Dot(to, travel);
+                if (along <= 0f || along >= first || MathF.Abs(to.X * travel.Y - to.Y * travel.X) > p.Width * 0.5f + VehicleYieldSideM) continue;
+                first = along; ahead = other;
+            }
+            if (ahead.IsNull || !IsParked(repo, ahead)) return false;
+            past = first + 0.5f * repo.GetComponentRO<VehicleParams>(ahead).Length + p.Length;
+            return true;
         }
 
         /// <summary>⭐ <c>CE-18059</c> — after this long (s) yielding to an animal that has not left, a vehicle nudges on at <see cref="NudgeMps"/> (a walk).</summary>
