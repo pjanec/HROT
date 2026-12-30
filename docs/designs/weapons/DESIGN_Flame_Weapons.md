@@ -772,6 +772,21 @@ utility (`V6`), the stream not drawn (frame), trace every frame (`A2`, 640 B).
 
 Gates (tree `329b8f0c2e`): `fw-hose-douses-house`, `fw-fire-engine-monitor`, `fw-fire-spreads-wood` 3 / 3; smoke 77 / 77, 0 VOID, 61 min.
 
+### 9.8a ⛔⛔ THE SAME-SIDE RULE IS SUPERSEDED — water on the OUTSIDE of a burning building douses it, at half strength *(`CE-13350`, `R-4460`, `2026-12-29`, ship)*
+
+> 🔒 **User, verbatim:** *"We are not building firefighting simulator … spraying water on the house should somehow suppress the fire, no matter where the
+> water actually lands … Our goal is to show the rescue services in action and actually extinguishing the fire of the house."*
+
+| | |
+|---|---|
+| ⛔ **WAS** (`CE-3909`) | `FireDousing.SameSide` returned a **bool that BLOCKED**: water reached only spots on its own side of the walls ⇒ a monitor playing on a wall douses NOTHING |
+| ⭐ **IS** | `FireDousing.ShareOf` returns a **FACTOR**: `1` on the water's own side, `FireDousing.ExteriorShare` = **0.5** across them. ⛔ No second dousing model — it scales the litres the ONE `Douse` law (§9 W2) already consumes |
+| ⭐ **unchanged** | the STOREY rule (`VerticalReachM`): water does not fight a fire two floors up. Its rail `CE3909_Water_ReachesOnlyTheStoreyItLandedOn` is green |
+| ⭐ **and the monitor now AIMS there** | `FirefightBehavior.OutsideFace` — the face of the burning room nearest the engine, so the stream visibly hits the house |
+
+⭐ Rail: `FireDouseTests.CE13350_WaterOnTheOutsideOfABurningHouse_StillDousesIt_AtHalfStrength` (a real parsed footprint, bt-range House A), red-proved by
+restoring the block. 📄 Also folded into Water Jets §6.2 and PLAN_Living_City SP-3.
+
 ### 9.8 ONE LIQUID STREAM — the arc and where it ENDS, computed once by the owner *(backend, `2026-12-27`, CE-3909; user ruling R-3136; `build-state: BUILT`)*
 
 > 🔒 **User, `2026-12-27`:** *"HROT needs to calculate and send the point where the arc ends - it needs it for knowing where to extinguisg the flames. It is not somethign the
