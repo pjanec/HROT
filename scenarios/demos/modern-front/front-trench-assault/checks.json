@@ -9,6 +9,14 @@
       "path": "FightingPositionOccupant.Depth",
       "op": ">",
       "value": 0.5
+    },
+    "lost3": {
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "Health.Current",
+      "op": "<=",
+      "value": 0,
+      "quantifier": "atLeast:3"
     }
   },
   "expect": [
@@ -19,22 +27,23 @@
       "before": 200
     },
     {
-      "name": "(2) a grenade bursts at the trench before the first attacker enters it (CE-13018)",
+      "name": "(2) when the attack gets in, a grenade bursts at the trench before the first attacker enters it (the drill)",
       "on": "blast",
       "by": "*Squad 2 ",
-      "before": "redIn"
+      "before": "redIn",
+      "if": "redIn"
     },
     {
-      "name": "(3) an attacker gets into the trench (CE-13018)",
+      "name": "(3) OUTCOME (R-4464): the attack carries on to the trench \u2014 an attacker gets in \u2014 unless it breaks contact under losses (3 men down)",
       "on": "field",
       "who": "*Squad 2 ",
       "path": "FightingPositionOccupant.Depth",
       "op": ">",
       "value": 0.5,
-      "before": 400
+      "unless": "lost3"
     },
     {
-      "name": "(4) the trench is cleared: no defender alive in a fighting position 120 s after entry (CE-13018)",
+      "name": "(4) OUTCOME: once in, the trench is cleared \u2014 no defender alive in a fighting position 120 s after entry",
       "never": {
         "on": "field",
         "who": "*Squad 1 ",
