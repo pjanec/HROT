@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 16:30 — R-4468** (user): S6 design — NOTICING (a shared piece, first in the order: cues by sound / sight / close act; a witness reports only what he perceived; no one notices ⇒ no response; patrols notice by the same piece) and §8 THE HUMAN PLAYER (in the world by his acts as a possessed body; above it as the game master dropping situation macros; no wanted level); risk 7.
+
 ⭐ **`2026-12-30` 16:00** — S6 design extended from an open-world games survey (user: *"Please add those"*): E17 traffic stop, E18 background crimes reported only by a witness, the suspect description + last-known-position search, roadblocks and spike strips, civilians reacting to a visible weapon (risk 6), officers differ; §7 the sources.
 
 ⭐ **`2026-12-30` 15:40** — [drone: S6 E1 the traffic accident](HANDOFF_Coordinator_To_Drone_S6_Traffic_Accident.md) — CE-13363 measure risk 3 (a staged SUMO crash) first, then CE-13364 the small incident (police lane closure, ambulance, engine if it burns; no helicopters).

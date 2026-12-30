@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-30 (E15 / E16 armed crime; E17 / E18 + three shared pieces from the open-world games survey, user)
+updated: 2026-12-30 (E15 / E16 armed crime; E17 / E18 + three shared pieces from the open-world games survey; NOTICING and the HUMAN PLAYER, user)
 build-state: DESIGN — ideas recorded and inventoried (user `2026-12-30`); nothing approved to build; the UML per slice comes before dispatch
-current-answer: §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces · §5 risks to measure first · §6 suggested order
+current-answer: §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -98,6 +98,7 @@ by four calls, and a situation must also stand alone, with no response at all (t
 
 | piece | used by | basis |
 |---|---|---|
+| ⭐⭐ **NOTICING — nothing is called in until someone notices it** (user: *"This is something that needs to be spotted first, because only then we call the forces, correct?"*) — every situation gives off CUES people's senses pick up: a sound (a blast, shots, a crash — far, through walls), a sight (smoke then flames at the windows, wrecks, a loose animal, people running — needs a line of sight), a close act (a fight, a mugging, a man collapsed — seen only near). A civilian who notices may call (not all do — some panic, some film, `Watch`), after a delay; the FIRST caller reports what HE perceived (the kind, the place, how many hurt, a description); several calls about one thing join ONE incident. A patrolling policeman notices by the same piece and acts himself (E3). An automatic fire alarm (E14) needs no witness. ⛔ No one notices ⇒ no response (R-4467): a fire in an empty street at 3 a.m. burns longer because the pattern of life puts nobody there | every call and situation | ✅ the witness call (CE-13333: today ONLY a blast heard within 150 m, `CivilianBehavior.cs:69`; the report counts the hurt HE sees, `EmergencyDispatch.cs:48`), responders on scene reporting a fire they see (CE-13356), the civilians' senses and fear, `Watch`; ⭐ the cue per situation, sight cues for civilians, the call decision, merging many calls into one incident; the blast becomes one cue among many |
 | ⭐ **ARREST** — cover · the order · `Surrender` · `Custody` · escort to the car · seat him · drive to the police station · hand over | E3 E4 E9 E10 (E5 for a dog's owner) | ✅ Surrender + Custody exist; ⭐ the escort, the seat in the back, the station hand-over |
 | ⭐ **the SMALL incident** — the same machine with a size: one or two cars, no helicopters, maybe one ambulance / engine | E1 E3 E4 E5 E6 E8–E14 | ✅ the incident machine; ⭐ a size / kind on the call so the HQ sends little |
 | ⭐ **a patrol SEES it** — a patrolling car notices a disturbance in sight, stops, its officers get out and report it as a call | E3 E10 E11 | ✅ patrol, sensors, the HQ's picture; ⭐ "a disturbance is a thing a policeman notices" |
@@ -121,15 +122,39 @@ by four calls, and a situation must also stand alone, with no response at all (t
 | 4 | civilians fighting each other | melee exists against enemies; two civilians are on one side | does `Melee.Strike` work between two civilians when one's anger targets the other? |
 | 5 | three sides at once — gang A, gang B, the police, with civilians neutral | E16 needs two gangs hostile to each other AND to the police, both neutral to bystanders | can a scenario set three mutually hostile forces, and does every behaviour (target choice, the riot rule, the medics) read it right? |
 | 6 | do civilians already react to a visible weapon (no shot fired)? | the reaction piece adds only what is missing | an armed civilian (ArmedHostile, weapon out) walks along a street with walkers: do they edge away / flee, and from how far? |
+| 7 | which ACTS can a possessed body already do (fire, drive, board a parked civilian car, melee, throw the incendiary), and do civilians' fear and the witness call react to a possessed man the same as to an AI one? | §8 rests on the player's acts producing the same cues | possess a civilian with a pistol on `living-town`: draw, fire into the air, take a parked car, ram a lamp post — journal the walkers' modes and any call |
 
 ## 6. Suggested order *(user `2026-12-30`: "Order is fine" — with E15 / E16 added as step 4)*
 
+0. **NOTICING** — before any other call is built on a witness (E1 can stage its own call meanwhile, then move onto it).
 1. **E1 traffic accident** — the closest to what exists (the incident, smaller), and the user's first pick.
 2. **E2 window rescue** — after risk 1 is measured.
 3. **the ARREST + E9 shoplifter + E3 street fight** — the arrest first, then its two smallest users.
 4. **armed crime: E15 the street robbery and its escape, then E16 the gang war** — on the arrest, the chase and the police use of force (after risk 5).
 5. **E7 crowd panic** as a standing situation (after risk 2), **E5 / E6 animals**.
 6. the rest (E4, E8, E10–E14) as scenarios over the shared pieces.
+
+
+## 8. The human player — inducing situations *(user `2026-12-30`)*
+
+🔒 User: *"let's think how we let the human player inducing such situations. Here I am a little bit mimicking the GTA 6, but that's the fun part of the HROT engine."*
+
+📐 Measured: a person can be possessed (only a WEAPON SYSTEM is refused — `Possessability.cs`, PK-7); a trainee in the editor (right-click ▸ Possess) or in the Unreal
+IG (join, pick a side and a unit, deploy, possess) already drives, aims and fires; the editor places macros (Add Entity ▸ Macros) and the incident injects are macros (LC-2).
+
+| the player is… | how he induces a situation | what follows — the SAME machinery as for any civilian |
+|---|---|---|
+| ⭐ **IN the world** — a possessed civilian, robber or driver (editor FPS or the Unreal IG) | his ACTS: draws or fires a weapon · threatens or robs a passer-by · steals a parked car · drives recklessly, crashes, rams · starts a fight · sets a fire (the small incendiary, CE-13349) · drives at a loose animal so it bolts | his acts give off CUES ⇒ the people round him NOTICE (they edge away from his gun, flee, film) ⇒ a witness calls with HIS description ⇒ the HQ sends the police ⇒ they search where he was last seen, chase, set a roadblock, challenge him; he complies (hands up → the arrest) or resists (the police use of force — they fire only when in danger) or gets away (the search is called off). ⛔ No game "wanted level": the police know only what the witnesses told them |
+| ⭐ **ABOVE the world** — the instructor / game master in the editor or the operator UI | drops a SITUATION on the running map from Add Entity ▸ Macros: a fire in THIS building, a buffalo loose HERE, a fight outside THIS bar, a crash at THIS junction, a gang shootout in THIS street — each a macro over the situation plays | the situation runs, is NOTICED (or not), and the town responds — or it is just watched from a UAV (R-4467) |
+| the pattern of life (no human) | low-rate everyday situations by place and hour (E18) | the same |
+
+| ⭐ new for the player | basis |
+|---|---|
+| player ACTS that give cues — draw a weapon in view, a threat, taking a car that is not his, a punch (melee for a possessed body), setting a fire | ✅ fire, drive, board; ⚠ measure which acts a possessed body can already do and whether civilians' fear reads them (risk 7) |
+| the player as the SUSPECT in the incident picture — known only by witnesses' descriptions, lost when out of sight | the description + last-known-position search (§4) |
+| the player's surrender and arrest — an input (hands up / comply), then the same arrest as for an AI man | the arrest (§4) |
+| the situation macros for the game master (one per E-row that can be staged) | ✅ the macro library and Add Entity ▸ Macros |
+| ⭐ optional, for the fun: a small HUD hint for the possessed player ("a witness is calling", "police nearby") from what the police actually know | ✅ `PlayerHud` / `GameScore` (rules) |
 
 ## 7. Inspiration — what open-world games do *(survey `2026-12-30`; fan guides and preview coverage, not developer documentation)*
 
