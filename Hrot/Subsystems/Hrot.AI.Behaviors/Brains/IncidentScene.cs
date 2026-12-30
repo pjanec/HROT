@@ -198,6 +198,23 @@ namespace Hrot.AI.Behaviors.Brains
             return Standing(world, e);
         }
 
+        /// <summary>⭐ <c>CE-15046</c> — a wreck this near a stand leaves no room on it (m).</summary>
+        public const float StandTakenM = 6f;
+
+        /// <summary>⭐ <c>CE-15046</c> — a wreck lies on <paramref name="stand"/>. 📐 <c>ir-incident-medics</c>: the police stand had one 2 m off; the car could not get there and drove round
+        /// the block for it until the casualty had bled out.</summary>
+        public static bool WreckOn(EntityRepository world, Vector3 stand)
+        {
+            if (!world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) return false;
+            foreach (var e in Wrecks(world))
+            {
+                if (!IsWreck(world, e)) continue;
+                var at = world.GetComponentRO<SimTransform>(e).Position;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stand.X, stand.Y)) <= StandTakenM) return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// ⭐ <c>CE-15046</c> — a vehicle is on its stand within <paramref name="near"/>, or where a wreck made it stop short (<see cref="EmergencyRunBehavior.StopShortM"/>), standing.
         /// 📐 <c>ir-incident-medics</c>: a police car stood 12 m off behind a wreck, its officers never got out, and the casualty beside them bled out.
@@ -205,7 +222,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static bool OnItsStand(EntityRepository world, Entity v, in Fdp.Core.WorldPoint at, Vector3 stand, float near)
         {
             float d = Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stand.X, stand.Y));
-            return d <= near || (d <= EmergencyRunBehavior.StopShortM && Standing(world, v) && WreckAhead(world, v, EmergencyRunBehavior.StopShortM));
+            return d <= near || (d <= EmergencyRunBehavior.StopShortM && Standing(world, v) && (WreckAhead(world, v, EmergencyRunBehavior.StopShortM) || WreckOn(world, stand)));
         }
 
         /// <summary>⭐ <c>CE-13364</c> — how far beside a vehicle's line a wreck still blocks it, and how much room it leaves before one (m, centre to centre); how hard it brakes (m/s²).</summary>
