@@ -9,7 +9,7 @@ namespace Fdp.Toolkit.Squad.Command
     /// <summary>⭐ <c>CE-13315</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5, IR-24) — where an incident stands. It never goes back.</summary>
     public enum IncidentState : byte { None = 0, Called = 1, Dispatched = 2, Assessing = 3, Securing = 4, Working = 5 }
 
-    /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — what the call said it is: it sizes the response.</summary>
+    /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — what the call said it is: it sizes the response.</summary>
     public enum IncidentKind : byte
     {
         /// <summary>An attack, a blast, an unknown danger: the full response (cordon, staging, helicopters).</summary>
@@ -60,6 +60,10 @@ namespace Fdp.Toolkit.Squad.Command
         /// <summary>⭐ <c>CE-13364</c> — the accident's stands were taken from the wrecks: which way their lane runs (unit vector) and where its rear and front ends are.</summary>
         public Vector2 LaneWay;
         public Vector3 WreckRear, WreckFront;
+        /// <summary>⭐ <c>CE-13360</c> (§3.1, IR-14) — the scene plan's CASUALTY CLEARING STATION (<c>FindCasualtyClearingStation</c>), where the police carry the
+        /// urgent cases and the walking wounded go; <see cref="CcsPublished"/> 1 once it stands on the map as a <c>CCS</c> Point marker.</summary>
+        public System.Numerics.Vector3 Ccs;
+        public byte HasCcs, CcsPublished;
     }
 
     /// <summary>⭐ <c>CE-13315</c> — how a request report lands in the incident picture.</summary>

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Hrot.Traffic.Tests;
 
-/// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — the lane the police closed round an accident, as the traffic meets it.</summary>
+/// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — the lane the police closed round an accident, as the traffic meets it.</summary>
 public sealed class AClosedLaneIsPassedInTurnTests
 {
     private static readonly SumoNetPlacement Placement = SumoNetPlacement.For(
@@ -39,6 +39,7 @@ public sealed class AClosedLaneIsPassedInTurnTests
         var oncoming = Assert.Single(Gates(LaneClosure.OncomingSide));       // the oncoming side passes ⇒ the closed lane is held where the stretch begins
         Assert.Equal(20, oncoming.X, 2); Assert.Equal(-1.75, oncoming.Y, 2);
         Assert.Equal(2, Gates(LaneClosure.Nobody).Count);
+        Assert.Equal(2, Gates(LaneClosure.OncomingSide, blocked: true).Count);
         Assert.Equal(2, Gates(LaneClosure.ClosedSide, blocked: true).Count); // a vehicle of ours beside the stretch ⇒ nobody passes it
     }
 

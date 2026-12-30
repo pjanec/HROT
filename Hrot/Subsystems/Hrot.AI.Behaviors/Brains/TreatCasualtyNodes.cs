@@ -96,7 +96,7 @@ namespace Hrot.AI.Behaviors.Brains
             var me = world.GetComponentRO<SimTransform>(self).Position;
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
 
-            // ⭐ CE-13364 (Everyday Calls §7) — a man in a vehicle's seat is reached at its SIDE. 📐 Before, the medics circled a crashed car: its hull kept them out of reach
+            // ⭐ CE-13364 (Everyday Calls §9) — a man in a vehicle's seat is reached at its SIDE. 📐 Before, the medics circled a crashed car: its hull kept them out of reach
             var side = Beside(world, casualty, new Vector2(him.X, him.Y), new Vector2(me.X, me.Y));
             if (side is { } door) him = new WorldPoint(door.X, door.Y, him.Z);
 

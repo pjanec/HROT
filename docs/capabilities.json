@@ -6910,6 +6910,15 @@
      ]
     },
     {
+     "id": "CITY-TRAFFIC-ACCIDENT",
+     "capability": "A traffic accident (one macro): two vehicles crash in the town's traffic and stay as wrecks, everyone aboard hurt by the crash; a passer-by who hears it phones it in; the dispatch HQ answers small - one police car, one ambulance, no cordon, no helicopter; the police close the wrecks' lane and wave the two sides past in turn, in the oncoming lane; the medics get the badly hurt driver out of his car and take him to the hospital; an engine comes only when a car burns",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-traffic-accident",
+      "scenarios/tests/ir-traffic-accident-fire"
+     ]
+    },
+    {
      "id": "CITY-GARAGE-DRIVE",
      "capability": "A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door",
      "mechanism": "living-city",

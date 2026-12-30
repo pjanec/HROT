@@ -153,6 +153,8 @@ namespace Hrot.AI.Behaviors.Brains
             public SimInstant Since;
             public byte Asked, Answered, Moving, Arrived;
             public Vector3 Goal;
+            /// <summary>⭐ <c>CE-13361</c> — 1 once a medic has sent him to the collection point (he asks again once, never on every call).</summary>
+            public byte Told;
         }
 
         /// <summary>⭐ <c>CE-2238</c> — the rioter's working memory: the forces person he goes for, the point he last ran at, his blow's clock.</summary>
@@ -579,6 +581,16 @@ namespace Hrot.AI.Behaviors.Brains
                 StanceRequest.Set(world, self, StanceId.Prone, FallSeconds);
                 return NodeStatus.Running;
             }
+            // ⭐⭐ CE-13361 (C4, IR-14) — a medic TOLD him to go to the collection point (CmdMove addressed to him): he asks for one again, ONCE — the
+            //   incident has published its CCS by now (IncidentScene.PublishCcs) — and walks there; ⛔ never a walk to a medic
+            if (ws.Told == 0 && (ws.Arrived != 0 || ws.Moving != 0)
+                && Utterances.Addressed(world, self, world.SimulationTime, out _, out var heard) && heard == UtteranceKind.CmdMove)
+            {
+                ws.Told = 1;
+                DropAsk(world, ref ws);
+                LocomotionMoveTo.Stop(world, self);
+                ws.Arrived = 0; ws.Moving = 0; ws.Answered = 0; ws.Asked = 0;
+            }
             if (ws.Arrived != 0) return Wait(world, self);
             if (ws.Moving != 0)
             {
@@ -591,11 +603,16 @@ namespace Hrot.AI.Behaviors.Brains
             if (ws.Moving == 0 && ws.Arrived == 0)
             {
                 StanceRequest.Set(world, self, StanceId.Standing, CrouchSeconds);
-                if (LocomotionMoveTo.Issue(world, self, ws.Goal, p.WoundedWalkSpeed, 1f, MoveGait.Upright, onSurface: true, source: MoveSource.Wander)) ws.Moving = 1;
+                // ⭐ CE-13361 — he is AT the collection point within CollectionArriveMetres: 📐 a CCS is a crowded spot (the lying, a medic, the bodies); with 1 m he
+                //   never "arrived", kept shuffling round it, and the medic shuffled after him and never treated him (ir-incident-medics)
+                if (LocomotionMoveTo.Issue(world, self, ws.Goal, p.WoundedWalkSpeed, CollectionArriveMetres, MoveGait.Upright, onSurface: true, source: MoveSource.Wander)) ws.Moving = 1;
                 else ws.Arrived = 1;   // nothing to walk with
             }
             return NodeStatus.Running;
         }
+
+        /// <summary>⭐ <c>CE-13361</c> — how near the collection point a walking casualty has arrived (m).</summary>
+        public const float CollectionArriveMetres = 3f;
 
         /// <summary>Leaving the casualty (his behaviour replaced): the walk and the ask are dropped.</summary>
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Casualty")]
@@ -1297,7 +1314,7 @@ namespace Hrot.AI.Behaviors.Brains
                      ? world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).From      // ⭐ the place HE remembers
                      : world.HasComponent<Fear>(self) ? (Vector3)world.GetComponentRO<Fear>(self).FrightFrom : default;
             byte wia = EmergencyDispatch.WoundedHeNoticed(world, self, from, p.WitnessHeardWithinM);
-            // ⭐ CE-13364 (Everyday Calls §7) — a car crash is ONE call of its own kind, with how many are hurt: the HQ sizes the response from it
+            // ⭐ CE-13364 (Everyday Calls §9) — a car crash is ONE call of its own kind, with how many are hurt: the HQ sizes the response from it
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self) && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Crash != 0)
             {
                 var accident = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.TrafficAccident, At = from, Count = 1,
@@ -1349,7 +1366,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)) return;   // he remembers the FIRST one
             if (!world.HasComponent<Fear>(self) || !world.HasComponent<SimTransform>(self)) return;
             ref readonly var fear = ref world.GetComponentRO<Fear>(self);
-            bool crash = fear.LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §7)
+            bool crash = fear.LastClass == (byte)SoundSourceClass.Crash;   // ⭐ CE-13364 (Everyday Calls §9)
             if ((fear.LastClass != (byte)SoundSourceClass.Explosion && !crash) || fear.HeardAt <= 0 || fear.HasFrightFrom == 0) return;
             var at = (Vector3)world.GetComponentRO<SimTransform>(self).Position;
             var from = (Vector3)fear.FrightFrom;

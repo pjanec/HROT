@@ -240,7 +240,7 @@ namespace Fdp.Toolkit.Behavior.Systems
         }
 
         /// <summary>
-        /// ⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7.3) — a CRASH throws everyone aboard: each loses the same SHARE of his health
+        /// ⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9.3) — a CRASH throws everyone aboard: each loses the same SHARE of his health
         /// as the hull lost of its own (its armour is already in that share). ⛔ Not the bullet's rule below: 📐 with it a 36 km/h crash left a driver untouched
         /// (7 of 10) or dead (the car's 124 points on a man's 100).
         /// </summary>

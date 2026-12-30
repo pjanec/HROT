@@ -194,7 +194,7 @@ namespace Fdp.Toolkit.Perception.Signatures
             }
         }
 
-        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — how far a crash of two hulls is heard (m).</summary>
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — how far a crash of two hulls is heard (m).</summary>
         public const float CrashAudibleMetres = 200f;
 
         /// <summary>⭐ <c>CE-13364</c> — a hull-to-hull contact (<see cref="Fdp.Toolkit.Combat.HitEffect.Collision"/>) is one sound: each hull is hit once, the one of the lower

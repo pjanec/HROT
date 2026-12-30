@@ -6118,7 +6118,7 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — ONE "traffic accident, one hurt" call: the police AND the ambulance go, both called
+        /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — ONE "traffic accident, one hurt" call: the police AND the ambulance go, both called
         /// in at once, their stands before and past the wrecks in the wrecks' lane; the police group closes that lane once its car is near; work starts with the first on
         /// scene; no helicopter is launched; a second caller brings nobody more. 🔴 Red-proofs (compiling): Split asks again on a known accident ⇒ a second request ·
         /// the Helicopters gate dropped ⇒ the station launches one · CalledIn without the accident term ⇒ the ambulance waits · AccidentStands not called ⇒ no run.

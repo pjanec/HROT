@@ -594,8 +594,9 @@ void UHrotSoundscape::UpdateAnimals(const FVector& At, double Now)
 		else if (F == TEXT("Poultry")) { Set = Rng.FRand() < 0.08f ? TEXT("animal/rooster") : Rng.FRand() < 0.3f ? (Rng.FRand() < 0.5f ? TEXT("animal/goose") : TEXT("animal/goose_flock")) : TEXT("animal/chicken"); Lo = 3; Hi = 12; }
 		else if (F == TEXT("Bird")) { Set = TEXT("animal/raptor"); Lo = 25; Hi = 70; }
 		else if (F == TEXT("Sheep") || F == TEXT("Goat")) { Set = TEXT("animal/sheep"); Lo = 6; Hi = 20; }
-		// cattle, dogs, cats: the libraries have none yet
+		// U-75: cattle and dogs are voiced only by HROT's calls (HrotDpsWorld::OnUtterance); cats: no sound yet
 		if (bNew) { C.NextAt = Now + Rng.FRandRange(0.5f, Lo); continue; }   // the first call soon after it comes near
+		if (A->Tags.Contains(TEXT("HrotVoiced"))) Set = nullptr;   // U-75: HROT voices it (its calls come as utterances): no second, random schedule
 		if (Set && Now >= C.NextAt)
 		{
 			C.NextAt = Now + Rng.FRandRange(Lo, Hi);

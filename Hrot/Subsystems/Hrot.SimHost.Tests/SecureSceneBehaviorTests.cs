@@ -412,5 +412,123 @@ namespace Hrot.SimHost.Tests
             var second = c.Intents();
             Assert.Equal(2, second.Count(x => x.Behaviour == Hrot.Map.Definitions.Behavior.BehaviorNames.MoveToLocation));   // now sent to their posts
         }
-    }
+    
+        // ── ⭐⭐ CE-13360 (R-4466) — the INCIDENT police's first aid: a P1 inside the cordon is treated and carried to the CCS ──────────────
+
+        private static Entity Hurt(Cordon c, Vector3 at, float health)
+        {
+            if (!c.Repo.IsComponentTypeRegistered<InjuryThresholds>()) c.Repo.RegisterComponent<InjuryThresholds>();
+            var e = c.Repo.CreateEntity();
+            c.Repo.AddComponent(e, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            c.Repo.AddComponent(e, new Health { Current = health, Max = 100f });
+            c.Repo.AddComponent(e, new InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f, BleedPerSecond = 0.01f });
+            return e;
+        }
+
+        private static Fdp.Toolkit.Spatial.Eqs.EqsResult Answer(Cordon c, Entity e)
+        {
+            var at = c.Repo.GetComponentRO<SimTransform>(e).Position;
+            return new Fdp.Toolkit.Spatial.Eqs.EqsResult { EntityId = (long)e.PackedValue, PositionX = at.X, PositionY = at.Y, PositionZ = at.Z, Score = 1f };
+        }
+
+        private static unsafe (Cordon C, SecureSceneBehavior.SecureSceneParams P, SecureSceneBehavior.SecureSceneState Ws) OnPosts()
+        {
+            var c = new Cordon(2);
+            c.Repo.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();   // the casualty ask's child sensor
+            c.Repo.RegisterComponent<BehaviorOwnedPart>();
+            c.Repo.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsSensor>();
+            c.Repo.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>();
+            var p = Params();
+            p.FirstAid = 1;
+            p.Ccs = new Vector3(0f, -30f, 0f);
+            var ws = Planned(Vector3.Zero, new Vector3(100f, 0f, 0f), new Vector3(-100f, 0f, 0f));
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+            c.Intents();
+            c.MoveTo(new Entity((ulong)ws.ManOf[0]), new Vector3(100f, 0f, 0f));
+            c.MoveTo(new Entity((ulong)ws.ManOf[1]), new Vector3(-100f, 0f, 0f));
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);   // both hold
+            c.Intents();
+            return (c, p, ws);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13360</c> — a P1 (incapacitated) inside the cordon: the cordon man NEAREST him leaves his post and is ordered to TREAT him first (the one
+        /// treatment step) and carry him on the shoulder to the CCS; ⛔ a WOUNDED man (P2/P3, he walks) is not the police's — the triage answer may offer him
+        /// first and he is passed over. 🔴 Red-proofs (compiling): the P1 filter dropped ⇒ the wounded man is taken · the treat time left out of the order ⇒ he
+        /// is carried still bleeding (📐 ir-incident-medics: he died at the CCS).
+        /// </summary>
+        [Fact]
+        public unsafe void CE13360_AP1InTheCordon_TheNearestManLeavesHisPost_ToTreatAndCarryHimToTheCcs()
+        {
+            var (c, p, ws) = OnPosts();
+            using var _ = c;
+            var east = new Entity((ulong)ws.ManOf[0]);
+            var down = Hurt(c, new Vector3(80f, 0f, 0f), 20f);    // incapacitated, nearer the east post
+            var walking = Hurt(c, new Vector3(-90f, 0f, 0f), 50f); // wounded: he walks
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> answers = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[] { Answer(c, walking), Answer(c, down) };
+
+            var aider = SecureSceneBehavior.Dispatch(ref p, ref ws, c.Repo, answers, 2, 10.0);
+
+            Assert.Equal(east, aider);
+            Assert.Equal(0L, ws.ManOf[0]);                    // his post waits for him
+            Assert.Equal((long)down.PackedValue, ws.AidingPacked);
+            var order = Assert.Single(c.Intents(), i => i.Behaviour == BehaviorNames.CarryCasualty);
+            Assert.Equal(east, order.Man);
+            var json = System.Text.Json.JsonSerializer.Deserialize<CarryCasualtyParamsJsonDto>(SecureSceneBehavior.AidJson(c.Repo, down, p.Ccs),
+                Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.True(json.TreatSeconds > 0f, "he is treated before he is carried");
+            Assert.True(json.Carry);
+            Assert.Equal((p.Ccs.X, p.Ccs.Y), (json.X, json.Y));
+
+            var ws2 = ws; ws2.AiderPacked = 0;
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> onlyWalking = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[] { Answer(c, walking) };
+            Assert.True(SecureSceneBehavior.Dispatch(ref p, ref ws2, c.Repo, onlyWalking, 1, 10.0).IsNull, "a walking wounded is not the police's");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13360</c> — THE GATE (the handoff's SCOPE): only the HQ's own incident order carries <c>firstAid</c>; an authored cordon, a riot line or a
+        /// patrol never starts treating — it does not even ask for casualties. 🔴 Red-proof (compiling): the gate dropped ⇒ it asks.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13360_TheGate_ACordonWithoutTheIncidentsFirstAid_NeverAsksForCasualties()
+        {
+            using var c = new Cordon(2);
+            c.Repo.RegisterComponent<Fdp.Toolkit.Replication.Components.PartMetadata>();
+            c.Repo.RegisterComponent<BehaviorOwnedPart>();
+            c.Repo.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsSensor>();
+            c.Repo.RegisterComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>();
+            var p = Params();   // ⛔ firstAid NOT set: an authored cordon, a riot line, a patrol
+            var ws = Planned(Vector3.Zero, new Vector3(100f, 0f, 0f), new Vector3(-100f, 0f, 0f));
+            Hurt(c, new Vector3(80f, 0f, 0f), 20f);
+            for (int i = 0; i < 3; i++) { SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo); c.Intents(); }
+            Assert.False(ws.AidSensor.IsValid, "no casualty ask without the incident's order");
+            Assert.Equal(0L, ws.AiderPacked);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13360</c> — once the man lies at the CCS (put down), the aider goes BACK TO THE POST HE LEFT. 📐 A man out of the car is no longer its rider, so
+        /// the free-man search never offers him again: without this he stood at the CCS for the rest of the run. 🔴 Red-proof (compiling): the return dropped ⇒
+        /// no walk back and his post stays empty.
+        /// </summary>
+        [Fact]
+        public unsafe void CE13360_TheManAtTheCcs_TheAiderGoesBackToHisPost()
+        {
+            var (c, p, ws) = OnPosts();
+            using var _ = c;
+            c.Repo.SetSingleton(new GlobalTime { TotalTime = 20.0 });
+            var east = new Entity((ulong)ws.ManOf[0]);
+            var down = Hurt(c, new Vector3(80f, 0f, 0f), 20f);
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> answers = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[] { Answer(c, down) };
+            SecureSceneBehavior.Dispatch(ref p, ref ws, c.Repo, answers, 1, 10.0);
+            c.Intents();
+
+            c.MoveTo(down, p.Ccs);   // carried there and put down
+            var roster = c.Repo.GetComponentRO<UnitRoster>(c.Commander);
+            SecureSceneBehavior.FirstAid(ref p, ref ws, c.Commander, c.Repo, in roster);
+
+            Assert.Equal(0L, ws.AiderPacked);
+            Assert.Equal((long)east.PackedValue, ws.ManOf[0]);
+            Assert.Contains(c.Intents(), i => i.Man.Equals(east) && i.Behaviour == BehaviorNames.MoveToLocation);
+        }
+}
 }

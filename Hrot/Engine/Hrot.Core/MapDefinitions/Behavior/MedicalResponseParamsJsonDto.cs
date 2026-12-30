@@ -30,5 +30,10 @@ namespace Hrot.Map.Definitions.Behavior
         /// sets it for an ambulance's crew. Unset ⇒ he only treats, as before.</summary>
         [JsonPropertyName("vehicle")]
         public Fdp.Toolkit.Replication.EntityLink Vehicle;
+
+        /// <summary>⭐ <c>CE-13362</c> — the incident's casualty clearing station: with a <see cref="Vehicle"/>, the men WAITING there (the police carried them, the
+        /// walking wounded went there) are loaded first — the stabilised too, after a short re-check. Unset ⇒ as before.</summary>
+        [JsonPropertyName("ccs")]
+        public Fdp.Toolkit.Replication.PointLink Ccs;
     }
 }
