@@ -314,11 +314,12 @@ namespace Hrot.SimHost.Tests
         /// nothing does far from the rendezvous. 🔴 Red-proof (compiles): the QueueAhead stop dropped ⇒ the first row drives on (📐 <c>lc-showcase-square</c>: two ambulances 0.9 m apart).</summary>
         [Theory]
         [InlineData(15f, 8f, 0f, 0f, true)]
+        [InlineData(15f, 8f, 0f, 0f, false, 1)]   // called in: it goes on (📐 ir-traffic-accident)
         [InlineData(15f, 8f, 0f, 6f, false)]
         [InlineData(15f, 8f, 5f, 0f, false)]
         [InlineData(15f, 14f, 0f, 0f, false)]
         [InlineData(60f, 8f, 0f, 0f, false)]
-        public void CE18118_AtTheRvp_ItStopsBehindTheOneWaitingThere(float metresOff, float ahead, float beside, float itsSpeed, bool stops)
+        public void CE18118_AtTheRvp_ItStopsBehindTheOneWaitingThere(float metresOff, float ahead, float beside, float itsSpeed, bool stops, int calledIn = 0)
         {
             var w = World();
             var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
@@ -328,7 +329,7 @@ namespace Hrot.SimHost.Tests
             w.AddComponent(first, new CarKinem.Core.VehicleParams { Length = 6f, Class = CarKinem.Core.VehicleClass.Truck });
             w.AddComponent(first, new Fdp.Toolkit.Combat.Components.Health { Current = 100, Max = 100 });
             w.AddComponent(first, new SimVelocity { Linear = new Vector3(itsSpeed, 0, 0) });
-            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(200, 0, 0), Stand = new Vector3(400, 0, 0), Speed = 12f };
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(200, 0, 0), Stand = new Vector3(400, 0, 0), Speed = 12f, CalledIn = (byte)calledIn };
             var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToRvp, Issued = 1 };
             w.GetComponentRW<LocomotionChannel>(v).Status = NodeStatus.Running;
             EmergencyRunBehavior.Tick(ref p, ref s, v, w);
