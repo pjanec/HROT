@@ -138,5 +138,58 @@ namespace Fdp.Toolkit.Tests.Combat
             for (int i = 0; i < 10; i++) Water(100f, 100f, 1f, 0.001f);
             Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13350</c> (R-4460) — WATER ON THE OUTSIDE OF A BURNING HOUSE KNOCKS ITS FIRE DOWN, AT HALF STRENGTH.
+        /// <para>🔒 The user: <i>"We are not building firefighting simulator … spraying water on the house should somehow suppress the fire, NO MATTER
+        /// WHERE THE WATER ACTUALLY LANDS … Our goal is to show the rescue services in action and actually extinguishing the fire of the house."</i></para>
+        /// ⚠ This SUPERSEDES <c>CE-3909</c>'s same-side BLOCK for burning buildings (Flame §9.8, Water Jets §6.2 F-2): the side is now a FACTOR,
+        /// <see cref="FireDousing.ExteriorShare"/>. The same litres landing INSIDE still count in full, so the outside stream is worth exactly half.
+        /// 🔴 Red-proof (compiles): <c>ShareOf</c> returning a block again — <c>0f</c> for the far side — ⇒ the outside row cools nothing ⇒ red.
+        /// Or <c>ExteriorShare = 1f</c> ⇒ the two cool equally ⇒ the "exactly half" row red.
+        /// </summary>
+        [Fact]
+        public void CE13350_WaterOnTheOutsideOfABurningHouse_StillDousesIt_AtHalfStrength()
+        {
+            var folder = System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range");
+            var terrain = TerrainWorldParser.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "bt-range.world.geojson")), "bt-range", TerrainAssets.ForFolder(folder));
+            int house = terrain.Buildings.ToList().FindIndex(b => b.Label == "House A");
+            Assert.True(house >= 0, "the premise: bt-range has House A");
+            _w.SetSingletonManaged(terrain);
+
+            // a burning spot INSIDE the house: walk its footprint until BuildingAt agrees
+            var b = terrain.Buildings[house];
+            Vector3 inside = default; bool found = false;
+            for (float dx = -6f; dx <= 6f && !found; dx += 0.5f)
+                for (float dy = -6f; dy <= 6f && !found; dy += 0.5f)
+                {
+                    var p = new Vector2(b.Position.X + dx, b.Position.Y + dy);
+                    float z = terrain.GroundHeightAt(p.X, p.Y);
+                    if (BuildingLayoutCache.BuildingAt(terrain, p, z) == house) { inside = new Vector3(p.X, p.Y, z); found = true; }
+                }
+            Assert.True(found, "the premise: a point inside House A's footprint");
+
+            float Cool(byte waterInside)
+            {
+                var holder = Holder(new Vector3(inside.X, inside.Y, inside.Z), Spot(0f, 0f, 3f));
+                _w.Bus.Publish(new FireDouseEvent { X = inside.X, Y = inside.Y, Z = inside.Z, Radius = 3f, Litres = 20f,
+                                                    Footprint = house + 1, Inside = waterInside });
+                _w.Bus.SwapBuffers();
+                _douse.Execute(_w, 0.1f);
+                _w.Bus.SwapBuffers();
+                float took = 1f - _w.GetComponentRO<FireState>(holder).Get(0).Intensity;   // how much intensity the water took
+                _w.DestroyEntity(holder);   // ⚠ or the NEXT measurement's water is shared with this spot too, and the ratio is not the share
+                return took;
+            }
+
+            float fromOutside = Cool(0), fromInside = Cool(1);
+
+            // ⭐⭐ the row that matters: the outside stream DOES something — it is no longer blocked
+            Assert.True(fromOutside > 0f, "water on the outside of a burning house must knock its fire down (R-4460), not bounce off");
+            // ⭐ and it is worth exactly ExteriorShare of the same litres landing inside
+            Assert.True(fromInside > 0f, "the premise: the same litres inside cool it");
+            Assert.Equal(FireDousing.ExteriorShare, fromOutside / fromInside, 3);
+        }
+
     }
 }
