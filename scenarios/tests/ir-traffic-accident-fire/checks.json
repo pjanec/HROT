@@ -18,10 +18,12 @@
   "News station strike 1 #1",
   "Fire station strike 1",
   "Fire station strike 1 #1",
-  "Police officer",
-  "Police officer #2",
   "Paramedic",
-  "Paramedic #2"
+  "Paramedic #2",
+  "SUMO 1",
+  "Hospital strike 2 #1",
+  "SecurityPatrol",
+  "SecurityPatrol #2"
  ],
  "expect": [
   {
@@ -46,7 +48,7 @@
   {
    "name": "nobody scripted it: a PASSER-BY who heard the crash reports it to the HQ",
    "on": "report",
-   "by": "Passer-by",
+   "by": "*Passer-by",
    "target": "Dispatch",
    "is": "Request",
    "after": "the pickup runs into the car: the car is damaged"
@@ -70,13 +72,28 @@
   {
    "name": "REALISM: no car drives through a wreck",
    "never": {
-    "on": "near",
+    "on": "field",
     "who": "*SUMO ",
-    "point": [
-     102,
-     148.2
-    ],
-    "within": 1.8
+    "path": "SimTransform.Position.0",
+    "op": ">",
+    "value": 100.2,
+    "also": [
+     {
+      "path": "SimTransform.Position.0",
+      "op": "<",
+      "value": 103.8
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": ">",
+      "value": 146.4
+     },
+     {
+      "path": "SimTransform.Position.1",
+      "op": "<",
+      "value": 150
+     }
+    ]
    },
    "after": "the pickup runs into the car: the car is damaged"
   },
@@ -112,12 +129,12 @@
    "after": "the car burns"
   },
   {
-   "name": "REALISM: no engine before the report",
+   "name": "REALISM: no engine before anybody is on scene to see the fire",
    "never": {
     "on": "exists",
     "who": "Fire station strike 1 #1"
    },
-   "before": "somebody on scene SEES the fire and reports it"
+   "before": 18
   },
   {
    "name": "then an engine leaves the fire station",

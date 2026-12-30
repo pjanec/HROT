@@ -50,6 +50,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte WaitsForCasualty;
             /// <summary>⭐ <c>CE-13364</c> — 1 ⇒ it holds the stand until another order.</summary>
             public byte HoldsStand;
+            /// <summary>⭐ <c>CE-13364</c> — the wrecks it goes round (<see cref="WayRound"/>).</summary>
+            public Vector3 RoundFrom, RoundTo, RoundStep;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -62,6 +64,10 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13325</c> — decided ONCE, on leaving the scene: 1 = a P1 / P2 is aboard ⇒ priority home. ⛔ Never re-read per frame: a
             /// casualty who dies on the way must not stand the run down mid-street, and a flapping beacon is a realism defect (<c>R-3130</c>).</summary>
             public byte CarriesCasualty;
+            /// <summary>⭐ <c>CE-13364</c> — 1 = the issued move ends beside the wrecks, not at the leg's goal.</summary>
+            public byte Round;
+            /// <summary>Where that move goes.</summary>
+            public Vector3 RoundAt;
             /// <summary>When the current leg's move last failed while it could still move; 0 = not waiting.</summary>
             public double BlockedSince;
         }
@@ -84,6 +90,7 @@ namespace Hrot.AI.Behaviors.Brains
                 CalledIn = order.CalledIn != 0 ? (byte)1 : (byte)0,
                 WaitsForCasualty = order.WaitsForCasualty != 0 ? (byte)1 : (byte)0,
                 HoldsStand = order.HoldsStand != 0 ? (byte)1 : (byte)0,
+                RoundFrom = order.RoundFrom, RoundTo = order.RoundTo, RoundStep = order.RoundStep,
             };
         }
 
@@ -147,6 +154,11 @@ namespace Hrot.AI.Behaviors.Brains
             var leg = (Leg)s.Leg;
             if (leg == Leg.Done) return NodeStatus.Success;
 
+            // ⭐⭐ CE-13364 — out of the bay is a SHORT way to the road (§16a), never the trip. Where SUMO drives, the traffic takes it from beside its lane, or refuses it and it
+            //   drives on by itself (CE-9020 ③), so the leg has nothing to do. 📐 Its goal was the rendezvous: every emergency vehicle drove its WHOLE way out by itself, across
+            //   yards, beacon and siren dark (`SUMO took vehicle` never named one)
+            if (leg == Leg.OutOfBay && s.Issued == 0 && TrafficRuns(world)) { Advance(ref s, Leg.ToRvp); return NodeStatus.Running; }
+
             // ⭐ AtRvp is a WAIT, not a move: staged, engine running, until CALLED IN. ⛔ Never a timer — the dispatch HQ (CE-13315) orders it
             //   through the same entry, and a sleep would race it.
             if (leg == Leg.AtRvp)
@@ -196,7 +208,13 @@ namespace Hrot.AI.Behaviors.Brains
             if (s.Issued == 0)
             {
                 var use = RoadUseOf(leg, carries, TrafficRuns(world));
-                if (!LocomotionMoveTo.Issue(world, self, goal, p.Speed, ArriveM, MoveGait.Keep,
+                // ⭐ CE-13364 — its OWN driving goes round the wrecks (📐 a police car that came from ahead drove straight into the burning one)
+                var here = world.HasComponent<SimTransform>(self) ? (Vector3)world.GetComponentRO<SimTransform>(self).Position : goal;
+                bool own = use is not (RoadUse.InTraffic or RoadUse.InTrafficPriority);
+                var next = own ? WayRound(here, goal, in p) : goal;
+                s.Round = next != goal ? (byte)1 : (byte)0;
+                s.RoundAt = next;
+                if (!LocomotionMoveTo.Issue(world, self, next, own && p.RoundStep != Vector3.Zero ? MathF.Min(p.Speed, SceneSpeed) : p.Speed, s.Round != 0 ? RoundArriveM : ArriveM, MoveGait.Keep,
                         source: LocomotionMoveTo.OrderSource(world, self), roadUse: use))
                 {
                     // ⭐ CE-9017's shape — a leg that cannot be issued is retried, not given up on: a queue or a closed road clears.
@@ -204,6 +222,13 @@ namespace Hrot.AI.Behaviors.Brains
                     return now - s.BlockedSince < RetrySeconds ? NodeStatus.Running : NodeStatus.Failure;
                 }
                 s.Issued = 1; s.BlockedSince = 0;
+                return NodeStatus.Running;
+            }
+
+            // ⭐ CE-13364 — beside the wrecks it does not have to REACH the point: as soon as the next stretch is clear it drives on (📐 a car circled a point it could not turn onto)
+            if (s.Round != 0 && world.HasComponent<SimTransform>(self) && WayRound((Vector3)world.GetComponentRO<SimTransform>(self).Position, goal, in p) != s.RoundAt)
+            {
+                s.Issued = 0;
                 return NodeStatus.Running;
             }
 
@@ -216,6 +241,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
             if (status != NodeStatus.Success) return NodeStatus.Running;
+            if (s.Round != 0) { s.Issued = 0; return NodeStatus.Running; }   // ⭐ CE-13364 — beside the wrecks: the next stretch
 
             // ⭐⭐ CE-13348 (§10 admission) — ARRIVING HOME WITH A CASUALTY IS AN ADMISSION. ⭐ The ONE step every carrier calls
             //   (HospitalAdmission.AdmitFrom): the ambulance here, the air ambulance from its own run — ⛔ never a second unload per vehicle kind.
@@ -235,6 +261,45 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Success;
             }
             return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — how fast it drives beside an accident (m/s), how near a point beside the wrecks counts as reached, and how close to the wrecks its straight
+        /// way may pass (m).</summary>
+        public const float SceneSpeed = 6f, RoundArriveM = 2.5f, RoundClearM = 2.7f;
+
+        /// <summary>
+        /// ⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — where to drive next from <paramref name="here"/> toward <paramref name="goal"/>: the goal when
+        /// the straight way clears the wrecks, else first a point beside their near end, then one beside their far end — a step to the side the order names.
+        /// </summary>
+        public static Vector3 WayRound(Vector3 here, Vector3 goal, in EmergencyRunParams p)
+        {
+            var a = new Vector2(p.RoundFrom.X, p.RoundFrom.Y); var b = new Vector2(p.RoundTo.X, p.RoundTo.Y);
+            var step = new Vector2(p.RoundStep.X, p.RoundStep.Y);
+            float length = Vector2.Distance(a, b);
+            if (step.LengthSquared() < 0.01f || length < 0.1f) return goal;
+            var h = new Vector2(here.X, here.Y); var g = new Vector2(goal.X, goal.Y);
+            if (Clears(h, g, a, b)) return goal;
+            var way = (b - a) / length;
+            bool fromFront = Vector2.Dot(h - (a + b) * 0.5f, way) > 0f;
+            var near = fromFront ? b + way * RoundClearM : a - way * RoundClearM;
+            var far = fromFront ? a - way * RoundClearM : b + way * RoundClearM;
+            bool beside = Clears(h, far + step, a, b);
+            var at = (beside ? far : near) + step;
+            return new Vector3(at, goal.Z);
+        }
+
+        /// <summary>The straight way from <paramref name="p"/> to <paramref name="q"/> stays <see cref="RoundClearM"/> clear of the segment ab (sampled every half metre).</summary>
+        private static bool Clears(Vector2 p, Vector2 q, Vector2 a, Vector2 b)
+        {
+            int n = Math.Clamp((int)(Vector2.Distance(p, q) * 2f), 1, 400);
+            var ab = b - a;
+            for (int i = 0; i <= n; i++)
+            {
+                var x = Vector2.Lerp(p, q, (float)i / n);
+                float t = Math.Clamp(Vector2.Dot(x - a, ab) / ab.LengthSquared(), 0f, 1f);
+                if (Vector2.Distance(x, a + ab * t) < RoundClearM) return false;
+            }
+            return true;
         }
 
         /// <summary>The leg after <paramref name="leg"/> (§16a's state diagram).</summary>

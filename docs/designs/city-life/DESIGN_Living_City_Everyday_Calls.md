@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-30 (E15 / E16 armed crime added, user)
-build-state: DESIGN — ideas recorded and inventoried (user `2026-12-30`); nothing approved to build; the UML per slice comes before dispatch
+build-state: BUILDING — §7 (E1) only; every other row is DESIGN: recorded and inventoried (user `2026-12-30`), nothing approved to build, its UML comes before dispatch
 current-answer: §7 (E1 the traffic accident, being built);  §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces · §5 risks to measure first · §6 suggested order
 stale-below: nothing
 known-rot: none
@@ -240,4 +240,26 @@ graph TD
 | passing traffic | the two sides take turns: 20 s each, 8 s between; a side without its turn meets a gate (a body told to SUMO); the closed lane's own bodies are not told; a car passing is DRAWN one lane to the left | converting each queued car into one of ours · changing the vendored SumoSharp |
 | a vehicle of ours in the oncoming lane inside the zone | both gates stay shut | cars driving through a manoeuvring ambulance |
 | the engine | only on a fire: SD-12's report by a responder on scene, as built | sending it on every accident |
+
+### 7.4 As built — what the live runs changed *(drone, `2026-12-30`)*
+
+📐 All measured on `ir-traffic-accident` / `ir-traffic-accident-fire` (`living-town`, 25 SUMO cars), stepped, read over the debug API.
+
+| the design said | ⭐ as built, and the measurement |
+|---|---|
+| two cars | a car and a PICKUP: the heavier one behind. Equal cars hurt both drivers alike; the pickup leaves its own driver walking (50) and the car's badly hurt (25). Macro parameter `burns`: 9.5 m/s instead of 8 — the car is wrecked and burns |
+| `RamTarget` runs into it | with `Accident` it aims 25 m PAST the car: a move ends at its goal, so aimed at the car it braked to 5.9 m/s first |
+| the witness calls after his shock (20–90 s) | a quarter of it: nobody has to get over a crash |
+| a crash is heard | ⛔ it was not: an answer's flag bits held the sound's class in THREE bits, so class 11 arrived as 3 (tracked engine) — and a flamethrower's roar (9) as footsteps, a dragon's (10) as wheels. A fourth bit; every class now survives |
+| everybody is called in at once, by the rendezvous | no rendezvous at all: the ambulance drove PAST the wrecks to one and its crew jumped out on the way. The run goes straight to the stand; a crew gets out only of a vehicle that STANDS |
+| the police car stands before the wrecks | ⛔ it reached its stand and drove home (`EmergencyRun` leaves a stand nobody loads at) ⇒ `HoldsStand`; ⛔ coming from ahead it drove INTO the burning car ⇒ `WayRound`: its own driving passes the wrecks in the oncoming lane, at 6 m/s |
+| the medics treat him | ⛔ they circled the car: his seat is out of reach through the hull ⇒ they work from BESIDE it; then 6 s to get him out (`DisembarkEntityCommand`), then the stretcher as built |
+| — | ⛔ a vehicle told to drive in the traffic and never taken by SUMO stayed HELD after its next order (`TrafficShadowFollowSystem`), so the pickup stood for good — an older defect, fixed |
+
+| ⏳ left open | |
+|---|---|
+| onlookers stand in the road | the crowd's ring (4 m) knows no kerb: they gather round the wrecks IN the lanes, and hold the traffic until they move |
+| the wrecks stay | no tow truck yet (its own row): the police keep the lane closed and direct the traffic for good |
+| "trapped in the car" | nobody is ever trapped: a medic gets anyone out in 6 s; the engine is sent for a FIRE only |
+| the pickup's driver | walking wounded, treated at his car, not taken: the walking wounded's way is CE-13361 (backend) |
 

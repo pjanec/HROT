@@ -291,6 +291,11 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-13364 — the police car shields the accident: 📐 without it the car reached its stand and drove home, its officers aboard
                 HoldsStand = service == EmergencyService.Police && picture.Kind == IncidentKind.TrafficAccident ? (byte)1 : (byte)0,
             };
+            if (picture.Kind == IncidentKind.TrafficAccident && picture.LaneWay != Vector2.Zero)
+            {
+                order.RoundFrom = picture.WreckRear; order.RoundTo = picture.WreckFront;
+                order.RoundStep = new Vector3(-picture.LaneWay.Y, picture.LaneWay.X, 0f) * CloseLaneBehavior.DefaultShiftM;   // the oncoming lane
+            }
             CommandOrders.Assign(world, self, vehicle, BehaviorNames.EmergencyRun,
                 JsonSerializer.Serialize(order, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
         }

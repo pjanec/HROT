@@ -129,6 +129,15 @@ namespace Hrot.AI.Behaviors.Orders
         [JsonPropertyName("HoldsStand")]
         public byte HoldsStand;
 
+        /// <summary>⭐ <c>CE-13364</c> — wrecks on the way (their rear and front ends) and the sideways step past them (m, x and y): its own driving goes round them, never
+        /// through. A zero step = nothing to go round.</summary>
+        [JsonPropertyName("RoundFrom")]
+        public System.Numerics.Vector3 RoundFrom;
+        [JsonPropertyName("RoundTo")]
+        public System.Numerics.Vector3 RoundTo;
+        [JsonPropertyName("RoundStep")]
+        public System.Numerics.Vector3 RoundStep;
+
         /// <summary>Driving speed (m/s); 0 = the default.</summary>
         [JsonPropertyName("Speed")]
         public float Speed;

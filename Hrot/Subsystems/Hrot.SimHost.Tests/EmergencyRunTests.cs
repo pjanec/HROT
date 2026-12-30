@@ -153,6 +153,54 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, s.CarriesCasualty);
         }
 
+        /// <summary>⭐⭐ <c>CE-13364</c> — a run STARTS in the traffic with right of way where SUMO drives: the way out of the bay is no trip of its own. 🔴 Red-proof (compiles): the
+        /// OutOfBay pass dropped ⇒ the first move goes to the rendezvous with RoadUse Never (📐 live: the whole way across yards, siren dark). With no traffic: as before.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13364_WhereTrafficRuns_TheRunStartsInIt(bool traffic)
+        {
+            var w = World();
+            if (traffic)
+            {
+                w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainDefinition { Name = "t", SumoNet = new Fdp.Toolkit.Terrain.TerrainSumoNet("t.net.xml", 0, 0) });
+                w.AddComponent(w.CreateEntity(), Fdp.Toolkit.Traffic.TrafficDemand.Default);
+            }
+            var v = Vehicle(w, new Vector3(0, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(100, 0, 0), Speed = 12f };
+            var s = default(EmergencyRunBehavior.EmergencyRunState);
+            for (int i = 0; i < 3 && s.Issued == 0; i++) EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(1, s.Issued);
+            Assert.Equal(traffic ? (byte)EmergencyRunBehavior.Leg.ToRvp : (byte)EmergencyRunBehavior.Leg.OutOfBay, s.Leg);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13364</c> — its own way to the stand goes ROUND the wrecks: coming from ahead it is sent beside their near end, then beside their far end, then to the
+        /// stand behind them; a way that clears them is straight; a run with no wrecks is untouched. 🔴 Red-proof (compiles): <c>WayRound</c> returning the goal ⇒ red (📐 live:
+        /// the police car hit the burning car).</summary>
+        [Fact]
+        public void CE13364_TheWayToTheStand_GoesRoundTheWrecks()
+        {
+            var p = new EmergencyRunBehavior.EmergencyRunParams { RoundFrom = new Vector3(95, 0, 0), RoundTo = new Vector3(105, 0, 0), RoundStep = new Vector3(0, 3.5f, 0) };
+            var stand = new Vector3(80, 0, 0);
+            var here = new Vector3(130, 0, 0);
+            int legs = 0;
+            while (true)
+            {
+                var next = EmergencyRunBehavior.WayRound(here, stand, in p);
+                for (int i = 0; i <= 50; i++)
+                {
+                    var x = Vector3.Lerp(here, next, i / 50f);
+                    Assert.False(x.X is > 94f and < 106f && MathF.Abs(x.Y) < 2.5f, $"through the wrecks at {x}");
+                }
+                here = next;
+                if (next == stand) break;
+                Assert.True(++legs <= 3, "it never gets there");
+            }
+            Assert.Equal(2, legs);
+            Assert.Equal(stand, EmergencyRunBehavior.WayRound(new Vector3(60, 0, 0), stand, in p));                                        // from behind: straight
+            Assert.Equal(stand, EmergencyRunBehavior.WayRound(new Vector3(130, 0, 0), stand, new EmergencyRunBehavior.EmergencyRunParams()));   // nothing to go round
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — a run that HOLDS its stand (the police car shielding an accident) stays whatever is aboard. 🔴 Red-proof (compiles): the HoldsStand clause
         /// dropped ⇒ it drives home from the scene (📐 measured live).</summary>
         [Fact]
