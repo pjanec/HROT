@@ -243,6 +243,39 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0L, ws.CasualtyPacked);   // ⭐ let go, so the next ask brings up the next casualty
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13355</c> (§21.8) — A MEDIC WITH HIS OWN VEHICLE stretchers the man he treated to it — while it carries no casualty yet; with no vehicle,
+        /// or one that already took a casualty, he only treats and goes on. 🔴 Red-proofs (compiling): the vehicle check dropped ⇒ no stretcher in case 1 ·
+        /// the carries-a-casualty check dropped ⇒ a stretcher in case 2.
+        /// </summary>
+        [Theory]
+        [InlineData(true, false, true)]    // his empty ambulance ⇒ he takes the man to it
+        [InlineData(true, true, false)]    // it already carries a casualty ⇒ he goes on treating
+        [InlineData(false, false, false)]  // no vehicle (ir-medics-treat's medics) ⇒ only treats, as before
+        public unsafe void CE13355_AfterTheTreatment_TheMedicStretchersHisManToHisOwnEmptyVehicle(bool hasVehicle, bool alreadyLoaded, bool stretchers)
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            var medic = w.Man(0f, Max);
+            var casualty = w.Man(1f, 20f);
+            var ambulance = w.Repo.CreateEntity();
+            var load = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            if (alreadyLoaded) { load.Passengers[1] = w.Man(30f, 20f); load.Count = 1; }   // an incapacitated man aboard
+            w.Repo.AddComponent(ambulance, load);
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 1f, HasScene = 1, Vehicle = hasVehicle ? ambulance : Entity.Null };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1;
+            ws.CasualtyPacked = (long)casualty.PackedValue;
+            MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo);
+            w.Advance(2f);
+            MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo);
+
+            Assert.True(Stabilised(w, casualty), "treated first, always");
+            Assert.Equal(stretchers ? (long)casualty.PackedValue : 0L, ws.StretcherPacked);
+        }
+
         /// <summary>⭐ A medic out of reach walks to the casualty first — he does not treat from across the street.</summary>
         [Fact]
         public void CE13328_OutOfReach_HeWalksToHimFirst()

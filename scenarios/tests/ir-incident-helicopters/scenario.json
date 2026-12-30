@@ -1,0 +1,352 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13357 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a723.3; PD-1 / PD-2, IR-21 / IR-27) - the watching helicopters with NOTHING authored: ir-dispatch's bomb bursts and the call reaches the HQ. The police station holds a helicopter as well as its cars, and a News station holds one. When the incident opens, both launch from their stations and take up a watch orbit over it: the police on PD-1's ring (400 m, 150 m up), the news machine wider and higher (600 m, 300 m, its centre stood off 300 m). The road call still takes the police CAR. Judge: both machines leave their stations, climb, and circle the incident without landing; the police car drives the road run. Fail: a car is launched to watch, the helicopter is sent on the road run, or either comes down in the street."
+  },
+  "entities": {
+    "13315000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          92.8,
+          73.5,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          -0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 660
+      },
+      "EntityInfo": {
+        "Name": "Hospital",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "hospital"
+      },
+      "DroneStock": {
+        "Type0": 176,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13315000-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          188,
+          157,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 662
+      },
+      "EntityInfo": {
+        "Name": "Police station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "police"
+      },
+      "DroneStock": {
+        "Type0": 178,
+        "Type1": 428,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 2,
+        "Count1": 1,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    },
+    "13315000-0000-4000-8000-000000000003": {
+      "TkbIdentity": {
+        "TkbType": 8850
+      },
+      "TrafficDemand": {
+        "TargetCars": 25,
+        "Seed": 1,
+        "StepSeconds": 0.5,
+        "TargetPedestrians": 0,
+        "CarSpawnPerStep": 5
+      }
+    },
+    "13315000-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          40,
+          40,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Emergency services"
+      },
+      "MacroInstance": {
+        "Macro": "services/emergency-services",
+        "Args": {}
+      }
+    },
+    "13315000-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          120,
+          150,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 8813
+      },
+      "EntityInfo": {
+        "Name": "Bomb attack"
+      },
+      "MacroInstance": {
+        "Macro": "inject/incident-bomb",
+        "Args": {}
+      }
+    },
+    "13315000-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          143,
+          148,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 1",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13315000-0000-4000-8000-000000000012": {
+      "SimTransform": {
+        "Position": [
+          147,
+          152,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 2",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13315000-0000-4000-8000-000000000013": {
+      "SimTransform": {
+        "Position": [
+          150,
+          149,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 3",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13315000-0000-4000-8000-000000000014": {
+      "SimTransform": {
+        "Position": [
+          144,
+          154,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "TkbIdentity": {
+        "TkbType": 1102
+      },
+      "EntityInfo": {
+        "Name": "Square civilian 4",
+        "ForceId": "Neutral"
+      },
+      "Behavior": {
+        "Name": "CivilianHsm",
+        "Params": {
+          "WanderRadius": 0.5,
+          "PauseMinSeconds": 30,
+          "PauseMaxSeconds": 60
+        },
+        "Origin": "Superior"
+      }
+    },
+    "13357000-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          60,
+          157,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 663
+      },
+      "EntityInfo": {
+        "Name": "News station",
+        "ForceId": "Neutral"
+      },
+      "RefKey": {
+        "Value": "news"
+      },
+      "DroneStock": {
+        "Type0": 429,
+        "Type1": 0,
+        "Type2": 0,
+        "Type3": 0,
+        "Type4": 0,
+        "Type5": 0,
+        "Type6": 0,
+        "Type7": 0,
+        "Count0": 1,
+        "Count1": 0,
+        "Count2": 0,
+        "Count3": 0,
+        "Count4": 0,
+        "Count5": 0,
+        "Count6": 0,
+        "Count7": 0,
+        "Launched": 0,
+        "Recovered": 0
+      }
+    }
+  },
+  "description": "What: CE-13357 (docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a723.3; PD-1 / PD-2, IR-21 / IR-27) - the watching helicopters with NOTHING authored: ir-dispatch's bomb bursts and the call reaches the HQ. The police station holds a helicopter as well as its cars, and a News station holds one. When the incident opens, both launch from their stations and take up a watch orbit over it: the police on PD-1's ring (400 m, 150 m up), the news machine wider and higher (600 m, 300 m, its centre stood off 300 m). The road call still takes the police CAR. Judge: both machines leave their stations, climb, and circle the incident without landing; the police car drives the road run. Fail: a car is launched to watch, the helicopter is sent on the road run, or either comes down in the street."
+}
