@@ -1017,7 +1017,7 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
   on a fast drain, put a failed drone down, fly back after a gust), by the drone itself; a measure on the trainee scores the share he met, and the debrief's
   cards say when, what was expected and what he did. ▶ ✅ `dt-reaction-met` · ✅ `dt-reaction-missed` (and on the brain / muscle split)
 
-## 12e. Living City — the town, its emergency services and incidents *(added `2026-12-29`; S3–S5 added the same day; marks re-measured `2026-12-30` on `coordinator@9097b8cd`: 19 / 22 scenarios pass — ⚠ `ir-blast-fire` turned red after ship's CE-13350 (the house does not go out); [PLAN_Living_City](designs/city-life/PLAN_Living_City.md), [DESIGN_Urban_Incident_Response](designs/urban-incident/DESIGN_Urban_Incident_Response.md); terrain `living-town`)*
+## 12e. Living City — the town, its emergency services and incidents *(added `2026-12-29`; S3–S5 added the same day; marks re-measured `2026-12-30` on `coordinator@9097b8cd`: 19 / 22 scenarios pass — `ir-blast-fire` green again after ship's fix (its "engine" had been an ambulance); [PLAN_Living_City](designs/city-life/PLAN_Living_City.md), [DESIGN_Urban_Incident_Response](designs/urban-incident/DESIGN_Urban_Incident_Response.md); terrain `living-town`)*
 
 **The town (S0 + S1)**
 
@@ -1046,10 +1046,10 @@ started, a released step) and `DEMO-002` (old, faded navigation and a NO-GO an h
 | ✅ | **medics**: search, triage, the most urgent stabilised first, never two medics on one casualty | `ir-medics-treat` |
 | ✅ | **medics**: two carry a casualty on a stretcher to the ambulance, which waits until he is aboard and drives to the hospital | `ir-triage-transport` |
 | ⏳ | **medics**: the hospital admits him (a bed of his priority taken, counted) — rails pass, the scenario not yet | `ir-hospital-admission` |
-| ⚠ | **fire service**: a bomb lights the rooms near it, the fire spreads; the fire commander sets the engine and crews to work ✅ — ⚠ `2026-12-30`: the house does not go out (9 / 10; the engine likely never reaches a stand it can douse from) | `ir-blast-fire` |
-| ⚠ | **fire service**: rescue first — no water while a man is trapped in the fire ✅; a firefighter sent in to carry him out ⏳ — ⚠ `2026-12-30`: the trapped man dies in the burst again (3 / 5) | `ir-fire-rescue` |
+| ✅ | **fire service**: a bomb lights the rooms near it, the fire spreads; the fire commander sends the engine to its stand 15 m off, its monitor and the crews put the house out | `ir-blast-fire` (6 / 6), `ir-fire-response` (7 / 7) |
+| ⚠ | **fire service**: rescue first — no water while a man is trapped in the fire ✅; a firefighter sent in to carry him out ⏳ (drone, CE-15038) — ⚠ the trapped man dies in the burst again (3 / 5, re-measured `2026-12-30` 02:05 on `coordinator@19b5f089`) | `ir-fire-rescue` |
 | ✅ | **helicopters**: police and news helicopters circle the incident; the air ambulance lands at the scene, takes a stretchered casualty aboard and lands on the hospital roof | `ir-helicopters`, `ir-air-ambulance` |
-| ⏳ | water on a burning house knocks it down wherever it lands (outside at half strength), the engine 15 m off aiming at the outside (R-4459, R-4460) — built and railed; a monitor puts a house out in seconds (`fw-fire-engine-monitor` ✅) | ship, CE-13350 |
+| ✅ | water on a burning house knocks it down wherever it lands (outside at half strength), the engine 15 m off aiming at the outside (R-4459, R-4460) | ship, CE-13350 — `ir-fire-response` |
 | ⏳ | the vehicles, doors, beacons, gestures and night lights drawn in Unreal | unreal-ig, CE-13306 / 13335 / 13336 |
 
 ## 13. Built but not shown, and not built yet
