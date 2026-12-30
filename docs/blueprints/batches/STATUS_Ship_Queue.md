@@ -25,3 +25,12 @@ current-answer: the queue table
 | **CE-16028/29/30** | open for the user, unchanged |
 
 ⭐ Verified at idle: tutorial's `CE-18115` fix to `FirefightBehavior` IS in this tree (via coordinator), so the lane carries no stale copy of its own file.
+
+## ⭐ New handoff: **the showcase's last hundred metres** *(`2026-12-30`, dispatched `5e7a503496`)*
+
+| row | state |
+|---|---|
+| **CE-13365** | ⭐ APPROVED and BUILT (`ea3d60ef91`), rail red-proved — ⚠ PARTIAL: the remaining path is a **navmesh shore link**, cause named above, not built |
+| ⛔ **CE-18116** — the car that catches on a shop corner | 🔒 **NOT SHIP'S** — user, `2026-12-30`: *"do not take the car-blocked-on-the-corner, tutorial lane is taking it"*. ⛔ Do not build it on a later wake-up |
+| **CE-18117** — a vehicle does not brake for one standing ahead | ⏳ NEXT. ⭐ drone's note: once this brakes for every standing vehicle, take `WreckAhead` out of the run and keep `WreckOn` + `OnItsStand` |
+| **CE-18118** — an ambulance at the RVP jumps 425 m | ⏳ after that; tutorial's reading (UNMEASURED) is SUMO re-inserting its car at the hospital end |

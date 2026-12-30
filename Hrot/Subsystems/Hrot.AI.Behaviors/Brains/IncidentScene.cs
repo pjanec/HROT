@@ -253,7 +253,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         private static bool Standing(EntityRepository world, Entity e)
-            => !world.IsComponentTypeRegistered<SimVelocity>() || !world.HasComponent<SimVelocity>(e) || world.GetComponentRO<SimVelocity>(e).Linear.LengthSquared() < 0.25f;
+            => !world.IsComponentTypeRegistered<SimVelocity>() || !world.HasComponent<SimVelocity>(e) || world.GetComponentRO<SimVelocity>(e).Linear is var v && v.X * v.X + v.Y * v.Y < 0.25f;   // ⭐ over the ground: 📐 a blown-up car kept a vertical 0.51 m/s and was "driving"
 
         /// <summary>The police car this near its stand (m), queue or no queue in front of it, closes the lane: the queue passes and frees the stand.</summary>
         public const float LaneClosureNearM = 40f;
@@ -355,8 +355,9 @@ namespace Hrot.AI.Behaviors.Brains
                 CalledIn = service == EmergencyService.Police || picture.State >= IncidentState.Working || picture.Kind == IncidentKind.TrafficAccident ? 1 : 0,   // ⭐ CE-13364 — nobody waits outside an accident
                 // ⭐ CE-13355 (§21.8) — an ambulance holds its stand until a casualty is aboard (CE-13330): 📐 the HQ's run left it unset, so it drove off empty
                 WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
-                // ⭐ CE-13364 — the police car shields the accident: 📐 without it the car reached its stand and drove home, its officers aboard
-                HoldsStand = service == EmergencyService.Police && picture.Kind == IncidentKind.TrafficAccident ? (byte)1 : (byte)0,
+                // ⭐ the police car STAYS (CE-13364 at an accident, CE-15046 at every incident): 📐 without it the car reached its stand and drove home the next tick, its officers aboard
+                //   (ir-incident-medics: the casualty 20 m from it bled out)
+                HoldsStand = service == EmergencyService.Police ? (byte)1 : (byte)0,
             };
             if (picture.Kind == IncidentKind.TrafficAccident && picture.LaneWay != Vector2.Zero)
             {
