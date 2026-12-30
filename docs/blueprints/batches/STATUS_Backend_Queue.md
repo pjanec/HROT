@@ -490,3 +490,10 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 | 2 | CE-2630 a blast breaks stepped repeatability | ⛔ stopped: 1 differing pair in 32, source not found ([DECISIONS_Backend](DECISIONS_Backend.md)) |
 | 3 | CE-3926 `WarheadDto.FlameRangeM` not serialised | ✅ `e5fd0a437c` |
 - CE-3926 ✅ (the warhead's flame reach is saved again; `[JsonIgnore]` back on the derived `HasAreaEffect`).
+
+## 2026-12-29 — Trench stage 1 ([handoff](HANDOFF_Coordinator_To_Backend_Trench_Stage_1.md), dispatched `bbf9d12167`) · user: *"run autonomously overnight"* (the hourly self-wake-up re-enabled)
+
+| # | row | state |
+|---|---|---|
+| 1 | CE-13042 the grenade check counts the earth | ✅ measured first: fragments round a bend were never vetoed; the STUN prediction lacked the burst's terrain shadow — added (to a standing man's top, errs safe). Rails red-proved; NOTE to behaviors |
+| 2 | CE-13043 trench corners as EQS answers | 🔧 next |

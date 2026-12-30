@@ -73,19 +73,25 @@ namespace Fdp.Toolkit.Spatial.Eqs
         public const string AssetId = "5d0a4c1e-7b36-4f0e-9c52-0f6a1e133224";
         public const uint BlueprintId = 0x360F303Cu;
 
-        /// <summary>The monitor's stream speed (the catalogue's <c>MonitorStreamMps</c>, munition 6082) and the height its water leaves at.</summary>
-        public const float MonitorStreamMps = 32f, MonitorHeightM = 2.8f;
+        /// <summary>The height the monitor's water leaves at.</summary>
+        /// <remarks>
+        /// ⭐⭐ <c>CE-13350</c> (R-4459 / R-4460) — the stream SPEED is gone from here. It was <c>32f</c>, a DRIFTED SECOND COPY of the catalogue's
+        /// <c>MunitionTkbCatalog.MonitorStreamMps</c> (<b>24.3</b> m/s), and its only user was the <c>StreamLandsInsideTest</c> filter this row drops.
+        /// ⇒ ⭐ the duplicate resolved itself by deleting the copy, not by syncing two numbers (CLAUDE.md: one implementation per concept).
+        /// </remarks>
+        public const float MonitorHeightM = 2.8f;
 
         public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
         {
             BlueprintId     = BlueprintId,
             Generator       = new RoadPointsGenerator { HullLengths = 1f },
             FilterCheap     = new IEqsTest[] { new HazardTest() },
-            FilterExpensive = new IEqsTest[]
-            {
-                new PeopleClearTest { CoverHull = true }, new OffLaneTest(),
-                new StreamLandsInsideTest { NozzleHeight = MonitorHeightM, StreamSpeed = MonitorStreamMps },
-            },
+            // ⭐⭐ CE-13350 (R-4460) — the StreamLandsInsideTest FILTER is GONE. It demanded the stream land INSIDE the burning room, and on living-town
+            //   that left NO legal stand at all (backend measured it, DECISIONS_Backend CE-13322). 🔒 The user: "spraying water on the house should
+            //   somehow suppress the fire, no matter where the water actually lands" ⇒ water on the outside now douses at half strength
+            //   (FireDousing.ExteriorShare), so a stand no longer has to thread a window.
+            // ⭐ HazardTest STAYS at 15 m (SP-4, R-4459: "is 2 meters from the big fire safe?" → "yes, keep 15 m").
+            FilterExpensive = new IEqsTest[] { new PeopleClearTest { CoverHull = true }, new OffLaneTest() },
             ScoreCheap      = new IEqsTest[] { new DistanceScoreTest { FromSlot = 1 } },
             MaxCandidates   = 64,
         };

@@ -119,5 +119,33 @@ namespace Hrot.SimHost.Tests
             Assert.False(ExtinguishBehavior.PriorityFire(w, 100.0, house, 25f, new Vector3(100f, 100f, 0f), out _));
         }
 
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13350</c> (R-4460) — THE MONITOR PLAYS ON THE OUTSIDE OF THE BURNING ROOM, the face nearest the engine, never the centre deep
+        /// inside it. 🔒 The user: <i>"Our goal is to show the rescue services in action and actually extinguishing the fire of the house."</i>
+        /// <para>⭐ It still douses: <c>FireDousing.ExteriorShare</c> gives outside water half strength instead of blocking it (the pair of changes is
+        /// the row — ⛔ aiming here WITHOUT that would have doused nothing).</para>
+        /// 🔴 Red-proof (compiles): <c>OutsideFace</c> returning the centre ⇒ the aim point sits on the fire ⇒ both rows red.
+        /// </summary>
+        [Fact]
+        public void CE13350_TheMonitor_PlaysOnTheRoomsOutsideFace_NearestTheEngine()
+        {
+            var fire = new System.Numerics.Vector4(100f, 100f, 1f, 4f);     // a burning room, radius 4
+            var engine = new System.Numerics.Vector3(120f, 100f, 0f);       // 20 m east of it
+
+            var aim = FirefightBehavior.OutsideFace(in fire, engine);
+
+            // ⭐ it is ON the room's edge, not at its centre
+            float fromCentre = System.Numerics.Vector2.Distance(new(aim.X, aim.Y), new(fire.X, fire.Y));
+            Assert.Equal(fire.W, fromCentre, 2);
+            // ⭐⭐ and on the side the ENGINE is on — the near face, so the stream visibly hits the house
+            Assert.True(aim.X > fire.X, "the aim point faces the engine");
+            Assert.True(System.Numerics.Vector2.Distance(new(aim.X, aim.Y), new(engine.X, engine.Y))
+                      < System.Numerics.Vector2.Distance(new(fire.X, fire.Y), new(engine.X, engine.Y)),
+                        "the near face is closer to the engine than the centre is");
+            // ⚠ the engine standing ON the spot keeps the centre (no direction to step)
+            Assert.Equal(new System.Numerics.Vector3(fire.X, fire.Y, fire.Z), FirefightBehavior.OutsideFace(in fire, new(fire.X, fire.Y, fire.Z)));
+        }
+
     }
 }

@@ -1,0 +1,49 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>HROT — the Living City</title>
+<defs><marker id='ar' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#5B6B82'/></marker><marker id='arB' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#2F6FDB'/></marker><marker id='arM' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#E07A1F'/></marker><marker id='arP' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#8E44AD'/></marker><marker id='arG' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#1E9E6A'/></marker><filter id='sh' x='-5%' y='-5%' width='110%' height='120%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-opacity='0.12'/></filter></defs>
+<rect width='1600' height='900' fill='#FFFFFF'/>
+<text x='60' y='72' fill='#1B2430' font-size='40' text-anchor='start' font-weight='bold' opacity='1'>The Living City — a town and its emergency services at an incident</text>
+<text x='60' y='110' fill='#4A5566' font-size='21' text-anchor='start' font-weight='normal' opacity='1'>One call, one HQ: police, medics, firefighters and helicopters arrive through live traffic and do their jobs</text>
+<rect x='60' y='140' width='360' height='400' rx='14' fill='#FDF1E6' stroke='#E07A1F' stroke-width='2' filter='url(#sh)'/>
+<text x='84' y='180' fill='#E07A1F' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>THE INCIDENT</text>
+<text x='84' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ car ram · bomb · car bomb</text>
+<text x='84' y='260' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ people drop, freeze, run</text>
+<text x='84' y='300' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ shelter away from the fire</text>
+<text x='84' y='340' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ the wounded walk to the CCS</text>
+<text x='84' y='380' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ a witness phones it in</text>
+<text x='84' y='420' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ one HQ, one incident picture</text>
+<text x='84' y='460' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ beacon, siren, traffic yields</text>
+<rect x='440' y='140' width='340' height='400' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2' filter='url(#sh)'/>
+<text x='464' y='180' fill='#2F6FDB' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>POLICE</text>
+<text x='464' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ a post on every road in</text>
+<text x='464' y='260' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ the inside warned, cleared</text>
+<text x='464' y='300' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ no traffic through it</text>
+<text x='464' y='340' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ patrols in their district</text>
+<text x='464' y='380' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ the nearest car answers</text>
+<text x='464' y='420' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ the police take the lead</text>
+<text x='464' y='460' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ helicopters circle the scene</text>
+<rect x='800' y='140' width='360' height='400' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2' filter='url(#sh)'/>
+<text x='824' y='180' fill='#1E9E6A' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>MEDICS</text>
+<text x='824' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ triage: most urgent first</text>
+<text x='824' y='260' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ treated where he lies</text>
+<text x='824' y='300' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ stretcher to the ambulance</text>
+<text x='824' y='340' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ it waits until he is aboard</text>
+<text x='824' y='380' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ the air ambulance — roof pad</text>
+<text x='824' y='420' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 the hospital admits him</text>
+<rect x='1180' y='140' width='360' height='400' rx='14' fill='#F4ECF8' stroke='#8E44AD' stroke-width='2' filter='url(#sh)'/>
+<text x='1204' y='180' fill='#8E44AD' font-size='21' text-anchor='start' font-weight='bold' opacity='1'>FIREFIGHTERS</text>
+<text x='1204' y='220' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ the engine to its stand</text>
+<text x='1204' y='260' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ crews room by room</text>
+<text x='1204' y='300' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>✅ no water while a man is inside</text>
+<text x='1204' y='340' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 a firefighter carries him out</text>
+<text x='1204' y='380' fill='#1B2430' font-size='16.5' text-anchor='start' font-weight='normal' opacity='1'>🚧 water anywhere knocks it down</text>
+<rect x='60' y='565' width='1480' height='110' rx='14' fill='#EAF1FD' stroke='#2F6FDB' stroke-width='2'/>
+<circle cx='95' cy='604' r='4' fill='#2F6FDB'/>
+<text x='110' y='610' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>nothing scripted: the HQ, the cordon, triage and the fire play are behaviours — place a bomb anywhere in town and they respond</text>
+<circle cx='95' cy='642' r='4' fill='#2F6FDB'/>
+<text x='110' y='648' fill='#1B2430' font-size='18' text-anchor='start' font-weight='normal' opacity='1'>every vehicle and person is a real entity — seen, recorded, replayed, and drawn by your image generator</text>
+<rect x='60' y='700' width='1480' height='75' rx='14' fill='#E7F6EF' stroke='#1E9E6A' stroke-width='2'/>
+<text x='90' y='745' fill='#1B2430' font-size='15' text-anchor='start' font-weight='bold' opacity='1'>Proven by: ir-dispatch · ir-blast-civilians · ir-police-cordon · ir-patrol · ir-medics-treat · ir-triage-transport · ir-blast-fire · ir-air-ambulance · pl-witness</text>
+<line x1='60' y1='838' x2='1540' y2='838' stroke='#C9D1DD'/>
+<text x='60' y='872' fill='#8A94A6' font-size='17' text-anchor='start' font-weight='normal' opacity='1'>PLAN_Living_City · DESIGN_Urban_Incident_Response · docs/CAPABILITIES.md §12e · ✅ built (scenario) · 🚧 in development</text>
+</svg>

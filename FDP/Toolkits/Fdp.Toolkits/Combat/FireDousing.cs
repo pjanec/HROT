@@ -47,6 +47,15 @@ namespace Fdp.Toolkit.Combat
         /// <summary>A spot whose intensity falls below this is out.</summary>
         public const float OutBelow = 0.05f;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13350</c> (R-4460) — the share of its water that a stream landing on the OTHER SIDE of a burning building's wall still delivers:
+        /// a monitor playing on the wall, the window frames and the roof knocks the fire down at HALF strength. Water on the spot's own side counts in
+        /// FULL. 🔒 The user: <i>"We are not building a firefighting simulator … Our goal is to show the rescue services in action and actually
+        /// extinguishing the fire of the house."</i>
+        /// <para>⛔ There is no second dousing model: this is a factor on the litres the ONE <see cref="Douse"/> law already consumes.</para>
+        /// </summary>
+        public const float ExteriorShare = 0.5f;
+
         /// <summary>The spot after <paramref name="litres"/> landed on it at <paramref name="now"/>: cooler, or out. A spot not burning is returned unchanged.</summary>
         public static FireSpot Douse(in FireSpot s, float litres, double now)
         {
@@ -64,8 +73,14 @@ namespace Fdp.Toolkit.Combat
 
         /// <summary>⭐ CE-3909 (§9.8) — the douse's reach: in the splash, on the same storey (<see cref="VerticalReachM"/>), and on the same side of the walls of the building the
         /// stream landed in or against (<paramref name="sameSide"/>, the caller's footprint test).</summary>
-        public static bool Reaches(Vector3 centre, float spotRadius, in Fdp.Toolkit.Terrain.FireDouseEvent w, bool sameSide)
-            => sameSide && MathF.Abs(centre.Z - w.Z) <= VerticalReachM && Reaches(centre, spotRadius, w.X, w.Y, w.Radius);
+        /// <summary>
+        /// ⭐⭐ <c>CE-13350</c> (R-4460, the user: <i>"spraying water on the house should somehow suppress the fire, NO MATTER WHERE THE WATER ACTUALLY
+        /// LANDS"</i>) — water REACHES a spot on either side of the building's walls. ⚠ The side no longer BLOCKS: it scales, through
+        /// <see cref="ExteriorShare"/>. ⛔ SUPERSEDES the <c>CE-3909</c> same-side block for burning buildings (Flame §9.8, Water Jets §6.2 F-2).
+        /// <para>⭐ The STOREY rule stays (<see cref="VerticalReachM"/>): water does not fight a fire two floors up.</para>
+        /// </summary>
+        public static bool Reaches(Vector3 centre, float spotRadius, in Fdp.Toolkit.Terrain.FireDouseEvent w)
+            => MathF.Abs(centre.Z - w.Z) <= VerticalReachM && Reaches(centre, spotRadius, w.X, w.Y, w.Radius);
 
         public static bool Reaches(Vector3 centre, float spotRadius, float x, float y, float radius)
         {
@@ -101,13 +116,17 @@ namespace Fdp.Toolkit.Combat.Systems
         private EntityQuery? _holders;
         private EntityRepository? _holdersRepo;
 
-        /// <summary>⭐ CE-3909 — a spot is on the water's side of the building's walls: inside its footprint exactly when the water landed inside.</summary>
-        private static bool SameSide(Fdp.Toolkit.Terrain.TerrainWorld? terrain, System.Numerics.Vector3 c, in Fdp.Toolkit.Terrain.FireDouseEvent w)
+        /// <summary>
+        /// ⭐⭐ <c>CE-13350</c> (R-4460) — how much of this water the spot takes: <b>1</b> on the water's own side of the building's walls,
+        /// <see cref="FireDousing.ExteriorShare"/> across them. ⚠ <c>CE-3909</c>'s <c>SameSide</c> returned a BLOCK here and is SUPERSEDED: a stream
+        /// playing on the outside of a burning house now knocks its fire down, at half strength.
+        /// </summary>
+        private static float ShareOf(Fdp.Toolkit.Terrain.TerrainWorld? terrain, System.Numerics.Vector3 c, in Fdp.Toolkit.Terrain.FireDouseEvent w)
         {
             int b = w.Footprint - 1;
-            if (b < 0 || terrain == null || b >= terrain.Buildings.Count) return true;
+            if (b < 0 || terrain == null || b >= terrain.Buildings.Count) return 1f;
             bool inside = Fdp.Toolkit.Terrain.BuildingLayoutCache.BuildingAt(terrain, new System.Numerics.Vector2(c.X, c.Y), c.Z) == b;
-            return inside == (w.Inside != 0);
+            return inside == (w.Inside != 0) ? 1f : FireDousing.ExteriorShare;
         }
 
         public void Execute(ISimulationView view, float deltaTime)
@@ -134,7 +153,7 @@ namespace Fdp.Toolkit.Combat.Systems
                     if (!s.IsBurning(now)) continue;
                     var c = FireZones.Centre(in xf, in s);
                     for (int k = 0; k < water.Length; k++)
-                        if (FireDousing.Reaches(c, s.Radius, in water[k], SameSide(terrain, c, in water[k]))) _reached[k]++;
+                        if (FireDousing.Reaches(c, s.Radius, in water[k])) _reached[k]++;
                 }
             }
 
@@ -153,7 +172,8 @@ namespace Fdp.Toolkit.Combat.Systems
                     var c = FireZones.Centre(in xf, in s);
                     float litres = 0f;
                     for (int k = 0; k < water.Length; k++)
-                        if (_reached[k] > 0 && FireDousing.Reaches(c, s.Radius, in water[k], SameSide(terrain, c, in water[k]))) litres += water[k].Litres / _reached[k];
+                        if (_reached[k] > 0 && FireDousing.Reaches(c, s.Radius, in water[k]))
+                            litres += water[k].Litres / _reached[k] * ShareOf(terrain, c, in water[k]);   // ⭐ CE-13350 — half across a wall, full on its own side
                     if (!(litres > 0f)) continue;
                     var cooled = FireDousing.Douse(in s, litres, now);
                     next.Set(i, in cooled);

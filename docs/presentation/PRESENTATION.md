@@ -17,7 +17,7 @@ related-designs:
 ## Contents
 
 - [Part 1 — Overview](#part-1--overview) (11 slides)
-- [Part 2 — The deep dive](#part-2--the-deep-dive) (38 slides)
+- [Part 2 — The deep dive](#part-2--the-deep-dive) (39 slides)
   - [Architecture — the brain and the muscle](#architecture--the-brain-and-the-muscle)
   - [The data model](#the-data-model)
   - [Middleware — your image generator](#middleware--your-image-generator)
@@ -344,23 +344,29 @@ related-designs:
 
 *Soldiers under drones, the drones themselves, and the strikes and swarms coming next.*
 
+### 36. The Living City
+
+<img alt="The Living City" src="diagrams-dark/39-the-living-city.svg" width="100%">
+
+*A town and its emergency services: one call, and police, medics, firefighters and helicopters respond — nothing scripted.*
+
 [↑ contents](#contents)
 
 ## Trust — proven, watched, automated
 
-### 36. Trust, in numbers
+### 37. Trust, in numbers
 
 <img alt="Trust, in numbers" src="diagrams-dark/12-numbers.svg" width="100%">
 
 *The same result at 1, 4 or 8 threads; tests and machine-judged scenarios.*
 
-### 37. An AI agent can run the whole loop
+### 38. An AI agent can run the whole loop
 
 <img alt="An AI agent can run the whole loop" src="diagrams-dark/24-ai-agent-loop.svg" width="100%">
 
 *Design, build, author a scenario, judge it, keep it as a regression test — over HTTP.*
 
-### 38. Built to be watched
+### 39. Built to be watched
 
 <img alt="Built to be watched" src="diagrams-dark/28-observability.svg" width="100%">
 
