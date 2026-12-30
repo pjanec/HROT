@@ -7116,6 +7116,8 @@ what it points at.
 
   ⇒ ⭐⭐⭐ **Consequently [`CE-195`](Blueprint_Issues_Tracker.md)'s missing link ④ *(no kills observed on a live `hill-attack` run)* is EXPECTED BEHAVIOUR, not an open defect** — see that row's own note.
 
+- [ ] **CE-13359** · `RW-M` 🔵 **OPEN, CAUSE FOUND `2026-12-30` (ship, R-4465; 🔒 user: *"he runs and then goes prone for a while, then stands up and runs again … no one is firing at him"*) — IT IS `CE-8328`: `TacticalGait.Threatened` is a **UNIT** state (*"his SQUAD is in contact … every member moves by rushes, also the man whose own memory is empty"*), so the missile putting the unit in contact makes EVERY move a rush with the `UnderFireMoveSystem` 4 s-up / 3 s-down cadence — *"I'm up, he sees me, I'm down"*. 📐 Reproduced on `usv-harbour-attack`: stance Standing→Prone→Crouched while the BRAIN JOURNAL is CLEAN (one `SetUpWeapon`, no interruption) ⇒ ⭐ **the drop is a STANCE, not a behaviour switch**. ⚠ A correct rule applied too widely — ⛔ the fix must not stop a man genuinely under fire from bounding. 📄 [the chain](../OVERVIEW_Behaviour_Building_Blocks.md) · [handoff](batches/HANDOFF_Coordinator_To_Ship_Run_To_Weapon_Drops_Prone.md).**
+
 ## ⛔ HISTORY — CE-174's original framing *(⚠ RETRACTED; do NOT quote as current)*
 
   ⛔⛔ **Everything from here to the end of this row is the pre-ruling framing.** ⭐ It is retained because its **measurements** are sound and cited elsewhere; ⛔ its **conclusion — that this was a defect — and its options A–D are VOID.**
