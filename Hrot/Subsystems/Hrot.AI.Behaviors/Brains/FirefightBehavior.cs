@@ -135,7 +135,11 @@ namespace Hrot.AI.Behaviors.Brains
                         if (man.IsNull || !world.IsAlive(man) || Riding(world, self, man)) continue;
                         if (!CommandOrders.Gave(world, self, man, BehaviorNames.Extinguish, json)) CommandOrders.Assign(world, self, man, BehaviorNames.Extinguish, json, newOrder: true);
                     }
-                    s.Monitor.Point = OutsideFace(in fire, at);   // ⭐ CE-13350 (R-4460) — play on the OUTSIDE of the burning room, nearest the engine
+                    var aim = OutsideFace(in fire, at);   // ⭐ CE-13350 (R-4460) — play on the OUTSIDE of the burning room, nearest the engine
+                    // ⭐ CE-18115 ③ — the running fire order holds the point it was STARTED with, so another point needs a new order. ⛔ Was: the point was written here every tick and never
+                    //   read: the monitor played on the first fire it picked for good, while the next room burnt on (ir-fire-response).
+                    if (s.Monitor.Started != 0 && Vector3.DistanceSquared((Vector3)s.Monitor.Point, aim) > ReaimMetres * ReaimMetres) ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor);
+                    if (s.Monitor.Started == 0) s.Monitor.Point = aim;
                     s.Monitor.Mount = 0;
                     s.Monitor.Rounds = int.MaxValue / 2;
                     s.Monitor.CooldownSeconds = new SimDuration(0.1f);
@@ -222,6 +226,9 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         [ThreadStatic] private static List<Vector4>? t_spots;
+
+        /// <summary>⭐ <c>CE-18115</c> ③ — the monitor is laid again when its aim has moved this far (m): less than its splash (2.5 m), more than a rolling engine's jitter.</summary>
+        public const float ReaimMetres = 1f;
 
         private static void TakeCrew(EntityRepository world, Entity self, ref FirefightState s)
         {

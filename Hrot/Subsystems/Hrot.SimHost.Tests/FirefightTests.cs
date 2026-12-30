@@ -86,6 +86,39 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(stage, s.Stage);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18115</c> ③ — the monitor follows its fire: the first room out, the running order is given anew at the next room. 📌 ir-fire-response: it played on the first fire it
+        /// picked for good. 🔴 Red-proof: the re-lay dropped ⇒ the order still holds the first room's point.
+        /// </summary>
+        [Fact]
+        public void CE18115_TheMonitor_GoesOnToTheNextFire()
+        {
+            using var w = FireWorld(out var house);
+            var holder = w.CreateEntity();
+            w.AddComponent(holder, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            var first = new FireSpot(100f, 100f, 1f, 4f, (SimInstant)0.0, 300f, 1f);
+            var next = new FireSpot(100f, 115f, 1f, 4f, (SimInstant)0.0, 300f, 1f);
+            var f = new FireState(); f.TryAdd(first, 0.0); f.TryAdd(next, 0.0);
+            w.AddComponent(holder, f);
+            var engine = w.CreateEntity();
+            w.AddComponent(engine, new SimTransform { Position = new Vector3(120f, 98f, 0f), Rotation = Quaternion.Identity });
+            w.AddComponent(engine, new Fdp.Toolkit.Behavior.Components.WeaponChannel());
+            var p = new FirefightParams { Target = house, StandOffMetres = 15f, SearchMetres = 25f, Seconds = 900f };
+            var s = new FirefightState { Started = 1, StartedAt = (SimInstant)0.0, Stage = 3 };
+            FirefightBehavior.Run(ref p, ref s, engine, w);
+            Assert.True(OrderedPoint(w, engine).Y < 105f, "it begins with the nearest room");
+            var left = new FireState(); left.TryAdd(next, 0.0);
+            w.SetComponent(holder, left);
+            FirefightBehavior.Run(ref p, ref s, engine, w);
+            Assert.True(OrderedPoint(w, engine).Y > 108f, "and goes on to the one still burning");
+        }
+
+        private static unsafe Vector3 OrderedPoint(EntityRepository w, Entity e)
+        {
+            ref var ch = ref w.GetComponentRW<Fdp.Toolkit.Behavior.Components.WeaponChannel>(e);
+            return (Vector3)System.Runtime.CompilerServices.Unsafe.As<byte, Fdp.Toolkit.Combat.Executors.FireAtPointParams>(ref ch.Params[0]).Point;
+        }
+
         // ───────────────────────── CE-13331 FR-4 — the water order ─────────────────────────
 
         private static EntityRepository FireWorld(out Vector3 house)
