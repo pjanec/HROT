@@ -7683,7 +7683,10 @@ namespace Hrot.SimHost.Tests
             Near(bays[0], lead.Post.Point, "#1 to the entry bay");
             for (int k = 1; k < 4; k++) Assert.True(PostureOf(s, s.Members[k]).Post.Hole, $"man {k} jumps in too");
             Near(bays[1], PostureOf(s, s.Members[1]).Post.Point, "#2 the next bay");
+            TickFor(s, 0.1);
+            Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);   // on the ground beside it is not IN it
             s.Teleport(s.Members[0], bays[0]);
+            InAFightingPosition(s, s.Members[0], bays[0]);
             TickFor(s, 0.1);
             Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
         }
@@ -7720,8 +7723,7 @@ namespace Hrot.SimHost.Tests
             for (int k = 0; k < 4; k++) { var to = AdvanceOf(s, s.Members[k]); s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f)); }   // the approach
             TickFor(s, 0.3);
             Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);   // none carries a grenade here: straight in
-            for (int k = 0; k < 4; k++) s.Teleport(s.Members[k], bays[k]);
-            s.Pool(enemy, new Vector3(200f, 200f, 0f), reporters: 1);   // he has gone: nothing known near the corner
+            for (int k = 0; k < 4; k++) { s.Teleport(s.Members[k], bays[k]); InAFightingPosition(s, s.Members[k], bays[k]); }
             TickFor(s, 0.3);
             Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
             var hold = AdvanceToOf(s, s.Members[0]);
@@ -7732,7 +7734,7 @@ namespace Hrot.SimHost.Tests
             s.Teleport(s.Members[0], new Vector3(40.5f, 0f, -1.5f));
             TickFor(s, 0.3);
             Near(new Vector3(42f, 3f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "round the corner onto the leg away from him");
-            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);   // no enemy near it: no grenade
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);   // nobody here carries a grenade: straight round
             s.Teleport(s.Members[0], new Vector3(42f, 3f, -1.5f));
             TickFor(s, 0.3);
             Near(new Vector3(42f, 13.5f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "on to the trench's end");
@@ -7741,6 +7743,13 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 30 && !done; i++) { s.Tick(); done = s.Finished(out result); }
             Assert.True(done, "the trench's end reached: cleared");
             Assert.Equal(Fbt.NodeStatus.Success, result);
+        }
+
+        /// <summary>⭐ CE-13049 — the man holds the fighting position at <paramref name="at"/> (what the fighting-position system marks on him there).</summary>
+        private static void InAFightingPosition(Squad s, Entity m, Vector3 at)
+        {
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            s.Repo.AddComponent(m, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at, LipFacing = new Vector2(1f, 0f), Depth = 1.5f });
         }
 
         private static AdvanceToParamsJsonDto AdvanceToOf(Squad s, Entity m)

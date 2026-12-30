@@ -181,7 +181,7 @@ sequenceDiagram
   P->>E: TrenchAhead from No.1 toward the threat, later on along the leg he turned onto
   E-->>P: the vertices ahead, one result per leg (Kind, heading in SignatureToken, nearest = highest Score)
   P->>L: AdvanceTo 1.5 m short of the corner, KeepToWorks (the file to where he asked from)
-  alt an identified enemy within 25 m of the corner
+  alt a man carries a grenade and the throw spares every friend
     P->>T: AdvanceTo a metre behind No.1, then a FRAGMENTATION grenade 3 m round the corner (GrenadeCheck.SafeFor, the earth counted, CE-13042)
     T-->>P: thrown, then the bang
   end
@@ -195,6 +195,7 @@ same grenade step the entry uses.*
 |---|---|
 | the steps | `TrenchClearPlay.InTrench` runs **inside `PhaseInTrench`** (Ask → ToCorner → Hold → CornerGrenade → Round → Ask … → Cleared), as the room drill runs its grenade inside a phase — the phase table is unchanged |
 | the leg | `PickCorner`: the nearest vertex at least 1 m off #1; of its legs, not the one back toward him (dot > 0.7), the one most toward where he is going; none left, or a `TrenchEnd` ⇒ he goes there and the trench is cleared |
+| every corner | grenaded before it is rounded (`2026-12-30`, the realism steer row 1) — ⛔ WAS: only when an identified enemy was within 25 m of it; 📐 measured on `front-trench-clear`: with the remnant down or unseen the file rounded every corner blind |
 | stuck | a step not done in 40 s ⇒ ask again from where he stands |
 | ⛔ not built | the JUNCTION drill (a branch cleared first — a junction is walked as a corner, the leg toward the threat taken); #3 SkyWatch in the file; the hold facing back once cleared |
 | rails | `SquadManeuverTests.CE13049_StageB_TheFileWalksTheTrench_CornerByCorner_ToItsEnd` (red-proved: the back-leg filter dropped ⇒ he turns back) |
