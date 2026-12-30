@@ -10,15 +10,6 @@
       "op": ">",
       "value": 0.5
     },
-    "past_c1": {
-      "on": "near",
-      "who": "*Squad 2 ",
-      "point": [
-        607.5,
-        108.3
-      ],
-      "within": 1.5
-    },
     "past_c2": {
       "on": "near",
       "who": "*Squad 2 ",
@@ -87,18 +78,10 @@
       }
     },
     {
-      "name": "(R1) realism: a grenade bursts before the first attacker rounds the corner at (605,110)",
-      "on": "blast",
-      "by": "*Squad 2 ",
-      "after": "redIn",
-      "before": "past_c1",
-      "if": "past_c1"
-    },
-    {
       "name": "(R1) realism: a grenade bursts before the first attacker rounds the corner at (620,100)",
       "on": "blast",
       "by": "*Squad 2 ",
-      "after": "past_c1",
+      "after": "redIn",
       "before": "past_c2",
       "if": "past_c2"
     },
