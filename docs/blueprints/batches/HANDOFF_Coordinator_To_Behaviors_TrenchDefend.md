@@ -8,7 +8,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → behaviors: TrenchDefend — the defenders fight INSIDE the trench (`2026-12-30`, R-4464)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. **After the trench realism steer's rows 2 and 4.**
+Dispatched at `b98c092067`. Your scope is FROZEN at that sha; documents that change after it are FYI only. **After the trench realism steer's rows 2 and 4.**
 
 🔒 User, `2026-12-30`: *"the trench clearing squad is moving through the trenches, so the defenders are basically not limited in the actions. They keep moving in the
 trenches, they keep fighting inside the trenches."* → *"yes, give TrenchDefend to behaviors, drop support"*.
