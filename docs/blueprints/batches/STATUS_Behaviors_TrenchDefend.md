@@ -1,5 +1,5 @@
 <!--STATUS
-state: LIVE · updated: 2026-12-30 23:40 · current-answer: §1
+state: LIVE · updated: 2026-12-31 00:05 · current-answer: §1
 related-designs:
   - PROTOCOL_Autonomous_Lanes.md — the protocol this runs under
   - PLAN_Coordinator_Incident_Finish.md — §2 gives behaviors NO incident piece; "behaviors — TrenchDefend, its plan 1–5" goes on
@@ -17,8 +17,8 @@ Self-wake-up: `trig_015daaem4DjxRfaxPRdophn4` (hourly :40, this session).
 | # | row | state | where / next |
 |---|---|---|---|
 | 1 | fix `front-trench-defend` (attackers on one spot; defenders off the trench) | ✅ `e94a097e6` | — |
-| 2 | re-run it: D3 (the far section reaches the first bend) = the trench layer (`b89fa1ad3`) | ⏳ RUNNING (started 23:15) | read the rows; a red ⇒ probe where the reinforcers stop |
-| 3 | D2 — a defender grenades the corner an attacker will come round | ⏳ next | lean (note §2 row 3): a trench-only rule in the weapon brain — an attacker heard round the corner of his own leg ⇒ throw AT the corner |
+| 2 | re-run it: D3 (the far section reaches the first bend) = the trench layer (`b89fa1ad3`) | ⚠ D1 ✅ · **D2 ✅ (168.5 s)** · O ✅ · ⛔ D3 red | ⏳ PROBE RUNNING (`scenarios/zz-probe-defend`, never committed): how near the bend the defenders get, when an attacker reaches their first bay |
+| 3 | D2 — a defender grenades the corner an attacker will come round | ✅ passes with the scenario fixed — NO new code: an attacker within 6 m round a corner is heard clearly (TrenchAlert B ⇒ a named contact), so the weapon brain's existing `HiddenTargetThrow` throws; CE-13042 lets the earth shield the thrower | ⇒ the note's lean (a new trench-only rule) WITHDRAWN |
 | 4 | the parked TrenchClear corner grenade (CE-13049): the thrower, fighting in his bay, never walks to his throwing point | ⏳ | after 3 |
 | 5 | SMOKE once → report (gate contract) → idle here | ⏳ | — |
 
