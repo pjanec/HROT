@@ -4235,7 +4235,9 @@ void UHrotDpsWorld::DefaultLife()
 			// stand-ins (no model of their own yet): 132 the 60 m small ship - the 64 m feeder; 2001 the urban APC - the VAB; 107 the M109 - the Leclerc's
 			// hull and turret (a tracked gun); 155 Foxhound - the M-ATV; 143 AAV7 - the VAB; 177 the news van - the city van
 			{ 132, TEXT("Boats/DA_Ship_Coaster") }, { 2001, TEXT("DA_FR_VAB_Green") }, { 107, TEXT("DA_FR_Leclerc_Green") }, { 155, TEXT("DA_MRAP_MATV") },
-			{ 143, TEXT("DA_FR_VAB_Green") }, { 177, TEXT("DA_City_vehicle01_Van") } };
+			{ 143, TEXT("DA_FR_VAB_Green") }, { 177, TEXT("DA_City_vehicle01_Van") },
+			// 428 the police helicopter, 429 the news helicopter (CE-13296, lc-new-types): both H135-class like the air ambulance - the EC 135 for now
+			{ 428, TEXT("DA_Air_EC135") }, { 429, TEXT("DA_Air_EC135") } };
 		for (const TPair<int64, const TCHAR*>& T : Routed)
 			if (!KitsByType.Contains(T.Key))
 			{
