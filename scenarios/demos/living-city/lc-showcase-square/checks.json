@@ -1,0 +1,182 @@
+{
+ "$doc": "docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Living_City_Showcase.md (CE-13352). Rows marked (open: link n) wait for docs/blueprints/batches/NOTE_Tutorial_To_Coordinator_Incident_Missing_Links.md; the police helicopter's row is added when it is known what a launched one is called.",
+ "runFor": 480,
+ "golden": false,
+ "later": [
+  "Ram car",
+  "Emergency call",
+  "Dispatch",
+  "*Market crowd",
+  "*post strike",
+  "Police post strike 1 #1",
+  "Hospital post strike 1 #1",
+  "Fire post strike 1 #1",
+  "News post strike 1 #1"
+ ],
+ "expect": [
+  {
+   "name": "nothing happens in the first half minute",
+   "never": {
+    "on": "blast"
+   },
+   "before": 30
+  },
+  {
+   "name": "the car reaches the hall",
+   "on": "near",
+   "who": "Ram car",
+   "point": [
+    703,
+    441,
+    0
+   ],
+   "within": 5,
+   "after": 30,
+   "before": 60
+  },
+  {
+   "name": "the car explodes",
+   "on": "blast",
+   "n": 1,
+   "after": 30,
+   "before": 70
+  },
+  {
+   "name": "the market hall burns",
+   "on": "fire",
+   "point": [
+    700,
+    454,
+    1
+   ],
+   "within": 14,
+   "after": "the car explodes"
+  },
+  {
+   "name": "people in the square are hurt",
+   "on": "field",
+   "who": "*Market crowd",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 100,
+   "quantifier": "atLeast:5",
+   "after": "the car explodes",
+   "before": "the car explodes+20"
+  },
+  {
+   "name": "survivors drop flat",
+   "on": "field",
+   "who": "*Market crowd",
+   "path": "StanceStatus.CurrentStance",
+   "op": "==",
+   "value": "Prone",
+   "quantifier": "atLeast:5",
+   "after": "the car explodes",
+   "before": "the car explodes+3"
+  },
+  {
+   "name": "the call reaches the HQ",
+   "on": "report",
+   "by": "Emergency call",
+   "target": "Dispatch",
+   "is": "Request",
+   "after": "the car explodes"
+  },
+  {
+   "name": "a police car leaves its station",
+   "on": "exists",
+   "who": "Police post strike 1 #1",
+   "after": "the call reaches the HQ"
+  },
+  {
+   "name": "it drives with beacon and siren",
+   "on": "field",
+   "who": "Police post strike 1 #1",
+   "path": "VehicleLights.Emergency",
+   "op": "==",
+   "value": 3,
+   "after": "the call reaches the HQ"
+  },
+  {
+   "name": "it stands on the street before the square, not at the fire (a stand from the scene plan)",
+   "on": "near",
+   "who": "Police post strike 1 #1",
+   "point": [
+    700,
+    400,
+    0
+   ],
+   "within": 15,
+   "after": "the call reaches the HQ"
+  },
+  {
+   "name": "REALISM: no vehicle or man of the services is lost",
+   "never": {
+    "on": "field",
+    "who": "*post strike",
+    "path": "Health.Current",
+    "op": "<=",
+    "value": 0
+   }
+  },
+  {
+   "name": "the police report the scene secure",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentPicture.State",
+   "op": "==",
+   "value": "Working",
+   "after": "the call reaches the HQ"
+  },
+  {
+   "name": "an ambulance leaves the hospital",
+   "on": "exists",
+   "who": "Hospital post strike 1 #1",
+   "after": "the call reaches the HQ"
+  },
+  {
+   "name": "it goes in to its stand (after it is called in)",
+   "on": "near",
+   "who": "Hospital post strike 1 #1",
+   "point": [
+    710,
+    400,
+    0
+   ],
+   "within": 15,
+   "after": "the police report the scene secure"
+  },
+  {
+   "name": "(open: medics and stretchers, NOTE Incident_Missing_Links 4 + 5) a casualty is taken aboard an ambulance",
+   "on": "embark",
+   "who": "*Market crowd",
+   "is": true,
+   "after": "the call reaches the HQ"
+  },
+  {
+   "name": "(open: links 1 + 2) a fire engine leaves the fire station",
+   "on": "exists",
+   "who": "Fire post strike 1 #1",
+   "after": "the call reaches the HQ"
+  },
+  {
+   "name": "(open: links 1 - 3) the hall is out at the end",
+   "never": {
+    "on": "fire",
+    "point": [
+     700,
+     454,
+     1
+    ],
+    "within": 14
+   },
+   "after": 470
+  },
+  {
+   "name": "(open: link 6) the news helicopter comes",
+   "on": "exists",
+   "who": "News post strike 1 #1",
+   "after": "the call reaches the HQ"
+  }
+ ]
+}

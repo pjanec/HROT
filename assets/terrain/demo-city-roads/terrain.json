@@ -1,0 +1,21 @@
+{
+  "$comment": "demo-city with its road graph: the same net, houses and ground, plus roads.json made from the net by scripts/roads-from-sumo.py. For scenarios whose units ask for road points (rendezvous, stands, cordon posts, patrols). demo-city itself is left without one: 31 scenarios route on it as it is.",
+  "schemaVersion": 2,
+  "origin": {
+    "lat": 52.52,
+    "lon": 13.405,
+    "alt": 0.0
+  },
+  "name": "demo-city-roads",
+  "roadNetworks": [
+    "roads.json"
+  ],
+  "world": "../demo-city/demo-city.world.geojson",
+  "sumoNet": {
+    "file": "../demo-city/demo-city.net.xml",
+    "anchor": [
+      2200.0,
+      2200.0
+    ]
+  }
+}

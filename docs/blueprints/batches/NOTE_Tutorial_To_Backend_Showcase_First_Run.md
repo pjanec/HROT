@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-30
-current-answer: whole file
+current-answer: §6 (what is broken now), then §1 and §5; §2 and §3 are the first run's account
 related-designs:
   - NOTE_Tutorial_To_Coordinator_Incident_Missing_Links.md — the six links the HQ lacks; the user says backend is on them
   - ../../designs/urban-incident/DESIGN_Urban_Incident_Response.md — §9.1 the road queries · §21.6 RVP and stands · §21.6a the cordon
@@ -34,3 +34,32 @@ My handoff says `demo-city` itself is not changed (31 scenarios use it, and a ro
 ## 4. Small
 
 Launched groups are named *"Police station 1 strike 4"*: the drone strike group's name shows through (`DroneStrikeGroups`).
+
+## 5. Second run, on the variant with a road graph *(same day)*
+
+- ✅ **§1's cause is confirmed.** `scripts/roads-from-sumo.py` (new) makes `roads.json` from the net; on `demo-city-roads` the same incident gets a rendezvous at (650, 550), on the avenue 100 m off, and a police stand at (700, 400), on the street before the square.
+- ⛔ That run then stopped dead for another reason, now **fixed in your file**: `TrafficReplicas` made a car over a network id already in use and threw in every step, so nothing scheduled after the traffic mirror ran (**CE-18111**, rail red-proved). Please look at it when you merge: I did not trace who held the id.
+
+## 6. ⛔ Third run: the police car is taken off its run by its own group's infantry drill
+
+With §1 and CE-18111 out of the way the HQ sends the vehicles to the right places. They never arrive. Measured on the first police car (timeline and brain journal):
+
+| sim time | what |
+|---|---|
+| 83.8 s | the car starts `EmergencyRun` to (650, 550) |
+| 102.17 s | a new task ordered from above **replaces** it: `CombatPosture`. The car stops at (528, 443), in the open, 170 m short |
+| from then on | its group *Police post strike 1* (TKB 302, an infantry squad) runs `BasicSquadSop`, which starts and ends `SquadHold` every 0.15 s; at least 369 journal entries by 151 s |
+| ~112 s | the ambulance behind **drives into it**: in one frame the car loses 300 of 300 and the ambulance 238 of 320. No shot, no second blast. Both burn |
+| to 185 s | another police car and two more ambulances end in the same pile |
+
+**So, three things, in this order:**
+
+1. **An emergency group must not run a combat squad's SOP**, or at least must leave a man or vehicle alone that carries the HQ's own order. `ir-dispatch` on `living-town` is green, so something here wakes the drill; I did not find what it reacts to.
+2. **A vehicle on its emergency run does not brake for a stopped one in front of it.**
+3. **They drive across the open ground**, straight from the station toward (650, 550), and never take the street 20 m south of their bay. Seen on the map and in the positions; I did not look into why the traffic never takes them over.
+
+**To reproduce:** `scenarios/demos/living-city/lc-showcase-square` (branch `tutorial`), Preview, 2×, about 110 s.
+
+## 7. The variant terrain
+
+`assets/terrain/demo-city-roads` holds a `roads.json` and **points at demo-city's own net and ground** (`../demo-city/…`), so nothing is copied. ⚠ Tried in the editor only: a cluster that fetches a terrain folder by itself, and Unreal, are untested.

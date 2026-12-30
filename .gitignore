@@ -85,6 +85,8 @@ assets/terrain/*
 !assets/terrain/demo-city/
 # demo-city-green (unreal-ig, 2026-12-11): demo-city + city parks and greenery for filming (scripts/demo-city-green.py); committed on purpose - uf-car-shootout runs on it
 !assets/terrain/demo-city-green/
+# demo-city-roads (tutorial, CE-13352): demo-city's own files by reference + a road graph made from its net (scripts/roads-from-sumo.py), for scenarios that ask for road points
+!assets/terrain/demo-city-roads/
 !assets/terrain/highway-rest/
 !assets/terrain/indirect-fire-range/
 !assets/terrain/test-town/
