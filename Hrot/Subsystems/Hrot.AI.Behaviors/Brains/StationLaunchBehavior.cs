@@ -20,6 +20,13 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>The vehicle type (its TKB number); 0 = the first type the station holds (⭐ CE-6704).</summary>
         [System.Text.Json.Serialization.JsonPropertyName("Type")] public long Type;
         [System.Text.Json.Serialization.JsonPropertyName("Count")] public int Count;
+
+        /// <summary>⭐ <c>CE-13316</c> (drone, 2026-12-30) — the behaviour the launched GROUP takes once it is out, e.g. <c>CityPatrol</c> for a
+        /// police shift going on the beat. Empty (the default) keeps the original contract: no play, the operator orders them.
+        /// <para>⚠ <b>Why this exists.</b> A trigger cannot order a launched vehicle at all: a target is <c>"@Key"</c>, <c>"^param"</c> or an entity
+        /// GUID, and a vehicle created at run time has none of the three. 📐 Measured (CE-15041). So "the station's cars patrol" had no way to be
+        /// authored; this is it, and it rides the launch's EXISTING play seam rather than adding a second one.</para></summary>
+        [System.Text.Json.Serialization.JsonPropertyName("OnLaunch")] public string? OnLaunch;
     }
 
     /// <summary>
@@ -54,7 +61,13 @@ namespace Hrot.AI.Behaviors.Brains
 
         [BehaviorResolver(BehaviorNames.StationLaunch)]
         public static void Resolve(in StationLaunchParams authored, ref Blackboard block, EntityRepository world, Entity self)
-            => block.Launch = new LaunchState { Type = authored.Type, Count = authored.Count > 0 ? authored.Count : 1 };
+        {
+            block.Launch = new LaunchState { Type = authored.Type, Count = authored.Count > 0 ? authored.Count : 1 };
+            // ⭐ CE-13316 — the follow-up carries only (int, long), so the play's NAME travels on the entity, not in the deferral.
+            if (world != null && world.IsAlive(self) && !string.IsNullOrWhiteSpace(authored.OnLaunch)
+                && world.IsComponentTypeRegistered<Hrot.Map.Common.Components.StationLaunchPlan>())
+                world.SetComponent(self, new Hrot.Map.Common.Components.StationLaunchPlan { OnLaunch = authored.OnLaunch!.Trim() });
+        }
 
         [Behavior(BehaviorNames.StationLaunch, Classes = new[] { "StationPost" }, Params = typeof(StationLaunchParams), Categories = BehaviorCategory.Civilian,
                   Description = "A station sends vehicles of one type out of its stock, with their crews aboard.")]
@@ -122,7 +135,11 @@ namespace Hrot.AI.Behaviors.Brains
         {
             Span<(long, int)> vehicles = stackalloc (long, int)[1];
             vehicles[0] = (type, count);
-            return DroneStrikeGroups.Request(world, station, vehicles, "", "", padZ);
+            // ⭐ CE-13316 — the play the station authored (CityPatrol for a shift on the beat); "" keeps the old contract (the operator orders them).
+            string play = world.IsComponentTypeRegistered<Hrot.Map.Common.Components.StationLaunchPlan>()
+                       && world.HasComponent<Hrot.Map.Common.Components.StationLaunchPlan>(station)
+                ? world.GetComponentRO<Hrot.Map.Common.Components.StationLaunchPlan>(station).OnLaunch.ToString() : "";
+            return DroneStrikeGroups.Request(world, station, vehicles, "", "", padZ, playEach: play);
         }
 
         private sealed class LaunchAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp

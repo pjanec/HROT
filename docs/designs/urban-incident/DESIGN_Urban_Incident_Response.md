@@ -2766,3 +2766,26 @@ and without this change. Measured, not assumed.
 
 | ⭐ a defect of my own, fixed | the first draft treated *"not the corner I have just left"* as a RULE: on a short street every candidate was within `SameSpotM` of the last leg, nothing was chosen, and the car **parked for good after one leg** (📐 measured). It is now a PREFERENCE — the best in-district candidate is taken anyway and the memory of the last leg cleared |
 
+### 24.6 `OnLaunch` — what a station's launched vehicles DO *(drone, `2026-12-30`; CE-13316, `ir-shift` 4/4)*
+
+⛔⛔ **SUPERSEDES §19.2/§19.3's *"with no play — the operator orders the vehicle"*** for a station that authors `OnLaunch`. ⭐ The old contract is the
+DEFAULT and is unchanged: `OnLaunch` empty ⇒ no play, exactly as before.
+
+| ⭐ why it had to exist | |
+|---|---|
+| 📐 **A trigger cannot order a launched vehicle AT ALL** (`CE-15041`, measured): an order's target is `"@Key"`, `"^param"` or an entity GUID, and a car created at run time has **none of the three** | ⇒ *"the station's cars are on the beat"* had no way to be authored |
+| ⭐ **It rides the EXISTING seam, not a new one** | `DroneStrikeGroups.Launch` already carried a `play` for the GROUP (drone strikes) ⇒ `PlayEach` is its per-VEHICLE sibling, assigned in the same loop that already holds each member |
+| ⚠ **GROUP and PER-VEHICLE are NOT interchangeable** | 📐 measured: giving the GROUP a per-vehicle behaviour (`CityPatrol`) **CRASHED the sim** — `InvalidOperationException: Entity … missing NavigationIntent` — a unit is not a thing that drives. ⇒ that is why `PlayEach` exists beside `Play` rather than reusing it |
+
+```
+StationLaunch { Type, Count, OnLaunch: "CityPatrol" }
+   → StationLaunchPlan (component, id 507, NoScenario)      — the resolver writes it; a follow-up carries only (int, long)
+   → DroneStrikeGroups.Request(..., playEach: "CityPatrol")
+   → PendingStrikeGroup.PlayEach
+   → AssignBehaviorEvent per VEHICLE, Origin Superior
+```
+
+⭐ **Proved:** `ir-shift` **4/4** — both cars leave the yard and keep to their 400 m district. **Red-proved:** drop `OnLaunch` and the two drive rows fail
+(the cars sit in the yard). ⚠ **What this does NOT yet do:** the HQ still answers a call from STOCK, so a car already on the beat is not re-tasked —
+*"the call sends THAT patrolling car"* (IR-26's last row) stays open; `ir-patrol` covers the call being answered, separately.
+
