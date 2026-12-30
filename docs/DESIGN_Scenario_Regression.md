@@ -1858,3 +1858,13 @@ Rejected: a dedicated `order` cue — rows already name each other's times (`aft
 | ⭐⭐ **instrument the code rather than reason about it** | 📌 ② was settled by one probe line: `before=3 admitted=1 after=2` — which ALSO exposed a real defect (the crew were being hospitalised) that six green rails had missed |
 | ⭐⭐ **a row that passes while its subject cannot move is VACUOUS** | 📌 *"he ends near where he started"* passed because he never moved; *"he leaves the scene"* passed with no hospital in the scenario | 
 | ⭐ **pick an observable that SURVIVES the thing you are testing** | ⭐ the carrier's `PassengerBuffer.Count`, not the man who is destroyed |
+
+### ⛔⛔ `2026-12-30` — **A FIFTH TRAP, AND THE ONLY ONE THAT FAILS RATHER THAN PASSES: a TRANSIENT component is invisible**
+
+| | |
+|---|---|
+| ⛔ **the row** | `{"on":"field","who":…,"path":"LinkTraversal.To.X","op":"<","value":240}` — **accepted by the gate**, then **always red**, while a live probe at the same instant reads `To = [234, 989.2, 0.85]`, which satisfies it |
+| 🔒 **the cause** | `field` does not resolve a path into a component that exists only briefly (a crossing lives ~3 s). ⛔ And `ScenarioVerification.cs` mentions `LinkTraversal` **nowhere** — ⚠ the `route` cue reports a planned path's LENGTH, not an off-mesh crossing |
+| ⚠ **why it is the worst shape** | the other four traps here were false PASSES, which hide a defect. ⭐ This one is a **false FAIL**, which MANUFACTURES one — the next reader chases a green simulation |
+| ⭐⭐ **the cost, measured** | `pc-side-climb` stayed **4 / 4** across **five different boarding behaviours**, four of which changed nothing ⇒ 🔒 **four scenario runs, zero signal.** ⭐ A rail on the two constants settled the same question in **one second** |
+| ⭐ **the habit** | ⛔ before using a cue on a component, check it is one the verifier can SEE — ⭐ and for anything transient, prefer a RAIL |
