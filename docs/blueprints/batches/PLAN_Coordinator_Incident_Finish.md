@@ -34,7 +34,7 @@ behaviors (`NOTE_Behaviors_To_Coordinator_TrenchDefend_Plan`). ⭐ Each lane: st
 | **close CE-13364** — `ir-traffic-accident`'s golden, the 1 / 4 / 8-thread comparison, drone's scenarios, smoke once; designs + tracker (CE-13364, CE-15046, CE-15049) | **drone** | its own files | after CE-18117 + CE-18118 + CE-13370 land (else the golden and the smoke are taken twice); then drone is free |
 | **the showcase** — score now (with CE-18119), score again after each landing, hand each red row left to its owner as a note, then finish CE-13352 (`preview.jpg`, smoke once, the report) | **tutorial** | `lc-showcase-square` only | ⛔ braking, the traffic handover, the stands, the medics, the HQ machine |
 
-**Not this plan (they go on as they are):** backend — the window duel (realism: an unaimed round reaches the window man; a ready defender holds fire ~6 s), plan ①–④ approved · behaviors — TrenchDefend, its plan 1–5 .
+**Not this plan (they go on as they are):** backend — the window duel (realism: an unaimed round reaches the window man; a ready defender holds fire ~6 s), plan ①–④ approved · behaviors — TrenchDefend, its plan 1–5.
 
 ⛔⛔ **NO LANE TOUCHES SUBMARINES** (user, `2026-12-30`: *"no one should touch submarines"*) — not their weapons (CE-19015, CE-19046, CE-19047), not anything else of them. A lane that finishes its pieces here reports idle; it does not move on to submarine work.
 
