@@ -77,6 +77,11 @@ namespace Hrot.AI.Behaviors.Brains
         public byte Adopted;
         /// <summary>⭐ <c>CE-13315</c> — when a station of the service was last ordered to launch (asked once per <c>LaunchRetrySeconds</c>).</summary>
         public SimInstant AmbulanceLaunchedAt, PoliceLaunchedAt;
+        /// <summary>⭐ <c>CE-13356</c> — when a fire station was last ordered to launch an engine (the same retry as the ambulance's and the police's).</summary>
+        public SimInstant FireLaunchedAt;
+        /// <summary>⭐ <c>CE-13357</c> (PD-1 / PD-2) — the incident's watching helicopters: 1 once each is ordered over it; when its station was last asked to launch one.</summary>
+        public byte PoliceHeliSent, NewsHeliSent;
+        public SimInstant PoliceHeliLaunchedAt, NewsHeliLaunchedAt;
         /// <summary>⭐ <c>CE-13315</c> — vehicles sent to a call, and stations ordered to launch (test / diagnostics probes).</summary>
         public int EmergencyJobs, StationLaunches;
     }
@@ -234,12 +239,18 @@ namespace Hrot.AI.Behaviors.Brains
             }
             Engineers(ref ws, self, world, now);   // ⭐ CE-2442 D-2
             DroneStrike(ref ws, self, world, now);   // ⭐ CE-13023
-            FireService(ref ws, self, world);   // ⭐ CE-2615
+            IncidentScene.ReportFire(self, world, now);   // ⭐ CE-13356 (SD-12) — a responder on scene who sees the fire reports it
+            FireService(ref ws, self, world, now);   // ⭐ CE-2615
             IncidentScene.Ask(in p, self, world, now);   // ⭐ CE-13315 slice C — the scene plan's places, once per incident
             Emergency(ref ws, self, world, RequestKind.Casevac, EmergencyService.Ambulance, SupportAsset.Ambulance, now);   // ⭐ CE-13315
             // ⭐ CE-13316 (SD-13) — the POLICE answer carries the patrol reach bound; ⛔ an ambulance or an engine has no such rule, so it is not given one
             Emergency(ref ws, self, world, RequestKind.Police, EmergencyService.Police, SupportAsset.Police, now, PatrolAnswerSeconds);
+            Helicopters(ref ws, self, world, now);   // ⭐ CE-13357 — the police and the news machines watch the incident
             IncidentMachine.Advance(in p, in ws, self, world, now);
+            IncidentScene.OrderCordon(self, world);
+            IncidentScene.OrderLaneClosure(self, world);   // ⭐ CE-13364 — an accident: one lane instead of the cordon
+            IncidentScene.OrderMedics(self, world);   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
+            IncidentScene.PublishCcs(self, world);   // ⭐ CE-13361 — the scene plan's CCS stands on the map for the walking wounded   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
             IncidentScene.CallIn(self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
             return NodeStatus.Running;
         }
@@ -249,15 +260,38 @@ namespace Hrot.AI.Behaviors.Brains
         /// (<see cref="SupportAsset.FireService"/>) is ordered <c>Firefight</c> at the request's point — it drives up, puts its crew out and fights the fire. None free ⇒ the
         /// request waits in the picture. A busy engine (still on its <c>Firefight</c>) is not taken off it (<see cref="Free"/>).
         /// </summary>
-        private static void FireService(ref SupportCommandState ws, Entity self, EntityRepository world)
+        private static void FireService(ref SupportCommandState ws, Entity self, EntityRepository world, SimInstant now)
         {
             int req = CommandPictureOps.FirstRequest(world, self, RequestKind.FireService);
             if (req < 0) return;
-            var engine = Free(world, self, SupportAsset.FireService, Entity.Null);
-            if (engine.IsNull) return;
+            var json = Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed;
             var at = world.GetComponentRO<CommandPicture>(self).Requests.Items[req].At;
-            CommandOrders.Assign(world, self, engine, BehaviorNames.Firefight,
-                JsonSerializer.Serialize(new FirefightParamsJsonDto { Target = at }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+            var engine = Free(world, self, SupportAsset.FireService, Entity.Null);
+            if (engine.IsNull)
+            {
+                // ⭐⭐ CE-13356 (§21.4 "then a Fire station") — none free ⇒ the nearest fire station with an engine in stock launches one, as for the ambulance
+                //   and the police (⛔ the HQ never takes from the stock itself, IR-25); the request waits for the group to join
+                if (ws.FireLaunchedAt > 0d && now - ws.FireLaunchedAt < LaunchRetrySeconds) return;
+                var station = NearestStation(world, self, EmergencyService.Fire, at, out long type);
+                if (!Launch(world, self, station, type)) return;
+                ws.FireLaunchedAt = now;
+                ws.StationLaunches++;
+                return;
+            }
+            var vehicle = VehicleOf(world, engine);
+            if (!vehicle.IsNull)
+            {
+                // ⭐⭐ CE-13356 (§16b, FR-1…FR-5) — a station's engine comes as a GROUP: its commander runs the fire commander's play, FireResponse
+                //   (rescue first, then the engine set to work 15 m off — R-4459 / R-4460), ⛔ never Firefight straight at the engine
+                var ccs = IncidentAt(world, self, at, out var picture) && picture.HasRvp != 0 ? picture.Rvp : (Vector3)at;
+                CommandOrders.Assign(world, self, engine, BehaviorNames.FireResponse, JsonSerializer.Serialize(new FireResponseOrder
+                {
+                    Scene = at, Ccs = ccs, Engine = new Fdp.Toolkit.Replication.EntityLink(new Fdp.Toolkit.Replication.EntityRef(CommandPictureOps.NetIdOf(world, vehicle))),   // its network id (the picture's key)
+                }, json), newOrder: true);
+            }
+            else   // ⚠ a bare engine placed in the roster has no commander to run a play: it is ordered Firefight itself, as before
+                CommandOrders.Assign(world, self, engine, BehaviorNames.Firefight,
+                    JsonSerializer.Serialize(new FirefightParamsJsonDto { Target = at }, json), newOrder: true);
             CommandPictureOps.Answered(world, self, req);
             ws.Answered++;
             ws.FireJobs++;
@@ -299,11 +333,84 @@ namespace Hrot.AI.Behaviors.Brains
             ref SimInstant last = ref (service == EmergencyService.Ambulance ? ref ws.AmbulanceLaunchedAt : ref ws.PoliceLaunchedAt);
             if (last > 0d && now - last < LaunchRetrySeconds) return;
             var station = NearestStation(world, self, service, at, out long type);
-            if (station.IsNull) return;
-            CommandOrders.Assign(world, self, station, BehaviorNames.StationLaunch,
-                JsonSerializer.Serialize(new StationLaunchParams { Type = type, Count = 1 }, json), newOrder: true);
+            if (!Launch(world, self, station, type)) return;
             last = now;
             ws.StationLaunches++;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13357</c> — orders <paramref name="station"/> to launch one <paramref name="type"/>; false (asked again next tick) while the station is still on
+        /// its last launch order. ⛔ A second order in the same breath REPLACES the first: 📐 the police station's helicopter launch overwrote its car's,
+        /// the car came 25 s late and stood in the jam (ir-incident-helicopters). ⭐ The one entry for every launch (road call, fire, helicopter).
+        /// </summary>
+        private static bool Launch(EntityRepository world, Entity self, Entity station, long type)
+        {
+            if (station.IsNull || CommandOrders.Busy(world, self, station) || JustOrdered(world, self, station)) return false;
+            CommandOrders.Assign(world, self, station, BehaviorNames.StationLaunch,
+                JsonSerializer.Serialize(new StationLaunchParams { Type = type, Count = 1 }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13357</c> — an aircraft (a rotorcraft): never a road run's vehicle.</summary>
+        public static bool IsAircraft(EntityRepository world, Entity v)
+            => Fdp.Toolkit.Motion.Locomotions.Of(world, v) == LocomotionClass.Rotorcraft;
+
+        /// <summary>⭐ PD-1 — the news machine's ring: wider and higher than the police's (400 m, 150 m — <c>WatchOrbitBehavior</c>'s defaults), its centre stood off.</summary>
+        public const float NewsOrbitRadiusM = 600f, NewsOrbitHeightAgl = 300f, NewsOrbitStandoffM = 300f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13357</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §23.3; PD-1 / PD-2, IR-21 / IR-27) — once the HQ has an incident
+        /// (from the call on), its POLICE helicopter watches it (<c>WatchOrbit</c>, PD-1's police ring) and a NEWS station's helicopter does too, on its own
+        /// wider, higher ring stood off from the police's. A free one in the roster is ordered; else the nearest station of the service holding one launches it
+        /// (once per <see cref="LaunchRetrySeconds"/>), and it is ordered when its group joins. Each ONCE per incident. ⛔ It never lands (row 2's).
+        /// </summary>
+        private static void Helicopters(ref SupportCommandState ws, Entity self, EntityRepository world, SimInstant now)
+        {
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
+            ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
+            if (picture.Kind == IncidentKind.TrafficAccident) return;   // ⭐ CE-13364 — a small incident: nobody watches it from the air
+            if (picture.State < IncidentState.Called) return;   // ⭐ PD-2 — "when the incident opens"
+            var scene = picture.Point;
+            Watch(ref ws.PoliceHeliSent, ref ws.PoliceHeliLaunchedAt, ref ws, self, world, now, EmergencyService.Police, scene, 0f, 0f, 0f);
+            Watch(ref ws.NewsHeliSent, ref ws.NewsHeliLaunchedAt, ref ws, self, world, now, EmergencyService.News, scene, NewsOrbitRadiusM, NewsOrbitHeightAgl, NewsOrbitStandoffM);
+        }
+
+        private static void Watch(ref byte sent, ref SimInstant launchedAt, ref SupportCommandState ws, Entity self, EntityRepository world, SimInstant now,
+            EmergencyService service, Vector3 scene, float radius, float height, float standoff)
+        {
+            if (sent != 0) return;
+            var heli = FreeHelicopter(world, self, service);
+            if (!heli.IsNull)
+            {
+                CommandOrders.Assign(world, self, heli, BehaviorNames.WatchOrbit, JsonSerializer.Serialize(new WatchOrbitOrder
+                {
+                    Scene = scene, RadiusM = radius, HeightAgl = height, StandoffM = standoff,
+                }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
+                sent = 1;
+                return;
+            }
+            if (launchedAt > 0d && now - launchedAt < LaunchRetrySeconds) return;
+            var station = NearestStation(world, self, service, scene, out long type, air: true);
+            if (!Launch(world, self, station, type)) return;
+            launchedAt = now;
+            ws.StationLaunches++;
+        }
+
+        /// <summary>⭐ <c>CE-13357</c> — a free helicopter of <paramref name="service"/> in the roster (a group's vehicle), or Null.</summary>
+        private static Entity FreeHelicopter(EntityRepository world, Entity self, EmergencyService service)
+        {
+            if (!world.HasComponent<UnitRoster>(self)) return Entity.Null;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g)) continue;
+                var v = VehicleOf(world, g);
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || !IsAircraft(world, v) || ServiceOf(world, v)?.Service != service) continue;
+                if (CommandOrders.Busy(world, self, v) || JustOrdered(world, self, v)) continue;
+                return v;
+            }
+            return Entity.Null;
         }
 
         /// <summary>⭐ <c>CE-13315</c> slice C — a request at <paramref name="at"/> belongs to the HQ's incident (within its merge distance).</summary>
@@ -336,6 +443,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != kind) continue;
                 var v = VehicleOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || CommandOrders.Busy(world, self, v) || OnFireMission(world, v) || JustOrdered(world, self, v)) continue;
+                if (IsAircraft(world, v)) continue;   // ⭐ CE-13357 — a road run is a CAR's: the police helicopter is the police too, but it watches (Helicopters)
                 if (!world.HasComponent<SimTransform>(v)) { if (best.IsNull) best = v; continue; }
                 var p = (Vector3)world.GetComponentRO<SimTransform>(v).Position;
                 float m = new Vector2(p.X - at.X, p.Y - at.Y).Length();
@@ -347,7 +455,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13315</c> — the roster's station of <paramref name="service"/> nearest to <paramref name="to"/> that holds a vehicle of the service in
         /// stock (<paramref name="type"/>), or Null.</summary>
-        private static Entity NearestStation(EntityRepository world, Entity self, EmergencyService service, Vector3 to, out long type)
+        private static Entity NearestStation(EntityRepository world, Entity self, EmergencyService service, Vector3 to, out long type, bool air = false)
         {
             type = 0;
             var found = Entity.Null;
@@ -371,6 +479,7 @@ namespace Hrot.AI.Behaviors.Brains
                     long held = stock.TypeAt(s);
                     if (held == 0 || stock.CountAt(s) == 0) continue;
                     if (!db.TryGetByType((TkbTypeId)held, out var v) || v?.GetDescriptor<EmergencyServiceDto>()?.Service != service) continue;
+                    if ((v.GetDescriptor<LocomotionDto>()?.Class == LocomotionClass.Rotorcraft) != air) continue;   // ⭐ CE-13357 — a car for a road call, a helicopter to watch
                     found = a; type = held; best = d;
                     break;
                 }
@@ -678,8 +787,14 @@ namespace Hrot.AI.Behaviors.Brains
             if (DroneStrikeGroups.IsStation(world, a)) return SupportAsset.EmergencyStation;   // ⭐ CE-13315 — before the drone post
             if (CombatTkb.TryGetTemplate(world, a, out var hqType) && Fdp.Toolkit.Motion.DroneHqs.IsDronePost(hqType)) return SupportAsset.DroneHq;   // the post (⛔ not an emergency station, CE-13294)
             if (SquadManeuverRunner.IsUnit(world, a) && VehicleOf(world, a) is var vehicle && !vehicle.IsNull
-                && ServiceOf(world, vehicle)!.Service is EmergencyService.Ambulance or EmergencyService.Police)   // ⭐ CE-13315 — before GroundUnit
-                return ServiceOf(world, vehicle)!.Service == EmergencyService.Ambulance ? SupportAsset.Ambulance : SupportAsset.Police;
+                && ServiceOf(world, vehicle)!.Service is EmergencyService.Ambulance or EmergencyService.Police or EmergencyService.Fire or EmergencyService.News)   // ⭐ CE-13315 — before GroundUnit
+                return ServiceOf(world, vehicle)!.Service switch
+                {
+                    EmergencyService.Ambulance => SupportAsset.Ambulance,
+                    EmergencyService.Police => SupportAsset.Police,
+                    EmergencyService.News => SupportAsset.None,   // ⭐ CE-13357 — a news crew is nobody's support: never a reinforcement (it watches, Helicopters)
+                    _ => SupportAsset.FireService,   // ⭐ CE-13356 — a station's engine joins as a group: it is the fire service, not a ground unit
+                };
             if (SquadManeuverRunner.IsUnit(world, a))
                 return world.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(a)
                        && world.GetComponentRO<Fdp.Toolkit.Replication.Components.TkbIdentity>(a).TkbType == Hrot.Map.Common.TkbEntityTypes.Unit_ArtilleryBattery

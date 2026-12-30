@@ -137,9 +137,22 @@ public sealed class EqsFlatTerrainGoldenTests
                 () => CaptureOnFlatGround(nameof(FindFightingPositionNearPoint), FindFightingPositionNearPoint.BlueprintId, 40f, cover: Holes(), configure: PointAt(10f, -20f))),
             [FindFightingPositionAtPoint.BlueprintId] = (nameof(FindFightingPositionAtPoint),
                 () => CaptureOnFlatGround(nameof(FindFightingPositionAtPoint), FindFightingPositionAtPoint.BlueprintId, 15f, cover: Holes(), configure: PointAt(10f, -20f))),
+            // ⭐ CE-13043 — the trench templates over a bent trench with a tee through the asker's spot (0, 0): ahead up the north leg, both ways, the walk to a point west
+            [TrenchAhead.BlueprintId] = (nameof(TrenchAhead),
+                () => CaptureOnFlatGround(nameof(TrenchAhead), TrenchAhead.BlueprintId, 40f, terrain: BentTrench(), configure: PointAt(0f, 15f))),
+            [TrenchCornersNear.BlueprintId] = (nameof(TrenchCornersNear),
+                () => CaptureOnFlatGround(nameof(TrenchCornersNear), TrenchCornersNear.BlueprintId, 30f, terrain: BentTrench())),
+            [TrenchDistance.BlueprintId] = (nameof(TrenchDistance),
+                () => CaptureOnFlatGround(nameof(TrenchDistance), TrenchDistance.BlueprintId, 60f, terrain: BentTrench(), configure: PointAt(-15f, 0f))),
             // the asker's one spot, seen or hidden by the threat he remembers (beyond the wall)
             [MoverExposure.BlueprintId] = (nameof(MoverExposure),
                 () => CaptureOnFlatGround(nameof(MoverExposure), MoverExposure.BlueprintId, 1f, dressSelf: RememberAHostileBeyondTheWall)),
+            // ⭐ CE-13362 — who waits at the CCS to be loaded: the stabilised P1 IS offered (first), the wounded too; an unhurt man and one beyond the radius are not
+            [FindWaitingCasualties.BlueprintId] = (nameof(FindWaitingCasualties),
+                () => CaptureOnFlatGround(nameof(FindWaitingCasualties), FindWaitingCasualties.BlueprintId, 8f, configure: WaitingAtCcs)),
+            // ⭐ CE-13362 — the treatment ask over the same men: the stabilised P1 is NOT offered (someone has treated him), the wounded man is
+            [FindCasualties.BlueprintId] = (nameof(FindCasualties),
+                () => CaptureOnFlatGround(nameof(FindCasualties), FindCasualties.BlueprintId, 8f, configure: WaitingAtCcs)),
             [FindCollectionPoint.BlueprintId] = (nameof(FindCollectionPoint),
                 () => CaptureOnFlatGround(nameof(FindCollectionPoint), FindCollectionPoint.BlueprintId, 60f, configure: CollectionMarkers)),
             [FindRoadCrossings.BlueprintId] = (nameof(FindRoadCrossings),
@@ -167,6 +180,23 @@ public sealed class EqsFlatTerrainGoldenTests
                 () => CaptureOnFlatGround(nameof(FindEngineStand), FindEngineStand.BlueprintId, 100f, tankSelf: true,
                     terrain: OneHouse("cqb-village", "house-2f", new Vector2(0, -30)), configure: RoomAim(Roads(roadY: -36f), new Vector3(2.1f, -28f, 1.5f)))),
         };
+
+    /// <summary>⭐ CE-13043 — a 1 m trench (the <c>ditch</c> preset: a V and its boards) from (−20, 0) bending at (0, 0) north to (0, 20), and a branch teed off the north leg at (0, 10)
+    /// running east to (12, 10).</summary>
+    private static Fdp.Toolkit.Terrain.TerrainWorld BentTrench()
+    {
+        int n = 201;
+        var flat = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "flat", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f),
+                                                          Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(-100f), 1f, n, n, new float[n * n]) };
+        var none = new Fdp.Toolkit.Terrain.TerrainAssets();
+        var parts = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "t", "ditch", 0f, 0f, 1, new Vector2(-20f, 0f),
+            new[] { new Vector2(-20f, 0f), Vector2.Zero, new Vector2(0f, 20f) }, flat, none, Array.Empty<string?>()).ToList();
+        parts.AddRange(Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "b", "ditch", 0f, 0f, 2, new Vector2(0f, 10f),
+            new[] { new Vector2(0f, 10f), new Vector2(12f, 10f) }, flat, none, Array.Empty<string?>()));
+        var doc = new System.Text.Json.Nodes.JsonObject { ["type"] = "FeatureCollection",
+            ["features"] = new System.Text.Json.Nodes.JsonArray(parts.Select(f => (System.Text.Json.Nodes.JsonNode)f.DeepClone()).ToArray()) };
+        return Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(doc.ToJsonString(), "overlay"));
+    }
 
     private static ManualCoverProvider Holes() => new(new[]
     {
@@ -266,6 +296,30 @@ public sealed class EqsFlatTerrainGoldenTests
                 repo.AddComponent(sensor, points);
             }
         };
+
+    /// <summary>⭐ CE-13362 — men round a CCS at (10, 0): a stabilised P1, a wounded man, an unhurt man; a stabilised P1 beyond the 8 m.</summary>
+    private static void WaitingAtCcs(EntityRepository repo, Entity sensor)
+    {
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) repo.RegisterComponent<Fdp.Toolkit.Combat.Components.Health>();
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.InjuryThresholds>()) repo.RegisterComponent<Fdp.Toolkit.Combat.Components.InjuryThresholds>();
+        if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.EffectState>()) repo.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();
+        void Man(Vector2 at, float health, bool stabilised)
+        {
+            var man = repo.CreateEntity();
+            repo.AddComponent(man, new SimTransform { Position = new Vector3(at, 0f), Rotation = Quaternion.Identity });
+            repo.AddComponent(man, new Fdp.Toolkit.Combat.Components.Health { Current = health, Max = 100f });
+            repo.AddComponent(man, new Fdp.Toolkit.Combat.Components.InjuryThresholds { WoundedBelow = 0.6f, IncapacitatedBelow = 0.3f, BleedPerSecond = 0.01f });
+            if (stabilised) repo.AddComponent(man, new Fdp.Toolkit.Combat.EffectState { Stabilised = 1 });
+        }
+        Man(new Vector2(12f, 2f), 20f, stabilised: true);    // the police's P1, put down at the CCS — offered FIRST
+        Man(new Vector2(8f, -3f), 50f, stabilised: false);   // a walking wounded who came — offered after
+        Man(new Vector2(9f, 1f), 100f, stabilised: false);   // unhurt — never
+        Man(new Vector2(40f, 0f), 20f, stabilised: true);    // beyond the radius — never
+        ref var s = ref repo.GetComponentRW<EqsSensor>(sensor);
+        s.ContextSlot1 = Entity.Null;   // ⭐ point-aimed, as the medic asks (AskTerrainAll): an entity in slot 1 would be the anchor instead
+        s.ContextPoint1 = new Vector3(10f, 0f, 0f);
+        s.ContextPointMask |= EqsSensor.Point1Bit;
+    }
 
     /// <summary>Flat ground past every ring a wide template lays (beyond its bounds the terrain's outer hills start).</summary>
     private static Fdp.Toolkit.Terrain.TerrainWorld WideFlat() => new() { BoundsMin = new Vector2(-1500), BoundsMax = new Vector2(1500) };
@@ -382,6 +436,9 @@ public sealed class EqsFlatTerrainGoldenTests
     [InlineData(nameof(FindFightingPosition))]
     [InlineData(nameof(FindFightingPositionNearPoint))]
     [InlineData(nameof(FindFightingPositionAtPoint))]
+    [InlineData(nameof(TrenchAhead))]
+    [InlineData(nameof(TrenchCornersNear))]
+    [InlineData(nameof(TrenchDistance))]
     [InlineData(nameof(MoverExposure))]
     [InlineData(nameof(FindCollectionPoint))]
     [InlineData(nameof(FindRoadCrossings))]
@@ -394,6 +451,8 @@ public sealed class EqsFlatTerrainGoldenTests
     [InlineData(nameof(FindCasualtyClearingStation))]
     [InlineData(nameof(FindVehicleStand))]
     [InlineData(nameof(FindEngineStand))]
+    [InlineData(nameof(FindWaitingCasualties))]   // ⭐ CE-13362
+    [InlineData(nameof(FindCasualties))]          // ⭐ CE-13362 — its golden was missing (the coverage rule was red)
     public void TerrainStarterTemplate_FlatTerrain_MatchesGolden(string template) => RunGoldenForTemplate(template);
 
     [Fact]
@@ -424,7 +483,9 @@ public sealed class EqsFlatTerrainGoldenTests
 #if EQS_HAS_POSITIONZ
         // P3D-403: the only new information on flat ground is a constant Z ≈ 0.
         // ⭐ CE-2275 D-2g — a ROOF post stands on the roof (6 m) by definition: the one template whose every answer is off the ground.
-        if (templateName != nameof(FindRoofPosts) && templateName != nameof(FindBayDoor))
+        // ⭐ CE-13043 — and the trench templates: a trench answer stands on the boards (1.5 m down) by definition
+        if (templateName != nameof(FindRoofPosts) && templateName != nameof(FindBayDoor)
+            && templateName != nameof(TrenchAhead) && templateName != nameof(TrenchCornersNear) && templateName != nameof(TrenchDistance))
             Assert.True(actual.MaxAbsPositionZ <= 1e-3f,
                 $"Flat-terrain PositionZ expected ≈0 but max |Z| = {actual.MaxAbsPositionZ:R}");
 #endif

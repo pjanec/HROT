@@ -15,7 +15,14 @@
     0
    ],
    "Heading": 90
-  }
+  },
+  "Params": [
+   {
+    "Name": "call",
+    "TypeId": "bool",
+    "Default": true
+   }
+  ]
  },
  "entities": {
   "13314300-0000-4000-8000-000000000001": {
@@ -122,7 +129,8 @@
     "Name": "Trigger",
     "Params": {
      "common": {
-      "title": "Emergency call"
+      "title": "Emergency call",
+      "startActive": true
      },
      "when": {
       "$type": "OnEntity",
@@ -162,6 +170,11 @@
      ]
     },
     "Origin": "Superior"
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "Behavior.Params.common.startActive": "call"
+    }
    }
   }
  }

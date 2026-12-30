@@ -757,6 +757,8 @@ serials onto the world's places — so a cursor and a seed mean the same in the 
 
 ### 8.4 `CE-3283` — a SIGNATURE per weapon, and what the ear can tell *(backend, `2026-10-20`; Q95 A, approved; build-state: BUILT)*
 
+⭐ **CE-15044 (drone, `2026-12-30`)** — an answer's class now has FOUR bits (10–12 and 6): three cut an animal, a flame, a roar and a car crash down to another class (`AcousticPerception.ClassBits` / `ClassOf`).
+
 🔒 **User, `2026-10-20`:** *"Basically each gun type could have its own sound signature, not just artillery."* — the class stays (R-207);
 a heard sound ALSO carries what made it, as far as the listener's ear can tell.
 

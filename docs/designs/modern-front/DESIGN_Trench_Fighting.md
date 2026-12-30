@@ -128,6 +128,82 @@ stateDiagram-v2
 | #3 | watches the AIR (SkyWatch, CE-13030) | L90: *"the third covers the air"* |
 | the rest | watch the rear and the ground above the trench | the conversation |
 
+### 4a Stage A — the way IN, built before backend's stage 1 *(behaviors, `2026-12-30`; handoff [Trench Assault](../../blueprints/batches/HANDOFF_Coordinator_To_Behaviors_Trench_Assault.md))*
+
+⭐ `TrenchClear`'s first three states (Approach · Enter · the jump in) need neither CE-13042 (the grenade check counts the earth) nor CE-13043 (trench
+corners as EQS answers): they are built now, from existing pieces. ⛔ File · HoldAtCorner · Grenade-round-a-corner · Junction wait for CE-13043 — no
+local stand-in (the handoff).
+
+```mermaid
+graph TD
+  ATK["InfantrySquadAttack (EXISTING) - Order.Attack on a squad"] --> SM["SuppressAndManeuver (EXISTING) - base of fire + the assault element, to the threat"]
+  ATK --> TC["SquadTrenchClearPlay (NEW) - runs after it, only when the threat holds a trench"]
+  TC -->|"asks (SimHost answers, R-4405)"| EQ["FindFightingPositionNearPoint (EXISTING EQS) - free bays near the threat"]
+  TC -->|"the grenade before entry"| GC["GrenadeCheck.Choose / Carried / SafeFor (EXISTING, the room drill CB-67..70)"]
+  TC -->|"Hold + a HOLE post per man"| AT["CombatPosture post (EXISTING) -> Advance.MayClimb -> the climb mask (CE-13040, VT-4): how the defenders climb INTO their bays"]
+  TC -. "waits for CE-13043" .-> FILE["File / HoldAtCorner / Junction (stage B)"]
+```
+*What it shows: the trench is found by the same bay ask the defence uses, the grenade by the room drill's own checks, the jump in by the hole post the
+defenders already climb in by — the only new code is the play's order of steps. ⛔ A `JumpIn` flag on `AdvanceTo` was drafted and dropped: a second
+way to the same climb (one implementation per concept).*
+
+```mermaid
+sequenceDiagram
+  participant P as SquadTrenchClearPlay
+  participant E as SimHost EQS
+  participant T as No.2 (the thrower)
+  participant F as the file
+  P->>E: free bays near the threat (FindFightingPositionNearPoint)
+  E-->>P: bays (none => not a trench: Success, the attack is done)
+  P->>F: APPROACH - the whole file to a line 8 m short of the entry bay, square to it (the bound rushes and drops them under fire)
+  P->>T: to the lip by the entry bay, then the grenade at the nearest defended bay (GrenadeCheck.SafeFor: no friend in its radius)
+  T-->>P: thrown, then the bang (fuze + flight)
+  P->>F: Hold, each on a HOLE post at a bay (No.1 the entry bay, the rest the next ones)
+  F-->>P: No.1 in a fighting position (FightingPositionOccupant on him)
+  P-->>P: stage B (CE-13043) or, until it lands, hold the entry bay and fight from it
+```
+
+| piece | where | rail |
+|---|---|---|
+| the play's entry: ask · grenade · jump in | `SquadTrenchClearPlay` (NEW, `Brains/TrenchClearBehavior.cs`) + `TrenchClearManeuver` (NEW phase table, kind 22) | the play's steps on a fake squad (SquadManeuverTests) |
+| the grenade's throwing point | #2 throws from **8 m back** on the squad's side, the file holding where it is until the bang — an M67 is ~5 m lethal (`GrenadeRules.LethalRadius`); the friend check is the real one (`GrenadeCheck.SafeFor` → `GrenadeRules.Hurts`, which counts the earth since CE-13042, backend `2026-12-29`) | `CE13049_TrenchClear_AGrenadeAtTheEntryBay_*` |
+| ⭐ APPROACH (added `2026-12-30`) | the first grenade step: the file closes up to a line 8 m short of the entry bay, 2.5 m apart, square to it, on the surface, before #2 throws; done at 5 m, given up after 150 s. 📐 measured on `front-trench-assault`: the squad attack's assault timed out phase by phase and handed over at 344 s with **no attacker within 60 m of the trench** — without this #2 walked 60 m up alone while the file waited | `CE13049_TrenchClear_AGrenadeAtTheEntryBay_*` (red-proved: the approach skipped) |
+| stage B | §4b | — |
+
+### 4b Stage B — corner by corner, AS BUILT *(behaviors, `2026-12-30`, on CE-13043's `TrenchAhead`)*
+
+```mermaid
+sequenceDiagram
+  participant P as TrenchClearPlay (in the trench)
+  participant E as SimHost EQS (TrenchAhead)
+  participant L as No.1
+  participant T as No.2
+  P->>E: TrenchAhead from No.1 toward the threat, later on along the leg he turned onto
+  E-->>P: the vertices ahead, one result per leg (Kind, heading in SignatureToken, nearest = highest Score)
+  P->>L: AdvanceTo 9 m short of the corner, back along his leg (past an M67's 7.6 m lethal radius), KeepToWorks (the file to where he asked from)
+  alt a man carries a grenade and the throw spares every friend
+    P->>T: AdvanceTo a metre behind No.1, then a FRAGMENTATION grenade 3 m round the corner (GrenadeCheck.SafeFor, the earth counted, CE-13042)
+    T-->>P: thrown, then the bang
+  end
+  P->>L: round the corner, 3 m onto the leg away from him (No.2 to the hold point)
+  P-->>P: ask again (the END reached, no leg ahead, 12 corners or no answer: cleared, Success)
+```
+*What it shows: every corner comes from a fresh one-shot EQS ask from #1's position — no trench graph in the brain (R-4405) — and the throw is the
+same grenade step the entry uses.*
+
+| as built | |
+|---|---|
+| the steps | `TrenchClearPlay.InTrench` runs **inside `PhaseInTrench`** (Ask → ToCorner → Hold → CornerGrenade → Round → Ask … → Cleared), as the room drill runs its grenade inside a phase — the phase table is unchanged |
+| the hold and the stack | ON the leg the file came by (its heading from the `TrenchAhead` answer): #1 9 m back from the corner, #2 a metre behind him (he throws from there), the rest 1.5 m apart, at most 7 m past the hold — and the friend check judges the throw against those points (as the room drill does its stack). ⛔ WAS: 9 m back along the line from #1 to the corner — 📐 logged: #1 1.2 m off the centre line ⇒ the hold 2.3 m off the trench, he climbed out and walked the top (the steer's row 2) |
+| ONE entry point | the file takes the bays within 6 m of the entry bay and stacks in them (⛔ WAS every bay within 20 m of the threat — 📐 men were posted round the next corner while jumping in) |
+| the END | held short and grenaded like a corner, then entered — the clear ends AT the end bay (⛔ WAS: cleared from the hold point, its last 6 m never checked) |
+| the leg | `PickCorner`: the nearest vertex at least 1 m off #1; of its legs, not the one back toward him (dot > 0.7), the one most toward where he is going; none left, or a `TrenchEnd` ⇒ he goes there and the trench is cleared |
+| every corner | grenaded before it is rounded (`2026-12-30`, the realism steer row 1) — ⛔ WAS: only when an identified enemy was within 25 m of it; 📐 measured on `front-trench-clear`: with the remnant down or unseen the file rounded every corner blind |
+| stuck | a step not done in 40 s ⇒ ask again from where he stands |
+| ⛔ not built | the JUNCTION drill (a branch cleared first — a junction is walked as a corner, the leg toward the threat taken); #3 SkyWatch in the file; the hold facing back once cleared |
+| rails | `SquadManeuverTests.CE13049_StageB_TheFileWalksTheTrench_CornerByCorner_ToItsEnd` (red-proved: the back-leg filter dropped ⇒ he turns back) |
+| the attack runs it after the assault | `InfantrySquadAttackBehavior.BuildTree` | `front-trench-assault` rows 2 and 3 |
+
 ## 5. TrenchDefend — holding the trench
 
 ```mermaid
@@ -274,6 +350,41 @@ Perception / SimHost node) holds 28-byte `CoverPoint`s (`CoverPoint.cs:14-52`: p
 | the answer (`EqsResult`, unchanged struct) | `Position` = the vertex on the boards · `Score` = metres ALONG the trench from the asker · `CoverKind` byte = the kind above · ⭐ `Flags` bits 0–9 = the LEG's heading, 0…1023 (0.35° steps), marked in `FlagsMeaningful` — the `Acquisition.Encode` precedent |
 | what the brain then does | walks the trench by asking again from the vertex it reached — **no trench graph is replicated**, nothing is read from the terrain (R-4405) |
 
+### 9.1a AS BUILT — CE-13043 trench corners as EQS answers *(backend `2026-12-30`; ⛔ where §9.1's table differs, THIS wins — §11.2 R-2 / R-3 / R-8 folded in)*
+
+```mermaid
+classDiagram
+  class TrenchSections { <<NEW, Fdp.Toolkits/Terrain>> Of(world) cached per world object · Nodes on the boards · Kinds · EdgeA/EdgeB/EdgeLength · Into (a door) · Snap() · EncodeHeading/DecodeHeading }
+  class FightingPositions { <<existing>> IsTrench() · BoardZ() }
+  class TrenchPointsGenerator { <<NEW IEqsGenerator>> Question: Ahead / Near / Distance · walk along the legs, per-thread buffers }
+  class TrenchAhead { <<NEW template>> MaxCandidates 16 · no tests }
+  class TrenchCornersNear { <<NEW template>> MaxCandidates 16 · no tests }
+  class TrenchDistance { <<NEW template>> MaxCandidates 1 · no tests }
+  class CoverKind { <<existing enum>> +TrenchCorner 3 · TrenchJunction 4 · TrenchEnd 5 · BunkerDoor 6 }
+  class EqsResult { <<existing, unchanged>> Score = reach - distance along · Kind · SignatureToken = the leg's heading }
+  TrenchSections ..> FightingPositions : the one trench rule + board height
+  TrenchPointsGenerator ..> TrenchSections
+  TrenchAhead --> TrenchPointsGenerator
+  TrenchCornersNear --> TrenchPointsGenerator
+  TrenchDistance --> TrenchPointsGenerator
+  TrenchPointsGenerator ..> EqsResult
+```
+*What the picture shows that prose hid: ONE network and ONE generator serve all three questions — the cover database is untouched (no trench point is stored there), and
+the bays (`FightingPositions`) and the corners read the same trench rule and the same board height.*
+
+| piece | as built |
+|---|---|
+| the network | every V trench (`IsTrench`) as a graph of its centreline vertices ON THE BOARDS; shared vertices merge (0.75 m); a trench END within 1.25 m of another's line becomes a **tee** on it; a bunker (template `bunker`) door within 3 m of a trench joins it by a spur (`BunkerDoor`, its heading INTO the bunker) |
+| a vertex's kind | 1 leg END · ≥ 3 JUNCTION · 2 legs bending > 15° CORNER · straighter = walked through, never answered |
+| the self | snapped onto the trench line within 2.5 m — out of a trench ⇒ no answer |
+| `TrenchAhead` | the vertices along the trench in his heading (towards slot-1 point when the ask sets it, else his facing), branches included; standing AT a vertex (≤ 0.75 m) he leaves by its legs facing his way; never back by the leg he came (an end's only leg stays) |
+| `TrenchCornersNear` | every vertex within the reach along the trench, both ways |
+| `TrenchDistance` | ONE result at point 1 snapped onto the trench: distance along = `SearchRadius − Score` |
+| the answer | one `EqsResult` per leg leaving a vertex: `Kind` = its kind, `SignatureToken` = the leg's heading (`TrenchSections.DecodeHeading`, angle from +X CCW in 65 536 steps — R-2, never `Flags`), `Score` = reach − distance along (nearest first — R-3); the templates run NO test |
+| ⛔ not covered | the older Ditch-mode trench quads (one per segment, no line to join) — every current trench is a V |
+
+✅ Rails `TrenchSectionsTests.CE13043_*` (7, over `front-trench-assault`'s zig-zag + a tee + a bunker; nearest-first red-proved; a warm ask allocates 0 B).
+
 ### 9.2 TF-2 revised — a trench NETWORK is cleared leg by leg; a BUNKER is a room
 
 The room drill fits a room; a trench network has long legs and branches, not rooms. ⇒ two drills, the corner shared:
@@ -287,6 +398,32 @@ The room drill fits a room; a trench network has long legs and branches, not roo
 
 ⭐ **Bunkers need terrain** (TF-11): a bunker = a ONE-ROOM building sunk to the board level with its door on the trench — the building machinery
 (rooms, doors, the survey `ClearRoom` reads) unchanged. ⭐ **The drone team post (R-4409) IS such a bunker** — one bunker model for both.
+
+### 9.3a The user, `2026-12-30` — the defender is never passive *(R-4464; folds into TrenchDefend, CE-13358)*
+
+🔒 User: *"The defenders should be active, even in case when the attackers simply jump in to their range. That is likely something like the sixth sense
+for the building clearing. They shouldn't be passive, they should respond and fight the attacker."* · *"The defenders might expect the attackers coming
+along the line of the trench because they simply hear the fight that is happening in another segment of the trench … And also, if the attacker jumps in
+the trench behind their back, that's another case for that. They should turn, they should feel him, not waiting for something else."*
+
+| case | what the defender does | lean — the existing path (⏳ measured before it is built) |
+|---|---|---|
+| **A — the fight heard down the trench** | from his bay he turns to the nearest corner ON THAT SIDE along the trench (`TrenchCornersNear`, CE-13043), weapon up — the expected point of arrival — and fires the moment a man rounds it | the heard contact (shots and bursts are sounds already) → the corner on its side, through the building defence's sixth sense (CE-2588: face what he hears, the latch with hysteresis) |
+| **B — an attacker lands in his section, even behind him** | he FEELS him: turns at once and fights, never waits for a sighting | the climb-in is loud and close: a sound at the landing point that every defender within a few metres hears ⇒ the same turn-to-the-heard swings him round. ⏳ measure whether a climb already makes a sound |
+
+📐 **Measured `2026-12-30` (an Explore pass, every call site):** the building "sixth sense" is `RoomAlert` (`Fdp.Toolkits/Perception/Sensors/RoomAlert.cs`, muscle
+side, rooms + walkable portals of `BuildingLayout`) → `AcousticPerception.Clear` writes ONE clear footstep contact at the enemy's TRUE position →
+`WeaponPostureOf.FaceHeard` (the weapon brain's idle step, `WeaponDispatcherSystem.cs:245`) aims at the nearest clear contact ≤ 8 m, heard ≤ 1 s, radius ≤ 3 m
+— ⛔ never one heard through an opening / round a corner (`Anonymous == 2`, CE-4666 D-8: "where to LOOK, not where he IS"), ⛔ never while `Fighting`.
+⇒ ⚠ §9.3's "aims at the expected entry" was NEVER built (the doorway laid aim was parked by the user `2026-12-15`, AQ104 LA-1/LA-2). ⇒ ⛔ in a trench
+nothing fires today: `RoomAlert` needs rooms.
+
+| ⭐ the build (CE-13358) — ONE mechanism, the building's, extended | |
+|---|---|
+| **`TrenchAlert`** (NEW, beside `RoomAlert`, same shape: a struct from the listener's position, asked per heard enemy, no allocation) | on `TrenchSections` (CE-13043) — the trench graph on the node that holds the terrain (R-4405). The listener must be on the boards |
+| B — an enemy on the boards (or landing on them) within **6 m** | a clear contact at his TRUE position (`Anonymous` 1) — `FaceHeard` turns the defender onto him |
+| A — a MOVING enemy on the boards within **30 m along the trench**, round a corner | a contact AT THAT CORNER, marked round-a-corner (`Anonymous` 2) — the point he will appear at |
+| **`FaceHeard`**, for a man holding a TRENCH fighting position only (`FightingPositionOccupant.Kind == Trench`, replicated — no terrain read) | ① aims at a round-a-corner contact out to 30 m (the user's A; ⛔ not in buildings, D-8 / the parked LA stay as they are) · ② a clear contact within **4 m** overrides `Fighting` — the man behind him beats the enemy in front (the user's B) |
 
 ### 9.3 TF-4 revised — the defender's "sixth sense" at a trench corner
 

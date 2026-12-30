@@ -616,6 +616,30 @@ namespace Fdp.Toolkit.Behavior
         /// </summary>
         public static float BoardingRange(EntityRepository repo, Entity vehicle) => HullRadius(repo, vehicle) + DismountClearance + BoardingSlack;
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-16039</c> / <c>CE-16038</c> (R-4462 era; 🔒 user, <c>2026-12-30</c>: <i>"even the seat route should make the swimmer first go to
+        /// the side of the ship, then climb up to the board"</i>, decided <i>"side-distance, water vessels only"</i>) — HOW FAR HE IS FROM HER SIDE,
+        /// not from her middle.
+        /// <para>⛔⛔ <see cref="BoardingRange"/> is a CIRCLE ROUND HER CENTRE (<c>HullRadius + 1.5 + 1.0</c>). On a long hull that circle swallows the
+        /// water well off her side, so the brain decides he has arrived while he is still swimming — and the un-gated seated climb then lifts him from
+        /// open water to a seat tens of metres away (<c>CE-16039</c>), or up a side far above his reach (<c>CE-16038</c>). 📌 Live numbers:
+        /// <c>to-origin 4.98 m</c> (inside the circle) while <c>to-seat 16.17 m</c>.</para>
+        /// ⭐ WATER VESSELS WITH A FRAME ONLY: her frame box is the existing description of her extent (<see cref="FramePieces"/>, what
+        /// <c>TryBeginSideClimb</c> already tests with <c>BoxHolds</c>) ⇒ ⛔ no new geometry. Everything else keeps the centre test, unchanged.
+        /// ⚠ The answer is a DISTANCE IN THE XY PLANE: he swims to her side, he does not swim to her deck.
+        /// </summary>
+        public static bool SideDistance(EntityRepository repo, Entity vehicle, Vector3 at, out float metres)
+        {
+            metres = 0f;
+            if (!IsBoat(repo, vehicle) || VehicleCabins.Of(repo, vehicle) is not { } pieces) return false;   // ⭐ water vessels with a frame only
+            var local = VehicleCabins.ToLocal(repo, vehicle, at);
+            // ⭐ the nearest point of her box, in HER frame: clamp, so her heading is respected (⛔ a world AABB would not)
+            float dx = MathF.Max(0f, MathF.Max(pieces.Min.X - local.X, local.X - pieces.Max.X));
+            float dy = MathF.Max(0f, MathF.Max(pieces.Min.Y - local.Y, local.Y - pieces.Max.Y));
+            metres = MathF.Sqrt(dx * dx + dy * dy);
+            return true;
+        }
+
         /// <summary>The margin <see cref="BoardingRange"/> adds beyond the boarding point (m).</summary>
         public const float BoardingSlack = 1f;
 

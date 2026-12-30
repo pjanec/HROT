@@ -9,22 +9,22 @@ related-designs:
 -->
 # STATUS — ship lane queue
 
-## 1. Now
-
-**Batch: Living City S4's FIRE RESPONSE** (`R-4456`), dispatched at `ce0bd161b4`, started at `325249cc21`.
+## 1. Now — ⭐⭐ **batch HANDED BACK (SMOKE 78 / 78); `CE-16039` half-built and honestly open** *(`2026-12-30`)*
 
 | row | state |
 |---|---|
-| **CE-13331** — `FireResponse`: the engine to `FindEngineStand`, crews out, the water order | ✅ **DONE** — `ir-blast-fire` 9/9 |
-| **CE-13332** — rescue first and carry from danger | 🟡 **4 of 5 rows**, FR-2's core realism row among them (the engine is NOT set to work while a man is in the fire). ⛔ One red: the crewman does not take up the carry — [DECISIONS_Ship §3](DECISIONS_Ship.md) says what is ruled out and what to measure next |
-| **CE-13349** — a small incendiary, so a fire-rescue scenario can exist | ✅ **DONE** (`002cf984ec`, rail `ab03278718`) — the room is alight at t 3.25 s and **the man 6.5 m away LIVES**; `Hrot.Core.Tests` 535/535 |
-| **CE-13348** — hospital admission | 🟡 code rail-proved 6/6; its scenario not green — [DECISIONS_Ship §2](DECISIONS_Ship.md), incl. the grammar finding that `exists` / `health` DO NOT SEE A PASSENGER |
+| **CE-13349** incendiary · **CE-13350** the house goes out · **CE-13331** FireResponse | ✅ **DONE** |
+| **CE-13348** hospital admission | ✅ **DONE** — `ir-hospital-admission` 5/5. ⚠ A live run found it was admitting the ambulance's CREW |
+| **CE-13332** rescue first | ✅ **DONE** — `ir-fire-rescue` **5/5**. The carry's cause was my own scenario: the hierarchy is `UnitSubordinate {CommanderGuid}`, never a `UnitRoster` on the commander |
+| **CE-13354** the dead to the hospital | ✅ **DONE** (`d3e5902d6c`) — `ir-dead-to-hospital` 3/3 |
+| backend's NOTE: type 632 picker rails | ✅ **answered** — 54/54 (photo packed, golden line, and a third rail I broke while fixing the two) |
+| **CE-16039** the flight to a seat | 🟡 **side-distance BUILT** (the user's decided change, regression-free). ⛔ **The walk-to-seat is NOT built** — four attempts, none with a measured effect, all reverted ([DECISIONS_Ship §6](DECISIONS_Ship.md)). ⚠ **The fixture is BLIND**: every row reads the embark TAG or a position, and a `field` row on the transient crossing is accepted then always red. ⭐ A threshold rail now pins the measured gap (`CarrySystemTests.CE16039_*`); **the next attempt starts from a RAIL, not a scenario** |
 
-⭐ Scenarios: `ir-blast-fire` (response half), `ir-fire-rescue`.
+⭐ **SMOKE 78/78, 0 VOID, 50 min** (tree `d3e5902d6c`); ⚠ `ua-rpg-window`, red twice earlier and green here, is FLAKY — noted for its owner, not marked by me.
 
-⚠ **I OVERSTATED `CE-15035` and have corrected it** (§16b): I called the handoff's premise false because the tracker row reads REFUTED. ⭐ Both sources agree on the only fact this row needs — **a Trigger-ordered carry WORKS** — so the handoff is not wrong about anything that matters, and the carry needs nothing from me.
-
-⭐⭐ **`CE-2633`** *(a priority drive to an off-road point stalls at the road's end — **backend's**, open, ⛔ never rebuilt here)*: the coordinator marks it critical path for the emergency run. 📐 It did not bite `ir-priority-run` **by construction** — §16a gives every leg inside the cordon `RoadUse.Never`. ⚠ A later change that lets a traffic leg target the stand would walk into it.
+⚠ **Read before trusting any scenario row of mine:** [DESIGN_Scenario_Regression §26](../../DESIGN_Scenario_Regression.md) — four cue traps, two of
+which the grammar gate did NOT catch.
+⚠ **Parked:** CE-16038 (likely related to CE-16039's gates), CE-16028/29/30.
 
 ## 2. Previous batch — DONE
 

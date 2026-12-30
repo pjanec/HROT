@@ -41,7 +41,7 @@ so there is no rescue to make) · ⛔ a Trigger that wounds him after the burst 
 set to work before the house is alight, and **is** once it is. ⭐ `ir-fire-rescue` is committed with its rows as the specification they are, and is
 **expected red until a fire source exists**; its description says so in its own words.
 
-## 2. 🟡 `CE-13348` — the CODE is rail-proved; **its scenario is not green, and here is exactly where it stands** *(`2026-12-29`)*
+## 2. ✅ RESOLVED `2026-12-30` — ~~`CE-13348`'s scenario is not green~~ · **`ir-hospital-admission` is 5 / 5.** ⭐ The blocker was the OBSERVABLE, and a real defect it hid: the admission was hospitalising the ambulance's CREW. 📄 See the report. *(the account below is kept — it is how the cue traps were found)*
 
 ⭐ **Built and proved:** `HospitalAdmissionTests` **6 / 6**, three compiling mutations **3 / 6 red**, parallel checks clean. ⭐ Both carrier paths, the
 full-hospital case and the dead case are rail-proved. ⛔ **`ir-hospital-admission` is NOT green** — committed expected-red with its reason.
@@ -96,3 +96,184 @@ the same seam `FirefightBehavior:131` uses for `Disembark`. ⛔ The crewman does
 
 ⇒ ⭐ **The next measurement, for whoever takes it:** whether a man needs more than a `UnitRoster` entry to accept a commander's order — a command
 relationship the scenario does not author. ⛔ I did not guess at it.
+
+## 4. 🔴 `CE-13350` — the house does NOT go out, and **my change is not the reason** *(`2026-12-30`)*
+
+⭐ Nine of `ir-blast-fire`'s ten rows pass, the engine included (*"once it IS alight, the engine is set to work"*, t 5 s). ⛔ The tenth — **the house goes
+out**, which is what `R-4460` is actually for — fails.
+
+### ⭐⭐ The measurement that matters: it is NOT the half strength
+
+| run | the house at 380 s of 420 s |
+|---|---|
+| `ExteriorShare = 0.5` (as built) | ⛔ **still burning** |
+| ⭐⭐ `ExteriorShare = 1.0` (**probe**, full strength, reverted) | ⛔ **still burning** |
+
+⇒ 🔒 **Doubling every drop of water changes nothing**, so the factor `CE-13350` ① introduced is not the limiter. ⛔ Tuning it would be chasing the wrong
+number. ⚠ The design's own arithmetic predicts *a few minutes* (≈ 300 L a room, the monitor 30 L/s), so the gap is large, not marginal.
+
+### ⭐⭐⭐ MEASURED NEXT (`2026-12-30`): **THE WATER PATH WORKS.** The feature's own canaries pass
+
+| the water path's own scenarios (T-1 — run BEFORE writing any new rail) | |
+|---|---|
+| `fw-fire-engine-monitor` | ✅ **PASS**, including ⭐⭐ *"the monitor puts the hosed house out WITHIN SECONDS of catching"* and *"the engine spends water"* |
+| `fw-hose-douses-house` | ✅ **PASS** |
+
+⇒ 🔒 **A monitor demonstrably puts a house out in seconds.** ⛔ So the dousing law, the monitor's water and `FireDouseSystem` are all fine, and
+`CE-13350` ① did not break them. ⇒ ⭐⭐ **the failure is SITUATIONAL to `ir-blast-fire`: the engine is ORDERED to fight (its row is green at t 5 s) and
+then does not get into a position from which its water lands.**
+
+### ⭐ The refined lean, and what would settle it
+
+⭐ **Lean: the engine never reaches a stand it can douse from** — either the stand is outside the monitor's reach (⚠ **the reach constraint PLAN SP-3
+names and I deliberately did not build**, see its as-built note), or **it never arrives at all**. ⚠ The second has a NAMED existing suspect:
+**`CE-2633`** *(a priority drive to an off-road point stalls at the road's end — backend's, open, which the coordinator marks critical path for this
+programme)*. ⛔ I did not measure which.
+
+⭐ **What settles it in one run:** report the engine's POSITION and its distance to the fire at the end of `ir-blast-fire` — *"it is 8 m away and not
+dousing"* and *"it is still in its bay"* are different defects with different owners.
+
+### ⛔ SUPERSEDED lean (`2026-12-29`), kept because it was wrong in a useful way
+
+⭐ ~~**My lean: the engine's water never reaches the burning spots at all**~~ — the engine has the ORDER (the row proves it) but nothing proves a
+`FireDouseEvent` ever lands on a spot. ⇒ ⭐ **The next measurement is one rail on the water path**: does the monitor publish `FireDouseEvent`s, and does
+`FireDouseSystem` cool anything? That separates *"it never fires"* from *"it fires and misses"* — ⛔ I did not guess between them.
+
+⚠ Candidates, untested: the stand is out of the monitor's reach (⇒ the reach filter PLAN SP-3 names and I deliberately did not build — see its as-built
+note); the monitor's turret never bears; the crews never reach their rooms; or the spread outruns any dousing.
+
+⭐ The row is kept in `ir-blast-fire` as the SPECIFICATION, expected red. ⛔ The other nine, backend's six included, are green.
+
+## 4a. ⭐⭐⭐ `CE-13350` — **THE ENGINE NEVER SPENDS A DROP.** Five causes eliminated by measurement *(`2026-12-30`)*
+
+⭐ Each row below is a measured fact, not a lean. ⛔ The last one is the defect.
+
+| # | measured | verdict |
+|---|---|---|
+| ① | the fire commander runs `FireResponse` (t 0.25 s), the engine is **set to work** (t 5 s) | ✅ the ORDER lands |
+| ② | the engine **ends within 60 m of the fire** — inside the monitor's ≈ 60 m reach | ✅ ⛔ **rules out `CE-2633`** (never arrived) **and the reach filter** SP-3 names |
+| ③ | `Roe = FireAtWill` + `TargetMemory` copied from `fw-fire-engine-monitor`'s own engine | ⛔ **no change** — rules out the ROE |
+| ④ | `ExteriorShare` probed to **1.0** (full strength) | ⛔ **no change** — rules out `CE-13350` ① and any tuning of it |
+| ⑤ | the water path itself: `fw-fire-engine-monitor` ✅, *"the monitor puts the hosed house out WITHIN SECONDS"*, *"the engine spends water"* | ✅ the dousing law, the monitor and `FireDouseSystem` all work |
+| ⑥ | 🔴 **`WeaponAmmo.Ammo0` never falls** in `ir-blast-fire` — `fw`'s own water-spend row, asked of my engine | ⛔⛔ **IT NEVER FIRES THE MONITOR** |
+
+### ⭐⭐ The one difference left, and it is MINE
+
+⭐ In `fw-fire-engine-monitor` the engine carries **`Behavior: FireAtPoint`** directly. In `ir-blast-fire` a commander orders it **`Firefight`**, which should
+reach the same `FireAtPointNodes.FireAtPoint`. ⇒ 🔒 **the suspect is `FirefightBehavior`'s monitor branch not reaching its fire code under an ORDERED
+`Firefight`** — note it returns `Success` and RELEASES the monitor when `PrioritySpot` finds no spot, which looks identical to "done" from outside.
+
+⚠ **That is `CE-13331`'s wiring (mine), not `CE-13350`'s dousing.** ⭐ **Next measurement:** assert `PrioritySpot` finds a spot for the engine's own
+`p.Target` / `SearchMetres` — a unit rail, seconds, ⛔ not another 9-minute scenario run.
+
+## 5. ⭐ `CE-16039` — **explained, and the fix needs the USER: which gate owns a man 16 m out?** *(`2026-12-30`)*
+
+⭐ **The cause is settled** (📄 [DESIGN_Piracy_And_Ship_Defence](../../designs/naval/DESIGN_Piracy_And_Ship_Defence.md) §CE-16039): two routes to a deck
+race, and their gates are **opposite** — the walking climb needs him **within 0.6 m**, the seated one fires when he is **beyond 1.0 m** and is not
+reach-gated. ⇒ a swimmer coming in from 16 m always gets the seated route and is flown to his seat.
+
+### ✅⭐⭐⭐ DECIDED BY THE USER `2026-12-30`, **AND BUILT** (user: *"So are you going to fix it?"*) — side-distance, water vessels only
+
+| as built | |
+|---|---|
+| ⭐ **`Embarkation.SideDistance(repo, vehicle, at, out metres)`** | the nearest point of her **frame box, clamped in HER frame** (so her heading counts; ⛔ a world AABB would not), in the XY plane. ⭐ Returns **false** for anything that is not a water vessel with a frame ⇒ the caller keeps the old centre test, untouched |
+| ⭐ **`EmbarkNodes.Embark`** | `far = SideDistance(...) ? side > BoardingSlack : Distance(at, centre) > range` ⇒ ⭐ **water vessels are judged by their SIDE, everything else exactly as before** |
+| ✅ **regression** | `pc-side-climb` **4 / 4** — my own acceptance condition (*"it changes nothing where nothing is wrong"*) holds |
+| ⛔⛔ **NOT YET PROVEN TO FIX THE SYMPTOM** | ⚠ a live probe of `pc-side-climb` shows the last crossing is `From [250,988] → To [234,989.2]` — **vessel → water, a DISEMBARK** — and the man ends **16 m away still tagged `IsEmbarkedTag`**. ⇒ that scenario cannot show the boarding approach, and its *"ends up ABOARD her"* row is satisfied by a TAG that does not match his position |
+| ⭐ **the measurement that would settle it** | probe the BOARDING crossing's `From`/`To` (not the end state) on a swimmer approaching from well off her side — i.e. a fixture whose run ENDS while he is aboard, not after he has left |
+
+> 🔒 **User, verbatim:** *"When swimming, even the seat route should make the swimmer first go to the side of the ship, then climb up to the board and
+> only then the seated flow ramp (if there is no walkable surface) should fly him to his seat."* · *"yes, record to do it side-distance, water vessels
+> only, do not build yet."*
+
+| the change, as decided | |
+|---|---|
+| ⭐⭐⭐ **`EmbarkNodes.Embark`'s "am I close enough?" test becomes SIDE-DISTANCE** — the nearest point on her hull — ⛔ not `Distance(me, her CENTRE) > BoardingRange` as today | 📐 `BoardingRange = HullRadius + DismountClearance 1.5 + BoardingSlack 1.0`, a **circle round her middle**: on a long hull it swallows the water off her side, so the brain never swims him in. 📌 The live numbers say it: *to-origin 4.98 m* (inside) while *to-seat 16.17 m* |
+| ⭐⭐ **WATER VESSELS ONLY** | ⛔ land vehicles keep today's centre test untouched |
+| ⭐ **then the sequence the user asked for falls out** | ① he SWIMS to her side (`LocomotionMoveTo` + `BoardingWaterMask` already swim) → ② the reach-gated climb takes him over (`TryBeginSideClimb`) → ③ the seated hop runs ONLY where there is no walkable deck |
+| ⛔⛔ **why NOT a single point** — the `2026-12-28` attempt that "stopped boarding entirely" | 📐 it gated on `BoardingPoint`, ONE spot amidships; a swimmer at her bow can never reach it. ⇒ 🔒 **a circle round her centre is too LOOSE, one point too STRICT — her SIDE is the answer** |
+| ⚠ **the frame box is the existing representation of her extent** | `TryBeginSideClimb` already uses `BoxHolds` per frame ⇒ nearest-point-on-box needs no new geometry (ruling 9) |
+| ⚠ **proof when it is built** | `pc-side-climb` (a walkable-deck ferry — TKB 158 is `Ship_CarFerryLct`, despite the scenario's name) + a ladder case for a high freeboard. ⛔ Blast radius is every man boarding every vessel, incl. other lanes' ferry/carrier scenarios |
+
+### ⛔ SUPERSEDED — my lean before the user decided
+
+
+
+| | |
+|---|---|
+| ⭐ **the change** | a man whose target is aboard a vessel with a walkable deck swims to her **side** (into the walking climb's 0.6 m), then climbs and WALKS to his seat. ⇒ the seated route's job shrinks to vessels with **no** walkable deck, where there is nowhere to walk |
+| ⭐ **why this one** | it is what a real boarder does; it needs **no new crossing** (`TryBeginSideClimb` already lands men walking); and it explains both reverted `2026-12-28` fixes — they re-aimed the crossing instead of changing which route runs |
+| ⚠ **the blast radius, and why this is YOUR call** | it changes how **every** man boards **every** vessel, including the ferry and carrier scenarios other lanes own. ⛔ Not a thing to build unattended |
+| ⭐ **the cheap alternative, if you want it smaller** | leave the routes alone and only CAP the seated crossing's length — ⚠ cosmetic: he would still be seated by teleport, just over a shorter hop |
+
+⚠ **Not yet done:** a live log of both gates at the deciding tick. ⭐ The route that fires was measured `2026-12-28`; the WHY above is read from the two
+conditions and their constants.
+
+## 6. ⛔⛔ `CE-16039` clause ②→③ (*"climb up to the board, THEN the seat"*) — **I BUILT IT FOUR WAYS AND NONE CHANGED THE BEHAVIOUR. Reverted.** *(`2026-12-30`)*
+
+⭐ The user asked for the walk to the seat. ⛔ **I could not deliver it, and I am not leaving speculative behaviour code in a shared branch to look busy.**
+
+| what I tried | measured result |
+|---|---|
+| ① aim his approach at her **deck** so the muscle's climb fires | ⛔ crossing unchanged: `From [250,988] → To [234,989.2]` |
+| ② drop `byGangway` from the *"he stands aboard → take his seat"* branch | ⛔ unchanged |
+| ③ **hold the embark** while he is in the water beside a walkable-deck vessel, and `WalkAboard` to her deck instead | ⛔ unchanged — ⭐ but a probe showed the branch DOES fire: `water=True standsIn=False walks=1,2,3 side=True sd=0.98 deck=True` |
+| ④ tighten the side gate so he stops INSIDE the climb's `StartReachM` 0.6 m (he was parking at **0.97 m**, 0.37 m too far) | ⛔ he swims one step closer and **still** becomes a seated passenger and flies to the seat |
+
+### ⭐ What IS established, and what is left
+
+| | |
+|---|---|
+| ✅ **kept** | `Embarkation.SideDistance` + the `EmbarkNodes` side gate — the user's DECIDED change, narrow, regression-free (`pc-side-climb` 4/4) |
+| ⛔ **reverted** | ①②③ — four lines of hypothesis each, none with a measured effect. ⚠ They change how EVERY man boards EVERY vessel; unproven is not shippable |
+| ⭐⭐ **the measured chain, for whoever takes it next** | the hold-branch fires · he reaches 0.96–0.98 m · tightening to 0.3 m did NOT make `TryBeginSideClimb` fire ⇒ 🔒 **proximity is NOT the only thing it wants** — its other conditions (`deck < NoDeck` — *"the BRAIN did not send him aboard"* — and the `rise`/`reach` pair) are where the next measurement belongs |
+| ⚠ **and the fixture cannot see any of it** | `pc-side-climb`'s rows pass in all five variants, because *"ends up ABOARD her"* reads the TAG. ⭐ **A row on the crossing's own `To` is the first thing to build** — ⛔ without it this row cannot be worked on honestly |
+
+### ⭐⭐ `2026-12-30` — **and the row I promised cannot be written: the CROSSING IS NOT OBSERVABLE from the checks grammar**
+
+⭐ I said *"a row on the crossing's own `To` is the first thing to build"*. 📐 Measured: `{"on":"field","who":…,"path":"LinkTraversal.To.X","op":"<","value":240}`
+is **ACCEPTED by the grammar gate** (it is not refused) and then **FAILS** — while a live probe at the same moment shows `To = [234, 989.2, 0.85]`,
+which satisfies it. ⇒ 🔒 **the `field` cue does not resolve a path into a TRANSIENT component** (the crossing lives ~3 s), so it reads as absent and the
+row is red whatever the simulation does. ⛔ **That is a fifth vacuous-row shape, and the worst kind: it fails rather than passes, so it would be chased
+as a defect.**
+
+| ⇒ what this means for `CE-16039` | |
+|---|---|
+| ⛔ **it cannot be scenario-proved today** | every row available reads the EMBARK TAG or a POSITION, and both are satisfied by the defect |
+| ⭐⭐ **so the next attempt starts with a RAIL, not a scenario** | a unit rail that calls the boarding path and asserts WHERE `StartOverSide` aims — ⭐ that is directly testable, needs no cue, and would have caught all four of my failed attempts in seconds instead of ~20 minutes a run |
+| ⚠ **do not take another swing at the behaviour first** | 📌 four attempts, four scenario runs, zero signal — because the fixture could not see the thing being changed |
+
+## ✅ `CE-16039` / `CE-16038` — **DECIDED `2026-12-30` by the user: the water route is swim-to-the-side then the seat crossing; the deck walk is PARKED**
+
+> 🔒 **User, verbatim:** *"regarding the boarding from the water to the seat. i lean to the following: 1. swim to the side, then use the existing seat
+> crossing which flies the map like on an invisible ramp directly to his seat. 2. Park the deck walk as a later polish for big ships with walkable
+> decks. In real life, boarding from the water is mostly small boats, where the hop is short and looks fine."*
+
+| | |
+|---|---|
+| ⭐⭐ **①, the accepted route, IS ALREADY BUILT** | `Embarkation.SideDistance` (`Embarkation.cs:631`) measures to the HULL, not the centre, and `EmbarkNodes.cs:193` gates the approach on it ⇒ he swims to the SIDE; the existing seat crossing then carries him to his seat. ⇒ **nothing to build; the row closes** |
+| ⭐ **②, the deck walk, is PARKED — not abandoned** | the climb-then-walk clause (`CE-16039` ②→③) was attempted four times and reverted every time; the user's reasoning retires the need: boarding from the water is small boats, where the hop is short and reads fine. ⭐ It returns as polish **for big ships with walkable decks** |
+| ⚠ **what this means for `CE-16038`** | the freeboard question (a man onto a 2.13 m deck) is part of the same parked polish — ⛔ it is NOT a live defect to chase |
+
+⭐ **The honest note:** I spent four attempts on ②→③ and reported each failure. The decision that retired it took one sentence of the user's domain
+knowledge — ⚠ a reminder to surface a *"is this worth doing at all?"* question earlier, instead of trying harder.
+
+## 🔴 `CE-13359` — **the realism row is RED on the DECK GUNNER: the order's gait reaches ONE of its moves, not all of them** *(ship, `2026-12-30`)*
+
+⭐ The row the user asked for (`usv-harbour-attack` `(R1)`) **works and found a case the live probe missed.** 📐 Measured:
+
+| | |
+|---|---|
+| ⭐ **West / East Gunner** | ✅ Standing throughout; the row passes for them |
+| 🔴 **Deck Gunner** | ⛔ flickers ⇒ `(R1)` FAILS at t 58.75 s |
+| 📐 **his journal** | `t 59.42 move action 1 to (1525,822) **(Embark)**` — the ordered dash, carrying the authored `Upright` · then `t 86.39 move action **11** to (1525,816)` and `t 91.22 move action 11 to (1537,813)` — **no source tag, and not the order's gait** · `t 115.98 SetUpWeapon ended: Success` |
+
+⇒ ⭐⭐ **The gait rides the EMBARK move only.** The order makes other moves and they take the default `Tactical`, so the reflex keeps them and he bounds.
+⚠ **That is a gap in the design as built, not a one-off** — 🔒 the user's words were *"the order itself contains the parameters of how it should be executed"*,
+which means EVERY move the order makes, until its objective is reached.
+
+| ⛔ what I could NOT name, and did not guess | |
+|---|---|
+| **who issues action 11** | ⛔ `WeaponSystemNodes.DeployWeapon` issues NO move at all; the deck walk (`DeckNodes.cs:254`) and the cabin moves (`CabinNodes.cs:79,143`) all pass `source: MoveSource.Embark`, which would print `(Embark)` — these do not. **Unidentified; the next step is to find it, not to patch around it** |
+
+⭐ **(F7) "the missile boat turns away after the strike" fails at the base too** — pre-existing, not from this change (measured: same FAIL with the row stashed).

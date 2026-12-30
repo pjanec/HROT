@@ -27,6 +27,13 @@ namespace Fdp.Toolkit.Behavior
         /// is not a vehicle, and the keys must not collide with one.</summary>
         public const long BedKeyP1 = -1, BedKeyP2 = -2, BedKeyP3 = -3;
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13354</c> (R-4462) — the hospital's count of the DEAD ON ARRIVAL, kept in the same station stock as the beds, under its own
+        /// negative key. ⛔ It is a TALLY, never a capacity: bodies are PUT, never taken, so a hospital never refuses one.
+        /// ⭐ No new component id (🔒 user: <i>"we need to save component IDs"</i>) — the station already carries its <c>DroneStock</c>.
+        /// </summary>
+        public const long DeadOnArrivalKey = -4;
+
         /// <summary>The stock key for <paramref name="priority"/> (1 / 2 / 3).</summary>
         public static long BedKey(int priority) => priority switch { 1 => BedKeyP1, 2 => BedKeyP2, _ => BedKeyP3 };
 
@@ -83,19 +90,36 @@ namespace Fdp.Toolkit.Behavior
                 had = true;                                                     // it now has one either way
             }
 
-            int admitted = 0;
+            int admitted = 0, deadOnArrival = 0;
             for (int i = 0; i < PassengerBuffer.Capacity; i++)
             {
                 var man = world.GetComponentRO<PassengerBuffer>(carrier).Passengers[i];
                 if (man.IsNull || !world.IsAlive(man)) continue;
                 int p = PriorityOf(world, man);
-                if (p == 0) continue;                                           // the dead stay aboard; they are no admission
+                // ⛔⛔ CE-13348 (`2026-12-30`) — ONLY CASUALTIES ARE ADMITTED. 📐 MEASURED in a live run: a first build admitted every live passenger
+                //   (`p != 0`), and `PriorityOf` maps `Ok` to 3 ⇒ the ambulance's HEALTHY CREW were disembarked, DESTROYED and given beds —
+                //   `admitted=3` from a vehicle carrying ONE casualty. ⚠ The rails missed it because they staged only casualties.
+                // ⭐ A man who is not hurt is not a patient: `Incapacitated` (P1), `Wounded` (P2), and ⭐ CE-13354 the DEAD (0).
+                // ⭐⭐ CE-13354 (R-4462) — THE DEAD ARE TAKEN IN TOO (p == 0), but they take NO BED: beds are for the living, so a hospital full
+                //   of patients still receives bodies. ⚠ Was: the dead stayed aboard forever (C4, "the dead stay for police").
+                // ⛔⛔ THE HEALTHY ARE STILL REFUSED (`Ok` is p == 3). 📌 Adding the dead arm, I DROPPED this guard and the crew rail went red at
+                //   once — the same defect as the morning, reintroduced within the hour. ⭐ That rail is why it cost a minute, not a day.
+                if (p == 3) continue;
+                if (p == 0)
+                {
+                    DroneStocks.Put(ref beds, DeadOnArrivalKey, recovered: false);   // ⭐ a TALLY, not a bed: never refused
+                    Embarkation.Disembark(world, man, carrier);
+                    world.DestroyEntity(man);
+                    deadOnArrival++;
+                    continue;
+                }
                 if (!DroneStocks.TryTake(ref beds, BedKey(p), 1)) continue;      // ⛔ full for his priority: he stays aboard
                 Embarkation.Disembark(world, man, carrier);
                 world.DestroyEntity(man);                                        // ⭐ he leaves the scene: he is in the hospital's care
                 admitted++;
             }
-            if (admitted > 0)
+            // ⭐ CE-13354 — the DEAD count too: a run that brings ONLY bodies must still write the tally back, or it is lost.
+            if (admitted > 0 || deadOnArrival > 0)
             {
                 if (had) world.SetComponent(hospital, beds);
                 else world.AddComponent(hospital, beds);                         // ⭐ added WITH its final value (the parallel rule)

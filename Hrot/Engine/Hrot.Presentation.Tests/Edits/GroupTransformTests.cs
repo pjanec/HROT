@@ -10,6 +10,8 @@ using Fdp.Toolkit.Replay;
 using Fdp.Toolkit.Replication.Components;
 using Fdp.Toolkit.Replication.Edits;
 using Fdp.Toolkit.Replication.Patching;
+using Fdp.Toolkit.Scenario;
+using Fdp.Toolkit.Terrain;
 using Hrot.Map.Common;
 using Hrot.Map.Common.Components;
 using Hrot.Presentation.Edits;
@@ -672,5 +674,89 @@ public sealed class GroupTransformTests : IDisposable
             Assert.Equal(0f, s.GetComponentRO<Fdp.Toolkit.Terrain.TerrainFeature>(bunker).HeadingDeg);
         }
         finally { a.Dispose(); s.Dispose(); }
+    }
+
+    // ── CE-6708: a vehicle with a deck ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>A landing craft heading north with a jeep and a man on its deck, and a jeep on the ground beside it.</summary>
+    private (Entity craft, Entity jeep, Entity man, Entity beside) Deck()
+    {
+        if (!_world.IsComponentTypeRegistered<FramedBuilding>()) _world.RegisterComponent<FramedBuilding>();
+        if (!_world.IsComponentTypeRegistered<TkbIdentity>()) _world.RegisterComponent<TkbIdentity>();
+        _world.SetSingletonManaged(TerrainWorldParser.Parse(
+            """{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-500,-500,500,500],"groundZ":0},"features":[]}""", "ce6708",
+            TerrainAssets.ForFolder(System.IO.Path.Combine(Fdp.Toolkit.Orchestration.ContentLayout.TerrainAssets(Fdp.Toolkit.Orchestration.ContentLayout.TryFindSourceTree()!), "bt-range"))));
+        Entity At(Vector3 at, float yaw)
+        {
+            var e = _world.CreateEntity();
+            _world.AddComponent(e, new SimTransform { Position = at, Rotation = SimMath.FromYaw(yaw) });
+            _world.AddComponent(e, new TkbIdentity { TkbType = (TkbTypeId)1 });
+            _world.AddComponent(e, new SelectionState());
+            return e;
+        }
+        var craft = At(new Vector3(200f, 200f, 0f), MathF.PI / 2f);
+        _world.AddComponent(craft, new FramedBuilding { Template = new Fdp.Core.FixedString32("lcm-well") });
+        var jeep = At(new Vector3(200f, 202f, 0.27f), MathF.PI / 2f);   // 2 m forward on the deck
+        var man = At(new Vector3(201f, 199f, 0.27f), 0f);
+        var beside = At(new Vector3(206f, 200f, 0f), 0f);
+        _world.Tick();
+        return (craft, jeep, man, beside);
+    }
+
+    private Vector3 At(Entity e) => _world.GetComponent<SimTransform>(e).Position;
+    private float Facing(Entity e) => SimMath.ExtractYaw(_world.GetComponent<SimTransform>(e).Rotation);
+    private static void Near(Vector3 expected, Vector3 actual) => Assert.True(Vector3.Distance(expected, actual) < 1e-2f, $"expected {expected}, got {actual}");
+
+    /// <summary>⭐ <c>CE-6708</c> — dragging a craft takes what stands on its deck, as ONE undo step; what stands beside it stays. 🔴 Red-proof: <c>DeckRiders.Add</c> not called.</summary>
+    [Fact]
+    public void CE6708_DraggingAVehicleWithADeck_CarriesWhatStandsOnIt_AndUndoPutsAllBack()
+    {
+        var (craft, jeep, man, beside) = Deck();
+        var g = new EntityDragGizmo(_world, craft);
+        g.OnInteractionStarted(default, new Vector3(200, 200, 0));
+        g.OnDragUpdate(new Vector3(230, 210, 0));
+        g.OnCommit(new Vector3(230, 210, 0));
+
+        Near(new Vector3(230f, 210f, 0f), At(craft));
+        Near(new Vector3(230f, 212f, 0.27f), At(jeep));
+        Near(new Vector3(231f, 209f, 0.27f), At(man));
+        Near(new Vector3(206f, 200f, 0f), At(beside));
+        Assert.Equal(1, _history.Count);
+        Assert.True(_history.Undo());
+        Near(new Vector3(200f, 200f, 0f), At(craft));
+        Near(new Vector3(200f, 202f, 0.27f), At(jeep));
+        Near(new Vector3(201f, 199f, 0.27f), At(man));
+
+        // dragging the jeep on the deck moves the jeep alone
+        var j = new EntityDragGizmo(_world, jeep);
+        j.OnInteractionStarted(default, new Vector3(200, 202, 0));
+        j.OnDragUpdate(new Vector3(200, 203, 0));
+        j.OnCommit(new Vector3(200, 203, 0));
+        Near(new Vector3(200f, 200f, 0f), At(craft));
+    }
+
+    /// <summary>⭐ <c>CE-6708</c> — turning the craft swings what stands on its deck round it and turns it by the same, one undo step; the rotator stays the one-unit tool.
+    /// 🔴 Red-proof: <c>Ride</c> with a zero turn.</summary>
+    [Fact]
+    public void CE6708_TurningAVehicleWithADeck_TurnsWhatStandsOnIt()
+    {
+        var (craft, jeep, man, beside) = Deck();
+        _selection.SetMultiple(new List<Entity> { craft });
+        var r = new EntityRotatorGizmo(_world, craft, () => { });
+        Assert.False(r.IsGroup);
+        r.OnDragUpdate(new Vector3(180, 200, 0));                       // face west: +90 deg
+        r.OnMouseEvent(Fdp.Toolkit.Diagnostics.Gizmos.Interaction.MapMouseButton.Left, false, new Vector3(180, 200, 0));
+
+        Assert.True(MathF.Abs(AngleDiff(MathF.PI, Facing(craft))) < 1e-3f);
+        Near(new Vector3(198f, 200f, 0.27f), At(jeep));
+        Assert.True(MathF.Abs(AngleDiff(MathF.PI, Facing(jeep))) < 1e-3f, "the jeep turned with it");
+        Near(new Vector3(201f, 201f, 0.27f), At(man));
+        Assert.True(MathF.Abs(AngleDiff(MathF.PI / 2f, Facing(man))) < 1e-3f);
+        Near(new Vector3(206f, 200f, 0f), At(beside));
+        Assert.True(MathF.Abs(AngleDiff(0f, Facing(beside))) < 1e-3f);
+        Assert.Equal(1, _history.Count);
+        Assert.True(_history.Undo());
+        Near(new Vector3(200f, 202f, 0.27f), At(jeep));
+        Assert.True(MathF.Abs(AngleDiff(MathF.PI / 2f, Facing(jeep))) < 1e-3f);
     }
 }

@@ -557,3 +557,165 @@ separable: this one is the LOOK, that one is the DISTANCE, and the distance one 
 | ✅ **measured after** | `0.98 m → 0.00 m`, and he still boards (`pc-side-climb` 4/4) |
 
 ⚠ **Two defects looked like one on camera** — ⭐ **where the climb STARTS** (`CE-16042`, fixed) and **where it ENDS** (`CE-16039`, the 16 m / 80 m run to a seat far along a hull, **still open**).
+
+### 🔵 `CE-16039` — **the climb ENDS at the seat, which is why a man flies 80 m up a long hull** *(ship, `2026-12-30`; `build-state: READY-TO-BUILD`)*
+
+⭐ `CE-16042` fixed where the climb STARTS. ⛔ This is where it ENDS, and it is the other half of the same thing the user saw.
+
+#### ⭐⭐ The cause, measured
+
+📐 `CarrySystem.cs:161` — `StartOverSide(repo, p, start, pos)` — and **`pos` is the SEAT POSE** (`EmbarkedStateSystem.SeatPose`, `CarrySystem.cs:137`).
+⇒ 🔒 **the crossing is a straight line from the water to the seat.** ⭐ On a speedboat the seat is at her side, so it looks right; ⛔ on a **130 m hull
+whose seat is 80 m along**, the man climbs out of the water and **flies the length of the ship** — the *"16 m / 80 m flight"* of the tracker row.
+⚠ The crossing is deliberately retargeted each tick (the boat moves), so this is by design, not a slip.
+
+```mermaid
+graph LR
+  W["man in the water"] -->|"OverSide crossing — TODAY: straight to the seat"| S["his seat, 80 m along the hull"]
+  W -->|"⭐ PROPOSED: climb to the rail beside him"| R["the rail / boarding point, at deck height"]
+  R -->|"then WALK, by the existing aboard machinery"| S
+```
+
+#### ⭐⭐⭐ The lean — **split it by whether men can WALK ABOUT aboard her, a test that already exists**
+
+| her kind | the test | the climb ends at |
+|---|---|---|
+| ⭐ a walkable ship (a framed deck) | `VehicleCabins.Of(repo, vehicle) != null` — ⭐ it already means *"a vehicle men walk about in"* (`VehicleCabins.cs:27`, `PathsAboard`) | ⭐⭐ **the RAIL beside him** (`Embarkation.BoardingPointForSeat`, built and unwired for exactly this — `CE-16039`'s own seam), then the EXISTING aboard-walking takes him to his seat |
+| ⭐ a small boat (no walkable deck) | the same test, null | ⛔ **unchanged** — the seat, as today. 📐 All three points coincide there, so there is nothing to fix |
+
+| why this shape | |
+|---|---|
+| ⭐⭐ **it changes nothing where nothing is wrong** | a speedboat keeps today's behaviour exactly ⇒ `pc-side-climb` 4/4 must stay 4/4 |
+| ⭐⭐ **it reuses two existing seams** | the walk-about test, and `BoardingPointForSeat`, which was built, railed and KEPT UNWIRED awaiting this decision |
+| ⚠ **the risk it carries** | he becomes a walking passenger mid-crossing: the handover from `LinkTraversal` to aboard-walking is the part to design carefully, and `StandUpAboard` (`CE-3759`) is the precedent to copy |
+| ✅⭐⭐ **MEASURED `2026-12-30`, and the split is REAL** | `assets/buildings/damen-lsv-deck.building.json` and `cvn65-flight-deck.building.json` both carry **`pathsAboard: true`** ⇒ a big vessel HAS a walkable deck. ⛔ `pc-side-climb` holds only a **Low Craft (TKB 158)**, which has no such deck ⇒ the small-boat arm is the one that scenario exercises, and it is UNCHANGED. ⇒ 🔒 **the lean's test discriminates exactly as intended** |
+| ⚠ **the correction that came with it** | ⛔ I had written *"the 130 m hull in `pc-side-climb`"* — **she is not in that scenario at all.** The 80 m flight was seen on a different vessel; ⇒ **the build needs a scenario with a WALKABLE-DECK ship**, and `pc-side-climb` cannot prove this row either way |
+
+#### ⛔⛔⛔ `2026-12-30` — **THE FIXTURE FOUND A BIGGER DEFECT: a swimmer CANNOT BOARD a walkable-deck ship AT ALL**
+
+⭐ `scenarios/tests/pc-deck-climb` is `pc-side-climb` with a **Damen LSV (163)** in place of the Low Craft — the first fixture that can exercise this row.
+📐 **Measured: *"he gets aboard her at all"* FAILS.** ⇒ 🔒 **the 80 m flight does not even reproduce here, because boarding never happens.**
+
+| ⇒ what this changes | |
+|---|---|
+| ⛔ **my design's premise above is INCOMPLETE** | it assumed the climb happens and only ENDS in the wrong place. ⭐ On the one vessel class the fix targets, **there is no climb to re-aim** |
+| ⭐⭐ **and it likely JOINS `CE-16038`** — *"the freeboard gate let a man onto a 2.13 m deck"* | 📐 the LSV's main deck is **z +3.7** (`NedTkbCatalog.cs:2891`). ⇒ **the freeboard gate is the common mechanism**: too low and a man boards what he should not (`CE-16038`), too high and he cannot board what he should (here). ⛔ **One gate, two rows, opposite symptoms** |
+| ⚠ **so where was the user's 80 m flight?** | ⛔ **not measured.** It was on a vessel he COULD board — ⇒ **find that vessel before building either fix**, because the two rows may be one |
+| ⚠ **the fixture's second row is VACUOUS** | *"he ends near where he started"* passes **because he never moves.** ⭐ Labelled so in the file — ⛔ it proves nothing until the first row is green |
+
+#### ⛔⛔⛔ `2026-12-30`, ONE HOUR LATER — **I WAS WRONG TWICE ABOVE. `pc-deck-climb`'s refusal is CORRECT, and the walking-aboard climb ALREADY EXISTS**
+
+⚠ **Withdrawing the section above**, and the design before it, on measurement.
+
+| what I claimed | what the code says |
+|---|---|
+| ⛔ *"a swimmer CANNOT BOARD a walkable-deck ship — a bigger defect"* | ✅ **CORRECT BEHAVIOUR.** `CarKinematicsSystem.TryBeginSideClimb` (`CE-16032`): *"**the two refusals ARE the design**: under a step he wades up; over his reach (his own, or his LADDER's) **her freeboard beats him**"*. 📐 `OwnReachM` **1.8 m** vs the LSV's deck at **z +3.7** ⇒ ⭐ **a man cannot haul himself 3.7 m unaided, and should not.** ⛔ My fixture simply gave him no ladder |
+| ⛔ *"the fix: make the climb end at the rail, then WALK — a new build"* | ⭐⭐⭐ **IT ALREADY EXISTS.** The same `TryBeginSideClimb` lands him *"to a point on the frame's own floor … so he ends up **WALKING aboard, never seated**"* ⇒ 🔒 **the seam law again: the thing I proposed building is built, and under-adopted** |
+| ⛔ *"the freeboard gate is the common mechanism with `CE-16038`"* | ⚠ **unproven** — plausible, but I inferred it from a failure that was not a failure |
+
+#### ⭐⭐ So what `CE-16039` actually is, restated
+
+⭐ **Two routes to a deck exist**: `TryBeginSideClimb` (`CE-16032`, muscle, ends WALKING, reach-gated) and `CarrySystem:161` → `StartOverSide` (`CE-3737`,
+ends SEATED at the seat pose, **not** reach-gated). ⇒ ⭐⭐ **the 80 m flight is the SEATED route firing where the WALKING one belongs.**
+⇒ 🔒 **the question is no longer "build a walk-aboard climb" but "why is the seated route chosen here?"** — ⛔ and `ruling 9` says the answer is not a third
+implementation.
+
+⭐ **Next measurement:** in a run where the flight happens, which of the two fires, and why the other does not *(reach? `Aboard`? the man's target not being
+on her deck — the muscle's own precondition?)*. ⛔ **Not another fixture until that is known.**
+
+#### ⭐⭐⭐ `2026-12-30` — **THE PICTURE, after three of my own claims were withdrawn.** Measured vs read, kept apart
+
+⚠ **A third correction first:** I wrote that `pc-side-climb` holds *"only a Low Craft, which has no walkable deck"*. ⛔ **Both halves are wrong.**
+📐 TKB **158 is `Ship_CarFerryLct`** — a car ferry — and its `lct-cardeck` carries **`pathsAboard: true`**. ⇒ ⭐ **that scenario DOES have a walkable-deck
+vessel, and it DOES exercise this row** (the tracker's own *"to-seat 16.17 m"*).
+
+| # | fact | how I know it |
+|---|---|---|
+| ① | **two routes to a deck exist** — `TryBeginSideClimb` (`CE-16032`: muscle, reach-gated, ends **WALKING**) and `CarrySystem:161 → StartOverSide` (`CE-3737`: ends **SEATED** at the seat pose, not reach-gated) | ⭐ **read**, both files |
+| ② | in `pc-side-climb` the **SEATED** route fires | ⭐⭐ **MEASURED** `2026-12-28` by instrumenting every `OverSide` creator in a live run |
+| ③ | her deck is walkable, so ① is available to her | ⭐⭐ **MEASURED** today: `lct-cardeck` `pathsAboard: true` |
+| ④ | ⭐ **the likely selector: the walking climb fires *"only where the man's OWN TARGET — set by the brain — already lies on her deck"*.** A man boarding AS A PASSENGER has a **SEAT** for a target, not a spot on deck ⇒ the muscle excludes him and the seated route takes him | ⛔⛔ **READ, NOT MEASURED** — this is the one load-bearing claim still unproven, and it is exactly the kind I have been wrong about three times tonight |
+
+⇒ ⭐⭐ **If ④ holds, `CE-16039` is not a bug in either route**: it is that *"board her"* is expressed as *"sit in seat N"*, and a seat 16 m away is then flown to.
+⇒ 🔒 **The fix would be about what the ORDER asks for, not about the crossing** — and that is a design question for the user, ⛔ not a thing to build tonight.
+
+⭐ **The one measurement that settles ④:** log the man's target at the tick `StartOverSide` fires in `pc-side-climb`. ⛔ Until then, ④ stays marked READ.
+
+#### ⭐⭐⭐ `2026-12-30` — **④ SETTLED FROM THE CODE, and it is NOT what its doc comment says: the two routes RACE, and the seated one has a far looser gate**
+
+⚠ I had taken ④ from `TryBeginSideClimb`'s **prose** (*"only where the man's OWN TARGET already lies on her deck"*). ⭐ Reading the **conditions** gives a
+sharper and different answer.
+
+| the walking climb — `TryBeginSideClimb` | the seated climb — `CarrySystem:161` |
+|---|---|
+| ⛔ `dx² + dy² > `**`StartReachM² (0.6 m)`**` ⇒ continue` — ⭐⭐ **he must be within 0.6 m of the deck sample** | ⭐ `Distance(here, pos) > `**`BoardFromWaterM (1.0 m)`** ⇒ **fires** — ⛔ **no proximity gate at all; the FURTHER he is, the more it applies** |
+| ⛔ `deck < NoDeck ⇒ continue` — *"the BRAIN did not send him aboard"* | ⛔ none |
+| ⛔ `rise > reach ⇒ continue` — the freeboard refusal (`CE-16032`) | ⛔ **not reach-gated**: it flies him up whatever her side |
+
+⇒ 🔒 **The seated route's gate is the OPPOSITE of the walking route's**: one needs him almost touching her, the other needs him at least a metre off.
+⇒ ⭐⭐ **A man swimming in from 16 m is outside the walking climb's 0.6 m and inside the seated route's condition — so the seated route takes him, every
+time, and flies him to his seat.** ⛔ That is `CE-16039`, and it is a RACE between two gates, not a bug inside either crossing.
+
+| ⭐ what this makes the fix | |
+|---|---|
+| ⛔ **not** a new crossing, ⛔ **not** re-aiming `StartOverSide` blindly | both were tried and reverted (`2026-12-28`) — now it is clear why: they treated the symptom |
+| ⭐ the question is **which gate should own a man who is 16 m out** | ⭐ he should SWIM to her side first *(entering the walking climb's 0.6 m)*, and only then climb — ⇒ the seated route's job shrinks to vessels with **no** walkable deck |
+| ⚠ **still not measured in a live run** | ⭐ ② already measured that the SEATED route fires; this section says WHY from the two conditions. ⛔ A live log of both gates at the deciding tick would close it completely |
+
+#### ⭐⭐⭐ HOW THE THREE-SEGMENT BOARD IS CONTROLLED — **nothing owns the sequence** *(user asked, `2026-12-30`)*
+
+> 🔒 **User:** *"Which part of the simulation system is planning those three movements … Is there any state machine for that? Is it implemented by muscle, everything, or is the brain included somehow?"*
+
+| segment | driver | where its state lives |
+|---|---|---|
+| ① **swim to her side** | ⭐ **BRAIN** — `EmbarkNodes.Embark` (a BTree node): picks `BoardingPoint`, runs `TryInterceptAim` for a moving vessel, issues `LocomotionMoveTo` with `BoardingWaterMask` so the walk may SWIM | the node's own params: `Walking`, `WalkTo`, `Walks`, `MaxWalks` — a small retry machine |
+| ② **climb her side** | ⭐ **MUSCLE** — `CarKinematicsSystem.TryBeginSideClimb`, whose own header says *"MUSCLE, NOT BRAIN … this takes NO decision to board"* | a **`LinkTraversal` component on the man** |
+| ③ **hop to the seat** | ⭐ **MUSCLE** — `CarrySystem:161` → `Embarkation.StartOverSide` | the SAME `LinkTraversal` component |
+
+⭐ **The crossing is a COMPONENT, not a plan**: `LinkTraversal { Kind, Phase, From, To, seconds }`. `LinkTraversals.Advance` moves him along it each tick;
+at its end the component is removed and `OffMeshTraversalEndedEvent` fires. ⚠ **Two** systems call that one `Advance` — `OffMeshLinkDetectionSystem` (the
+ordinary walker and crowd) and `CarrySystem`, which also **retargets `To` every tick** because the boat moves.
+
+| ⛔⛔ **the structural fact behind `CE-16039`** | |
+|---|---|
+| ⭐ **a man holds at most ONE `LinkTraversal`** — both creators guard on `HasComponent<LinkTraversal>` | ⇒ the segments are sequential **by OCCUPANCY, not by design**: whichever system's condition fires first claims the slot, and the two conditions know nothing of each other |
+| ⛔ **there is NO leg/stage machine for boarding** | ⚠ the codebase DOES use them elsewhere — `FirefightBehavior.s.Stage` (0→3) and `EmergencyRunBehavior`'s `Leg` enum — ⇒ boarding is the exception, not the rule |
+| ⭐⭐ **why the decided fix needs no new machine** | side-distance makes segment ① END inside segment ②'s 0.6 m gate ⇒ the order happens **by construction** instead of by race. ⛔ Both `2026-12-28` attempts re-aimed the CROSSING instead, which is why they failed |
+
+#### ⭐⭐⭐ `CE-16038` RESOLVED BY THE SAME FINDING — **the freeboard gate did not refuse him because IT WAS NEVER CONSULTED** *(ship, `2026-12-30`)*
+
+⭐ `CE-16038` has read *"cause unknown"* since `2026-12-28`: a swimmer climbs aboard the cruise ferry (`cinderella-garage`, `frameZ` **2.13 m**) although
+`OwnReachM` is **1.8 m**. ⇒ ⭐⭐ **It is `CE-16039`'s two-route race, seen from the other side.**
+
+| the two routes, measured | the freeboard |
+|---|---|
+| `TryBeginSideClimb` (`CE-16032`) | ✅ **gated**: `if (rise > reach) continue;` — *"the two refusals ARE the design"* |
+| `CarrySystem:161` → `StartOverSide` | ⛔⛔ **NO reach or height test ANYWHERE.** 📐 Its whole condition is `Distance(here, pos) > BoardFromWaterM` + he is in water + a water-level check ⇒ **it lifts him up any side, of any height** |
+
+⇒ 🔒 **The gate did not fail. The man never went through it** — the un-gated seated route claimed him first (the `LinkTraversal` slot is single-occupancy),
+exactly as it does for the 16 m flight.
+
+| ⭐ what this means for the two rows | |
+|---|---|
+| ⭐⭐ **`CE-16038` and `CE-16039` are ONE defect with two symptoms** | the seated route ignores **where** he ends (`CE-16039`) and **how high** he climbs (`CE-16038`) |
+| ⭐⭐ **the user's decided fix covers BOTH** | side-distance routes him into the reach-gated climb ⇒ the freeboard is consulted again by construction. ⛔ No second gate to add |
+| ⚠ **evidence class** | ⭐ the two conditions are **READ** from the code; ⭐ *"the seated route is the one that fires"* was **MEASURED** `2026-12-28` by instrumenting every `OverSide` creator. ⛔ I have NOT re-measured it on the ferry specifically |
+
+#### ⭐⭐⭐ `2026-12-30` — **THE FIX WORKS ON THE APPROACH. MEASURED, with the remaining half named exactly**
+
+📐 Live probe of `pc-side-climb` (the current binary), sampling every 2 s from t 0:
+
+| t | where he is | what is happening |
+|---|---|---|
+| 0 | `[250, 984, 0]`, in the water | 16 m off her |
+| 2–4 | `984.9` → `986.3` → **`988.0`** | ⭐⭐ **HE SWIMS TO HER SIDE FIRST** — this is the user's clause ① and it is the side-distance change working |
+| ~6 | `EMBARKED`, crossing begins | `From [250, 988]` → `To [234, 989.2, 0.85]` |
+| after | `[234, 989.2]` | he is AT the seat |
+
+| ⭐ what this settles | |
+|---|---|
+| ✅ **clause ① — "first go to the side of the ship"** | **DONE and measured.** Before the change the brain judged him arrived at 4.98 m from her CENTRE and he never swam in |
+| ⛔ **clauses ② and ③ — "then climb up to the board, and only then … fly him to his seat"** | ⚠ **STILL ONE HOP.** The crossing runs straight from her side to seat 2 — ⭐ and the seat is genuinely **≈16 m from her origin** (she is a long car ferry, identity rotation, vessel at `[250, 992]`) ⇒ 🔒 **the crossing is not aiming WRONG; it is doing in ONE move what should be TWO** |
+| ⭐⭐ **so the remaining work is exactly the user's clause ②→③** | on a vessel with a **walkable deck** (`pathsAboard`, which this ferry has) the climb should land him **on the board** and he should then **WALK** to his seat — ⭐ the seam already exists: **`EmbarkNodes.TakeSeatFromDeck`** (`:159`), used today when a man is already aboard. ⛔ The seated flight stays only for a vessel with NO walkable deck, which is what the user said |
+
+⚠ **And a separate finding about the fixture:** `pc-side-climb`'s *"ends up ABOARD her, walking her deck"* row is satisfied by `IsEmbarkedTag`, not by position — the man finishes in a seat 16 m from her hull and the row still passes. ⇒ ⭐ it cannot prove clause ②/③ either way; a row on the crossing's own `To` would.

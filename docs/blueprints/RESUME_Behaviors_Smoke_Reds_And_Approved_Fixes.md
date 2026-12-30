@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-27
-current-answer: §0 (the live queue, `2026-12-27` evening) — §1 is the morning's four, now done or re-planned in §0
+current-answer: §00 (the trench assault, `2026-12-30`), then §0 (the live queue, `2026-12-27` evening) — §1 is the morning's four, now done or re-planned in §0
 stale-below: none
 related-designs:
   - batches/HANDOFF_Coordinator_To_Behaviors_Smoke_Reds.md — the batch this continues (B-1 … B-5)
@@ -13,6 +13,23 @@ related-designs:
   - ../DESIGN_Scenario_Regression.md — the `exposed` cue's `upright` (a man in a fighting position)
 -->
 # RESUME — behaviors lane: the smoke reds and the four approved fixes (`2026-12-27`)
+
+## §00 — THE TRENCH ASSAULT (`2026-12-30`, handoff [Trench Assault](batches/HANDOFF_Coordinator_To_Behaviors_Trench_Assault.md), scope frozen at `bbf9d12167`)
+
+| | state |
+|---|---|
+| backend CE-13042 (grenade check counts the earth) · CE-13043 (trench corners as EQS) | ✅ both DONE on backend; merged into behaviors `2026-12-30` |
+| stage A — the way in (`b0a340e25`) | ✅ built: `TrenchClearBehavior.cs`, `TrenchClearManeuver` (kind 22), run by `InfantrySquadAttack` after the assault. Design [Trench Fighting §4a](../designs/modern-front/DESIGN_Trench_Fighting.md) |
+| stage B — corner by corner (`0f85b6603`) | ✅ built on `TrenchAhead`. §4b. ⛔ not built: junction drill, SkyWatch in the file, the hold facing back |
+| rails | `SquadManeuverTests.CE13049_*` (3), red-proved; squad + intent suites 569/569 under the parallel checks |
+| ⏳ next | `front-trench-assault` 4/4 (run 1 was stage A only); then the new `front-trench-clear` scenario (a zig-zag trench, defenders round corners); `--smoke` once; the tracker rows CE-13049/CE-13018 |
+| 📐 `front-trench-assault` measured `2026-12-30` (live, debug API, sampled every 30 s) | ONE squad assaulting an equal DUG-IN squad over 230 m of open ground: 4 attackers down by ~113 s about 180–200 m out, the rest break contact northward, the one man who reached the trench killed there; 5 dead + the Leader wounded by 425 s. ⇒ rows (2)–(4) are OUTCOME rows (R-3130) and the outcome is realistic. ⏳ **USER DECISION:** reword them, or give the scenario what a real assault has (smoke, a support element, a closer start). Lean: keep it as the outcome scenario and reword (3) to "the attack carries on to the trench or breaks contact under losses" |
+| `front-trench-clear` (the drill's proof) | the defence already worn to 3 (Leader, an AR, a rifleman); the file 40 m off the west end |
+| ⭐ coordinator STEER [Trench Realism Rows](batches/STEER_Coordinator_To_Behaviors_Trench_Realism_Rows.md) (`2026-12-30`) | row 1 (hold at each corner until its burst) ✅ rows in `front-trench-clear` (`d023053c5`) · row 3 (no friend in a burst's radius) ✅ the grammar's `blast … victims` cue (`0efdf038b`, railed, red-proved) + the row in both scenarios · ⏳ row 2 (an entered man stays inside) needs a per-man "since he entered" cue + an "on top of the trench" test that holds on uneven ground · ⏳ row 4 `front-trench-junction` + the junction drill |
+| ⏳ **`front-trench-clear` — no corner grenade yet** (`2026-12-30` 16:30) | IN: entry at 142.75 s, the grenade before entry, R3 (no friend in a burst's radius) ✅. ⛔ still red: (3) and R1 corner 2 — the file rounds (620,100) without a burst. Fixed one by one, each measured with temporary ZZDBG logging and a red-proved rail: the M67's lethal radius is **7.6 m** (hold now 9 m) · entry spread to ONE entry point · the hold was off the trench line (on the surface) — the back leg now from `TrenchCornersNear` because `TrenchAhead` never answers it · the trench END grenaded and entered. Last log (before the back-leg fix): the throw was DECIDED (the A Grenadier) but never flew — the thrower's point lay off the trench. ⏳ NEXT: one instrumented run logging the thrower's position and the grenade sub-steps; if the throw still does not fly, read `FireAtPoint`'s refusal for an at-point grenade from inside a trench |
+| ✅ CE-13358 the trench sixth sense (`2b7c54daa`) does NOT touch buildings | 📐 `bd-sixth-sense-clear` + `bd-sixth-sense-clear-known` on the tree BEFORE it (`f92406244`, a clean worktree) fail exactly as after it — the same rows, the same times (53.45 s / 30.5 s / 28.8 s): the defender's realism row passes; the OUTCOME "the attacker is down" is red, older than this change (R-3130: noted, not chased) |
+| ⚠ noted, not ours | `ScenarioChecksTests.CE2618_*` red on `osm-two-insets-drive` (a timed `do` order; scenario from `42d85e7cf`, CE-5517, 12-28) — predates our change |
+| ✅ for behaviors, resolved | backend's NOTE: smoke canary `ua-rpg-window` red — the RPG man never fires a second rocket (not backend's; not bisected) — already reworded in our tree, `945ea9ac4` (the IFV's aimed return fire hits him first), PASS 5/5 |
 
 ## §0 — THE LIVE QUEUE (`2026-12-27` evening; the hourly self-wake-up reads THIS first)
 

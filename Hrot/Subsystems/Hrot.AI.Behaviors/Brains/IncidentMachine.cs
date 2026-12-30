@@ -36,6 +36,10 @@ namespace Hrot.AI.Behaviors.Brains
                     else if (now - picture.StateSince >= NoPoliceWait(in p) && !PoliceExpected(in p, in ws, self, world, now))
                         Enter(ref picture, IncidentState.Working, now);
                     break;
+                // ⭐ CE-13364 (Everyday Calls §9) — an accident has no attacker: work starts with the first service on scene, nothing has to be secured
+                case IncidentState.Assessing when picture.Kind == IncidentKind.TrafficAccident:
+                    Enter(ref picture, IncidentState.Working, now);
+                    break;
                 case IncidentState.Assessing:
                     if (picture.PoliceLeadNetId != 0) Enter(ref picture, IncidentState.Securing, now);
                     else if (now - picture.StateSince >= NoPoliceWait(in p))
@@ -102,6 +106,9 @@ namespace Hrot.AI.Behaviors.Brains
                 if (v.IsNull || !CombatLife.IsAlive(world, v)) continue;
                 var service = SupportCommandBehavior.ServiceOf(world, v)!.Service;
                 if (service is not (EmergencyService.Police or EmergencyService.Fire or EmergencyService.Ambulance)) continue;
+                // ⭐ CE-13357 — a helicopter over the scene WATCHES; it is never the scene's commander. 📐 Without this the police helicopter, overhead first,
+                //   became the police lead, the cordon waited for it at the police stand, and the scene fell back on the 120 s standoff (ir-incident-helicopters)
+                if (SupportCommandBehavior.IsAircraft(world, v)) continue;
                 int id = CommandPictureOps.NetIdOf(world, g);
                 if (id == picture.PoliceLeadNetId) police = true;
                 if (id == picture.FireLeadNetId) fire = true;

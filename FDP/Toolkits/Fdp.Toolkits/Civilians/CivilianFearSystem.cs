@@ -19,6 +19,8 @@ namespace Fdp.Toolkit.Civilians
         public const float SmallArmsImpulse = 0.45f;
         public const float HeavyWeaponImpulse = 0.6f;
         public const float ExplosionImpulse = 0.8f;
+        /// <summary>⭐ <c>CE-13364</c> — a car crash startles; it threatens nobody.</summary>
+        public const float CrashImpulse = 0.15f;
         public const float NearMissImpulse = 0.6f;
         public const float HitImpulse = 1f;
         /// <summary>⭐ <c>CE-2239</c> part 2 (FL-6) — a new stun or irritation (a stun grenade, tear gas): force used on him, as a hit.</summary>
@@ -36,6 +38,7 @@ namespace Fdp.Toolkit.Civilians
                 SoundSourceClass.HeavyWeapon => HeavyWeaponImpulse,
                 SoundSourceClass.Flame => HeavyWeaponImpulse,   // ⭐ CE-4635 — a flamethrower's roar terrifies
                 SoundSourceClass.Explosion => ExplosionImpulse,
+                SoundSourceClass.Crash => CrashImpulse,
                 _ => 0f,
             };
             float far = Math.Clamp(distanceMetres / FalloffMetres, 0f, 1f);

@@ -1,36 +1,37 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-29
-current-answer: §1 the queue, §2 what is delivered
+updated: 2026-12-30
+current-answer: §1 Living City — what is finished and what is not
 -->
 # STATUS — drone lane
 
-## 1. The queue *(the hourly self-wake-up reads this file)*
-| # | | |
+## 1. Living City — ⭐ **every row this lane owns is BUILT and SCENARIO-PROVED**, with one honest exception
+| row | what it does | proof |
 |---|---|---|
-| ⭐ **NOW** | [Orders and the macro call](HANDOFF_Coordinator_To_Drone_Living_City_Orders_And_Macro_Call.md) — dispatched `724db045fc` | **row 1 `CE-15038`**: ONE investigation behind TWO stuck scenarios — a station-launched car never takes an ordered `CityPatrol`, and ship's firefighter never takes an ordered `CarryCasualty`. Find the rule that decides whether an order is TAKEN; fix it in behaviors' command code (cross-lane, said in the commit) or make the launch / FireResponse set up what it needs. ⛔ no second order path. **row 2 `CE-13334`**: the macros' `call: auto \| none` — ⭐ **option A approved** (DECISIONS §9) |
-| ⏳ waiting on another lane | `CE-13318`'s hospital end = **ship's CE-13348** (unload + admission). ⛔ drone builds no unload of its own |
-| ⏳ in flight | `--smoke` running in the background; its row goes in the hand-back report |
-| 📋 older, still LIVE | [Tutorials Batch 1](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_1.md) · [Batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md) — ⚠ both already walked earlier in the programme; left LIVE for coordinator to close |
+| `CE-13317` the watch orbit | police / news helicopters circle an incident | `ir-helicopters` **8/8** |
+| `CE-13318` the air ambulance | the run, incl. the stretcher load through `LoadCasualty` | `ir-air-ambulance` **8/8** · ⏳ the hospital END is **ship's `CE-13348`** |
+| `CE-13333` the witness call | a civilian who heard the blast phones the HQ himself | `pl-witness` **8/8**, and **6 rows fail with the witness off** |
+| `CE-13316` the police patrol | a district beat; the HQ sends the nearest car that can reach in time | `ir-patrol` **5/5** · `ir-shift` **4/4** (`OnLaunch`, §24.6) |
+| `CE-13334` the macro call switch | `call: false` silences a macro's own emergency call; the witnesses still raise it | `ce13334-call-none` **2/2**, A/B-proved; **5/5** across every macro user |
+| `CE-15041` the harness gate | a run whose load DISABLED a behaviour slot now FAILS | red-proved both ways; smoke found **no** scenario already broken that way |
 
-### 1a. Row 1 (`CE-15038`) — where the investigation stands *(drone, `2026-12-29`)*
-⭐ **The gate is found; the value is not yet measured.** An order is admitted by `BehaviorIngressSystem.Admit` → `AdmitsWithReactions`, and the deciding rule is
-`BehaviorOriginRank`: **Sop 1 · Superior 2 · Operator/Unmarked 3 · Possession 4**. ⇒ a `Superior` order (what a Trigger and a commander send) is REFUSED by anything
-already running at rank ≥ 3. 📌 The same gate's refusals are already visible in the logs (*"refused Sop assignment … it runs behaviour X at Superior"*).
-⭐ **The hypothesis to measure next:** a station-launched car (and ship's firefighter) is running something at `Unmarked`/`Operator` (3), so the later `Superior`
-order loses. ⛔ Not yet confirmed — the first line of `Admit` also refuses any non-`Self` order to a DEVICE, which is a second candidate.
-⭐ **The probe is written and waiting** (`/tmp/claude-0/s/526494763803/scratchpad/order-probe/`): launch a car at 5 s, order it `CityPatrol` at 40 s, and read
-`BehaviorState.Origin` before and after. ⚠ Kept OUT of the repo on purpose — by design only one of its rows can pass, so committing it would red the full set.
-⏳ It needs the machine, which `--smoke` holds.
+⛔ **NOT finished, and it is not mine to hide:** IR-26's last row — *"a call near one sends THAT patrolling car"*. The HQ answers from STOCK, so a car already
+on the beat is never re-tasked ⇒ **`CE-15042`** (→ behaviors). `ir-shift` proves the beat and `ir-patrol` proves the call being answered, SEPARATELY, and both
+say so in their own descriptions.
 
-## 2. Delivered this session *(all pushed, all scenario-proved, all red-proved)*
-| row | proof |
-|---|---|
-| `CE-13317` the watch orbit | `ir-helicopters` **8/8** · the orbit rides the ONE search circle (⛔ `AirFollower`'s is fixed-wing only — measured) |
-| `CE-13318` the air ambulance | `ir-air-ambulance` **8/8** incl. the stretcher load through `LoadCasualty` |
-| `CE-13333` the witness call | `pl-witness` **8/8**, and **6 rows fail** with the witness off |
-| `CE-13316` the police patrol | `ir-patrol` **5/5**, **3 rows fail** without the behaviour |
-| flight reds `D-1` / `D-2` | both green; D-1 was the SCENARIO's premise, not GCAS |
+## 2. What this lane got WRONG today, kept where the next session will see it
+⚠ **Five of my own rows were refuted by my own later measurements** — `CE-15035` · `CE-15038` · `CE-15039` · `CE-15040` · and the first reading of `CE-15041`.
+🔴 **The single cause: judging a MECHANISM from a scenario-level symptom** (a car's POSITION, a call arriving) instead of reading the engine's own state.
+⭐ **What ends it every time:** `GET /entities/{id}/brain` · `/journal` · `/objectives` — one query each, and they settled all five.
+⚠ **And twice the engine had already said it in words** (the load's *"admitted disabled"* WARN; the macro's *"only link slots bind a '^' value … bind it with
+ParamBindings"*) — ⛔ **read the refusal before designing around it.**
 
-## 3. Filed, not hidden
-`CE-15035` **refuted** (my own scenario killed the casualty) · `CE-15036` the inverted-recovery rail · `CE-15037` **fixed** (an HSM guard is read-only; `Fear.LastClass` forgets) · `CE-15038` **open, now row 1** · component ids 476–495 exhausted → [NOTE to backend](NOTE_Drone_To_Backend_Component_Ids_Exhausted.md)
+## 3. Queue — ⚠ **TWO SESSIONS ARE ON THIS BRANCH; S6 ROW 2 IS THE OTHER ONE'S**
+⭐ **`CE-13363` (S6 row 1, risk 3) — ANSWERED**, and the authoritative measurement is the other session's (`df4600da4e`, `DESIGN_Living_City_Everyday_Calls` §5.1):
+two STAGED cars, **each with a driver**, crash in SUMO traffic on `living-town` and stay as wrecks. ⚠ **My own probe's answer was WRONG and is retracted** — its
+cars had no crew, so they ran their driving behaviour and went nowhere (`CE-15043`, refuted).
+⛔ **`CE-13364` (S6 row 2, the E1 scenario) is BEING BUILT by the other session** — `50c043558b` (WIP, 15:24) and `edaf2b7fee` (*"marked as being built on
+drone"*, 15:26). ⇒ ⭐ **this session does NOT touch it**: two sessions building one scenario is the duplicate ruling 9 forbids, and the merge cost would be worse
+than the work.
+⭐ **This session is IDLE and will stay off S6 until that row lands.** ⚠ Anything new addressed to drone that is NOT CE-13364 is still mine to take.
+

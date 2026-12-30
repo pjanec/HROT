@@ -82,7 +82,8 @@ public sealed class BehaviorParamsValidationTests
             var dto = System.Activator.CreateInstance(neutral)!;
             foreach (var f in neutral.GetFields())
             {
-                object? v = f.FieldType == typeof(float) ? 7f : f.FieldType == typeof(int) ? 3 : f.FieldType == typeof(bool) ? true
+                object? v = f.FieldType == typeof(float) ? 7f : f.FieldType == typeof(int) ? 3 : f.FieldType == typeof(byte) ? (byte)1 : f.FieldType == typeof(bool) ? true
+                    : f.FieldType == typeof(System.Numerics.Vector3) ? new System.Numerics.Vector3(11f, 22f, 3f)
                     : f.FieldType == typeof(Fdp.Core.Bearing) ? new Fdp.Core.Bearing(45f)
                     : f.FieldType == typeof(Fdp.Toolkit.Replication.PointLink) ? (Fdp.Toolkit.Replication.PointLink)new System.Numerics.Vector3(11f, 22f, 3f)
                     : f.FieldType.IsEnum ? System.Enum.GetValues(f.FieldType).GetValue(System.Enum.GetValues(f.FieldType).Length - 1)

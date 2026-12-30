@@ -127,5 +127,33 @@ namespace Hrot.SimHost.Tests
             var fc = Commander(w, engine, crew);                            // ⚠ the engine is FIRST in the roster
             Assert.Equal(crew, FireResponseBehavior.FreeCrewman(w, fc, (long)engine.PackedValue));
         }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13350</c> (`2026-12-30`) — THE FIREFIGHT ORDER CARRIES A DURATION AND A STAND-OFF.
+        /// <para>🔴 The defect this pins, measured on `ir-blast-fire`: the first build's json sent only <c>Target</c> and <c>SearchMetres</c>, so
+        /// <c>Seconds</c> defaulted to <b>0</b> — and <c>FirefightBehavior.Run</c> opens with
+        /// <c>if (now - StartedAt >= p.Seconds) { ReleaseFire; return Success; }</c>. ⇒ the engine FINISHED ITS FIGHT ON THE FIRST TICK, every tick,
+        /// and never fired a drop, while its task still read <c>Firefight</c> — so every order-level check PASSED and only
+        /// <c>WeaponAmmo.Ammo0</c> never falling gave it away.</para>
+        /// ⭐ And <c>StandOffMetres</c> 0 would have parked the engine ON the fire, against `SP-4` / `R-4459`'s 15 m hazard.
+        /// 🔴 Red-proof (compiles): either constant set to 0 ⇒ its row red.
+        /// </summary>
+        [Fact]
+        public void CE13350_TheFirefightOrder_LastsLongerThanOneTick_AndStopsShortOfTheFire()
+        {
+            string json = FireResponseBehavior.FirefightJson(new System.Numerics.Vector3(100f, 200f, 1f), 40f);
+
+            // ⭐⭐ a fight that ends on its first tick is not a fight
+            Assert.Contains("\"Seconds\"", json);
+            Assert.True(FireResponseBehavior.FirefightSeconds > 1f,
+                $"Seconds={FireResponseBehavior.FirefightSeconds}: Firefight returns Success as soon as now-StartedAt >= Seconds");
+            // ⭐ and it stops short of the burning house (SP-4 / R-4459)
+            Assert.Contains("\"StandOffMetres\"", json);
+            Assert.Equal(15f, FireResponseBehavior.FirefightStandOffMetres);
+            // ⭐ the house and the reach are still there
+            Assert.Contains("\"Target\"", json);
+            Assert.Contains("\"SearchMetres\"", json);
+        }
+
     }
 }

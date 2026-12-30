@@ -504,3 +504,31 @@ it (only through utility inputs no shipped decision uses) ⇒ a soldier knows on
 | all of the above for an AI agent, live and over one editor recording | the existing `/entities/{id}/…`, `/trace`, `/breakpoints`, `/replay/*` routes; ⛔ no `/view`, `/selection`, marks, brain or journal route | [DESIGN_Agent_Shared_View](DESIGN_Agent_Shared_View.md) §6 (R-1029) |
 
 *Owner:* [DESIGN_Entity_Brain_View](DESIGN_Entity_Brain_View.md) (R-1026, R-1029); the HTTP side [DESIGN_Agent_Shared_View](DESIGN_Agent_Shared_View.md).
+
+## ⭐⭐⭐ `CE-13359` — **why a man running to his weapon drops prone with nobody firing at him** *(ship, `2026-12-30`, R-4465)*
+
+> 🔒 **User:** *"he runs and then goes prone for a while, then stands up and runs again, like if he felt under fire … no one is firing at him at that
+> time … I noticed that behavior also for another scenario, when the guy was running on the board of a ship from the land using the gangway. So it's
+> probably some kind of generic behavior."* ⭐ **He is right that it is generic. Here is the rule.**
+
+### 📐 Measured on `usv-harbour-attack` (the live editor, over HTTP)
+
+| | |
+|---|---|
+| ⭐ **reproduced** | the West Gunner's stance over his run: **Standing → Prone → Crouched**, while his position barely moves (`1524,880` → `1522,878`) |
+| ⛔⛔ **the BRAIN JOURNAL is CLEAN across it** | `started SetUpWeapon (Superior)` at t 59.5 → `SetUpWeapon ended: Success` at t 134.8, **no interruption, no reaction, no second task** ⇒ 🔒 **the drop is a STANCE, not a behaviour switch** — which is why reading the journal alone can never find it |
+
+### ⭐⭐ The chain, read from the code
+
+| step | where |
+|---|---|
+| ① every move asks whether he is threatened | `LocomotionMoveTo.cs:138` — `bool threatened = UnderFire.Keeps(gait) && StanceRequest.CanCarry(…) && TacticalGait.Threatened(world, self)` |
+| ② **`Threatened` is a UNIT state, not a personal one** | its own summary: *"the unit remembers a live contact (seen or heard), or was hit / near-missed within `ShotAtSeconds`, or ⭐ `CE-8328` **his SQUAD is in contact**: contact is a UNIT state — **every member moves by rushes** (ATP 3-21.8; Squad Tactics §7.6), **also the man whose own memory is empty**"* |
+| ③ a threatened move becomes a rush with drops | `UnderFire.Stamp` → `UnderFireMoveSystem`: `RushSeconds` **4**, `UpBeforeDropSeconds` **3**, its own words *"a rush is 3–5 s (**I'm up, he sees me, I'm down**)"* |
+
+⇒ 🔒 **The missile puts the UNIT in contact; `CE-8328` then makes EVERY member move by rushes — including a man running to his weapon whom nobody has
+shot at.** ⭐ The 4 s up / 3 s down cadence is exactly the *"runs, goes prone for a while, stands up and runs again"* the user saw, and the gangway case
+is the same rule.
+
+⚠ **This is a CORRECT rule applied too widely, not a bug in the rush itself** — ⛔ so the fix must not break a man genuinely under fire, who should still
+bound. 📄 The row and its fix: `CE-13359`.

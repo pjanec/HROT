@@ -723,6 +723,9 @@ namespace Hrot.Map.Common.Tests
                 Assert.Equal(crew, presets.Count);
                 Assert.All(presets, s => Assert.NotNull(db.GetByType(s.StartWith)));
                 if (crew > 0) Assert.Contains(presets, s => s.Role == Fdp.Toolkit.Behavior.Components.SeatRole.Driver);
+                // ⭐ CE-13351 (§19.1) — a police CAR is crewed by patrol policemen, never the civil Crew (📐 ir-dispatch: two civilians fled the blast instead of ringing it)
+                if (service == EmergencyService.Police && t.GetDescriptor<CarrierDefDto>()!.Seats.Count > 0 && type != TkbEntityTypes.Heli_Police)
+                    Assert.All(presets, s => Assert.Equal(TkbEntityTypes.Security_Patrol, s.StartWith));
                 Assert.True(dis.Add(t.DisType.ToString()), $"type {type} shares its DIS {t.DisType}");
             }
 

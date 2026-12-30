@@ -4236,6 +4236,37 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-13049</c> (the trench realism steer, row 3) — a <c>blast</c> cue's <c>victims</c>: only the bursts with a live unit of that name within
+    /// <c>within</c> m of its point when it burst count. A Squad 2 man 3 m from the first burst and 10 m from the second: within 5 m only the first counts,
+    /// so "never a burst with a friend within 5 m" fails at the first; without victims both count. The key is checked (an object, within 0..15, blast only).
+    /// 🔴 Red-proof: VictimsOk always true ⇒ the second burst counts too.
+    /// </summary>
+    [Fact]
+    public void CE13049_ABlastCue_NamesItsVictims_TheFriendsWithinItsRadius()
+    {
+        var w = new FakeWorld().Unit("Squad 2 A", 1, 100, 3).Unit("Squad 2 B", 2, 100, 100).Unit("Squad 1 X", 3, 100, 50);
+        foreach (var (id, x) in new[] { (1, 3d), (2, 100d), (3, 50d) })   // the position as the real dump writes it (an array)
+            w.Comps[id]["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(x, 0, 0) };
+        var checks = Parse("""{ "runFor": 10, "expect": [ {"name": "near friends", "on": "blast", "by": "*Squad 2 ", "victims": {"who": "*Squad 2 ", "within": 5}, "n": 2}, {"name": "never a friend in its radius", "never": {"on": "blast", "by": "*Squad 2 ", "victims": {"who": "*Squad 2 ", "within": 5}}}, {"name": "any burst", "on": "blast", "by": "*Squad 2 ", "n": 2}] }""", out var problems);
+        Assert.Empty(problems);
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(0);
+        w.BlastRows.Insert(0, new JsonObject { ["seq"] = 0, ["shooter"] = 2, ["burst"] = new JsonArray(0, 0, 0), ["effects"] = new JsonArray() });   // A 3 m off
+        book.Observe(1);
+        w.BlastRows.Insert(0, new JsonObject { ["seq"] = 1, ["shooter"] = 2, ["burst"] = new JsonArray(90, 0, 0), ["effects"] = new JsonArray() });  // B 10 m off
+        book.Observe(2);
+        book.Finish(10);
+        var v = book.Verdicts().ToDictionary(x => x.Name, x => x.Ok);
+        Assert.False(v["near friends"]);                  // only ONE burst had a friend within 5 m
+        Assert.False(v["never a friend in its radius"]);  // the first burst had one
+        Assert.True(v["any burst"]);                      // without victims both count
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "shot", "by": "A", "victims": {"who": "A", "within": 5}}] }""", out var bad1);
+        Assert.Contains(bad1, p => p.Contains("victims belongs to a blast cue", StringComparison.Ordinal));
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "blast", "by": "A", "victims": {"who": "A", "within": 40}}] }""", out var bad2);
+        Assert.Contains(bad2, p => p.Contains("victims is", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// ⭐ A held handle hashes as the unit it MEANS: the passenger points at "Technical" under index 2 in one run and index 3 in another
     /// (one entity created more before it — allocation order) and the golden is the SAME. 🔴 Red-proof: hash the raw value ⇒ different.
     /// </summary>

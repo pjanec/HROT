@@ -131,4 +131,14 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⚠⚠ **A nuance worth keeping, which only the two runs show:** `GcasCount >= 1` **passes on BOTH sides**, at t 9.5 s. ⛔ **Avoidance was never absent — it was LATE.** ⇒ the rows that discriminate are `MinAgl` and *still alive*; a row asking *"did GCAS fire?"* would have been **green on the broken build**. 📌 That is the same trap as the `exists` cue ship warned me about, in another dress.
 
+⭐⭐ **NEW HANDOFF TAKEN — `CE-14043`, the carrier jet (unreal-ig, the user live in Unreal): FIXED.** *"The jet jumps to the air high above the carrier and flutters there."* ⭐ The IG was drawing exactly what HROT sent: a sample saying **z 19.54, climbing at ~100 m/s**.
+
+📐 **Measured, not guessed — 341 frames, never varying:** `beforeZ=19.540 afterZ=21.290 dz=1.7500`. The aircraft was **anchored on her FLOOR** (`AboardMarking.Mark` took the ride anchor from the surface probe) while its own model seats it on its **GEAR** ⇒ `CarrySystem` put it down and `Rest` lifted it, every frame, and `StepVelocity` turned that fight into **1.75 m ÷ dt**. ⭐⭐ **That is why unreal-ig measured ~105 m/s and I measured 24–27**: the same 1.75 m over a different `dt` — not a flaky value, not two defects.
+
+⭐ **Fix:** probe at the floor, **anchor where the body is** (`Mark(..., anchorAt:)`), defaulting to the probe so the car and person callers are untouched — for them the two points were always the same. Rails **121/121** across CarrySystem, FrameReader, TrackMotion and FixedWingModel.
+
+⭐ **`nv-carrier-jet-launch` 4/4** with a new realism row, 🔴 **red-proved** (old anchor ⇒ fails at t 5.25 s, the moment it taxis). ⚠⚠ **The lesson: its three existing rows are about POSITION and all three stayed green through this defect, because the jet's z never moved.** It took a row about the VELOCITY — the same shape as the `exists` and `GcasCount` traps.
+
+📋 **`CE-14044` FILED, not fixed:** the jet turns a full circle on the deck before its run. Left alone deliberately — a realism question about the taxi, and folding it in would have made the red-proof meaningless.
+
 ⏳ **Next:** idle — the S4 handoff's four rows, CE-14042 and CE-6705 are all done; `ua-rpg-window` is with drone. — the S4 handoff's three rows (CE-13319, CE-13329, CE-13330) and CE-13320 are all done.

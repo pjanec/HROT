@@ -4007,7 +4007,8 @@
      "capability": "A squad assaults a trench: fire, grenade into it, get in and clear it",
      "mechanism": "infantry-tactics",
      "scenarios": [
-      "scenarios/demos/modern-front/front-trench-assault"
+      "scenarios/demos/modern-front/front-trench-assault",
+      "scenarios/demos/modern-front/front-trench-clear"
      ]
     },
     {
@@ -6895,7 +6896,8 @@
      "capability": "A bomb sets alight the burnable rooms within its ignition reach and the fire spreads through the house; the fire commander sends the engine to its stand and the crews put the fire out room by room",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/tests/ir-blast-fire"
+      "scenarios/tests/ir-blast-fire",
+      "scenarios/tests/ir-fire-response"
      ]
     },
     {
@@ -6905,6 +6907,15 @@
      "scenarios": [
       "scenarios/tests/ir-dispatch",
       "scenarios/tests/ir-command-handover"
+     ]
+    },
+    {
+     "id": "CITY-TRAFFIC-ACCIDENT",
+     "capability": "A traffic accident (one macro): two vehicles crash in the town's traffic and stay as wrecks, everyone aboard hurt by the crash; a passer-by who hears it phones it in; the dispatch HQ answers small - one police car, one ambulance, no cordon, no helicopter; the police close the wrecks' lane and wave the two sides past in turn, in the oncoming lane; the medics get the badly hurt driver out of his car and take him to the hospital; an engine comes only when a car burns",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-traffic-accident",
+      "scenarios/tests/ir-traffic-accident-fire"
      ]
     },
     {

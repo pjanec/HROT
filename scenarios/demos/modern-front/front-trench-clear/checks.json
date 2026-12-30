@@ -1,0 +1,97 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13049 (TrenchClear, docs/designs/modern-front/DESIGN_Trench_Fighting.md \u00a74a/\u00a74b, \u00a78 front-trench-clear). R-3130: realism rows strict; outcomes not judged strictly.",
+  "runFor": 480,
+  "golden": false,
+  "anchors": {
+    "redIn": {
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "FightingPositionOccupant.Depth",
+      "op": ">",
+      "value": 0.5
+    },
+    "past_c2": {
+      "on": "near",
+      "who": "*Squad 2 ",
+      "point": [
+        622.5,
+        101.7
+      ],
+      "within": 1.5
+    },
+    "past_c3": {
+      "on": "near",
+      "who": "*Squad 2 ",
+      "point": [
+        637.5,
+        108.3
+      ],
+      "within": 1.5
+    }
+  },
+  "expect": [
+    {
+      "name": "(1) an attacker gets into the trench (CE-13049 stage A)",
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "FightingPositionOccupant.Depth",
+      "op": ">",
+      "value": 0.5,
+      "before": 400
+    },
+    {
+      "name": "(2) a grenade bursts at the trench before the first attacker enters it",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "before": "redIn"
+    },
+    {
+      "name": "(3) once in, a grenade bursts ahead of the file (round a corner, stage B)",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "after": "redIn",
+      "before": "redIn+300",
+      "if": "redIn"
+    },
+    {
+      "name": "(4) the trench is cleared: no defender alive in a fighting position 300 s after entry (outcome)",
+      "never": {
+        "on": "field",
+        "who": "*Squad 1 ",
+        "path": "FightingPositionOccupant.Depth",
+        "op": ">",
+        "value": 0.5,
+        "fighting": true
+      },
+      "after": "redIn+300",
+      "if": "redIn"
+    },
+    {
+      "name": "(R3) realism: no attacker within 5 m of his own squad's burst (Trench Fighting steer row 3)",
+      "never": {
+        "on": "blast",
+        "by": "*Squad 2 ",
+        "victims": {
+          "who": "*Squad 2 ",
+          "within": 5
+        }
+      }
+    },
+    {
+      "name": "(R1) realism: a grenade bursts before the first attacker rounds the corner at (620,100)",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "after": "redIn",
+      "before": "past_c2",
+      "if": "past_c2"
+    },
+    {
+      "name": "(R1) realism: a grenade bursts before the first attacker rounds the corner at (635,110)",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "after": "past_c2",
+      "before": "past_c3",
+      "if": "past_c3"
+    }
+  ]
+}

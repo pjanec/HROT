@@ -289,6 +289,35 @@ public sealed class PedestriansPanicIntoCiviliansTests
         world.Dispose();
     }
 
+    /// <summary>⭐ CE-18111 (found running the Living City showcase) — a SUMO car whose id a live entity already holds is not made a second time; the same car under a NEW handle is remade once its old
+    /// replica is gone. 🔴 Red-proof: the live-id test dropped ⇒ "NetworkId 4242 already registered" thrown out of the mirror, which aborts the whole sim step, every step.</summary>
+    [Fact]
+    public void CE18111_ACar_IsNeverMadeOverALiveId()
+    {
+        var world = new EntityRepository();
+        TrafficRuntimeTests.RegisterReplicaComponents(world);
+        var body = world.CreateEntity();
+        world.AddComponent(body, new SimTransform { Rotation = Quaternion.Identity });
+        world.AddComponent(body, new PhysicsCollider { Radius = 0.4f, Height = 1.8f, CollisionLayer = 1 });
+        var map = new NetworkEntityMap();
+        var replicas = new TrafficReplicas(world, map, localNodeId: 3);
+        TrafficCarPose Car(uint index) => new(3, new Sim.Core.VehicleHandle(index, 1), "4242", 4242, (Fdp.Core.TkbTypeId)TkbEntityTypes.Urban_CivilianCar, 0u, 10f, 0f, 0f, 0f, 4.5f, 1.8f);
+
+        map.Register(4242, body);                             // the id is somebody's
+        int before = world.EntityCount;
+        replicas.Update(new[] { Car(1) });
+        Assert.Empty(replicas.Replicas);
+        Assert.Equal(before, world.EntityCount);              // nothing left behind
+
+        map.Unregister(4242, currentFrame: 0u);
+        replicas.Update(new[] { Car(1) });
+        Assert.Single(replicas.Replicas);
+        replicas.Update(new[] { Car(2) });                    // the same car, a new handle: the old replica goes first
+        replicas.Update(new[] { Car(2) });
+        Assert.Equal(2u, (uint)Assert.Single(replicas.Replicas).Key.Handle.Index);
+        world.Dispose();
+    }
+
     [Fact]
     public void K5_TheFright_IsTheCreationAttributes()
     {

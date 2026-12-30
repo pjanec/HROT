@@ -5,6 +5,7 @@ build-state: BUILT (2026-12-23; §5 the as-built)
 current-answer: §1 the rule table · §2 the diagrams · §3 tasks · §4 the scenarios · §5 AS BUILT
 stale-below: nothing
 related-designs:
+  - ../city-life/DESIGN_Living_City_Everyday_Calls.md — §9 the traffic accident: OWNS the staged crash, the small incident and the closed lane
   - ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md — §7.10a OWNS a MOVING BUILDING against a vehicle and a man (built: it stops; men pushed out or crushed); §7.10b is this design's seed — this design generalises its put-back to every ground vehicle
   - DESIGN_Checkpoint_And_Ramming.md — RM-1 OWNS a vehicle against a PERSON (VehicleImpactSystem: strike, run-over); RM-2 `RamTarget` is what drives a hull into another on purpose
   - ../../DESIGN_Vehicle_Breaching.md — OWNS a hull against a BARRIER (`contact-breach.json`, `ContactBreach`, the dozer's `BladeCut`); this design adds the vehicle columns to ITS table
@@ -140,3 +141,9 @@ wire.*
 
 Rejected: a floor speed for armoured hulls — a step at one speed is not physical and would still let a fast ram cost 100 %; the struck face's armour scales
 smoothly and reuses the one armour model.
+
+## AS BUILT — CE-13364: who is hurt aboard *(drone, `2026-12-30`)*
+
+⭐ A hull-to-hull contact now publishes `HitEffect.Collision` (it was `Kinetic`), and EVERYONE aboard loses the same SHARE of health as the hull (`EmbarkedStateSystem.CrashOccupants`). ⛔ Before,
+the bullet's rule applied: one man, 30 % of the time, the hull's absolute points. 📐 At 6 m/s closing a driver was untouched or dead. The contact is also a sound of its own, `SoundSourceClass.Crash`,
+heard 200 m. 📄 [Everyday Calls §9](../city-life/DESIGN_Living_City_Everyday_Calls.md).

@@ -81,11 +81,15 @@
     ]
    },
    "TkbIdentity": {
-    "TkbType": 176
+    "TkbType": 170
    },
    "EntityInfo": {
     "Name": "Engine 1",
     "ForceId": "Friend"
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "de6ac9a1-3c6c-4f33-bdc0-5629585e1a50",
+    "Designation": "Wingman"
    }
   },
   "0814d64f-c5b1-4409-a54d-3df7c34d42e2": {
@@ -112,6 +116,10 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   },
+   "UnitSubordinate": {
+    "CommanderGuid": "de6ac9a1-3c6c-4f33-bdc0-5629585e1a50",
+    "Designation": "Wingman"
    }
   },
   "de6ac9a1-3c6c-4f33-bdc0-5629585e1a50": {
@@ -138,13 +146,6 @@
    "Health": {
     "Current": 100,
     "Max": 100
-   },
-   "UnitRoster": {
-    "SubordinateEntities": [
-     "0814d64f-c5b1-4409-a54d-3df7c34d42e2",
-     "e72e34de-c10d-45a1-b80a-4efbdff13139"
-    ],
-    "Count": 2
    },
    "Behavior": {
     "Name": "FireResponse",

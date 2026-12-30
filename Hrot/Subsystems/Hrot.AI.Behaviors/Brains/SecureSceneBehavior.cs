@@ -68,6 +68,9 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>Where the incident is; valid when <see cref="HasScene"/> is 1, else the commander's own position is taken.</summary>
             public Vector3 Scene;
             public byte HasScene;
+            /// <summary>⭐ <c>CE-13360</c> — 1 ⇒ the incident's first-aid step is on (only the HQ's order sets it); <see cref="Ccs"/> is where the aider carries.</summary>
+            public byte FirstAid;
+            public Vector3 Ccs;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -96,6 +99,13 @@ namespace Hrot.AI.Behaviors.Brains
 
             /// <summary>⭐ §22.1e — 1 = the ask came back saying this node has NO road graph. Nothing is planned; ⛔ the circle is NOT ringed.</summary>
             public byte NoRoadGraph;
+            /// <summary>⭐ <c>CE-13360</c> — the man kept off the posts as first aider (0 = none), the casualty he was sent to, since when; the casualty ask.</summary>
+            public long AiderPacked, AidingPacked;
+            /// <summary>The post he left, + 1 (0 = he held none): he goes back to it.</summary>
+            public byte AidPost;
+            public SimInstant AidSince;
+            public EqsSensorHandle AidSensor;
+            public uint AidTick;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -121,6 +131,8 @@ namespace Hrot.AI.Behaviors.Brains
                 PostRadius   = authored.PostRadius > 0f ? authored.PostRadius : DefaultPostRadiusMetres,
                 Scene        = scene,
                 HasScene     = scene == Vector3.Zero ? (byte)0 : (byte)1,
+                FirstAid     = authored.FirstAid ? (byte)1 : (byte)0,   // ⭐ CE-13360
+                Ccs          = authored.Ccs.Local,
             };
             block.State = default;
 
@@ -181,6 +193,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Deactivate_Secure(ref SecureSceneParams p, ref SecureSceneState ws, Entity self, EntityRepository world)
         {
             if (ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId)) EqsChildSensor.Destroy(world, ws.Sensor.ChildId);
+            if (ws.AidSensor.IsValid && world.IsAlive(ws.AidSensor.ChildId)) EqsChildSensor.Destroy(world, ws.AidSensor.ChildId);   // ⭐ CE-13360
             ws = default;
         }
 
@@ -272,18 +285,39 @@ namespace Hrot.AI.Behaviors.Brains
             if (!world.HasComponent<UnitRoster>(self)) return;
             ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
 
+            // ⭐⭐ CE-3928 ② — a SMALL crew rings what it can hold: with fewer men than posts it mans the posts NEAREST THE SCENE (the first patrol's
+            //   inner perimeter), the rest wait for later units, and the scene is secure when every post it can man is held. ⛔ A full cordon (men
+            //   enough) is untouched: every post, in plan order. 📐 ir-dispatch: a patrol car's 2 men against an 8-post plan were never "secure".
+            // ⭐⭐ CE-13360 — the incident's first aider is off the posts while he treats and carries
+            var aider = FirstAid(ref p, ref ws, self, world, in roster);
+            int men = LiveMen(in roster, ref ws, world) - (aider.IsNull ? 0 : 1);
+            Span<bool> manned = stackalloc bool[MaxPosts];
+            int canMan = Math.Min(ws.Count, men);
+            NearestPosts(ref ws, canMan, manned);
             int held = 0;
             for (int k = 0; k < ws.Count; k++)
             {
                 var man = ws.ManOf[k] == 0 ? Entity.Null : new Entity((ulong)ws.ManOf[k]);
+                if (man.IsNull && !manned[k]) continue;   // ⭐ CE-3928 ② — a post beyond what the crew can man waits for more men
                 // ⭐ a man who is down frees his post — the next free man takes it, so a cordon heals
                 if (!man.IsNull && !CombatLife.IsAlive(world, man)) { ws.ManOf[k] = 0; ws.Stage[k] = 0; man = Entity.Null; }
 
                 if (man.IsNull)
                 {
-                    man = FreeMan(in roster, ref ws, world);
+                    man = FreeMan(in roster, ref ws, world, aider);
                     if (man.IsNull) continue;
                     ws.ManOf[k] = (long)man.PackedValue;
+                    // ⭐ CE-3928 ② — a crew still IN its car gets out first (the commander→member Disembark, SquadManeuverRunner.Dismount's seam);
+                    //   📐 ir-dispatch: the patrol's two men rode inside the car and a walk order never moved them
+                    if (Aboard(world, man)) { ws.Stage[k] = GettingOut; Send(world, man, BehaviorNames.Disembark, "{}"); continue; }
+                    ws.Stage[k] = 1;
+                    Send(world, man, BehaviorNames.MoveToLocation,
+                         MoveToLocationParamsJsonDto.Json(ws.PostX[k], ws.PostY[k], p.Speed, 1.0f));
+                    continue;
+                }
+                if (ws.Stage[k] == GettingOut)
+                {
+                    if (Aboard(world, man)) continue;   // still getting out
                     ws.Stage[k] = 1;
                     Send(world, man, BehaviorNames.MoveToLocation,
                          MoveToLocationParamsJsonDto.Json(ws.PostX[k], ws.PostY[k], p.Speed, 1.0f));
@@ -306,7 +340,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             // ⭐ PD-6 — secure only once EVERY post is held; one unmanned crossing and the cordon is not secure
             byte was = ws.Secure;
-            ws.Secure = (byte)(ws.Count > 0 && held == ws.Count ? 1 : 0);
+            ws.Secure = (byte)(ws.Count > 0 && canMan > 0 && held >= canMan ? 1 : 0);   // ⭐ CE-3928 ② — every post it can man (all of them, with men enough)
             // ⭐⭐ CE-13319 (PD-6) — SCENE SECURE IS REPORTED UP, on the ordinary report path, the moment it RISES (⛔ never every tick).
             //   📄 behaviors' NOTE_Behaviors_To_Aero_Secure_As_A_Progress_Report: the dispatch HQ (CE-13315) reads this group's row as
             //   Progress == ObjectiveSecure and moves the incident to Working. ⛔ No IncidentPicture is written here — one producer (§22.1a-bis).
@@ -328,19 +362,185 @@ namespace Hrot.AI.Behaviors.Brains
             state.Scene = new WorldPoint(ws.Scene.X, ws.Scene.Y, ws.Scene.Z);
         }
 
-        /// <summary>A live subordinate not already holding or walking to a post.</summary>
-        private static unsafe Entity FreeMan(in UnitRoster roster, ref SecureSceneState ws, EntityRepository world)
+        /// <summary>⭐ CE-3928 ② — a post's stage while its man gets out of the car (0 none · 1 walking · 2 held · 3 getting out).</summary>
+        public const byte GettingOut = 3;
+
+        private static bool Aboard(EntityRepository world, Entity man)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && world.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(man);
+
+        /// <summary>⭐ CE-3928 ② — the commander's live MEN: the people in its roster and the RIDERS of the vehicles in it (a station's car is the
+        /// roster entry and its crew ride in its seats — StationLaunch), counting a man already on a post once (a crewman who got out is no longer a rider).</summary>
+        private static unsafe int LiveMen(in UnitRoster roster, ref SecureSceneState ws, EntityRepository world)
         {
-            for (int i = 0; i < roster.Count; i++)
+            int n = 0;
+            for (int k = 0; k < ws.Count; k++)
+                if (ws.ManOf[k] != 0 && CombatLife.IsAlive(world, new Entity((ulong)ws.ManOf[k]))) n++;
+            int i = 0, seat = 0;
+            while (NextCandidate(in roster, world, ref i, ref seat, out var man))
+                if (!Assigned(ref ws, man)) n++;
+            return n;
+        }
+
+        /// <summary>⭐ CE-3928 ② — walks the candidates: each live roster entry that is not a vehicle, and each live rider of a roster vehicle (one that carries riders)
+        /// (its <see cref="Fdp.Toolkit.Behavior.Components.PassengerBuffer"/> — a declared stable read of the brain phase). No allocation.</summary>
+        private static bool NextCandidate(in UnitRoster roster, EntityRepository world, ref int i, ref int seat, out Entity man)
+        {
+            bool buffers = world.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            for (; i < roster.Count; i++, seat = 0)
             {
                 var sub = roster.SubordinateEntities[i];
-                if (sub.PackedValue == 0 || !CombatLife.IsAlive(world, sub)) continue;
-                bool taken = false;
-                for (int k = 0; k < ws.Count && !taken; k++) taken = ws.ManOf[k] == (long)sub.PackedValue;
-                if (!taken) return sub;
+                if (sub.PackedValue == 0 || !world.IsAlive(sub)) continue;
+                // a VEHICLE holds no post: its riders are the men; ⭐ every other roster entry is a man, as before. ⚠ A VEHICLE is its body class (not a
+                //   pedestrian) — never "it has a PassengerBuffer": a man carrying a casualty has one too (📐 ir-police-cordon's constables were counted as cars)
+                if (!buffers || !IsVehicle(world, sub) || !world.HasComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(sub))
+                {
+                    if (seat == 0 && CombatLife.IsAlive(world, sub)) { seat = 1; man = sub; return true; }
+                    continue;
+                }
+                if (VehicleRiders.Next(world, sub, ref seat, out man)) return true;   // ⭐ CE-13355 — every SEAT (the driver sits in seat 4), not the first Count
             }
+            man = Entity.Null;
+            return false;
+        }
+
+        /// <summary>⭐ CE-3928 ② — a vehicle: its body class is not a person's.</summary>
+        private static bool IsVehicle(EntityRepository world, Entity e)
+            => world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() && world.HasComponent<CarKinem.Core.VehicleParams>(e)
+               && world.GetComponentRO<CarKinem.Core.VehicleParams>(e).Class is not (CarKinem.Core.VehicleClass.Pedestrian or CarKinem.Core.VehicleClass.Quadruped);
+
+        private static unsafe bool Assigned(ref SecureSceneState ws, Entity man)
+        {
+            for (int k = 0; k < ws.Count; k++) if (ws.ManOf[k] == (long)man.PackedValue) return true;
+            return false;
+        }
+
+        /// <summary>⭐ CE-3928 ② — marks the <paramref name="count"/> posts nearest the scene (all of them when count covers the plan). A selection over at
+        /// most <see cref="MaxPosts"/> — no allocation.</summary>
+        private static unsafe void NearestPosts(ref SecureSceneState ws, int count, Span<bool> manned)
+        {
+            for (int k = 0; k < ws.Count; k++) manned[k] = count >= ws.Count;
+            if (count >= ws.Count) return;
+            for (int pick = 0; pick < count; pick++)
+            {
+                int best = -1; float bestD = float.MaxValue;
+                for (int k = 0; k < ws.Count; k++)
+                {
+                    if (manned[k]) continue;
+                    float d = (ws.PostX[k] - ws.Scene.X) * (ws.PostX[k] - ws.Scene.X) + (ws.PostY[k] - ws.Scene.Y) * (ws.PostY[k] - ws.Scene.Y);
+                    if (d < bestD) { bestD = d; best = k; }
+                }
+                if (best >= 0) manned[best] = true;
+            }
+        }
+
+        /// <summary>A live MAN (a person in the roster, or a rider of a roster vehicle — CE-3928 ②) not already holding or walking to a post.</summary>
+        private static Entity FreeMan(in UnitRoster roster, ref SecureSceneState ws, EntityRepository world, Entity aider = default)
+        {
+            int i = 0, seat = 0;
+            while (NextCandidate(in roster, world, ref i, ref seat, out var man))
+                if (!Assigned(ref ws, man) && !man.Equals(aider)) return man;   // ⭐ CE-13360 — the first aider holds no post
             return Entity.Null;
         }
+
+        /// <summary>⭐ <c>CE-13360</c> — the casualty ask's site, how near the CCS a man counts as delivered (m), and how long one first aid may take (s).</summary>
+        public const int AidSite = 0x13360001;
+        public const float AtCcsMetres = 6f, AidTimeoutSeconds = 240f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13360</c> (R-4466; 📄 DESIGN_Urban_Incident_Response §21.6e) — THE INCIDENT POLICE'S FIRST AID, a step of the HQ's own cordon order
+        /// (<see cref="SecureSceneParams.FirstAid"/>; ⛔ never an authored cordon, a riot line or a patrol): while an INCAPACITATED casualty (a P1) lies inside the cordon,
+        /// not at the CCS and not in a fire's danger (C3 stays the fire service's), the man NEAREST him is kept off the posts and ordered <c>CarryCasualty</c> to the CCS
+        /// — its own first step treats him (Stabilised: the bleeding stops), then it carries him (⛔ no new carry, no new treatment). One aider at a time; he goes
+        /// back to the posts when the man lies at the CCS, either of them is down, or <see cref="AidTimeoutSeconds"/> passes. Returns the aider, or Null.
+        /// ⭐ Parallel rules: orders only (the command seam) and its own blackboard; the casualties come from the EQS ask, their injury is a declared read.
+        /// </summary>
+        public static unsafe Entity FirstAid(ref SecureSceneParams p, ref SecureSceneState ws, Entity self, EntityRepository world, in UnitRoster roster)
+        {
+            if (p.FirstAid == 0 || ws.Planned == 0) return Entity.Null;
+            double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0d;
+            if (ws.AiderPacked != 0)
+            {
+                var held = new Entity((ulong)ws.AiderPacked);
+                var him = new Entity((ulong)ws.AidingPacked);
+                bool over = !world.IsAlive(held) || !CombatLife.IsAlive(world, held) || !world.IsAlive(him)
+                            || Fdp.Toolkit.Combat.Injury.StateOf(world, him) == Fdp.Toolkit.Combat.InjuryState.Dead
+                            || (AtCcs(world, him, p.Ccs) && !Carried(world, him)) || now - ws.AidSince > AidTimeoutSeconds;
+                if (!over) return held;
+                // ⭐ back to the post he left — 📐 a man out of the car is no longer its rider, so FreeMan never offers him again (ir-incident-medics: the aider
+                //   stood at the CCS for the rest of the run)
+                int post = ws.AidPost - 1;
+                if (post >= 0 && post < ws.Count && ws.ManOf[post] == 0 && world.IsAlive(held) && CombatLife.IsAlive(world, held))
+                {
+                    ws.ManOf[post] = ws.AiderPacked;
+                    ws.Stage[post] = 1;
+                    Send(world, held, BehaviorNames.MoveToLocation, MoveToLocationParamsJsonDto.Json(ws.PostX[post], ws.PostY[post], p.Speed, 1.0f));
+                }
+                ws.AiderPacked = 0; ws.AidingPacked = 0; ws.AidSince = default; ws.AidPost = 0;
+            }
+            if (!SquadManeuverRunner.AskTerrainAll(world, self, ref ws.AidSensor, ref ws.AidTick, FindCasualties.BlueprintId, AidSite, Outer(in p), self, ws.Scene,
+                                                   out var answers)) return Entity.Null;
+            var found = answers.GetSpanRO();
+            return Dispatch(ref p, ref ws, world, found, Math.Clamp(answers.Count, 0, found.Length), now);
+        }
+
+        /// <summary>⭐ <c>CE-13360</c> — from the casualty ask's answers (triage order: the incapacitated first, nearest first): the first P1 not carried, not at the CCS
+        /// and not in a fire's danger gets the cordon man nearest him, ordered to treat and carry him to the CCS. Returns that man, or Null.</summary>
+        public static unsafe Entity Dispatch(ref SecureSceneParams p, ref SecureSceneState ws, EntityRepository world, ReadOnlySpan<EqsResult> found, int count, double now)
+        {
+            var casualty = Entity.Null;
+            for (int i = 0; i < count && casualty.IsNull; i++)
+            {
+                var c = new Entity((ulong)found[i].EntityId);
+                if (!world.IsAlive(c) || Fdp.Toolkit.Combat.Injury.StateOf(world, c) != Fdp.Toolkit.Combat.InjuryState.Incapacitated) continue;   // P1 only
+                if (Carried(world, c) || AtCcs(world, c, p.Ccs)) continue;
+                var at = world.GetComponentRO<SimTransform>(c).Position;
+                if (ExtinguishBehavior.PriorityFire(world, now, at, FireResponseBehavior.DangerM, at, out _)) continue;   // ⛔ C3: in a fire's danger it is the firefighters'
+                casualty = c;
+            }
+            if (casualty.IsNull) return Entity.Null;
+            var where = world.GetComponentRO<SimTransform>(casualty).Position;
+            var aider = Entity.Null;
+            float best = float.MaxValue;
+            // ⭐ the men the cordon has OUT (its post table): 📐 a man who got out of the car is no longer its rider, so the roster walk never offers him
+            //   (ir-incident-medics: the casualty was found every tick and no aider ever was); ⛔ a man still in the car is not first on the casualty
+            for (int k = 0; k < ws.Count; k++)
+            {
+                if (ws.ManOf[k] == 0) continue;
+                var man = new Entity((ulong)ws.ManOf[k]);
+                if (!world.IsAlive(man) || !CombatLife.IsAlive(world, man) || Aboard(world, man) || !world.HasComponent<SimTransform>(man)) continue;
+                var m = world.GetComponentRO<SimTransform>(man).Position;
+                float d = Vector2.DistanceSquared(new Vector2(m.X, m.Y), new Vector2(where.X, where.Y));
+                if (d < best) { best = d; aider = man; }
+            }
+            if (aider.IsNull) return Entity.Null;
+            ws.AidPost = 0;
+            for (int k = 0; k < ws.Count; k++)
+                if (ws.ManOf[k] == (long)aider.PackedValue) { ws.ManOf[k] = 0; ws.Stage[k] = 0; ws.AidPost = (byte)(k + 1); }   // his post waits for him
+            Send(world, aider, BehaviorNames.CarryCasualty, AidJson(world, casualty, p.Ccs));
+            ws.AiderPacked = (long)aider.PackedValue;
+            ws.AidingPacked = (long)casualty.PackedValue;
+            ws.AidSince = (SimInstant)now;
+            return aider;
+        }
+
+        /// <summary>⭐ <c>CE-13360</c> — the first aider's order, serialised from the real DTO: TREAT him first (<c>treatSeconds</c>, the one treatment step — 📐 without
+        /// it he was carried to the CCS still bleeding and died there), then carry him on the shoulder to the CCS and put him down.</summary>
+        public static string AidJson(EntityRepository world, Entity casualty, Vector3 ccs)
+            => System.Text.Json.JsonSerializer.Serialize(new CarryCasualtyParamsJsonDto
+            {
+                Casualty = Fdp.Toolkit.Replication.EntityRef.Of(world, casualty), X = ccs.X, Y = ccs.Y,
+                Carry = true, TreatSeconds = TreatCasualtyNodes.DefaultTreatSeconds,
+            }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+
+        private static bool AtCcs(EntityRepository world, Entity man, Vector3 ccs)
+        {
+            if (!world.HasComponent<SimTransform>(man)) return false;
+            var at = world.GetComponentRO<SimTransform>(man).Position;
+            return Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(ccs.X, ccs.Y)) <= AtCcsMetres;
+        }
+
+        private static bool Carried(EntityRepository world, Entity man)
+            => world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(man);
 
         /// <summary>⭐ §22.1b — the commander→member seam: a named behaviour with its authored JSON, published as a COMMAND (never a write).</summary>
         private static void Send(EntityRepository world, Entity man, string behaviour, string json)

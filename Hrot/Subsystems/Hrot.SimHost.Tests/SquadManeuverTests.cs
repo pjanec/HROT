@@ -145,6 +145,10 @@ namespace Hrot.SimHost.Tests
             public Vector3[]? Holes = Array.Empty<Vector3>();
             /// <summary>⭐ <c>CE-13015</c> — when set, the hole answer is computed from the ASKER's position (overrides <see cref="Holes"/>' points).</summary>
             public Func<Vector3, Vector3[]>? HolesNear;
+            /// <summary>⭐ CE-13049 stage B — the trench-ahead ask (CE-13043's <c>TrenchAhead</c>): the answer for (the asker's position, the point he asks toward).</summary>
+            public Func<Vector3, Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? TrenchAheadOf;
+            /// <summary>⭐ CE-13049 — the trench-corners-near ask (CE-13043's <c>TrenchCornersNear</c>: every leg at the vertices near the asker, both ways), for the asker's position.</summary>
+            public Func<Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? TrenchNearOf;
 
             /// <summary>⭐ <c>CE-6605</c> (R-4437) — the answer the march's works ask gets at once (standing in for SimHost's FindFightingPosition at the objective):
             /// none by default (the objective is not in the works ⇒ over the top, as ruled); null = never answered (the ask's give-up).</summary>
@@ -164,11 +168,38 @@ namespace Hrot.SimHost.Tests
 
             private void AnswerHoles()
             {
-                if (Holes == null) return;
-                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, SquadDefendPlay.HoleSite);
+                AnswerHoles(SquadDefendPlay.HoleSite);
+                AnswerHoles(TrenchClearPlay.BaySite);   // ⭐ CE-13049 — the trench assault's bay ask, answered the same way
+                AnswerTrenchAhead();
+            }
+
+            private void AnswerTrenchAhead()
+            {
+                AnswerTrench(TrenchClearPlay.CornerSite, TrenchAheadOf == null ? null : (from, toward) => TrenchAheadOf(from, toward));
+                AnswerTrench(TrenchClearPlay.BackSite, TrenchNearOf == null ? null : (from, _) => TrenchNearOf(from));
+            }
+
+            private void AnswerTrench(int site, Func<Vector3, Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? of)
+            {
+                if (of == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, site);
                 if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
                     || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
-                var answer = Holes;
+                ref readonly var q = ref Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child);
+                var answer = of(Repo.GetComponentRO<SimTransform>(q.ContextSlot0).Position, q.ContextPoint1);
+                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = answer.Length, LastUpdateTick = ++_trenchTick };
+                for (int i = 0; i < answer.Length; i++) buf.GetSpanRW()[i] = answer[i];
+                Repo.SetComponent(child, buf);
+            }
+            private uint _trenchTick = 100;
+
+            private void AnswerHoles(int site)
+            {
+                if (Holes == null && HolesNear == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, site);
+                if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
+                    || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
+                var answer = Holes ?? Array.Empty<Vector3>();
                 if (HolesNear != null)   // ⭐ CE-13015 — the solver's answer depends on who asks (slot 0): the bays nearest him
                 {
                     ref readonly var q = ref Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child);
@@ -5567,6 +5598,8 @@ namespace Hrot.SimHost.Tests
         // ── ⭐ CE-13315 (Urban Incident §21.4) — the dispatch HQ answers a call from its stations ──────────────────────────────
 
         private const long CallAmbulance = 990_176, CallPoliceCar = 990_166, CallHospital = 990_660, CallPoliceStation = 990_662;
+        private const long CallFireEngine = 990_170, CallFireStation = 990_661;   // ⭐ CE-13356
+        private const long CallPoliceHeli = 990_428, CallNewsHeli = 990_429, CallNewsStation = 990_663;   // ⭐ CE-13357
 
         /// <summary>The emergency types in the HQ world's TKB: two vehicles and two stations.</summary>
         private static void EmergencyTypes(Platoon p)
@@ -5577,9 +5610,13 @@ namespace Hrot.SimHost.Tests
                      {
                          (CallAmbulance, Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, true), (CallPoliceCar, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, true),
                          (CallHospital, Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance, false), (CallPoliceStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, false),
+                         (CallFireEngine, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, true), (CallFireStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.Fire, false),
+                         (CallPoliceHeli, Fdp.Toolkit.Tkb.Domain.EmergencyService.Police, true), (CallNewsHeli, Fdp.Toolkit.Tkb.Domain.EmergencyService.News, true),
+                         (CallNewsStation, Fdp.Toolkit.Tkb.Domain.EmergencyService.News, false),
                      })
             {
                 var t = new Fdp.Interfaces.TkbTemplate($"test emergency {type}", type);
+                if (type is CallPoliceHeli or CallNewsHeli) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.LocomotionDto { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
                 if (vehicle) t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto { Service = service });
                 else t.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { Service = service });
                 db.Register(t);
@@ -5683,6 +5720,120 @@ namespace Hrot.SimHost.Tests
             p.S.Pause(6.0);
             p.Ticks(8);
             Assert.Equal(2, p.OrdersTo(near, BehaviorNames.StationLaunch));   // still nothing came: asked again
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13356</c> (§21.4 "then a Fire station", §16b) — a FireService call with no engine free ⇒ the nearest FIRE station launches one (a police
+        /// station nearer still is not asked); when its group joins, the GROUP is the fire service and is ordered <c>FireResponse</c> naming its engine — ⛔ no
+        /// <c>Firefight</c> straight at the engine. 🔴 Red-proofs (compiling): the station fallback dropped ⇒ no launch · <c>KindOf</c> without the Fire service
+        /// ⇒ the group is a ground unit and nothing answers the call · the group branch dropped ⇒ a Firefight to the group.
+        /// </summary>
+        [Fact]
+        public void CE13356_AFireCall_NoEngineFree_TheFireStationLaunchesOne_AndItsGroupGetsFireResponse()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var house = new Vector3(0f, 1000f, 0f);
+            var fire = Station(p, CallFireStation, CallFireEngine, new Vector3(0f, 600f, 0f));
+            var police = Station(p, CallPoliceStation, CallPoliceCar, new Vector3(0f, 990f, 0f));
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.FireService, house);
+            p.Ticks(8);
+            Assert.Equal((1, 0), (p.OrdersTo(fire, BehaviorNames.StationLaunch), p.OrdersTo(police, BehaviorNames.StationLaunch)));
+            Assert.Equal((CallFireEngine, 1), (LaunchOrderTo(p, fire).Type, LaunchOrderTo(p, fire).Count));
+
+            var engine = EmergencyGroup(p, CallFireEngine);   // the launched engine's group joins the HQ
+            var roster = p.S.Repo.GetComponent<UnitRoster>(p.S.Commander);
+            var group = roster.SubordinateEntities[roster.Count - 1];
+            Assert.Equal(SupportAsset.FireService, SupportCommandBehavior.KindOf(p.S.Repo, group));
+            p.Ticks(8);
+            Assert.Equal((1, 0, 0), (p.OrdersTo(group, BehaviorNames.FireResponse), p.OrdersTo(group, BehaviorNames.Firefight), p.OrdersTo(engine, BehaviorNames.Firefight)));
+            var order = System.Text.Json.JsonSerializer.Deserialize<Hrot.AI.Behaviors.Orders.FireResponseOrder>(
+                p.S.Orders.Last(o => o.Entity.Equals(group) && o.IntentId == BehaviorNames.FireResponse).JsonParams,
+                Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.Equal(NetId(p, engine), order.Engine.Ref.NetworkId);
+            Near(house, order.Scene, "the fire");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13357</c> (§23.3, PD-1 / PD-2) — once the incident opens, the police station holding a HELICOPTER launches it (⛔ never the car for this),
+        /// and so does a news station; each, when its group joins, is ordered <c>WatchOrbit</c> over the incident point ONCE — the police on PD-1's ring (the
+        /// play's defaults), the news machine wider, higher and stood off. A road call never takes the helicopter. 🔴 Red-proofs (compiling): the air filter in
+        /// <c>NearestStation</c> dropped ⇒ the car is launched to watch · <c>IsAircraft</c> out of <c>FreeVehicle</c> ⇒ the helicopter gets the road run ·
+        /// the once-flag dropped ⇒ a second orbit order.
+        /// </summary>
+        [Fact]
+        public void CE13357_AnIncident_ThePoliceAndNewsHelicoptersLaunch_AndWatchIt_TheRoadRunTakesTheCar()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var police = Station(p, CallPoliceStation, CallPoliceCar, new Vector3(0f, 700f, 0f));
+            repo.SetComponent(police, Fdp.Toolkit.Motion.DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            { Entries = new() { new() { Type = CallPoliceCar, Count = 2 }, new() { Type = CallPoliceHeli, Count = 1 } } }));   // its cars FIRST, then its helicopter
+            var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
+            var (_, car) = Responder(p, CallPoliceCar, new Vector3(0f, 900f, 0f));
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(8);
+            Assert.Equal((1, 1), (p.OrdersTo(police, BehaviorNames.StationLaunch), p.OrdersTo(news, BehaviorNames.StationLaunch)));
+            Assert.Equal((CallPoliceHeli, CallNewsHeli), (LaunchOrderTo(p, police).Type, LaunchOrderTo(p, news).Type));
+
+            var heliGroups = new System.Collections.Generic.List<Entity>();
+            Entity Heli(long type)
+            {
+                var v = EmergencyGroup(p, type);
+                var r = repo.GetComponent<UnitRoster>(p.S.Commander);
+                heliGroups.Add(r.SubordinateEntities[r.Count - 1]);
+                repo.AddComponent(v, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft });
+                repo.AddComponent(v, new SimTransform { Position = Blast + new Vector3(0f, -30f, 10f), Rotation = System.Numerics.Quaternion.Identity });   // nearer the blast than the car
+                return v;
+            }
+            var policeHeli = Heli(CallPoliceHeli);
+            var newsHeli = Heli(CallNewsHeli);
+            SceneTimesOut(p);
+            p.Ticks(8);
+            Assert.Equal((1, 1), (p.OrdersTo(policeHeli, BehaviorNames.WatchOrbit), p.OrdersTo(newsHeli, BehaviorNames.WatchOrbit)));
+            Assert.Equal(0, p.OrdersTo(policeHeli, BehaviorNames.EmergencyRun));   // ⭐ the road run is the car's
+            Assert.True(p.OrdersTo(car, BehaviorNames.EmergencyRun) >= 1, "the car takes the road run");
+            WatchOrbitOrder Orbit(Entity h) => System.Text.Json.JsonSerializer.Deserialize<WatchOrbitOrder>(
+                p.S.Orders.Last(o => o.Entity.Equals(h) && o.IntentId == BehaviorNames.WatchOrbit).JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            var (po, no) = (Orbit(policeHeli), Orbit(newsHeli));
+            Near(Blast, po.Scene, "the police watch the incident");
+            Assert.Equal((0f, 0f, 0f), (po.RadiusM, po.HeightAgl, po.StandoffM));   // PD-1's police ring = the play's defaults
+            Assert.Equal((SupportCommandBehavior.NewsOrbitRadiusM, SupportCommandBehavior.NewsOrbitHeightAgl, SupportCommandBehavior.NewsOrbitStandoffM), (no.RadiusM, no.HeightAgl, no.StandoffM));
+            p.Ticks(8);
+            Assert.Equal((1, 1), (p.OrdersTo(policeHeli, BehaviorNames.WatchOrbit), p.OrdersTo(newsHeli, BehaviorNames.WatchOrbit)));   // once
+
+            Drive(p, policeHeli, Blast);   // ⭐ overhead the scene: it watches, it never becomes the police lead
+            p.Ticks(4);
+            Assert.NotEqual(NetId(p, heliGroups[0]), Incident(p).PoliceLeadNetId);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13357</c> — ONE station, two launches wanted at once (the road call's car and the watching helicopter): the car's goes first and the
+        /// helicopter's only once the station is off that order — ⛔ never both in one breath, where the second REPLACES the first (📐 the car came 25 s late
+        /// and stood in the jam). 🔴 Red-proof (compiling): the busy / just-ordered test out of <c>Launch</c> ⇒ both orders at once.
+        /// </summary>
+        [Fact]
+        public void CE13357_OneStation_TheCarLaunchesFirst_TheHelicopterAfter_NeverOverwritingIt()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var repo = p.S.Repo;
+            var police = Station(p, CallPoliceStation, CallPoliceCar, new Vector3(0f, 700f, 0f));
+            repo.SetComponent(police, Fdp.Toolkit.Motion.DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto
+            { Entries = new() { new() { Type = CallPoliceCar, Count = 2 }, new() { Type = CallPoliceHeli, Count = 1 } } }));
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(4);
+            Assert.Equal(1, p.OrdersTo(police, BehaviorNames.StationLaunch));
+            Assert.Equal(CallPoliceCar, LaunchOrderTo(p, police).Type);   // the road call first
+            p.S.Pause(SupportCommandBehavior.OrderGraceSeconds + 0.5);
+            p.Ticks(4);
+            Assert.Equal(2, p.OrdersTo(police, BehaviorNames.StationLaunch));
+            Assert.Equal(CallPoliceHeli, LaunchOrderTo(p, police).Type);   // then the helicopter
         }
 
         /// <summary>
@@ -5940,6 +6091,7 @@ namespace Hrot.SimHost.Tests
             var toPolice = RunTo(p, police);
             var toAmbulance = RunTo(p, ambulance);
             Assert.Equal((1, 0), (toPolice.CalledIn, toAmbulance.CalledIn));
+            Assert.Equal((0, 1), (toPolice.WaitsForCasualty, toAmbulance.WaitsForCasualty));   // ⭐ CE-13355 — only the ambulance holds its stand for a casualty
             Near(rvp, toPolice.Rvp, "police rvp"); Near(rvp, toAmbulance.Rvp, "ambulance rvp");
             Near(rvp, toAmbulance.ExitRoad, "exit");
             Near(policeStand, toPolice.Stand, "police stand");
@@ -5963,6 +6115,117 @@ namespace Hrot.SimHost.Tests
             p.S.Pause(5.0);
             p.Ticks(8);
             Assert.Equal(2, p.OrdersTo(ambulance, BehaviorNames.EmergencyRun));
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — ONE "traffic accident, one hurt" call: the police AND the ambulance go, both called
+        /// in at once, their stands before and past the wrecks in the wrecks' lane; the police group closes that lane once its car is near; work starts with the first on
+        /// scene; no helicopter is launched; a second caller brings nobody more. 🔴 Red-proofs (compiling): Split asks again on a known accident ⇒ a second request ·
+        /// the Helicopters gate dropped ⇒ the station launches one · CalledIn without the accident term ⇒ the ambulance waits · AccidentStands not called ⇒ no run.
+        /// </summary>
+        [Fact]
+        public void CE13364_ATrafficAccident_IsASmallIncident()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (_, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
+            if (!repo.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) repo.RegisterComponent<CarKinem.Core.VehicleParams>();
+            // two cars facing +X, the rear one 5 m behind the front one, both damaged and standing
+            foreach (float x in new[] { 0f, -5f })
+            {
+                var car = repo.CreateEntity();
+                repo.AddComponent(car, new SimTransform { Position = Blast + new Vector3(x, 0f, 0f), Rotation = Quaternion.Identity });
+                repo.AddComponent(car, new CarKinem.Core.VehicleParams { Length = 4f, Width = 2f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+                repo.AddComponent(car, new Fdp.Toolkit.Combat.Components.Health { Current = 180f, Max = 300f });
+            }
+            void Call() => p.Report(p.S.Members[0], new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)Fdp.Toolkit.Squad.Command.RequestKind.TrafficAccident, At = Blast, Wia = 1,
+            });
+            Call();
+            p.Ticks(3);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.TrafficAccident, Incident(p).Kind);
+            p.Ticks(6);   // nothing is asked of the scene plan: the wrecks say where to stand
+
+            var toPolice = RunTo(p, police);
+            var toAmbulance = RunTo(p, ambulance);
+            Near(toAmbulance.Stand, toAmbulance.Rvp, "no rendezvous outside");
+            Assert.Equal((1, 1), (toPolice.CalledIn, toAmbulance.CalledIn));
+            Near(Blast + new Vector3(-7f - IncidentScene.AccidentStandM, 0f, 0f), toPolice.Stand, "police: before the rear car");
+            Near(Blast + new Vector3(2f + IncidentScene.AccidentStandM, 0f, 0f), toAmbulance.Stand, "ambulance: past the front car");
+            Assert.Equal(0, p.OrdersTo(policeGroup, BehaviorNames.CloseLane));   // still far away
+
+            Running(p, ambulance, BehaviorNames.EmergencyRun);
+            Running(p, police, BehaviorNames.EmergencyRun);
+            Drive(p, police, toPolice.Stand);
+            p.Ticks(6);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal((1, 0), (p.OrdersTo(policeGroup, BehaviorNames.CloseLane), p.OrdersTo(policeGroup, BehaviorNames.SecureScene)));
+            Assert.Equal(0, Requests());
+            Call();
+            p.Ticks(4);
+            Assert.Equal(0, Requests());   // the same accident: nobody more is asked for
+            Assert.Equal((1, 1), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(police, BehaviorNames.EmergencyRun)));
+            Assert.Equal(0, p.OrdersTo(news, BehaviorNames.StationLaunch));   // nobody watches it from the air
+            int Requests() => repo.GetComponentRO<Fdp.Toolkit.Squad.Command.CommandPicture>(p.S.Commander).Requests.Count;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13355</c> (§3 <i>HQ -&gt;&gt; Amb: MedicalResponse</i>, §21.8) — once the incident is Working and the ambulance stands at its stand, EVERY
+        /// live rider of it (seat 0 and the driver's seat 4 — a slot is a seat, never compacted) is ordered <c>MedicalResponse</c> round the incident
+        /// point with HIS OWN ambulance as the vehicle, ONCE; nobody before it is on its stand. 🔴 Red-proofs (compiling): <c>OrderMedics</c> not called ⇒
+        /// no order · the rider loop to <c>Count</c> ⇒ the seat-4 man gets none · the once-check dropped ⇒ an order every tick.
+        /// </summary>
+        [Fact]
+        public void CE13355_AtItsStand_TheAmbulancesCrew_AreOrderedToWorkTheScene_WithTheirOwnAmbulance_Once()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (_, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<PassengerBuffer>()) repo.RegisterComponent<PassengerBuffer>();
+            Entity medic = repo.CreateEntity(), driver = repo.CreateEntity();
+            var crew = new PassengerBuffer { Count = 2 };
+            crew.Passengers[0] = medic;
+            crew.Passengers[4] = driver;   // ⭐ the driver's seat, after the passenger seats
+            repo.AddComponent(ambulance, crew);
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Casevac, Blast);
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            p.Ticks(3);
+            var ambulanceStand = Blast + new Vector3(-20f, 0f, 0f);
+            AnswerScene(p, IncidentScene.RendezvousSite, new Vector3(0f, 750f, 0f));
+            AnswerScene(p, IncidentScene.PoliceStandSite, Blast + new Vector3(10f, 0f, 0f));
+            p.Ticks(3);
+            AnswerScene(p, IncidentScene.AmbulanceStandSite, ambulanceStand);
+            p.Ticks(4);
+            Drive(p, police, Blast);
+            p.Ticks(4);
+            p.Report(policeGroup, new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Progress, Subtype = (byte)Fdp.Toolkit.Squad.Command.ProgressKind.ObjectiveSecure,
+            });
+            p.Ticks(4);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal((0, 0), (p.OrdersTo(medic, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));   // not on its stand yet
+
+            Drive(p, ambulance, ambulanceStand);
+            p.Ticks(4);
+            Assert.Equal((1, 1), (p.OrdersTo(medic, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));
+            var order = System.Text.Json.JsonSerializer.Deserialize<MedicalResponseParamsJsonDto>(
+                p.S.Orders.Last(o => o.Entity.Equals(driver) && o.IntentId == BehaviorNames.MedicalResponse).JsonParams,
+                Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+            Assert.Equal(NetId(p, ambulance), order.Vehicle.Ref.NetworkId);   // ⭐ his OWN ambulance
+            Near(Blast, order.Scene, "the incident point");
+            p.Ticks(8);
+            Assert.Equal((1, 1), (p.OrdersTo(medic, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));   // once
         }
 
         /// <summary>
@@ -7606,6 +7869,191 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>Time passes: <paramref name="seconds"/> of 16 ms frames (⚠ not <c>Ticks(s, n)</c>, which counts FRAMES).</summary>
         private static void TickFor(Squad s, double seconds) { for (int i = 0; i < (int)(seconds / 0.016) + 1; i++) s.Tick(); }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> / <c>CE-13018</c> (Trench Fighting §4a, stage A) — four AssaultRiflemen 30 m short of an enemy in a trench (three bays,
+        /// 1.5 m deep, the bay ask answered at the enemy): #2 goes to a point 8 m back from the ENTRY bay (the bay nearest the squad) and throws an
+        /// M67 (his frag mount) at its floor; the file holds until the bang; then each man gets a HOLE post at a bay (the climb in, CE-13040), #1 the
+        /// entry bay; #1 in it ⇒ the squad is in the trench. First the whole file closes up to a line 8 m short of the entry bay (Approach). ✅ Red-proofs:
+        /// the bang wait dropped ⇒ the posts before the bang; Hole left off ⇒ no climb; the approach skipped ⇒ #2 walks up alone.
+        /// </summary>
+        [Fact]
+        public void CE13049_TrenchClear_AGrenadeAtTheEntryBay_ThenTheFileJumpsIn_EachOnAHolePost()
+        {
+            var s = new Squad(members: 4);
+            AssaultRiflemen(s);
+            var bays = new[] { new Vector3(30f, 0f, -1.5f), new Vector3(32.5f, 0f, -1.5f), new Vector3(35f, 0f, -1.5f) };
+            s.HolesNear = _ => bays;
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(32f, 0f, -1.5f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
+            Assert.True(GrenadeCheck.Carried(s.Repo, s.Members[1], RoomGrenadeKind.Fragmentation, out int frag, out _, out _), "#2 carries M67s");
+            s.Order("{}", BehaviorNames.TrenchClear);
+            TickFor(s, 0.5);
+            Assert.Equal(TrenchClearManeuver.PhaseGrenade, s.Phase);
+            // ⭐ APPROACH — the whole file closes up to a line 8 m short of the entry bay, square to it, before anyone throws
+            for (int k = 0; k < 4; k++)
+            {
+                var to = AdvanceOf(s, s.Members[k]);
+                Assert.InRange(to.X, 21f, 23f);
+                Assert.Equal(-(k - 1.5f) * TrenchClearPlay.ApproachSpacingMetres, to.Y, 1);   // a line square to the bay, #1 to #4 spaced 2.5 m
+                s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f));
+            }
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);
+            TickFor(s, 0.2);
+            var throwFrom = AdvanceOf(s, s.Members[1]);
+            Assert.InRange(Vector3.Distance(new Vector3(throwFrom.X, throwFrom.Y, 0f), new Vector3(30f, 0f, 0f)), 7.5f, 8.5f);
+            Assert.True(throwFrom.X < 30f, "thrown from the squad's side of the entry bay");
+            s.Teleport(s.Members[1], new Vector3(throwFrom.X, throwFrom.Y, 0f));
+            TickFor(s, 0.1);
+            var fire = FireOf(s, s.Members[1]);
+            Assert.Equal(frag, fire.Mount);
+            Assert.Equal(1, fire.Rounds);
+            Assert.InRange(fire.X, 29.9f, 30.1f);
+            var mount = Fdp.Toolkit.Combat.PersonHands.MountEntity(s.Repo, s.Members[1], frag);
+            s.Repo.GetComponentRW<Fdp.Toolkit.Combat.Components.WeaponState>(mount).Ammo--;   // the throw
+            var m67 = Fdp.Toolkit.Tkb.Parameters.ParameterResolver.Warhead(s.Repo.GetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(), TkbEntityTypes.Munition_M67Grenade).Warhead!;
+            double bang = (m67.FuzeDelayS > 0f ? m67.FuzeDelayS : 1.5f) + 8.0 / TrenchClearPlay.ThrowSpeed + TrenchClearPlay.AfterBangSeconds;
+            TickFor(s, bang - 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseGrenade, s.Phase);   // the file holds for the bang (the fuze + the flight)
+            TickFor(s, 0.6);
+            Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);
+            var lead = PostureOf(s, s.Members[0]);
+            Assert.True(lead.Post.Hole, "#1's post is a hole: his move may climb in");
+            Near(bays[0], lead.Post.Point, "#1 to the entry bay");
+            for (int k = 1; k < 4; k++) Assert.True(PostureOf(s, s.Members[k]).Post.Hole, $"man {k} jumps in too");
+            Near(bays[1], PostureOf(s, s.Members[1]).Post.Point, "#2 the next bay");
+            TickFor(s, 0.1);
+            Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);   // on the ground beside it is not IN it
+            s.Teleport(s.Members[0], bays[0]);
+            InAFightingPosition(s, s.Members[0], bays[0]);
+            TickFor(s, 0.1);
+            Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
+        }
+
+        private static Fdp.Toolkit.Spatial.Eqs.EqsResult TrenchVertex(Vector3 at, Fdp.Toolkit.Spatial.Eqs.CoverKind kind, Vector2 leg, float score) => new()
+        {
+            PositionX = at.X, PositionY = at.Y, PositionZ = at.Z, Score = score, EntityId = 0,
+            Kind = Fdp.Toolkit.Spatial.Eqs.EqsResult.EncodeKind(kind), SignatureToken = Fdp.Toolkit.Terrain.TrenchSections.EncodeHeading(leg),
+        };
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> stage B (Trench Fighting §4; CE-13043's <c>TrenchAhead</c>) — in the trench, the file walks it corner by corner: #1 asks the
+        /// corner ahead, holds 9 m short of it (the rest where he asked from, all kept to the works), no enemy known near it ⇒ straight round it onto the
+        /// leg AWAY from him (never back along his own), asks again; the next answer is the trench's END ⇒ he goes there and the trench is cleared
+        /// (Success). ✅ Red-proofs: the back-leg filter dropped ⇒ he turns back; KeepToWorks off ⇒ the file climbs out.
+        /// </summary>
+        [Fact]
+        public void CE13049_StageB_TheFileWalksTheTrench_CornerByCorner_ToItsEnd()
+        {
+            var s = new Squad(members: 4);
+            var bays = new[] { new Vector3(30f, 0f, -1.5f), new Vector3(32.5f, 0f, -1.5f), new Vector3(35f, 0f, -1.5f), new Vector3(37.5f, 0f, -1.5f) };
+            s.HolesNear = _ => bays;
+            var corner = new Vector3(42f, 0f, -1.5f);
+            var end = new Vector3(42f, 15f, -1.5f);
+            // ⭐ as CE-13043 answers: TrenchAhead NEVER the leg he came by (an end's only leg excepted); TrenchCornersNear every leg, both ways
+            s.TrenchAheadOf = (from, toward) => from.Y < 2f
+                ? new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) }     // the leg round it
+                : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(0f, -1f), 25f) };
+            s.TrenchNearOf = from => from.Y < 2f
+                ? new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(-1f, 0f), 30f),     // back along his leg
+                          TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) }
+                : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(0f, -1f), 25f),
+                          TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 27f) };
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(32f, 0f, -1.5f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
+            s.Order("{}", BehaviorNames.TrenchClear);
+            TickFor(s, 0.5);
+            for (int k = 0; k < 4; k++) { var to = AdvanceOf(s, s.Members[k]); s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f)); }   // the approach
+            TickFor(s, 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);   // none carries a grenade here: straight in
+            for (int k = 0; k < 4; k++) { s.Teleport(s.Members[k], bays[k]); InAFightingPosition(s, s.Members[k], bays[k]); }
+            TickFor(s, 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
+            var hold = AdvanceToOf(s, s.Members[0]);
+            Near(new Vector3(33f, 0f, -1.5f), hold.Objective, "#1 holds 9 m short of the corner (past an M67's 7.6 m lethal radius)");
+            Assert.Equal(1, hold.KeepToWorks);
+            Near(new Vector3(30.5f, 0f, -1.5f), AdvanceToOf(s, s.Members[2]).Objective, "the file stacks behind #1 ON the leg it came by (2.5 m behind the hold)");
+            Assert.Equal(1, AdvanceToOf(s, s.Members[2]).KeepToWorks);
+            s.Teleport(s.Members[0], new Vector3(33f, 0f, -1.5f));
+            TickFor(s, 0.3);
+            Near(new Vector3(42f, 3f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "round the corner onto the leg away from him");
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);   // nobody here carries a grenade: straight round
+            s.Teleport(s.Members[0], new Vector3(42f, 3f, -1.5f));
+            TickFor(s, 0.3);
+            Near(new Vector3(42f, 6f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "on toward the trench's end: holds 9 m short of it too");
+            s.Teleport(s.Members[0], new Vector3(42f, 6f, -1.5f));
+            TickFor(s, 0.3);
+            Near(end, AdvanceToOf(s, s.Members[0]).Objective, "then into the end bay itself — its last 6 m are cleared, not assumed");
+            s.Teleport(s.Members[0], end);
+            bool done = false; Fbt.NodeStatus result = default;
+            for (int i = 0; i < 30 && !done; i++) { s.Tick(); done = s.Finished(out result); }
+            Assert.True(done, "the trench's end reached: cleared");
+            Assert.Equal(Fbt.NodeStatus.Success, result);
+        }
+
+        /// <summary>⭐ CE-13049 — the man holds the fighting position at <paramref name="at"/> (what the fighting-position system marks on him there).</summary>
+        private static void InAFightingPosition(Squad s, Entity m, Vector3 at)
+        {
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            s.Repo.AddComponent(m, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at, LipFacing = new Vector2(1f, 0f), Depth = 1.5f });
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13049</c> — the hold lies ON the leg he came by even when he stands off its centre line: 📐 logged on front-trench-clear, #1 at (603.94, 109.58)
+        /// beside corner 1 (605,110) is 1.2 m off the leg (590,100) → (605,110), and "back toward him" points 13° off it — 9 m along that put the hold and the
+        /// throwing point 2.5 m off the trench, on the surface. The leg's own heading comes from the TrenchCornersNear answer at the corner. 🔴 Red-proof:
+        /// BackLeg skipped ⇒ the heading toward him.
+        /// </summary>
+        [Fact]
+        public void CE13049_TheHold_LiesOnTheLegHeCameBy_EvenWhenHeStandsOffItsLine()
+        {
+            var corner = new Vector3(605f, 110f, 0.5f);
+            var p = new TrenchClearParams { Corner = corner };
+            var lead = new Vector3(603.94214f, 109.58477f, 0.92f);
+            var along = Vector2.Normalize(new Vector2(-15f, -10f));      // the leg (605,110) → (590,100)
+            var next = Vector2.Normalize(new Vector2(15f, -10f));        // the leg on, (605,110) → (620,100)
+            var answers = new[]
+            {
+                TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, along, 30f),
+                TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, next, 30f),
+            };
+            p.Back = Vector3.Normalize(new Vector3(lead.X - corner.X, lead.Y - corner.Y, 0f));   // what PickCorner leaves: toward him
+            TrenchClearPlay.BackLeg(ref p, answers, lead);
+            Assert.InRange(Vector2.Dot(new Vector2(p.Back.X, p.Back.Y), along), 0.999f, 1.001f);
+            var hold = corner + p.Back * TrenchClearPlay.HoldShortMetres;
+            // ON the leg's line (590,100) → (605,110): the distance from the line is ~0
+            var a0 = new Vector2(590f, 100f); var ab = new Vector2(15f, 10f);
+            var h2 = new Vector2(hold.X, hold.Y) - a0;
+            float off = MathF.Abs(h2.X * ab.Y - h2.Y * ab.X) / ab.Length();
+            Assert.True(off < 0.05f, $"the hold is {off:0.00} m off the trench line");
+        }
+
+        private static AdvanceToParamsJsonDto AdvanceToOf(Squad s, Entity m)
+        {
+            var o = s.Orders.Last(x => x.Entity.Equals(m) && (x.IntentId == BehaviorNames.AdvanceTo || x.IntentId == BehaviorNames.CombatPosture));
+            Assert.Equal(BehaviorNames.AdvanceTo, o.IntentId);
+            return System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(o.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+        }
+
+        /// <summary>⭐ <c>CE-13049</c> — the enemy holds no trench (the bay ask answers nothing): the trench assault ends at once, Success — the attack
+        /// ends as before it existed. ✅ Red-proof: an empty answer left as "still finding" ⇒ the play runs on.</summary>
+        [Fact]
+        public void CE13049_TrenchClear_NoTrenchAtTheEnemy_EndsAtOnce()
+        {
+            var s = new Squad(members: 4);
+            s.HolesNear = _ => Array.Empty<Vector3>();
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(30f, 0f, 0f), reporters: 1);
+            s.Order("{}", BehaviorNames.TrenchClear);
+            bool done = false; Fbt.NodeStatus result = default;
+            for (int i = 0; i < 30 && !done; i++) { s.Tick(); done = s.Finished(out result); }
+            Assert.True(done, "no trench there: nothing to clear");
+            Assert.Equal(Fbt.NodeStatus.Success, result);
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.AdvanceTo || o.IntentId == BehaviorNames.FireAtPoint);
+        }
 
         /// <summary>
         /// ⭐ <c>CE-2257</c> BC-1 (CB-50, CB-51, CB-52) — the plan, pure: the stack stands outside the wall on the side with LESS room (the

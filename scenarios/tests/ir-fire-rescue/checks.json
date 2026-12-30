@@ -1,14 +1,15 @@
 {
- "$doc": "CE-13332 + CE-13349 \u2014 rescue first (FR-2) and the carry from danger (FR-3), on the small incendiary. Realism rows first (R-3130). \u26a0 FOUR OF FIVE ROWS PASS, including FR-2 core realism row (the engine is not set to work while a man is in the fire). The carry row is still RED: the play finds him and issues the order, but the crewman does not take it up \u2014 see DECISIONS_Ship \u00a73 for what is ruled out and what to measure next. The rows are kept as the SPECIFICATION of the rescue.",
+ "$doc": "CE-13332 + CE-13349 \u2014 rescue first (FR-2) and the carry from danger (FR-3), on the small incendiary. Realism rows (R-3130). 5/5. \u26a0 THE COMMAND HIERARCHY IS AUTHORED AS `UnitSubordinate: {CommanderGuid, Designation}` ON EACH SUBORDINATE \u2014 never as a UnitRoster on the commander, which the engine BUILDS (UnitHierarchySystem) and which is silently dropped if authored. \u26d4 And the field is CommanderGuid, not the C# struct's `Commander`: a wrong field name makes the whole component fail to load, so the commander simply has no crew and orders nobody. \ud83d\udcd0 Measured over the debug API: /entities/1004 UnitRoster=null, /entities/1003 UnitSubordinate absent, the crewman Idle with memberOrders []. ",
  "runFor": 180,
  "golden": null,
  "expect": [
   {
-   "name": "(R) the man SURVIVES the burst \u2014 the dead are no casualty, so this is what makes the rescue real",
-   "on": "health",
-   "who": "Trapped Man",
-   "is": "alive",
-   "after": 10
+   "name": "(R) the man SURVIVES \u2014 he never drops to death's door, so there is someone to rescue",
+   "never": {
+    "on": "health",
+    "who": "Trapped Man",
+    "below": 0.05
+   }
   },
   {
    "name": "(R) and the room he is in is alight",
