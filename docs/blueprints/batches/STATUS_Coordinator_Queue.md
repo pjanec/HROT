@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 09:40 — R-4463** (user: *"go with the starts active switch on the trigger"*): CE-13334 → [steer drone](STEER_Coordinator_To_Drone_CE13334_Starts_Active.md), after CE-15041. ⏳ USER: CE-2630's trace · T27.
+
 ⭐ **`2026-12-30` 09:30 — R-4461 + R-4462** (user): the Living City showcase `lc-showcase-square` on demo-city → [tutorial lane](HANDOFF_Coordinator_To_Tutorial_Living_City_Showcase.md) (CE-13352, after T114; the tutorial later); the dead to the hospital after the living, dead on arrival, no coroner → [ship](HANDOFF_Coordinator_To_Ship_Dead_To_Hospital.md) (CE-13354, after CE-13348). Ship on CE-13348, drone on CE-15041 (user). ⏳ USER: CE-13334's parameter · CE-2630's trace · T27.
 
 ⭐ **`2026-12-30` 09:04 hourly check** — merged behaviors 6, drone 5, ship 1; checks OK. behaviors: **TrenchClear stages A + B built** (the way in; corner by corner on CE-13043's `TrenchAhead`), `front-trench-clear` committed, CE-13018 / CE-13049 BUILDING. drone: **CE-15041 root cause** — the resolver's throw is swallowed at scenario load. ship: CE-16039 decided by the user (side distance, water vessels only), not yet built; **CE-13348** — the admission WORKS but admitted the ambulance's CREW, not the casualty. ⏳ USER: the Living City showcase on demo-city (`lc-showcase-square`, lean backend) · CE-13334's parameter · CE-2630's trace · T27. Idle: backend.
