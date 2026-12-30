@@ -1441,6 +1441,17 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-73 Beacon, siren and the type's light groups from the gateway *(unreal-ig, `2026-12-30`; gateway DD-051 / T-117 `093560c`; build-state: BUILT — live ✅ lc-beacon)*
+
+| what | as built | measured |
+|---|---|---|
+| light groups (`TkbType.Json` `VehicleLightsDto`, P-4: HROT's effective list) | `OnTkbType` → `LightGroupKinds[type]`; HROT `EmergencyBeacon` = the kits' `Beacon` | police car 166: Head, Tail, Brake, Interior, Beacon |
+| ⚠ which bit | **bit i = the i-th group in id order** (HROT `LightRuleSystem.MaskOf`), ⛔ not "the group whose Id is i" as the DPS guide says — noted to the gateway (`NOTE-2026-12-30-Unreal-LightMask-Bit-Is-The-Place`, gateway `eee548b`) | beacon lit ⇒ mask `0x10` = the 5th group (Id 9) |
+| the Defender police kit (166) | its blue roof dome split out (`SM_DefenderMilicija_Beacon`, 414 tris) as a flashing `Beacon` part + a blue flashing light | `vehicle (Police 2): Beacon on` 12.7 s while it drives with right of way, off when it stops |
+| `VehicleLook.Siren` | a looping `veh/siren` on the vehicle while HROT says it sounds | ⏳ **no vehicle-siren recording in our packs** (only air-raid sirens) — logged once, nothing heard |
+| `M_HrotBeacon` | + used with instanced meshes (U-71's lamp heads drew the default material) | the warning is gone |
+| gestures 11–13 | already mapped in U-71 (the enum now names them) | — |
+
 ## ⭐ U-72 The ladder drawn on HROT's feet, its top over the rim *(unreal-ig, `2026-12-30`; build-state: BUILT — live ✅ lt-ladder-roof, measured)*
 
 🔒 User: *"the ladder climbing now visually ends more than 1 meter ABOVE the ladder end … could it be that HROT climbs to the ladder end and unreal adds

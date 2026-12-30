@@ -12,6 +12,7 @@
 #include "HrotVehicle.h"
 #include "HrotShotRenderer.h"
 #include "HrotSoundscape.h"
+#include "Components/AudioComponent.h"
 #include "HrotVoicePlayer.h"
 #include "HrotSoundLog.h"
 #include "HrotAmbience.h"
@@ -1348,6 +1349,9 @@ void UHrotDpsWorld::OnVehicleLook(const FHrotDpsSample& S)
 	}
 	if (D.LightMask != E.LightMask) UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): lights mask %08X"), D.EntityId, *E.Name, D.LightMask);
 	E.LightMask = D.LightMask;   // U-68: ApplyLights turns it into the kit's light kinds (the beacon)
+	if (D.Siren != E.bSiren || D.EmergencyBeacon != E.bBeacon)   // U-73 (DD-051 P-2): HROT's beacon (also in LightMask) and siren, as sent
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("vehicle %d (%s): beacon %d siren %d"), D.EntityId, *E.Name, int32(D.EmergencyBeacon), int32(D.Siren));
+	E.bSiren = D.Siren; E.bBeacon = D.EmergencyBeacon;
 	ApplyLights(E);
 	ApplyBridgeLayer(E);
 	ApplyDamage(E);
@@ -1457,6 +1461,32 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 					for (const TSharedPtr<FJsonValue>& Op : Opts->AsArray())
 						if (const TSharedPtr<FJsonValue> K = Op->Type == EJson::Object ? Field(Op->AsObject(), TEXT("kind")) : nullptr; K.IsValid() && K->Type == EJson::String)
 						{ bOutfit = true; if (K->AsString() == TEXT("Uniform")) bUniformTop = true; }
+				continue;
+			}
+			if (T.IsValid() && T->AsString() == TEXT("VehicleLightsDto"))
+			{
+				// U-73 (gateway DD-051 P-4, T-117): HROT's EFFECTIVE light groups (the class's merged with the type's), in Id order, Kind by name; bit i of LightMask = the i-th of them.
+				// HROT's EmergencyBeacon is the kits' "Beacon" (U-68); every other kind keeps HROT's name
+				const TSharedPtr<FJsonValue> Data = Field(O, TEXT("data"));
+				const TSharedPtr<FJsonValue> Ls = Data.IsValid() && Data->Type == EJson::Object ? Field(Data->AsObject(), TEXT("lights")) : nullptr;
+				TArray<FName> Kinds;
+				if (Ls.IsValid() && Ls->Type == EJson::Array)
+					for (const TSharedPtr<FJsonValue>& Lg : Ls->AsArray())
+					{
+						const TSharedPtr<FJsonObject> G = Lg->Type == EJson::Object ? Lg->AsObject() : nullptr;
+						const TSharedPtr<FJsonValue> Id = G.IsValid() ? Field(G, TEXT("id")) : nullptr, Kd = G.IsValid() ? Field(G, TEXT("kind")) : nullptr;
+						if (!Id.IsValid() || Id->Type != EJson::Number || !Kd.IsValid() || Kd->Type != EJson::String) continue;
+						// ⚠ measured live (lc-beacon): the police car's groups are Id 1, 2, 3, 4, 9 and HROT lit bit 4 for its beacon - the bit is the group's
+						// PLACE in the id-ordered list (HROT LightRuleSystem.MaskOf: mask |= 1u << i over the list; VehicleLightsCatalog "in id order = the bit
+						// order of OnMask"), NOT its Id as the DPS guide says (noted to the gateway)
+						if (Kinds.Num() >= 32) break;
+						Kinds.Add(Kd->AsString() == TEXT("EmergencyBeacon") ? FName(TEXT("Beacon")) : FName(*Kd->AsString()));
+					}
+				FString Txt; for (int32 I = 0; I < Kinds.Num(); ++I) if (!Kinds[I].IsNone()) Txt += FString::Printf(TEXT(" %d=%s"), I, *Kinds[I].ToString());
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("type %lld (%s): light groups%s"), D.TypeId, *FString(UTF8_TO_TCHAR(D.Name ? D.Name : "")), *Txt);
+				Count(TEXT("tkb type: light groups"));
+				LightGroupKinds.Add(D.TypeId, Kinds);
+				for (TPair<int32, FEnt>& It : Ents) if (It.Value.TypeId == D.TypeId) { It.Value.LightMaskShown = 0xFFFFFFFFu; ApplyLights(It.Value); }
 				continue;
 			}
 			if (!T.IsValid() || T->AsString() != TEXT("WeaponSuiteDto")) continue;
@@ -3600,11 +3630,25 @@ void UHrotDpsWorld::TickOpenings(double SimNow)
 
 // U-68 (user 2026-12-29: "i will need it to be flashing when HROT says so"): VehicleLook.LightMask -> the kit's light kinds. Bit i is the type's
 // light group i, and WHICH group is the emergency beacon is the TYPE's (HROT Gen.Lights: Id, Kind, Socket - Urban Incident IR-10's new
-// EmergencyBeacon kind). ⏳ the gateway does not send a type's light groups yet (DPS_TkbType) - until it does, LightGroupKinds is empty and
-// nothing is switched: the client never guesses a bit (it never masks HROT's state either way)
+// EmergencyBeacon kind). ⭐ U-73: the gateway sends them now (DD-051 P-4: VehicleLightsDto in DPS_TkbType, OnTkbType); a type without them keeps nothing
+// switched: the client never guesses a bit (it never masks HROT's state either way)
 void UHrotDpsWorld::ApplyLights(FEnt& E)
 {
 	AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get());
+	// U-73 (DD-051 P-2): the siren while HROT says it sounds - a looping veh/siren on the vehicle, heard to ~600 m. ⏳ no vehicle-siren recording in our
+	// packs yet (only air-raid sirens): without veh/siren nothing plays and it is said once
+	if (V && E.bSiren != E.bSirenShown)
+	{
+		E.bSirenShown = E.bSiren;
+		if (UAudioComponent* Old = E.SirenAudio.Get()) { Old->Stop(); Old->DestroyComponent(); }
+		E.SirenAudio = nullptr;
+		UHrotSoundscape* Sc = E.bSiren ? UHrotSoundscape::Get(this) : nullptr;
+		if (USoundBase* Wail = Sc ? Sc->One(TEXT("veh/siren")) : nullptr)
+			E.SirenAudio = UGameplayStatics::SpawnSoundAttached(Wail, V->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true,
+				1.f, 1.f, FMath::FRandRange(0.f, 3.f), Sc->Falloff(8.f, 600.f));
+		else if (Sc) { static bool bTold = false; if (!bTold) { bTold = true; UE_LOG(LogHrotDpsWorld, Warning, TEXT("siren on but no veh/siren sound - not heard")); } }
+		if (E.bSiren) Count(E.SirenAudio.IsValid() ? TEXT("drawn: siren") : TEXT("siren: no sound"));
+	}
 	if (!V || E.LightMask == E.LightMaskShown) return;
 	const TArray<FName>* Kinds = LightGroupKinds.Find(E.TypeId);
 	if (!Kinds)

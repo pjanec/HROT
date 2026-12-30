@@ -366,6 +366,7 @@ private:
 		// U-68: EVERY opening by HROT's OpeningId (the ambulance's two rear doors) - a kit part turns by its own (FHrotVehiclePart.Opening)
 		struct FOpenIn { float Target = 0.f, Seconds = 0.f, Shown = -1.f; double ChangedAt = 0; };
 		TMap<int32, FOpenIn> Opens;
+		bool bSiren = false, bSirenShown = false, bBeacon = false; TWeakObjectPtr<class UAudioComponent> SirenAudio;   // U-73: DD-051 VehicleLook.Siren / EmergencyBeacon
 		uint32 LightMask = 0, LightMaskShown = 0xFFFFFFFFu;   // U-68: VehicleLook.LightMask (bit i = the type's light group i)
 		bool bLadderLinked = false;
 		FVector3d LadderFoot = FVector3d::ZeroVector, LadderTop = FVector3d::ZeroVector;
