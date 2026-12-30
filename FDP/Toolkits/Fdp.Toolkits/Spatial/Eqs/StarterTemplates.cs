@@ -83,6 +83,56 @@ namespace Fdp.Toolkit.Spatial.Eqs
         };
     }
 
+    /// <summary>⭐⭐ <c>CE-13043</c> (📄 docs/designs/modern-front/DESIGN_Trench_Fighting.md §9.1 TF-1′) — the trench's vertices AHEAD of the self along the trench (towards
+    /// slot-1 point when the ask sets it, else the way he faces), within SearchRadius of walk along it: one answer per leg leaving each corner / junction / end / bunker door,
+    /// the leg's heading in <see cref="EqsResult.SignatureToken"/> (<see cref="Fdp.Toolkit.Terrain.TrenchSections.DecodeHeading"/>), the nearest first (Score = reach − distance, R-3).
+    /// The attacker's file asks it again from the vertex it reached. ⛔ No tests (R-2: the token is the trench's alone). The brain never reads the terrain (R-4405).</summary>
+    [EqsTemplate(AssetId)]
+    public static class TrenchAhead
+    {
+        public const string AssetId = "f6635412-6108-4391-a4f0-a5df127a8a79";
+        public const uint BlueprintId = 0x6E7A3E10u;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId   = BlueprintId,
+            Generator     = new TrenchPointsGenerator { Question = TrenchQuestion.Ahead },
+            MaxCandidates = 16,
+        };
+    }
+
+    /// <summary>⭐⭐ <c>CE-13043</c> (TF-1′, TF-4′) — every trench vertex within SearchRadius ALONG the trench of the self, both ways (the defender's WatchCorner), one answer per leg,
+    /// as <see cref="TrenchAhead"/>.</summary>
+    [EqsTemplate(AssetId)]
+    public static class TrenchCornersNear
+    {
+        public const string AssetId = "aa29eef9-00fc-4fdc-b7b3-ba2a40908ced";
+        public const uint BlueprintId = 0xE2A82EF9u;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId   = BlueprintId,
+            Generator     = new TrenchPointsGenerator { Question = TrenchQuestion.Near },
+            MaxCandidates = 16,
+        };
+    }
+
+    /// <summary>⭐⭐ <c>CE-13043</c> (R-8; TF-17's "within two legs") — the distance ALONG the trench from the self to slot-1 point: ONE result at that point snapped onto the trench,
+    /// distance = SearchRadius − Score; no result when either is not in a trench or it is farther than SearchRadius.</summary>
+    [EqsTemplate(AssetId)]
+    public static class TrenchDistance
+    {
+        public const string AssetId = "f6f8e6e3-65f6-4ea0-bf0a-f91f9cd92543";
+        public const uint BlueprintId = 0xC017C9DBu;   // EqsTemplateRegistry.BlueprintIdOf(AssetId)
+
+        public static EqsQueryTemplate Build(IEqsTemplateBuilder b) => new EqsQueryTemplate
+        {
+            BlueprintId   = BlueprintId,
+            Generator     = new TrenchPointsGenerator { Question = TrenchQuestion.Distance },
+            MaxCandidates = 1,
+        };
+    }
+
     /// <summary>⭐ <c>CE-2604</c> — the FREE fighting positions round a POINT (slot-1 point, within SearchRadius of it), NEAREST THE POINT first, the self still the one the
     /// path test starts from (he climbs in). A squad posting men in a long trench asks it at an END of the bays it has already given out: the answer is the next bays
     /// along, not the ones nearest a man standing behind the stretch already taken (<see cref="FindFightingPosition"/> ranks round the asker, and an answer holds 16).</summary>

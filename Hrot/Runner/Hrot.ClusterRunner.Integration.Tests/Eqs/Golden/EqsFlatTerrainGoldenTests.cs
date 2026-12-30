@@ -137,6 +137,13 @@ public sealed class EqsFlatTerrainGoldenTests
                 () => CaptureOnFlatGround(nameof(FindFightingPositionNearPoint), FindFightingPositionNearPoint.BlueprintId, 40f, cover: Holes(), configure: PointAt(10f, -20f))),
             [FindFightingPositionAtPoint.BlueprintId] = (nameof(FindFightingPositionAtPoint),
                 () => CaptureOnFlatGround(nameof(FindFightingPositionAtPoint), FindFightingPositionAtPoint.BlueprintId, 15f, cover: Holes(), configure: PointAt(10f, -20f))),
+            // ⭐ CE-13043 — the trench templates over a bent trench with a tee through the asker's spot (0, 0): ahead up the north leg, both ways, the walk to a point west
+            [TrenchAhead.BlueprintId] = (nameof(TrenchAhead),
+                () => CaptureOnFlatGround(nameof(TrenchAhead), TrenchAhead.BlueprintId, 40f, terrain: BentTrench(), configure: PointAt(0f, 15f))),
+            [TrenchCornersNear.BlueprintId] = (nameof(TrenchCornersNear),
+                () => CaptureOnFlatGround(nameof(TrenchCornersNear), TrenchCornersNear.BlueprintId, 30f, terrain: BentTrench())),
+            [TrenchDistance.BlueprintId] = (nameof(TrenchDistance),
+                () => CaptureOnFlatGround(nameof(TrenchDistance), TrenchDistance.BlueprintId, 60f, terrain: BentTrench(), configure: PointAt(-15f, 0f))),
             // the asker's one spot, seen or hidden by the threat he remembers (beyond the wall)
             [MoverExposure.BlueprintId] = (nameof(MoverExposure),
                 () => CaptureOnFlatGround(nameof(MoverExposure), MoverExposure.BlueprintId, 1f, dressSelf: RememberAHostileBeyondTheWall)),
@@ -167,6 +174,23 @@ public sealed class EqsFlatTerrainGoldenTests
                 () => CaptureOnFlatGround(nameof(FindEngineStand), FindEngineStand.BlueprintId, 100f, tankSelf: true,
                     terrain: OneHouse("cqb-village", "house-2f", new Vector2(0, -30)), configure: RoomAim(Roads(roadY: -36f), new Vector3(2.1f, -28f, 1.5f)))),
         };
+
+    /// <summary>⭐ CE-13043 — a 1 m trench (the <c>ditch</c> preset: a V and its boards) from (−20, 0) bending at (0, 0) north to (0, 20), and a branch teed off the north leg at (0, 10)
+    /// running east to (12, 10).</summary>
+    private static Fdp.Toolkit.Terrain.TerrainWorld BentTrench()
+    {
+        int n = 201;
+        var flat = new Fdp.Toolkit.Terrain.TerrainWorld { Name = "flat", BoundsMin = new Vector2(-100f), BoundsMax = new Vector2(100f),
+                                                          Height = new Fdp.Toolkit.Terrain.TerrainHeightGrid(new Vector2(-100f), 1f, n, n, new float[n * n]) };
+        var none = new Fdp.Toolkit.Terrain.TerrainAssets();
+        var parts = Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "t", "ditch", 0f, 0f, 1, new Vector2(-20f, 0f),
+            new[] { new Vector2(-20f, 0f), Vector2.Zero, new Vector2(0f, 20f) }, flat, none, Array.Empty<string?>()).ToList();
+        parts.AddRange(Fdp.Toolkit.Terrain.FeatureExpander.OfKind(Fdp.Toolkit.Terrain.TerrainFeature.Ground, "b", "ditch", 0f, 0f, 2, new Vector2(0f, 10f),
+            new[] { new Vector2(0f, 10f), new Vector2(12f, 10f) }, flat, none, Array.Empty<string?>()));
+        var doc = new System.Text.Json.Nodes.JsonObject { ["type"] = "FeatureCollection",
+            ["features"] = new System.Text.Json.Nodes.JsonArray(parts.Select(f => (System.Text.Json.Nodes.JsonNode)f.DeepClone()).ToArray()) };
+        return Fdp.Toolkit.Terrain.TerrainWorldMerge.Merge(flat, Fdp.Toolkit.Terrain.TerrainWorldParser.Parse(doc.ToJsonString(), "overlay"));
+    }
 
     private static ManualCoverProvider Holes() => new(new[]
     {
@@ -382,6 +406,9 @@ public sealed class EqsFlatTerrainGoldenTests
     [InlineData(nameof(FindFightingPosition))]
     [InlineData(nameof(FindFightingPositionNearPoint))]
     [InlineData(nameof(FindFightingPositionAtPoint))]
+    [InlineData(nameof(TrenchAhead))]
+    [InlineData(nameof(TrenchCornersNear))]
+    [InlineData(nameof(TrenchDistance))]
     [InlineData(nameof(MoverExposure))]
     [InlineData(nameof(FindCollectionPoint))]
     [InlineData(nameof(FindRoadCrossings))]
@@ -424,7 +451,9 @@ public sealed class EqsFlatTerrainGoldenTests
 #if EQS_HAS_POSITIONZ
         // P3D-403: the only new information on flat ground is a constant Z ≈ 0.
         // ⭐ CE-2275 D-2g — a ROOF post stands on the roof (6 m) by definition: the one template whose every answer is off the ground.
-        if (templateName != nameof(FindRoofPosts) && templateName != nameof(FindBayDoor))
+        // ⭐ CE-13043 — and the trench templates: a trench answer stands on the boards (1.5 m down) by definition
+        if (templateName != nameof(FindRoofPosts) && templateName != nameof(FindBayDoor)
+            && templateName != nameof(TrenchAhead) && templateName != nameof(TrenchCornersNear) && templateName != nameof(TrenchDistance))
             Assert.True(actual.MaxAbsPositionZ <= 1e-3f,
                 $"Flat-terrain PositionZ expected ≈0 but max |Z| = {actual.MaxAbsPositionZ:R}");
 #endif
