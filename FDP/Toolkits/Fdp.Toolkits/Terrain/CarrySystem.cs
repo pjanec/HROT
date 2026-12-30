@@ -251,7 +251,14 @@ namespace Fdp.Toolkit.Terrain
             if (_water is { Any: true } && GoesOverTheRail(repo, e, frame, in a, fr, pos, stance, out var sea))   // ⭐ CE-16001
             {
                 repo.RemoveComponent<Aboard>(e);
+                // ⭐⭐⭐ CE-13365 — UNSEAT HIM: dropping `Aboard` is not leaving the vehicle. `EmbarkedStateSystem`'s rule is "tagged and NO LONGER
+                //   LISTED by its vehicle ⇒ Leave", and only `Embarkation.Leave` clears `IsEmbarkedTag` — so without this he kept the tag out in the
+                //   water. 📐 Measured on pc-side-climb: the last crossing runs vessel -> water and he ends 16 m away still tagged ABOARD, which made
+                //   that scenario's "ends up aboard her" row a FALSE PASS.
+                // ⭐ The existing path does it (one implementation, ruling 9); the point it would move him to is declined by `Leave` while his
+                //   crossing plays (user, 2026-12-30: "the crossing owns his position").
                 Fdp.Toolkit.Behavior.Embarkation.StartOverSide(repo, e, pos, sea);
+                Fdp.Toolkit.Behavior.Embarkation.Disembark(repo, e, frame);
                 Overboard++;
                 return false;
             }

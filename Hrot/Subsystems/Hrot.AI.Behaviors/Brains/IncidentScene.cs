@@ -198,14 +198,41 @@ namespace Hrot.AI.Behaviors.Brains
             return Standing(world, e);
         }
 
+        /// <summary>⭐ <c>CE-15046</c> — a wreck this near a stand leaves no room on it (m).</summary>
+        public const float StandTakenM = 6f;
+
+        /// <summary>⭐ <c>CE-15046</c> — a wreck lies on <paramref name="stand"/>. 📐 <c>ir-incident-medics</c>: the police stand had one 2 m off; the car could not get there and drove round
+        /// the block for it until the casualty had bled out.</summary>
+        public static bool WreckOn(EntityRepository world, Vector3 stand)
+        {
+            if (!world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) return false;
+            foreach (var e in Wrecks(world))
+            {
+                if (!IsWreck(world, e)) continue;
+                var at = world.GetComponentRO<SimTransform>(e).Position;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stand.X, stand.Y)) <= StandTakenM) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-15046</c> — a vehicle is on its stand within <paramref name="near"/>, or where a wreck made it stop short (<see cref="EmergencyRunBehavior.StopShortM"/>), standing.
+        /// 📐 <c>ir-incident-medics</c>: a police car stood 12 m off behind a wreck, its officers never got out, and the casualty beside them bled out.
+        /// </summary>
+        public static bool OnItsStand(EntityRepository world, Entity v, in Fdp.Core.WorldPoint at, Vector3 stand, float near)
+        {
+            float d = Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(stand.X, stand.Y));
+            return d <= near || (d <= EmergencyRunBehavior.StopShortM && Standing(world, v) && (WreckAhead(world, v, EmergencyRunBehavior.StopShortM) || WreckOn(world, stand)));
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — how far beside a vehicle's line a wreck still blocks it, and how much room it leaves before one (m, centre to centre); how hard it brakes (m/s²).</summary>
-        public const float WreckBesideM = 3.5f, WreckRoomM = 7f, WreckBrake = 4f;
+        public const float WreckBesideM = 3.5f, WreckRoomM = 8f, WreckBrake = 2f;
 
         /// <summary>
         /// ⭐ <c>CE-13364</c> — a wreck stands in front of <paramref name="vehicle"/>, inside the distance it needs to stop. 📐 <c>pl-witness</c>: a police car drove at 10 m/s into a car
         /// the bomb had wrecked beside its stand. Only wrecks: a queue is the traffic's.
         /// </summary>
-        public static bool WreckAhead(EntityRepository world, Entity vehicle)
+        public static bool WreckAhead(EntityRepository world, Entity vehicle, float atLeast = 0f)
         {
             if (!world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) return false;
             var t = world.GetComponentRO<SimTransform>(vehicle);
@@ -213,7 +240,7 @@ namespace Hrot.AI.Behaviors.Brains
             var way = Vector2.Normalize(new Vector2(f.X, f.Y));
             var here = new Vector2(t.Position.X, t.Position.Y);
             float speed = world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(vehicle) ? world.GetComponentRO<SimVelocity>(vehicle).Linear.Length() : 0f;
-            float reach = WreckRoomM + speed * speed / (2f * WreckBrake);
+            float reach = MathF.Max(atLeast, WreckRoomM + speed * speed / (2f * WreckBrake));
             foreach (var e in Wrecks(world))
             {
                 if (e == vehicle || !IsWreck(world, e)) continue;
@@ -396,7 +423,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = SupportCommandBehavior.VehicleOf(world, g);
                 if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
-                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.PoliceStand.X, picture.PoliceStand.Y)) > CordonStandM) return;
+                if (!OnItsStand(world, v, at, picture.PoliceStand, CordonStandM)) return;
                 if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once
                 var scene = picture.Point;
                 // ⭐ CE-13360 (R-4466) — the INCIDENT cordon carries the first-aid step and the CCS (the rendezvous until the plan answers one)
@@ -431,7 +458,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var v = SupportCommandBehavior.VehicleOf(world, g);
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
-                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.AmbulanceStand.X, picture.AmbulanceStand.Y)) > MedicStandM) continue;
+                if (!OnItsStand(world, v, at, picture.AmbulanceStand, MedicStandM)) continue;
                 if (!Standing(world, v)) continue;   // ⭐ CE-13364 — driving past its stand is not being on it
                 var scene = picture.Point;
                 var ccs = picture.HasCcs != 0 ? picture.Ccs : scene;   // ⭐ CE-13362 — the men waiting at the CCS are loaded first

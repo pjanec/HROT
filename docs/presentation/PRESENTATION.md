@@ -48,7 +48,7 @@ related-designs:
 
 <img alt="Why it stands out" src="mgmt-dark/03-why-it-stands-out.svg" width="100%">
 
-*Eight reasons, each a capability that can be demonstrated.*
+*Ten reasons, each a capability that can be demonstrated — first, about 190 ready-made behaviours for the battlefield and the city, and groups that act together.*
 
 ### 4. What it covers
 
@@ -216,7 +216,7 @@ related-designs:
 
 <img alt="The behaviour library" src="diagrams-dark/16-behaviour-library.svg" width="100%">
 
-*Ready-to-use behaviours, plays and standing orders, by domain.*
+*About 190 ready-to-use behaviours, plays and standing orders — the battlefield and the city, from the rifleman to the firefighter.*
 
 ### 17. The catalogue
 
