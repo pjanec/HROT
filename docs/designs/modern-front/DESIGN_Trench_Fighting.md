@@ -200,7 +200,8 @@ same grenade step the entry uses.*
 | the leg | `PickCorner`: the nearest vertex at least 1 m off #1; of its legs, not the one back toward him (dot > 0.7), the one most toward where he is going; none left, or a `TrenchEnd` ⇒ he goes there and the trench is cleared |
 | every corner | grenaded before it is rounded (`2026-12-30`, the realism steer row 1) — ⛔ WAS: only when an identified enemy was within 25 m of it; 📐 measured on `front-trench-clear`: with the remnant down or unseen the file rounded every corner blind |
 | stuck | a step not done in 40 s ⇒ ask again from where he stands |
-| ⛔ not built | the JUNCTION drill (a branch cleared first — a junction is walked as a corner, the leg toward the threat taken); #3 SkyWatch in the file; the hold facing back once cleared |
+| the JUNCTION (`2026-12-30`, the realism steer row 4) | `PickCorner` marks the BRANCH — the leg on that is neither the one he came by nor the one taken (toward the threat) — and the corner grenade goes DOWN THE BRANCH first; past the junction the file's LAST live man (never #1, never the thrower) stays ON it as the rear guard: a Watch post there, his arc down the branch (±30°), until the clear ends. Rail `CE13049_AtAJunction_*`, scenario `front-trench-junction` (J1 / J2) |
+| ⛔ not built | #3 SkyWatch in the file; the hold facing back once cleared; ⏸ the corner grenade itself never flies in the scenarios yet (the thrower, fighting in his bay, does not walk to his throwing point — CE-13049 tracker row) |
 | rails | `SquadManeuverTests.CE13049_StageB_TheFileWalksTheTrench_CornerByCorner_ToItsEnd` (red-proved: the back-leg filter dropped ⇒ he turns back) |
 | the attack runs it after the assault | `InfantrySquadAttackBehavior.BuildTree` | `front-trench-assault` rows 2 and 3 |
 

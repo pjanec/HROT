@@ -53,6 +53,10 @@ namespace Hrot.AI.Behaviors.Brains
         public Vector3 Corner, Leg, HoldAt, Behind, Toward;
         /// <summary>⭐ The heading (unit, flat) of the leg he came by, from the corner back toward him — the hold and the file's stack lie ON it.</summary>
         public Vector3 Back;
+        /// <summary>⭐ The JUNCTION drill (Trench Fighting §4 "Junction → Grenade: the branch first"; the realism steer row 4): at a junction the heading of the branch
+        /// the file does NOT take (grenaded first), and once past it the rear guard — the file's last man — left at the junction facing it (−1 = none).</summary>
+        public Vector3 Branch, JunctionAt;
+        public sbyte RearGuard;
         public byte AtEnd, Corners;
         public SimInstant StepAt;
 
@@ -162,7 +166,7 @@ namespace Hrot.AI.Behaviors.Brains
             ws.ThreatId = id;
             ws.ThreatPoint = at;
             for (int i = 0; i < ctx.Roster.Count; i++) partition[i] = new MemberPartitionInput(1f);
-            p.BayCount = 0; p.NoTrench = 0; p.GrenadeStep = GrenadeUndecided; p.Thrower = -1;
+            p.BayCount = 0; p.NoTrench = 0; p.GrenadeStep = GrenadeUndecided; p.Thrower = -1; p.RearGuard = -1;
             return SquadManeuverRunner.AnyLive(in ctx) ? PlayStart.Go : PlayStart.Fail;
         }
 
@@ -262,6 +266,13 @@ namespace Hrot.AI.Behaviors.Brains
                 if (p.GrenadeStep == GrenadeThrowing)
                     return new MemberOrder { Kind = MemberOrderKind.FireAtPoint, Point = p.Aim, Mount = p.Mount, Rounds = 1, RoleId = role, Speed = speed };
             }
+            if (phase == TrenchClearManeuver.PhaseInTrench && member == p.RearGuard)   // ⭐ the junction's rear guard: on the junction, facing the branch, until the clear ends
+                return new MemberOrder
+                {
+                    Kind = MemberOrderKind.Watch, Point = p.JunctionAt, Speed = speed, RoleId = TrenchClearManeuver.RoleFile, Cover = 1,
+                    Sector = MemberArc.Around(LookAt.BearingTo(p.JunctionAt, p.JunctionAt + p.Branch * 10f), RearGuardArcHalfWidth),
+                    Post = new MemberPost { Set = 1, Radius = 1.5f },   // he HOLDS the junction (his posture keeps him on it)
+                };
             if (phase == TrenchClearManeuver.PhaseInTrench && p.Step != StepAsk && p.Step != StepAskBack && p.Step != StepCleared)
             {
                 if (p.Step == StepCornerGrenade && member == p.Thrower)
@@ -468,11 +479,30 @@ namespace Hrot.AI.Behaviors.Brains
                 case StepRound:
                     if (Flat(at - (p.Corner + p.Leg * RoundMetres)) > 1.5f) return;
                     if (p.AtEnd != 0) { Next(ref p, ref ws, in ctx, StepCleared); return; }   // ⭐ at the trench's END itself: the line is held
+                    if (p.Branch != default && p.RearGuard < 0) RearGuardFor(ref p, in ctx);   // ⭐ past a junction: its rear guard stays, facing the branch
                     p.Corners++;
                     p.Toward = at + p.Leg * AheadMetres;   // on along the leg he turned onto
                     Next(ref p, ref ws, in ctx, p.Corners >= MaxCorners ? StepCleared : StepAsk);
                     return;
             }
+        }
+
+        /// <summary>⭐ The rear guard's arc down the branch (degrees either side).</summary>
+        public const float RearGuardArcHalfWidth = 30f;
+
+        /// <summary>⭐ The junction's rear guard: the file's LAST live man (never #1, never the thrower), left on the junction facing the branch.</summary>
+        private static void RearGuardFor(ref TrenchClearParams p, in SquadPlayContext ctx)
+        {
+            int last = -1, rank = -1;
+            for (int i = 0; i < ctx.Roster.Count; i++)
+            {
+                if (!ctx.Live(i, out _) || i == p.Thrower) continue;
+                int r = RankOf(in ctx, i);
+                if (r > 0 && r > rank) { rank = r; last = i; }
+            }
+            if (last < 0) return;
+            p.RearGuard = (sbyte)last;
+            p.JunctionAt = p.Corner;
         }
 
         /// <summary>The file's stack spacing behind #1 on the leg (m), and the most a stack runs back past the hold (m).</summary>
@@ -516,6 +546,21 @@ namespace Hrot.AI.Behaviors.Brains
                 if (d > bestDot) { bestDot = d; leg = i; }
             }
             answers[best].TryGetKind(out var kind);
+            // ⭐ a JUNCTION: the branch is the other leg on (neither the one he came by nor the one taken) — grenaded first, then a rear guard faces it
+            p.Branch = default;
+            if (kind == CoverKind.TrenchJunction && leg >= 0)
+            {
+                float least = float.MaxValue;
+                for (int i = 0; i < answers.Length; i++)
+                {
+                    if (i == leg || Flat(new Vector3(answers[i].PositionX, answers[i].PositionY, answers[i].PositionZ) - corner) > 0.75f) continue;
+                    var h = Fdp.Toolkit.Terrain.TrenchSections.DecodeHeading(answers[i].SignatureToken);
+                    var hv = new Vector3(h.X, h.Y, 0f);
+                    if (Vector3.Dot(hv, back) > 0.7f) continue;
+                    float d = Vector3.Dot(hv, on);
+                    if (d < least) { least = d; p.Branch = hv; }
+                }
+            }
             p.Corner = corner;
             p.AtEnd = kind == CoverKind.TrenchEnd || leg < 0 ? (byte)1 : (byte)0;
             if (leg >= 0) { var h = Fdp.Toolkit.Terrain.TrenchSections.DecodeHeading(answers[leg].SignatureToken); p.Leg = new Vector3(h.X, h.Y, 0f); }
@@ -559,7 +604,8 @@ namespace Hrot.AI.Behaviors.Brains
                 if (d < nearest) { nearest = d; slot = i; mount = mi; warhead = wh; }
             }
             if (slot < 0) return false;
-            var aim = p.Corner + p.Leg * RoundMetres + new Vector3(0f, 0f, 0.3f);   // an END (no leg on): the end bay itself
+            // an END (no leg on): the end bay itself; a JUNCTION: down the branch first (the leg taken is covered by #1, the branch is blind to the file)
+            var aim = p.Corner + (p.Branch != default ? p.Branch : p.Leg) * RoundMetres + new Vector3(0f, 0f, 0.3f);
             // ⭐ where every man WILL stand at the bang — his stack point on the leg (as the room drill judges by its stack points), never where he happens
             //   to be: 📐 some of the file were still crowding the entry near the corner
             Span<Vector3> men = stackalloc Vector3[Fdp.Core.CommandHierarchy.UnitRoster.Capacity];
