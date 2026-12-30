@@ -77,20 +77,22 @@ namespace Hrot.ScenarioEditor.Gizmos
             _group = Hrot.ScenarioEditor.Map.MapUiStates.SelectionOf(_repo) is { } selection
                 ? GroupTransform.ForGrab(_repo, selection, writer, entity)
                 : null;
+            _severalChosen = _group != null && _group.ChosenCount > 1;   // ⭐ CE-6708 — one carrier with riders is a group to commit, one unit to the operator
             if (_group != null) { _centre = _group.Centre; _aboutRing = MathF.Max(_group.Radius + 3f, 6f); }   // ⭐ once: the units do not move during the drag, and Radius walks the members (an allocating enumerator) — not per frame
         }
 
         private Vector2 _centre;
+        private readonly bool _severalChosen;
         private float _aboutRing = 6f;
 
         /// <summary>⭐ B-17 P5 — how a group rotate turns the selection now (<see cref="GroupRotateMode.Each"/> until Tab); meaningless for one unit.</summary>
         public GroupRotateMode Mode => _mode;
 
         /// <summary>⭐ B-17 P5 — whether this rotate acts on a multi-selection.</summary>
-        public bool IsGroup => _group != null;
+        public bool IsGroup => _severalChosen;
 
         /// <summary>⭐ B-17 P5 — the tool's line while a group is selected (P1's hint): names the key and the mode in force.</summary>
-        public string? Hint => _group == null ? null : _mode == GroupRotateMode.Each ? HintEach : HintAbout;   // ⭐ constants: the hint is read every frame, so it must not concatenate (0 B steady)
+        public string? Hint => !IsGroup ? null : _mode == GroupRotateMode.Each ? HintEach : HintAbout;   // ⭐ constants: the hint is read every frame, so it must not concatenate (0 B steady)
         private const string HintEach = "drag: rotate · Tab: each / group centre (now: each) · right-click or Esc: cancel";
         private const string HintAbout = "drag: rotate · Tab: each / group centre (now: group centre) · right-click or Esc: cancel";
 
@@ -99,7 +101,7 @@ namespace Hrot.ScenarioEditor.Gizmos
         public void UpdateAndDraw(ISimulationView view, float deltaTime, IDebugDrawBuilder draw)
         {
             if (!_active) return;
-            if (_group != null)
+            if (IsGroup)
             {
                 _onHint?.Invoke(Hint);
                 DrawGroup(draw);
@@ -170,7 +172,7 @@ namespace Hrot.ScenarioEditor.Gizmos
         public void OnDragUpdate(Vector3 worldPos)
         {
             _currentCursorPos = worldPos;
-            if (_group != null && _mode == GroupRotateMode.AboutCentre)
+            if (IsGroup && _mode == GroupRotateMode.AboutCentre)
             {
                 // the angle is measured at the GROUP's centre; the grabbed unit's heading follows the cursor from there
                 float gx = worldPos.X - _centre.X, gy = worldPos.Y - _centre.Y;
@@ -215,7 +217,7 @@ namespace Hrot.ScenarioEditor.Gizmos
             if (key == MapKeyboardKey.Escape && isPressed)
                 RequestRemove();
             // ⭐ B-17 P5 — Tab toggles each / about the group centre. ⛔ Not "R": R is the Rotate tool's own shortcut and would re-arm (reset) this gizmo.
-            else if (key == MapKeyboardKey.Tab && isPressed && _group != null)
+            else if (key == MapKeyboardKey.Tab && isPressed && IsGroup)
                 _mode = _mode == GroupRotateMode.Each ? GroupRotateMode.AboutCentre : GroupRotateMode.Each;
         }
 

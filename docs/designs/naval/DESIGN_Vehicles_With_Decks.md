@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-25
+updated: 2026-12-30
 build-state: BUILT slice by slice — the AS BUILT sections §5a…§5n (§5n: a vehicle drives onto a deck, CE-5123); D-1…D-5 APPROVED (user 2026-12-21, §6); ⭐ two independent reviews folded in (§7 — they CORRECT H-2, H-3, H-7, H-11 and add items CE-3762…CE-3768)
-current-answer: ⭐ §5a…§5n for what is built · §7 FIRST (the review's corrections override §3 where they differ) · §1 the concept · §2 the measured seams · §3 the rules · §5 the items
+current-answer: ⭐ §5a…§5p for what is built · §7 FIRST (the review's corrections override §3 where they differ) · §1 the concept · §2 the measured seams · §3 the rules · §5 the items
 stale-below: nothing
 known-rot: none
 known-conflict: ../underground/DESIGN_Buried_Buildings_And_Moving_Rooms.md §7.5 makes a frame's ramp a DOOR (C5) and DESIGN_Water_And_Boats.md NV-11 / R-4426 a "door + a ramp link"; this design makes the ramp a piece driven by the vehicle's OPENING (§3 H-7) — resolved here once the user approves, then both are marked
@@ -672,6 +672,35 @@ sequenceDiagram
 | ② leaving keeps the speed | ✅ **BUILT** (user R-4446, the four leans): `FramePose.Velocity` (filled in `FramePoses.Fill` from the frame's `SimVelocity`; the cache keyed on it) · `AboardMarking.KeepTheSpeed` adds `FrameMomentum { Velocity, Until }` (id 243, `NoScenario`) WITH its value to a PERSON leaving a frame faster than 0.5 m/s · `CarKinematicsSystem.Drift` adds it to `pos2D` at the top of `FinishMove` (before his ground), fading over 1 s, cut by `SegmentBlocked` at his waist and, for a manual man, by the walkable mesh · above 3 m/s a follow-up (`BatchContext.Later`) publishes the ordinary knock-down | ⭐ not `HumanGait`: `FinishMove` is the one finisher every walker step passes through |
 
 **As built** (① ③, exactly as the diagrams): `Terrain/RiderJolts.cs`, called from `CarrySystem.Place` for an upright body it placed. **Rails** (`CarrySystemTests`, red-proved: the call removed ⇒ both red; the bridge test removed ⇒ ① red): `CE3763_AHardStop_KnocksAStandingRiderDown_NotOnOrdinaryBraking_ACrouchedOneOnlyHarder` (−2 nothing · −6 the standing man, `Push`, once · −9 the crouched one · never the lying one) · `CE3763_ALowBridge_StrikesAStandingRider_ACrouchedOrLyingOnePassesUnder` (a slab at 2.2 m, his head at 2.4: struck once at its edge, `Impact` 5 %). ② rails: `CE3763_APersonSteppingOffAMovingFrame_KeepsItsSpeed` (5 / 2 / 0.3 m/s, a person / a vehicle; red-proved: the hand-off removed) · `CE3763_TheKeptSpeed_CarriesHimAbout2p5m_AndAWallStopsIt` (red-proved: the drift removed). ⏳ **Not built:** the scenario `bus-roof-bridge` (it needs a bus roof a man can stand on).
+
+### 5p AS BUILT — CE-6708, an EDITOR move or turn takes the deck with it *(ui `2026-12-30`; user: *"the jeep is NOT carried by the ferry, if i move the ferry, jeep stays - fake, wrong"*; [NOTE unreal-ig](../../blueprints/batches/NOTE_UnrealIg_To_Ui_Editor_Move_Carries_The_Deck.md))*
+
+```mermaid
+classDiagram
+  class EntityDragGizmo { <<existing>> }
+  class EntityRotatorGizmo { <<existing>> }
+  class GroupTransform { <<existing, widened>> one gesture, one undo step; a rider takes its carrier's move and turn }
+  class DeckRiders { <<NEW editor>> what stands on a moved deck, down the chain }
+  class TerrainWorld { <<existing>> FloorFrameAt - the play-time rule }
+  class FramePoses { <<existing>> }
+  EntityDragGizmo --> GroupTransform
+  EntityRotatorGizmo --> GroupTransform
+  GroupTransform --> DeckRiders
+  DeckRiders --> TerrainWorld
+  DeckRiders --> FramePoses
+```
+
+*The editor adds no second rule: the gizmos already went through `GroupTransform` for squads and station posts (CE-4977, CE-6695), and the riders are found by play's floor test.*
+
+| what | as built |
+|---|---|
+| who is carried | every entity with a TKB type whose position is on a moved vehicle's deck floor (or its lowered ramp): `FloorFrameAt` with `AboardFloorTolerance` (5 cm), the body as `Asker`; chained (a man on a jeep's deck on a ferry). `Aboard` is not read — nothing writes it while editing |
+| move / turn | the rider keeps its place and heading on the deck; one undo step with the carrier. A rider dragged by itself moves alone |
+| rotator UI | one vehicle with riders stays the one-unit tool (`ChosenCount`); the group ring and Tab show only for several chosen units |
+| rails | `GroupTransformTests.CE6708_DraggingAVehicleWithADeck_…` · `CE6708_TurningAVehicleWithADeck_…` (both red with the riders not added; the turn also with a zero swing) |
+| walked | editor, `nv-ferry-jeep-drives-off`: ferry dragged, undone, turned, saved, reloaded — jeep, its crew and weapon, and five troopers stayed at their places |
+
+⚠ **Not covered:** a position or heading typed in a panel field, and deleting a vehicle, do not take the deck.
 
 ## 7. Independent review — findings and corrections *(`2026-12-21`, user: "run independent review to find gaps and flaws")*
 
