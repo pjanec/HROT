@@ -155,6 +155,7 @@ sequenceDiagram
   participant F as the file
   P->>E: free bays near the threat (FindFightingPositionNearPoint)
   E-->>P: bays (none => not a trench: Success, the attack is done)
+  P->>F: APPROACH - the whole file to a line 8 m short of the entry bay, square to it (the bound rushes and drops them under fire)
   P->>T: to the lip by the entry bay, then the grenade at the nearest defended bay (GrenadeCheck.SafeFor: no friend in its radius)
   T-->>P: thrown, then the bang (fuze + flight)
   P->>F: Hold, each on a HOLE post at a bay (No.1 the entry bay, the rest the next ones)
@@ -166,6 +167,7 @@ sequenceDiagram
 |---|---|---|
 | the play's entry: ask · grenade · jump in | `SquadTrenchClearPlay` (NEW, `Brains/TrenchClearBehavior.cs`) + `TrenchClearManeuver` (NEW phase table, kind 22) | the play's steps on a fake squad (SquadManeuverTests) |
 | the grenade's throwing point | #2 throws from **8 m back** on the squad's side, the file holding where it is until the bang — an M67 is ~5 m lethal (`GrenadeRules.LethalRadius`); the friend check is the real one (`GrenadeCheck.SafeFor` → `GrenadeRules.Hurts`, which counts the earth since CE-13042, backend `2026-12-29`) | `CE13049_TrenchClear_AGrenadeAtTheEntryBay_*` |
+| ⭐ APPROACH (added `2026-12-30`) | the first grenade step: the file closes up to a line 8 m short of the entry bay, 2.5 m apart, square to it, on the surface, before #2 throws; done at 5 m, given up after 150 s. 📐 measured on `front-trench-assault`: the squad attack's assault timed out phase by phase and handed over at 344 s with **no attacker within 60 m of the trench** — without this #2 walked 60 m up alone while the file waited | `CE13049_TrenchClear_AGrenadeAtTheEntryBay_*` (red-proved: the approach skipped) |
 | stage B | §4b | — |
 
 ### 4b Stage B — corner by corner, AS BUILT *(behaviors, `2026-12-30`, on CE-13043's `TrenchAhead`)*

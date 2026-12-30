@@ -7634,7 +7634,8 @@ namespace Hrot.SimHost.Tests
         /// ⭐⭐ <c>CE-13049</c> / <c>CE-13018</c> (Trench Fighting §4a, stage A) — four AssaultRiflemen 30 m short of an enemy in a trench (three bays,
         /// 1.5 m deep, the bay ask answered at the enemy): #2 goes to a point 8 m back from the ENTRY bay (the bay nearest the squad) and throws an
         /// M67 (his frag mount) at its floor; the file holds until the bang; then each man gets a HOLE post at a bay (the climb in, CE-13040), #1 the
-        /// entry bay; #1 in it ⇒ the squad is in the trench. ✅ Red-proofs: the bang wait dropped ⇒ the posts before the bang; Hole left off ⇒ no climb.
+        /// entry bay; #1 in it ⇒ the squad is in the trench. First the whole file closes up to a line 8 m short of the entry bay (Approach). ✅ Red-proofs:
+        /// the bang wait dropped ⇒ the posts before the bang; Hole left off ⇒ no climb; the approach skipped ⇒ #2 walks up alone.
         /// </summary>
         [Fact]
         public void CE13049_TrenchClear_AGrenadeAtTheEntryBay_ThenTheFileJumpsIn_EachOnAHolePost()
@@ -7650,6 +7651,16 @@ namespace Hrot.SimHost.Tests
             s.Order("{}", BehaviorNames.TrenchClear);
             TickFor(s, 0.5);
             Assert.Equal(TrenchClearManeuver.PhaseGrenade, s.Phase);
+            // ⭐ APPROACH — the whole file closes up to a line 8 m short of the entry bay, square to it, before anyone throws
+            for (int k = 0; k < 4; k++)
+            {
+                var to = AdvanceOf(s, s.Members[k]);
+                Assert.InRange(to.X, 21f, 23f);
+                Assert.Equal(-(k - 1.5f) * TrenchClearPlay.ApproachSpacingMetres, to.Y, 1);   // a line square to the bay, #1 to #4 spaced 2.5 m
+                s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f));
+            }
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);
+            TickFor(s, 0.2);
             var throwFrom = AdvanceOf(s, s.Members[1]);
             Assert.InRange(Vector3.Distance(new Vector3(throwFrom.X, throwFrom.Y, 0f), new Vector3(30f, 0f, 0f)), 7.5f, 8.5f);
             Assert.True(throwFrom.X < 30f, "thrown from the squad's side of the entry bay");
@@ -7706,6 +7717,8 @@ namespace Hrot.SimHost.Tests
             s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
             s.Order("{}", BehaviorNames.TrenchClear);
             TickFor(s, 0.5);
+            for (int k = 0; k < 4; k++) { var to = AdvanceOf(s, s.Members[k]); s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f)); }   // the approach
+            TickFor(s, 0.3);
             Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);   // none carries a grenade here: straight in
             for (int k = 0; k < 4; k++) s.Teleport(s.Members[k], bays[k]);
             s.Pool(enemy, new Vector3(200f, 200f, 0f), reporters: 1);   // he has gone: nothing known near the corner
