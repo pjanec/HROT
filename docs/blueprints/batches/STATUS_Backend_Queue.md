@@ -517,3 +517,6 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 ## 2026-12-30 — the incident's missing links ([handoff](HANDOFF_Coordinator_To_Backend_Incident_Missing_Links.md), dispatched `6d84549042`)
 - 🔧 started: coordinator merged. Order 1 → 2 → 3: **CE-13355** medics + stretchers · **CE-13356** the fire service (+ CE-13315's rest) · **CE-13357** the helicopters.
 - ✅ **CE-13356** the fire service starts itself (`ir-incident-fire` 9/9) · 🟡 **CE-13357** police + news helicopters watch (`ir-incident-helicopters` 11/11), ⏳ the air ambulance (C4) not built — lean: own row · 🟡 **CE-13355** the HQ starts the medics; `ir-incident-medics` KNOWN RED on two mechanics outside the HQ (a walking wounded civilian; P1 bleed-out vs secure-then-call-in) — leans in the [REPORT](REPORT_Backend_To_Coordinator_Incident_Missing_Links.md). SMOKE 78/78.
+
+## 2026-12-30 — police first aid + the CCS chain ([handoff](HANDOFF_Coordinator_To_Backend_Police_First_Aid.md), dispatched `b5e5eddc2f`) · then CE-15042 ([steer](STEER_Coordinator_To_Backend_CE15042_After_The_Links.md))
+- 🔧 started: coordinator merged. **CE-13360** police first aid + carry to the CCS · **CE-13361** walking wounded to the CCS · **CE-13362** the CCS hand-over · then **CE-15042**.
