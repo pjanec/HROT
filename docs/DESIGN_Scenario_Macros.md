@@ -1693,3 +1693,28 @@ classDiagram
 | nobody | no civilian type, or an outline of fewer than 3 points ⇒ one log line, the area is marked populated; a man with no point inside after 1000 seeded tries is dropped and logged |
 | editor | the area form still shows the animal rows only (no civilian authoring in the UI) |
 | rails | `AnimalAreaTests.CE13300_*` (inside a concave L, types alternate, behaviour; one cap across two areas; save / load) |
+
+## ⭐ `call: auto | none` on the LC-2 attack macros — a macro parameter that switches a Trigger OFF *(drone, `2026-12-30`; CE-13334 / WC-5, R-4463)*
+
+🔒 **User:** *"go with the starts active switch on the trigger"*. ⭐ The three attack macros (`inject/incident-bomb`, `incident-car-bomb`,
+`incident-ram-then-blast`) each script an emergency call ~15 s after the bomber's task ends. With the witness call (`CE-13333`) a scenario may want the
+**bystanders** to raise the alarm instead — ⛔ never a second macro.
+
+```
+macro header   Params: [{ "Name": "call", "TypeId": "bool", "Default": true }]
+the trigger    Behavior.Params.common.startActive : true          ← the literal the binder OVERWRITES
+the entity     ParamBindings { "Behavior.Params.common.startActive": "call" }
+a scenario     MacroInstance { Macro: "inject/incident-bomb", Args: { "call": false } }
+```
+
+| ⭐ the three things this cost, all measured — write them down so nobody pays again | |
+|---|---|
+| ⛔ **a `"^param"` leaf binds ONLY in a LINK slot** | `"startActive": "^call"` is refused LOUDLY at load: *"holds '^call' in a Boolean slot — only link slots (EntityLink / PointLink / AreaLink) bind a '^' value … bind it with ParamBindings (\"Behavior.Params.common.startActive\": \"call\")"*. ⭐ **The engine names its own remedy** — read the refusal, do not design around it |
+| ⚠ **the binder FILLS a leaf; it does not CREATE one** | the literal `startActive: true` must be authored for the binding to overwrite |
+| ⚠⚠ **`never` is an OBJECT, not a flag** | ⛔ `{"never": true, "on": "report", …}` silently never matches; ⭐ `{"never": {"on": "report", …}}` is the form. 📐 This cost two wrong conclusions, one of them published |
+
+⭐ **Proved:** `ce13334-call-none` **2/2** (the bomb bursts; the HQ is never called) — **A/B: with the `call` arg removed the same row goes RED at 37.9 s.**
+⭐ **Default unchanged:** `ir-bomb-macros` · `ir-dispatch` · `ir-blast-civilians` · `ir-command-handover` — **5/5 together.**
+⚠ **The scenario carries NO bystanders on purpose:** with witnesses present a call to the HQ cannot be told apart from the macro's own. The witnesses' own
+call is proved by `pl-witness` (8/8).
+
