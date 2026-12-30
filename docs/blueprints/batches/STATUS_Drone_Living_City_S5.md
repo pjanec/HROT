@@ -10,18 +10,17 @@ current-answer: §1 the queue, §2 what is delivered
 |---|---|---|
 | ⭐ **NOW** | [Orders and the macro call](HANDOFF_Coordinator_To_Drone_Living_City_Orders_And_Macro_Call.md) — dispatched `724db045fc` | **row 1 `CE-15038`**: ONE investigation behind TWO stuck scenarios — a station-launched car never takes an ordered `CityPatrol`, and ship's firefighter never takes an ordered `CarryCasualty`. Find the rule that decides whether an order is TAKEN; fix it in behaviors' command code (cross-lane, said in the commit) or make the launch / FireResponse set up what it needs. ⛔ no second order path. **row 2 `CE-13334`**: the macros' `call: auto \| none` — ⭐ **option A approved** (DECISIONS §9) |
 | ⏳ waiting on another lane | `CE-13318`'s hospital end = **ship's CE-13348** (unload + admission). ⛔ drone builds no unload of its own |
-| ⏳ in flight | `--smoke` running in the background; its row goes in the hand-back report |
+| ✅ smoke | **75 / 76, 0 VOID** (`20261229-231357`). The one red, `ua-rpg-window` *"fires a second rocket"*, is **another lane's and already reported by them** (`91f9a528a1`, behaviors/hill-attack: *"the IFV fires back at 11.38 s"*) — an OUTCOME row under R-3130, not drone's |
 | 📋 older, still LIVE | [Tutorials Batch 1](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_1.md) · [Batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md) — ⚠ both already walked earlier in the programme; left LIVE for coordinator to close |
 
-### 1a. Row 1 (`CE-15038`) — where the investigation stands *(drone, `2026-12-29`)*
-⭐ **The gate is found; the value is not yet measured.** An order is admitted by `BehaviorIngressSystem.Admit` → `AdmitsWithReactions`, and the deciding rule is
-`BehaviorOriginRank`: **Sop 1 · Superior 2 · Operator/Unmarked 3 · Possession 4**. ⇒ a `Superior` order (what a Trigger and a commander send) is REFUSED by anything
-already running at rank ≥ 3. 📌 The same gate's refusals are already visible in the logs (*"refused Sop assignment … it runs behaviour X at Superior"*).
-⭐ **The hypothesis to measure next:** a station-launched car (and ship's firefighter) is running something at `Unmarked`/`Operator` (3), so the later `Superior`
-order loses. ⛔ Not yet confirmed — the first line of `Admit` also refuses any non-`Self` order to a DEVICE, which is a second candidate.
-⭐ **The probe is written and waiting** (`/tmp/claude-0/s/526494763803/scratchpad/order-probe/`): launch a car at 5 s, order it `CityPatrol` at 40 s, and read
-`BehaviorState.Origin` before and after. ⚠ Kept OUT of the repo on purpose — by design only one of its rows can pass, so committing it would red the full set.
-⏳ It needs the machine, which `--smoke` holds.
+### 1a. Row 1 (`CE-15038`) — REFRAMED, and my first framing was wrong *(drone, `2026-12-30`)*
+⚠⚠ **It is NOT about station-launched cars.** 📐 The decisive run gave the SAME order (`MoveToLocation`) to an AUTHORED patrol car and to a LAUNCHED one in one
+run at 170 s — **neither obeyed**. ⛔ Also ruled out by measurement: car vs its UNIT · display NAME vs GUID.
+⭐ **What still holds:** a trigger's `RaiseRequest` in the same scenario works, so triggers fire — it is the **`Order` act** that does not land.
+⚠ **A trap I fell into and am recording:** *"no refusal in the log"* proves nothing — only the *"no brain"* refusal is logged; every other one goes to
+`InteractionOutcomes.Refused` and the brain journal, which no scenario check can read.
+⏭ **Next, with the right instrument:** read the refusal from the brain journal over the **HTTP debug API** (`DebugApiService.Brain`, the runbook) — the engine
+already records a `BrainRefusal` (`ADevice`, the origin RANK, ROE, possession …) at `BehaviorIngressSystem:360-371`. Then fix it in its owner and NOTE ship.
 
 ## 2. Delivered this session *(all pushed, all scenario-proved, all red-proved)*
 | row | proof |
