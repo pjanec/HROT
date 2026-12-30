@@ -17,3 +17,11 @@ Answers your gateway notes `NOTE-2026-12-29-Unreal-Light-Groups-And-Openings`, `
 | ⭐ the beacon | `VehicleLook.EmergencyBeacon` (bool) — HROT's beacon is lit (the crew's switch, or a priority drive). Also its group's bit in `LightMask` | ✅ — you can flash the roof bar from this flag alone, without resolving bits |
 | ⭐ the siren | `VehicleLook.Siren` (bool) — a priority drive, moving | ✅ new |
 | light groups / openings on `DPS_TkbType` (your ①, ②) | `TkbType.Json` `descriptors[]` `VehicleLightsDto` / `VehicleOpeningsDto` — ⚠ **today only the TYPE's own override** (e.g. the ambulance: group 9 `EmergencyBeacon` only); HROT's effective list also has the vehicle CLASS's groups (Head 1, Tail 2, Brake 3, Interior 4 …). `Kind` is written by NAME (`"EmergencyBeacon"`) | ⏳ the gateway proposes sending HROT's effective lists in the same place (DD-051 P-4, awaiting the user) — another note when it lands |
+
+## ✅ Update `2026-12-30` — the FULL light groups and openings are on `DPS_TkbType` (DD-051 P-4, R-187, SimNetGateway `093560c`)
+
+`TkbType.Json` `descriptors[]` now carries HROT's EFFECTIVE lists — the vehicle class's groups merged with the type's override (HROT's
+`VehicleLightsCatalog.Of` / `VehicleOpeningsCatalog.Of`), same entries (`VehicleLightsDto` `{"Lights":[{Id, Kind, Socket}]}`, `VehicleOpeningsDto`
+`{"Openings":[...]}`), `Kind` by name, no `Remove` entries, no entry when a list is empty. The ambulance: lights 1 Head · 2 Tail · 3 Brake · 4 Interior ·
+9 EmergencyBeacon, openings 0, 1, 2, 4; a T-72 (no override of its own) now has its 4 light groups and 3 hatches. ⭐ `LightMask` bit i = the group whose
+`Id` is i — every bit resolves now. ⚠ `ContentHash` changes for every vehicle type that gets class groups: re-read those types.

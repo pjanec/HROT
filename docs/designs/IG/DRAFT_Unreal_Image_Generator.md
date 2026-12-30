@@ -1441,6 +1441,19 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-72 The ladder drawn on HROT's feet, its top over the rim *(unreal-ig, `2026-12-30`; build-state: BUILT — live ✅ lt-ladder-roof, measured)*
+
+🔒 User: *"the ladder climbing now visually ends more than 1 meter ABOVE the ladder end … could it be that HROT climbs to the ladder end and unreal adds
+'crawl over the rim' animation on top? I think it would look way better if the final phase of the climb started around 1.5 m lower."*
+
+| measured | before | after |
+|---|---|---|
+| HROT's feet at the top (trace, `-HrotIgTrace`) | 8.2 m on an 8.0 m roof — ⭐ **not HROT's fault** | — |
+| drawn feet over HROT's height on the rungs (`ladder drawn` log) | 105–160 cm — Mixamo's ladder loop is authored ON the rungs (its lower foot 102–148 cm over the clip origin, sampled) | 0–47 cm (a foot on a rung) |
+| the top | the ladder loop played on through HROT's 1 s dismount, ~1.3 m high | `Cross.RimCrouch` (U-46 b's trench clip) over the last 1.45 m of the rise + the dismount, root 2.45 m under the top ⇒ ends crouched on the roof, then the trench's 0.5 s blend into his next pose |
+
+⚠ Down a ladder: lowered the same way; its top still plays the reversed loop (no climb-onto-the-ladder clip yet). Code: `HrotDpsWorld.cpp` `U-72`.
+
 ## ⭐ U-71 The user's scenario walk-through, fixed on the IG side *(unreal-ig, `2026-12-30`; build-state: BUILDING — rails ✅ `Hrot.Dps.People.*` 3/3, labs ✅, live ⏳)*
 
 🔒 User, `2026-12-30`, going over the scenarios in Unreal (27 notes) — the IG items below; the HROT ones went to HROT, not fixed here (*"if they are really HROT errors, we will fix it in HROT"*).
