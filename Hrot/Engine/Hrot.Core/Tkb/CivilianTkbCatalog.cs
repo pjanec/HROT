@@ -64,6 +64,9 @@ namespace Hrot.Core.Tkb
             Security(tkb, "SecurityShield",   TkbEntityTypes.Security_Shield,   StunGrenades());
             Security(tkb, "SecurityBaton",    TkbEntityTypes.Security_Baton,    StunGrenades());
             Security(tkb, "SecurityLauncher", TkbEntityTypes.Security_Launcher, BatonLauncher(), StunGrenades(), TearGasGrenades());   // ⭐ CE-3219 part 3 — and gas
+            // ⭐ CE-13351 (§19.1) — the PATROL POLICEMAN, a police car's crew: the same template (non-lethal ROE, self-defence lifts it, he holds the line when
+            //   given nothing) with the soldier's sidearm and the patrol dress (the uniform without the riot kit — Outfits keys the riot look on the shield man)
+            Security(tkb, "SecurityPatrol",   TkbEntityTypes.Security_Patrol,   UrbanCombatTkbCatalog.Pistol());
 
             Firefighter(tkb);   // ⭐ CE-3902 (flame §9 W-7)
             Paramedic(tkb);     // ⭐ CE-3924 (unreal-ig's city models ②D)

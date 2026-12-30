@@ -209,6 +209,7 @@
     "Sea_drone_charge": [3, 1, 5],
     "SecurityBaton": [0, 1, 9],
     "SecurityLauncher": [0, 2, 9],
+    "SecurityPatrol": [3, 2, 10],
     "SecurityShield": [0, 3, 9],
     "Sedan": [0, 4, 9],
     "Sentry_gun": [0, 5, 9],
