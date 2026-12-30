@@ -135,7 +135,11 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 Leg.ToRvp => RoadUse.InTrafficPriority,                  // out: always priority (beacon + siren)
                 Leg.Home  => carriesCasualty ? RoadUse.InTrafficPriority : RoadUse.InTraffic,   // ⭐ CE-13325
-                _         => RoadUse.Never,                              // inside the cordon and the bay legs are OUR OWN path
+                // ⭐ CE-3933 (tutorial's showcase note row 1) — inside the cordon still OUR OWN path (never a SUMO handover: the cordon closes SUMO there), but ON THE
+                //   STREET. 📐 With Never, lc-showcase-square's police car drove along the shop fronts from the RVP, caught on a shop corner 100 m short of its stand
+                //   and was rammed dead by the cars behind it; with StronglyPrefer it is at its stand at ~178 s and no police car is lost.
+                Leg.ToStand or Leg.ToExitRoad => RoadUse.StronglyPrefer,
+                _         => RoadUse.Never,                              // the bay legs (out of / into the station) are off the street
             };
         }
 

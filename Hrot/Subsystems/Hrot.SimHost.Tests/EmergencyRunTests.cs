@@ -288,13 +288,15 @@ namespace Hrot.SimHost.Tests
             Assert.True(EmergencyRunBehavior.BeaconOn(EmergencyRunBehavior.Leg.ToRvp, carries));
         }
 
-        /// <summary>⭐ The legs INSIDE the cordon are our own path — the cordon closes SUMO there, so a handover would strand the vehicle.</summary>
+        /// <summary>⭐ The legs INSIDE the cordon are our own path — the cordon closes SUMO there, so a handover would strand the vehicle. ⭐ <c>CE-3933</c> — and
+        /// ON THE STREET (<see cref="RoadUse.StronglyPrefer"/>, still our own route): 📐 with <c>Never</c> lc-showcase-square's police car left the street and caught on
+        /// a shop corner. The bay leg stays off the street.</summary>
         [Theory]
-        [InlineData(EmergencyRunBehavior.Leg.ToStand)]
-        [InlineData(EmergencyRunBehavior.Leg.ToExitRoad)]
-        [InlineData(EmergencyRunBehavior.Leg.IntoBay)]
-        public void CE13324_TheLegsInsideTheCordonAndTheBay_AreOurOwnPath(EmergencyRunBehavior.Leg leg)
-            => Assert.Equal(RoadUse.Never, EmergencyRunBehavior.RoadUseOf(leg, carriesCasualty: true, trafficRuns: true));
+        [InlineData(EmergencyRunBehavior.Leg.ToStand, RoadUse.StronglyPrefer)]
+        [InlineData(EmergencyRunBehavior.Leg.ToExitRoad, RoadUse.StronglyPrefer)]
+        [InlineData(EmergencyRunBehavior.Leg.IntoBay, RoadUse.Never)]
+        public void CE13324_TheLegsInsideTheCordonAndTheBay_AreOurOwnPath(EmergencyRunBehavior.Leg leg, RoadUse expected)
+            => Assert.Equal(expected, EmergencyRunBehavior.RoadUseOf(leg, carriesCasualty: true, trafficRuns: true));
 
         /// <summary>🔴 <c>CE-9010</c>'s stranding trap: where SUMO does no work, a vehicle asked <c>InTraffic</c> is handed to NOBODY and stands still for
         /// ever. ⭐ Every leg must fall back to our own route — ⛔ otherwise the scenarios hang on a map without traffic.</summary>
