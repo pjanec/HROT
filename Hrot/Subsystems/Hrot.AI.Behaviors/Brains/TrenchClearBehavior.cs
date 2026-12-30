@@ -132,7 +132,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const byte GrenadeUndecided = 0, GrenadeToThrow = 1, GrenadeThrowing = 2, GrenadeThrown = 3, GrenadeDone = 4;
 
         /// <summary>⭐ Stage B — the file's steps in the trench (Trench Fighting §4: File → HoldAtCorner → Grenade → Advance → File … → Cleared).</summary>
-        public const byte StepAsk = 0, StepToCorner = 1, StepHold = 2, StepCornerGrenade = 3, StepRound = 4, StepCleared = 5;
+        public const byte StepAsk = 0, StepToCorner = 1, StepHold = 2, StepCornerGrenade = 3, StepRound = 4, StepCleared = 5, StepAskBack = 6;
         /// <summary>How far along the trench (m) #1 looks for the next corner; how far short of it he holds; how far round it he goes.</summary>
         public const float AheadMetres = 40f, RoundMetres = 3f;
         /// <summary>⭐ How far short of the corner (m), back along the leg he came by, the file holds while #2's grenade goes round it: past an M67's lethal
@@ -144,6 +144,9 @@ namespace Hrot.AI.Behaviors.Brains
         public const int MaxCorners = 12;
         /// <summary>The corner ask's site.</summary>
         public const int CornerSite = 0x13049002;
+        /// <summary>⭐ The back-leg ask's site: <see cref="TrenchCornersNear"/> from #1, for the heading of the leg he came by — <see cref="TrenchAhead"/> never answers
+        /// it ("never back by the leg he came", CE-13043). 📐 logged: without it the hold and the throwing point lay 2.5 m off the trench, on the surface.</summary>
+        public const int BackSite = 0x13049003;
 
         private static readonly SquadHsmShell s_shell = new(TrenchClearManeuver.BuildTransitionTable(), TrenchClearManeuver.PhaseAborted);
 
@@ -259,7 +262,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (p.GrenadeStep == GrenadeThrowing)
                     return new MemberOrder { Kind = MemberOrderKind.FireAtPoint, Point = p.Aim, Mount = p.Mount, Rounds = 1, RoleId = role, Speed = speed };
             }
-            if (phase == TrenchClearManeuver.PhaseInTrench && p.Step != StepAsk && p.Step != StepCleared)
+            if (phase == TrenchClearManeuver.PhaseInTrench && p.Step != StepAsk && p.Step != StepAskBack && p.Step != StepCleared)
             {
                 if (p.Step == StepCornerGrenade && member == p.Thrower)
                 {
@@ -435,9 +438,18 @@ namespace Hrot.AI.Behaviors.Brains
                     var span = answer.GetSpanRO();
                     if (!PickCorner(ref p, span[..Math.Clamp(answer.Count, 0, span.Length)], at)) { Next(ref p, ref ws, in ctx, StepCleared); return; }
                     p.Behind = at;
-                    // ⭐ the hold point ON the leg he came by (the trench's own line, its heading from the answer), even when he stands nearer the corner
-                    //   (he steps back). ⛔ WAS back along the line from HIM to the corner — 📐 logged on front-trench-clear: #1 1.2 m off the centre line,
-                    //   9 m along that skew ended 2.3 m off the trench and he climbed out and walked the top to it
+                    Next(ref p, ref ws, in ctx, StepAskBack);   // the heading of the leg he came by, from the trench graph
+                    return;
+                }
+                case StepAskBack:
+                {
+                    // ⭐ the hold point ON the leg he came by (the trench's own line), even when he stands nearer the corner (he steps back). ⛔ WAS back along
+                    //   the line from HIM to the corner — 📐 logged on front-trench-clear: #1 1.2 m off the centre line, 9 m along that skew ended 2.3 m off
+                    //   the trench and he climbed out and walked the top to it
+                    float reach = Flat(p.Corner - at) + 3f;
+                    if (!SquadManeuverRunner.AskTerrainAll(ref ws, in ctx, TrenchCornersNear.BlueprintId, BackSite, reach, lead, p.Corner, out var near)) return;
+                    var span = near.GetSpanRO();
+                    BackLeg(ref p, span[..Math.Clamp(near.Count, 0, span.Length)], at);
                     p.HoldAt = p.Corner + p.Back * HoldShortMetres;
                     Next(ref p, ref ws, in ctx, StepToCorner);
                     return;
@@ -493,13 +505,13 @@ namespace Hrot.AI.Behaviors.Brains
             var back = Flat2(lead - corner);
             var on = Flat2(p.Toward - corner);
             int leg = -1; float bestDot = float.MinValue;
-            p.Back = back;   // no answer for the leg he came by (he stands off it): toward him
+            p.Back = back;   // until the back-leg ask answers (StepAskBack): toward him
             for (int i = 0; i < answers.Length; i++)
             {
                 if (Flat(new Vector3(answers[i].PositionX, answers[i].PositionY, answers[i].PositionZ) - corner) > 0.75f) continue;
                 var h = Fdp.Toolkit.Terrain.TrenchSections.DecodeHeading(answers[i].SignatureToken);
                 var hv = new Vector3(h.X, h.Y, 0f);
-                if (Vector3.Dot(hv, back) > 0.7f) { p.Back = hv; continue; }   // the leg he came by — the hold and the stack lie on it
+                if (Vector3.Dot(hv, back) > 0.7f) continue;   // the leg he came by (TrenchAhead does not answer it — StepAskBack does)
                 float d = Vector3.Dot(hv, on);
                 if (d > bestDot) { bestDot = d; leg = i; }
             }
@@ -509,6 +521,22 @@ namespace Hrot.AI.Behaviors.Brains
             if (leg >= 0) { var h = Fdp.Toolkit.Terrain.TrenchSections.DecodeHeading(answers[leg].SignatureToken); p.Leg = new Vector3(h.X, h.Y, 0f); }
             else p.Leg = default;
             return true;
+        }
+
+        /// <summary>⭐ The leg he came by, from a <see cref="TrenchCornersNear"/> answer: at the corner's vertex, the leg whose heading points most toward him. No answer
+        /// there (he stands at the vertex itself) keeps the heading toward him. No allocation.</summary>
+        public static void BackLeg(ref TrenchClearParams p, ReadOnlySpan<EqsResult> answers, Vector3 lead)
+        {
+            var toward = Flat2(lead - p.Corner);
+            float best = 0.3f;
+            for (int i = 0; i < answers.Length; i++)
+            {
+                if (Flat(new Vector3(answers[i].PositionX, answers[i].PositionY, answers[i].PositionZ) - p.Corner) > 0.75f) continue;
+                var h = Fdp.Toolkit.Terrain.TrenchSections.DecodeHeading(answers[i].SignatureToken);
+                var hv = new Vector3(h.X, h.Y, 0f);
+                float d = Vector3.Dot(hv, toward);
+                if (d > best) { best = d; p.Back = hv; }
+            }
         }
 
         /// <summary>⭐ HoldAtCorner → Grenade (Trench Fighting §4, CB-67…70): EVERY corner — #2 throws a FRAGMENTATION grenade (the backend note: a stun round a shallow bend stuns the file) from where he stands
