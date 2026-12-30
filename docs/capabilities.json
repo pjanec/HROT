@@ -4013,6 +4013,14 @@
      ]
     },
     {
+     "id": "FRONT-TRENCH-DEFEND",
+     "capability": "A squad defends a trench from inside it: turns to the corner an attacker will come round, grenades it, reinforces along the boards, falls back corner by corner, never over the top",
+     "mechanism": "infantry-tactics",
+     "scenarios": [
+      "scenarios/demos/modern-front/front-trench-defend"
+     ]
+    },
+    {
      "id": "PEOPLE-DEFEND-TRENCH",
      "capability": "A squad occupies trench fighting positions and fights from them without standing upright in sight",
      "mechanism": "infantry-tactics",

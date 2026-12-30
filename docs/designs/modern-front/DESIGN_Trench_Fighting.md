@@ -221,6 +221,29 @@ stateDiagram-v2
 *`Hold` is defined in §13.1 (R-4416). What it shows: every move the defence makes stays on the boards — the climb links stay closed for the defender (VT-4), which is what makes "help
 from the neighbouring section" an inside-the-trench move.*
 
+### 5a The build (CE-13358, R-4464) — the trench layer ON the squad defence, never a second defence *(behaviors, `2026-12-30`, ⏳ BUILDING)*
+
+🔒 User `2026-12-30`: *"They keep moving in the trenches, they keep fighting inside the trenches"* · *"the defenders should be active … they should respond
+and fight the attacker"* · *"if the attacker jumps in the trench behind their back … they should turn, they should feel him"*.
+
+```mermaid
+graph TD
+  SD["SquadDefendPlay (EXISTING, CE-2275) - posts the men in the trench's bays (DefencePlan, hole posts)"] --> TL["TrenchLayer (NEW, in its Update) - when an attacker is IN the trench"]
+  TL -->|"the posts nearest him keep fighting; the far ones"| RE["REINFORCE: move along the boards toward him (KeepToWorks)"]
+  TL -->|"the man whose bay he reached"| FB["FALL BACK: to the next bay away from him (KeepToWorks)"]
+  W["WatchCorner = TrenchAlert + FaceHeard (BUILT, 2b7c54daa)"] -.-> SD
+  G["Grenade at a corner = HiddenTargetThrow (EXISTING weapon brain) - measured first"] -.-> SD
+```
+*What it shows: the only new code is the trench layer's two moves; turning to the corner and throwing round it are what every defender already does.*
+
+| piece | lean |
+|---|---|
+| "an attacker IN the trench" | an identified enemy contact within 1.5 m of one of the squad's own trench posts (a bay — `Posts.Hole`), i.e. on the boards; ⛔ never the terrain |
+| REINFORCE | the posts more than 12 m from him move to the free bays nearest him on the boards (each one bay apart), ⛔ never over the top |
+| FALL BACK | a man whose own post he is within 3 m of moves to the nearest free post at least 5 m further from him |
+| GRENADE | ⏳ measure `HiddenTargetThrow` in `front-trench-defend` first — build only what it does not do |
+
+
 ## 6. The hand-held jammer and direction finding *(the user's idea)*
 
 📐 **Measured:** a jammer today is a TYPE that is always on (`JammerDto`, `DroneJamming.cs:13-40`); a soldier's equipment is a CARRIED DEVICE entity in
