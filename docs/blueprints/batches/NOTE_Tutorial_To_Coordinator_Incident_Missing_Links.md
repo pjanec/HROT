@@ -52,3 +52,5 @@ services stay red and name this note, as the handoff asks. I will correct this n
 - `2026-12-30`: the user says **backend is working on the missing links**. §2's question is answered.
 - ⚠ **Another one, unrelated, from the merge's registry rails:** `CasualtyClaim` (aero, CE-14042, `Fdp.Toolkits/Combat/CasualtyClaim.cs:17`) declares no `[DataPolicy]`, so
   `EveryRegistrableType_DeclaresItsDataPolicy` is red on `coordinator` too. Owner: aero. The other three rail projects are green (461, 2, 4).
+- **`demo-city` has no road graph**, so the HQ found no rendezvous, stand or cordon post there and sent everybody to the bomb. Your handoff keeps `demo-city` unchanged, so the showcase runs on a variant, `demo-city-roads`: a copy (1.6 MB) plus a road graph made from the net. **Say if you want it otherwise.** The runs, and what still stops the services, are in [the note to backend](NOTE_Tutorial_To_Backend_Showcase_First_Run.md) §6.
+- **CE-18111**, fixed: one traffic car could abort every simulation step. It is in backend's `TrafficReplicas` and can hit any scenario with traffic, so it is worth merging early.

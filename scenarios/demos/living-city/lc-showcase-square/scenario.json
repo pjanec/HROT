@@ -1,1 +1,779 @@
-{"$meta":{"docType":"Hrot.Scenario","schemaVersion":3},"Entities":{"e1ac839c-fd02-46fe-8a0d-73b138b22c45":{"SimTransform":{"Position":[720,459.532959,259.999573],"Rotation":[-0.49955073,0.4995507,0.500448883,0.500448883]},"SimVelocity":{"Linear":[0,0,0],"Angular":[0,0,0]},"TkbIdentity":{"TkbType":7201},"MapDisplayComponent":{"LayerMask":4294967295}},"6df3fd41-5ce1-403c-b695-73d63c9c94b1":{"SimTransform":{"Position":[217,427,0],"Rotation":[0,0,0.707106769,0.707106769]},"TkbIdentity":{"TkbType":8818},"MapDisplayComponent":{"LayerMask":4294967295},"EntityInfo":{"Name":"Hospital","ForceId":"Neutral"},"TerrainFeature":{"Kind":1,"Template":"hospital","HeadingDeg":0,"Pad":0,"Seed":0,"Target":"hospital-1"}},"e8564004-b016-4089-96e6-dc5662f9edd2":{"SimTransform":{"Position":[247.800003,426,0],"Rotation":[0,0,-0.707106769,0.707106769]},"SimVelocity":{"Linear":[0,0,0],"Angular":[0,0,0]},"ActorCapabilityState":{"Capabilities":"CanMove, CanShoot, CanInteract"},"SimTier":{"Value":2},"TkbIdentity":{"TkbType":660},"MapDisplayComponent":{"LayerMask":4294967295},"EntityInfo":{"Name":"Hospital station 1","ForceId":"Neutral"},"DroneStock":{"Type0":176,"Type1":427,"Type2":0,"Type3":0,"Count0":4,"Count1":1,"Count2":0,"Count3":0,"Launched":0,"Recovered":0,"Type4":0,"Type5":0,"Type6":0,"Type7":0,"Count4":0,"Count5":0,"Count6":0,"Count7":0},"EntityAppearance":{"ColorRgba":2318131967},"WeaponPosture":{"Kind":"AtEase","Target":"00000000-0000-0000-0000-000000000000","Point":[0,0,0],"IdleSeconds":0,"ActiveMount":0,"HeldItem":"None"},"RefKey":{"Value":"hospital-1"}},"6f9fc9a6-5ca7-472c-a26c-5b348e7ec495":{"SimTransform":{"Position":[330,427,0],"Rotation":[0,0,0.707106769,0.707106769]},"TkbIdentity":{"TkbType":8818},"MapDisplayComponent":{"LayerMask":4294967295},"EntityInfo":{"Name":"Police station","ForceId":"Neutral"},"TerrainFeature":{"Kind":1,"Template":"police-station","HeadingDeg":0,"Pad":0,"Seed":0,"Target":"police-station-1"}},"6ab69798-3fa6-4045-be36-baec87f19ced":{"SimTransform":{"Position":[350.799988,426,0],"Rotation":[0,0,-0.707106769,0.707106769]},"SimVelocity":{"Linear":[0,0,0],"Angular":[0,0,0]},"ActorCapabilityState":{"Capabilities":"CanMove, CanShoot, CanInteract"},"SimTier":{"Value":2},"TkbIdentity":{"TkbType":662},"MapDisplayComponent":{"LayerMask":4294967295},"EntityInfo":{"Name":"Police station 1","ForceId":"Neutral"},"DroneStock":{"Type0":166,"Type1":428,"Type2":0,"Type3":0,"Count0":4,"Count1":1,"Count2":0,"Count3":0,"Launched":0,"Recovered":0,"Type4":0,"Type5":0,"Type6":0,"Type7":0,"Count4":0,"Count5":0,"Count6":0,"Count7":0},"EntityAppearance":{"ColorRgba":2318131967},"WeaponPosture":{"Kind":"AtEase","Target":"00000000-0000-0000-0000-000000000000","Point":[0,0,0],"IdleSeconds":0,"ActiveMount":0,"HeldItem":"None"},"RefKey":{"Value":"police-station-1"}},"535f1b8d-9f1b-4a07-b3c5-18aaa0da08c3":{"SimTransform":{"Position":[705,674,0],"Rotation":[0,0,0.707106769,0.707106769]},"TkbIdentity":{"TkbType":8818},"MapDisplayComponent":{"LayerMask":4294967295},"EntityInfo":{"Name":"Fire station","ForceId":"Neutral"},"TerrainFeature":{"Kind":1,"Template":"fire-station","HeadingDeg":0,"Pad":0,"Seed":0,"Target":"fire-station-1"}},"cc2a25a1-e9d1-4994-8b04-e1c2576b845b":{"SimTransform":{"Position":[721.400024,673,0],"Rotation":[0,0,-0.707106769,0.707106769]},"SimVelocity":{"Linear":[0,0,0],"Angular":[0,0,0]},"ActorCapabilityState":{"Capabilities":"CanMove, CanShoot, CanInteract"},"SimTier":{"Value":2},"TkbIdentity":{"TkbType":661},"MapDisplayComponent":{"LayerMask":4294967295},"EntityInfo":{"Name":"Fire station 1","ForceId":"Neutral"},"DroneStock":{"Type0":170,"Type1":0,"Type2":0,"Type3":0,"Count0":3,"Count1":0,"Count2":0,"Count3":0,"Launched":0,"Recovered":0,"Type4":0,"Type5":0,"Type6":0,"Type7":0,"Count4":0,"Count5":0,"Count6":0,"Count7":0},"EntityAppearance":{"ColorRgba":2318131967},"WeaponPosture":{"Kind":"AtEase","Target":"00000000-0000-0000-0000-000000000000","Point":[0,0,0],"IdleSeconds":0,"ActiveMount":0,"HeldItem":"None"},"RefKey":{"Value":"fire-station-1"}},"9a768045-23b5-4df2-8d0f-67d7928cf305":{"SimTransform":{"Position":[330,674,0],"Rotation":[0,0,0.707106769,0.707106769]},"TkbIdentity":{"TkbType":8818},"MapDisplayComponent":{"LayerMask":4294967295},"EntityInfo":{"Name":"News station","ForceId":"Neutral"},"TerrainFeature":{"Kind":1,"Template":"news-station","HeadingDeg":0,"Pad":0,"Seed":0,"Target":"news-station-1"}},"09b4c5d7-74ef-4a89-8c03-c3a040ddd93e":{"SimTransform":{"Position":[344.799988,673,0],"Rotation":[0,0,-0.707106769,0.707106769]},"SimVelocity":{"Linear":[0,0,0],"Angular":[0,0,0]},"ActorCapabilityState":{"Capabilities":"CanMove, CanShoot, CanInteract"},"SimTier":{"Value":2},"TkbIdentity":{"TkbType":663},"MapDisplayComponent":{"LayerMask":4294967295},"EntityInfo":{"Name":"News station 1","ForceId":"Neutral"},"DroneStock":{"Type0":177,"Type1":429,"Type2":0,"Type3":0,"Count0":2,"Count1":1,"Count2":0,"Count3":0,"Launched":0,"Recovered":0,"Type4":0,"Type5":0,"Type6":0,"Type7":0,"Count4":0,"Count5":0,"Count6":0,"Count7":0},"EntityAppearance":{"ColorRgba":2318131967},"WeaponPosture":{"Kind":"AtEase","Target":"00000000-0000-0000-0000-000000000000","Point":[0,0,0],"IdleSeconds":0,"ActiveMount":0,"HeldItem":"None"},"RefKey":{"Value":"news-station-1"}},"eb06021b-d76a-4b66-a3c3-94b5e393167b":{"EditablePolyline":{"Points":[{"X":-42,"Y":-30},{"X":42,"Y":-30},{"X":42,"Y":30},{"X":-42,"Y":30}],"Version":0},"SimTransform":{"Position":[710,450,0],"Rotation":[0,0,0,0]},"TkbIdentity":{"TkbType":712},"MapDisplayComponent":{"LayerMask":8},"MapOverlayStyle":{"FillColor":[91,208,106,36],"BorderColor":[91,208,106,255],"LineThickness":1.6,"IsClosed":true},"AnimalArea":{"Species":"Cattle","Enclosed":0,"Count":40,"Seed":1,"Kind":"Civilian","Type0":1101,"Type1":1102,"Type2":0,"Type3":0,"Behavior":"CivilianHsm","Preset":""},"EntityInfo":{"Name":"Population area 1","ForceId":"Neutral"}},"0eeb1c2b-e58c-4127-abe6-3e2e0c2ebb1e":{"TkbIdentity":{"TkbType":8850},"TrafficDemand":{"TargetCars":200,"Seed":1,"StepSeconds":0.5,"TargetPedestrians":0,"ShotPanicRadius":0,"BlastPanicRadius":0,"MaxConverted":0,"CarSpawnPerStep":0}},"8c08656c-9179-4fdc-a05b-567eafe6831f":{"MacroInstance":{"Macro":"services/emergency-services","Args":{}},"SimTransform":{"Position":[300,560,0],"Rotation":[0,0,0.707106769,0.707106769]},"TkbIdentity":{"TkbType":8813},"MapDisplayComponent":{"LayerMask":4294967295},"EntityInfo":{"Name":"Scenario Macro 1","ForceId":"Neutral"}},"b54f7350-e59c-4739-b8e2-5839fa467ba1":{"Behavior":{"Name":"Trigger","Params":{"common":{"title":"Bring in","subject":0,"parent":0,"required":false,"weight":0,"points":0,"deadlineSeconds":0,"visibleSides":0,"pass":0,"phase":0},"when":{"$type":"ScenarioTime","FromSeconds":30,"ToSeconds":1.7976931348623157E+308},"holdFor":0,"delay":0,"cooldown":0,"repeat":false,"maxFires":0,"fireIfTrueWhenArmed":false,"whileTrue":false,"do":[{"act":"InsertMacro","args":{"Macro":"inject/incident-ram-then-blast","At":[766,398,0],"Heading":305.7,"ArgsRef":-1}}]},"Origin":"Superior"},"ActorCapabilityState":{"Capabilities":"None"},"SimTier":{"Value":2},"TkbIdentity":{"TkbType":8861},"EntityInfo":{"Name":"","ForceId":"Neutral"},"WeaponPosture":{"Kind":"AtEase","Target":"00000000-0000-0000-0000-000000000000","Point":[0,0,0],"IdleSeconds":0,"ActiveMount":0,"HeldItem":"None"}}},"Header":{"TerrainName":"demo-city","World":{"ScenarioClock":{"Start":"2025-06-21T06:00:00\u002B00:00"},"WeatherConditions":{"GroundTemperatureC":15,"LapseRateKPerKm":6.5,"SeaLevelPressureHpa":1013.25,"RelativeHumidity":0.6,"WindCount":0,"CloudCount":1,"VisibilityM":20000,"FogTopM":0,"FogVisibilityM":200,"Precipitation":0,"PrecipitationMmPerHour":0,"FeatherM":0,"Since":0,"WaveHeightM":0,"WavePeriodS":0,"WaveFromDeg":0,"WindAltitudeM":[0,0,0,0,0,0,0,0],"WindFromDeg":[0,0,0,0,0,0,0,0],"WindSpeedMps":[0,0,0,0,0,0,0,0],"WindGustMps":[0,0,0,0,0,0,0,0],"CloudBaseM":[1500,0,0,0],"CloudThicknessM":[600,0,0,0],"CloudOctas":[2,0,0,0],"CloudKind":[1,0,0,0]}}}}
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 3
+ },
+ "Entities": {
+  "e1ac839c-fd02-46fe-8a0d-73b138b22c45": {
+   "SimTransform": {
+    "Position": [
+     720,
+     459.532379,
+     259.999573
+    ],
+    "Rotation": [
+     -0.49955073,
+     0.4995507,
+     0.500448883,
+     0.500448883
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 7201
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   }
+  },
+  "6df3fd41-5ce1-403c-b695-73d63c9c94b1": {
+   "SimTransform": {
+    "Position": [
+     217,
+     427,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "hospital",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0,
+    "Target": "hospital-1"
+   }
+  },
+  "e8564004-b016-4089-96e6-dc5662f9edd2": {
+   "SimTransform": {
+    "Position": [
+     247.800003,
+     426,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "Hospital post",
+    "ForceId": "Neutral"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 427,
+    "Type2": 0,
+    "Type3": 0,
+    "Count0": 4,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Launched": 0,
+    "Recovered": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2318131967
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "RefKey": {
+    "Value": "hospital-1"
+   }
+  },
+  "6f9fc9a6-5ca7-472c-a26c-5b348e7ec495": {
+   "SimTransform": {
+    "Position": [
+     330,
+     427,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "police-station",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0,
+    "Target": "police-station-1"
+   }
+  },
+  "6ab69798-3fa6-4045-be36-baec87f19ced": {
+   "SimTransform": {
+    "Position": [
+     350.799988,
+     426,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "Police post",
+    "ForceId": "Neutral"
+   },
+   "DroneStock": {
+    "Type0": 166,
+    "Type1": 428,
+    "Type2": 0,
+    "Type3": 0,
+    "Count0": 4,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Launched": 0,
+    "Recovered": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2318131967
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "RefKey": {
+    "Value": "police-station-1"
+   }
+  },
+  "535f1b8d-9f1b-4a07-b3c5-18aaa0da08c3": {
+   "SimTransform": {
+    "Position": [
+     705,
+     674,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "Fire station",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "fire-station",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0,
+    "Target": "fire-station-1"
+   }
+  },
+  "cc2a25a1-e9d1-4994-8b04-e1c2576b845b": {
+   "SimTransform": {
+    "Position": [
+     721.400024,
+     673,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "TkbIdentity": {
+    "TkbType": 661
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "Fire post",
+    "ForceId": "Neutral"
+   },
+   "DroneStock": {
+    "Type0": 170,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Count0": 3,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Launched": 0,
+    "Recovered": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2318131967
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "RefKey": {
+    "Value": "fire-station-1"
+   }
+  },
+  "9a768045-23b5-4df2-8d0f-67d7928cf305": {
+   "SimTransform": {
+    "Position": [
+     330,
+     674,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8818
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "News station",
+    "ForceId": "Neutral"
+   },
+   "TerrainFeature": {
+    "Kind": 1,
+    "Template": "news-station",
+    "HeadingDeg": 0,
+    "Pad": 0,
+    "Seed": 0,
+    "Target": "news-station-1"
+   }
+  },
+  "09b4c5d7-74ef-4a89-8c03-c3a040ddd93e": {
+   "SimTransform": {
+    "Position": [
+     344.799988,
+     673,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.707106769,
+     0.707106769
+    ]
+   },
+   "SimVelocity": {
+    "Linear": [
+     0,
+     0,
+     0
+    ],
+    "Angular": [
+     0,
+     0,
+     0
+    ]
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "CanMove, CanShoot, CanInteract"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "TkbIdentity": {
+    "TkbType": 663
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "News post",
+    "ForceId": "Neutral"
+   },
+   "DroneStock": {
+    "Type0": 177,
+    "Type1": 429,
+    "Type2": 0,
+    "Type3": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Launched": 0,
+    "Recovered": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0
+   },
+   "EntityAppearance": {
+    "ColorRgba": 2318131967
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   },
+   "RefKey": {
+    "Value": "news-station-1"
+   }
+  },
+  "eb06021b-d76a-4b66-a3c3-94b5e393167b": {
+   "EditablePolyline": {
+    "Points": [
+     {
+      "X": -42,
+      "Y": -30
+     },
+     {
+      "X": 42,
+      "Y": -30
+     },
+     {
+      "X": 42,
+      "Y": 30
+     },
+     {
+      "X": -42,
+      "Y": 30
+     }
+    ],
+    "Version": 0
+   },
+   "SimTransform": {
+    "Position": [
+     710,
+     450,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 712
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 8
+   },
+   "MapOverlayStyle": {
+    "FillColor": [
+     91,
+     208,
+     106,
+     36
+    ],
+    "BorderColor": [
+     91,
+     208,
+     106,
+     255
+    ],
+    "LineThickness": 1.6,
+    "IsClosed": true
+   },
+   "AnimalArea": {
+    "Species": "Cattle",
+    "Enclosed": 0,
+    "Count": 40,
+    "Seed": 1,
+    "Kind": "Civilian",
+    "Type0": 1101,
+    "Type1": 1102,
+    "Type2": 0,
+    "Type3": 0,
+    "Behavior": "CivilianHsm",
+    "Preset": ""
+   },
+   "EntityInfo": {
+    "Name": "Market crowd",
+    "ForceId": "Neutral"
+   }
+  },
+  "0eeb1c2b-e58c-4127-abe6-3e2e0c2ebb1e": {
+   "TkbIdentity": {
+    "TkbType": 8850
+   },
+   "TrafficDemand": {
+    "TargetCars": 200,
+    "Seed": 1,
+    "StepSeconds": 0.5,
+    "TargetPedestrians": 0,
+    "ShotPanicRadius": 0,
+    "BlastPanicRadius": 0,
+    "MaxConverted": 0,
+    "CarSpawnPerStep": 0
+   }
+  },
+  "8c08656c-9179-4fdc-a05b-567eafe6831f": {
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   },
+   "SimTransform": {
+    "Position": [
+     300,
+     560,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.707106769,
+     0.707106769
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "MapDisplayComponent": {
+    "LayerMask": 4294967295
+   },
+   "EntityInfo": {
+    "Name": "Scenario Macro 1",
+    "ForceId": "Neutral"
+   }
+  },
+  "b54f7350-e59c-4739-b8e2-5839fa467ba1": {
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Bring in",
+      "subject": 0,
+      "parent": 0,
+      "required": false,
+      "weight": 0,
+      "points": 0,
+      "deadlineSeconds": 0,
+      "visibleSides": 0,
+      "pass": 0,
+      "phase": 0
+     },
+     "when": {
+      "$type": "ScenarioTime",
+      "FromSeconds": 30,
+      "ToSeconds": 1.7976931348623157e+308
+     },
+     "holdFor": 0,
+     "delay": 0,
+     "cooldown": 0,
+     "repeat": false,
+     "maxFires": 0,
+     "fireIfTrueWhenArmed": false,
+     "whileTrue": false,
+     "do": [
+      {
+       "act": "InsertMacro",
+       "args": {
+        "Macro": "inject/incident-ram-then-blast",
+        "At": [
+         772,
+         392,
+         0
+        ],
+        "Heading": 305.7,
+        "ArgsRef": -1
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   },
+   "ActorCapabilityState": {
+    "Capabilities": "None"
+   },
+   "SimTier": {
+    "Value": 2
+   },
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "",
+    "ForceId": "Neutral"
+   },
+   "WeaponPosture": {
+    "Kind": "AtEase",
+    "Target": "00000000-0000-0000-0000-000000000000",
+    "Point": [
+     0,
+     0,
+     0
+    ],
+    "IdleSeconds": 0,
+    "ActiveMount": 0,
+    "HeldItem": "None"
+   }
+  }
+ },
+ "Header": {
+  "TerrainName": "demo-city-roads",
+  "World": {
+   "ScenarioClock": {
+    "Start": "2025-06-21T06:00:00+00:00"
+   },
+   "WeatherConditions": {
+    "GroundTemperatureC": 15,
+    "LapseRateKPerKm": 6.5,
+    "SeaLevelPressureHpa": 1013.25,
+    "RelativeHumidity": 0.6,
+    "WindCount": 0,
+    "CloudCount": 1,
+    "VisibilityM": 20000,
+    "FogTopM": 0,
+    "FogVisibilityM": 200,
+    "Precipitation": 0,
+    "PrecipitationMmPerHour": 0,
+    "FeatherM": 0,
+    "Since": 0,
+    "WaveHeightM": 0,
+    "WavePeriodS": 0,
+    "WaveFromDeg": 0,
+    "WindAltitudeM": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindFromDeg": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindSpeedMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "WindGustMps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "CloudBaseM": [
+     1500,
+     0,
+     0,
+     0
+    ],
+    "CloudThicknessM": [
+     600,
+     0,
+     0,
+     0
+    ],
+    "CloudOctas": [
+     2,
+     0,
+     0,
+     0
+    ],
+    "CloudKind": [
+     1,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "Description": "What: the Living City showcase (CE-13352, R-4461) on demo-city's market square. An ordinary morning: walkers round the market hall, cars on the streets. At 0:30 a car leaves the street, drives through the crowd to the hall and explodes. People are killed and hurt, the rest drop flat, freeze or run, and the hall burns. A witness calls; from there NOTHING is scripted: the dispatch HQ finds the stations, the rendezvous and the stands itself. Judge: the police come first and ring the square; ambulances wait at the rendezvous until it is safe, then go in, treat and carry the wounded to the hospital; the fire engine stops short of the fire and puts the hall out; the police and news helicopters circle. No car of the services is lost on the way. Fail: a service that never comes, a vehicle that drives into the fire or into another one, a casualty left lying. Check: scripts/scenario-regression.sh lc-showcase-square"
+ }
+}
