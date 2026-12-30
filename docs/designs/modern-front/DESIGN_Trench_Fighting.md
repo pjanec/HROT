@@ -180,7 +180,7 @@ sequenceDiagram
   participant T as No.2
   P->>E: TrenchAhead from No.1 toward the threat, later on along the leg he turned onto
   E-->>P: the vertices ahead, one result per leg (Kind, heading in SignatureToken, nearest = highest Score)
-  P->>L: AdvanceTo 6 m short of the corner (past the grenade's lethal radius), KeepToWorks (the file to where he asked from)
+  P->>L: AdvanceTo 9 m short of the corner, back along his leg (past an M67's 7.6 m lethal radius), KeepToWorks (the file to where he asked from)
   alt a man carries a grenade and the throw spares every friend
     P->>T: AdvanceTo a metre behind No.1, then a FRAGMENTATION grenade 3 m round the corner (GrenadeCheck.SafeFor, the earth counted, CE-13042)
     T-->>P: thrown, then the bang
@@ -194,6 +194,7 @@ same grenade step the entry uses.*
 | as built | |
 |---|---|
 | the steps | `TrenchClearPlay.InTrench` runs **inside `PhaseInTrench`** (Ask → ToCorner → Hold → CornerGrenade → Round → Ask … → Cleared), as the room drill runs its grenade inside a phase — the phase table is unchanged |
+| the hold and the stack | ON the leg the file came by (its heading from the `TrenchAhead` answer): #1 9 m back from the corner, #2 a metre behind him (he throws from there), the rest 1.5 m apart, at most 7 m past the hold — and the friend check judges the throw against those points (as the room drill does its stack). ⛔ WAS: 9 m back along the line from #1 to the corner — 📐 logged: #1 1.2 m off the centre line ⇒ the hold 2.3 m off the trench, he climbed out and walked the top (the steer's row 2) |
 | ONE entry point | the file takes the bays within 6 m of the entry bay and stacks in them (⛔ WAS every bay within 20 m of the threat — 📐 men were posted round the next corner while jumping in) |
 | the END | held short and grenaded like a corner, then entered — the clear ends AT the end bay (⛔ WAS: cleared from the hold point, its last 6 m never checked) |
 | the leg | `PickCorner`: the nearest vertex at least 1 m off #1; of its legs, not the one back toward him (dot > 0.7), the one most toward where he is going; none left, or a `TrenchEnd` ⇒ he goes there and the trench is cleared |

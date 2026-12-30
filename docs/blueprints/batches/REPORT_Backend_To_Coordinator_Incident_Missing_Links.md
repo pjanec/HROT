@@ -27,6 +27,6 @@ each said in the commit: behaviors' `SupportCommandBehavior` / `IncidentScene` /
 | 3 | goldens | none captured (the new scenarios carry `golden: false` / known-red rows); none moved |
 | 5 | clean tree | ✅ |
 | 7 | tracker | `tracker-counts.py --check` ✅; ids: none allocated (CE-13355/56/57 are the coordinator's) |
-| 9 | **SMOKE** | SMOKE_ROW |
+| 9 | **SMOKE** | ✅ **78 / 78**, 0 VOID (`scripts/scenario-regression.sh --smoke`) |
 
 _backend lane, 2026-12-30_
