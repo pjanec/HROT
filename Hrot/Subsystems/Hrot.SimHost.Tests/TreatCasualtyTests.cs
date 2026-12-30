@@ -277,7 +277,7 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
-        /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — a driver hurt in his crashed car: the medic works on him from BESIDE the hull (its
+        /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — a driver hurt in his crashed car: the medic works on him from BESIDE the hull (its
         /// middle is out of his reach), then gets him out of the seat — one Disembark command, after the work — before the stretcher. 🔴 Red-proofs (compiling): <c>Beside</c>
         /// null ⇒ he never kneels · the wreck clause dropped from <c>WantsHim</c> ⇒ no stretcher · the extricate step skipped ⇒ no command.
         /// </summary>

@@ -31,7 +31,7 @@ public sealed class TrafficMirror
     private readonly KinematicReconstructor _recon = new();
     private readonly Dictionary<VehicleHandle, double> _lastResolved = new();
     private readonly List<VehicleHandle> _gone = new();
-    // ⭐ CE-13364 — a car passing a closed lane: where its lane put it last, and how far left of that it is drawn now (Everyday Calls §7)
+    // ⭐ CE-13364 — a car passing a closed lane: where its lane put it last, and how far left of that it is drawn now (Everyday Calls §9)
     private readonly Dictionary<VehicleHandle, (float X, float Y, float Left)> _detour = new();
     private readonly SumoNetPlacement _placement;
     private readonly int _owner;

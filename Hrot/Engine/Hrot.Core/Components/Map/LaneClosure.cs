@@ -5,7 +5,7 @@ using Fdp.Core;
 namespace Hrot.Map.Common.Components
 {
     /// <summary>
-    /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — ONE LANE CLOSED round an accident, on the police group running
+    /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — ONE LANE CLOSED round an accident, on the police group running
     /// <c>CloseLane</c>: the stretch, and whose turn it is to pass it. The traffic reads it as data (as it reads <see cref="CordonState"/>): the side without its turn
     /// meets a gate, a car of the closed lane that passes is drawn in the oncoming one. ⛔ The behaviour and the traffic never call each other.
     /// <para>⭐ Unmanaged, written only by its own group's brain, and it changes once per turn (≥ 8 s), so recording it costs nothing.</para>

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Hrot.Traffic.Tests;
 
-/// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — the lane the police closed round an accident, as the traffic meets it.</summary>
+/// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — the lane the police closed round an accident, as the traffic meets it.</summary>
 public sealed class AClosedLaneIsPassedInTurnTests
 {
     private static readonly SumoNetPlacement Placement = SumoNetPlacement.For(

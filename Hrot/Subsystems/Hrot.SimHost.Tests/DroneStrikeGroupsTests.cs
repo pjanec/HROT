@@ -330,6 +330,39 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐ <c>CE-18114</c> (tutorial, the Living City showcase) — a STATION's launched group is a car and its crew, never an infantry squad: at the hand-over it gets <c>InertSop</c>, as a boat wave
+        /// does (CE-13122); a drone post's group keeps its type's SOP. 🔴 Red-proof: the station test dropped ⇒ no SOP order (live: the squad SOP's SquadHold took the police car off its EmergencyRun).
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE18114_AStationsGroup_GetsNoInfantryDrill_ADronePostsKeepsIts(bool isStation)
+        {
+            const long StationType = 9471, Van = 9472;
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            var st = new Fdp.Interfaces.TkbTemplate("post", StationType);
+            if (isStation) st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.StationDto { BayForwardM = 3.5f });
+            st.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.DroneHqDto { LaunchForwardM = 3.5f });
+            db.Register(st);
+            db.Register(new Fdp.Interfaces.TkbTemplate("test van", Van));
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            _w.Bus.RegisterManaged<AssignSopEvent>();
+            var post = Post(fpv: 0, recon: 0);
+            _w.AddComponent(post, new TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)StationType });
+            _w.SetComponent(post, DroneStocks.From(new Fdp.Toolkit.Tkb.Domain.DroneStockDto { Entries = new() { new() { Type = Van, Count = 1 } } }));
+            Assert.True(DroneStrikeGroups.Request(_w, post, new[] { (Van, 1) }, "", ""));
+            Entity group = Entity.Null;
+            foreach (var r in Asked()) { var e = Create(r); if (r.TkbType == TkbEntityTypes.Unit_InfantrySquad) group = e; }
+
+            new DroneStrikeGroupSystem().Execute(_w, 0.1f);
+            _w.Bus.SwapBuffers();
+            var sops = _w.Bus.ReadManaged<AssignSopEvent>().ToArray();
+            if (!isStation) { Assert.Empty(sops); return; }
+            var sop = Assert.Single(sops);
+            Assert.Equal((group, BehaviorNames.InertSop, BehaviorOrigin.Superior), (sop.Entity, sop.BehaviorName, sop.Origin));
+        }
+
+        /// <summary>
         /// ⭐ <c>CE-3921</c> (Urban Incident §19.2) — a station's AIRCRAFT starts at its roof pad (the pad's local point, <c>HeightM</c> above the station), its
         /// vehicle at the bay; a group of aircraft only starts at the pad too. 🔴 Red-proof (compiles): <c>Launch</c> ignoring the pad ⇒ the helicopter at the bay.
         /// </summary>

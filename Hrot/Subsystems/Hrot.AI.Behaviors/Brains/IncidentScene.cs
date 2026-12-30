@@ -123,7 +123,7 @@ namespace Hrot.AI.Behaviors.Brains
             return false;
         }
 
-        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7.3) — how far from the wrecks the services stand, in the wrecks' lane; how far beyond
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9.3) — how far from the wrecks the services stand, in the wrecks' lane; how far beyond
         /// the stands the lane is closed; how near the called point a damaged standing vehicle belongs to the accident (m).</summary>
         public const float AccidentStandM = 14f, LaneClosedBeyondM = 10f, WreckNearM = 20f;
 

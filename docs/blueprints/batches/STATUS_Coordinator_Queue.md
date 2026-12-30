@@ -11,6 +11,12 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 15:04 hourly check** — merged tutorial 4, behaviors 6, drone 13, ship 2; checks OK. drone: **S6 risk 3 MEASURED POSITIVE** (CE-13363: two staged cars crash in SUMO traffic and stay as wrecks, a driver hurt — Everyday Calls §5.1) ⇒ E1 next; CE-18114 a station's launched group runs no squad drill. ship: **CE-13359 cause NAMED** — the drop is a STANCE, not a behaviour: every move asks `TacticalGait.Threatened`, a UNIT state (his squad in contact ⇒ every member moves threatened); fix next. ship CE-16039 clauses 2–3 reverted (crossings unobservable from a scenario — a threshold rail first). backend: started CE-13360…62 (police first aid, the CCS chain). tutorial: showcase — the fire station moved, rows for the engine stand + the police helicopter; NOTE to ship: the engine's 15 m is measured from the room centre (it parks inside a big hall). behaviors: TrenchClear holds 9 m back on the leg the file came by. ⏳ USER: nothing open.
+
+⭐ **`2026-12-30` 16:30 — R-4468** (user): S6 design — NOTICING (a shared piece, first in the order: cues by sound / sight / close act; a witness reports only what he perceived; no one notices ⇒ no response; patrols notice by the same piece) and §8 THE HUMAN PLAYER (in the world by his acts as a possessed body; above it as the game master dropping situation macros; no wanted level); risk 7.
+
+⭐ **`2026-12-30` 16:00** — S6 design extended from an open-world games survey (user: *"Please add those"*): E17 traffic stop, E18 background crimes reported only by a witness, the suspect description + last-known-position search, roadblocks and spike strips, civilians reacting to a visible weapon (risk 6), officers differ; §7 the sources.
+
 ⭐ **`2026-12-30` 15:40** — [drone: S6 E1 the traffic accident](HANDOFF_Coordinator_To_Drone_S6_Traffic_Accident.md) — CE-13363 measure risk 3 (a staged SUMO crash) first, then CE-13364 the small incident (police lane closure, ambulance, engine if it burns; no helicopters).
 
 ⭐ **`2026-12-30` 15:30** — S6 order approved (user: *"Order is fine"*) and extended: E15 armed street robbery + escape / chase, E16 gang war with an armed response unit (the combat stack reused; police fire only when in danger — self-defence exists, defence of others + the challenge are new); risk 5 three sides at once. Next: a lane measures risk 3 (the staged crash) before E1 is dispatched.

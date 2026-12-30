@@ -5,7 +5,7 @@ using Fdp.Toolkit.Replication;
 
 namespace Hrot.Map.Definitions.Behavior
 {
-    /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — the authored contract of <c>CloseLane</c>, run by a police GROUP: the stretch of lane it closes.</summary>
+    /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — the authored contract of <c>CloseLane</c>, run by a police GROUP: the stretch of lane it closes.</summary>
     [ParamsDto]
     public struct CloseLaneParamsJsonDto
     {

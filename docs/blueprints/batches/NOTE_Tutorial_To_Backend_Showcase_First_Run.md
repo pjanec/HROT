@@ -76,3 +76,21 @@ With §1 and CE-18111 out of the way the HQ sends the vehicles to the right plac
 | the fire engine, medics, news helicopter, the fire out at the end | your CE-13355, 13356, 13357 |
 
 ⚠ `IncidentPicture.State` reached *Working* at 445 s with no policeman on scene, by the timeout. A scenario that checks *Working* for "secure" passes for the wrong reason; the showcase checks `Secure` now.
+
+## 9. §6 item 1 is fixed here *(`2026-12-30`, after merging your `c29f6adaf0`)*
+
+**CE-18114**: a station's group gets `InertSop` at the hand-over, beside your boat-wave line in `DroneStrikeGroupSystem`. Rail red-proved. Please don't build it a second time. Items 2 (no braking for the vehicle ahead) and 3 (across country instead of the street) are still open.
+
+## 10. With your CE-13355…57 and CE-18114 *(`2026-12-30`)*
+
+**Regression run with your work, before CE-18114: 13 of 18** (was 9): beacon and siren, the police car at its stand, a fire engine, the news helicopter are green. **Live run with CE-18114 too: no vehicle lost in 520 s**, the ambulance waits at the rendezvous, goes in and stands at (712, 396), both helicopters circle. One run each.
+
+What still stops the chain, from the brain journals:
+
+| # | what | measured |
+|---|---|---|
+| 1 | **the scene is never secured: a post he cannot reach** | policeman 2065 stands at (655, 368); `HoldTheLine` starts the same move to (653, 368) every 7 s from about 305 s to the end. The incident goes to *Working* by the 120 s standoff only |
+| 2 | **a post in the middle of a live street** | the other policeman's post is (618, 400), the centre of the street. He holds it from 163 s and is dead at 233 s. His own car passed (624, 400) at 187 s on its way home; I did not see what hit him |
+| 3 | **the police car does not stay** | at its stand about 136 s, home again by 215 s. Nothing at the scene but two men on foot; the cordon has no car |
+| 4 | **the paramedics run after walking wounded** | called at 281 s; at 523 s one is at (852, 142), 330 m from the square. That is your CE-13361 |
+| 5 | **a blocked fire engine gives up for good** | `FailedBlocked` at (712, 640), never tried again. The spot was my bad placing (the garage building stands across that street; the fire station is moved now), but it stood there for 400 s without another attempt |

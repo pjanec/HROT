@@ -19,7 +19,7 @@ using Hrot.Map.Definitions.Behavior;
 namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>
-    /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — a police GROUP closes ONE LANE round an accident. It writes the closed stretch and whose
+    /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — a police GROUP closes ONE LANE round an accident. It writes the closed stretch and whose
     /// turn it is on itself (<see cref="LaneClosure"/>, which the traffic reads), gives the two sides their turns with a pause between so the stretch empties, and — once its
     /// car stands — sends two of its men to the ends to direct the traffic (<c>DirectTraffic</c>). Running until it gets another order; leaving opens the lane.
     /// <para>⭐ Parallel (R-4212): it writes only its own component; its men are ordered through <see cref="CommandOrders"/>.</para>

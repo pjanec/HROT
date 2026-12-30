@@ -5,7 +5,7 @@ using Hrot.Map.Common.Components;
 namespace Hrot.Traffic;
 
 /// <summary>
-/// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — the traffic past a lane the police closed (<see cref="LaneClosure"/>), in two halves:
+/// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — the traffic past a lane the police closed (<see cref="LaneClosure"/>), in two halves:
 /// SUMO meets a GATE on the side that has no turn (<see cref="AddGates"/>) and is not told the bodies standing in the closed stretch (<see cref="Hides"/>), so the waved
 /// side drives on; and such a car is DRAWN one lane to its left while it passes (<see cref="ShiftOf"/>). ⛔ Not SumoSharp's own overtaking (<c>lcOpposite</c>): it needs
 /// <c>bidi</c> lanes, which no net of ours has.

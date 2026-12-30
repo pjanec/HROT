@@ -79,7 +79,7 @@ public sealed class TrafficBodyFeedSystem : IEcsModuleSystem
         bool velocity = world.IsComponentTypeRegistered<SimVelocity>();
         bool identity = world.IsComponentTypeRegistered<NetworkIdentity>();
         bool sized = world.IsComponentTypeRegistered<VehicleParams>();   // ⚠ a traffic node may not register it: the default footprint
-        Span<Hrot.Map.Common.Components.LaneClosure> closed = stackalloc Hrot.Map.Common.Components.LaneClosure[LaneDetour.Max];   // ⭐ CE-13364 (Everyday Calls §7)
+        Span<Hrot.Map.Common.Components.LaneClosure> closed = stackalloc Hrot.Map.Common.Components.LaneClosure[LaneDetour.Max];   // ⭐ CE-13364 (Everyday Calls §9)
         var closures = (ReadOnlySpan<Hrot.Map.Common.Components.LaneClosure>)closed[..LaneDetour.Gather(world, closed)];
         Span<bool> blocked = stackalloc bool[LaneDetour.Max];
         blocked.Clear();

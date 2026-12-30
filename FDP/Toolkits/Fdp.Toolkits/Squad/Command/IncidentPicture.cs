@@ -9,7 +9,7 @@ namespace Fdp.Toolkit.Squad.Command
     /// <summary>⭐ <c>CE-13315</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5, IR-24) — where an incident stands. It never goes back.</summary>
     public enum IncidentState : byte { None = 0, Called = 1, Dispatched = 2, Assessing = 3, Securing = 4, Working = 5 }
 
-    /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — what the call said it is: it sizes the response.</summary>
+    /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — what the call said it is: it sizes the response.</summary>
     public enum IncidentKind : byte
     {
         /// <summary>An attack, a blast, an unknown danger: the full response (cordon, staging, helicopters).</summary>

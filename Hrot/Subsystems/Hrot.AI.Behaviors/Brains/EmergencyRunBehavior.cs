@@ -268,7 +268,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float SceneSpeed = 6f, RoundArriveM = 2.5f, RoundClearM = 2.7f;
 
         /// <summary>
-        /// ⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — where to drive next from <paramref name="here"/> toward <paramref name="goal"/>: the goal when
+        /// ⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — where to drive next from <paramref name="here"/> toward <paramref name="goal"/>: the goal when
         /// the straight way clears the wrecks, else first a point beside their near end, then one beside their far end — a step to the side the order names.
         /// </summary>
         public static Vector3 WayRound(Vector3 here, Vector3 goal, in EmergencyRunParams p)

@@ -1489,7 +1489,7 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.Repo.IsAlive(w.Unit));
         }
 
-        /// <summary>⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — a CAR CRASH alarms nobody and is still called in, as what it is and sooner
+        /// <summary>⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — a CAR CRASH alarms nobody and is still called in, as what it is and sooner
         /// than a bomb: he stays in his routine, remembers a crash, and phones within a quarter of his shock. 🔴 Red-proofs (compiling): Routine does not remember ⇒ no
         /// call · the delay share dropped ⇒ too late.</summary>
         [Fact]
