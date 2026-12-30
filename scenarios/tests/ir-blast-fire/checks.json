@@ -103,6 +103,39 @@
     "within": 3
    },
    "after": 380
+  },
+  {
+   "name": "(R) DIAG the engine ends WITHIN THE MONITOR'S REACH of the fire (~60 m)",
+   "on": "close",
+   "who": "Engine 1",
+   "atEnd": true,
+   "point": [
+    237.5,
+    260.5,
+    1
+   ],
+   "m": 60
+  },
+  {
+   "name": "(R) DIAG the engine at least LEFT its bay and came to the incident (150 m)",
+   "on": "close",
+   "who": "Engine 1",
+   "atEnd": true,
+   "point": [
+    237.5,
+    260.5,
+    1
+   ],
+   "m": 150
+  },
+  {
+   "name": "(R) DIAG does the engine SPEND WATER at all? (fw-fire-engine-monitor's own row)",
+   "on": "field",
+   "who": "Engine 1",
+   "path": "WeaponAmmo.Ammo0",
+   "op": "<",
+   "value": 6000,
+   "before": 120
   }
  ]
 }

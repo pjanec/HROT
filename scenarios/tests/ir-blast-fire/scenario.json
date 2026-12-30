@@ -55,6 +55,15 @@
    "EntityInfo": {
     "Name": "Engine 1",
     "ForceId": "Friend"
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "TargetMemory": {
+    "Entries": []
    }
   },
   "f62cf86b-5c8e-43af-8a3a-593487660004": {

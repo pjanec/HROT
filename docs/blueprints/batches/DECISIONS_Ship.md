@@ -143,3 +143,25 @@ dousing"* and *"it is still in its bay"* are different defects with different ow
 note); the monitor's turret never bears; the crews never reach their rooms; or the spread outruns any dousing.
 
 ⭐ The row is kept in `ir-blast-fire` as the SPECIFICATION, expected red. ⛔ The other nine, backend's six included, are green.
+
+## 4a. ⭐⭐⭐ `CE-13350` — **THE ENGINE NEVER SPENDS A DROP.** Five causes eliminated by measurement *(`2026-12-30`)*
+
+⭐ Each row below is a measured fact, not a lean. ⛔ The last one is the defect.
+
+| # | measured | verdict |
+|---|---|---|
+| ① | the fire commander runs `FireResponse` (t 0.25 s), the engine is **set to work** (t 5 s) | ✅ the ORDER lands |
+| ② | the engine **ends within 60 m of the fire** — inside the monitor's ≈ 60 m reach | ✅ ⛔ **rules out `CE-2633`** (never arrived) **and the reach filter** SP-3 names |
+| ③ | `Roe = FireAtWill` + `TargetMemory` copied from `fw-fire-engine-monitor`'s own engine | ⛔ **no change** — rules out the ROE |
+| ④ | `ExteriorShare` probed to **1.0** (full strength) | ⛔ **no change** — rules out `CE-13350` ① and any tuning of it |
+| ⑤ | the water path itself: `fw-fire-engine-monitor` ✅, *"the monitor puts the hosed house out WITHIN SECONDS"*, *"the engine spends water"* | ✅ the dousing law, the monitor and `FireDouseSystem` all work |
+| ⑥ | 🔴 **`WeaponAmmo.Ammo0` never falls** in `ir-blast-fire` — `fw`'s own water-spend row, asked of my engine | ⛔⛔ **IT NEVER FIRES THE MONITOR** |
+
+### ⭐⭐ The one difference left, and it is MINE
+
+⭐ In `fw-fire-engine-monitor` the engine carries **`Behavior: FireAtPoint`** directly. In `ir-blast-fire` a commander orders it **`Firefight`**, which should
+reach the same `FireAtPointNodes.FireAtPoint`. ⇒ 🔒 **the suspect is `FirefightBehavior`'s monitor branch not reaching its fire code under an ORDERED
+`Firefight`** — note it returns `Success` and RELEASES the monitor when `PrioritySpot` finds no spot, which looks identical to "done" from outside.
+
+⚠ **That is `CE-13331`'s wiring (mine), not `CE-13350`'s dousing.** ⭐ **Next measurement:** assert `PrioritySpot` finds a spot for the engine's own
+`p.Target` / `SearchMetres` — a unit rail, seconds, ⛔ not another 9-minute scenario run.
