@@ -44,6 +44,6 @@ row — measure the vehicle's pose at the stand against the road / the hull test
 | 3 | goldens | ✅ two new flat-terrain goldens, purely additive: `FindWaitingCasualties` (the stabilised P1 first, then the wounded) and `FindCasualties` (only the wounded — it had none) · ⛔ `FindEngineStand` red and `FindPatrolRoadPoint` missing — both pre-existing, not this |
 | 5 | clean tree | ✅ |
 | 7 | tracker | `tracker-counts.py --check` ✅; ids: none allocated (CE-13360/61/62 are yours) |
-| 9 | **SMOKE** | GATE_SMOKE |
+| 9 | **SMOKE** | ✅ **78 / 78**, 0 VOID (`scripts/scenario-regression.sh --smoke`, at `f9a6fa87a4`) |
 
 _backend lane, 2026-12-30_
