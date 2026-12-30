@@ -13,14 +13,13 @@ current-answer: §1 the queue, §2 what is delivered
 | ✅ smoke | **75 / 76, 0 VOID** (`20261229-231357`). The one red, `ua-rpg-window` *"fires a second rocket"*, is **another lane's and already reported by them** (`91f9a528a1`, behaviors/hill-attack: *"the IFV fires back at 11.38 s"*) — an OUTCOME row under R-3130, not drone's |
 | 📋 older, still LIVE | [Tutorials Batch 1](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_1.md) · [Batch 2](HANDOFF_Coordinator_To_Drone_Tutorials_Batch_2.md) — ⚠ both already walked earlier in the programme; left LIVE for coordinator to close |
 
-### 1a. Row 1 — **CLOSED as a non-defect**; option A **BLOCKED by two new findings** *(drone, `2026-12-30`)*
-⭐ `CE-15038` **REFUTED**: orders land (`journal: "started MoveToLocation (Superior), replacing CityPatrol"`). 🔴 My four wrong framings all rested on measuring
-POSITION; `/brain` + `/journal` answer *"did the order land?"* directly.
-⛔ **Option A (approved in the steer) built and does not work — 2 of 6**: `CE-15040` (`StationLaunch Count: 2` launches ONE car) and ⭐ **`CE-15039`** — a launched
-car ACCEPTS `CityPatrol` (`doing: CityPatrol, origin: Operator`) and **never drives**, while an AUTHORED car on the SAME yard tile patrols from 10 s.
-⇒ the difference is being LAUNCHED (a `strike`-unit member under `BasicSquadSop`); behaviors' code. 📄 [the note](NOTE_Drone_To_Coordinator_IrPatrol_OptionA_Blocked.md).
-⭐ `ir-patrol` is left at its **5/5** version, not the broken attempt.
-⏸ `CE-13334` PARKED by the steer — the user decides the macro-system mechanism.
+### 1a. The orders thread — **three of my own rows refuted, one real finding, narrowed** *(drone, `2026-12-30`)*
+⭐ `CE-15038` · `CE-15039` · `CE-15040` — **all REFUTED, all mine**: orders land; `StationLaunch` honours `Count`; the station's key is `police`, not
+`@Police station`. 🔴 Every wrong framing came from measuring POSITION or from reading the wrong entity's journal.
+⭐ **The one real row is `CE-15041`** — an order to an unresolvable target is a SILENT no-op — and it is now NARROWED: `CommandVerbs.Order` already fails with
+*"target not found"*, ⛔ **but that code is never reached** (proved for a display name AND a well-formed GUID that is nobody, with the log verified present in the
+running dll). ⇒ the drop is UPSTREAM of the verb. ⚠ **I reverted my own fix rather than commit one I could not red-prove.**
+⏸ `ir-patrol` stays **5 / 5**; 6 / 6 needs either `CE-15041`'s fix or an `OnLaunch` param (`DECISIONS_Drone` §10). ⏸ `CE-13334` parked for the user.
 
 ## 2. Delivered this session *(all pushed, all scenario-proved, all red-proved)*
 | row | proof |
