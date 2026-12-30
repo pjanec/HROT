@@ -214,9 +214,11 @@ namespace Hrot.AI.Behaviors.Brains
                     //   ⭐ CE-2366 — IN THE OPEN only (R-2061: "a near miss in the open DROPS him"): inside a building his move stays the
                     //   crouched rush (📐 live bt-window-duel: a defender moving between two windows dropped and crawled the long way round
                     //   the stairwell, ~15 s for 4 m)
+                    //   ⭐ CE-13049 — nor ON A TRENCH'S BOARDS (OnTrenchBoards): the earth is beside him; he goes on along the boards crouched. 📐 logged on
+                    //   front-trench-clear: the clearing file dropped flat on the boards at the first near miss and, under the remnant's steady fire, never rose
                     if (lastFire > u.ReactedFireAt && now - lastFire <= FreshFireSeconds && now - u.UpSince >= UpBeforeDropSeconds
                         && Flat(move.Destination - at).Length() > ArrivingMetres && CarryLoad.Factor(world, self) >= 1f
-                        && !Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, at, out _))
+                        && !Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, at, out _) && !OnTrenchBoards(world, at))
                     {
                         u.ReactedFireAt = (SimInstant)lastFire;
                         GoDown(world, self, ref u, now);
@@ -226,7 +228,8 @@ namespace Hrot.AI.Behaviors.Brains
                     // ⭐ CE-13206 — the drop is due its blend EARLY, so the whole time off the ground (the drop's blend included) stays within the 3–5 s up.
                     //   📐 front-trench-assault-under-drone: a 5 s bound kept the B Rifleman up 5.4 s in an enemy's sight, crossing to his trench bay
                     if (threatened && now - u.UpSince >= BoundUp(self, u.UpSince) - DropBlendSeconds && Flat(move.Destination - at).Length() > ArrivingMetres
-                        && CarryLoad.Factor(world, self) >= 1f && !Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, at, out _) && Exposed(world, self, in u, at))
+                        && CarryLoad.Factor(world, self) >= 1f && !Fdp.Toolkit.Combat.GrenadeRules.Indoors(world, at, out _) && !OnTrenchBoards(world, at)   // ⭐ CE-13049 — nor on the boards
+                        && Exposed(world, self, in u, at))
                     {
                         GoDown(world, self, ref u, now);
                         u.Bounding = 1;
@@ -411,6 +414,29 @@ namespace Hrot.AI.Behaviors.Brains
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;   // the reflex's own clock (Step's now)
             if (now - LastFire(world, self) <= FiredOnSeenSeconds && !StressModel.InCover(world, self, at)) return true;   // ⭐ CE-2614
             return u.Exposure == ExposureNoThreat && !StressModel.InCover(world, self, at);
+        }
+
+        /// <summary>⭐ <c>CE-13049</c> — how near a trench bay (m) a man stands ON the boards: bays lie every 2.5 m along them, so a man on the boards is within half that.</summary>
+        public const float OnBoardsMetres = 1.6f;
+        /// <summary>⭐ <c>CE-13049</c> — how near a bay's floor height (m) his feet are, to be ON the boards and not on the ground beside the trench.</summary>
+        public const float OnBoardsHeightMetres = 0.6f;
+
+        /// <summary>
+        /// ⭐ <c>CE-13049</c> — he stands ON A TRENCH'S BOARDS (or a foxhole's floor): a fighting-position cover point (a bay, <see cref="CoverKind.FightingPosition"/>) within
+        /// <see cref="OnBoardsMetres"/> at his feet's height. From the cover database the reflex already reads (the cover-near asks) — never the terrain
+        /// (R-4405). No allocation.
+        /// </summary>
+        public static bool OnTrenchBoards(EntityRepository world, Vector3 at)
+        {
+            if (!world.HasSingletonManaged<ICoverProvider>()) return false;
+            var provider = world.GetSingletonManaged<ICoverProvider>();
+            if (provider == null) return false;
+            Span<CoverPoint> points = stackalloc CoverPoint[16];
+            // ⭐ the bays' own kind: a radius query returns ONE kind (Stage 7a), the plain one only Cover — 📐 asked plainly, it never saw a bay
+            int n = provider.GetCoverPointsInRadius(new Vector2(at.X, at.Y), OnBoardsMetres, points, CoverKind.FightingPosition);
+            for (int i = 0; i < n; i++)
+                if (points[i].Kind == CoverKind.FightingPosition && MathF.Abs(points[i].PositionZ - at.Z) <= OnBoardsHeightMetres) return true;
+            return false;
         }
 
         /// <summary>⭐ <c>CE-13015</c> — the child sensor site of a moving man's exposure ask (<see cref="Fdp.Toolkit.Spatial.Eqs.MoverExposure"/>).</summary>
