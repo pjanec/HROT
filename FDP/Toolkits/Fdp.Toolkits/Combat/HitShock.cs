@@ -23,13 +23,22 @@ namespace Fdp.Toolkit.Combat
         public static bool ArmourTook(float armour, float penetration)
             => armour > 0f && penetration > 0f && ArmorModel.PenetrationChance(penetration, armour) < StoppedBelow;
 
+        /// <summary>⭐ <c>CE-3931</c> (🔒 user 2026-12-30: <i>"yes, floor head torso leg, keep arm"</i>; unreal-ig's carry/get-up note F–H) — a zone shock of at least
+        /// this many seconds THROWS the man down (head, torso, leg in the starters); a shorter one (the arm's 2 s) is a STAGGER with a plain quick rise.</summary>
+        public const float ThrowsDownFromSeconds = 3f;
+
+        /// <summary>True when a shock of <paramref name="baseSeconds"/> (the zone's, before the spread) throws the man down.</summary>
+        public static bool ThrowsDown(float baseSeconds) => baseSeconds >= ThrowsDownFromSeconds;
+
         /// <summary>The knocked-down seconds for a round on <paramref name="zone"/>; 0 = no shock. <paramref name="seed"/> = the hit's own
-        /// numbers (any deterministic mix of them).</summary>
+        /// numbers (any deterministic mix of them). ⭐ <c>CE-3931</c> — a shock that THROWS him down is never shorter than the shocked rise
+        /// (<see cref="Systems.AreaEffectSystem.ShockRiseSeconds"/>: he is on his feet only then, the IG's "Getting Up — shocked"); a stagger keeps its seconds.</summary>
         public static float Seconds(ResolvedZone zone, float armour, float penetration, uint seed)
         {
             float s = ArmourTook(armour, penetration) ? zone.ShockStoppedSeconds : zone.ShockSeconds;
             if (s <= 0f) return 0f;
-            return s * (1f + Spread * (2f * Unit(seed) - 1f));
+            float spread = s * (1f + Spread * (2f * Unit(seed) - 1f));
+            return ThrowsDown(s) ? MathF.Max(Systems.AreaEffectSystem.ShockRiseSeconds, spread) : spread;
         }
 
         /// <summary>A deterministic 0..1 from <paramref name="seed"/> (an integer hash; no Random, no allocation).</summary>

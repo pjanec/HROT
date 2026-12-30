@@ -492,5 +492,34 @@ the damage step ⇒ red) · `HealthApplicationSystemTests.CE3219_ABluntHit_…` 
 profile's vest is 5 mm and a rifle round's penetration is 5 mm ⇒ a 5.56 round is near the "armour took it" line; a real rifle PLATE needs its
 own number per type (a tuning item, not a code one). ⏳ The three §10.6 scenarios are still to be written.
 
+
+### 10.8 As built — a BLAST throws the men near it down *(`2026-12-30`, backend, `CE-3930`; unreal-ig's [note](blueprints/batches/NOTE_UnrealIg_To_Backend_Blast_Knockdown.md); 🔒 user: *"a blast pushes the men near it down for a few seconds, through the same `HitEffect.Push`"*)*
+
+```mermaid
+sequenceDiagram
+  participant D as DetonationNotification
+  participant A as AreaEffectSystem.Assess
+  participant H as Health owner (Effects.Apply)
+  D->>A: a LETHAL burst (kinetic, explosive)
+  Note over A: every person within the knockdown ring, before the damage reach
+  A->>H: DamageAssessed Push, seconds = max(5.0, KnockdownSeconds x (1 - d / ring))
+  A->>H: DamageAssessed Stun, seconds = knockdown + 2.6 (unsteady)
+  H->>H: KnockedDownUntil, StunnedUntil (the ONE rule)
+```
+*What the picture shows that prose hid: the blast adds NO new state and no new writer — two ordinary effects from the one place a burst assesses a person, read by the
+existing gate (`Effects.IsDown`) and drawn by the IG from `KnockedDownUntil` (the fall, then "Getting Up — shocked" landing on its 5.0 s mark).*
+
+| ⭐ rule, as built | where |
+|---|---|
+| ⭐ the ring: `WarheadDto.KnockdownRadiusM`, 0 ⇒ 2 × `BlastInjuryRadiusM` (the burst's near-miss ring, CE-4584); a person only, not hidden in a hull | `AreaEffectSystem.Knockdown` |
+| ⭐ the seconds: `WarheadDto.KnockdownSeconds` (0 ⇒ 9 s) falling off with distance, ⛔ never under `ShockRiseSeconds` 5.0 — the knockdown INCLUDES the rise (the IG's ask G) | same |
+| ⭐ then UNSTEADY: the existing stun for `UnsteadySeconds` 2.6 past the knockdown (no aimed fire, no move) | same |
+| ⛔ a non-lethal warhead keeps its own effect (a stun burst stuns, gas irritates); pure geometry, no draw ⇒ a replay repeats it | same |
+
+⭐ **And the ROUND hit shock — DECIDED, 🔒 user `2026-12-30`: *"yes, floor head torso leg, keep arm"*** (`CE-3931`). A zone shock of **3 s or more THROWS him
+down** (`HitShock.ThrowsDownFromSeconds`: head, torso, leg in the starters) ⇒ never under the 5.0 s rise, then the same 2.6 s unsteady stun; a shorter one (the
+arm's 2 s) stays a **stagger** with its own seconds and no stun (the IG's ask H). HS-4's numbers themselves are unchanged — the floor is a rule over them.
+⛔ SUPERSEDED: *"not changed, put to the user"*.
+
 ## ⛔ HISTORY
 *(nothing superseded in §10 yet)*

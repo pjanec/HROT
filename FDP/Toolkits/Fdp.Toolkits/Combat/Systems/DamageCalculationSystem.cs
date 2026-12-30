@@ -127,6 +127,10 @@ namespace Fdp.Toolkit.Combat.Systems
                     float shock = HitShock.Seconds(hitZone, armour, evt.Penetration,
                         HitShock.SeedOf(targetEntity.Index, evt.Shooter.Index, evt.HitX, evt.HitY, evt.HitZ));
                     if (shock > 0f) { effect = HitEffect.Impact; effectSeconds = shock; }
+                    // ⭐ CE-3931 — thrown down ⇒ UNSTEADY after the rise, as after a blast (CE-3930): the stun runs 2.6 s past the knockdown; a stagger has none
+                    if (shock >= AreaEffectSystem.ShockRiseSeconds)
+                        repo.Bus.Publish(new DamageAssessedEvent { HitEntity = targetEntity, TotalDamage = 0f, Effect = HitEffect.Stun,
+                            EffectSeconds = (SimDuration)(shock + AreaEffectSystem.UnsteadySeconds), Source = evt.Shooter, OriginalSource = evt.OriginalShooter });
                 }
 
                 repo.Bus.Publish(new DamageAssessedEvent
