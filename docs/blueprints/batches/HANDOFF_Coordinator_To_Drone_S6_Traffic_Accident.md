@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: Living City S6 E1 — the traffic accident (`2026-12-30`, R-4467)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `9b5a3aa725`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 🔒 User, `2026-12-30`: *"I think the traffic accident with the ambulance coming or maybe even the firefighters coming is pretty realistic situation. Together with the
 police, it's another kind of incident which is very similar to the bomb and can be reused almost as is, just in a smaller scale and probably without helicopters."*
