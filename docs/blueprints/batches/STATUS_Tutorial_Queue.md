@@ -10,9 +10,11 @@ current-answer: the INCIDENT PLAN section; below it is history
 | # | row | state |
 |---|---|---|
 | 1 | score the showcase with CE-18119 | ✅ **18 / 21** on `tutorial` 22:39 (merged tree, before ship's brake and aero's jump) |
-| 2 | **CE-13369** go round a standing vehicle | IN PROGRESS: the design (Motion Domains §5f.3); the code waits for ship's CE-18117 brake |
-| 3 | score again after each landing; each red row to its owner | TODO |
+| 2 | **CE-13369** go round a standing vehicle | ✅ BUILT, red-proved six ways; rails also green with `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`. ⏳ `ir-dispatch` and `ir-incident-medics` running on it |
+| 3 | score again after each landing; each red row to its owner | IN PROGRESS `2026-12-31`: merged ship (brake) + aero (CE-18118, CE-13370); running `ir-dispatch ir-incident-medics lc-showcase-square ua-technical-scoot ua-tank-corner ir-traffic-accident` |
 | 4 | finish CE-13352: `preview.jpg`, smoke once, report | TODO, after the last merge |
+
+**Notes sent:** to ship: [the cow nudge](NOTE_Tutorial_To_Ship_The_Cow_Nudge_Now_Applies_To_Parked_Cars.md) (settled here with CE-13369) · [the brake stops for standing men](NOTE_Tutorial_To_Ship_Your_Brake_Stops_For_Standing_Men.md) (**open, ship's**: `CE6014_AvoidanceNeverSteersAHullIntoAWall` is red).
 
 **The 22:39 run.** `lc-showcase-square`: *the police report the scene secure* is green at 212.25 s (CE-18119). Red: *no vehicle or man of the services is lost* (212.25 s, `Hospital post strike 2 #1`), *it goes in to its stand*, *a casualty is taken aboard*: all
 three are the jump, now at 212 s, the second the ambulances are called in (**aero**, CE-18118). `ir-police-cordon` and `ir-command-handover` pass. `ir-incident-medics` red, 4 rows, 2 of them its known reds (**aero** CE-18118 / **ship** CE-18117, as drone traced).
