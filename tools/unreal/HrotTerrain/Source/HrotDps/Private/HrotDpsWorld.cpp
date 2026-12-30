@@ -1851,6 +1851,23 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		if (Clock >= 1.f && E.ClimbBlendAlpha >= 1.f) { St->BaseBlendForced = -1.f; St->BaseBlendFrom = nullptr; }
 		return E.ClimbBlendAlpha;
 	};
+	// U-72 (user 2026-12-30: "the ladder climbing visually ends more than 1 m ABOVE the ladder end ... showing the soldier floating 1 m above the ladder
+	// end ... it would look way better if the final phase of the climb started around 1.5 m lower"). 📐 measured live (lt-ladder-roof, "ladder drawn"):
+	// HROT's feet reach the roof's 8.2 m and no higher - the float was ours: Mixamo's ladder loop is authored ON the rungs, its lower foot 102-148 cm
+	// over the clip's origin (sampled from the clip: 125 on average), and nothing lowered it, so the whole climb was drawn ~1.25 m high. ⇒ on the rungs
+	// the body is lowered by that; UP, the last LadderRimRiseM of the rise and HROT's dismount play the rim-to-crouch clip the user approved for the
+	// trench (U-46 b: its root 2.45 m under the top, its feet starting 0.75-1.2 m over the root = ~1.5 m under the top, ending crouched on it)
+	static constexpr double LadderFootCm = 125.0, LadderRimRiseM = 1.45, RimRootUnderTopCm = 245.0;
+	const bool bLadder = L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkLadder && Base;
+	const bool bLadderUp = bLadder && E.Person.LinkTo.Z > E.Person.LinkFrom.Z;
+	UAnimSequence* LadderRim = bLadderUp ? K->Clip(TEXT("Cross.RimCrouch")) : nullptr;
+	float LadderRimFrom = 2.f;   // the crossing's share at which the rim clip starts (HROT's ladder path: 1 s mount, the rungs, 1 s dismount - LinkTraversals.At)
+	if (LadderRim && E.Person.LinkDuration > 0)
+	{
+		const double Rise = E.Person.LinkTo.Z - E.Person.LinkFrom.Z, M = FMath::Min(0.45, 1.0 / E.Person.LinkDuration);
+		LadderRimFrom = float(M + FMath::Clamp(1.0 - LadderRimRiseM / FMath::Max(Rise, 1e-3), 0.0, 1.0) * (1.0 - 2.0 * M));
+	}
+	const bool bLadderRim = LadderRim && L.CrossProgress >= LadderRimFrom;
 	UAnimSequence* RimCrouch = bClimbOut ? K->Clip(TEXT("Cross.RimCrouch")) : nullptr;
 	UAnimSequence* TrenchOut = bClimbOut ? (RimCrouch ? RimCrouch : K->Clip(TEXT("Cross.TrenchOut"))) : nullptr;
 	bool bTrenchCrawl = false; FVector TrenchAt = FVector::ZeroVector;
@@ -1943,7 +1960,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		// hold while the pelvis was high) left an unnatural switch (user 2026-12-22: "immediately switch to standing upright pose ... can you blend the poses?")
 		// ⭐ U-46 c (SUPERSEDES the hold): the crouch fades into his next pose over 0.5 s while the actor glides from where the climb drew him to HROT's point
 		// by the same weight - the fading crouch stays on the top, the coming pose arrives at his feet (the faded clip holds its last frame, the anim instance)
-		if (E.bClimbDrawn)
+		if (E.bClimbDrawn && !bLadderRim)   // U-72: (the ladder rim clip keeps it set while drawn)
 		{
 			E.bClimbDrawn = false; E.bClimbBlendIn = false; E.bClimbBlendOut = true; E.ClimbBlendFrom = E.LastTrenchAt + FVector(0, 0, E.MeshZ); E.ClimbBlendAlpha = 0.f;
 			E.ClimbBlendStart = Real;
@@ -1968,6 +1985,29 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), int32(L.bCrossing), int32(E.Person.LinkKind));
 		}
 	}
+	if (bLadder)   // U-72: the ladder drawn on HROT's feet (see LadderFootCm), up its last LadderRimRiseM the rim-to-crouch clip
+	{
+		FVector BaseAt = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm); BaseAt.Z += E.MeshZ;
+		double WantZ = -LadderFootCm;
+		if (bLadderRim)
+		{
+			if (St->BaseAnim != LadderRim) Count(TEXT("drawn: ladder top (rim to crouch)"));
+			const float Len = float(LadderRim->GetPlayLength());
+			St->BaseAnim = LadderRim; St->bBaseLoops = false; St->PlayRate = 1.f; St->BlendTime = 0.3f;
+			St->BaseTimeForced = FMath::Clamp((L.CrossProgress - LadderRimFrom) / FMath::Max(1e-3f, 1.f - LadderRimFrom), 0.f, 1.f) * Len * 0.999f;
+			const double TopZ = HrotDpsMotion::ToUnreal(FVector3d(E.Person.LinkTo), OriginCm).Z;
+			WantZ = TopZ - RimRootUnderTopCm - (BaseAt.Z - E.MeshZ);
+			E.bClimbDrawn = true;   // the trench's 0.5 s blend from the crouch into his next pose takes over when the crossing ends
+		}
+		// eased: the two anchors differ by ~25 cm at the switch, and the mount starts on the ground
+		// (its own field: the trench block above zeroes CrossShift every frame it is not climbing out)
+		E.LadderShiftZ = E.bLadderShift ? (Dt > 0 ? FMath::FInterpTo(E.LadderShiftZ, WantZ, float(Dt), 8.f) : WantZ) : FMath::Max(WantZ, -40.0);
+		E.bLadderShift = true;
+		E.CrossShift = FVector(0, 0, E.LadderShiftZ);
+		E.LastTrenchAt = BaseAt + E.CrossShift - FVector(0, 0, E.MeshZ);
+		A->SetActorLocation(BaseAt + E.CrossShift);
+	}
+	else if (E.bLadderShift) { E.bLadderShift = false; if (!E.bClimbBlendOut) E.CrossShift = FVector::ZeroVector; }
 	if (bClimb && !TrenchOut)
 	{
 		const float P = L.CrossProgress, Len = float(Base->GetPlayLength());
@@ -2015,7 +2055,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	}
 	else if (L.bReverse && St->BaseAnim && E.Person.DownSince > 0)   // U-70: played backwards once from when he went down, then held at its start
 		St->BaseTimeForced = FMath::Max(0.f, float(St->BaseAnim->GetPlayLength() - (SimNow - E.Person.DownSince)));
-	else if (!bClimb) St->BaseTimeForced = -1.f;
+	else if (!bClimb && !bLadderRim) St->BaseTimeForced = -1.f;
 	// ⚠ measured live: moving the LEADER mesh alone left the body in the air - the soldier's outfit parts copy its pose but keep their own
 	// place - so the drop goes onto the whole actor, in Place() (E.CrossDrop), measured here from the posed bones
 	const bool bSwim = L.bSwimming;
@@ -2026,6 +2066,21 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		|| L.Base == FName(TEXT("Fall.Trip")) || L.Base == FName(TEXT("Transition.LieDown"));   // U-70: the Mixamo falls are offset the same way
 	const bool bKneel = L.Base == FName(TEXT("Medic.Treat")) || L.Base == FName(TEXT("Medic.Treat.1"));   // U-71: the second treatment clip kneels too   // U-69: the kneeling medic - only his lowest bone onto the ground (measured: the doctor's kneel ~15 cm up)
 	if (!bLie && E.bLieShift) { E.CrossShift = FVector::ZeroVector; E.bLieShift = false; }
+	// U-72 (user 2026-12-30: "the ladder climbing visually ends more than 1 m ABOVE the ladder end"): what a ladder draws against HROT's feet, 4 lines a second
+	if (L.bCrossing && E.Person.LinkKind == HrotDpsPeople::LinkLadder)
+	{
+		static double LastLadderLog = -1.0;
+		USkeletalMeshComponent* Lv = St->FindLeader();
+		if (Lv && Lv->GetBoneIndex(TEXT("foot_l")) != INDEX_NONE && FPlatformTime::Seconds() - LastLadderLog > 0.25)
+		{
+			LastLadderLog = FPlatformTime::Seconds();
+			const double Z = HrotDpsMotion::ToUnreal(E.Shown.P, OriginCm).Z;
+			auto LUp = [&](const TCHAR* B) { return Lv->GetBoneIndex(B) != INDEX_NONE ? Lv->GetBoneLocation(B, EBoneSpaces::WorldSpace).Z - Z : -999.0; };
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("ladder drawn: person %d progress %.2f HROT z %.0f, over it: foot_l %.0f foot_r %.0f pelvis %.0f hand_l %.0f head %.0f cm; actor z %.0f MeshZ %.0f; clip %s forced %.2f s"), int32(EntityOfActor(A)),
+				L.CrossProgress, Z, LUp(TEXT("foot_l")), LUp(TEXT("foot_r")), LUp(TEXT("pelvis")), LUp(TEXT("hand_l")), LUp(TEXT("head")), A->GetActorLocation().Z, E.MeshZ,
+				St->BaseAnim ? *St->BaseAnim->GetName() : TEXT("-"), St->BaseTimeForced);
+		}
+	}
 	if (USkeletalMeshComponent* Lead = (bClimb || bOver || bSwim || bLie || bKneel || E.CrossDrop != 0.f) ? St->FindLeader() : nullptr)   // only around a climb / a swim (no per-frame churn otherwise)
 	{
 		float Want = 0.f;
