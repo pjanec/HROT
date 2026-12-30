@@ -13,3 +13,15 @@ current-answer: the queue table
 | ✅ **CE-16039 / CE-16038** | CLOSED by the user: the water route is swim-to-the-side + the existing seat crossing (already built); the deck walk is parked as polish for big ships |
 | ✅ **SMOKE** (R-4443) | `artifacts/smoke-1853`: **77 distinct PASS, 0 FAIL**, 8 `NORESULT` of which **7 passed on resume**; one genuinely stuck (`tut-63b-low-and-hunted`) — noted to coordinator |
 | ⚠ **not mine** | `usv-harbour-attack` fails `(F7) the missile boat turns away` — measured RED at the base before any of this work |
+
+## ⏸ **IDLE — waiting for a handoff** *(`2026-12-30`, after `ea5107208c`)*
+
+⭐ Every buildable row of the batch and of the coordinator's steer is DONE and pushed; the one row left needs a decision, not work.
+
+| ⭐ open, and what it waits on | |
+|---|---|
+| **CE-13365** — a disembarked man keeps `IsEmbarkedTag` | 🔒 **a decision: who owns a man's POSITION while a `LinkTraversal` plays** — the crossing, or `Leave`? ⭐ My lean: the crossing, with `Leave` declining to move a man mid-traversal, and a rail that red-proves against today's behaviour. Cause and measurement in `DECISIONS_Ship.md` |
+| **`tut-63b-low-and-hunted`** | stuck `NORESULT` in SMOKE — ⛔ shared staging, cause open, noted to coordinator (not ship's to fix on a guess) |
+| **CE-16028/29/30** | open for the user, unchanged |
+
+⭐ Verified at idle: tutorial's `CE-18115` fix to `FirefightBehavior` IS in this tree (via coordinator), so the lane carries no stale copy of its own file.
