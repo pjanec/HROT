@@ -19,10 +19,10 @@ related-designs:
 | scenario | result |
 |---|---|
 | `ir-dispatch` | the ambulance does not reach its stand: the same red as tutorial's. My run also had the police car's old 20 m row red, which tutorial has since re-worded |
-| `ir-incident-medics` | both C1 rows green, the police stabilise the P1 (87.5 s) and carry him to the CCS (96 s). ⛔ The medics never load him and never direct the walking wounded. **Cause not measured yet**; the same blocked ambulance is my guess, and I am tracing it |
+| `ir-incident-medics` | both C1 rows green, the police stabilise the P1 (87.5 s) and carry him to the CCS (96 s). ⛔ The medics never load him and never direct the walking wounded. ✅ **Measured since:** not the blocked ambulance. Both ambulances die when they are called in, one of them moved to (93, 53): CE-18118, aero's. See [my note to the coordinator](NOTE_Drone_To_Coordinator_Plan_And_Hold.md) |
 
-If the trace shows the ambulance against the police car, `ir-incident-medics` is a second check for CE-18117. I will add the result here.
+The second police car also drives into the first there (112–120 s, both 300 → 148 hp): that part is a check for CE-18117.
 
-⚠ Braking alone is not enough for either scenario: the ambulance would stop behind the police car, short of its stand.
+⚠ Braking alone is not enough for `ir-dispatch`: the ambulance would stop behind the police car, short of its stand.
 
 _drone lane, 2026-12-30_
