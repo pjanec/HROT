@@ -152,6 +152,15 @@ namespace CarKinem.Controllers
             return false;
         }
 
+        /// <summary>⭐ <c>CE-18116</c> — does a hull of this size standing here touch a wall, a closed door or a solid block? (<see cref="StepBlocked"/> lets a hull that already touches move,
+        /// so a rehearsal that begins touching says "clear" of the very wall it is held at.)</summary>
+        public static bool Touches(IWorldQuery world, Vector2 pos, Vector2 fwd, float z, float length, float width)
+        {
+            float a = length * 0.5f, b = width * 0.5f;
+            Vector2 fl = Corner(pos, fwd, a, b), fr = Corner(pos, fwd, a, -b), rl = Corner(pos, fwd, -a, b), rr = Corner(pos, fwd, -a, -b);
+            return EdgeCrossesWall(world, fl, rl, z, out _) || EdgeCrossesWall(world, fr, rr, z, out _) || EdgeCrossesWall(world, fl, fr, z, out _) || EdgeCrossesWall(world, rl, rr, z, out _);
+        }
+
         /// <summary>A point of the hull: <paramref name="along"/> ahead of the centre, <paramref name="side"/> to its left.</summary>
         public static Vector2 Corner(Vector2 centre, Vector2 fwd, float along, float side)
             => centre + fwd * along + new Vector2(-fwd.Y, fwd.X) * side;
@@ -249,26 +258,28 @@ namespace CarKinem.Controllers
         /// <see cref="CarKinem.Systems.CarKinematicsSystem.PathLookahead"/> and chord cap as the live follower), the bicycle model in
         /// <see cref="RolloutStepM"/> steps, every step through <see cref="StepBlocked"/> — over a quarter turn at full lock plus one hull length,
         /// or until it heads along its aim having driven a hull length, or reaches the path's end. ⛔ Never a fixed back-up distance: one metre
-        /// is "the same situation one metre away".
+        /// is "the same situation one metre away". ⭐ <c>CE-18116</c> — <paramref name="pastM"/>: it must be clear at least this far (a held hull: past the corner that held it);
+        /// <paramref name="wide"/>: the path is shifted this far to its left up to <paramref name="wideUntilS"/>.
         /// </summary>
         public static bool WayOnClear(IWorldQuery world, TrajectoryPoolManager? pool, in NavState nav, in VehicleParams p,
-                                      Vector2 pos, Vector2 fwd, float z)
+                                      Vector2 pos, Vector2 fwd, float z, float pastM = 0f, float wide = 0f, float wideUntilS = 0f)
         {
             bool path = nav.Mode == KinematicsMode.CustomTrajectory && pool != null && pool.TryGetTrajectory(nav.TrajectoryId, out _);
             Vector2 end = EndPoint(pool, in nav, path);
             float speed = nav.TargetSpeed > 0f ? nav.TargetSpeed : 5f;
             float tol = nav.ArrivalRadius > 0f ? nav.ArrivalRadius : 2f;
-            float horizon = MathF.PI * 0.5f * TurnRadius(in p) + p.Length;
+            float horizon = MathF.Max(MathF.PI * 0.5f * TurnRadius(in p) + p.Length, pastM);
             float s = nav.ProgressS, travelled = 0f;
             var at = pos;
             var f = fwd;
             while (travelled < horizon)
             {
                 if (Vector2.Distance(at, end) <= tol) return true;
-                var aim = AimPoint(pool, in nav, in p, path, s, speed, at);
+                float v = p.MaxAccel > 0f ? MathF.Min(speed, MathF.Sqrt(2f * p.MaxAccel * (travelled + RolloutStepM))) : speed;   // ⭐ CE-18116 — from rest, as the hull itself will: slow, it looks nearer and steers harder
+                var aim = AimPoint(pool, in nav, in p, path, s, v, at, s < wideUntilS ? wide : 0f);
                 var to = aim - at;
                 if (to.LengthSquared() < 1e-6f) return true;
-                float steer = PurePursuitController.CalculateSteering(at, f, Vector2.Normalize(to) * speed, speed, p.WheelBase,
+                float steer = PurePursuitController.CalculateSteering(at, f, Vector2.Normalize(to) * speed, v, p.WheelBase,
                     p.LookaheadTimeMin, p.LookaheadTimeMax, p.MaxSteerAngle, false);
                 float turn = p.WheelBase > 0f ? RolloutStepM / p.WheelBase * MathF.Tan(steer) : 0f;
                 float c = MathF.Cos(turn), sn = MathF.Sin(turn);
@@ -283,21 +294,25 @@ namespace CarKinem.Controllers
                 }
                 at = nat; f = nf; z = nz;
                 travelled += RolloutStepM;
-                if (travelled >= p.Length && MathF.Abs(VectorMath.SignedAngle(f, aim - at)) <= AlignedRad) return true;
+                if (travelled >= p.Length && travelled >= pastM && MathF.Abs(VectorMath.SignedAngle(f, aim - at)) <= AlignedRad) return true;
             }
             return true;
         }
 
         /// <summary>Where the follower aims from progress <paramref name="s"/>: the path point a (chord-capped) lookahead on, else the destination.</summary>
-        public static Vector2 AimPoint(TrajectoryPoolManager? pool, in NavState nav, in VehicleParams p, bool path, float s, float speed, Vector2 at)
+        public static Vector2 AimPoint(TrajectoryPoolManager? pool, in NavState nav, in VehicleParams p, bool path, float s, float speed, Vector2 at, float wide = 0f)
         {
             if (!path) return new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y);
             float ld = CarKinem.Systems.CarKinematicsSystem.CapLookaheadByChord(pool!, nav.TrajectoryId, s,
                 CarKinem.Systems.CarKinematicsSystem.PathLookahead(in p, speed),
                 MathF.Max(CarKinem.Systems.CarKinematicsSystem.MinPathLookaheadMetres, p.WheelBase * CarKinem.Systems.CarKinematicsSystem.ChordCapFloorWheelBases));
-            var (ahead, _, _) = pool!.SampleTrajectory(nav.TrajectoryId, s + ld);
-            return new Vector2(ahead.X, ahead.Y);
+            var (ahead, along, _) = pool!.SampleTrajectory(nav.TrajectoryId, s + ld);
+            return Shifted(new Vector2(ahead.X, ahead.Y), along, wide);
         }
+
+        /// <summary>⭐ <c>CE-18116</c> — a path point shifted <paramref name="wide"/> metres to the left of the path's direction there.</summary>
+        public static Vector2 Shifted(Vector2 point, Vector2 along, float wide)
+            => wide == 0f || along.LengthSquared() < 1e-6f ? point : point + Vector2.Normalize(new Vector2(-along.Y, along.X)) * wide;
 
         /// <summary>The move's end: the path's last point, else its destination.</summary>
         public static Vector2 EndPoint(TrajectoryPoolManager? pool, in NavState nav, bool path)

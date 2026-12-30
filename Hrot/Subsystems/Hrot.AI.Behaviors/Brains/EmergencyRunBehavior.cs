@@ -135,7 +135,10 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 Leg.ToRvp => RoadUse.InTrafficPriority,                  // out: always priority (beacon + siren)
                 Leg.Home  => carriesCasualty ? RoadUse.InTrafficPriority : RoadUse.InTraffic,   // ⭐ CE-13325
-                _         => RoadUse.Never,                              // inside the cordon and the bay legs are OUR OWN path
+                // ⭐ CE-18116 (user, 2026-12-30: "if the road leads to the incident, why the vehicles go different way?") — our own planner, but ALONG THE STREET. ⛔ Was Never: "SUMO is closed
+                //   in there" had become "stay off the road", so it drove along the shop fronts and caught on a corner (lc-showcase-square)
+                Leg.ToStand or Leg.ToExitRoad => RoadUse.StronglyPrefer,
+                _         => RoadUse.Never,                              // the bay legs: off the road, in and out of the building
             };
         }
 
