@@ -51,8 +51,9 @@ namespace Fdp.Toolkit.Combat
         /// <summary>
         /// ⭐ CB-70 — would a friend standing at <paramref name="friend"/> (his feet) be hurt by <paramref name="warhead"/> bursting at
         /// <paramref name="burst"/>? A stun: the predicted seconds (EffectSeconds × blast fall-off × the closed barrier between) above
-        /// <see cref="FriendStunSeconds"/>. Fragmentation: within its lethal radius and fragments getting through what lies between. ⚠ The terrain
-        /// shadow is left out — it only ever shrinks the effect, so leaving it out errs safe. No world query ⇒ no barrier (errs safe too).
+        /// <see cref="FriendStunSeconds"/>, with the TERRAIN SHADOW the burst applies (<c>CE-13042</c>: a trench bend's earth; taken to a standing man's top, the least
+        /// shadow — errs safe). Fragmentation: within its lethal radius and fragments getting through what lies between (the earth included: a ground crossing stops them). No
+        /// world query ⇒ no barrier, no shadow (errs safe).
         /// ⭐⭐ <c>CE-2452</c> — moved here from behaviors' <c>GrenadeCheck</c> (which routes to it): the room drill, the hidden-target throw and an
         /// aimed area round judge a friend by ONE law, the wall he stands behind counted.
         /// </summary>
@@ -67,7 +68,21 @@ namespace Fdp.Toolkit.Combat
             query?.Trace(burst, chest, Fdp.Toolkit.World.TracePurpose.Fire, scratch);
             float barrier = query == null ? 1f : AreaEffect.ClosedBarrierTransmission(scratch);
             if (warhead.Kind == WarheadKind.Stun)
-                return warhead.EffectSeconds * AreaEffect.BlastFalloff(r, warhead.BlastLethalRadiusM, warhead.BlastInjuryRadiusM) * barrier > FriendStunSeconds;
+            {
+                // ⭐⭐ CE-13042 (Trench Fighting §11 R-4) — the TERRAIN SHADOW, as the burst applies it (AreaEffectSystem: stun = EffectSeconds × fall-off × barrier × shadow): the earth
+                //   of a trench's bend shields a man round it. 📐 Measured: a friend 2–3 m round a V trench's bend was predicted STUNNED (the earth is ground, not a closed barrier)
+                //   though the burst itself shades him — so every corner stun grenade was vetoed. ⚠ Taken on the line to a STANDING man's top (the burst's highest body point,
+                //   the least shadow any stance has): the prediction never allows a throw the burst would turn into a stunned friend. Fragments already met the earth (FragmentTransmission).
+                float shadow = 1f;
+                if (query != null)
+                {
+                    var top = friend + new Vector3(0f, 0f, Fdp.Toolkit.Tkb.Parameters.EngineFallbacks.EyeHeightStanding);
+                    scratch.Clear();
+                    query.Trace(burst, top, Fdp.Toolkit.World.TracePurpose.Fire, scratch);
+                    shadow = AreaEffect.TerrainShadow(scratch, friend.Z, Vector2.Distance(new Vector2(burst.X, burst.Y), new Vector2(top.X, top.Y)));
+                }
+                return warhead.EffectSeconds * AreaEffect.BlastFalloff(r, warhead.BlastLethalRadiusM, warhead.BlastInjuryRadiusM) * barrier * shadow > FriendStunSeconds;
+            }
             float lethal = LethalRadius(warhead);
             float through = query == null ? 1f : AreaEffect.FragmentTransmission(scratch, warhead.FragmentPenetrationMm);
             return r <= lethal && through > FragmentsThrough;
