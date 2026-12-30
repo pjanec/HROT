@@ -233,6 +233,7 @@ namespace Hrot.SimHost.Tests
             w.AddComponent(wreck, new SimTransform { Position = new Vector3(200f, wreckOffStand, 0), Rotation = Quaternion.Identity });
             w.AddComponent(wreck, new CarKinem.Core.VehicleParams { Length = 4.5f, Class = CarKinem.Core.VehicleClass.PersonalCar });
             w.AddComponent(wreck, new Fdp.Toolkit.Combat.Components.Health { Current = 40, Max = 100 });
+            w.AddComponent(wreck, new SimVelocity { Linear = new Vector3(0, 0, 0.51f) });   // blown up: a trace of vertical speed is not driving
             var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
             var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
             ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
