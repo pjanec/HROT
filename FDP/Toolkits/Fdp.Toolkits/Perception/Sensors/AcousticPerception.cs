@@ -48,6 +48,14 @@ namespace Fdp.Toolkit.Perception.Sensors
 
         /// <summary>⭐ <c>CE-3063</c> — the flag bits an answer's <c>SoundSourceClass</c> is written in (bits 10–12).</summary>
         public const short ClassShift = 10, ClassMask = 0x7 << 10;
+        /// <summary>⭐ <c>CE-13364</c> — the class's FOURTH bit: the classes passed 7 (an animal 8, a flame 9, a roar 10, a crash 11) and three bits cut them down to another
+        /// class (📐 a crash was heard as an engine). ⚠ In the low byte as <see cref="ViaMask"/>, for its reason: the acoustic template runs no tests; never in
+        /// <c>FlagsMeaningful</c>.</summary>
+        public const short ClassHighMask = 1 << 6;
+
+        /// <summary>A sound class as an answer's flag bits, and back.</summary>
+        public static int ClassBits(byte sourceClass) => ((sourceClass & 0x7) << ClassShift) | ((sourceClass & 0x8) != 0 ? ClassHighMask : 0);
+        public static byte ClassOf(short flags) => (byte)(((flags & ClassMask) >> ClassShift) | ((flags & ClassHighMask) != 0 ? 0x8 : 0));
 
         /// <summary>⭐ <c>CE-3283</c> (Q95 A; Sensing §8.4) — the flag bits an answer's <c>SoundFamily</c> is written in (bits 13–15, the last free
         /// ones) — set only when the listener's ear can tell it (a Regular or better).</summary>
@@ -155,7 +163,7 @@ namespace Fdp.Toolkit.Perception.Sensors
         /// (narrowed `2026-12-29`): guests at a celebration do not panic at its shots into the air (📌 ua-armed-celebration went red when they did);
         /// a Neutral man shooting AT people frightens them through the near misses and hits (CivilianFearSystem).</summary>
         public static bool HisOwnSide(byte force, byte ourForce, byte sourceClass, bool animal, bool civilian)
-            => force == ourForce && !animal && !(civilian && sourceClass == (byte)SoundSourceClass.Explosion);
+            => force == ourForce && !animal && !(civilian && sourceClass is ((byte)SoundSourceClass.Explosion or (byte)SoundSourceClass.Crash));
 
         /// <summary>⭐ <c>CE-2629</c> — the listener is a civilian (his brain's <see cref="Fdp.Toolkit.Civilians.CivilianState"/>, on the node that runs it).</summary>
         public static bool IsCivilian(ISimulationView view, Entity unit)
@@ -517,7 +525,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                 PositionY       = from.Y + err.Y,
                 PositionZ       = from.Z,
                 Score           = radius,   // ⭐ the template has no score test: Score CARRIES the uncertainty radius, exactly
-                Flags           = (short)(((byte)kind << AcousticPerception.KindShift) | ((sourceClass & 0x7) << AcousticPerception.ClassShift)),
+                Flags           = (short)(((byte)kind << AcousticPerception.KindShift) | AcousticPerception.ClassBits(sourceClass)),
                 FlagsMeaningful = (short)(AcousticPerception.KindMask | AcousticPerception.ClassMask),
             };
         }

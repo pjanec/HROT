@@ -390,6 +390,29 @@ namespace Fdp.Toolkit.Behavior.Tests
             return n;
         }
 
+        /// <summary>⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7.3) — two hulls crash: EVERYONE aboard loses the SHARE of health the car
+        /// lost (never its absolute points, never one man by a roll), armour or not. 🔴 Red-proofs (compiling): the Collision branch dropped ⇒ nobody is hurt · the share
+        /// not taken (TotalDamage passed on) ⇒ 120 points on a man of 100.</summary>
+        [Theory]
+        [InlineData(5f)]
+        [InlineData(30f)]
+        public void CE13364_ACrash_HurtsEveryoneAboard_ByTheCarsShare(float sideArmourMm)
+        {
+            var (w, car, driver, rider) = Car(sideArmourMm);
+            using var _ = w;
+            float max = w.GetComponentRO<Fdp.Toolkit.Combat.Components.Health>(car).Max;
+            w.SetSingleton(new GlobalTime { FrameNumber = 1 });
+            w.Bus.Publish(new Fdp.Toolkit.Combat.Events.DamageAssessedEvent { HitEntity = car, TotalDamage = 0.4f * max, Effect = Fdp.Toolkit.Combat.HitEffect.Collision });
+            w.Bus.SwapBuffers();
+            new EmbarkedStateSystem().Execute(w, 0.1f);
+            w.Bus.SwapBuffers();
+            var hurt = new System.Collections.Generic.Dictionary<Entity, float>();
+            foreach (var e in w.Bus.Read<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) hurt.Add(e.HitEntity, e.TotalDamage);
+            Assert.Equal(2, hurt.Count);
+            Assert.Equal(40f, hurt[driver], 2);
+            Assert.Equal(40f, hurt[rider], 2);
+        }
+
         /// <summary>⭐⭐ CP-6 — a PENETRATING round on a SOFT SKIN (side ≤ 10 mm) goes on into the cabin about 30 % of the time, ONE occupant at a time (both seats
         /// get some), the same count every run (seeded); an ARMOURED car's (30 mm) never, a BLUNT hit (a baton round) never. ✅ Red-proof: the armour test dropped
         /// ⇒ the armoured row gets hits ⇒ red.</summary>

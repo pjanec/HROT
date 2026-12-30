@@ -147,6 +147,8 @@ namespace Hrot.SimHost.Tests
             public Func<Vector3, Vector3[]>? HolesNear;
             /// <summary>⭐ CE-13049 stage B — the trench-ahead ask (CE-13043's <c>TrenchAhead</c>): the answer for (the asker's position, the point he asks toward).</summary>
             public Func<Vector3, Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? TrenchAheadOf;
+            /// <summary>⭐ CE-13049 — the trench-corners-near ask (CE-13043's <c>TrenchCornersNear</c>: every leg at the vertices near the asker, both ways), for the asker's position.</summary>
+            public Func<Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? TrenchNearOf;
 
             /// <summary>⭐ <c>CE-6605</c> (R-4437) — the answer the march's works ask gets at once (standing in for SimHost's FindFightingPosition at the objective):
             /// none by default (the objective is not in the works ⇒ over the top, as ruled); null = never answered (the ask's give-up).</summary>
@@ -173,12 +175,18 @@ namespace Hrot.SimHost.Tests
 
             private void AnswerTrenchAhead()
             {
-                if (TrenchAheadOf == null) return;
-                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, TrenchClearPlay.CornerSite);
+                AnswerTrench(TrenchClearPlay.CornerSite, TrenchAheadOf == null ? null : (from, toward) => TrenchAheadOf(from, toward));
+                AnswerTrench(TrenchClearPlay.BackSite, TrenchNearOf == null ? null : (from, _) => TrenchNearOf(from));
+            }
+
+            private void AnswerTrench(int site, Func<Vector3, Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? of)
+            {
+                if (of == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, site);
                 if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
                     || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
                 ref readonly var q = ref Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child);
-                var answer = TrenchAheadOf(Repo.GetComponentRO<SimTransform>(q.ContextSlot0).Position, q.ContextPoint1);
+                var answer = of(Repo.GetComponentRO<SimTransform>(q.ContextSlot0).Position, q.ContextPoint1);
                 var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = answer.Length, LastUpdateTick = ++_trenchTick };
                 for (int i = 0; i < answer.Length; i++) buf.GetSpanRW()[i] = answer[i];
                 Repo.SetComponent(child, buf);
@@ -6110,6 +6118,64 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §7) — ONE "traffic accident, one hurt" call: the police AND the ambulance go, both called
+        /// in at once, their stands before and past the wrecks in the wrecks' lane; the police group closes that lane once its car is near; work starts with the first on
+        /// scene; no helicopter is launched; a second caller brings nobody more. 🔴 Red-proofs (compiling): Split asks again on a known accident ⇒ a second request ·
+        /// the Helicopters gate dropped ⇒ the station launches one · CalledIn without the accident term ⇒ the ambulance waits · AccidentStands not called ⇒ no run.
+        /// </summary>
+        [Fact]
+        public void CE13364_ATrafficAccident_IsASmallIncident()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            Station(p, CallHospital, CallAmbulance, new Vector3(0f, 100f, 0f));
+            var (_, ambulance) = Responder(p, CallAmbulance, new Vector3(0f, 200f, 0f));
+            var (policeGroup, police) = Responder(p, CallPoliceCar, new Vector3(0f, 300f, 0f));
+            var repo = p.S.Repo;
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.Locomotion>()) repo.RegisterComponent<Fdp.Toolkit.Motion.Locomotion>();
+            var news = Station(p, CallNewsStation, CallNewsHeli, new Vector3(0f, 500f, 0f));
+            if (!repo.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) repo.RegisterComponent<CarKinem.Core.VehicleParams>();
+            // two cars facing +X, the rear one 5 m behind the front one, both damaged and standing
+            foreach (float x in new[] { 0f, -5f })
+            {
+                var car = repo.CreateEntity();
+                repo.AddComponent(car, new SimTransform { Position = Blast + new Vector3(x, 0f, 0f), Rotation = Quaternion.Identity });
+                repo.AddComponent(car, new CarKinem.Core.VehicleParams { Length = 4f, Width = 2f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+                repo.AddComponent(car, new Fdp.Toolkit.Combat.Components.Health { Current = 180f, Max = 300f });
+            }
+            void Call() => p.Report(p.S.Members[0], new Fdp.Toolkit.Squad.Command.CommandReport
+            {
+                Kind = Fdp.Toolkit.Squad.Command.ReportKind.Request, Subtype = (byte)Fdp.Toolkit.Squad.Command.RequestKind.TrafficAccident, At = Blast, Wia = 1,
+            });
+            Call();
+            p.Ticks(3);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentKind.TrafficAccident, Incident(p).Kind);
+            p.Ticks(6);   // nothing is asked of the scene plan: the wrecks say where to stand
+
+            var toPolice = RunTo(p, police);
+            var toAmbulance = RunTo(p, ambulance);
+            Near(toAmbulance.Stand, toAmbulance.Rvp, "no rendezvous outside");
+            Assert.Equal((1, 1), (toPolice.CalledIn, toAmbulance.CalledIn));
+            Near(Blast + new Vector3(-7f - IncidentScene.AccidentStandM, 0f, 0f), toPolice.Stand, "police: before the rear car");
+            Near(Blast + new Vector3(2f + IncidentScene.AccidentStandM, 0f, 0f), toAmbulance.Stand, "ambulance: past the front car");
+            Assert.Equal(0, p.OrdersTo(policeGroup, BehaviorNames.CloseLane));   // still far away
+
+            Running(p, ambulance, BehaviorNames.EmergencyRun);
+            Running(p, police, BehaviorNames.EmergencyRun);
+            Drive(p, police, toPolice.Stand);
+            p.Ticks(6);
+            Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
+            Assert.Equal((1, 0), (p.OrdersTo(policeGroup, BehaviorNames.CloseLane), p.OrdersTo(policeGroup, BehaviorNames.SecureScene)));
+            Assert.Equal(0, Requests());
+            Call();
+            p.Ticks(4);
+            Assert.Equal(0, Requests());   // the same accident: nobody more is asked for
+            Assert.Equal((1, 1), (p.OrdersTo(ambulance, BehaviorNames.EmergencyRun), p.OrdersTo(police, BehaviorNames.EmergencyRun)));
+            Assert.Equal(0, p.OrdersTo(news, BehaviorNames.StationLaunch));   // nobody watches it from the air
+            int Requests() => repo.GetComponentRO<Fdp.Toolkit.Squad.Command.CommandPicture>(p.S.Commander).Requests.Count;
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13355</c> (§3 <i>HQ -&gt;&gt; Amb: MedicalResponse</i>, §21.8) — once the incident is Working and the ambulance stands at its stand, EVERY
         /// live rider of it (seat 0 and the driver's seat 4 — a slot is a seat, never compacted) is ordered <c>MedicalResponse</c> round the incident
         /// point with HIS OWN ambulance as the vehicle, ONCE; nobody before it is on its stand. 🔴 Red-proofs (compiling): <c>OrderMedics</c> not called ⇒
@@ -7873,7 +7939,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-13049</c> stage B (Trench Fighting §4; CE-13043's <c>TrenchAhead</c>) — in the trench, the file walks it corner by corner: #1 asks the
-        /// corner ahead, holds 6 m short of it (the rest where he asked from, all kept to the works), no enemy known near it ⇒ straight round it onto the
+        /// corner ahead, holds 9 m short of it (the rest where he asked from, all kept to the works), no enemy known near it ⇒ straight round it onto the
         /// leg AWAY from him (never back along his own), asks again; the next answer is the trench's END ⇒ he goes there and the trench is cleared
         /// (Success). ✅ Red-proofs: the back-leg filter dropped ⇒ he turns back; KeepToWorks off ⇒ the file climbs out.
         /// </summary>
@@ -7885,10 +7951,15 @@ namespace Hrot.SimHost.Tests
             s.HolesNear = _ => bays;
             var corner = new Vector3(42f, 0f, -1.5f);
             var end = new Vector3(42f, 15f, -1.5f);
+            // ⭐ as CE-13043 answers: TrenchAhead NEVER the leg he came by (an end's only leg excepted); TrenchCornersNear every leg, both ways
             s.TrenchAheadOf = (from, toward) => from.Y < 2f
-                ? new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(-1f, 0f), 30f),     // back along his leg
-                          TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) }     // the leg round it
+                ? new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) }     // the leg round it
                 : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(0f, -1f), 25f) };
+            s.TrenchNearOf = from => from.Y < 2f
+                ? new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(-1f, 0f), 30f),     // back along his leg
+                          TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) }
+                : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(0f, -1f), 25f),
+                          TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 27f) };
             var enemy = s.Repo.CreateEntity();
             s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(32f, 0f, -1.5f), Rotation = Quaternion.Identity });
             s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
@@ -7901,18 +7972,18 @@ namespace Hrot.SimHost.Tests
             TickFor(s, 0.3);
             Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
             var hold = AdvanceToOf(s, s.Members[0]);
-            Near(new Vector3(36f, 0f, -1.5f), hold.Objective, "#1 holds 6 m short of the corner (past a grenade's lethal radius)");
+            Near(new Vector3(33f, 0f, -1.5f), hold.Objective, "#1 holds 9 m short of the corner (past an M67's 7.6 m lethal radius)");
             Assert.Equal(1, hold.KeepToWorks);
-            Near(bays[0], AdvanceToOf(s, s.Members[2]).Objective, "the file follows to where #1 asked from");
+            Near(new Vector3(30.5f, 0f, -1.5f), AdvanceToOf(s, s.Members[2]).Objective, "the file stacks behind #1 ON the leg it came by (2.5 m behind the hold)");
             Assert.Equal(1, AdvanceToOf(s, s.Members[2]).KeepToWorks);
-            s.Teleport(s.Members[0], new Vector3(36f, 0f, -1.5f));
+            s.Teleport(s.Members[0], new Vector3(33f, 0f, -1.5f));
             TickFor(s, 0.3);
             Near(new Vector3(42f, 3f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "round the corner onto the leg away from him");
             Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);   // nobody here carries a grenade: straight round
             s.Teleport(s.Members[0], new Vector3(42f, 3f, -1.5f));
             TickFor(s, 0.3);
-            Near(new Vector3(42f, 9f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "on toward the trench's end: holds 6 m short of it too");
-            s.Teleport(s.Members[0], new Vector3(42f, 9f, -1.5f));
+            Near(new Vector3(42f, 6f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "on toward the trench's end: holds 9 m short of it too");
+            s.Teleport(s.Members[0], new Vector3(42f, 6f, -1.5f));
             TickFor(s, 0.3);
             Near(end, AdvanceToOf(s, s.Members[0]).Objective, "then into the end bay itself — its last 6 m are cleared, not assumed");
             s.Teleport(s.Members[0], end);
@@ -7927,6 +7998,36 @@ namespace Hrot.SimHost.Tests
         {
             if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
             s.Repo.AddComponent(m, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at, LipFacing = new Vector2(1f, 0f), Depth = 1.5f });
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-13049</c> — the hold lies ON the leg he came by even when he stands off its centre line: 📐 logged on front-trench-clear, #1 at (603.94, 109.58)
+        /// beside corner 1 (605,110) is 1.2 m off the leg (590,100) → (605,110), and "back toward him" points 13° off it — 9 m along that put the hold and the
+        /// throwing point 2.5 m off the trench, on the surface. The leg's own heading comes from the TrenchCornersNear answer at the corner. 🔴 Red-proof:
+        /// BackLeg skipped ⇒ the heading toward him.
+        /// </summary>
+        [Fact]
+        public void CE13049_TheHold_LiesOnTheLegHeCameBy_EvenWhenHeStandsOffItsLine()
+        {
+            var corner = new Vector3(605f, 110f, 0.5f);
+            var p = new TrenchClearParams { Corner = corner };
+            var lead = new Vector3(603.94214f, 109.58477f, 0.92f);
+            var along = Vector2.Normalize(new Vector2(-15f, -10f));      // the leg (605,110) → (590,100)
+            var next = Vector2.Normalize(new Vector2(15f, -10f));        // the leg on, (605,110) → (620,100)
+            var answers = new[]
+            {
+                TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, along, 30f),
+                TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, next, 30f),
+            };
+            p.Back = Vector3.Normalize(new Vector3(lead.X - corner.X, lead.Y - corner.Y, 0f));   // what PickCorner leaves: toward him
+            TrenchClearPlay.BackLeg(ref p, answers, lead);
+            Assert.InRange(Vector2.Dot(new Vector2(p.Back.X, p.Back.Y), along), 0.999f, 1.001f);
+            var hold = corner + p.Back * TrenchClearPlay.HoldShortMetres;
+            // ON the leg's line (590,100) → (605,110): the distance from the line is ~0
+            var a0 = new Vector2(590f, 100f); var ab = new Vector2(15f, 10f);
+            var h2 = new Vector2(hold.X, hold.Y) - a0;
+            float off = MathF.Abs(h2.X * ab.Y - h2.Y * ab.X) / ab.Length();
+            Assert.True(off < 0.05f, $"the hold is {off:0.00} m off the trench line");
         }
 
         private static AdvanceToParamsJsonDto AdvanceToOf(Squad s, Entity m)

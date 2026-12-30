@@ -48,6 +48,8 @@ namespace Hrot.AI.Behaviors.Brains
             public byte CalledIn;
             /// <summary>⭐ <c>CE-13330</c> — 1 ⇒ hold the stand until a casualty is aboard (an ambulance); 0 ⇒ leave when the leg is reached.</summary>
             public byte WaitsForCasualty;
+            /// <summary>⭐ <c>CE-13364</c> — 1 ⇒ it holds the stand until another order.</summary>
+            public byte HoldsStand;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -81,6 +83,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Speed = order.Speed > 0f ? order.Speed : DefaultSpeed,
                 CalledIn = order.CalledIn != 0 ? (byte)1 : (byte)0,
                 WaitsForCasualty = order.WaitsForCasualty != 0 ? (byte)1 : (byte)0,
+                HoldsStand = order.HoldsStand != 0 ? (byte)1 : (byte)0,
             };
         }
 
@@ -160,7 +163,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐⭐ CE-13330 (aero, MD-4, §21.8) — AN AMBULANCE WAITS FOR ITS CASUALTY. The passenger IS the signal (⛔ never a timer, and
                 //   ⛔ never a blackboard the vehicle cannot see): the medics stretcher him aboard, CarriesCasualty turns true, and only then
                 //   does the run leave. ⛔ A fire engine (WaitsForCasualty 0) is untouched — it would otherwise hold its stand for ever.
-                if (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self))
+                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && !CarriesCasualty(world, self)))
                 {
                     SetBeacon(world, self, BeaconOn(leg, false));
                     return NodeStatus.Running;

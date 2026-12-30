@@ -24,6 +24,26 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.Equal<Vector3>(new Vector3(10, 10, 0), world.GetComponent<SimTransform>(e).Position);
     }
 
+    /// <summary>⭐ <c>CE-13364</c> — SUMO never spawned its shadow and the vehicle got ANOTHER order: the wait's hold ends with it. 📐 Before, IsBlocked stayed 1 and the car
+    /// stood for good, its new move Running. 🔴 Red-proof (compiles): the release in the "not following" loop dropped ⇒ still 1.</summary>
+    [Fact]
+    public void CE13364_AnotherOrderWhileItWaitsForItsShadow_ReleasesTheHold()
+    {
+        using var world = World(out var e);
+        var follow = new TrafficShadowFollowSystem();
+        Frame(world, cars: Array.Empty<TrafficCarPose>(), now: 1.0);
+        follow.Execute(world, 0.05f);
+        Assert.Equal(1, world.GetComponent<NavState>(e).IsBlocked);
+
+        var nav = world.GetComponent<NavState>(e);
+        nav.Mode = KinematicsMode.Direct;
+        world.SetComponent(e, nav);
+        Frame(world, cars: Array.Empty<TrafficCarPose>(), now: 1.1);
+        follow.Execute(world, 0.05f);
+
+        Assert.Equal(0, world.GetComponent<NavState>(e).IsBlocked);
+    }
+
     [Fact]
     public void G4_TheBody_TakesTheShadowsPose_AndItsSpeed()
     {

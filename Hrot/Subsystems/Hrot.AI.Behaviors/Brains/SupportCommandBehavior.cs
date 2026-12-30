@@ -248,6 +248,7 @@ namespace Hrot.AI.Behaviors.Brains
             Helicopters(ref ws, self, world, now);   // ⭐ CE-13357 — the police and the news machines watch the incident
             IncidentMachine.Advance(in p, in ws, self, world, now);
             IncidentScene.OrderCordon(self, world);
+            IncidentScene.OrderLaneClosure(self, world);   // ⭐ CE-13364 — an accident: one lane instead of the cordon
             IncidentScene.OrderMedics(self, world);   // ⭐ CE-13355 — the crew of an ambulance at its stand work the scene   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
             IncidentScene.CallIn(self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
             return NodeStatus.Running;
@@ -366,6 +367,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
             ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
+            if (picture.Kind == IncidentKind.TrafficAccident) return;   // ⭐ CE-13364 — a small incident: nobody watches it from the air
             if (picture.State < IncidentState.Called) return;   // ⭐ PD-2 — "when the incident opens"
             var scene = picture.Point;
             Watch(ref ws.PoliceHeliSent, ref ws.PoliceHeliLaunchedAt, ref ws, self, world, now, EmergencyService.Police, scene, 0f, 0f, 0f);

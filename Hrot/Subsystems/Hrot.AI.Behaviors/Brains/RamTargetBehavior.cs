@@ -28,12 +28,17 @@ namespace Hrot.AI.Behaviors.Brains
         /// (370 m out on cp-vbied) every soldier fired in self-defence at once and the checkpoint's watch and ladder never had a vehicle to judge.</summary>
         public const float CommitMetres = RamOrder.RunInMetres;
 
+        /// <summary>⭐ <c>CE-13364</c> — an accident's car aims this far past the one it runs into (m).</summary>
+        public const float AccidentOvershootM = 25f;
+
         [StructLayout(LayoutKind.Sequential)]
         public struct RamTargetParams
         {
             public int Target;
             public Vector3 At;
             public float Speed;
+            /// <summary>⭐ <c>CE-13364</c> — 1 = an accident: no hostile act.</summary>
+            public byte Accident;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -58,6 +63,7 @@ namespace Hrot.AI.Behaviors.Brains
             block.Params = new RamTargetParams
             {
                 Target = authored.Target.Ref.NetworkId, At = authored.At, Speed = authored.Speed > 0f ? authored.Speed : DefaultSpeed,
+                Accident = authored.Accident != 0 ? (byte)1 : (byte)0,
             };
             block.State = default;
         }
@@ -101,10 +107,13 @@ namespace Hrot.AI.Behaviors.Brains
                 var sv = world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(self) ? world.GetComponentRO<SimVelocity>(self).Linear : Vector3.Zero;
                 aim = TargetLead.Point(here, Vector3.Zero, System.MathF.Max(1f, System.MathF.Max(p.Speed, sv.Length())), at, tv);
             }
+            // ⭐ CE-13364 — an accident: he never saw it, so he does not brake for it (a move ENDS at its goal: aimed at the car itself he slows down before it)
+            if (p.Accident != 0 && !crowd && aim != here)
+                aim += Vector3.Normalize(aim - here) * AccidentOvershootM;
             // RM-3 (KV-5, R-2134) — inside the run-in the CAR commits the Lethal act (soldiers shoot the car), its driver too; after the phase (marking
             //   witnesses touches others)
             Vector3 goal = crowd ? p.At : (Vector3)world.GetComponentRO<SimTransform>(target).Position;
-            if (s.Committed == 0 && Vector2.Distance(new Vector2(here.X, here.Y), new Vector2(goal.X, goal.Y)) <= CommitMetres)
+            if (s.Committed == 0 && p.Accident == 0 && Vector2.Distance(new Vector2(here.X, here.Y), new Vector2(goal.X, goal.Y)) <= CommitMetres)
             {
                 Acts.Commit(world, self);
                 var driver = DriverOf(world, self);

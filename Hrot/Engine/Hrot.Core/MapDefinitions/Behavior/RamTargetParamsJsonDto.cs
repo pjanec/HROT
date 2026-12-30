@@ -25,5 +25,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>The ram's speed (m/s); 0 = 16.</summary>
         [JsonPropertyName("Speed")]
         public float Speed;
+
+        /// <summary>⭐ <c>CE-13364</c> — 1 = an ACCIDENT: he runs into it without meaning to, so no hostile act is committed.</summary>
+        [JsonPropertyName("Accident")]
+        public byte Accident;
     }
 }

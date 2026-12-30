@@ -2262,6 +2262,8 @@ cordon's own report (unchanged) is what moves the incident on.*
 own civilian brain flees the blast instead of taking the cordon (📐 one walked 55 m away and stood, one stood idle by the car); and the DRIVER's seat is not a `PassengerBuffer`
 rider (one man counted of two). ⇒ a police-officer person type (a crew that obeys its commander) is a content decision — reported, not built.
 
+⭐ **A station's group has no infantry drill (CE-18114, tutorial, `2026-12-30`):** the group is created as TKB 302, whose type brings `BasicSquadSop`; at the hand-over it gets `InertSop` (`DroneStrikeGroupSystem`, the boat waves' rule). Its orders come from the HQ alone. Without it a drill replaced the vehicle's `EmergencyRun` mid-way (`lc-showcase-square`).
+
 ### 21.6b AS BUILT — CE-13355: the HQ starts the medics *(backend, `2026-12-30`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Incident_Missing_Links.md); build-state: BUILT, its scenario ⛔ KNOWN RED on two mechanics outside the HQ)*
 
 ```mermaid
