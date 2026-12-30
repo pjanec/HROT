@@ -42,7 +42,7 @@ namespace CarKinem.Controllers
 
         /// <summary>
         /// Start a try: drive <paramref name="dir"/> (−1 back, +1 forward — against the held motion) with the wheels locked so the nose swings
-        /// toward <paramref name="toAim"/>; every other try steers the other way.
+        /// toward <paramref name="toAim"/>; the next try steers the other way; after a try held at once, straight.
         /// </summary>
         public static void Begin(ref FrustrationTicks ft, sbyte dir, Vector2 fwd, Vector2 toAim)
         {
@@ -51,18 +51,74 @@ namespace CarKinem.Controllers
             if ((ft.Recoveries & 1) == 1) nose = -nose;
             ft.RecoverDir = dir;
             ft.RecoverSteer = (sbyte)(dir < 0 ? -nose : nose);   // backing, the yaw rate has the speed's sign: steer the other way
+            if (ft.StraightNext != 0) { ft.RecoverSteer = 0; ft.StraightNext = 0; }
             ft.RecoverMetres = 0f;
             ft.RecoverCheckedMetres = 0f;
             ft.WallHeldSeconds = 0f;
+            ft.WideM = 0f;
+        }
+
+        /// <summary>⭐ <c>CE-18116</c> — how far a hull may swing wide of its path past the spot that held it (m), nearest first; each is tried to both sides.</summary>
+        public const float WideStepM = 0.5f, WideMaxM = 3f;
+
+        /// <summary>⭐ <c>CE-18116</c> — how far past the held spot the way on must be clear, in hull lengths: the tail has to be round the corner too. The shift holds for two of them.</summary>
+        public const float PastHullLengths = 3f, WideHullLengths = 2f;
+
+        /// <summary>⭐ <c>CE-18116</c> — a try on full lock held before this (m) was held at once.</summary>
+        public const float TryMinM = 0.5f;
+
+        /// <summary>⭐ <c>CE-18116</c> — the room (m) the rehearsed way on keeps on every side of the hull.</summary>
+        public const float WayOnMarginM = 0.1f;
+
+        /// <summary>The path shift (m, + left) in force at the hull's progress; 0 = none.</summary>
+        public static float WideAt(in FrustrationTicks ft, in NavState nav, float s)
+            => ft.WideM != 0f && ft.WideTrajectoryId == nav.TrajectoryId && s < ft.WideUntilS ? ft.WideM : 0f;
+
+        /// <summary>⭐ <c>CE-18116</c> — a hull that backed is that much further back ON ITS PATH too. ⛔ Was: its progress stayed at the held spot, so after 8 m of backing it still aimed past
+        /// the corner and cut it again. The watchdog's best progress goes back with it: regaining the ground is no stall.</summary>
+        public static NavState Rewound(in NavState nav, in FrustrationTicks ft)
+        {
+            var n = nav;
+            if (ft.RecoverDir < 0 && nav.Mode == KinematicsMode.CustomTrajectory) n.ProgressS = MathF.Max(0f, nav.ProgressS - ft.RecoverMetres);
+            return n;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18116</c> — the way on for a hull that was HELD here: its path if that is clear well past the spot, else its path swung wide by the least shift that is.
+        /// False: back further. ⛔ Was the path only, judged over one hull length: where the PATH runs too close round a corner the hull drove into it again for good.
+        /// </summary>
+        public static bool FindWayOn(Fdp.Toolkit.World.IWorldQuery world, CarKinem.Trajectory.TrajectoryPoolManager? pool, in NavState nav, in VehicleParams p, ref FrustrationTicks ft,
+                                     Vector2 pos, Vector2 fwd, float z)
+        {
+            float past = ft.RecoverMetres + PastHullLengths * p.Length;
+            var hull = p; hull.Width += 2f * WayOnMarginM; hull.Length += 2f * WayOnMarginM;   // a rehearsal is not the drive to the centimetre
+            ft.WideM = 0f;
+            if (HullClearance.Touches(world, pos, fwd, z, hull.Length, hull.Width)) return false;   // still at the wall: back further
+            if (HullClearance.WayOnClear(world, pool, in nav, in hull, pos, fwd, z, past)) return true;
+            if (nav.Mode != KinematicsMode.CustomTrajectory) return false;
+            float until = nav.ProgressS + ft.RecoverMetres + WideHullLengths * p.Length;
+            for (float w = WideStepM; w <= WideMaxM + 1e-3f; w += WideStepM)
+                for (int side = 0; side < 2; side++)
+                {
+                    float shift = side == 0 ? w : -w;
+                    if (!HullClearance.WayOnClear(world, pool, in nav, in hull, pos, fwd, z, past, shift, until)) continue;
+                    ft.WideM = shift; ft.WideUntilS = until; ft.WideTrajectoryId = nav.TrajectoryId;
+                    return true;
+                }
+            return false;
         }
 
         /// <summary>End a try (the way is clear, it is blocked, or it drove its limit).</summary>
-        public static void End(ref FrustrationTicks ft)
+        public static void End(ref FrustrationTicks ft, bool clear)
         {
+            // ⭐ CE-18116 — beside a wall, full lock swings the hull's end into it at once, to either side: such a try is no try, the next one goes STRAIGHT (and always counts, so it stays bounded).
+            //   ⛔ Was: all three tries spent within 0.2 s
+            bool atOnce = !clear && ft.RecoverSteer != 0 && ft.RecoverMetres < TryMinM;
             ft.RecoverDir = 0;
             ft.RecoverSteer = 0;
             ft.WallHeldSeconds = 0f;
-            if (ft.Recoveries < byte.MaxValue) ft.Recoveries++;
+            if (atOnce) ft.StraightNext = 1;
+            else if (ft.Recoveries < byte.MaxValue) ft.Recoveries++;
         }
 
         /// <summary>The speed of a try (m/s, signed).</summary>

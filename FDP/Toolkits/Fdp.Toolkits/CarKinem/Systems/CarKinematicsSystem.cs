@@ -580,12 +580,13 @@ namespace CarKinem.Systems
                         // ⭐ CE-3029 (§5.2b C7) — …but never across a curve: the lookahead shrinks until the path to it is nearly straight
                         float ld = CapLookaheadByChord(_trajectoryPool, nav.TrajectoryId, nav.ProgressS, PathLookahead(in @params, state.Speed),
                                                        MathF.Max(MinPathLookaheadMetres, @params.WheelBase * ChordCapFloorWheelBases));
-                        var (ahead, _, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, nav.ProgressS + ld);
-                        var toAhead = new Vector2(ahead.X, ahead.Y) - pos2D;
+                        var (ahead, aheadDir, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, nav.ProgressS + ld);
+                        var aheadAt = HullClearance.Shifted(new Vector2(ahead.X, ahead.Y), aheadDir, HullRecovery.WideAt(in ft, in nav, nav.ProgressS));   // ⭐ CE-18116 — wide of the corner that held it
+                        var toAhead = aheadAt - pos2D;
                         if (toAhead.LengthSquared() > 1e-4f)
                         {
                             targetHeading = Vector2.Normalize(toAhead);
-                            targetPos = new Vector2(ahead.X, ahead.Y);
+                            targetPos = aheadAt;
                         }
                     }
                     break;
@@ -1126,13 +1127,18 @@ namespace CarKinem.Systems
             bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D, fwd2D * state.Speed, yawRate, false, dt, hull: p);
             var at = new Vector2(tf.Position.X, tf.Position.Y);
             ft.RecoverMetres += Vector2.Distance(before, at);
-            if (held || ft.RecoverMetres >= HullRecovery.MaxHullLengths * p.Length)
-                HullRecovery.End(ref ft);
-            else if (ft.RecoverMetres - ft.RecoverCheckedMetres >= HullRecovery.CheckEveryM)
+            var back = HullRecovery.Rewound(in nav, in ft);   // ⭐ CE-18116 — where it stands on its path now
+            bool over = held || ft.RecoverMetres >= HullRecovery.MaxHullLengths * p.Length;
+            bool clear = false;
+            if (!over && ft.RecoverMetres - ft.RecoverCheckedMetres >= HullRecovery.CheckEveryM)
             {
                 ft.RecoverCheckedMetres = ft.RecoverMetres;
-                if (HullClearance.WayOnClear(_terrain!, _trajectoryPool, in nav, in p, at, FacingOf(tf.Rotation), tf.Position.Z))
-                    HullRecovery.End(ref ft);
+                over = clear = HullRecovery.FindWayOn(_terrain!, _trajectoryPool, in back, in p, ref ft, at, FacingOf(tf.Rotation), tf.Position.Z);
+            }
+            if (over)
+            {
+                if (back.ProgressS != nav.ProgressS) { nav.ProgressS = back.ProgressS; ft.BestProgressS = MathF.Min(ft.BestProgressS, nav.ProgressS); repo.SetComponent(entity, nav); }
+                HullRecovery.End(ref ft, clear);
             }
             repo.SetComponent(entity, ft);
         }
