@@ -157,6 +157,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-13364 — out of the bay is a SHORT way to the road (§16a), never the trip. Where SUMO drives, the traffic takes it from beside its lane, or refuses it and it
             //   drives on by itself (CE-9020 ③), so the leg has nothing to do. 📐 Its goal was the rendezvous: every emergency vehicle drove its WHOLE way out by itself, across
             //   yards, beacon and siren dark (`SUMO took vehicle` never named one)
+            //   ⚠ The roads keep out of a major incident's inner area from the call on (CordonClosureSource, CE-15046): 📐 the hospital's route ran through the bombed square
             if (leg == Leg.OutOfBay && s.Issued == 0 && TrafficRuns(world)) { Advance(ref s, Leg.ToRvp); return NodeStatus.Running; }
 
             // ⭐ AtRvp is a WAIT, not a move: staged, engine running, until CALLED IN. ⛔ Never a timer — the dispatch HQ (CE-13315) orders it
@@ -239,7 +240,9 @@ namespace Hrot.AI.Behaviors.Brains
             if (leg is Leg.ToRvp or Leg.ToStand && s.Issued != 0 && world.HasComponent<SimTransform>(self))
             {
                 var now2 = world.GetComponentRO<SimTransform>(self).Position;
-                if (Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y)) <= OnStandM)
+                float left = Vector2.Distance(new Vector2(now2.X, now2.Y), new Vector2(goal.X, goal.Y));
+                // ⭐ and a wreck in its way near the stand: it stops short of it, there (an accident's own wrecks it goes round)
+                if (left <= OnStandM || (leg == Leg.ToStand && left <= StopShortM && p.RoundStep == Vector3.Zero && IncidentScene.WreckAhead(world, self)))
                 {
                     LocomotionMoveTo.Stop(world, self);
                     Advance(ref s, Next(leg));
@@ -295,6 +298,9 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13364</c> — this near its goal it IS there, though its move has not ended (m).</summary>
         public const float OnStandM = 4f;
+
+        /// <summary>⭐ <c>CE-13364</c> — this near its stand, a wreck in its way ends the drive (m).</summary>
+        public const float StopShortM = 25f;
 
         /// <summary>⭐ <c>CE-13364</c> — how fast it drives beside an accident (m/s), how near a point beside the wrecks counts as reached, and how close to the wrecks its straight
         /// way may pass (m).</summary>

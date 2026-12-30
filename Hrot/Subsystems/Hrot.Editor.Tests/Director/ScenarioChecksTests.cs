@@ -4236,6 +4236,36 @@ public sealed class ScenarioChecksTests
     }
 
     /// <summary>
+    /// ⭐⭐ <c>CE-13049</c> (the trench realism steer, row 2) — a <c>field</c> cue's <c>sinceEach</c>: each man is judged only from the sample at which its inner cue first held
+    /// FOR HIM. "Never on top once in": Man A gets in (a fighting position) at 1 s and climbs out at 2 s ⇒ the row fails; Man B is on top all along but never got in
+    /// ⇒ he does not count. The key is checked (field only, a field cue inside). 🔴 Red-proof: SinceOpen always true ⇒ Man B fails the row at 0 s.
+    /// </summary>
+    [Fact]
+    public void CE13049_AFieldCuesSinceEach_JudgesEachManFromWhenItHeldForHim()
+    {
+        var w = new FakeWorld().Unit("Squad 2 A", 1, 100, 0).Unit("Squad 2 B", 2, 100, 10);
+        void At(int id, double z, bool inHole)
+        {
+            w.Comps[id]["SimTransform"] = new JsonObject { ["Position"] = new JsonArray(0, 0, z) };
+            if (inHole) w.Comps[id]["FightingPositionOccupant"] = new JsonObject { ["Depth"] = 1.5 }; else w.Comps[id].Remove("FightingPositionOccupant");
+        }
+        var checks = Parse("""{ "runFor": 10, "expect": [ {"name": "never on top once in", "never": {"on": "field", "who": "*Squad 2 ", "path": "SimTransform.Position.2", "op": ">", "value": 1.4, "sinceEach": {"on": "field", "who": "*Squad 2 ", "path": "FightingPositionOccupant.Depth", "op": ">", "value": 0.5}}} ] }""", out var problems);
+        Assert.Empty(problems);
+        var book = new ConditionBook(checks, w, 0);
+        At(1, 2.0, false); At(2, 2.0, false); book.Observe(0);     // both on top: neither has got in
+        At(1, 0.5, true); book.Observe(1);                          // A gets in
+        At(1, 2.0, false); book.Observe(2);                         // A climbs out onto the top
+        book.Finish(10);
+        Assert.False(book.Verdicts().Single().Ok);
+        var w2 = new FakeWorld().Unit("Squad 2 A", 1, 100, 0).Unit("Squad 2 B", 2, 100, 10);
+        w = w2; At(1, 2.0, false); At(2, 2.0, false);
+        var b2 = new ConditionBook(checks, w2, 0); b2.Observe(0); At(1, 0.5, true); b2.Observe(1); b2.Observe(2); b2.Finish(10);
+        Assert.True(b2.Verdicts().Single().Ok);                     // A stays in; B on top all along never got in
+        Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "near", "who": "A", "point": [0,0], "within": 1, "sinceEach": {"on": "field", "who": "A", "path": "a", "op": "==", "value": 1}}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("sinceEach belongs to a field cue", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// ⭐⭐ <c>CE-13049</c> (the trench realism steer, row 3) — a <c>blast</c> cue's <c>victims</c>: only the bursts with a live unit of that name within
     /// <c>within</c> m of its point when it burst count. A Squad 2 man 3 m from the first burst and 10 m from the second: within 5 m only the first counts,
     /// so "never a burst with a friend within 5 m" fails at the first; without victims both count. The key is checked (an object, within 0..15, blast only).

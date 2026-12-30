@@ -173,7 +173,7 @@ namespace Fdp.Toolkit.Physics.Tests
             _world.Bus.SwapBuffers();
             new DamageCalculationSystem().Execute(_world, 0.016f);
             _world.Bus.SwapBuffers();
-            var assessed = Assert.Single(_world.Bus.Read<DamageAssessedEvent>().ToArray());
+            var assessed = Assert.Single(_world.Bus.Read<DamageAssessedEvent>().ToArray(), e => !(e.Effect == HitEffect.Stun && e.TotalDamage == 0f));
             Assert.Equal(part == PersonPart.None ? 0 : 1, assessed.HasBodyPart);
             if (part != PersonPart.None) Assert.Equal(part, assessed.BodyPart);
             return assessed.TotalDamage;
@@ -199,7 +199,11 @@ namespace Fdp.Toolkit.Physics.Tests
 
         // ── ⭐⭐ CE-2571 — the HIT SHOCK (docs/DESIGN_Injury_States.md §10, HS-1…HS-6) ─────────────────────────────────────────────
 
+        /// <summary>The hit's DAMAGE event (⭐ CE-3931: a hit that throws him down also publishes its unsteady stun — <see cref="Shots"/> has both).</summary>
         private DamageAssessedEvent Shot(Entity target, byte part, Facing face, float penetration, float hitX = 1f)
+            => Assert.Single(Shots(target, part, face, penetration, hitX), e => !(e.Effect == HitEffect.Stun && e.TotalDamage == 0f));
+
+        private DamageAssessedEvent[] Shots(Entity target, byte part, Facing face, float penetration, float hitX = 1f)
         {
             _world.Bus.Publish(new DetonationNotification
             {
@@ -208,7 +212,35 @@ namespace Fdp.Toolkit.Physics.Tests
             _world.Bus.SwapBuffers();
             new DamageCalculationSystem().Execute(_world, 0.016f);
             _world.Bus.SwapBuffers();
-            return Assert.Single(_world.Bus.Read<DamageAssessedEvent>().ToArray());
+            return _world.Bus.Read<DamageAssessedEvent>().ToArray();
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3931</c> (🔒 user 2026-12-30: <i>"yes, floor head torso leg, keep arm"</i>) — a hit that THROWS the man down (head, torso, leg: a zone shock of 3 s or
+        /// more) keeps him down at least the shocked rise (5 s) and then leaves him unsteady (stunned) 2.6 s past it; an ARM hit stays a stagger — its own seconds, no
+        /// stun. 🔴 Red-proofs (compiling): the floor dropped ⇒ the leg / the stopped head under 5 s · the throws-down test dropped ⇒ the arm floored to 5 s.
+        /// </summary>
+        [Fact]
+        public void CE3931_AHitThatThrowsHimDown_KeepsHimDownTheShockedRise_ThenUnsteady_AnArmHitStaysAStagger()
+        {
+            var civilian = Body(Civilian);
+            var soldier = Body(Soldier);
+            for (int i = 0; i < 6; i++)   // across the ±30 % spread
+            {
+                float x = 1f + i * 0.37f;
+                var leg = Shots(civilian, PersonPart.ThighL, Facing.Front, 30f, hitX: x);
+                var legDown = leg.Single(e => e.Effect == HitEffect.Impact);
+                Assert.True((float)legDown.EffectSeconds >= 5f - 1e-3f, $"leg {(float)legDown.EffectSeconds} s");
+                Assert.Equal((double)legDown.EffectSeconds + 2.6, (double)leg.Single(e => e.Effect == HitEffect.Stun).EffectSeconds, 3);
+
+                var stoppedTorso = Shot(soldier, PersonPart.Torso, Facing.Front, 1f, hitX: x);   // the vest takes it: 5 s ± 30 %, floored
+                Assert.True((float)stoppedTorso.EffectSeconds >= 5f - 1e-3f, $"stopped torso {(float)stoppedTorso.EffectSeconds} s");
+
+                var arm = Shots(civilian, PersonPart.UpperArmL, Facing.Front, 30f, hitX: x);
+                var armDown = arm.Single(e => e.Effect == HitEffect.Impact);
+                Assert.InRange((float)armDown.EffectSeconds, 2f * 0.7f, 2f * 1.3f);   // ⭐ kept: a stagger
+                Assert.DoesNotContain(arm, e => e.Effect == HitEffect.Stun);
+            }
         }
 
         /// <summary>

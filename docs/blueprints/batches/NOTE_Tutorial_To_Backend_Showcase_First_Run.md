@@ -111,3 +111,7 @@ The fire service works end to end: engine out at 111 s, at the hall by 213 s, no
 | the police report the scene secure | §10 items 1 to 3. **This is the one the rest hangs on** |
 | the ambulance goes in after that report | judged after the row above, so it cannot pass before it |
 | a casualty is taken aboard | §10 item 4, your CE-13361 |
+
+## 13. `ir-incident-fire`'s stand-off red is fixed here *(`2026-12-30`)*
+
+Your [post-merge note](NOTE_Backend_To_Drone_And_Coordinator_Post_Merge_Reds.md) has it as *cause not isolated*. The engine missed its 3 m stopping point by 4 to 7 m, drove on up to the house, turned and came back along the burning wall. It now stops 15 m off the edge of any fire of the house, whatever road it is on (CE-18115 ②), and its monitor goes on to the next fire (③). `ir-incident-fire` passes. Nothing to do for you.

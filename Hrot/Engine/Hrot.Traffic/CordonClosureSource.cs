@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Fdp.Core;
+using Fdp.Toolkit.Squad.Command;
 using Hrot.Map.Common.Components;
 
 namespace Hrot.Traffic;
@@ -38,18 +39,16 @@ public sealed class CordonClosureSource : IRoadClosureSource
         _version++;
     }
 
-    /// <summary>A hash of every live cordon's centre and radius — unchanged ⇒ the writer need not recompute.</summary>
+    /// <summary>A hash of every closed circle's centre and radius — unchanged ⇒ the writer need not recompute.</summary>
     private static ulong Signature(EntityRepository repo)
     {
+        Span<Vector3> rings = stackalloc Vector3[MaxCordons];
         ulong h = 1469598103934665603UL;
-        if (!repo.IsComponentTypeRegistered<CordonState>()) return h;
-        foreach (var e in repo.Query().With<CordonState>().Build())
+        foreach (ref readonly var r in rings[..Rings(repo, rings)])
         {
-            ref readonly var c = ref repo.GetComponentRO<CordonState>(e);
-            if (c.Outer <= 0f) continue;
-            h = Mix(h, BitConverter.SingleToUInt32Bits(c.Scene.X));
-            h = Mix(h, BitConverter.SingleToUInt32Bits(c.Scene.Y));
-            h = Mix(h, BitConverter.SingleToUInt32Bits(c.Outer));
+            h = Mix(h, BitConverter.SingleToUInt32Bits(r.X));
+            h = Mix(h, BitConverter.SingleToUInt32Bits(r.Y));
+            h = Mix(h, BitConverter.SingleToUInt32Bits(r.Z));
         }
         return h;
     }
@@ -63,18 +62,9 @@ public sealed class CordonClosureSource : IRoadClosureSource
     /// <inheritdoc/>
     public void AddClosedEdges(EntityRepository repo, TrafficNetCache? net, List<string> into)
     {
-        if (net == null || !repo.IsComponentTypeRegistered<CordonState>()) return;
-
-        // the live cordons, as (centre, radius²) — at most a handful; a stackalloc, so the per-frame path allocates nothing
-        Span<Vector3> rings = stackalloc Vector3[MaxCordons];
-        int count = 0;
-        foreach (var e in repo.Query().With<CordonState>().Build())
-        {
-            if (count >= MaxCordons) break;
-            ref readonly var c = ref repo.GetComponentRO<CordonState>(e);
-            if (c.Outer <= 0f) continue;
-            rings[count++] = new Vector3(c.Scene.X, c.Scene.Y, c.Outer * c.Outer);
-        }
+        if (net == null) return;
+        Span<Vector3> rings = stackalloc Vector3[MaxCordons];   // at most a handful; a stackalloc, so the per-frame path allocates nothing
+        int count = Rings(repo, rings);
         if (count == 0) return;
 
         var toLocal = net.Placement.ToLocal;
@@ -83,6 +73,38 @@ public sealed class CordonClosureSource : IRoadClosureSource
             if (edge.Lanes.Count == 0 || edge.Id.StartsWith(':')) continue;   // ⛔ ':' is a junction's internal link, never closed on its own
             if (Enters(edge, toLocal, rings[..count])) into.Add(edge.Id);
         }
+    }
+
+    /// <summary>⭐ <c>CE-15046</c> — from the CALL until the police have their cordon, no road leads through a major incident's inner area: this radius (m), the cordon's own inner
+    /// ring (<c>SecureScene</c>'s default).</summary>
+    public const float IncidentInnerM = 50f;
+
+    private struct CordonsTag { }
+    private struct IncidentsTag { }
+
+    /// <summary>
+    /// The closed circles, as (centre, radius²): every live cordon's outer ring, and ⭐ <c>CE-15046</c> — every MAJOR incident's inner area, read from the dispatch HQ's
+    /// <see cref="IncidentPicture"/> from the call on. 📐 <c>ir-incident-medics</c>: the hospital's road route to its rendezvous ran through the bombed square, medics in it before the
+    /// police had secured it (C1). ⛔ Not a traffic accident: its queue has to pass, and its responders drive up the same road.
+    /// </summary>
+    private static int Rings(EntityRepository repo, Span<Vector3> into)
+    {
+        int count = 0;
+        if (repo.IsComponentTypeRegistered<CordonState>())
+            foreach (var e in Fdp.Toolkit.World.PerThreadQuery<CordonsTag>.On(repo, static v => v.Query().With<CordonState>().Build()))
+            {
+                if (count >= into.Length) return count;
+                ref readonly var c = ref repo.GetComponentRO<CordonState>(e);
+                if (c.Outer > 0f) into[count++] = new Vector3(c.Scene.X, c.Scene.Y, c.Outer * c.Outer);
+            }
+        if (repo.IsComponentTypeRegistered<IncidentPicture>())
+            foreach (var e in Fdp.Toolkit.World.PerThreadQuery<IncidentsTag>.On(repo, static v => v.Query().With<IncidentPicture>().Build()))
+            {
+                if (count >= into.Length) return count;
+                ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(e);
+                if (p.State != IncidentState.None && p.Kind == IncidentKind.Major) into[count++] = new Vector3(p.Point.X, p.Point.Y, IncidentInnerM * IncidentInnerM);
+            }
+        return count;
     }
 
     /// <summary>At most this many cordons are judged in one frame — more than any incident needs, and it bounds the per-frame work.</summary>

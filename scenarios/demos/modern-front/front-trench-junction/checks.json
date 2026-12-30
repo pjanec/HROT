@@ -1,0 +1,92 @@
+{
+  "$doc": "docs/DESIGN_Scenario_Regression.md \u00a73 \u2014 CE-13049 the junction drill (Trench Fighting \u00a74, \u00a78; STEER_Coordinator_To_Behaviors_Trench_Realism_Rows row 4). R-4402: red until it lands.",
+  "runFor": 480,
+  "golden": false,
+  "anchors": {
+    "redIn": {
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "FightingPositionOccupant.Depth",
+      "op": ">",
+      "value": 0.5
+    },
+    "past_junction": {
+      "on": "near",
+      "who": "*Squad 2 ",
+      "point": [
+        615.0,
+        103.3
+      ],
+      "within": 1.5
+    },
+    "past_c2": {
+      "on": "near",
+      "who": "*Squad 2 ",
+      "point": [
+        622.5,
+        101.7
+      ],
+      "within": 1.5
+    }
+  },
+  "expect": [
+    {
+      "name": "(1) OUTCOME: an attacker gets into the trench",
+      "on": "field",
+      "who": "*Squad 2 ",
+      "path": "FightingPositionOccupant.Depth",
+      "op": ">",
+      "value": 0.5,
+      "before": 400
+    },
+    {
+      "name": "(J1) realism: a grenade bursts before the file passes the junction (the branch first)",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "after": "redIn",
+      "before": "past_junction",
+      "if": "past_junction"
+    },
+    {
+      "name": "(J2) realism: a rear guard holds at the junction facing the branch - a man of the file within 2.5 m of (612.5,105) for 20 s after the file has gone on past corner 2",
+      "on": "near",
+      "who": "*Squad 2 ",
+      "point": [
+        612.5,
+        105
+      ],
+      "within": 2.5,
+      "for": 20,
+      "after": "past_c2",
+      "if": "past_c2"
+    },
+    {
+      "name": "(R3) realism: no attacker within 5 m of his own squad's burst (Trench Fighting steer row 3)",
+      "never": {
+        "on": "blast",
+        "by": "*Squad 2 ",
+        "victims": {
+          "who": "*Squad 2 ",
+          "within": 5
+        }
+      }
+    },
+    {
+      "name": "(R2) realism: an attacker who got in stays IN the trench - his feet never above 1.4 m again (the ground is 2.0, the boards 0.5) (Trench Fighting steer row 2)",
+      "never": {
+        "on": "field",
+        "who": "*Squad 2 ",
+        "path": "SimTransform.Position.2",
+        "op": ">",
+        "value": 1.4,
+        "sinceEach": {
+          "on": "field",
+          "who": "*Squad 2 ",
+          "path": "FightingPositionOccupant.Depth",
+          "op": ">",
+          "value": 0.5
+        }
+      }
+    }
+  ]
+}

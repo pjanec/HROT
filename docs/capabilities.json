@@ -4008,7 +4008,16 @@
      "mechanism": "infantry-tactics",
      "scenarios": [
       "scenarios/demos/modern-front/front-trench-assault",
-      "scenarios/demos/modern-front/front-trench-clear"
+      "scenarios/demos/modern-front/front-trench-clear",
+      "scenarios/demos/modern-front/front-trench-junction"
+     ]
+    },
+    {
+     "id": "FRONT-TRENCH-DEFEND",
+     "capability": "A squad defends a trench from inside it: turns to the corner an attacker will come round, grenades it, reinforces along the boards, falls back corner by corner, never over the top",
+     "mechanism": "infantry-tactics",
+     "scenarios": [
+      "scenarios/demos/modern-front/front-trench-defend"
      ]
     },
     {

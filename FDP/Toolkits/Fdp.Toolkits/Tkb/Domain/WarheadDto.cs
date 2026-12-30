@@ -133,6 +133,19 @@ namespace Fdp.Toolkit.Tkb.Domain
         [Description("How long a non-lethal effect lasts (s): a blunt round's knock-down, a stun burst's stun, an irritant's irritation.")]
         public float EffectSeconds { get; init; }
 
+        /// <summary>⭐ <c>CE-3930</c> (unreal-ig's note; 🔒 user 2026-12-30: <i>"a blast pushes the men near it down for a few seconds"</i>) — how far a LETHAL burst
+        /// throws a man it does not kill to the ground (m). 0 ⇒ the burst's near-miss ring, 2 × <see cref="BlastInjuryRadiusM"/> (the ring at which a burst is fire to
+        /// every person, CE-4584).</summary>
+        [EditUnit("m")]
+        [Description("How far a lethal burst throws a man to the ground (m); 0 = twice the blast injury radius.")]
+        public float KnockdownRadiusM { get; init; }
+
+        /// <summary>⭐ <c>CE-3930</c> — how long he is down at the burst (s), falling off with distance to <see cref="Fdp.Toolkit.Combat.Systems.AreaEffectSystem.ShockRiseSeconds"/>
+        /// at the ring's edge — ⛔ never shorter: the knockdown INCLUDES the shocked rise (the IG's "Getting Up — shocked", on his feet at 5.0 s). 0 ⇒ 9 s.</summary>
+        [EditUnit("s")]
+        [Description("How long a lethal burst keeps a man down at its centre (s); 0 = 9 s. Never less than the 5 s shocked rise.")]
+        public float KnockdownSeconds { get; init; }
+
         /// <summary>True when the warhead has any area effect.</summary>
         [EditUnit("m")]
         [Description("⭐ CE-3219 — the cloud an Irritant or Smoke burst leaves: its radius (0 = no cloud).")]

@@ -853,7 +853,7 @@ added the LIVE half as a new component, when an existing component already model
 |---|---|
 | ⭐ **where the monitor plays** | `FirefightBehavior.OutsideFace` — the face of the burning room NEAREST the engine, not the spot's centre. 🔒 R-4460: the stream must visibly hit the house. ⭐ It only douses because `FireDousing.ExteriorShare` (0.5) replaced the same-side BLOCK — ⛔ the two are one change (📄 Flame §9.8a) |
 | ⭐ **the water order keeps the RADIUS** | `ExtinguishBehavior.PrioritySpot` (the `Vector4` form) — `CollectSpots` always carried it and `PriorityFire` threw it away. ⛔ Named, not overloaded: two overloads differing only in `out` type made every `out var` ambiguous |
-| ⭐ **how far off it stops** *(CE-18115, tutorial, `2026-12-30`)* | `FirefightBehavior.ClearOfFires`: the 15 m count from the EDGE of every burning room of the house (a spot's radius, half its room's diagonal), on the line the engine comes by. ⛔ SUPERSEDED: 15 m from the house point, which is inside a big hall |
+| ⭐ **how far off it stops** *(CE-18115, tutorial, `2026-12-30`)* | `FirefightBehavior.ClearOfFires`: the 15 m count from the EDGE of every burning room of the house (a spot's radius, half its room's diagonal), on the line the engine comes by. ⛔ SUPERSEDED: 15 m from the house point, which is inside a big hall · ② it stops the moment it is 15 m off such an edge, wherever its road brought it (`TooNearAFire`): it used to miss its 3 m point and circle back through the fire. · ③ the monitor follows its fire: a new order when its aim moves by more than 1 m. ⛔ It held the first point for good |
 | ⭐ **where the engine stands** | `FindEngineStand` keeps its 15 m hazard and DROPS the stream-lands-inside filter (📄 PLAN SP-3's as-built, incl. the reach constraint deliberately NOT built and why) |
 
 ⛔⛔ **OPEN, and it is NOT this play's dousing:** `ir-blast-fire`'s *"the house GOES OUT"* row is RED. 📐 Measured: the water path WORKS
@@ -2406,7 +2406,7 @@ own stand ⇒ a defect of the stand / the run's exit, not of the hand-over · �
 | | |
 |---|---|
 | a call of kind `TrafficAccident` | the picture's `Kind` sizes the answer: no cordon, no rendezvous, no staging, no helicopters; Assessing goes straight to Working; the police close ONE lane (`CloseLane`). Every other call: unchanged |
-| ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). Where SUMO runs the leg is passed at once; a vehicle SUMO refuses drives on by itself |
+| ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). ⭐ To an ACCIDENT, where SUMO runs, the leg is passed at once; a vehicle SUMO refuses drives on by itself. ⛔ Every other run: unchanged — 📐 `ir-incident-medics`: the road route to the rendezvous runs through the bombed square, medics in the scene before it was secure |
 | ⭐ a crew gets out only of an ambulance that STANDS | `OrderMedics` ordered them out of one that drove past its stand |
 | ⭐ within 4 m of its stand a vehicle stops | its move could still fail there and be retried round the block |
 
@@ -2922,6 +2922,20 @@ and without this change. Measured, not assumed.
 | ⛔ **a car the station LAUNCHED never takes an ordered behaviour** (`CE-15038`): ordered `CityPatrol` at 30 s — to the car AND to its unit — it does not move until the HQ dispatches it at 120 s. ⇒ **the HQ can only send cars it launched, and those cannot patrol**, so *"a call near one sends THAT patrolling car"* cannot be shown yet. The scenario proves the beat and the answer SEPARATELY and says so | |
 
 | ⭐ a defect of my own, fixed | the first draft treated *"not the corner I have just left"* as a RULE: on a short street every candidate was within `SameSpotM` of the last leg, nothing was chosen, and the car **parked for good after one leg** (📐 measured). It is now a PREFERENCE — the best in-district candidate is taken anyway and the memory of the last leg cleared |
+
+
+### 24.6 As-built — CE-15042: a call near a patrolling car sends THAT car *(backend, `2026-12-30`; drone's row, given to backend with the incident links)*
+
+⭐ **The two reasons the HQ answered from stock, both measured:** ① the patrol cars were never the HQ's — it adopted only its STATIONS on its first tick, and
+`FreeVehicle` walks the roster; ② a car on `CityPatrol` (an order from above) counted as BUSY — only moves were re-taskable, while the CE-5047 ruling (*"busy =
+any running Superior order … a move (a patrol …) stays the HQ's to re-task"*) names a patrol as a move.
+
+| ⭐ rule, as built | where |
+|---|---|
+| ⭐ the HQ ADOPTS, on its first tick, its force's emergency CARS in its service area that have no commander (a patrol car on its beat), beside its stations | `SupportCommandBehavior.AdoptStations` (`BareCar`) |
+| ⭐ a bare police / ambulance car in the roster IS that service (`KindOf`), and is its own vehicle for a run (`FreeVehicle`) | `BareCar` |
+| ⭐ `CityPatrol` is a MOVE (`MoveHashes`): the nearest free car within SD-13's reach leaves its beat for the call | `OnFireMission` |
+| ⏳ a patrol car's CREW is not yet given a cordon: `SecureScene` runs on a unit's commander and a bare car has no roster — a later row if a patrol car is to secure a scene | — |
 
 
 ## 10a. ⭐⭐ THE DEAD GO TO THE HOSPITAL TOO — **after the living, in the same ambulances** *(ship, `2026-12-30`, `R-4462`, `CE-13354`; `build-state: BUILT`)*

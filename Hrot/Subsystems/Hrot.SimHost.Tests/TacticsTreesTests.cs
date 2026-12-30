@@ -2462,6 +2462,31 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> — ON A TRENCH'S BOARDS a near miss does not drop him either (the earth is beside him): his move stays the crouched rush along them. A
+        /// man at the same spot but on the GROUND beside the trench (2 m above the bay's floor) is in the open and drops. 📐 logged on front-trench-clear: the file
+        /// dropped flat on the boards at the first near miss and never rose under the remnant's fire. Neither the near-miss drop nor the bound (CE-13015) takes him
+        /// down there. 🔴 Red-proof: the boards test dropped from the drop ⇒ Down.
+        /// </summary>
+        [Theory]
+        [InlineData(0.5f, false)]   // on the boards, at the bay's floor
+        [InlineData(2.5f, true)]    // on the ground beside the trench: in the open
+        public void CE13049_ANearMissOnTheTrenchBoards_DoesNotDropHim(float z, bool drops)
+        {
+            var w = new World();
+            var at = new Vector3(10f, 0f, z);
+            w.Repo.SetSingletonManaged<Fdp.Toolkit.Spatial.Eqs.ICoverProvider>(new Fdp.Toolkit.Spatial.Eqs.ManualCoverProvider(new[]
+            {
+                new CoverPoint { PositionX = 11f, PositionY = 0f, PositionZ = 0.5f, DirectionX = 0f, DirectionY = 1f, Quality = 1f, Kind = CoverKind.FightingPosition },
+            }));
+            w.Repo.AddComponent(w.Unit, new SimTransform { Position = at, Rotation = Quaternion.Identity });
+            w.Contact(armed: true);
+            Mover(w, at + new Vector3(20f, 0f, 0f));
+            ShotAt(w, 20.0);
+            StepAt(w, 20.1);
+            Assert.Equal(drops ? UnderFirePhase.Down : UnderFirePhase.Moving, Reflex(w).Phase);
+        }
+
+        /// <summary>
         /// ⭐⭐ AQ96 A + B — a soldier who set off unthreatened (upright, the order's 2 m/s) crouches and rushes when a threat appears MID-MOVE,
         /// and the play's move is the same move (its instance unchanged). 🔴 Red before: the gait and the pace were fixed at issue (CE-2319).
         /// ✅ Red-proof: the threat re-check removed from <c>UnderFire.Step</c> ⇒ he stays upright at 2 ⇒ red.
