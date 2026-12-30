@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -36,7 +37,7 @@ namespace Hrot.AI.Behaviors.Brains
 
     /// <summary>
     /// ⭐⭐ <c>CE-2615</c> (📄 docs/designs/weapons/DESIGN_Water_Jets_And_Firefighting.md §6.6) — <c>Firefight</c> on a FIRE ENGINE: it drives to a point
-    /// <see cref="FirefightParams.StandOffMetres"/> short of the house (on the line from where it starts), stops, puts its RIDERS out (the library <c>Disembark</c>) and gives
+    /// <see cref="FirefightParams.StandOffMetres"/> clear of the edge of every fire of the house (<see cref="ClearOfFires"/>, on the line from where it starts), stops, puts its RIDERS out (the library <c>Disembark</c>) and gives
     /// each man the library <c>Extinguish</c> on the house (he finds his own stand — R-2037); meanwhile its roof monitor plays on the burning spot nearest it
     /// (<see cref="FireAtPointNodes.FireAtPoint"/>). Success when no fire is left near the house, or after its time. ⭐ The crew are the riders it set out with — read
     /// from its OWN <see cref="PassengerBuffer"/>; ⛔ it never reads another entity's components. Orders go out through the command helper
@@ -89,7 +90,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 case 0:   // where to stop, and who rides
                 {
-                    s.Stand = StandOff(at, p.Target, p.StandOffMetres);
+                    s.Stand = StandOff(at, p.Target, ClearOfFires(world, now, at, p.Target, p.SearchMetres, p.StandOffMetres));
                     TakeCrew(world, self, ref s);
                     s.Stage = 1; s.Since = (SimInstant)now;
                     if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(s.Stand.X, s.Stand.Y)) <= ArriveMetres) { s.Stage = 2; return NodeStatus.Running; }
@@ -175,6 +176,34 @@ namespace Hrot.AI.Behaviors.Brains
             //   stand in the air — unreachable
             return new Vector3(house.X + d.X * standOff, house.Y + d.Y * standOff, 0f);
         }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-18115</c> (R-4459; user, `2026-12-30`: measure the 15 m from the edge of the burning room) — how far short of the house the engine stops so that it is
+        /// <paramref name="standOff"/> clear of the EDGE of every fire within <paramref name="search"/> of the house (a spot's radius: half its room's diagonal), measured on
+        /// the line it comes by. ⛔ Was: <paramref name="standOff"/> from the house POINT, the middle of a room — under the roof of a 24 m market hall (lc-showcase-square).
+        /// Never less than <paramref name="standOff"/>; no fire there ⇒ exactly that. 0 B once the buffer has grown.
+        /// </summary>
+        public static float ClearOfFires(EntityRepository world, double now, Vector3 from, Vector3 house, float search, float standOff)
+        {
+            var d = new Vector2(from.X - house.X, from.Y - house.Y);
+            float len = d.Length();
+            if (len < 1e-3f) return standOff;
+            d /= len;
+            var spots = t_spots ??= new List<Vector4>(16);
+            spots.Clear();
+            Fdp.Toolkit.Combat.FireZones.CollectSpots(world, now, spots);
+            float back = standOff;
+            for (int i = 0; i < spots.Count; i++)
+            {
+                var c = new Vector2(spots[i].X - house.X, spots[i].Y - house.Y);
+                if (c.LengthSquared() > search * search) continue;   // not this house's fire
+                float along = Vector2.Dot(c, d), off = (c - d * along).Length(), keep = spots[i].W + standOff;
+                if (off < keep) back = MathF.Max(back, along + MathF.Sqrt(keep * keep - off * off));   // where the line leaves this fire's keep-out circle
+            }
+            return back;
+        }
+
+        [ThreadStatic] private static List<Vector4>? t_spots;
 
         private static void TakeCrew(EntityRepository world, Entity self, ref FirefightState s)
         {
