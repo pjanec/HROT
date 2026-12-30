@@ -9,7 +9,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → backend: the HQ starts every service, not only the police (`2026-12-30`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
+Dispatched at `6d84549042`. Your scope is FROZEN at that sha; documents that change after it are FYI only.
 
 ⭐ The tutorial lane measured it, and the coordinator confirmed it in code: after an attack the dispatch HQ by itself sends police, orders the cordon (your CE-3928)
 and calls the ambulances in. ⛔ **Nothing outside the scenarios assigns `MedicalResponse`, `StretcherToVehicle`, `FireResponse` or `WatchOrbit`**. The HQ's `FireService`
