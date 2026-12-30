@@ -516,8 +516,10 @@ existing gate (`Effects.IsDown`) and drawn by the IG from `KnockedDownUntil` (th
 | ⭐ then UNSTEADY: the existing stun for `UnsteadySeconds` 2.6 past the knockdown (no aimed fire, no move) | same |
 | ⛔ a non-lethal warhead keeps its own effect (a stun burst stuns, gas irritates); pure geometry, no draw ⇒ a replay repeats it | same |
 
-⏳ **Not changed, put to the user** — the ROUND hit shock (§10, HS-4's user-approved starters: head 3 s stopped, arm 2 s) under the same 5.0 s floor would make an
-arm hit 7.6 s out of the fight. Lean: the floor for the zones whose shock THROWS him down (head, torso, leg); the arm's 2 s stays a stagger with a plain rise (the IG's ask H).
+⭐ **And the ROUND hit shock — DECIDED, 🔒 user `2026-12-30`: *"yes, floor head torso leg, keep arm"*** (`CE-3931`). A zone shock of **3 s or more THROWS him
+down** (`HitShock.ThrowsDownFromSeconds`: head, torso, leg in the starters) ⇒ never under the 5.0 s rise, then the same 2.6 s unsteady stun; a shorter one (the
+arm's 2 s) stays a **stagger** with its own seconds and no stun (the IG's ask H). HS-4's numbers themselves are unchanged — the floor is a rule over them.
+⛔ SUPERSEDED: *"not changed, put to the user"*.
 
 ## ⛔ HISTORY
 *(nothing superseded in §10 yet)*
