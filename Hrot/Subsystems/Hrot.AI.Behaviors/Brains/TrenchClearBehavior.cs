@@ -545,17 +545,21 @@ namespace Hrot.AI.Behaviors.Brains
         {
             // ⭐ every corner is grenaded before it is rounded (the drill: "bomb every bay and corner"; the realism steer row 1) — a corner seen to be empty
             //   is still blind round its bend, so the known contacts do not decide it; only no grenade, or a throw that would hurt a friend, skips it
+            // ⭐ the thrower is the grenade carrier NEAREST his throwing point (behind #1 on the leg), never #2 by rank: 📐 logged on front-trench-clear, #2 by
+            //   rank stood round the far side of the corner and never walked to it. #1 leads and never throws.
+            var from = StackPoint(ref p, 1);
             int slot = -1, mount = -1;
+            float nearest = float.MaxValue;
             Fdp.Toolkit.Tkb.Domain.WarheadDto warhead = null!;
-            for (int pass = 0; pass < 2 && slot < 0; pass++)
-                for (int i = 0; i < ctx.Roster.Count && slot < 0; i++)
-                {
-                    if (!ctx.Live(i, out var m) || (pass == 0 && RankOf(in ctx, i) != 1) || RankOf(in ctx, i) == 0) continue;
-                    if (GrenadeCheck.Carried(ctx.World, m, RoomGrenadeKind.Fragmentation, out mount, out _, out warhead)) slot = i;
-                }
+            for (int i = 0; i < ctx.Roster.Count; i++)
+            {
+                if (!ctx.Live(i, out var m) || RankOf(in ctx, i) == 0) continue;
+                if (!GrenadeCheck.Carried(ctx.World, m, RoomGrenadeKind.Fragmentation, out int mi, out _, out var wh)) continue;
+                float d = Flat(ctx.At(m) - from);
+                if (d < nearest) { nearest = d; slot = i; mount = mi; warhead = wh; }
+            }
             if (slot < 0) return false;
             var aim = p.Corner + p.Leg * RoundMetres + new Vector3(0f, 0f, 0.3f);   // an END (no leg on): the end bay itself
-            var from = StackPoint(ref p, 1);
             // ⭐ where every man WILL stand at the bang — his stack point on the leg (as the room drill judges by its stack points), never where he happens
             //   to be: 📐 some of the file were still crowding the entry near the corner
             Span<Vector3> men = stackalloc Vector3[Fdp.Core.CommandHierarchy.UnitRoster.Capacity];
