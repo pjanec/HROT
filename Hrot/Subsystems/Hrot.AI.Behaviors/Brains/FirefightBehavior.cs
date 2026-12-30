@@ -46,9 +46,7 @@ namespace Hrot.AI.Behaviors.Brains
     public static class FirefightBehavior
     {
         public const int MaxCrew = 4;
-        public const float DefaultStandOffMetres = 25f, DefaultSearchMetres = 25f, DefaultSeconds = 900f, DriveSpeed = 8f;
-        /// <summary>⭐ CE-18115 ② — near enough to the stand (m): about the engine's own length. ⛔ Was 3: it passed the point 4-7 m to the side, never "arrived", and circled back through the fire.</summary>
-        public const float ArriveMetres = 9f;
+        public const float DefaultStandOffMetres = 25f, DefaultSearchMetres = 25f, DefaultSeconds = 900f, DriveSpeed = 8f, ArriveMetres = 3f;
         /// <summary>How long the crew may take getting out (s) before the engine gives the orders to whoever is out.</summary>
         public const float DismountSeconds = 15f;
 

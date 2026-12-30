@@ -22,6 +22,6 @@ The showcase has a row for it now: *REALISM: it never drives into the burning ha
 **CE-18115**, in your `FirefightBehavior`: the stand-off counts from the edge of **every** fire of the house, on the line the engine comes by (`ClearOfFires`). `StandOff` itself, the monitor and the crew are unchanged. Rail `FirefightTests.CE18115_*`, two red-proofs; §16b updated. **Please don't build it again.** Two things to know:
 
 - It also moves a *placed* engine with the 25 m default back by the room's radius.
-- ② **The engine also missed its point.** `ir-incident-fire`, red with and without the first half: it had to come within 3 m, passed 4 to 7 m to the side, drove on along the burning wall and came round again, damaged at 126 s. It arrives within 9 m now and stops 15 m off any fire of the house, whatever road it is on.
+- ② **The engine also missed its point.** `ir-incident-fire`, red with and without the first half: it had to come within 3 m, passed 4 to 7 m to the side, drove on along the burning wall and came round again, damaged at 126 s. It stops 15 m off any fire of the house now, whatever road it is on.
 
 **Yours to look at:** `ff-crew-puts-out-house` is red on *the crew spends water*, also without my change. The house goes out and nobody is hurt; no fireman uses his own water. I did not look into it.
