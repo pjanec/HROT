@@ -1,5 +1,6 @@
 <!--STATUS
-state: LIVE
+state: SUPERSEDED
+superseded-by: NOTE_Backend_To_Coordinator_Window_Duel_Plan.md
 updated: 2026-12-30
 current-answer: the whole note
 related-designs:
