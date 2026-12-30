@@ -97,7 +97,9 @@ namespace CarKinem.Controllers
         public static bool FindWayOn(Fdp.Toolkit.World.IWorldQuery world, CarKinem.Trajectory.TrajectoryPoolManager? pool, in NavState nav, in VehicleParams p, ref FrustrationTicks ft,
                                      Vector2 pos, Vector2 fwd, float z, ReadOnlySpan<ParkedHull> parked = default)
         {
-            float past = ft.RecoverMetres + MathF.Max(PastHullLengths * p.Length, ft.PastParkedM + p.Length);   // ⭐ CE-13369 — past the parked one, with the tail
+            // ⭐ CE-13369 — past the parked one, tail and all, and no farther: what stands beyond it is met when it is met. 📌 ir-dispatch's junction full of abandoned cars: asked for the way
+            //   beyond as well, the ambulance never passed the first
+            float past = ft.RecoverMetres + (ft.PastParkedM > 0f ? ft.PastParkedM : PastHullLengths * p.Length);
             var hull = p; hull.Width += 2f * WayOnMarginM; hull.Length += 2f * WayOnMarginM;   // a rehearsal is not the drive to the centimetre
             ft.WideM = 0f;
             if (HullClearance.Touches(world, pos, fwd, z, hull.Length, hull.Width)) return false;   // still at the wall: back further
@@ -108,7 +110,7 @@ namespace CarKinem.Controllers
                 return true;
             }
             if (nav.Mode != KinematicsMode.CustomTrajectory) return false;
-            float until = nav.ProgressS + ft.RecoverMetres + MathF.Max(WideHullLengths * p.Length, ft.PastParkedM);
+            float until = nav.ProgressS + ft.RecoverMetres + (ft.PastParkedM > 0f ? ft.PastParkedM : WideHullLengths * p.Length);
             for (float w = WideStepM; w <= WideMaxM + 1e-3f; w += WideStepM)
                 for (int side = 0; side < 2; side++)
                 {
