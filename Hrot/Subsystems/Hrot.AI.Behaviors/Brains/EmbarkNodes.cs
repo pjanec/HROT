@@ -179,7 +179,16 @@ namespace Hrot.AI.Behaviors.Brains
             float range = Embarkation.BoardingRange(world, vehicle);
             var at = world.GetComponentRO<SimTransform>(self).Position;
             var centre = world.GetComponentRO<SimTransform>(vehicle).Position;
-            if (Vector3.Distance(at, centre) > range)
+            // ⭐⭐⭐ CE-16039 / CE-16038 (🔒 user, 2026-12-30: "even the seat route should make the swimmer first go to the side of the ship, then climb
+            //   up to the board"; decided "side-distance, water vessels only") — A WATER VESSEL IS JUDGED BY HER SIDE, not by her middle.
+            //   ⛔ BoardingRange is a circle round her CENTRE; on a long hull it swallows the water off her side, so the brain thought he had arrived
+            //   while he was still swimming, and the un-gated seated climb then flew him to a seat 16 m away (CE-16039) or up a 2.13 m side above his
+            //   1.8 m reach (CE-16038). ⭐ Swimming to her SIDE first puts him inside TryBeginSideClimb's 0.6 m, so the reach-gated climb takes him and
+            //   the order of the three movements holds BY CONSTRUCTION. ⛔ Land vehicles keep the centre test, untouched.
+            bool far = Embarkation.SideDistance(world, vehicle, at.AsVector3, out float side)
+                     ? side > Embarkation.BoardingSlack          // ⭐ her SIDE, plus the same slack the centre test uses
+                     : Vector3.Distance(at, centre) > range;     // ⭐ everything else: exactly as before
+            if (far)
             {
                 var point = Embarkation.BoardingPoint(world, vehicle);
                 // ⭐⭐ CE-3866 (DESIGN_Swimmers_On_The_Navmesh §8.2 ⑦) — a swimmer meets a moving vessel at the intercept; a faster one is not chased
