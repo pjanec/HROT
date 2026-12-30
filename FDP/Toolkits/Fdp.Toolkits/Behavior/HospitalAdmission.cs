@@ -89,7 +89,11 @@ namespace Fdp.Toolkit.Behavior
                 var man = world.GetComponentRO<PassengerBuffer>(carrier).Passengers[i];
                 if (man.IsNull || !world.IsAlive(man)) continue;
                 int p = PriorityOf(world, man);
-                if (p == 0) continue;                                           // the dead stay aboard; they are no admission
+                // ⛔⛔ CE-13348 (`2026-12-30`) — ONLY CASUALTIES ARE ADMITTED. 📐 MEASURED in a live run: a first build admitted every live passenger
+                //   (`p != 0`), and `PriorityOf` maps `Ok` to 3 ⇒ the ambulance's HEALTHY CREW were disembarked, DESTROYED and given beds —
+                //   `admitted=3` from a vehicle carrying ONE casualty. ⚠ The rails missed it because they staged only casualties.
+                // ⭐ A man who is not hurt is not a patient: `Incapacitated` (P1) and `Wounded` (P2) only. The dead stay aboard.
+                if (p != 1 && p != 2) continue;
                 if (!DroneStocks.TryTake(ref beds, BedKey(p), 1)) continue;      // ⛔ full for his priority: he stays aboard
                 Embarkation.Disembark(world, man, carrier);
                 world.DestroyEntity(man);                                        // ⭐ he leaves the scene: he is in the hospital's care

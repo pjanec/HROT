@@ -174,5 +174,34 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(h, HospitalAdmission.HospitalAt(w, new Vector3(110, 100, 0)));
             Assert.True(HospitalAdmission.HospitalAt(w, new Vector3(400, 100, 0)).IsNull);
         }
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13348</c> (`2026-12-30`) — **A HEALTHY CREWMAN IS NOT A PATIENT.** The ambulance's driver and medics ride to the hospital and
+        /// stay aboard; only the WOUNDED and the INCAPACITATED are admitted.
+        /// <para>🔴 The defect this pins, MEASURED IN A LIVE RUN (ir-hospital-admission, a probe in the admission block): the first build admitted every
+        /// live passenger (<c>p != 0</c>), and <c>PriorityOf</c> maps <c>Ok</c> to <b>3</b> ⇒ <c>admitted=3</c> from a vehicle carrying ONE casualty —
+        /// the crew were disembarked, DESTROYED and given beds. ⚠ The other six rails missed it because every one of them staged ONLY casualties.</para>
+        /// 🔴 Red-proof (compiles): the guard back to <c>if (p == 0) continue;</c> ⇒ the crewman is admitted ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE13348_AHealthyCrewman_IsNotAdmitted_OnlyTheWoundedAndTheIncapacitated()
+        {
+            var world = World();
+            var at = new Vector3(10f, 10f, 0f);
+            var hospital = Hospital(world, at);
+
+            var casualty = Man(world, at, 45);               // Wounded ⇒ P2, a patient
+            var driver = Man(world, at, 100);                // Ok ⇒ NOT a patient
+            var medic = Man(world, at, 100);                 // Ok ⇒ NOT a patient
+            var ambulance = Carrier(world, at, casualty, driver, medic);
+
+            int admitted = Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, ambulance, hospital);
+
+            Assert.Equal(1, admitted);                       // ⭐⭐ the casualty ALONE
+            Assert.False(world.IsAlive(casualty), "the casualty is in the hospital's care");
+            Assert.True(world.IsAlive(driver), "the DRIVER must not be hospitalised");
+            Assert.True(world.IsAlive(medic), "the MEDIC must not be hospitalised");
+        }
+
     }
 }
