@@ -127,6 +127,7 @@ namespace CarKinem.Tests.Systems
             var carry = new CarrySystem();
             bool aboardSeen = false, rodeUp = false, firedInCabin = false, freeWaiting = false;
             float lowest = float.MaxValue;
+            int ridingTicks = 0; float worstVel = 0f;   // ⭐ CE-3929 — while he rides a moving car, his velocity is the car's
             for (int i = 0; i < 90 * 60; i++)
             {
                 repo.Tick();
@@ -142,6 +143,12 @@ namespace CarKinem.Tests.Systems
                 {
                     var phase = repo.GetComponentRO<LinkTraversal>(w.Man).Phase;
                     if (phase == LiftRide.Ride && LinkTraversals.HandsFree(repo, w.Man)) firedInCabin = true;
+                    var carVel = repo.GetComponentRO<SimVelocity>(car).Linear;
+                    if (phase == LiftRide.Ride && repo.HasComponent<Aboard>(w.Man) && MathF.Abs(carVel.Z) > 0.5f)
+                    {
+                        ridingTicks++;
+                        worstVel = MathF.Max(worstVel, Vector3.Distance(repo.GetComponentRO<SimVelocity>(w.Man).Linear, carVel));
+                    }
                     if (phase == LiftRide.Wait && LinkTraversals.HandsFree(repo, w.Man)) freeWaiting = true;
                 }
                 if (!repo.HasComponent<LinkTraversal>(w.Man) && MathF.Abs(p.Z - top.Z) < 0.3f && Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(top.X, top.Y)) < 1f) break;
@@ -154,6 +161,9 @@ namespace CarKinem.Tests.Systems
             Assert.False(repo.HasComponent<Aboard>(w.Man), "out of the car at the end");
             Assert.False(firedInCabin, "his hands are never free inside the cabin (④)");
             Assert.True(freeWaiting, "waiting at the landing, they are");
+            // ⭐ CE-3929 (unreal-ig: "almost teleported … nothing smooth") — the IG dead-reckons by his velocity: riding, it is the car's, never his last walk's
+            Assert.True(ridingTicks > 30, $"he rode a moving car ({ridingTicks} ticks) — else this proves nothing");
+            Assert.True(worstVel < 0.1f, $"riding, his velocity is the car's: off by up to {worstVel:0.00} m/s");
         }
 
         /// <summary>
