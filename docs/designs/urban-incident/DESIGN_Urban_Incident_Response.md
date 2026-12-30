@@ -2766,3 +2766,47 @@ and without this change. Measured, not assumed.
 
 | ⭐ a defect of my own, fixed | the first draft treated *"not the corner I have just left"* as a RULE: on a short street every candidate was within `SameSpotM` of the last leg, nothing was chosen, and the car **parked for good after one leg** (📐 measured). It is now a PREFERENCE — the best in-district candidate is taken anyway and the memory of the last leg cleared |
 
+
+## 10a. ⭐⭐ THE DEAD GO TO THE HOSPITAL TOO — **after the living, in the same ambulances** *(ship, `2026-12-30`, `R-4462`, `CE-13354`; `build-state: BUILT`)*
+
+> 🔒 **User, `2026-12-30`:** *"explain casuality handling (already dead people), i think they should be taken to hospital for simplicity (no special
+> coroner service with different car and body bags etc)"*
+
+⛔ **SUPERSEDES C4** (*"the dead stay for police"*) and the *"the dead are never admitted"* half of §10.
+
+### ⭐ INVENTORY — the queries that found the seams *(`2026-12-30`)*
+
+| query | what it settled |
+|---|---|
+| `scripts/cbm.sh search_graph '{"name_pattern":".*(Casualt\|Triage\|Admission).*","label":"Class"}'` | ⭐ **18 results**; the offering seam is **`CasualtiesGenerator`** (`Spatial/Eqs/Casualties.cs`) — ⛔ there is no separate triage class to change |
+| grep `InjuryState.Dead` across `FDP/` + `Hrot/` | ⭐ the dead are excluded in exactly **ONE** place for this purpose: `Casualties.cs:59` |
+| the admission's own guard | `HospitalAdmission.cs:96` — `if (p != 1 && p != 2) continue;` (today's rule, `CE-13348`) |
+
+### ⭐⭐ The change — **two lines of policy, no new mechanism**
+
+```mermaid
+graph LR
+  M["a medic looking for work"] -->|"CasualtiesGenerator, Key(state, metres)"| T{"tier"}
+  T -->|"0 — Incapacitated"| A["carried first"]
+  T -->|"1 — Wounded"| B["then these"]
+  T -->|"⭐ 2 — DEAD (new)"| C["only once no living casualty is left"]
+  C --> H["the same ambulance → the hospital"]
+  H -->|"⛔ NO BED — beds are for the living"| D["counted DEAD ON ARRIVAL, removed from the scene"]
+```
+
+| ⭐ | |
+|---|---|
+| **① the offering** | `Casualties.cs:59` admits `Dead` as well, and `Key`'s tier becomes **0 Incapacitated · 1 Wounded · 2 Dead** ⇒ ⭐ the ordering ALONE guarantees *"after the living"* — ⛔ no phase, no flag, no second generator |
+| **② the admission** | `HospitalAdmission` admits `p == 0` (dead) **without taking a bed**, counted separately as dead on arrival ⇒ ⛔ `TryTake` is skipped for them, so a hospital full of living patients still receives bodies |
+| ⛔ **not built** | a coroner, body bags, a second vehicle, a morgue capacity (the user: *"for simplicity"*) |
+| ⚠ **the rail that must change** | `CasualtiesGeneratorTests.CE13329_TheDead_TheWell_AndTheAlreadyStabilised_AreNotOffered` — ⭐ the DEAD half is now wrong by design (`R-4462`); the well and the stabilised stay excluded. ⇒ split it rather than delete it |
+
+### ✅ AS BUILT *(`2026-12-30`)* — and the one thing the design did not foresee
+
+| | |
+|---|---|
+| ⭐ **the tally has a home** | the hospital counts bodies under **`HospitalAdmission.DeadOnArrivalKey` (−4)** in the SAME station `DroneStock` as the beds — ⛔ no new component id (🔒 the user's constraint). It is PUT, never taken ⇒ a hospital never refuses a body |
+| ⛔⛔ **the write-back had to change too** | the stock was saved only `if (admitted > 0)`; `admitted` counts the LIVING ⇒ **a run carrying nothing but bodies lost its tally.** Now `admitted > 0 \|\| deadOnArrival > 0`, pinned by its own rail |
+| ⚠ **a regression I caused and the rails caught in a minute** | adding the dead arm I DROPPED the `p != 1 && p != 2` guard ⇒ healthy CREW were admitted to P3 beds again — the very defect fixed hours earlier. ⭐ `CE13348_AHealthyCrewman_IsNotAdmitted` went red at once; the guard is now explicit (`if (p == 3) continue;`) |
+| ⭐ **the invalidated rail was SPLIT, not deleted** (R-3130) | `CE13329_TheDead_..._AreNotOffered` → `..._AndTheDeadComeLAST`: the well and the stabilised are still never offered, and the living must still come FIRST |
+| ⭐ **proof** | `ir-dead-to-hospital` **3 / 3** (two wounded + one body: all three taken in, the crew drive away) · rails `HospitalAdmission` 8/8 + `CasualtiesGenerator` 9/9, red-proved by a COMPILING mutation |

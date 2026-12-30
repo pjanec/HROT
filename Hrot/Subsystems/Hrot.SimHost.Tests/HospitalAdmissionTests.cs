@@ -109,7 +109,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>⛔ The DEAD are not admitted: a body takes no bed and is no admission.</summary>
         [Fact]
-        public void CE13348_TheDead_AreNotAdmitted_AndTakeNoBed()
+        public void CE13354_ARunThatBringsONLYBodies_StillTakesThemIn_AndStillTakesNoBed()
         {
             var w = World(bedsP1: 2);
             var h = Hospital(w, new Vector3(100, 100, 0));
@@ -117,9 +117,16 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(InjuryState.Dead, Injury.StateOf(w, body));
             var amb = Carrier(w, new Vector3(103, 100, 0), body);
 
-            Assert.Equal(0, HospitalAdmission.AdmitFrom(w, amb, h));
-            Assert.Equal(2, HospitalAdmission.FreeBeds(w, h, 1));
-            Assert.True(w.IsAlive(body));                                        // ⭐ he stays aboard, for the mortuary, not a ward
+            // ⭐⭐ CE-13354 (R-4462) — SUPERSEDES this rail's old claim. ⚠ It used to assert `Assert.True(w.IsAlive(body))` — "he stays aboard,
+            //   for the mortuary, not a ward" — which the USER has reversed: the dead go to the hospital too, in the same ambulances.
+            //   ⭐ The first two rows are UNCHANGED and still matter: `AdmitFrom` counts only the LIVING, and a body takes NO BED.
+            // ⭐⭐ And this is the DEAD-ONLY case: a first build wrote the stock back only `if (admitted > 0)`, so a run carrying nothing but
+            //   bodies LOST its tally. That is what the last row pins.
+            Assert.Equal(0, HospitalAdmission.AdmitFrom(w, amb, h));              // ⭐ no LIVING patient was admitted
+            Assert.Equal(2, HospitalAdmission.FreeBeds(w, h, 1));                 // ⭐ and no bed was taken
+            Assert.False(w.IsAlive(body), "the body leaves the scene — it is taken in, not left lying");
+            var st = w.GetComponentRO<Fdp.Toolkit.Motion.DroneStock>(h);
+            Assert.Equal(1, Fdp.Toolkit.Motion.DroneStocks.CountOf(in st, HospitalAdmission.DeadOnArrivalKey));
         }
 
         // ───────────────────────── one concept, not two ─────────────────────────
@@ -201,6 +208,37 @@ namespace Hrot.SimHost.Tests
             Assert.False(world.IsAlive(casualty), "the casualty is in the hospital's care");
             Assert.True(world.IsAlive(driver), "the DRIVER must not be hospitalised");
             Assert.True(world.IsAlive(medic), "the MEDIC must not be hospitalised");
+        }
+
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13354</c> (R-4462; 🔒 user: <i>"i think they should be taken to hospital for simplicity (no special coroner service…)"</i>) —
+        /// **THE DEAD ARE TAKEN IN, AND THEY TAKE NO BED.** A body is counted as dead on arrival and leaves the scene; the beds are untouched, so a
+        /// hospital full of living patients still receives him.
+        /// 🔴 Red-proofs (compiling): the `p == 0` arm removed ⇒ the body stays aboard ⇒ red; `DroneStocks.Put` swapped for `TryTake` ⇒ the bed count
+        /// moves ⇒ the "beds unchanged" row red.
+        /// </summary>
+        [Fact]
+        public void CE13354_TheDead_AreTakenIn_AndTakeNoBed()
+        {
+            var world = World();
+            var at = new Vector3(10f, 10f, 0f);
+            var hospital = Hospital(world, at);
+
+            var wounded = Man(world, at, 45);                 // P2
+            var body = Man(world, at, 0);                     // Dead
+            var ambulance = Carrier(world, at, wounded, body);
+
+            int admitted = Fdp.Toolkit.Behavior.HospitalAdmission.AdmitFrom(world, ambulance, hospital);
+
+            Assert.Equal(1, admitted);                        // ⭐ `admitted` counts the LIVING; the dead are tallied, not admitted to a bed
+            Assert.False(world.IsAlive(wounded), "the wounded man is in the hospital's care");
+            Assert.False(world.IsAlive(body), "⭐⭐ the BODY leaves the scene too — it does not lie there forever");
+
+            var stock = world.GetComponentRO<Fdp.Toolkit.Motion.DroneStock>(hospital);
+            Assert.Equal(1, Fdp.Toolkit.Motion.DroneStocks.CountOf(in stock, Fdp.Toolkit.Behavior.HospitalAdmission.DeadOnArrivalKey));
+            // ⭐ and the P2 beds fell by exactly ONE — the body took none
+            Assert.Equal(3, Fdp.Toolkit.Motion.DroneStocks.CountOf(in stock, Fdp.Toolkit.Behavior.HospitalAdmission.BedKeyP2));
         }
 
     }
