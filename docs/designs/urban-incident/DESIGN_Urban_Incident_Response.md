@@ -842,9 +842,22 @@ added the LIVE half as a new component, when an existing component already model
 📐 **And it corrected a census of mine:** `ComponentIdCatalogueTests` **prints** the free ids — **17 free in 0–495** (8, 18, 19, 242–255, 280), with
 **496–511 held back as the test-only range**. ⛔ `CE-16028` had claimed *"5 free: 18, 19, 506, 507, 508"*; 506–508 were never usable production ids.
 
-## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`)*
+## 16b. `FireResponse` — the fire service at the scene *(ship, `2026-12-29`, `R-4456`; `CE-13331` / `CE-13332`, `CE-13350`)*
 
-<!-- build-state: READY-TO-BUILD (R-4456) -->
+<!-- build-state: BUILT (R-4456; CE-13350 R-4459/R-4460 folded in 2026-12-30) -->
+
+### ⭐⭐ AS BUILT — what `CE-13350` changed in this play *(`2026-12-30`, ship, `45ed4f53ec`)*
+
+| | |
+|---|---|
+| ⭐ **where the monitor plays** | `FirefightBehavior.OutsideFace` — the face of the burning room NEAREST the engine, not the spot's centre. 🔒 R-4460: the stream must visibly hit the house. ⭐ It only douses because `FireDousing.ExteriorShare` (0.5) replaced the same-side BLOCK — ⛔ the two are one change (📄 Flame §9.8a) |
+| ⭐ **the water order keeps the RADIUS** | `ExtinguishBehavior.PrioritySpot` (the `Vector4` form) — `CollectSpots` always carried it and `PriorityFire` threw it away. ⛔ Named, not overloaded: two overloads differing only in `out` type made every `out var` ambiguous |
+| ⭐ **where the engine stands** | `FindEngineStand` keeps its 15 m hazard and DROPS the stream-lands-inside filter (📄 PLAN SP-3's as-built, incl. the reach constraint deliberately NOT built and why) |
+
+⛔⛔ **OPEN, and it is NOT this play's dousing:** `ir-blast-fire`'s *"the house GOES OUT"* row is RED. 📐 Measured: the water path WORKS
+(`fw-fire-engine-monitor` puts a house out **within seconds**), and full strength changes nothing — so the engine is ORDERED and never gets into a
+dousing position. 📄 [DECISIONS_Ship §4](../../blueprints/batches/DECISIONS_Ship.md) carries the measurements, the superseded lean and the one run that
+would settle it.
 
 🔒 **`FR-5` is the whole shape of this row:** *"⛔ never a second firefight or extinguish behaviour — this play ORDERS the existing ones."*
 

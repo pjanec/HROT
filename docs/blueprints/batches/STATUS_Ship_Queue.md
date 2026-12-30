@@ -11,20 +11,18 @@ related-designs:
 
 ## 1. Now
 
-**Batch: Living City S4's FIRE RESPONSE** (`R-4456`), dispatched at `ce0bd161b4`, started at `325249cc21`.
+**Batch: `CE-13349` incendiary + `CE-13350` the house goes out** — 📄 [REPORT](REPORT_Ship_Fire_Response_And_Incendiary.md)
 
 | row | state |
 |---|---|
-| **CE-13331** — `FireResponse`: the engine to `FindEngineStand`, crews out, the water order | ✅ **DONE** — `ir-blast-fire` 9/9 |
-| **CE-13332** — rescue first and carry from danger | 🟡 **4 of 5 rows**, FR-2's core realism row among them (the engine is NOT set to work while a man is in the fire). ⛔ One red: the crewman does not take up the carry — [DECISIONS_Ship §3](DECISIONS_Ship.md) says what is ruled out and what to measure next |
-| **CE-13349** — a small incendiary, so a fire-rescue scenario can exist | ✅ **DONE** (`002cf984ec`, rail `ab03278718`) — the room is alight at t 3.25 s and **the man 6.5 m away LIVES**; `Hrot.Core.Tests` 535/535 |
-| **CE-13348** — hospital admission | 🟡 code rail-proved 6/6; its scenario not green — [DECISIONS_Ship §2](DECISIONS_Ship.md), incl. the grammar finding that `exists` / `health` DO NOT SEE A PASSENGER |
+| **CE-13349** a small incendiary | ✅ **DONE** (`002cf984ec`, rail `ab03278718`) |
+| **CE-13350** water outside · stand 15 m · the monitor's aim | ✅ **DONE** (`e5deec1a90`) — **the house goes OUT**, `ir-fire-response` 7/7 |
+| **CE-13331** FireResponse | ✅ DONE — `ir-blast-fire` restored to backend's 6/6 |
+| **CE-13332** rescue first | 🟡 4/5 — the carry row is **drone's** now (STEER, same as their CE-15038) |
+| **CE-13348** hospital admission | 🟡 rail-proved 6/6, scenario red — DECISIONS_Ship §2 |
 
-⭐ Scenarios: `ir-blast-fire` (response half), `ir-fire-rescue`.
-
-⚠ **I OVERSTATED `CE-15035` and have corrected it** (§16b): I called the handoff's premise false because the tracker row reads REFUTED. ⭐ Both sources agree on the only fact this row needs — **a Trigger-ordered carry WORKS** — so the handoff is not wrong about anything that matters, and the carry needs nothing from me.
-
-⭐⭐ **`CE-2633`** *(a priority drive to an off-road point stalls at the road's end — **backend's**, open, ⛔ never rebuilt here)*: the coordinator marks it critical path for the emergency run. 📐 It did not bite `ir-priority-run` **by construction** — §16a gives every leg inside the cordon `RoadUse.Never`. ⚠ A later change that lets a traffic leg target the stand would walk into it.
+⭐ **SMOKE** running at hand-back (tree `e5deec1a90`, `artifacts/smoke-ce13350/run.log`).
+⚠ **Parked:** CE-16038, CE-16039, CE-16028/29/30.
 
 ## 2. Previous batch — DONE
 
