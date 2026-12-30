@@ -34,6 +34,9 @@ namespace Hrot.AI.Behaviors.Brains
         public AuthoredPosts Authored;
         /// <summary>Runtime: the posts and each man's count of rounds at him (the play's own memory).</summary>
         public DefencePosts Posts;
+        /// <summary>⭐ <c>CE-13358</c> — when the trench layer last sent a man BACK from an enemy on the boards: one fall-back per
+        /// <see cref="SquadDefendPlay.TrenchMoveSeconds"/> (📐 the rail: without it the next-nearest man fell back the next tick, and the squad ran bay after bay).</summary>
+        public double TrenchFellBackAt;
         /// <summary>⭐ <c>CE-2306</c> (DA-96) — an ambush's initiating charge (its network id; 0 = not an ambush).</summary>
         public int InitiatedBy;
         /// <summary>⭐ <c>CE-7007</c> — shoot and move: seconds at one post in contact before he changes (0 = off).</summary>
@@ -468,6 +471,7 @@ namespace Hrot.AI.Behaviors.Brains
             for (int i = 0; i < ctx.Roster.Count; i++) partition[i] = new MemberPartitionInput(1f, 0f);
             unsafe { for (int i = 0; i < DefencePosts.Capacity; i++) { p.Posts.PostOf[i] = DefencePosts.None; p.Posts.MovedAt[i] = double.NegativeInfinity; p.Posts.DwellFrom[i] = double.NegativeInfinity; } }
             p.Posts.Hunter = DefencePosts.None;   // ⭐ CE-2359
+            p.TrenchFellBackAt = double.NegativeInfinity;   // ⭐ CE-13358
             if (!SquadManeuverRunner.AnyLive(in ctx)) return PlayStart.Fail;
             SquadDefendBehavior.GiveSector(in p, ctx.World, ctx.Commander);   // ⭐ CE-2585 — the order's own sector (DA-36: the posts face it)
             var march = MarchTo(in p);
@@ -489,6 +493,7 @@ namespace Hrot.AI.Behaviors.Brains
             if (p.Posts.Ready == 0) { Plan(ref p, ref ws, in ctx); return; }
             Manned(ref p, in ctx);
             Displace(ref p, ref ws, in ctx);
+            TrenchLayer(ref p, ref ws, in ctx);   // ⭐ CE-13358 — TrenchDefend: an enemy ON OUR BOARDS — fall back, reinforce, face him (before Flanked, which leaves him to it)
             Flanked(ref p, ref ws, in ctx);
             Hunt(ref p, ref ws, in ctx);
             ShootAndMove(ref p, ref ws, in ctx);   // ⭐ CE-7007
@@ -799,6 +804,9 @@ namespace Hrot.AI.Behaviors.Brains
                 for (int c = 0; c < squad.Contacts.Count && c < 16; c++)
                 {
                     if (pool[c].EntityId == p.Posts.Flanker[i] || !SquadSenseChanges.Flanks(ctx.World, in arc, in pool[c])) continue;
+                    // ⭐ CE-13358 — an enemy ON OUR TRENCH'S BOARDS is the trench layer's (directed: the near man back, the far section forward); 📐 the
+                    //   rails: here every man took his "alternate" post at once — a whole-squad shuffle round the bays with no direction
+                    if (OnOurBoards(ref p, new Vector3(pool[c].PositionX, pool[c].PositionY, pool[c].PositionZ), out _)) continue;
                     var at = new Vector3(pool[c].PositionX, pool[c].PositionY, pool[c].PositionZ);
                     int alternate = AlternateOf(ref p, in ctx, i);
                     if (alternate >= 0) { p.Posts.PostOf[i] = (byte)alternate; p.Posts.MovedAt[i] = ctx.Now; p.Posts.Reached[i] = 0; }
@@ -810,6 +818,109 @@ namespace Hrot.AI.Behaviors.Brains
                     Report(in ctx, from, ProgressKind.Displacing);
                     break;
                 }
+            }
+        }
+
+        /// <summary>⭐ <c>CE-13358</c> — an enemy this near one of the squad's own trench bays (m) is ON the boards: in the trench.</summary>
+        public const float IntruderOnBoardsMetres = 1.5f;
+        /// <summary>⭐ <c>CE-13358</c> — REINFORCE: posts farther than this from him (m) are the far section; at most <see cref="Reinforcers"/> of them come; never nearer
+        /// him than <see cref="ReinforceNearestMetres"/>.</summary>
+        public const float ReinforceFarMetres = 12f, ReinforceNearestMetres = 4f;
+        public const int Reinforcers = 2;
+        /// <summary>⭐ <c>CE-13358</c> — FALL BACK: the man NEAREST him, when his bay is within this of him (m), takes the nearest free bay at least
+        /// <see cref="FallBackGainMetres"/> further from him; the others hold and face him.</summary>
+        public const float FallBackNearMetres = 3f, FallBackGainMetres = 5f;
+        /// <summary>⭐ <c>CE-13358</c> — a man moved by the trench layer is not moved again for this long (s).</summary>
+        public const double TrenchMoveSeconds = 10.0;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13358</c> (Trench Fighting §5 / §5a, R-4464; user: "they keep moving in the trenches, they keep fighting inside the trenches") — the TRENCH LAYER of
+        /// the defence: once an identified enemy is IN the trench (within <see cref="IntruderOnBoardsMetres"/> of one of the squad's own trench bays), the man whose
+        /// bay he has reached FALLS BACK to the next free bay away from him, and up to <see cref="Reinforcers"/> men of the far section come along the boards to
+        /// the free bays nearest him (REINFORCE). Bays only (every move is a bay-to-bay move on the boards); turning to the corner is the sixth sense
+        /// (TrenchAlert + FaceHeard). No allocation.
+        /// </summary>
+        /// <summary>⭐ <c>CE-13358</c> — <paramref name="at"/> is ON the squad's own trench: within <see cref="IntruderOnBoardsMetres"/> of one of its bays.</summary>
+        private static unsafe bool OnOurBoards(ref SquadDefendParams p, Vector3 at, out float metres)
+        {
+            metres = float.MaxValue;
+            for (int k = 0; k < p.Posts.Count; k++)
+                if (p.Posts.Hole[k] != 0) metres = MathF.Min(metres, Vector3.Distance(p.Posts.Point(k), at));
+            return metres <= IntruderOnBoardsMetres;
+        }
+
+        private static unsafe void TrenchLayer(ref SquadDefendParams p, ref SquadPlayState ws, in SquadPlayContext ctx)
+        {
+            ref readonly var squad = ref ctx.World.GetComponentRO<SquadCognitiveState>(ctx.Commander);
+            var pool = System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan(
+                ref System.Runtime.CompilerServices.Unsafe.As<SquadContactPoolSlots, SquadContact>(
+                    ref System.Runtime.CompilerServices.Unsafe.AsRef(in squad.Contacts.Contacts)), 16);
+            // the intruder: an identified, live contact on the boards (near one of our bays)
+            bool found = false; Vector3 at = default; float nearestBay = float.MaxValue;
+            for (int c = 0; c < squad.Contacts.Count && c < 16; c++)
+            {
+                if (pool[c].EntityId <= 0) continue;   // heard-only (anonymous)
+                var e = new Entity((ulong)pool[c].EntityId);
+                if (!ctx.World.IsAlive(e) || Fdp.Toolkit.Perception.ThreatDanger.IsOutOfTheFight(ctx.World, e)) continue;
+                var cp = new Vector3(pool[c].PositionX, pool[c].PositionY, pool[c].PositionZ);
+                if (OnOurBoards(ref p, cp, out float d) && d < nearestBay) { nearestBay = d; at = cp; found = true; }
+            }
+            if (!found) return;
+            Span<bool> taken = stackalloc bool[DefencePosts.Capacity];
+            int nearest = -1; float nearestMetres = float.MaxValue;   // ⭐ the ONE man whose bay he reached falls back — the rest hold and face him
+            for (int i = 0; i < ctx.Roster.Count && i < DefencePosts.Capacity; i++)
+                if (ctx.Live(i, out _) && p.Posts.PostOf[i] != DefencePosts.None)
+                {
+                    taken[p.Posts.PostOf[i]] = true;
+                    float d = Vector3.Distance(p.Posts.Point(p.Posts.PostOf[i]), at);
+                    if (d < nearestMetres) { nearestMetres = d; nearest = i; }
+                }
+            // ⭐ at most Reinforcers men near him at once (a standing cap, not per tick: 📐 the rail — a per-update count sent two more every tick)
+            int reinforced = 0;
+            for (int i = 0; i < ctx.Roster.Count && i < DefencePosts.Capacity; i++)
+                if (ctx.Live(i, out _) && p.Posts.PostOf[i] != DefencePosts.None && Vector3.Distance(p.Posts.Point(p.Posts.PostOf[i]), at) <= ReinforceFarMetres
+                    && Vector3.Distance(p.Posts.Point(p.Posts.PostOf[i]), at) > FallBackNearMetres) reinforced++;
+            for (int i = 0; i < ctx.Roster.Count && i < DefencePosts.Capacity; i++)
+            {
+                if (!ctx.Live(i, out _) || p.Posts.PostOf[i] == DefencePosts.None || ctx.Now - p.Posts.MovedAt[i] < TrenchMoveSeconds) continue;
+                int own = p.Posts.PostOf[i];
+                if (p.Posts.Hole[own] == 0) continue;
+                float mine = Vector3.Distance(p.Posts.Point(own), at);
+                int to = -1; float best = float.MaxValue;
+                if (i == nearest && mine <= FallBackNearMetres && ctx.Now - p.TrenchFellBackAt >= TrenchMoveSeconds)
+                {
+                    // FALL BACK: the nearest free bay to him at least FallBackGainMetres further from the intruder
+                    for (int k = 0; k < p.Posts.Count; k++)
+                    {
+                        if (taken[k] || p.Posts.Hole[k] == 0 || Vector3.Distance(p.Posts.Point(k), at) < mine + FallBackGainMetres) continue;
+                        float d = Vector3.Distance(p.Posts.Point(k), p.Posts.Point(own));
+                        if (d < best) { best = d; to = k; }
+                    }
+                }
+                else if (mine > ReinforceFarMetres && reinforced < Reinforcers)
+                {
+                    // REINFORCE: the free bay nearest the intruder, no nearer than ReinforceNearestMetres
+                    for (int k = 0; k < p.Posts.Count; k++)
+                    {
+                        if (taken[k] || p.Posts.Hole[k] == 0) continue;
+                        float d = Vector3.Distance(p.Posts.Point(k), at);
+                        if (d < ReinforceNearestMetres || d >= mine - 3f) continue;
+                        if (d < best) { best = d; to = k; }
+                    }
+                    if (to >= 0) reinforced++;
+                }
+                if (to >= 0 && mine <= FallBackNearMetres) p.TrenchFellBackAt = ctx.Now;
+                if (to < 0)
+                {
+                    // ⭐ he stays: turned to face him along the trench (the sixth sense aims him once he is heard; the post's arc keeps him so)
+                    if (p.Posts.Faces[i] == 0 || MathF.Abs(LookAt.BearingTo(p.Posts.Point(own), at) - p.Posts.FaceBearing[i]) > 1f)
+                    { p.Posts.Faces[i] = 1; p.Posts.FaceBearing[i] = LookAt.BearingTo(p.Posts.Point(own), at); ws.Reissue = 1; }
+                    continue;
+                }
+                taken[own] = false; taken[to] = true;
+                p.Posts.PostOf[i] = (byte)to; p.Posts.MovedAt[i] = ctx.Now; p.Posts.Reached[i] = 0;
+                p.Posts.Faces[i] = 1; p.Posts.FaceBearing[i] = LookAt.BearingTo(p.Posts.Point(to), at);   // facing him on arrival
+                ws.Reissue = 1;
             }
         }
 
