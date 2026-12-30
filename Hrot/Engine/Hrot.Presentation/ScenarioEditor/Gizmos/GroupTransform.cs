@@ -20,6 +20,7 @@ public enum GroupRotateMode
 
 /// <summary>
 /// ⭐⭐ B-17 P5 (📄 docs/UX/DESIGN_Map_Interaction.md §2.1 <c>GroupTransform</c>, §2.5 "multi-select") — move and rotate the WHOLE SELECTION as ONE gesture.
+/// <para>⭐ <c>CE-6708</c> — a vehicle with a DECK brings what stands on it (<see cref="DeckRiders"/>): a rider takes its carrier's move and turn, never its own.</para>
 /// <para>The drag gizmo and the rotator gizmo both go through it, so a gesture means the same thing whichever gizmo started it: <see cref="Begin"/> brackets ONE
 /// undo step (<see cref="EditSteps"/>), the preview writes the local components (as the single-unit drag always did), and <see cref="Commit"/> asks the OWNERS
 /// through <see cref="IEntityComponentWriter"/> — one write per unit, all inside that one step. ⛔ Never N steps.</para>
@@ -34,13 +35,17 @@ public sealed class GroupTransform
         public Vector3 Pos0, Pos;
         public float Yaw0, Yaw;
         public Quaternion Rot0;
+        public int Carrier;          // ⭐ CE-6708 — the member whose deck it stands on (-1: none)
+        public bool Moves, Turns;    // what the gesture changed of it
     }
 
     private readonly EntityRepository _repo;
     private readonly ISelectionState _selection;
     private readonly IEntityComponentWriter? _writer;
     private readonly List<Member> _members = new();
-    private bool _open, _movesPosition, _turns;
+    private readonly Dictionary<Entity, Entity> _carrierOf = new();   // ⭐ CE-6708 — rider → the vehicle whose deck it stands on (rebuilt by Units)
+    private int _chosen;                                             // how many of Units() the operator chose (riders come after them)
+    private bool _open;
     private Vector2 _centre;
     private readonly bool _withMembers;
     private Entity _grabbed = Entity.Null;   // ⭐ CE-4977 — the unit the gesture began on (ForGrab)
@@ -76,7 +81,7 @@ public sealed class GroupTransform
         var list = new List<Entity>(); var seen = new HashSet<Entity>();
         // ⭐ CE-4977 × CE-1954 — a press on an UNSELECTED unit drags that unit (the selection is replaced on the same press, so it may not be there yet):
         //   the roots are then the grabbed unit alone (with its men), never the stale selection
-        bool grabbedOutside = _withMembers && !_grabbed.IsNull && !_selection.IsSelected(_grabbed);
+        bool grabbedOutside = !_grabbed.IsNull && !_selection.IsSelected(_grabbed);
         IEnumerable<Entity> roots = grabbedOutside ? new[] { _grabbed } : _selection.SelectedEntities;
         foreach (var e in roots)
         {
@@ -94,6 +99,9 @@ public sealed class GroupTransform
             for (int i = 0; i < list.Count; i++) Hrot.UI.Common.AddEntity.StationBirth.PostsOf(_repo, list[i], posts);
             foreach (var p in posts) if (IsMember(p) && seen.Add(p)) list.Add(p);
         }
+        _carrierOf.Clear();
+        _chosen = list.Count;
+        DeckRiders.Add(_repo, list, seen, _carrierOf);   // ⭐ CE-6708 — what stands on a moved vehicle's deck goes with it
         return list;
     }
 
@@ -113,13 +121,32 @@ public sealed class GroupTransform
     /// <summary>Whether a gesture is open (between <see cref="Begin"/> and <see cref="Commit"/> / <see cref="Cancel"/>).</summary>
     public bool IsOpen => _open;
 
+    /// <summary>⭐ <c>CE-6708</c> — how many units the operator chose (with their men and posts); what stands on their decks is not counted.</summary>
+    public int ChosenCount
+    {
+        get
+        {
+            if (_open) { int n = 0; foreach (var m in _members) if (m.Carrier < 0) n++; return n; }
+            Units();
+            return _chosen;
+        }
+    }
+
+    // the units that turn and give the gesture its centre: the chosen ones that stand on no moved deck
+    private List<Entity> Leading()
+    {
+        var list = Units();
+        list.RemoveAll(e => _carrierOf.ContainsKey(e));
+        return list;
+    }
+
     /// <summary>The centroid of the units as they were when the gesture began (or as they are now, before one).</summary>
     public Vector2 Centre
     {
         get
         {
             if (_open) return _centre;
-            return CentroidOf(Members, _repo);
+            return CentroidOf(Leading(), _repo);
         }
     }
 
@@ -129,7 +156,7 @@ public sealed class GroupTransform
         get
         {
             var c = Centre; float r = 0f;
-            foreach (var e in Members)
+            foreach (var e in Leading())
             {
                 var p = _repo.GetComponentRO<SimTransform>(e).Position;
                 r = MathF.Max(r, Vector2.Distance(c, new Vector2(p.X, p.Y)));
@@ -168,17 +195,26 @@ public sealed class GroupTransform
     {
         if (_open) return true;
         _members.Clear();
-        foreach (var e in Units())
+        var units = Units();
+        // carriers before their riders, so a rider reads its carrier's new pose
+        var done = new Dictionary<Entity, int>(units.Count);
+        var inSet = new HashSet<Entity>(units);
+        void Capture(Entity e)
         {
+            if (done.ContainsKey(e)) return;
+            done[e] = -1;   // guards a ring of decks
+            int carrier = -1;
+            if (_carrierOf.TryGetValue(e, out var c) && inSet.Contains(c)) { Capture(c); carrier = done[c]; }
             ref readonly var tf = ref _repo.GetComponentRO<SimTransform>(e);
             float yaw = SimMath.ExtractYaw(tf.Rotation);
-            _members.Add(new Member { Entity = e, Pos0 = tf.Position, Pos = tf.Position, Yaw0 = yaw, Yaw = yaw, Rot0 = tf.Rotation });
+            done[e] = _members.Count;
+            _members.Add(new Member { Entity = e, Pos0 = tf.Position, Pos = tf.Position, Yaw0 = yaw, Yaw = yaw, Rot0 = tf.Rotation, Carrier = carrier });
         }
+        foreach (var e in units) Capture(e);
         if (_members.Count == 0) return false;
         var es = new List<Entity>(_members.Count);
-        foreach (var m in _members) es.Add(m.Entity);
+        foreach (var m in _members) if (m.Carrier < 0) es.Add(m.Entity);
         _centre = CentroidOf(es, _repo);
-        _movesPosition = _turns = false;
         _open = true;
         EditSteps.Begin(_repo, label);
         return true;
@@ -188,10 +224,11 @@ public sealed class GroupTransform
     public void PreviewMove(Vector2 delta)
     {
         if (!_open) return;
-        _movesPosition = true; _turns = false;
         for (int i = 0; i < _members.Count; i++)
         {
             var m = _members[i];
+            if (m.Carrier >= 0) { Ride(i, ref m); continue; }
+            m.Moves = true; m.Turns = false;
             m.Pos = new Vector3(m.Pos0.X + delta.X, m.Pos0.Y + delta.Y, m.Pos0.Z);
             m.Yaw = m.Yaw0;
             _members[i] = m;
@@ -203,11 +240,12 @@ public sealed class GroupTransform
     public void PreviewRotate(float angleRad, GroupRotateMode mode)
     {
         if (!_open) return;
-        _turns = true; _movesPosition = mode == GroupRotateMode.AboutCentre;
         float cos = MathF.Cos(angleRad), sin = MathF.Sin(angleRad);
         for (int i = 0; i < _members.Count; i++)
         {
             var m = _members[i];
+            if (m.Carrier >= 0) { Ride(i, ref m); continue; }
+            m.Turns = true; m.Moves = mode == GroupRotateMode.AboutCentre;
             m.Yaw = m.Yaw0 + angleRad;
             if (mode == GroupRotateMode.AboutCentre)
             {
@@ -218,6 +256,20 @@ public sealed class GroupTransform
             _members[i] = m;
             Apply(m);
         }
+    }
+
+    // ⭐ CE-6708 — a rider keeps its place and heading ON the deck: its carrier's move, and its swing about the carrier's origin
+    private void Ride(int i, ref Member m)
+    {
+        var c = _members[m.Carrier];
+        float turn = c.Yaw - c.Yaw0;
+        float cos = MathF.Cos(turn), sin = MathF.Sin(turn);
+        float dx = m.Pos0.X - c.Pos0.X, dy = m.Pos0.Y - c.Pos0.Y;
+        m.Pos = new Vector3(c.Pos.X + dx * cos - dy * sin, c.Pos.Y + dx * sin + dy * cos, m.Pos0.Z + (c.Pos.Z - c.Pos0.Z));
+        m.Yaw = m.Yaw0 + turn;
+        m.Moves = c.Moves || c.Turns; m.Turns = c.Turns;
+        _members[i] = m;
+        Apply(m);
     }
 
     /// <summary>Move the whole selection by <paramref name="delta"/> — ONE gesture, ONE undo step.</summary>
@@ -253,12 +305,12 @@ public sealed class GroupTransform
                 var m = _members[i];
                 if (!_repo.IsAlive(m.Entity)) continue;
                 var changes = new List<EntityAttributeChange>(3);
-                if (_movesPosition)
+                if (m.Moves)
                 {
                     changes.Add(EntityAttributeChange.Double(AttributeIds.PositionX, m.Pos.X));
                     changes.Add(EntityAttributeChange.Double(AttributeIds.PositionY, m.Pos.Y));
                 }
-                if (_turns) changes.Add(EntityAttributeChange.Double(AttributeIds.Heading, SimMath.YawRadToCompassDeg(m.Yaw)));
+                if (m.Turns) changes.Add(EntityAttributeChange.Double(AttributeIds.Heading, SimMath.YawRadToCompassDeg(m.Yaw)));
                 if (changes.Count == 0) continue;
                 if (_writer.Write(m.Entity, changes) == EntityWriteRoute.Refused)
                 {
@@ -290,8 +342,8 @@ public sealed class GroupTransform
         ref var tf = ref _repo.GetComponentRW<SimTransform>(m.Entity);
         tf.Position = m.Pos;
         if (restore) tf.Rotation = m.Rot0;
-        else if (_turns) tf.Rotation = SimMath.FromYaw(m.Yaw);
-        if (_movesPosition && _repo.HasComponent<VehicleState>(m.Entity))
+        else if (m.Turns) tf.Rotation = SimMath.FromYaw(m.Yaw);
+        if (m.Moves && _repo.HasComponent<VehicleState>(m.Entity))
         {
             ref var vs = ref _repo.GetComponentRW<VehicleState>(m.Entity);
             vs.Speed = 0;
