@@ -11,6 +11,63 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 10. `CE-13316` — THE HQ SENDS ONLY CARS ON ITS ROSTER, SO A PATROLLING CAR CANNOT BE SENT
+
+**Status: ⏳ OPEN — a design call, measured `2026-12-30`, not guessed.**
+
+⭐ **The fact:** the dispatch HQ answers a call from the vehicles its STATION holds (`DroneStock` → `FreeVehicle`). ⭐ An AUTHORED patrol car is not in that stock, so the
+HQ cannot send it — ⛔ not a defect, and nothing refuses an order (`CE-15038` refuted).
+⚠ **The consequence for IR-26:** *"a call near one sends THAT patrolling car"* needs the patrol cars to BE the station's cars.
+
+| the options | |
+|---|---|
+| ⭐ **A (drone's lean)** — the station launches its cars at t=0 and a trigger orders each `CityPatrol`; ⭐ **both halves are now proved to work** (the launch, and a trigger's order landing on a launched car) | ⭐ one mechanism, no new code; the roster and the beat are the same cars. ⚠ the scenario carries two more triggers |
+| **B** — `StationLaunch` gains an `OnLaunch` behaviour param, so a launched car starts patrolling by construction | ⭐ tidier to author; ⛔ new surface on a shared behaviour, for one scenario's benefit |
+| **C** — the HQ may send any free vehicle of the right kind, roster or not | ⛔ widest blast radius: changes who answers every call in every scenario |
+
+⇒ ⭐ **Lean: A**, because it needs no code and uses only mechanisms now measured to work. ⛔ Not built unasked: it changes what `ir-patrol` demonstrates, which is coordinator's row to shape.
+
+## 9. `CE-13334` (WC-5) — `call: auto | none` — ⛔⛔ **OPTION A IS REFUTED BY MEASUREMENT. BACK TO YOU.**
+
+**Status: ⏳ OPEN — coordinator APPROVED option A (`2026-12-29`); drone MEASURED it on `2026-12-30` and it does not work. Nothing built.**
+
+🔒 Coordinator approved: *"the Emergency call Trigger's `when.Unit` becomes an `EntityLink` param — `auto` binds the bomber, `none` leaves it unbound so the trigger never fires."*
+⛔⛔ **An unbound ref does not disable the trigger — it FAILS THE WHOLE MACRO EXPANSION, and the scenario does not load.**
+
+```
+ERROR | MacroExpansionSystem | [Macros] instance #1001 'inject/incident-bomb' failed:
+        macro 'inject/incident-bomb': no entity with GUID 0000…0000 here (this scenario)
+⇒ ir-bomb-macros: VOID — 0 steps, sim 0 s
+```
+
+| 📐 what I measured, `2026-12-30` | result |
+|---|---|
+| **A** — the ref left unbound *(the approved option)* | ⛔ **VOID**: the expansion fails, the scenario never loads |
+| **D (new)** — keep the unit BOUND, make the condition unsatisfiable (`when.Task` = a task the bomber never finishes) | ⭐⭐ **exactly right**: loads, the bomb bursts, every other row passes, and **no call reaches the HQ** |
+| **D as a PARAM** — `{"Name":"callTask","TypeId":"float","Default":3}` into `when.Task` | ⚠ **loads, but the default did NOT restore today's behaviour** (the calls stayed away) ⇒ a `float` param does not cleanly fill that numeric field |
+
+⇒ ⭐ **The SHAPE is settled and measured (D): disable by an unsatisfiable condition, never by an unbound link.** ⛔ **What is NOT settled is how to carry it as a parameter**, and that is a macro-system question, not a bomb-macro one:
+a string param into a string field · a first-class *"this trigger is off"* flag · or parameterising `when.$type`.
+
+⚠ **I am not guessing it**, because it changes the macro system three lanes author against — and because the last approved answer here was refuted by one 12-second run.
+⭐ **Cheapest next step for whoever takes it:** make `when.Task` accept a string param, or add the flag; then `call: auto|none` is a one-line mapping inside the macro and every existing user keeps today's behaviour by default.
+
+## 10. `CE-13316` — THE HQ SENDS ONLY CARS ON ITS ROSTER, SO A PATROLLING CAR CANNOT BE SENT
+
+**Status: ⏳ OPEN — a design call, measured `2026-12-30`, not guessed.**
+
+⭐ **The fact:** the dispatch HQ answers a call from the vehicles its STATION holds (`DroneStock` → `FreeVehicle`). ⭐ An AUTHORED patrol car is not in that stock, so the
+HQ cannot send it — ⛔ not a defect, and nothing refuses an order (`CE-15038` refuted).
+⚠ **The consequence for IR-26:** *"a call near one sends THAT patrolling car"* needs the patrol cars to BE the station's cars.
+
+| the options | |
+|---|---|
+| ⭐ **A (drone's lean)** — the station launches its cars at t=0 and a trigger orders each `CityPatrol`; ⭐ **both halves are now proved to work** (the launch, and a trigger's order landing on a launched car) | ⭐ one mechanism, no new code; the roster and the beat are the same cars. ⚠ the scenario carries two more triggers |
+| **B** — `StationLaunch` gains an `OnLaunch` behaviour param, so a launched car starts patrolling by construction | ⭐ tidier to author; ⛔ new surface on a shared behaviour, for one scenario's benefit |
+| **C** — the HQ may send any free vehicle of the right kind, roster or not | ⛔ widest blast radius: changes who answers every call in every scenario |
+
+⇒ ⭐ **Lean: A**, because it needs no code and uses only mechanisms now measured to work. ⛔ Not built unasked: it changes what `ir-patrol` demonstrates, which is coordinator's row to shape.
+
 ## 9. `CE-13334` (WC-5) — HOW `call: auto | none` SWITCHES THE MACRO'S OWN CALL OFF
 
 **Status: ⏳ OPEN — a decision about a SHARED macro's authoring surface, so drone will not pick it silently. Measured `2026-12-29`.**

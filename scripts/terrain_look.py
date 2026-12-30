@@ -249,6 +249,7 @@ def _free_rects(L, z0, z1, holes):
 
 
 DOOR_STATES = {"closed": 0, "open": 1, "locked": 2, "destroyed": 3}   # = the DPS DoorStateKind order (DD-041)
+DOOR_KINDS = {"Single": 0, "Double": 1, "Garage": 2}   # U-71: the index's 6th door field (CE-13291 doorKind)
 
 
 def door_index(house_key, panels, t, overrides, ring_):
@@ -273,7 +274,9 @@ def door_index(house_key, panels, t, overrides, ring_):
             st = overrides.get(did, init.get(did)) if did else None
             m = A + e * (float(o["at"]) + float(o["width"]) / 2)
             into = 1 if float(np.dot(n, np.array([cx, cy]) - m)) >= 0 else -1
-            out.append([o.get("doorKey") or f"{house_key}#{rank}:{k}", rank, k, DOOR_STATES.get(st or "open", 1), into])
+            # U-71 (HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals row 1, CE-13306 part B): the opening's doorKind (backend CE-13291: Single / Double /
+            # Garage, in hrot-ig-export panels) - the client swings two half leaves for a Double and rolls a Garage's panel up
+            out.append([o.get("doorKey") or f"{house_key}#{rank}:{k}", rank, k, DOOR_STATES.get(st or "open", 1), into, DOOR_KINDS.get(o.get("doorKind") or "Single", 0)])
     return out
 
 

@@ -9,22 +9,23 @@ related-designs:
 -->
 # STATUS — ship lane queue
 
-## 1. Now
+## 1. Now — ⭐ **IDLE, waiting for a handoff** *(`2026-12-30`)*
 
-**Batch: Living City S4's FIRE RESPONSE** (`R-4456`), dispatched at `ce0bd161b4`, started at `325249cc21`.
+⭐ Batch **`CE-13349` + `CE-13350`** handed back: 📄 [REPORT](REPORT_Ship_Fire_Response_And_Incendiary.md) · **SMOKE 77 / 78, 0 VOID, 62 min**
+(the one red, `ua-rpg-window`, **measured PRE-EXISTING** at base `706b850284`).
 
 | row | state |
 |---|---|
-| **CE-13331** — `FireResponse`: the engine to `FindEngineStand`, crews out, the water order | ✅ **DONE** — `ir-blast-fire` 9/9 |
-| **CE-13332** — rescue first and carry from danger | 🟡 **4 of 5 rows**, FR-2's core realism row among them (the engine is NOT set to work while a man is in the fire). ⛔ One red: the crewman does not take up the carry — [DECISIONS_Ship §3](DECISIONS_Ship.md) says what is ruled out and what to measure next |
-| **CE-13349** — a small incendiary, so a fire-rescue scenario can exist | ✅ **DONE** (`002cf984ec`, rail `ab03278718`) — the room is alight at t 3.25 s and **the man 6.5 m away LIVES**; `Hrot.Core.Tests` 535/535 |
-| **CE-13348** — hospital admission | 🟡 code rail-proved 6/6; its scenario not green — [DECISIONS_Ship §2](DECISIONS_Ship.md), incl. the grammar finding that `exists` / `health` DO NOT SEE A PASSENGER |
+| **CE-13349** a small incendiary | ✅ **DONE** — and its premise re-verified: the 8 kg charge kills the man at t 3.25 s, the incendiary does not |
+| **CE-13350** water outside · stand 15 m · the monitor's aim | ✅ **DONE** — **the house goes OUT** (`ir-fire-response` 7/7) |
+| **CE-13331** FireResponse | ✅ **DONE** — `ir-blast-fire` back to backend's 6/6 |
+| **CE-13332** rescue first | 🟡 `ir-fire-rescue` **4 / 5** — the one red is the carry order, **drone's `CE-15038`** |
+| **CE-13348** hospital admission | 🟡 rail-proved 6/6, scenario red — [DECISIONS_Ship §2](DECISIONS_Ship.md) |
 
-⭐ Scenarios: `ir-blast-fire` (response half), `ir-fire-rescue`.
+⚠ **Read before trusting any of my earlier rows:** the REPORT's correction table — one malformed `health` cue produced a false green, a phantom
+regression and a wrong explanation for both. ⭐ **A cue row that cannot be red-proved is not evidence.**
 
-⚠ **I OVERSTATED `CE-15035` and have corrected it** (§16b): I called the handoff's premise false because the tracker row reads REFUTED. ⭐ Both sources agree on the only fact this row needs — **a Trigger-ordered carry WORKS** — so the handoff is not wrong about anything that matters, and the carry needs nothing from me.
-
-⭐⭐ **`CE-2633`** *(a priority drive to an off-road point stalls at the road's end — **backend's**, open, ⛔ never rebuilt here)*: the coordinator marks it critical path for the emergency run. 📐 It did not bite `ir-priority-run` **by construction** — §16a gives every leg inside the cordon `RoadUse.Never`. ⚠ A later change that lets a traffic leg target the stand would walk into it.
+⚠ **Parked** (take when the queue is empty): CE-16038, CE-16039, CE-16028/29/30.
 
 ## 2. Previous batch — DONE
 

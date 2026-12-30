@@ -204,7 +204,19 @@ namespace Hrot.AI.Behaviors.Brains
         public const float CasualtyReachM = 15f;   // ⭐ SP-2's danger radius: a casualty this close to fire is the one the water protects
 
         /// <inheritdoc cref="CasualtyReachM"/>
+        /// <summary>⭐ <c>CE-13350</c> — the Vector3 form the crews use: the spot's CENTRE, radius dropped.</summary>
         public static bool PriorityFire(EntityRepository world, double now, Vector3 house, float radius, Vector3 from, out Vector3 fire)
+        {
+            bool any = PrioritySpot(world, now, house, radius, from, out Vector4 spot);
+            fire = new Vector3(spot.X, spot.Y, spot.Z);
+            return any;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13350</c> (R-4460) — the same water order, KEEPING THE SPOT'S RADIUS in <c>W</c>, so the monitor can aim at the room's OUTSIDE
+        /// face instead of its centre. ⚠ The radius was already carried by <see cref="FireZones.CollectSpots"/> and simply thrown away here.
+        /// </summary>
+        public static bool PrioritySpot(EntityRepository world, double now, Vector3 house, float radius, Vector3 from, out Vector4 fire)
         {
             var spots = t_spots ??= new List<Vector4>(16);
             spots.Clear();
@@ -212,7 +224,7 @@ namespace Hrot.AI.Behaviors.Brains
             fire = default;
             float r2 = radius * radius;
             float bestCas = float.MaxValue, bestPerson = float.MaxValue, bestNear = float.MaxValue;
-            Vector3 casFire = default, personFire = default, nearFire = default;
+            Vector4 casFire = default, personFire = default, nearFire = default;
             bool anyCas = false, anyPerson = false, anyNear = false;
             float reach2 = CasualtyReachM * CasualtyReachM;
 
@@ -235,7 +247,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var c = spots[i];
                 float hx = c.X - house.X, hy = c.Y - house.Y;
                 if (hx * hx + hy * hy > r2) continue;                       // not this house's fire
-                var at = new Vector3(c.X, c.Y, c.Z);
+                var at = c;   // ⭐ CE-13350 — x,y,z + the spot RADIUS in W
 
                 // ③ the old rule, kept as the fallback
                 float dx = c.X - from.X, dy = c.Y - from.Y, dz = c.Z - from.Z;

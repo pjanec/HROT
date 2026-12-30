@@ -98,7 +98,9 @@ namespace HrotDpsPeople
 			L.Base = TEXT("Transition.CrouchToProne"); L.bLoops = false;
 			return L;
 		}
-		L.Gait = GaitOf(In.Speed, In.LastGait);
+		// U-71 (user 2026-12-30: "on the boats, the soldiers standing at gunner or driver seats play running animation when the boat moves"): a man in an
+		// exposed seat moves WITH his vehicle - his world speed is the boat's, not his legs'. In a seat he stands (or sits) still
+		L.Gait = GaitOf(In.bInSeat ? 0.f : In.Speed, In.bInSeat ? EGait::Idle : In.LastGait);
 		EGait G = L.Gait;
 		if (L.Stance != Standing && G == EGait::Run) G = EGait::Walk;   // a crouched or prone figure has no run: its walk, faster
 		L.Base = FName(*FString::Printf(TEXT("%s.%s.%s"), bArmed ? TEXT("Rifle") : TEXT("Unarmed"), StanceName(L.Stance), GaitName(G)));
@@ -107,10 +109,20 @@ namespace HrotDpsPeople
 		else if (L.Stance == Standing && G != EGait::Idle && In.CivilianMode == CivCasualty && !bArmed)
 			L.Base = FName(*FString::Printf(TEXT("Shock.Walk.%d"), FMath::Abs(In.EntityId) % ShockWalkClips));
 
+		// U-71 (CE-13308): running clear of a blast, hands over his head - one of the panic runs by his id (the plain run where the kit has none)
+		if (In.Gesture == GesturePanicRun && L.Stance == Standing && G != EGait::Idle && !bArmed)
+			L.Base = FName(*FString::Printf(TEXT("Panic.Run.%d"), FMath::Abs(In.EntityId) % PanicClips));
+		// U-71 (CE-13308, Urban Incident §20.1): the medic treating - kneeling at the casualty, one of the two treatment clips by his id
+		if (In.Gesture == GestureTreating && G == EGait::Idle && L.Stance != Prone)
+		{
+			L.Base = (FMath::Abs(In.EntityId) % MedicClips) == 0 ? FName(TEXT("Medic.Treat")) : FName(TEXT("Medic.Treat.1"));
+			L.bWeapon = false; L.bLoops = true; L.BlendTime = 0.6f;
+			return L;
+		}
 		// a still, standing figure's own business: the phone, a wave, a throw
 		if (L.Stance == Standing && G == EGait::Idle && !bArmed)
 		{
-			if (In.Held == HeldPhone) L.Base = TEXT("Phone");
+			if (In.Held == HeldPhone || In.Gesture == GesturePhoneCall) L.Base = TEXT("Phone");   // U-71 (CE-13333): the witness's call is the phone too
 			else if (In.Gesture == GestureWaving) L.Base = TEXT("Gesture.Wave");
 		}
 		if (In.Gesture == GestureThrowing && L.Stance == Standing) { L.Base = TEXT("Gesture.Throw"); L.bLoops = false; }
@@ -147,6 +159,7 @@ namespace HrotDpsPeople
 		if (S.EndsWith(TEXT(".Run"))) return FName(*(S.LeftChop(4) + TEXT(".Walk")));
 		if (S.StartsWith(TEXT("Rifle."))) return FName(*(TEXT("Unarmed.") + S.RightChop(6)));
 		if (S == TEXT("Phone") || S.StartsWith(TEXT("Gesture."))) return TEXT("Unarmed.Stand.Idle");
+		if (S.StartsWith(TEXT("Panic.Run."))) return S == TEXT("Panic.Run.0") ? FName(TEXT("Unarmed.Stand.Run")) : FName(TEXT("Panic.Run.0"));   // U-71
 		if (S == TEXT("Transition.CrouchToProne")) return TEXT("Rifle.Prone.Idle");
 		if (S == TEXT("Cross.Ladder")) return TEXT("Unarmed.Stand.Idle");   // U-42: until the kit has a climbing clip
 		if (S == TEXT("Cross.ClimbOut") || S == TEXT("Cross.ClimbIn")) return TEXT("Rifle.Crouch.Idle");

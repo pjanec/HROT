@@ -96,3 +96,72 @@ the same seam `FirefightBehavior:131` uses for `Disembark`. ⛔ The crewman does
 
 ⇒ ⭐ **The next measurement, for whoever takes it:** whether a man needs more than a `UnitRoster` entry to accept a commander's order — a command
 relationship the scenario does not author. ⛔ I did not guess at it.
+
+## 4. 🔴 `CE-13350` — the house does NOT go out, and **my change is not the reason** *(`2026-12-30`)*
+
+⭐ Nine of `ir-blast-fire`'s ten rows pass, the engine included (*"once it IS alight, the engine is set to work"*, t 5 s). ⛔ The tenth — **the house goes
+out**, which is what `R-4460` is actually for — fails.
+
+### ⭐⭐ The measurement that matters: it is NOT the half strength
+
+| run | the house at 380 s of 420 s |
+|---|---|
+| `ExteriorShare = 0.5` (as built) | ⛔ **still burning** |
+| ⭐⭐ `ExteriorShare = 1.0` (**probe**, full strength, reverted) | ⛔ **still burning** |
+
+⇒ 🔒 **Doubling every drop of water changes nothing**, so the factor `CE-13350` ① introduced is not the limiter. ⛔ Tuning it would be chasing the wrong
+number. ⚠ The design's own arithmetic predicts *a few minutes* (≈ 300 L a room, the monitor 30 L/s), so the gap is large, not marginal.
+
+### ⭐⭐⭐ MEASURED NEXT (`2026-12-30`): **THE WATER PATH WORKS.** The feature's own canaries pass
+
+| the water path's own scenarios (T-1 — run BEFORE writing any new rail) | |
+|---|---|
+| `fw-fire-engine-monitor` | ✅ **PASS**, including ⭐⭐ *"the monitor puts the hosed house out WITHIN SECONDS of catching"* and *"the engine spends water"* |
+| `fw-hose-douses-house` | ✅ **PASS** |
+
+⇒ 🔒 **A monitor demonstrably puts a house out in seconds.** ⛔ So the dousing law, the monitor's water and `FireDouseSystem` are all fine, and
+`CE-13350` ① did not break them. ⇒ ⭐⭐ **the failure is SITUATIONAL to `ir-blast-fire`: the engine is ORDERED to fight (its row is green at t 5 s) and
+then does not get into a position from which its water lands.**
+
+### ⭐ The refined lean, and what would settle it
+
+⭐ **Lean: the engine never reaches a stand it can douse from** — either the stand is outside the monitor's reach (⚠ **the reach constraint PLAN SP-3
+names and I deliberately did not build**, see its as-built note), or **it never arrives at all**. ⚠ The second has a NAMED existing suspect:
+**`CE-2633`** *(a priority drive to an off-road point stalls at the road's end — backend's, open, which the coordinator marks critical path for this
+programme)*. ⛔ I did not measure which.
+
+⭐ **What settles it in one run:** report the engine's POSITION and its distance to the fire at the end of `ir-blast-fire` — *"it is 8 m away and not
+dousing"* and *"it is still in its bay"* are different defects with different owners.
+
+### ⛔ SUPERSEDED lean (`2026-12-29`), kept because it was wrong in a useful way
+
+⭐ ~~**My lean: the engine's water never reaches the burning spots at all**~~ — the engine has the ORDER (the row proves it) but nothing proves a
+`FireDouseEvent` ever lands on a spot. ⇒ ⭐ **The next measurement is one rail on the water path**: does the monitor publish `FireDouseEvent`s, and does
+`FireDouseSystem` cool anything? That separates *"it never fires"* from *"it fires and misses"* — ⛔ I did not guess between them.
+
+⚠ Candidates, untested: the stand is out of the monitor's reach (⇒ the reach filter PLAN SP-3 names and I deliberately did not build — see its as-built
+note); the monitor's turret never bears; the crews never reach their rooms; or the spread outruns any dousing.
+
+⭐ The row is kept in `ir-blast-fire` as the SPECIFICATION, expected red. ⛔ The other nine, backend's six included, are green.
+
+## 4a. ⭐⭐⭐ `CE-13350` — **THE ENGINE NEVER SPENDS A DROP.** Five causes eliminated by measurement *(`2026-12-30`)*
+
+⭐ Each row below is a measured fact, not a lean. ⛔ The last one is the defect.
+
+| # | measured | verdict |
+|---|---|---|
+| ① | the fire commander runs `FireResponse` (t 0.25 s), the engine is **set to work** (t 5 s) | ✅ the ORDER lands |
+| ② | the engine **ends within 60 m of the fire** — inside the monitor's ≈ 60 m reach | ✅ ⛔ **rules out `CE-2633`** (never arrived) **and the reach filter** SP-3 names |
+| ③ | `Roe = FireAtWill` + `TargetMemory` copied from `fw-fire-engine-monitor`'s own engine | ⛔ **no change** — rules out the ROE |
+| ④ | `ExteriorShare` probed to **1.0** (full strength) | ⛔ **no change** — rules out `CE-13350` ① and any tuning of it |
+| ⑤ | the water path itself: `fw-fire-engine-monitor` ✅, *"the monitor puts the hosed house out WITHIN SECONDS"*, *"the engine spends water"* | ✅ the dousing law, the monitor and `FireDouseSystem` all work |
+| ⑥ | 🔴 **`WeaponAmmo.Ammo0` never falls** in `ir-blast-fire` — `fw`'s own water-spend row, asked of my engine | ⛔⛔ **IT NEVER FIRES THE MONITOR** |
+
+### ⭐⭐ The one difference left, and it is MINE
+
+⭐ In `fw-fire-engine-monitor` the engine carries **`Behavior: FireAtPoint`** directly. In `ir-blast-fire` a commander orders it **`Firefight`**, which should
+reach the same `FireAtPointNodes.FireAtPoint`. ⇒ 🔒 **the suspect is `FirefightBehavior`'s monitor branch not reaching its fire code under an ORDERED
+`Firefight`** — note it returns `Success` and RELEASES the monitor when `PrioritySpot` finds no spot, which looks identical to "done" from outside.
+
+⚠ **That is `CE-13331`'s wiring (mine), not `CE-13350`'s dousing.** ⭐ **Next measurement:** assert `PrioritySpot` finds a spot for the engine's own
+`p.Target` / `SearchMetres` — a unit rail, seconds, ⛔ not another 9-minute scenario run.

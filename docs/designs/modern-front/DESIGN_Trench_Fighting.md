@@ -315,6 +315,41 @@ Perception / SimHost node) holds 28-byte `CoverPoint`s (`CoverPoint.cs:14-52`: p
 | the answer (`EqsResult`, unchanged struct) | `Position` = the vertex on the boards · `Score` = metres ALONG the trench from the asker · `CoverKind` byte = the kind above · ⭐ `Flags` bits 0–9 = the LEG's heading, 0…1023 (0.35° steps), marked in `FlagsMeaningful` — the `Acquisition.Encode` precedent |
 | what the brain then does | walks the trench by asking again from the vertex it reached — **no trench graph is replicated**, nothing is read from the terrain (R-4405) |
 
+### 9.1a AS BUILT — CE-13043 trench corners as EQS answers *(backend `2026-12-30`; ⛔ where §9.1's table differs, THIS wins — §11.2 R-2 / R-3 / R-8 folded in)*
+
+```mermaid
+classDiagram
+  class TrenchSections { <<NEW, Fdp.Toolkits/Terrain>> Of(world) cached per world object · Nodes on the boards · Kinds · EdgeA/EdgeB/EdgeLength · Into (a door) · Snap() · EncodeHeading/DecodeHeading }
+  class FightingPositions { <<existing>> IsTrench() · BoardZ() }
+  class TrenchPointsGenerator { <<NEW IEqsGenerator>> Question: Ahead / Near / Distance · walk along the legs, per-thread buffers }
+  class TrenchAhead { <<NEW template>> MaxCandidates 16 · no tests }
+  class TrenchCornersNear { <<NEW template>> MaxCandidates 16 · no tests }
+  class TrenchDistance { <<NEW template>> MaxCandidates 1 · no tests }
+  class CoverKind { <<existing enum>> +TrenchCorner 3 · TrenchJunction 4 · TrenchEnd 5 · BunkerDoor 6 }
+  class EqsResult { <<existing, unchanged>> Score = reach - distance along · Kind · SignatureToken = the leg's heading }
+  TrenchSections ..> FightingPositions : the one trench rule + board height
+  TrenchPointsGenerator ..> TrenchSections
+  TrenchAhead --> TrenchPointsGenerator
+  TrenchCornersNear --> TrenchPointsGenerator
+  TrenchDistance --> TrenchPointsGenerator
+  TrenchPointsGenerator ..> EqsResult
+```
+*What the picture shows that prose hid: ONE network and ONE generator serve all three questions — the cover database is untouched (no trench point is stored there), and
+the bays (`FightingPositions`) and the corners read the same trench rule and the same board height.*
+
+| piece | as built |
+|---|---|
+| the network | every V trench (`IsTrench`) as a graph of its centreline vertices ON THE BOARDS; shared vertices merge (0.75 m); a trench END within 1.25 m of another's line becomes a **tee** on it; a bunker (template `bunker`) door within 3 m of a trench joins it by a spur (`BunkerDoor`, its heading INTO the bunker) |
+| a vertex's kind | 1 leg END · ≥ 3 JUNCTION · 2 legs bending > 15° CORNER · straighter = walked through, never answered |
+| the self | snapped onto the trench line within 2.5 m — out of a trench ⇒ no answer |
+| `TrenchAhead` | the vertices along the trench in his heading (towards slot-1 point when the ask sets it, else his facing), branches included; standing AT a vertex (≤ 0.75 m) he leaves by its legs facing his way; never back by the leg he came (an end's only leg stays) |
+| `TrenchCornersNear` | every vertex within the reach along the trench, both ways |
+| `TrenchDistance` | ONE result at point 1 snapped onto the trench: distance along = `SearchRadius − Score` |
+| the answer | one `EqsResult` per leg leaving a vertex: `Kind` = its kind, `SignatureToken` = the leg's heading (`TrenchSections.DecodeHeading`, angle from +X CCW in 65 536 steps — R-2, never `Flags`), `Score` = reach − distance along (nearest first — R-3); the templates run NO test |
+| ⛔ not covered | the older Ditch-mode trench quads (one per segment, no line to join) — every current trench is a V |
+
+✅ Rails `TrenchSectionsTests.CE13043_*` (7, over `front-trench-assault`'s zig-zag + a tee + a bunker; nearest-first red-proved; a warm ask allocates 0 B).
+
 ### 9.2 TF-2 revised — a trench NETWORK is cleared leg by leg; a BUNKER is a room
 
 The room drill fits a room; a trench network has long legs and branches, not rooms. ⇒ two drills, the corner shared:
@@ -437,6 +472,7 @@ are what keeps the squads alive, as for real.
 | **R-2** | the trench result's leg heading goes in `EqsResult.SignatureToken` (16 bits, meaningful only when the cover kind is a trench kind) — never in `Flags`; a rail pins that the trench templates run no other test |
 | **R-3** | `Score` = (the query's reach − the distance along the trench), so the NEAREST vertex ranks first |
 | **R-4** | ⭐ `GrenadeRules.Hurts` counts the TERRAIN shadow (`AreaEffect.TerrainShadow`) — the trench earth shields a man round the bend; a rail: a thrower 3 m from a bend may throw round it. ⚠ shared with the room drill (more throws allowed only where earth truly shields) |
+| ↳ **R-4 as built** (`CE-13042`, `2026-12-29`) | 📐 measured: FRAGMENTS round a bend were never vetoed — the earth is a ground crossing on the trace, `FragmentTransmission` stops them; the STUN prediction lacked the shadow ⇒ `Hurts` now applies `TerrainShadow` to a standing man's top (= the burst; errs safe). ⚠ a shallow bend shades weakly (0.55 / 0.79 at 2 / 3 m): a 6 s stun still stuns there — the burst's law |
 | **R-5** | `UseJammer` switches his jammer by a command (`BatchContext.Later`); a serial system owns the emission record |
 | **R-6** | TF-13: rebuild the cover cells into a copy and swap it in the serial pre-pass |
 | **R-7** | the CHALLENGE / ANSWER calls are exempt from the hush and alone rules |

@@ -586,6 +586,7 @@
      "scenarios": [
       "scenarios/demos/air/ac-gcas-inverted",
       "scenarios/demos/air/ac-gcas-ridge",
+      "scenarios/demos/air/ac-gcas-route-ridge",
       "scenarios/demos/air/ac-gcas-steep-ridge"
      ]
     },
@@ -6793,8 +6794,8 @@
   },
   {
    "id": "LIVING-CITY",
-   "feature": "Living City — the town's services, buildings and people",
-   "description": "Stations, emergency vehicles and helicopters, door kinds, car parks and underground garages, beacon and siren, and population areas (S1, terrain living-town).",
+   "feature": "Living City — the town, its emergency services and incidents",
+   "description": "Stations, emergency vehicles and helicopters, door kinds, car parks and underground garages, beacon and siren, population areas (S1); and the emergency services at an incident (S3–S5): attack macros, civilians after a blast, the dispatch HQ, the emergency run, the police cordon and patrols, medics with triage, stretcher, ambulance and hospital, the fire service with rescue first, police / news / air-ambulance helicopters and the witnesses who call it in. Terrain living-town.",
    "mechanism": "living-city",
    "capabilities": [
     {
@@ -6891,10 +6892,11 @@
     },
     {
      "id": "CITY-BLAST-FIRE",
-     "capability": "A bomb sets alight the burnable rooms within its ignition reach; the fire then spreads through the house",
+     "capability": "A bomb sets alight the burnable rooms within its ignition reach and the fire spreads through the house; the fire commander sends the engine to its stand and the crews put the fire out room by room",
      "mechanism": "living-city",
      "scenarios": [
-      "scenarios/tests/ir-blast-fire"
+      "scenarios/tests/ir-blast-fire",
+      "scenarios/tests/ir-fire-response"
      ]
     },
     {
@@ -6904,6 +6906,97 @@
      "scenarios": [
       "scenarios/tests/ir-dispatch",
       "scenarios/tests/ir-command-handover"
+     ]
+    },
+    {
+     "id": "CITY-GARAGE-DRIVE",
+     "capability": "A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/lc-garage-drive"
+     ]
+    },
+    {
+     "id": "CITY-EMERGENCY-RUN",
+     "capability": "An emergency vehicle runs out with beacon and siren to the rendezvous point, waits there until it is called in, and goes home with priority only while it carries a casualty — in traffic, beacon off, when empty",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/urban-incident/ir-priority-run",
+      "scenarios/demos/urban-incident/ir-staging",
+      "scenarios/tests/ir-station-run"
+     ]
+    },
+    {
+     "id": "CITY-POLICE-CORDON",
+     "capability": "The police secure the scene: a post on every road crossing into it, the inside warned and cleared, no traffic driving through",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-police-cordon",
+      "scenarios/tests/ir-no-run-over"
+     ]
+    },
+    {
+     "id": "CITY-POLICE-PATROL",
+     "capability": "Police cars patrol their district in traffic and never leave it; a call is answered by a police car that can reach the scene in time",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/ir-patrol"
+     ]
+    },
+    {
+     "id": "CITY-MEDICS-TRIAGE",
+     "capability": "Paramedics search the scene, triage the casualties, stabilise the most urgent first and never take a casualty another medic already has",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-medics-treat"
+     ]
+    },
+    {
+     "id": "CITY-STRETCHER-AMBULANCE",
+     "capability": "Two medics carry a stabilised casualty on a stretcher to the ambulance, which waits at its stand until he is aboard and then drives to the hospital",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-triage-transport"
+     ]
+    },
+    {
+     "id": "CITY-HOSPITAL-ADMISSION",
+     "capability": "A casualty brought to a hospital is unloaded and admitted: a bed of his priority is taken and the admission counted",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-hospital-admission"
+     ]
+    },
+    {
+     "id": "CITY-FIRE-RESCUE",
+     "capability": "The fire service rescues first: no water on the house while a man is trapped in the fire, a firefighter is sent in to carry him out, a small incendiary lights a room without killing the man beside it",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/tests/ir-fire-rescue"
+     ]
+    },
+    {
+     "id": "CITY-HELICOPTER-WATCH",
+     "capability": "Police and news helicopters fly to an incident and circle it",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/ir-helicopters"
+     ]
+    },
+    {
+     "id": "CITY-AIR-AMBULANCE",
+     "capability": "The air ambulance flies to a landing site, a casualty is stretchered aboard and it lands on the hospital roof",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/ir-air-ambulance"
+     ]
+    },
+    {
+     "id": "CITY-WITNESS-CALL",
+     "capability": "A civilian who sees an incident calls it in with a phone-call gesture, and the dispatch HQ answers his call",
+     "mechanism": "living-city",
+     "scenarios": [
+      "scenarios/demos/living-city/pl-witness"
      ]
     }
    ]

@@ -1,0 +1,40 @@
+{
+  "Name": "TrenchAhead",
+  "BlueprintId": 1853505040,
+  "Count": 4,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 10,
+      "Score": 30,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 10,
+      "Score": 30,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 20,
+      "Score": 20,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 12,
+      "PositionY": 10,
+      "Score": 18,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 1.5
+}

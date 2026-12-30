@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Fdp.Core;
 using Fdp.Core.CommandHierarchy;
@@ -341,24 +342,75 @@ namespace Hrot.SimHost.Tests
             Assert.Equal((10f, 20f), (done.Scene.X, done.Scene.Y));
         }
 
-        /// <summary>⛔ More posts than men: the manned ones hold, the rest wait, and the scene is never reported secure.</summary>
+        /// <summary>
+        /// ⭐ <c>CE-3928</c> ② (coordinator-approved lean, superseding CE-13319's "never secure") — MORE POSTS THAN MEN: a small crew mans the posts NEAREST THE
+        /// SCENE (the first patrol's inner perimeter), leaves the rest for later units, and is secure once every post it can man is held. 📐 ir-dispatch: a patrol
+        /// car's crew against a 16-post plan was never secure, so the staged ambulance was never called in. 🔴 Red-proof: the old rule (secure only when EVERY post
+        /// is held) ⇒ never secure.
+        /// </summary>
         [Fact]
-        public unsafe void CE13319_WithFewerMenThanPosts_TheSceneIsNeverSecure()
+        public unsafe void CE3928_WithFewerMenThanPosts_TheCrewMansTheNearestPosts_AndIsSecureWhenTheyHold()
         {
-            using var c = new Cordon(1);
+            using var c = new Cordon(2);
             var p = Params();
-            var ws = Planned(Vector3.Zero, new Vector3(100f, 0f, 0f), new Vector3(-100f, 0f, 0f));
+            var posts = new[] { new Vector3(100f, 0f, 0f), new Vector3(0f, 60f, 0f), new Vector3(-80f, 0f, 0f), new Vector3(0f, -120f, 0f) };
+            var ws = Planned(Vector3.Zero, posts);
 
             for (int step = 0; step < 3; step++)
             {
                 SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
-                if (ws.ManOf[0] != 0) c.MoveTo(new Entity((ulong)ws.ManOf[0]), new Vector3(100f, 0f, 0f));
+                for (int k = 0; k < ws.Count; k++)
+                    if (ws.ManOf[k] != 0) c.MoveTo(new Entity((ulong)ws.ManOf[k]), new Vector3(ws.PostX[k], ws.PostY[k], 0f));
                 c.Intents();
             }
 
-            Assert.Equal(2, ws.Stage[0]);
-            Assert.Equal(0, ws.Stage[1]);
-            Assert.Equal(0, ws.Secure);
+            Assert.Equal(0, ws.Stage[0]);   // 100 m — waits for more men
+            Assert.Equal(2, ws.Stage[1]);   // 60 m — held
+            Assert.Equal(2, ws.Stage[2]);   // 80 m — held
+            Assert.Equal(0, ws.Stage[3]);   // 120 m — waits
+            Assert.Equal(1, ws.Secure);
+        }
+
+        /// <summary>
+        /// ⭐ <c>CE-3928</c> ② — a STATION'S CAR is the roster entry and its crew ride in it (StationLaunch): its riders are the men, the car holds no post, and a rider
+        /// still aboard is told to <c>Disembark</c> before he is sent to his post. 📐 ir-dispatch: the cordon found no men (the car was its only roster entry).
+        /// </summary>
+        [Fact]
+        public unsafe void CE3928_ACarsRidersAreTheMen_TheyGetOutFirst()
+        {
+            using var c = new Cordon(0);
+            c.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            c.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            var car = c.Repo.CreateEntity();
+            c.Repo.AddComponent(car, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+            c.Repo.AddComponent(car, new Health { Current = 100f, Max = 100f });
+            c.Repo.RegisterComponent<CarKinem.Core.VehicleParams>();
+            c.Repo.AddComponent(car, CarKinem.Core.VehiclePresets.GetPreset(CarKinem.Core.VehicleClass.PersonalCar));   // a car's body
+            var buf = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            var riders = new Entity[2];
+            for (int i = 0; i < 2; i++)
+            {
+                riders[i] = c.Repo.CreateEntity();
+                c.Repo.AddComponent(riders[i], new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                c.Repo.AddComponent(riders[i], new Health { Current = 100f, Max = 100f });
+                c.Repo.AddComponent(riders[i], new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag());
+                buf.Passengers[i] = riders[i];
+            }
+            buf.Count = 2;
+            c.Repo.AddComponent(car, buf);
+            var roster = new UnitRoster(); UnitRoster.Add(ref roster, car);
+            c.Repo.SetComponent(c.Commander, roster);
+            var p = Params();
+            var ws = Planned(Vector3.Zero, new Vector3(50f, 0f, 0f), new Vector3(-50f, 0f, 0f), new Vector3(0f, 70f, 0f));
+
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+            var first = c.Intents();
+            Assert.Equal(2, first.Count(x => x.Behaviour == Hrot.Map.Definitions.Behavior.BehaviorNames.Disembark));   // both riders told to get out
+            Assert.DoesNotContain(first, x => x.Man == car);                                                           // the car holds no post
+            foreach (var r in riders) c.Repo.RemoveComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(r);         // they are out
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+            var second = c.Intents();
+            Assert.Equal(2, second.Count(x => x.Behaviour == Hrot.Map.Definitions.Behavior.BehaviorNames.MoveToLocation));   // now sent to their posts
         }
     }
 }

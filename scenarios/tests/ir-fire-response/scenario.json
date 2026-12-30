@@ -1,0 +1,147 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: the same blast as ir-blast-fire lights house C's east room \u2014 and THE FIRE SERVICE ANSWERS. A fire commander runs FireResponse: the engine takes a stand clear of the fire and plays its monitor on the OUTSIDE of the burning room, the crew works inside. Judge: the engine actually SPENDS WATER, and the HOUSE GOES OUT. \u2b50 Split from ir-blast-fire on 2026-12-30 (CE-13350): that scenario measures how a fire SPREADS (incl. up the stair) and this one measures the service SUPPRESSING it \u2014 with the service present the fire is out at ~31 s and never reaches the stair, so one scenario cannot measure both. R-3130: a working behaviour is never bent to restore an old ending."
+ },
+ "entities": {
+  "13311000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     249.2,
+     260.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 618
+   },
+   "EntityInfo": {
+    "Name": "Charge",
+    "ForceId": "Neutral"
+   },
+   "ChargeTimer": {
+    "DetonateAt": 3
+   }
+  },
+  "a7cf970f-8ab8-4bc0-af66-cf7d29ee161f": {
+   "SimTransform": {
+    "Position": [
+     160.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 170
+   },
+   "EntityInfo": {
+    "Name": "Engine 1",
+    "ForceId": "Friend"
+   },
+   "Roe": {
+    "Fire": "FireAtWill",
+    "Reactions": "StayOnTask",
+    "SetBy": "Operator",
+    "ForceLevel": "Lethal"
+   },
+   "TargetMemory": {
+    "Entries": []
+   }
+  },
+  "f62cf86b-5c8e-43af-8a3a-593487660004": {
+   "SimTransform": {
+    "Position": [
+     158.0,
+     152.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Crew 1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   }
+  },
+  "aa46088a-2b27-4bcb-a02f-8b84552bdbbf": {
+   "SimTransform": {
+    "Position": [
+     156.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Fire Commander",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "UnitRoster": {
+    "SubordinateEntities": [
+     "f62cf86b-5c8e-43af-8a3a-593487660004",
+     "a7cf970f-8ab8-4bc0-af66-cf7d29ee161f"
+    ],
+    "Count": 2
+   },
+   "Behavior": {
+    "Name": "FireResponse",
+    "Origin": "Superior",
+    "Params": {
+     "Scene": [
+      249.2,
+      260.5,
+      0
+     ],
+     "Ccs": [
+      200.0,
+      245.0,
+      0
+     ],
+     "Engine": "a7cf970f-8ab8-4bc0-af66-cf7d29ee161f",
+     "SearchMetres": 40
+    }
+   }
+  }
+ }
+}

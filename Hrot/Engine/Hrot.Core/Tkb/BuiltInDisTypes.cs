@@ -217,6 +217,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Security_Shield] = D(3, 1, 0, 50, 150, 0, 0),   // SecurityShield — SISO Law enforcement · equipment non-specific (shield)
             [TkbEntityTypes.Security_Baton] = D(3, 1, 0, 50, 1, 0, 0),   // SecurityBaton — SISO Law enforcement · weapon non-specific (baton)
             [TkbEntityTypes.Security_Launcher] = D(3, 1, 0, 50, 30, 0, 0),   // SecurityLauncher — SISO Law enforcement · grenade launcher (40 mm baton / gas)
+            [TkbEntityTypes.Security_Patrol] = D(3, 1, 0, 50, 13, 0, 0),   // SecurityPatrol — SISO Law enforcement · handgun (the patrol policeman, a police car's crew — CE-13351)
             [TkbEntityTypes.Urban_MilitaryApc] = D(1, 1, 0, 2, 0, 0, 0),   // MilitaryAPC — SISO Armored fighting vehicle (generic APC)
             [TkbEntityTypes.Urban_InfantrySoldier] = D(3, 1, 0, 10, 5, 0, 0),   // InfantrySoldier — SISO Conventional forces · assault rifle
             [TkbEntityTypes.Urban_Insurgent] = D(3, 1, 0, 102, 45, 110, 0),   // Insurgent — SISO Insurgent · AT rocket · RPG-7

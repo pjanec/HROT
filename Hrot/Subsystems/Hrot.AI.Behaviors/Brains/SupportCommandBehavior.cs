@@ -240,6 +240,7 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ CE-13316 (SD-13) — the POLICE answer carries the patrol reach bound; ⛔ an ambulance or an engine has no such rule, so it is not given one
             Emergency(ref ws, self, world, RequestKind.Police, EmergencyService.Police, SupportAsset.Police, now, PatrolAnswerSeconds);
             IncidentMachine.Advance(in p, in ws, self, world, now);
+            IncidentScene.OrderCordon(self, world);   // ⭐ CE-3928 ① — the police lead at its stand rings the scene (Urban Incident §3)
             IncidentScene.CallIn(self, world);   // ⭐ CE-13315 slice C — after the machine: the ambulances go in when it turns Working   // ⭐ CE-13315 §21.5 — after the answers: what was ordered this tick counts
             return NodeStatus.Running;
         }

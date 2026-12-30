@@ -193,8 +193,28 @@ namespace Hrot.AI.Behaviors.Brains
                 Casualty = Fdp.Toolkit.Replication.EntityRef.Of(world, casualty), X = ccs.X, Y = ccs.Y,
             }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
 
-        /// <summary>The <c>Firefight</c> order json: the burning house and how far its fire counts.</summary>
+        /// <summary>⭐ How long an ordered <c>Firefight</c> may last before it gives up — a SAFETY CAP, not the expected length: the behaviour ends on
+        /// its own as soon as no fire is left (<c>PrioritySpot</c> finds nothing). ⭐ <c>StandOff</c> is `SP-4` / `R-4459`'s hazard margin: the engine
+        /// stops 15 m short of the burning house, never on top of it.</summary>
+        public const float FirefightSeconds = 3600f, FirefightStandOffMetres = 15f;
+
+        /// <summary>
+        /// ⭐⭐ The <c>Firefight</c> order json: the burning house, how far its fire counts, HOW LONG, and HOW FAR SHORT to stop.
+        /// <para>⛔⛔⛔ <c>CE-13350</c> (`2026-12-30`) — A FIRST BUILD HAND-WROTE THIS JSON as <c>"Target":[x,y,z]</c>. 📐 <c>Target</c> is a
+        /// <see cref="Fdp.Toolkit.Replication.PointLink"/>, NOT an array ⇒ it never bound, the engine fought a fire at THE ORIGIN,
+        /// <c>PrioritySpot</c> found nothing there, and <c>FirefightBehavior</c> returned <c>Success</c> and RELEASED the monitor — so the engine
+        /// stood in reach, its task reading <c>Firefight</c>, and NEVER FIRED A DROP (`ir-blast-fire`'s <c>WeaponAmmo.Ammo0</c> row, DECISIONS_Ship §4a).
+        /// ⇒ 🔒 **SERIALISE THE DTO, NEVER HAND-WRITE THE JSON** — the SECOND time this exact shape bit this file (<c>CarryJson</c> passed a bare int
+        /// where an <c>EntityLink</c> was wanted). The working precedent is <c>SupportCommandBehavior:260</c>.</para>
+        /// ⚠ The tell was <c>ir-blast-fire</c>: the engine ordered, in reach, and <c>WeaponAmmo.Ammo0</c> never falling (DECISIONS_Ship §4a).
+        /// </summary>
         public static string FirefightJson(Vector3 scene, float searchMetres)
-            => System.FormattableString.Invariant($"{{\"Target\":[{scene.X:0.###},{scene.Y:0.###},{scene.Z:0.###}],\"SearchMetres\":{searchMetres:0.###}}}");
+            => System.Text.Json.JsonSerializer.Serialize(new Hrot.Map.Definitions.Behavior.FirefightParamsJsonDto
+            {
+                Target = new Fdp.Toolkit.Replication.PointLink(new Fdp.Core.WorldPoint(scene.X, scene.Y, scene.Z)),
+                SearchMetres = searchMetres,
+                StandOffMetres = FirefightStandOffMetres,
+                Seconds = FirefightSeconds,
+            }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
     }
 }

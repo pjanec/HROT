@@ -53,5 +53,14 @@ namespace Fdp.Toolkit.Spatial.Eqs
         /// <summary>⭐ <c>CE-13010</c> (MF-1 B-3, FP-2) — a FIGHTING POSITION: the floor of a foxhole or a trench bay, facing its lip
         /// (<see cref="Fdp.Toolkit.Terrain.FightingPositions"/>) — where a man fights from in a hole. 📄 docs/designs/modern-front/DESIGN_Fighting_Position.md.</summary>
         FightingPosition = 2,
+        /// <summary>⭐ <c>CE-13043</c> (Trench Fighting §9.1 TF-1′) — a trench's BEND, on its boards, one answer per leg leaving it (<see cref="Fdp.Toolkit.Terrain.TrenchSections"/>).
+        /// Never stored in the cover database: the trench templates generate it (<see cref="TrenchPointsGenerator"/>).</summary>
+        TrenchCorner = 3,
+        /// <summary>⭐ <c>CE-13043</c> — where three or more trench legs meet (a T or a cross).</summary>
+        TrenchJunction = 4,
+        /// <summary>⭐ <c>CE-13043</c> — a trench's dead end (one leg).</summary>
+        TrenchEnd = 5,
+        /// <summary>⭐ <c>CE-13043</c> (TF-2′) — a bunker's door on a trench: its leg heads INTO the bunker (the file hands over to the room drill there).</summary>
+        BunkerDoor = 6,
     }
 }
