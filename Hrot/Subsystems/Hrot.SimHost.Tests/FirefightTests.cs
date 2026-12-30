@@ -121,25 +121,6 @@ namespace Hrot.SimHost.Tests
 
         // ───────────────────────── CE-13331 FR-4 — the water order ─────────────────────────
 
-        /// <summary>⭐ <c>CE-13364</c> — within its stand-off of the house the engine stops, though its move still runs. 🔴 Red-proof (compiles): the stop dropped ⇒ the first row
-        /// stays on the drive (📐 <c>ir-incident-fire</c>: it circled for its point and ended beside the burning room).</summary>
-        [Theory]
-        [InlineData(16f, true)]
-        [InlineData(30f, false)]
-        public void CE13364_WithinItsStandOff_TheEngineStops(float metresOff, bool there)
-        {
-            var w = FireWorld(out var house);
-            var e = w.CreateEntity();
-            w.AddComponent(e, new SimTransform { Position = house + new Vector3(metresOff, 0, 0), Rotation = Quaternion.Identity });
-            w.AddComponent(e, new Fdp.Toolkit.Behavior.Components.LocomotionChannel
-                { ActiveAction = Fdp.Toolkit.Navigation.NavigationConstants.ActionIdMoveTo, Status = Fbt.NodeStatus.Running });
-            var p = new FirefightParams { Target = house, StandOffMetres = 15f, SearchMetres = 25f, Seconds = 900f };
-            var s = new FirefightState { Started = 1, Stage = 1, StartedAt = (SimInstant)99.0, Since = (SimInstant)99.0 };
-            FirefightBehavior.Run(ref p, ref s, e, w);
-            Assert.Equal(there ? 2 : 1, s.Stage);
-            Assert.Equal(there, w.GetComponentRO<Fdp.Toolkit.Behavior.Components.LocomotionChannel>(e).ActiveAction == 0);
-        }
-
         private static EntityRepository FireWorld(out Vector3 house)
         {
             var w = new EntityRepository();

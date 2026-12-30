@@ -102,12 +102,7 @@ namespace Hrot.AI.Behaviors.Brains
                     //   past the fire, and round again (ir-incident-fire: along the burning wall, damaged).
                     if (TooNearAFire(world, now, at, p.Target, p.SearchMetres, p.StandOffMetres)) { LocomotionMoveTo.Stop(world, self); s.Stage = 2; s.Since = (SimInstant)now; return NodeStatus.Running; }
                     var moving = LocomotionMoveTo.Status(world, self);
-                    // ⭐ CE-13364 — near enough to the house IS there: it stops. 📐 ir-incident-fire: it missed its 3 m point, circled for it, and ended beside the burning room
-                    if (moving == NodeStatus.Running)
-                    {
-                        if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(p.Target.X, p.Target.Y)) > p.StandOffMetres + ArriveMetres) return NodeStatus.Running;
-                        LocomotionMoveTo.Stop(world, self);
-                    }
+                    if (moving == NodeStatus.Running) return NodeStatus.Running;
                     s.Stage = 2; s.Since = (SimInstant)now;   // arrived, or stopped short: the crew gets out here
                     return NodeStatus.Running;
                 }

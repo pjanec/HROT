@@ -316,10 +316,8 @@ namespace Hrot.AI.Behaviors.Brains
                 .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Panic);
             var shelter = builder.State("Shelter")
                 .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Shelter);
-            builder.State("Inside")
-                .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Inside)
-                // ⭐ CE-15049 — he phones from in there too (📐 pl-witness: hidden, he never called and was then taken out of the world); after it he is alarmed, no longer hiding
-                .On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled().Priority(1);
+            var inside = builder.State("Inside")
+                .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Inside);
             var cower = builder.State("Cower")
                 .Activity<CivilianBlackboard, CivilianParams>(bb => bb.Params, Cower);
             builder.State("Casualty")
@@ -349,6 +347,8 @@ namespace Hrot.AI.Behaviors.Brains
                 //   Priority(2), so a man who is DOWN still never phones; `Calling` is not in this list, so the call never restarts on itself.
                 s.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled().Priority(1);
             }
+            // ⭐ CE-15049 — hidden in a building he phones from in there too (📐 pl-witness: he never called and was then taken out of the world); after it he is alarmed, no longer hiding
+            inside.On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled().Priority(1);
             // ⭐ CE-2241 ① (§5h.3) — a man who committed a hostile act raises his hands while the forces cover him: ahead of every other
             //    way out (a wound still wins, priority 2)
             foreach (var s in new[] { routine, alarmed, panic, shelter, cower, gather, protest, riot, drop })
