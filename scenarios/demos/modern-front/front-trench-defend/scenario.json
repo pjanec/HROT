@@ -154,9 +154,9 @@
       },
       "SimTransform": {
         "Position": [
-          620.0,
-          85.778,
-          2.0
+          611.66,
+          105.56,
+          0.5
         ],
         "Rotation": [
           0,
@@ -347,9 +347,9 @@
       },
       "SimTransform": {
         "Position": [
-          617.0,
-          83.778,
-          2.0
+          613.74,
+          104.18,
+          0.5
         ],
         "Rotation": [
           0,
@@ -540,9 +540,9 @@
       },
       "SimTransform": {
         "Position": [
-          617.0,
-          80.778,
-          2.0
+          615.82,
+          102.79,
+          0.5
         ],
         "Rotation": [
           0,
@@ -733,9 +733,9 @@
       },
       "SimTransform": {
         "Position": [
-          617.0,
-          77.778,
-          2.0
+          617.9,
+          101.4,
+          0.5
         ],
         "Rotation": [
           0,
@@ -922,9 +922,9 @@
       },
       "SimTransform": {
         "Position": [
-          617.0,
-          74.778,
-          2.0
+          620.0,
+          100.0,
+          0.5
         ],
         "Rotation": [
           0,
@@ -1115,9 +1115,9 @@
       },
       "SimTransform": {
         "Position": [
-          623.0,
-          83.778,
-          2.0
+          622.08,
+          101.39,
+          0.5
         ],
         "Rotation": [
           0,
@@ -1308,9 +1308,9 @@
       },
       "SimTransform": {
         "Position": [
-          623.0,
-          80.778,
-          2.0
+          624.16,
+          102.77,
+          0.5
         ],
         "Rotation": [
           0,
@@ -1501,9 +1501,9 @@
       },
       "SimTransform": {
         "Position": [
-          623.0,
-          77.778,
-          2.0
+          626.24,
+          104.16,
+          0.5
         ],
         "Rotation": [
           0,
@@ -1690,9 +1690,9 @@
       },
       "SimTransform": {
         "Position": [
-          623.0,
-          74.778,
-          2.0
+          628.32,
+          105.55,
+          0.5
         ],
         "Rotation": [
           0,
@@ -1966,8 +1966,8 @@
       },
       "SimTransform": {
         "Position": [
-          591.0,
-          100.7,
+          590.67,
+          100.44,
           0.5
         ],
         "Rotation": [
@@ -2159,8 +2159,8 @@
       },
       "SimTransform": {
         "Position": [
-          593.0,
-          102.0,
+          591.66,
+          101.11,
           0.5
         ],
         "Rotation": [
@@ -2352,8 +2352,8 @@
       },
       "SimTransform": {
         "Position": [
-          595.0,
-          103.3,
+          592.66,
+          101.78,
           0.5
         ],
         "Rotation": [
@@ -2545,8 +2545,8 @@
       },
       "SimTransform": {
         "Position": [
-          597.0,
-          104.7,
+          593.66,
+          102.44,
           0.5
         ],
         "Rotation": [
@@ -2734,8 +2734,8 @@
       },
       "SimTransform": {
         "Position": [
-          591.0,
-          100.7,
+          594.66,
+          103.11,
           0.5
         ],
         "Rotation": [
@@ -2927,8 +2927,8 @@
       },
       "SimTransform": {
         "Position": [
-          591.0,
-          100.7,
+          595.66,
+          103.77,
           0.5
         ],
         "Rotation": [
@@ -3120,8 +3120,8 @@
       },
       "SimTransform": {
         "Position": [
-          591.0,
-          100.7,
+          596.66,
+          104.44,
           0.5
         ],
         "Rotation": [
@@ -3313,8 +3313,8 @@
       },
       "SimTransform": {
         "Position": [
-          591.0,
-          100.7,
+          597.65,
+          105.1,
           0.5
         ],
         "Rotation": [
@@ -3502,8 +3502,8 @@
       },
       "SimTransform": {
         "Position": [
-          591.0,
-          100.7,
+          598.65,
+          105.77,
           0.5
         ],
         "Rotation": [
@@ -3819,6 +3819,6 @@
         ]
       }
     },
-    "Description": "What: Infantry Squad 1 defends front-trench-occupy's zig-zag trench ((590,100) via (605,110), (620,100), (635,110) to (650,100); bays every 2.5 m); Infantry Squad 2's file is ALREADY ON THE BOARDS at its west end, ordered to clear it (TrenchClear) - so the defence is judged inside the trench from the start (Trench Fighting \u00a75 TrenchDefend, CE-13358; R-4464). Judge (REALISM, strict): (D1) a defender never climbs out of the trench; (D2) a defender's grenade bursts within 6 m of an attacker (the corner he is at); (D3) the next section comes along the trench to help - a defender reaches the first bend (605,110). Not judged yet: the fall-back (no cue says 'he left his bay as they reached it'). OUTCOME: who holds. \u26d4 RED until TrenchDefend lands (R-4402). Check: scripts/scenario-regression.sh front-trench-defend"
+    "Description": "What: Infantry Squad 1 defends front-trench-occupy's zig-zag trench ((590,100) via (605,110), (620,100), (635,110) to (650,100); bays every 2.5 m); Infantry Squad 1 starts IN its bays (from 8 m east of the first bend (605,110) along the trench, every 2.5 m); Infantry Squad 2's file is ALREADY ON THE BOARDS at its west end (1.2 m apart), ordered to clear it (TrenchClear) - so the defence is judged inside the trench from the start (Trench Fighting \u00a75 TrenchDefend, CE-13358; R-4464). Judge (REALISM, strict): (D1) a defender never climbs out of the trench; (D2) a defender's grenade bursts within 6 m of an attacker (the corner he is at); (D3) the next section comes along the trench to help - a defender reaches the first bend (605,110). Not judged yet: the fall-back (no cue says 'he left his bay as they reached it'). OUTCOME: who holds. \u26d4 RED until TrenchDefend lands (R-4402). Check: scripts/scenario-regression.sh front-trench-defend"
   }
 }
