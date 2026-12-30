@@ -7721,7 +7721,6 @@ namespace Hrot.SimHost.Tests
             TickFor(s, 0.3);
             Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);   // none carries a grenade here: straight in
             for (int k = 0; k < 4; k++) s.Teleport(s.Members[k], bays[k]);
-            s.Pool(enemy, new Vector3(200f, 200f, 0f), reporters: 1);   // he has gone: nothing known near the corner
             TickFor(s, 0.3);
             Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
             var hold = AdvanceToOf(s, s.Members[0]);
@@ -7732,7 +7731,7 @@ namespace Hrot.SimHost.Tests
             s.Teleport(s.Members[0], new Vector3(40.5f, 0f, -1.5f));
             TickFor(s, 0.3);
             Near(new Vector3(42f, 3f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "round the corner onto the leg away from him");
-            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);   // no enemy near it: no grenade
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);   // nobody here carries a grenade: straight round
             s.Teleport(s.Members[0], new Vector3(42f, 3f, -1.5f));
             TickFor(s, 0.3);
             Near(new Vector3(42f, 13.5f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "on to the trench's end");

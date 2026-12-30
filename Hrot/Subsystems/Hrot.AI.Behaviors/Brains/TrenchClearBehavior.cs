@@ -130,8 +130,6 @@ namespace Hrot.AI.Behaviors.Brains
         public const byte StepAsk = 0, StepToCorner = 1, StepHold = 2, StepCornerGrenade = 3, StepRound = 4, StepCleared = 5;
         /// <summary>How far along the trench (m) #1 looks for the next corner; how far short of it he holds; how far round it he goes.</summary>
         public const float AheadMetres = 40f, HoldShortMetres = 1.5f, RoundMetres = 3f;
-        /// <summary>An identified enemy within this of the corner (m) is "thought round it": a grenade first.</summary>
-        public const float EnemyNearCornerMetres = 25f;
         /// <summary>A step not reached in this long is given up (s); a corner count past this ends the clear.</summary>
         public const double StepTimeoutSeconds = 40.0;
         public const int MaxCorners = 12;
@@ -499,13 +497,13 @@ namespace Hrot.AI.Behaviors.Brains
             return true;
         }
 
-        /// <summary>⭐ HoldAtCorner → Grenade (Trench Fighting §4, CB-67…70): an identified enemy within <see cref="EnemyNearCornerMetres"/> of the corner is
-        /// thought round it ⇒ #2 throws a FRAGMENTATION grenade (the backend note: a stun round a shallow bend stuns the file) from where he stands
+        /// <summary>⭐ HoldAtCorner → Grenade (Trench Fighting §4, CB-67…70): EVERY corner — #2 throws a FRAGMENTATION grenade (the backend note: a stun round a shallow bend stuns the file) from where he stands
         /// behind #1, aimed <see cref="RoundMetres"/> down the leg — if it spares every friend (the earth counted since CE-13042).</summary>
         private static bool DecideCorner(ref TrenchClearParams p, in SquadPlayContext ctx)
         {
             if (p.Leg == default) return false;
-            if (!SquadManeuverRunner.TopContact(in ctx, 0, out _, liveOnly: true, near: p.Corner, radius: EnemyNearCornerMetres)) return false;
+            // ⭐ every corner is grenaded before it is rounded (the drill: "bomb every bay and corner"; the realism steer row 1) — a corner seen to be empty
+            //   is still blind round its bend, so the known contacts do not decide it; only no grenade, or a throw that would hurt a friend, skips it
             int slot = -1, mount = -1;
             Fdp.Toolkit.Tkb.Domain.WarheadDto warhead = null!;
             for (int pass = 0; pass < 2 && slot < 0; pass++)
