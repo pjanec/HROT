@@ -6243,6 +6243,11 @@ namespace Hrot.SimHost.Tests
             p.Ticks(4);
             Assert.Equal(Fdp.Toolkit.Squad.Command.IncidentState.Working, Incident(p).State);
             Assert.Equal((0, 0), (p.OrdersTo(medic, BehaviorNames.MedicalResponse), p.OrdersTo(driver, BehaviorNames.MedicalResponse)));   // not on its stand yet
+            // ⭐ CE-15046 — the police car STAYS on its stand (📐 it drove home the tick it arrived, its officers aboard); an ambulance waits for its casualty instead
+            var runs = p.S.Orders.Where(o => o.IntentId == BehaviorNames.EmergencyRun)
+                .Select(o => (o.Entity, Run: System.Text.Json.JsonSerializer.Deserialize<Hrot.AI.Behaviors.Orders.EmergencyRunOrder>(o.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed))).ToList();
+            Assert.Equal(1, (int)runs.Last(r => r.Entity.Equals(police)).Run.HoldsStand);
+            Assert.Equal(0, (int)runs.Last(r => r.Entity.Equals(ambulance)).Run.HoldsStand);
 
             Drive(p, ambulance, ambulanceStand);
             p.Ticks(4);

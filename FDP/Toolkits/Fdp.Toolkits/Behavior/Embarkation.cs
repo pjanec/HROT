@@ -413,12 +413,19 @@ namespace Fdp.Toolkit.Behavior
                 at = hull.Position + System.Numerics.Vector3.Transform(VehicleOpeningsCatalog.RampFootLocal(ramp, slot, buffer.Count), hull.Rotation);
             }
             bool overSide = !overRamp && exit == ExitKind.StepOut && IsBoat(repo, vehicle) && Has<SimTransform>(repo, passenger);
+            bool fromArms = exit == ExitKind.StepOut && LaidFromArms(repo, vehicle, passenger, slot) && Has<SimTransform>(repo, vehicle);
             Vector3 seat = overSide ? repo.GetComponentRO<SimTransform>(passenger).Position : default;
             if (overSide) at = WaterSide(repo, vehicle, slot, buffer.Count, target);
             buffer.Passengers[slot] = Entity.Null;   // ⭐ CE-2151 B-b — the seat empties in place (no compaction: a slot IS a seat)
             buffer.SetMode(slot, CarryMode.Seated);
             buffer.Count--;
             Leave(repo, passenger, overSide ? seat : at);
+            // ⭐ CE-3932 (note E) — laid ACROSS the carrier's path, his head to the carrier's right: his forward (UnitX) points from pelvis to head
+            if (fromArms && OwnsPosition(repo, passenger))
+            {
+                var (_, right) = Frame(repo.GetComponentRO<SimTransform>(vehicle).Rotation);
+                repo.GetComponentRW<SimTransform>(passenger).Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(right.Y, right.X));
+            }
             if (overSide) StartOverSide(repo, passenger, seat, at);
             if (exit != ExitKind.StepOut) ExitIntoDescent(repo, passenger, vehicle, exit, anchorIndex, target);
             if (IsPersonCarrier(repo, vehicle)) DropAssistant(repo, vehicle);   // ⭐ T-a — a person carries one load: the team ends with it
@@ -498,9 +505,52 @@ namespace Fdp.Toolkit.Behavior
         /// dragged man sideways to the carrier's right.
         /// </summary>
         public static Vector3 LeavePoint(EntityRepository repo, Entity vehicle, Entity passenger, int index, int count)
-            => IsPersonCarrier(repo, vehicle) && Has<SimTransform>(repo, passenger)
-                ? repo.GetComponentRO<SimTransform>(passenger).Position
-                : DismountPoint(repo, vehicle, index, count);
+        {
+            if (!IsPersonCarrier(repo, vehicle) || !Has<SimTransform>(repo, passenger)) return DismountPoint(repo, vehicle, index, count);
+            if (LaidFromArms(repo, vehicle, passenger, index) && Has<SimTransform>(repo, vehicle))
+            {
+                ref readonly var carrier = ref repo.GetComponentRO<SimTransform>(vehicle);
+                var (forward, right) = Frame(carrier.Rotation);
+                var flat = new Vector2(carrier.Position.X, carrier.Position.Y) + forward * ArmsAheadMetres + right * ArmsRightMetres;
+                return new Vector3(flat.X, flat.Y, repo.GetComponentRO<SimTransform>(passenger).Position.Z);
+            }
+            return repo.GetComponentRO<SimTransform>(passenger).Position;
+        }
+
+        /// <summary>⭐ <c>CE-3932</c> (unreal-ig's carry note B / E) — where a man carried in the ARMS lies relative to his carrier, at the pick-up and the put-down:
+        /// his pelvis this far ahead (m) …</summary>
+        public const float ArmsAheadMetres = 1.2f;
+
+        /// <summary>… and this far to the carrier's right (m), lying across the carrier's path with his head to the carrier's right.</summary>
+        public const float ArmsRightMetres = 0.55f;
+
+        /// <summary>True when <paramref name="passenger"/> leaves seat <paramref name="slot"/> of a PERSON carrier as a man carried in the arms (not dragged, not a stretcher, not a weapon).</summary>
+        internal static bool LaidFromArms(EntityRepository repo, Entity carrier, Entity passenger, int slot)
+            => IsPersonCarrier(repo, carrier) && Has<PassengerBuffer>(repo, carrier)
+               && repo.GetComponentRO<PassengerBuffer>(carrier).ModeOf(slot) == CarryMode.Carried
+               && !Fdp.Toolkit.Combat.Items.IsMountable(repo, passenger);
+
+        /// <summary>⭐ <c>CE-3932</c> — where a carrier at <paramref name="at"/> stops to take the man at <paramref name="him"/> in his arms: on the way to him, at the
+        /// clip's distance from his pelvis (√(1.2² + 0.55²) ≈ 1.32 m). ⭐ A FIXED point: asked again from that stop it answers the same stop (so the walk does not chase
+        /// it). ⚠ He arrives FACING the man's pelvis, ~25° left of the clip's frame (the man 1.2 m ahead, 0.55 m right) — the IG turns him that much in the lift.</summary>
+        public static Vector3 ArmsCarryStop(Vector3 at, Vector3 him)
+        {
+            var d = new Vector2(him.X - at.X, him.Y - at.Y);
+            d = d.LengthSquared() > 1e-6f ? Vector2.Normalize(d) : Vector2.UnitX;
+            var s = new Vector2(him.X, him.Y) - d * ArmsStopMetres;
+            return new Vector3(s.X, s.Y, at.Z);
+        }
+
+        /// <summary>⭐ <c>CE-3932</c> — the carrier's distance from the pelvis of a man he lifts into / lays from his arms (m).</summary>
+        public static readonly float ArmsStopMetres = MathF.Sqrt(ArmsAheadMetres * ArmsAheadMetres + ArmsRightMetres * ArmsRightMetres);
+
+        private static (Vector2 Forward, Vector2 Right) Frame(Quaternion rotation)
+        {
+            var f3 = Vector3.Transform(Vector3.UnitX, rotation);
+            var f = new Vector2(f3.X, f3.Y);
+            f = f.LengthSquared() > 1e-6f ? Vector2.Normalize(f) : Vector2.UnitX;
+            return (f, new Vector2(f.Y, -f.X));
+        }
 
         /// <summary>⭐ <c>CE-2152</c> C-b — the first person <paramref name="carrier"/> carries, or <see cref="Entity.Null"/>.</summary>
         public static Entity LoadOf(EntityRepository repo, Entity carrier)
