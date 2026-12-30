@@ -145,6 +145,8 @@ namespace Hrot.SimHost.Tests
             public Vector3[]? Holes = Array.Empty<Vector3>();
             /// <summary>⭐ <c>CE-13015</c> — when set, the hole answer is computed from the ASKER's position (overrides <see cref="Holes"/>' points).</summary>
             public Func<Vector3, Vector3[]>? HolesNear;
+            /// <summary>⭐ CE-13049 stage B — the trench-ahead ask (CE-13043's <c>TrenchAhead</c>): the answer for (the asker's position, the point he asks toward).</summary>
+            public Func<Vector3, Vector3, Fdp.Toolkit.Spatial.Eqs.EqsResult[]>? TrenchAheadOf;
 
             /// <summary>⭐ <c>CE-6605</c> (R-4437) — the answer the march's works ask gets at once (standing in for SimHost's FindFightingPosition at the objective):
             /// none by default (the objective is not in the works ⇒ over the top, as ruled); null = never answered (the ask's give-up).</summary>
@@ -166,7 +168,22 @@ namespace Hrot.SimHost.Tests
             {
                 AnswerHoles(SquadDefendPlay.HoleSite);
                 AnswerHoles(TrenchClearPlay.BaySite);   // ⭐ CE-13049 — the trench assault's bay ask, answered the same way
+                AnswerTrenchAhead();
             }
+
+            private void AnswerTrenchAhead()
+            {
+                if (TrenchAheadOf == null) return;
+                var child = Fdp.Toolkit.Spatial.Eqs.EqsChildSensor.Find(Repo, Commander, TrenchClearPlay.CornerSite);
+                if (child.IsNull || !Repo.IsAlive(child) || !Repo.HasComponent<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child)
+                    || Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer>(child).IsReady) return;
+                ref readonly var q = ref Repo.GetComponentRO<Fdp.Toolkit.Spatial.Eqs.EqsSensor>(child);
+                var answer = TrenchAheadOf(Repo.GetComponentRO<SimTransform>(q.ContextSlot0).Position, q.ContextPoint1);
+                var buf = new Fdp.Toolkit.Spatial.Eqs.EqsCognitiveBuffer { Count = answer.Length, LastUpdateTick = ++_trenchTick };
+                for (int i = 0; i < answer.Length; i++) buf.GetSpanRW()[i] = answer[i];
+                Repo.SetComponent(child, buf);
+            }
+            private uint _trenchTick = 100;
 
             private void AnswerHoles(int site)
             {
@@ -7658,6 +7675,66 @@ namespace Hrot.SimHost.Tests
             s.Teleport(s.Members[0], bays[0]);
             TickFor(s, 0.1);
             Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
+        }
+
+        private static Fdp.Toolkit.Spatial.Eqs.EqsResult TrenchVertex(Vector3 at, Fdp.Toolkit.Spatial.Eqs.CoverKind kind, Vector2 leg, float score) => new()
+        {
+            PositionX = at.X, PositionY = at.Y, PositionZ = at.Z, Score = score, EntityId = 0,
+            Kind = Fdp.Toolkit.Spatial.Eqs.EqsResult.EncodeKind(kind), SignatureToken = Fdp.Toolkit.Terrain.TrenchSections.EncodeHeading(leg),
+        };
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13049</c> stage B (Trench Fighting §4; CE-13043's <c>TrenchAhead</c>) — in the trench, the file walks it corner by corner: #1 asks the
+        /// corner ahead, holds 1.5 m short of it (the rest where he asked from, all kept to the works), no enemy known near it ⇒ straight round it onto the
+        /// leg AWAY from him (never back along his own), asks again; the next answer is the trench's END ⇒ he goes there and the trench is cleared
+        /// (Success). ✅ Red-proofs: the back-leg filter dropped ⇒ he turns back; KeepToWorks off ⇒ the file climbs out.
+        /// </summary>
+        [Fact]
+        public void CE13049_StageB_TheFileWalksTheTrench_CornerByCorner_ToItsEnd()
+        {
+            var s = new Squad(members: 4);
+            var bays = new[] { new Vector3(30f, 0f, -1.5f), new Vector3(32.5f, 0f, -1.5f), new Vector3(35f, 0f, -1.5f), new Vector3(37.5f, 0f, -1.5f) };
+            s.HolesNear = _ => bays;
+            var corner = new Vector3(42f, 0f, -1.5f);
+            var end = new Vector3(42f, 15f, -1.5f);
+            s.TrenchAheadOf = (from, toward) => from.Y < 2f
+                ? new[] { TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(-1f, 0f), 30f),     // back along his leg
+                          TrenchVertex(corner, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchCorner, new Vector2(0f, 1f), 30f) }     // the leg round it
+                : new[] { TrenchVertex(end, Fdp.Toolkit.Spatial.Eqs.CoverKind.TrenchEnd, new Vector2(0f, -1f), 25f) };
+            var enemy = s.Repo.CreateEntity();
+            s.Repo.AddComponent(enemy, new SimTransform { Position = new Vector3(32f, 0f, -1.5f), Rotation = Quaternion.Identity });
+            s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
+            s.Order("{}", BehaviorNames.TrenchClear);
+            TickFor(s, 0.5);
+            Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);   // none carries a grenade here: straight in
+            for (int k = 0; k < 4; k++) s.Teleport(s.Members[k], bays[k]);
+            s.Pool(enemy, new Vector3(200f, 200f, 0f), reporters: 1);   // he has gone: nothing known near the corner
+            TickFor(s, 0.3);
+            Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
+            var hold = AdvanceToOf(s, s.Members[0]);
+            Near(new Vector3(40.5f, 0f, -1.5f), hold.Objective, "#1 holds 1.5 m short of the corner");
+            Assert.Equal(1, hold.KeepToWorks);
+            Near(bays[0], AdvanceToOf(s, s.Members[2]).Objective, "the file follows to where #1 asked from");
+            Assert.Equal(1, AdvanceToOf(s, s.Members[2]).KeepToWorks);
+            s.Teleport(s.Members[0], new Vector3(40.5f, 0f, -1.5f));
+            TickFor(s, 0.3);
+            Near(new Vector3(42f, 3f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "round the corner onto the leg away from him");
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);   // no enemy near it: no grenade
+            s.Teleport(s.Members[0], new Vector3(42f, 3f, -1.5f));
+            TickFor(s, 0.3);
+            Near(new Vector3(42f, 13.5f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "on to the trench's end");
+            s.Teleport(s.Members[0], new Vector3(42f, 13.5f, -1.5f));
+            bool done = false; Fbt.NodeStatus result = default;
+            for (int i = 0; i < 30 && !done; i++) { s.Tick(); done = s.Finished(out result); }
+            Assert.True(done, "the trench's end reached: cleared");
+            Assert.Equal(Fbt.NodeStatus.Success, result);
+        }
+
+        private static AdvanceToParamsJsonDto AdvanceToOf(Squad s, Entity m)
+        {
+            var o = s.Orders.Last(x => x.Entity.Equals(m) && (x.IntentId == BehaviorNames.AdvanceTo || x.IntentId == BehaviorNames.CombatPosture));
+            Assert.Equal(BehaviorNames.AdvanceTo, o.IntentId);
+            return System.Text.Json.JsonSerializer.Deserialize<AdvanceToParamsJsonDto>(o.JsonParams, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
         }
 
         /// <summary>⭐ <c>CE-13049</c> — the enemy holds no trench (the bay ask answers nothing): the trench assault ends at once, Success — the attack
