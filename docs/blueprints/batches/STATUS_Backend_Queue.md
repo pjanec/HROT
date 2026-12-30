@@ -512,4 +512,4 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 
 ## 2026-12-30 — CE-13351 the patrol policeman ([handoff](HANDOFF_Coordinator_To_Backend_Police_Officer_Crew.md), dispatched `135a984d4d`)
 - 🔧 started: coordinator merged. One new person type (the `Security(...)` template), the crew of the cruiser (178), the police Defender (166) and the police station.
-- ✅ **CE-13351** the patrol policeman (1204) crews the police cars ⇒ **`ir-dispatch` 10 / 10** (CE-3928 closed; its ambulance row 20 → 25 m: the stand is 20.2 m off). The other four scenarios PASS. ⏳ SMOKE before the report. NOTE to ship (632 reddens the picker rails).
+- ✅ **CE-13351** the patrol policeman (1204) crews the police cars ⇒ **`ir-dispatch` 10 / 10** (CE-3928 closed; its ambulance row 20 → 25 m: the stand is 20.2 m off). The other four scenarios PASS. SMOKE 78 / 78; [REPORT](REPORT_Backend_To_Coordinator_Police_Officer_Crew.md). **idle — waiting for a handoff.** NOTE to ship (632 reddens the picker rails).
