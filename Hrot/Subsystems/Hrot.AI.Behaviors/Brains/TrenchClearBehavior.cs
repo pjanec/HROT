@@ -114,8 +114,8 @@ namespace Hrot.AI.Behaviors.Brains
         public const float ThrowBackMetres = 8f;
         /// <summary>#2 is at his throwing point within this (m).</summary>
         public const float ThrowArrivalMetres = 1.5f;
-        /// <summary>A man is IN the trench when his feet are this close (m) above a bay's floor and he is within a bay's radius of it.</summary>
-        public const float InBayHeight = 0.6f, InBayMetres = 1.5f;
+        /// <summary>A man is IN the trench when he holds a fighting position at least this deep (m) — see <see cref="InFightingPosition"/>.</summary>
+        public const float InTrenchDepthMetres = 0.5f;
         public const double ToThrowTimeoutSeconds = 30.0, ThrowTimeoutSeconds = 8.0, AfterBangSeconds = 0.5, FindTimeoutSeconds = 10.0;
         /// <summary>The grenade's thrown speed (m/s), for its flight time (the room drill's).</summary>
         public const float ThrowSpeed = 12f;
@@ -224,7 +224,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return Grenade(ref p, ref ws, in ctx);
             }
             evt = PhaseEventKind.DefiladeReached;
-            return phase == TrenchClearManeuver.PhaseEntering && AnyInTrench(ref p, in ctx);
+            return phase == TrenchClearManeuver.PhaseEntering && InFightingPosition(ctx.World, SquadManeuverRunner.FirstLive(in ctx));   // #1 is IN
         }
 
         public void BeginIssue(ref TrenchClearParams p, ref SquadPlayState ws, in SquadPlayContext ctx) { }
@@ -397,21 +397,13 @@ namespace Hrot.AI.Behaviors.Brains
             return p.Thrower >= 0 && ctx.Live(p.Thrower, out man);
         }
 
-        /// <summary>A live man of the file stands in a bay: his feet on a bay's floor, within a bay's radius of it.</summary>
-        private static bool AnyInTrench(ref TrenchClearParams p, in SquadPlayContext ctx)
-        {
-            for (int i = 0; i < ctx.Roster.Count; i++)
-            {
-                if (!ctx.Live(i, out var m)) continue;
-                var at = ctx.At(m);
-                for (int k = 0; k < p.BayCount; k++)
-                {
-                    var bay = p.Bay(k);
-                    if (MathF.Abs(at.Z - bay.Z) <= InBayHeight && Flat(at - bay) <= InBayMetres) return true;
-                }
-            }
-            return false;
-        }
+        /// <summary>⭐ A man is IN the trench when he holds a fighting position in it (<see cref="Fdp.Toolkit.Terrain.FightingPositionOccupant"/>, its depth past
+        /// <see cref="InTrenchDepthMetres"/>) — the replicated marker, the scenario's own "in" (redIn). ⛔ WAS a feet-height test against the bays (0.6 m) — 📐 live on
+        /// front-trench-clear a man on the ground beside a 1 m trench passed it, and the play asked the trench graph from outside the trench.</summary>
+        public static bool InFightingPosition(EntityRepository world, Entity man)
+            => !man.IsNull && world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()
+               && world.HasComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>(man)
+               && world.GetComponentRO<Fdp.Toolkit.Terrain.FightingPositionOccupant>(man).Depth > InTrenchDepthMetres;
 
         /// <summary>⭐ Stage B (Trench Fighting §4, CE-13043) — one step of the file's clear, corner by corner. Every corner comes from an EQS ask
         /// (<see cref="TrenchAhead"/>, the trench graph on the SimHost node) — the brain never reads the terrain (R-4405).</summary>
@@ -426,6 +418,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 case StepAsk:
                 {
+                    if (p.Corners == 0 && !InFightingPosition(ctx.World, lead)) return;   // ⭐ the first ask only from INSIDE: outside the trench it has no answer
                     if (p.Corners == 0 && p.Toward == default) p.Toward = ws.ThreatPoint;
                     if (!SquadManeuverRunner.AskTerrainAll(ref ws, in ctx, TrenchAhead.BlueprintId, CornerSite, AheadMetres, lead, p.Toward, out var answer)) return;
                     var span = answer.GetSpanRO();
