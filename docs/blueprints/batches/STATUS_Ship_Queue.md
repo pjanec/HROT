@@ -9,17 +9,19 @@ related-designs:
 -->
 # STATUS — ship lane queue
 
-## 1. Now — ⭐ **IDLE, waiting for a handoff** *(`2026-12-30`)*
+## 1. Now — ⭐ **everything in the queue is DONE; smoke running for the hand-back** *(`2026-12-30`)*
 
 | row | state |
 |---|---|
 | **CE-13349** incendiary · **CE-13350** the house goes out · **CE-13331** FireResponse | ✅ **DONE** |
-| **CE-13348** hospital admission | ✅ **DONE** (`db9e62becd`) — `ir-hospital-admission` **5 / 5**, rails 7/7. ⚠ A live run found it was admitting the ambulance's CREW |
-| **CE-13332** rescue first | 🟡 `ir-fire-rescue` **4 / 5** — the one red is the carry order, **drone's `CE-15038`** |
-| **CE-16039** the flight to a seat | ⭐ **EXPLAINED + DECIDED by the user** (side-distance, water vessels only) — ⛔ **NOT BUILT**, as instructed. [DECISIONS_Ship §5](DECISIONS_Ship.md) |
+| **CE-13348** hospital admission | ✅ **DONE** — `ir-hospital-admission` 5/5. ⚠ A live run found it was admitting the ambulance's CREW |
+| **CE-13332** rescue first | ✅ **DONE** — `ir-fire-rescue` **5/5**. The carry's cause was my own scenario: the hierarchy is `UnitSubordinate {CommanderGuid}`, never a `UnitRoster` on the commander |
+| **CE-13354** the dead to the hospital | ✅ **DONE** (`d3e5902d6c`) — `ir-dead-to-hospital` 3/3 |
+| backend's NOTE: type 632 picker rails | ✅ **answered** — 54/54 (photo packed, golden line, and a third rail I broke while fixing the two) |
+| **CE-16039** the flight to a seat | ⭐ **EXPLAINED + DECIDED by the user** (side-distance, water vessels only) — ⛔ **NOT BUILT**, as instructed |
 
-⭐ **SMOKE 77 / 78**, 0 VOID, 62 min; its one red (`ua-rpg-window`) measured **pre-existing** at base `706b850284`.
-⚠ **Read before trusting any of my rows:** [DESIGN_Scenario_Regression §26](../../DESIGN_Scenario_Regression.md) — four cue traps in this batch, two of which the grammar gate did NOT catch.
+⚠ **Read before trusting any scenario row of mine:** [DESIGN_Scenario_Regression §26](../../DESIGN_Scenario_Regression.md) — four cue traps, two of
+which the grammar gate did NOT catch.
 ⚠ **Parked:** CE-16038 (likely related to CE-16039's gates), CE-16028/29/30.
 
 ## 2. Previous batch — DONE
