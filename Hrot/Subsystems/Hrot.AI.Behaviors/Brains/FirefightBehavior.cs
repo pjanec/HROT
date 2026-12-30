@@ -46,7 +46,9 @@ namespace Hrot.AI.Behaviors.Brains
     public static class FirefightBehavior
     {
         public const int MaxCrew = 4;
-        public const float DefaultStandOffMetres = 25f, DefaultSearchMetres = 25f, DefaultSeconds = 900f, DriveSpeed = 8f, ArriveMetres = 3f;
+        public const float DefaultStandOffMetres = 25f, DefaultSearchMetres = 25f, DefaultSeconds = 900f, DriveSpeed = 8f;
+        /// <summary>⭐ CE-18115 ② — near enough to the stand (m): about the engine's own length. ⛔ Was 3: it passed the point 4-7 m to the side, never "arrived", and circled back through the fire.</summary>
+        public const float ArriveMetres = 9f;
         /// <summary>How long the crew may take getting out (s) before the engine gives the orders to whoever is out.</summary>
         public const float DismountSeconds = 15f;
 
@@ -98,6 +100,9 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 case 1:   // drive there
                 {
+                    // ⭐ CE-18115 ② — it is close enough the moment it stands p.StandOffMetres off the edge of a fire, wherever its road brought it: stop there. ⛔ Was: it drove on to its point
+                    //   past the fire, and round again (ir-incident-fire: along the burning wall, damaged).
+                    if (TooNearAFire(world, now, at, p.Target, p.SearchMetres, p.StandOffMetres)) { LocomotionMoveTo.Stop(world, self); s.Stage = 2; s.Since = (SimInstant)now; return NodeStatus.Running; }
                     var moving = LocomotionMoveTo.Status(world, self);
                     if (moving == NodeStatus.Running) return NodeStatus.Running;
                     s.Stage = 2; s.Since = (SimInstant)now;   // arrived, or stopped short: the crew gets out here
@@ -201,6 +206,21 @@ namespace Hrot.AI.Behaviors.Brains
                 if (off < keep) back = MathF.Max(back, along + MathF.Sqrt(keep * keep - off * off));   // where the line leaves this fire's keep-out circle
             }
             return back;
+        }
+
+        /// <summary>⭐ <c>CE-18115</c> ② — is <paramref name="at"/> nearer than <paramref name="standOff"/> to the EDGE of a fire within <paramref name="search"/> of the house?</summary>
+        public static bool TooNearAFire(EntityRepository world, double now, Vector3 at, Vector3 house, float search, float standOff)
+        {
+            var spots = t_spots ??= new List<Vector4>(16);
+            spots.Clear();
+            Fdp.Toolkit.Combat.FireZones.CollectSpots(world, now, spots);
+            for (int i = 0; i < spots.Count; i++)
+            {
+                var c = new Vector2(spots[i].X, spots[i].Y);
+                if (Vector2.DistanceSquared(c, new Vector2(house.X, house.Y)) > search * search) continue;
+                if (Vector2.Distance(c, new Vector2(at.X, at.Y)) < spots[i].W + standOff) return true;
+            }
+            return false;
         }
 
         [ThreadStatic] private static List<Vector4>? t_spots;
