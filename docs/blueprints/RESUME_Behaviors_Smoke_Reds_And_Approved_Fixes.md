@@ -23,7 +23,9 @@ related-designs:
 | stage B — corner by corner (`0f85b6603`) | ✅ built on `TrenchAhead`. §4b. ⛔ not built: junction drill, SkyWatch in the file, the hold facing back |
 | rails | `SquadManeuverTests.CE13049_*` (3), red-proved; squad + intent suites 569/569 under the parallel checks |
 | ⏳ next | `front-trench-assault` 4/4 (run 1 was stage A only); then the new `front-trench-clear` scenario (a zig-zag trench, defenders round corners); `--smoke` once; the tracker rows CE-13049/CE-13018 |
-| ⏳ also for behaviors | backend's NOTE: smoke canary `ua-rpg-window` red — the RPG man never fires a second rocket (not backend's; not bisected) |
+| 📐 `front-trench-assault` measured `2026-12-30` (live, debug API, sampled every 30 s) | ONE squad assaulting an equal DUG-IN squad over 230 m of open ground: 4 attackers down by ~113 s about 180–200 m out, the rest break contact northward, the one man who reached the trench killed there; 5 dead + the Leader wounded by 425 s. ⇒ rows (2)–(4) are OUTCOME rows (R-3130) and the outcome is realistic. ⏳ **USER DECISION:** reword them, or give the scenario what a real assault has (smoke, a support element, a closer start). Lean: keep it as the outcome scenario and reword (3) to "the attack carries on to the trench or breaks contact under losses" |
+| `front-trench-clear` (the drill's proof) | the defence already worn to 3 (Leader, an AR, a rifleman); the file 40 m off the west end |
+| ✅ for behaviors, resolved | backend's NOTE: smoke canary `ua-rpg-window` red — the RPG man never fires a second rocket (not backend's; not bisected) — already reworded in our tree, `945ea9ac4` (the IFV's aimed return fire hits him first), PASS 5/5 |
 
 ## §0 — THE LIVE QUEUE (`2026-12-27` evening; the hourly self-wake-up reads THIS first)
 
