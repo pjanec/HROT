@@ -123,6 +123,94 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal<System.Numerics.Vector3>(new Vector3(0f, 10f, 0f), _world.GetComponentRO<SimTransform>(lifted).Position);
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-3932</c> (unreal-ig's carry note A / D) — a man carried in the ARMS is LIFTED over 4.4 s and LAID down over 6.6 s, the carrier standing
+        /// still (the roles switch at the start of each); a DRAG starts and ends at once. 🔴 Red-proofs (compiling): the lift hold out ⇒ Success at the embark ·
+        /// the lay hold out ⇒ Success at the disembark.
+        /// </summary>
+        [Fact]
+        public unsafe void CE3932_AManInTheArms_IsLiftedOver4p4s_AndLaidOver6p6s_ADragIsAtOnce()
+        {
+            _world.RegisterEvent<Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand>();
+            _world.RegisterEvent<Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand>();
+            const float dt = 0.1f;
+
+            foreach (var mode in new[] { CarryMode.Carried, CarryMode.Dragged })
+            {
+                var carrier = Soldier(100f, new Vector3(0f, 0f, 0f));
+                var down = Soldier(20f, new Vector3(1.2f, -0.55f, 0f));
+                var pick = new Fdp.Toolkit.Behavior.Executors.PickUpExecutor();
+                var ch = new InteractionChannel();
+                System.Runtime.CompilerServices.Unsafe.As<byte, Fdp.Toolkit.Behavior.Executors.PickUpParams>(ref ch.Params[0])
+                    = new Fdp.Toolkit.Behavior.Executors.PickUpParams { Casualty = down, Mode = mode, Reach = 1.8f };
+                pick.OnEnter(carrier, ref ch, _world);
+                pick.Execute(carrier, ref ch, _world, dt);                      // in reach ⇒ the embark is asked
+                Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, down, carrier, mode: mode));   // the owner applies it (roles switch)
+                int lift = -1;
+                for (int i = 1; i <= 200 && lift < 0; i++) { pick.Execute(carrier, ref ch, _world, dt); if (ch.Status == Fbt.NodeStatus.Success) lift = i; }
+                if (mode == CarryMode.Carried) Assert.InRange(lift * dt, 4.4f - 1e-3f, 4.4f + dt + 1e-3f);
+                else Assert.Equal(1, lift);
+
+                var lay = new Fdp.Toolkit.Behavior.Executors.PutDownExecutor();
+                var pd = new InteractionChannel();
+                lay.OnEnter(carrier, ref pd, _world);
+                lay.Execute(carrier, ref pd, _world, dt);                       // the disembark is asked
+                Assert.True(Embarkation.Disembark(_world, down, carrier));      // the owner applies it (roles end)
+                int laid = -1;
+                for (int i = 1; i <= 200 && laid < 0; i++) { lay.Execute(carrier, ref pd, _world, dt); if (pd.Status == Fbt.NodeStatus.Success) laid = i; }
+                if (mode == CarryMode.Carried) Assert.InRange(laid * dt, 6.6f - 1e-3f, 6.6f + dt + 1e-3f);
+                else Assert.Equal(1, laid);
+            }
+
+            // ⛔ a WEAPON taken in the hands is not lifted like a man: done at the embark (WeaponSystemBehaviors picks a weapon up in Carried mode)
+            var man = Soldier(100f);
+            var gun = Gun();
+            var take = new Fdp.Toolkit.Behavior.Executors.PickUpExecutor();
+            var wc = new InteractionChannel();
+            System.Runtime.CompilerServices.Unsafe.As<byte, Fdp.Toolkit.Behavior.Executors.PickUpParams>(ref wc.Params[0])
+                = new Fdp.Toolkit.Behavior.Executors.PickUpParams { Casualty = gun, Mode = CarryMode.Carried, Reach = 1.8f };
+            take.OnEnter(man, ref wc, _world);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, gun, man));
+            take.Execute(man, ref wc, _world, dt);
+            Assert.Equal(Fbt.NodeStatus.Success, wc.Status);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3932</c> (note B / E) — a man carried in the ARMS is laid with his pelvis 1.2 m ahead of the carrier and 0.55 m to his right, ACROSS his
+        /// path, head to the carrier's right (his forward = the carrier's right); a dragged man stays where he was held; the pick-up stop is the clip's 1.32 m
+        /// from him on the way to him, and asked again from there it answers the same spot. And the carry walk is ≈ 1.1 m/s (0.18 of the 6 m/s sprint).
+        /// 🔴 Red-proof (compiling): LeavePoint without the arms spot ⇒ laid on the carrier ⇒ red.
+        /// </summary>
+        [Fact]
+        public void CE3932_AManInTheArms_IsLaidWhereTheClipLeavesHim_AndPickedUpFromTheClipsDistance()
+        {
+            var carrier = Soldier(100f, new Vector3(10f, 5f, 0f));   // heading +X ⇒ forward (1, 0), right (0, −1)
+            var down = Soldier(20f);
+            Embarkation.TryEmbark(_world, down, carrier, mode: CarryMode.Carried);
+            _world.GetComponentRW<SimTransform>(down).Position = new Vector3(10f, 5f, 0f);   // held in his arms
+            Assert.True(Embarkation.Disembark(_world, down, carrier));
+            var at = _world.GetComponentRO<SimTransform>(down);
+            Assert.Equal(11.2f, at.Position.X, 3);
+            Assert.Equal(4.45f, at.Position.Y, 3);
+            var headTo = Vector3.Transform(Vector3.UnitX, at.Rotation);
+            Assert.Equal(0f, headTo.X, 3);
+            Assert.Equal(-1f, headTo.Y, 3);                            // his head to the carrier's right
+
+            var dragger = Soldier(100f, new Vector3(0f, 20f, 0f));
+            var dragged = Soldier(20f);
+            Embarkation.TryEmbark(_world, dragged, dragger, mode: CarryMode.Dragged);
+            _world.GetComponentRW<SimTransform>(dragged).Position = new Vector3(-1f, 20f, 0f);
+            Assert.True(Embarkation.Disembark(_world, dragged, dragger));
+            Assert.Equal<Vector3>(new Vector3(-1f, 20f, 0f), _world.GetComponentRO<SimTransform>(dragged).Position);
+
+            var him = new Vector3(20f, 0f, 0f);
+            var stop = Embarkation.ArmsCarryStop(new Vector3(0f, 3f, 0f), him);
+            Assert.Equal(1.32f, Vector3.Distance(stop, him), 2);
+            Assert.Equal(0f, Vector3.Distance(stop, Embarkation.ArmsCarryStop(stop, him)), 3);   // a fixed point: the walk does not chase it
+
+            Assert.InRange(6f * new PersonCarryDto().CarrySpeedFactor, 0.9f, 1.2f);
+        }
+
         /// <summary>⭐ C9 — a carrier who goes down (incapacitated, or killed) DROPS the casualty where he lies, alive — never killed with
         /// him. ✅ Red-proof: CarryAndKill without the drop ⇒ the casualty stays aboard a body ⇒ red.</summary>
         [Fact]
