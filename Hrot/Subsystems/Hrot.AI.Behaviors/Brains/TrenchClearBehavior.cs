@@ -107,6 +107,9 @@ namespace Hrot.AI.Behaviors.Brains
         public const int MaxBays = 8;
         /// <summary>The bay query's site (with the run's owner stamp it finds the sensor again).</summary>
         public const int BaySite = 0x13049001;
+        /// <summary>⭐ The file gets in at ONE place: the bays it takes lie within this (m) of the entry bay; more men than bays stack in them. ⛔ WAS every bay
+        /// round the threat — 📐 front-trench-clear: men were posted beyond the next corner while jumping in, rounding it ungrenaded (the R1 rows red).</summary>
+        public const float EntrySpreadMetres = 6f;
         /// <summary>How far round the threat (m) a bay is its trench.</summary>
         public const float BaySearchMetres = 20f;
         /// <summary>⭐ How far back (m) from the bay #2 throws from: an M67 is ~5 m lethal (<see cref="GrenadeRules.LethalRadius"/>), so the friend check passes
@@ -177,8 +180,8 @@ namespace Hrot.AI.Behaviors.Brains
             ws.Reissue = 1;
         }
 
-        /// <summary>⭐ The bays the file takes: the one nearest the squad is the ENTRY bay, then the next nearest it, each a bay's spacing from those
-        /// already taken (a man per bay). No allocation.</summary>
+        /// <summary>⭐ The bays the file takes: the one nearest the squad is the ENTRY bay, then the next nearest it within <see cref="EntrySpreadMetres"/>, each
+        /// a bay's spacing from those already taken. No allocation.</summary>
         public static unsafe void Pick(ref TrenchClearParams p, ReadOnlySpan<EqsResult> bays, Vector3 squad)
         {
             p.BayCount = 0;
@@ -196,6 +199,7 @@ namespace Hrot.AI.Behaviors.Brains
                         if (Vector3.Distance(at, p.Bay(k)) < DefencePostPicker.SpacingMetres - 1e-3f) spaced = false;
                     if (!spaced) { used[i] = true; continue; }
                     float d = Flat(at - anchor);
+                    if (p.BayCount > 0 && Vector3.Distance(at, p.Bay(0)) > EntrySpreadMetres) { used[i] = true; continue; }   // one entry point
                     if (d < bestD) { bestD = d; best = i; }
                 }
                 if (best < 0) break;
