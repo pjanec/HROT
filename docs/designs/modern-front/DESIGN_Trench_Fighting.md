@@ -396,6 +396,18 @@ The room drill fits a room; a trench network has long legs and branches, not roo
 ⭐ **Bunkers need terrain** (TF-11): a bunker = a ONE-ROOM building sunk to the board level with its door on the trench — the building machinery
 (rooms, doors, the survey `ClearRoom` reads) unchanged. ⭐ **The drone team post (R-4409) IS such a bunker** — one bunker model for both.
 
+### 9.3a The user, `2026-12-30` — the defender is never passive *(R-4464; folds into TrenchDefend, CE-13358)*
+
+🔒 User: *"The defenders should be active, even in case when the attackers simply jump in to their range. That is likely something like the sixth sense
+for the building clearing. They shouldn't be passive, they should respond and fight the attacker."* · *"The defenders might expect the attackers coming
+along the line of the trench because they simply hear the fight that is happening in another segment of the trench … And also, if the attacker jumps in
+the trench behind their back, that's another case for that. They should turn, they should feel him, not waiting for something else."*
+
+| case | what the defender does | lean — the existing path (⏳ measured before it is built) |
+|---|---|---|
+| **A — the fight heard down the trench** | from his bay he turns to the nearest corner ON THAT SIDE along the trench (`TrenchCornersNear`, CE-13043), weapon up — the expected point of arrival — and fires the moment a man rounds it | the heard contact (shots and bursts are sounds already) → the corner on its side, through the building defence's sixth sense (CE-2588: face what he hears, the latch with hysteresis) |
+| **B — an attacker lands in his section, even behind him** | he FEELS him: turns at once and fights, never waits for a sighting | the climb-in is loud and close: a sound at the landing point that every defender within a few metres hears ⇒ the same turn-to-the-heard swings him round. ⏳ measure whether a climb already makes a sound |
+
 ### 9.3 TF-4 revised — the defender's "sixth sense" at a trench corner
 
 📐 **Measured:** the building defence already has it — a posted defender faces what he HEARS and aims at the expected entry (`bd-sixth-sense-clear`,
