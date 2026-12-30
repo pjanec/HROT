@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 15:10 — R-4467** (user): [Living City S6 — everyday calls and situations](../../designs/city-life/DESIGN_Living_City_Everyday_Calls.md) recorded with an inventory: E1 traffic accident · E2 window rescue by ladder · E3 street fight · E4 shop robbery · E5 dog attack · E6 escaped buffalo · E7 stadium crowd panic (stands alone) · E8–E14 smaller calls; shared new piece the ARREST (Surrender + Custody exist); four risks to measure first. ⏳ USER: approve the order / first slice.
+
 ⭐ **`2026-12-30` 14:04 hourly check** — merged drone 4 (a NOTE to backend: CE-13356's tracker box and text disagree; drone idle). Quiet otherwise: backend has not yet started the police first-aid handoff (`b5e5eddc2f`); behaviors on TrenchClear / TrenchDefend; ship on CE-13359; tutorial on the showcase. Idle: drone, ui, terrain. ⏳ USER: nothing open.
 
 ⭐ **`2026-12-30` 14:50** — the police first-aid handoff re-dispatched (rule 1a, unstarted) with a SCOPE section (user): every row only at an incident scene — police first aid a step of the incident's SecureScene order (never the policeman's default), walking wounded only to a CCS marker (measured gap: an unscripted incident publishes none — it must), medics only by the HQ's order; a no-incident rail per gate.
