@@ -3635,8 +3635,9 @@ void UHrotDpsWorld::TickOpenings(double SimNow)
 void UHrotDpsWorld::ApplyLights(FEnt& E)
 {
 	AHrotVehicle* V = Cast<AHrotVehicle>(E.Actor.Get());
-	// U-73 (DD-051 P-2): the siren while HROT says it sounds - a looping veh/siren on the vehicle, heard to ~600 m. ⏳ no vehicle-siren recording in our
-	// packs yet (only air-raid sirens): without veh/siren nothing plays and it is said once
+	// U-73 (DD-051 P-2): the siren while HROT says it sounds - a looping veh/siren on the vehicle, heard to ~600 m. U-74: veh/siren is the wail
+	// of freesound pack 3714 (CC0, two whole 7.7 s sweeps; sound_cut.py --set siren), started at a random point so two cars are not in step.
+	// Without veh/siren nothing plays and it is said once
 	if (V && E.bSiren != E.bSirenShown)
 	{
 		E.bSirenShown = E.bSiren;
@@ -3645,7 +3646,7 @@ void UHrotDpsWorld::ApplyLights(FEnt& E)
 		UHrotSoundscape* Sc = E.bSiren ? UHrotSoundscape::Get(this) : nullptr;
 		if (USoundBase* Wail = Sc ? Sc->One(TEXT("veh/siren")) : nullptr)
 			E.SirenAudio = UGameplayStatics::SpawnSoundAttached(Wail, V->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true,
-				1.f, 1.f, FMath::FRandRange(0.f, 3.f), Sc->Falloff(8.f, 600.f));
+				1.f, 1.f, FMath::FRandRange(0.f, 15.f), Sc->Falloff(8.f, 600.f));
 		else if (Sc) { static bool bTold = false; if (!bTold) { bTold = true; UE_LOG(LogHrotDpsWorld, Warning, TEXT("siren on but no veh/siren sound - not heard")); } }
 		if (E.bSiren) Count(E.SirenAudio.IsValid() ? TEXT("drawn: siren") : TEXT("siren: no sound"));
 	}
