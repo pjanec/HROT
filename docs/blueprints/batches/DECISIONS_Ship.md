@@ -208,3 +208,23 @@ reach-gated. ⇒ a swimmer coming in from 16 m always gets the seated route and 
 
 ⚠ **Not yet done:** a live log of both gates at the deciding tick. ⭐ The route that fires was measured `2026-12-28`; the WHY above is read from the two
 conditions and their constants.
+
+## 6. ⛔⛔ `CE-16039` clause ②→③ (*"climb up to the board, THEN the seat"*) — **I BUILT IT FOUR WAYS AND NONE CHANGED THE BEHAVIOUR. Reverted.** *(`2026-12-30`)*
+
+⭐ The user asked for the walk to the seat. ⛔ **I could not deliver it, and I am not leaving speculative behaviour code in a shared branch to look busy.**
+
+| what I tried | measured result |
+|---|---|
+| ① aim his approach at her **deck** so the muscle's climb fires | ⛔ crossing unchanged: `From [250,988] → To [234,989.2]` |
+| ② drop `byGangway` from the *"he stands aboard → take his seat"* branch | ⛔ unchanged |
+| ③ **hold the embark** while he is in the water beside a walkable-deck vessel, and `WalkAboard` to her deck instead | ⛔ unchanged — ⭐ but a probe showed the branch DOES fire: `water=True standsIn=False walks=1,2,3 side=True sd=0.98 deck=True` |
+| ④ tighten the side gate so he stops INSIDE the climb's `StartReachM` 0.6 m (he was parking at **0.97 m**, 0.37 m too far) | ⛔ he swims one step closer and **still** becomes a seated passenger and flies to the seat |
+
+### ⭐ What IS established, and what is left
+
+| | |
+|---|---|
+| ✅ **kept** | `Embarkation.SideDistance` + the `EmbarkNodes` side gate — the user's DECIDED change, narrow, regression-free (`pc-side-climb` 4/4) |
+| ⛔ **reverted** | ①②③ — four lines of hypothesis each, none with a measured effect. ⚠ They change how EVERY man boards EVERY vessel; unproven is not shippable |
+| ⭐⭐ **the measured chain, for whoever takes it next** | the hold-branch fires · he reaches 0.96–0.98 m · tightening to 0.3 m did NOT make `TryBeginSideClimb` fire ⇒ 🔒 **proximity is NOT the only thing it wants** — its other conditions (`deck < NoDeck` — *"the BRAIN did not send him aboard"* — and the `rise`/`reach` pair) are where the next measurement belongs |
+| ⚠ **and the fixture cannot see any of it** | `pc-side-climb`'s rows pass in all five variants, because *"ends up ABOARD her"* reads the TAG. ⭐ **A row on the crossing's own `To` is the first thing to build** — ⛔ without it this row cannot be worked on honestly |
