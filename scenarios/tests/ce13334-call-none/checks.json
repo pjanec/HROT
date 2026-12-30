@@ -1,0 +1,26 @@
+{
+ "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a721.3 (CE-13314) - the LC-2 bomb and car-bomb macros and their emergency calls",
+ "runFor": 120,
+ "golden": false,
+ "expect": [
+  {
+   "name": "the bomb bursts in the Square",
+   "on": "blast",
+   "n": 1,
+   "where": {
+    "burst.1": [
+     ">",
+     140
+    ]
+   }
+  },
+  {
+   "name": "and the HQ is never called - the macro's own call is off",
+   "never": {
+    "on": "report",
+    "target": "Emergency dispatch",
+    "is": "Request"
+   }
+  }
+ ]
+}

@@ -16,6 +16,14 @@ related-designs:
 ▶️ **RESUMED by the user `2026-12-26`** (*"continue with the tutorials"*). History: paused `2026-12-25` (*"Pause when you finish current tutorial"*, then *"pause hourly wakeup"*).
 ⭐ **The hourly self-wake-up is `trig_01BFBRLMbd41HuXapVebfwyr`** (`tutorial self-wake-up`, :23, into this session; user `2026-12-26`: *"please create hourly wakeup as other lanes have"*). The old one no longer exists.
 
+## 0 · NOW — the Living City showcase *(`2026-12-30`)*
+
+⭐ **CE-13352, `scenarios/demos/living-city/lc-showcase-square`** ([handoff](batches/HANDOFF_Coordinator_To_Tutorial_Living_City_Showcase.md), scope frozen at `dc19098c15`; the user: *"take the handoff about incident showcase"*). Built in the editor so far:
+hospital (217, 427), police (330, 427), fire (705, 674) and news (330, 674) stations · 40 walkers round `com-hall` · 200 cars · the dispatch HQ · a rule that brings the ram car in at 0:30 from (766, 398), heading 305.7°.
+⭐ Runs on **`demo-city-roads`** (a copy of demo-city + `roads.json` from `scripts/roads-from-sumo.py`). The attack works; the rows are in its `checks.json`, red ones marked *(open: link n)*.
+⏳ **Waiting for backend** on [what stops the services](batches/NOTE_Tutorial_To_Backend_Showcase_First_Run.md) (§6: the squad SOP takes the police car off its run; pile-up) and [the missing links](batches/NOTE_Tutorial_To_Coordinator_Incident_Missing_Links.md) (fire call, medics, stretchers, helicopters). Merge `backend` when they land, run the scenario, then SMOKE and the report.
+⭐ The hourly wake-up is ON again (the user, `2026-12-30`).
+
 ## 1 · START HERE — **state at `2026-12-28 03:45 UTC`** *(overnight autonomous run; user: "keep going autonomously overnight")*
 
 ### ⭐ What is DONE and needs nothing

@@ -71,9 +71,19 @@ namespace Fdp.Toolkit.Terrain
         /// <summary>A move this small in one tick (m; rad) is rounding, not a step (0.1 mm at 60 Hz is 6 mm/s).</summary>
         private const float StillM = 0.0001f, StillRad = 0.00002f;
 
+        /// <param name="anchorAt">
+        /// ⭐⭐ <c>CE-3819</c> (aero, 2026-12-30; unreal-ig's NOTE — a carrier jet sent with a ~100 m/s VERTICAL velocity) — WHERE THE BODY IS,
+        /// when that is not where it RESTS. ⛔ They are the same for a man or a car, whose reference point is on the floor, and that stays the
+        /// default. ⭐ They are NOT the same for an aircraft: its reference point sits on its GEAR, 1.75 m above the deck (the rule this file's
+        /// own caller states), so anchoring it at the floor made <see cref="CarrySystem"/> put it back down 1.75 m every frame while its own
+        /// model seated it on its gear — and <c>StepVelocity</c> turned that fight into a vertical velocity of 1.75 ÷ dt (≈105 m/s at 60 Hz).
+        /// ⚠ The FLOOR TEST still uses <paramref name="restsAt"/>: an aircraft probed at its own height is 1.75 m off a 5 cm tolerance and
+        /// would never be found aboard at all.
+        /// </param>
         public static void Mark(EntityRepository repo, Entity entity, FramePoses? frames, Vector3 restsAt, float yaw, float tolerance,
-                                Fdp.Core.Jobs.BatchContext? ctx = null)
+                                Fdp.Core.Jobs.BatchContext? ctx = null, Vector3? anchorAt = null)
         {
+            var anchor = anchorAt ?? restsAt;
             int i = frames == null ? -1 : TerrainWorld.FloorFrameAt(frames, restsAt, tolerance);
             bool has = repo.HasComponent<Aboard>(entity);
             if (i < 0)
@@ -85,13 +95,13 @@ namespace Fdp.Toolkit.Terrain
             }
             ref readonly var f = ref frames![i];
             float local = MathF.IEEERemainder(yaw - f.Yaw, 2f * MathF.PI);
-            var value = new Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, f.Entity), Local = f.ToLocal(restsAt), LocalYaw = local };
+            var value = new Aboard { Frame = Fdp.Toolkit.Replication.EntityRef.Of(repo, f.Entity), Local = f.ToLocal(anchor), LocalYaw = local };
             if (has)
             {
                 // ⭐⭐ CE-5123 (Vehicles_With_Decks §5n) — WHO DID NOT MOVE HIMSELF KEEPS HIS PLACE: the carry put him at frame × Local, so reading Local back from that rounded world position adds a rounding
                 //   error every tick. 📐 nv-ferry-jeep-round-trip: a parked jeep crept 7 cm on the ferry's deck in two minutes. Within the rounding (a few float steps of the coordinates) ⇒ nothing to write
                 var was = repo.GetComponentRO<Aboard>(entity);
-                float noise = MathF.Max(StillM, 4f * 1.2e-7f * (MathF.Abs(restsAt.X) + MathF.Abs(restsAt.Y)));
+                float noise = MathF.Max(StillM, 4f * 1.2e-7f * (MathF.Abs(anchor.X) + MathF.Abs(anchor.Y)));
                 bool still = was.Frame == value.Frame && Vector3.DistanceSquared(was.Local, value.Local) <= noise * noise;
                 bool faces = still && MathF.Abs(MathF.IEEERemainder(local - was.LocalYaw, 2f * MathF.PI)) <= StillRad;
                 if (faces) return;

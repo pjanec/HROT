@@ -9,6 +9,24 @@
       "path": "FightingPositionOccupant.Depth",
       "op": ">",
       "value": 0.5
+    },
+    "past_c2": {
+      "on": "near",
+      "who": "*Squad 2 ",
+      "point": [
+        622.5,
+        101.7
+      ],
+      "within": 1.5
+    },
+    "past_c3": {
+      "on": "near",
+      "who": "*Squad 2 ",
+      "point": [
+        637.5,
+        108.3
+      ],
+      "within": 1.5
     }
   },
   "expect": [
@@ -47,6 +65,33 @@
       },
       "after": "redIn+300",
       "if": "redIn"
+    },
+    {
+      "name": "(R3) realism: no attacker within 5 m of his own squad's burst (Trench Fighting steer row 3)",
+      "never": {
+        "on": "blast",
+        "by": "*Squad 2 ",
+        "victims": {
+          "who": "*Squad 2 ",
+          "within": 5
+        }
+      }
+    },
+    {
+      "name": "(R1) realism: a grenade bursts before the first attacker rounds the corner at (620,100)",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "after": "redIn",
+      "before": "past_c2",
+      "if": "past_c2"
+    },
+    {
+      "name": "(R1) realism: a grenade bursts before the first attacker rounds the corner at (635,110)",
+      "on": "blast",
+      "by": "*Squad 2 ",
+      "after": "past_c2",
+      "before": "past_c3",
+      "if": "past_c3"
     }
   ]
 }

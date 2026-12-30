@@ -9,23 +9,22 @@ related-designs:
 -->
 # STATUS — ship lane queue
 
-## 1. Now — ⭐ **IDLE, waiting for a handoff** *(`2026-12-30`)*
-
-⭐ Batch **`CE-13349` + `CE-13350`** handed back: 📄 [REPORT](REPORT_Ship_Fire_Response_And_Incendiary.md) · **SMOKE 77 / 78, 0 VOID, 62 min**
-(the one red, `ua-rpg-window`, **measured PRE-EXISTING** at base `706b850284`).
+## 1. Now — ⭐⭐ **HANDED BACK: every row DONE, SMOKE 78 / 78** *(`2026-12-30`)*
 
 | row | state |
 |---|---|
-| **CE-13349** a small incendiary | ✅ **DONE** — and its premise re-verified: the 8 kg charge kills the man at t 3.25 s, the incendiary does not |
-| **CE-13350** water outside · stand 15 m · the monitor's aim | ✅ **DONE** — **the house goes OUT** (`ir-fire-response` 7/7) |
-| **CE-13331** FireResponse | ✅ **DONE** — `ir-blast-fire` back to backend's 6/6 |
-| **CE-13332** rescue first | 🟡 `ir-fire-rescue` **4 / 5** — the one red is the carry order, **drone's `CE-15038`** |
-| **CE-13348** hospital admission | 🟡 rail-proved 6/6, scenario red — [DECISIONS_Ship §2](DECISIONS_Ship.md) |
+| **CE-13349** incendiary · **CE-13350** the house goes out · **CE-13331** FireResponse | ✅ **DONE** |
+| **CE-13348** hospital admission | ✅ **DONE** — `ir-hospital-admission` 5/5. ⚠ A live run found it was admitting the ambulance's CREW |
+| **CE-13332** rescue first | ✅ **DONE** — `ir-fire-rescue` **5/5**. The carry's cause was my own scenario: the hierarchy is `UnitSubordinate {CommanderGuid}`, never a `UnitRoster` on the commander |
+| **CE-13354** the dead to the hospital | ✅ **DONE** (`d3e5902d6c`) — `ir-dead-to-hospital` 3/3 |
+| backend's NOTE: type 632 picker rails | ✅ **answered** — 54/54 (photo packed, golden line, and a third rail I broke while fixing the two) |
+| **CE-16039** the flight to a seat | ⭐ **EXPLAINED + DECIDED by the user** (side-distance, water vessels only) — ⛔ **NOT BUILT**, as instructed |
 
-⚠ **Read before trusting any of my earlier rows:** the REPORT's correction table — one malformed `health` cue produced a false green, a phantom
-regression and a wrong explanation for both. ⭐ **A cue row that cannot be red-proved is not evidence.**
+⭐ **SMOKE 78/78, 0 VOID, 50 min** (tree `d3e5902d6c`); ⚠ `ua-rpg-window`, red twice earlier and green here, is FLAKY — noted for its owner, not marked by me.
 
-⚠ **Parked** (take when the queue is empty): CE-16038, CE-16039, CE-16028/29/30.
+⚠ **Read before trusting any scenario row of mine:** [DESIGN_Scenario_Regression §26](../../DESIGN_Scenario_Regression.md) — four cue traps, two of
+which the grammar gate did NOT catch.
+⚠ **Parked:** CE-16038 (likely related to CE-16039's gates), CE-16028/29/30.
 
 ## 2. Previous batch — DONE
 

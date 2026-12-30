@@ -15,7 +15,14 @@
     0
    ],
    "Heading": 90
-  }
+  },
+  "Params": [
+   {
+    "Name": "call",
+    "TypeId": "bool",
+    "Default": true
+   }
+  ]
  },
  "entities": {
   "13314000-0000-4000-8000-000000000001": {
@@ -187,7 +194,8 @@
     "Name": "Trigger",
     "Params": {
      "common": {
-      "title": "Emergency call"
+      "title": "Emergency call",
+      "startActive": true
      },
      "when": {
       "$type": "TaskFinished",
@@ -220,6 +228,11 @@
      ]
     },
     "Origin": "Superior"
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "Behavior.Params.common.startActive": "call"
+    }
    }
   },
   "13314000-0000-4000-8000-000000000006": {

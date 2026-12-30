@@ -1441,6 +1441,30 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-73 Beacon, siren and the type's light groups from the gateway *(unreal-ig, `2026-12-30`; gateway DD-051 / T-117 `093560c`; build-state: BUILT — live ✅ lc-beacon)*
+
+| what | as built | measured |
+|---|---|---|
+| light groups (`TkbType.Json` `VehicleLightsDto`, P-4: HROT's effective list) | `OnTkbType` → `LightGroupKinds[type]`; HROT `EmergencyBeacon` = the kits' `Beacon` | police car 166: Head, Tail, Brake, Interior, Beacon |
+| ⚠ which bit | **bit i = the i-th group in id order** (HROT `LightRuleSystem.MaskOf`), ⛔ not "the group whose Id is i" as the DPS guide says — noted to the gateway (`NOTE-2026-12-30-Unreal-LightMask-Bit-Is-The-Place`, gateway `eee548b`) | beacon lit ⇒ mask `0x10` = the 5th group (Id 9) |
+| the Defender police kit (166) | its blue roof dome split out (`SM_DefenderMilicija_Beacon`, 414 tris) as a flashing `Beacon` part + a blue flashing light | `vehicle (Police 2): Beacon on` 12.7 s while it drives with right of way, off when it stops |
+| `VehicleLook.Siren` | a looping `veh/siren` on the vehicle while HROT says it sounds — ⭐ only the Siren flag, never the beacon (HROT `LightRuleSystem.EmergencyOf`: beacon = the crew's switch OR a priority drive; siren = a priority drive AND > 0.5 m/s, so a car standing at the scene keeps its beacon, silent). U-74: the sound is freesound pack 3714 (guitarguy1985, **CC0**; raw `D:\Work\Unreal\sounds\sirens_cc0`): `sound_cut.py --set siren`, new mode `cycle` (whole pitch sweeps from a pitch minimum, 60 ms crossfade): `veh/siren` = the wail, 2 × 7.7 s; `veh/siren_yelp`, `veh/siren_hilo` kept, unused (the wire says on / off only); each car starts at a random point in the first 15 s | ✅ lc-beacon: Police 2 beacon 1 siren 1 for 11.5 s, the sound found (no `no veh/siren` warning), off with the beacon at the end of its priority drive. ⏳ not heard by ear in the probe (HROT_AUDIO=0, client recorded nothing); a car standing at the scene with its beacon on not yet seen live |
+| `M_HrotBeacon` | + used with instanced meshes (U-71's lamp heads drew the default material) | the warning is gone |
+| gestures 11–13 | already mapped in U-71 (the enum now names them) | — |
+
+## ⭐ U-72 The ladder drawn on HROT's feet, its top over the rim *(unreal-ig, `2026-12-30`; build-state: BUILT — live ✅ lt-ladder-roof, measured)*
+
+🔒 User: *"the ladder climbing now visually ends more than 1 meter ABOVE the ladder end … could it be that HROT climbs to the ladder end and unreal adds
+'crawl over the rim' animation on top? I think it would look way better if the final phase of the climb started around 1.5 m lower."*
+
+| measured | before | after |
+|---|---|---|
+| HROT's feet at the top (trace, `-HrotIgTrace`) | 8.2 m on an 8.0 m roof — ⭐ **not HROT's fault** | — |
+| drawn feet over HROT's height on the rungs (`ladder drawn` log) | 105–160 cm — Mixamo's ladder loop is authored ON the rungs (its lower foot 102–148 cm over the clip origin, sampled) | 0–47 cm (a foot on a rung) |
+| the top | the ladder loop played on through HROT's 1 s dismount, ~1.3 m high | `Cross.RimCrouch` (U-46 b's trench clip) over the last 1.45 m of the rise + the dismount, root 2.45 m under the top ⇒ ends crouched on the roof, then the trench's 0.5 s blend into his next pose |
+
+⚠ Down a ladder: lowered the same way; its top still plays the reversed loop (no climb-onto-the-ladder clip yet). Code: `HrotDpsWorld.cpp` `U-72`.
+
 ## ⭐ U-71 The user's scenario walk-through, fixed on the IG side *(unreal-ig, `2026-12-30`; build-state: BUILDING — rails ✅ `Hrot.Dps.People.*` 3/3, labs ✅, live ⏳)*
 
 🔒 User, `2026-12-30`, going over the scenarios in Unreal (27 notes) — the IG items below; the HROT ones went to HROT, not fixed here (*"if they are really HROT errors, we will fix it in HROT"*).

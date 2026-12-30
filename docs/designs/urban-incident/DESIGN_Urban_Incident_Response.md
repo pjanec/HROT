@@ -7,6 +7,7 @@ stale-below: §16's TRIP sequence diagram (no RVP, priority both ways — SUPERS
 known-rot: none
 known-conflict: ① DESIGN_Operations_Behaviour_Catalogue.md §3a marks MED-2 (medic) ✅ — measured (§1) it only drags / carries, nothing treats; corrected when this is approved. ② DESIGN_Civilians_And_Crowd_Control.md CV-11 (§4) and FL-5 (§5j) rule "a proper cordon waits for CE-2124" — IR-4 asks the user to supersede that for a STATIC cordon only (CE-2124 still owns formation MOVEMENT)
 related-designs:
+  - ../city-life/DESIGN_Living_City_Everyday_Calls.md — S6: everyday calls and situations that reuse this at a smaller scale or stand alone (a UAV watches)
   - ../../DESIGN_Add_Entity_Picker.md §2l — OWNS how the editor places a station (building + station entity, one undo step) and a population area (CE-13305, ui)
   - ../../DESIGN_Scenario_Macros.md — §19.3: the emergency-services macro (LC-1), the incident injects (LC-2) and the incident-response evaluation (LC-5)
   - ../city-life/PLAN_Living_City.md — OWNS the staged build plan (S0…S6) of the Living City programme this design is part of
@@ -1837,6 +1838,14 @@ only their own entity, which is what the parallel rule asks for and also what ma
 ⚠ **A defect the rails caught before any scenario did:** the sentry's cool-down blocked his FIRST shout, because `now - LastWarned` is 0 at sim
 time 0 — a sentry posted at the start of a run would have stood mute. ⇒ an explicit `HasWarned` flag.
 
+⛔⛔ **A DEFECT I SHIPPED, found by BACKEND and not by me** *(`2026-12-30`)*: hearing is a **CROSS-ENTITY READ**, and I never declared it.
+`HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 --verify ir-police-cordon` **crashed in 30 s** — *"a read of Utterance on entity 1 while processing 33 —
+the type is not in the declared last-tick mask"* — at `Utterances.HeardWithin` ← `WarnedOff`. ⇒ `Utterance` is now declared in `BrainReads`,
+as a **LAST-TICK** read because a speaker writes his own in this phase (`WarnAnyoneTooClose`) — ⭐ which is also right in the world: a man hears
+a shout a moment after it is made, never the instant it leaves the mouth. ✅ The cordon now passes WITH the checks on.
+⚠ **The miss was mine and it was procedural**: CLAUDE.md requires every new behaviour's rails to run under those checks, and I ran neither when
+I built this. ⛔ A green ordinary run says nothing about a parallel read.
+
 ⭐ **Rails `CordonWarningTests` 4/4, three red-proved** (the earshot test, the `Warn` flag, the direction stamp).
 ⭐ **`ir-police-cordon` 12/12** — the two new rows are realism: *an onlooker near a post is warned off and disperses* (t 24.25 s) and *he ends
 FURTHER from the post than he started* (t 180 s).
@@ -2864,4 +2873,71 @@ and without this change. Measured, not assumed.
 | ⛔ **a car the station LAUNCHED never takes an ordered behaviour** (`CE-15038`): ordered `CityPatrol` at 30 s — to the car AND to its unit — it does not move until the HQ dispatches it at 120 s. ⇒ **the HQ can only send cars it launched, and those cannot patrol**, so *"a call near one sends THAT patrolling car"* cannot be shown yet. The scenario proves the beat and the answer SEPARATELY and says so | |
 
 | ⭐ a defect of my own, fixed | the first draft treated *"not the corner I have just left"* as a RULE: on a short street every candidate was within `SameSpotM` of the last leg, nothing was chosen, and the car **parked for good after one leg** (📐 measured). It is now a PREFERENCE — the best in-district candidate is taken anyway and the memory of the last leg cleared |
+
+
+## 10a. ⭐⭐ THE DEAD GO TO THE HOSPITAL TOO — **after the living, in the same ambulances** *(ship, `2026-12-30`, `R-4462`, `CE-13354`; `build-state: BUILT`)*
+
+> 🔒 **User, `2026-12-30`:** *"explain casuality handling (already dead people), i think they should be taken to hospital for simplicity (no special
+> coroner service with different car and body bags etc)"*
+
+⛔ **SUPERSEDES C4** (*"the dead stay for police"*) and the *"the dead are never admitted"* half of §10.
+
+### ⭐ INVENTORY — the queries that found the seams *(`2026-12-30`)*
+
+| query | what it settled |
+|---|---|
+| `scripts/cbm.sh search_graph '{"name_pattern":".*(Casualt\|Triage\|Admission).*","label":"Class"}'` | ⭐ **18 results**; the offering seam is **`CasualtiesGenerator`** (`Spatial/Eqs/Casualties.cs`) — ⛔ there is no separate triage class to change |
+| grep `InjuryState.Dead` across `FDP/` + `Hrot/` | ⭐ the dead are excluded in exactly **ONE** place for this purpose: `Casualties.cs:59` |
+| the admission's own guard | `HospitalAdmission.cs:96` — `if (p != 1 && p != 2) continue;` (today's rule, `CE-13348`) |
+
+### ⭐⭐ The change — **two lines of policy, no new mechanism**
+
+```mermaid
+graph LR
+  M["a medic looking for work"] -->|"CasualtiesGenerator, Key(state, metres)"| T{"tier"}
+  T -->|"0 — Incapacitated"| A["carried first"]
+  T -->|"1 — Wounded"| B["then these"]
+  T -->|"⭐ 2 — DEAD (new)"| C["only once no living casualty is left"]
+  C --> H["the same ambulance → the hospital"]
+  H -->|"⛔ NO BED — beds are for the living"| D["counted DEAD ON ARRIVAL, removed from the scene"]
+```
+
+| ⭐ | |
+|---|---|
+| **① the offering** | `Casualties.cs:59` admits `Dead` as well, and `Key`'s tier becomes **0 Incapacitated · 1 Wounded · 2 Dead** ⇒ ⭐ the ordering ALONE guarantees *"after the living"* — ⛔ no phase, no flag, no second generator |
+| **② the admission** | `HospitalAdmission` admits `p == 0` (dead) **without taking a bed**, counted separately as dead on arrival ⇒ ⛔ `TryTake` is skipped for them, so a hospital full of living patients still receives bodies |
+| ⛔ **not built** | a coroner, body bags, a second vehicle, a morgue capacity (the user: *"for simplicity"*) |
+| ⚠ **the rail that must change** | `CasualtiesGeneratorTests.CE13329_TheDead_TheWell_AndTheAlreadyStabilised_AreNotOffered` — ⭐ the DEAD half is now wrong by design (`R-4462`); the well and the stabilised stay excluded. ⇒ split it rather than delete it |
+
+### ✅ AS BUILT *(`2026-12-30`)* — and the one thing the design did not foresee
+
+| | |
+|---|---|
+| ⭐ **the tally has a home** | the hospital counts bodies under **`HospitalAdmission.DeadOnArrivalKey` (−4)** in the SAME station `DroneStock` as the beds — ⛔ no new component id (🔒 the user's constraint). It is PUT, never taken ⇒ a hospital never refuses a body |
+| ⛔⛔ **the write-back had to change too** | the stock was saved only `if (admitted > 0)`; `admitted` counts the LIVING ⇒ **a run carrying nothing but bodies lost its tally.** Now `admitted > 0 \|\| deadOnArrival > 0`, pinned by its own rail |
+| ⚠ **a regression I caused and the rails caught in a minute** | adding the dead arm I DROPPED the `p != 1 && p != 2` guard ⇒ healthy CREW were admitted to P3 beds again — the very defect fixed hours earlier. ⭐ `CE13348_AHealthyCrewman_IsNotAdmitted` went red at once; the guard is now explicit (`if (p == 3) continue;`) |
+| ⭐ **the invalidated rail was SPLIT, not deleted** (R-3130) | `CE13329_TheDead_..._AreNotOffered` → `..._AndTheDeadComeLAST`: the well and the stabilised are still never offered, and the living must still come FIRST |
+| ⭐ **proof** | `ir-dead-to-hospital` **3 / 3** (two wounded + one body: all three taken in, the crew drive away) · rails `HospitalAdmission` 8/8 + `CasualtiesGenerator` 9/9, red-proved by a COMPILING mutation |
+### 24.6 `OnLaunch` — what a station's launched vehicles DO *(drone, `2026-12-30`; CE-13316, `ir-shift` 4/4)*
+
+⛔⛔ **SUPERSEDES §19.2/§19.3's *"with no play — the operator orders the vehicle"*** for a station that authors `OnLaunch`. ⭐ The old contract is the
+DEFAULT and is unchanged: `OnLaunch` empty ⇒ no play, exactly as before.
+
+| ⭐ why it had to exist | |
+|---|---|
+| 📐 **A trigger cannot order a launched vehicle AT ALL** (`CE-15041`, measured): an order's target is `"@Key"`, `"^param"` or an entity GUID, and a car created at run time has **none of the three** | ⇒ *"the station's cars are on the beat"* had no way to be authored |
+| ⭐ **It rides the EXISTING seam, not a new one** | `DroneStrikeGroups.Launch` already carried a `play` for the GROUP (drone strikes) ⇒ `PlayEach` is its per-VEHICLE sibling, assigned in the same loop that already holds each member |
+| ⚠ **GROUP and PER-VEHICLE are NOT interchangeable** | 📐 measured: giving the GROUP a per-vehicle behaviour (`CityPatrol`) **CRASHED the sim** — `InvalidOperationException: Entity … missing NavigationIntent` — a unit is not a thing that drives. ⇒ that is why `PlayEach` exists beside `Play` rather than reusing it |
+
+```
+StationLaunch { Type, Count, OnLaunch: "CityPatrol" }
+   → StationLaunchPlan (component, id 507, NoScenario)      — the resolver writes it; a follow-up carries only (int, long)
+   → DroneStrikeGroups.Request(..., playEach: "CityPatrol")
+   → PendingStrikeGroup.PlayEach
+   → AssignBehaviorEvent per VEHICLE, Origin Superior
+```
+
+⭐ **Proved:** `ir-shift` **4/4** — both cars leave the yard and keep to their 400 m district. **Red-proved:** drop `OnLaunch` and the two drive rows fail
+(the cars sit in the yard). ⚠ **What this does NOT yet do:** the HQ still answers a call from STOCK, so a car already on the beat is not re-tasked —
+*"the call sends THAT patrolling car"* (IR-26's last row) stays open; `ir-patrol` covers the call being answered, separately.
 

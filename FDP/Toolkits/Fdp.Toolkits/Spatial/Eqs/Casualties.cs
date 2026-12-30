@@ -56,7 +56,10 @@ namespace Fdp.Toolkit.Spatial.Eqs
                 ref readonly var health = ref repo.GetComponentRO<Health>(e);
                 var state = Injury.StateOf(repo, e, in health);
                 // ⛔ the dead are passed by; a man who is Ok is no casualty
-                if (state != InjuryState.Incapacitated && state != InjuryState.Wounded) continue;
+                // ⭐⭐ CE-13354 (R-4462; 🔒 user: "i think they should be taken to hospital for simplicity") — THE DEAD ARE OFFERED TOO, and the
+                //   TIER in Key puts them LAST, so a medic reaches a body only once no living casualty is left. ⛔ No phase and no second
+                //   generator: the ordering alone is "after the living". ⚠ Was: Incapacitated or Wounded only (the dead "stay for police", C4).
+                if (state != InjuryState.Incapacitated && state != InjuryState.Wounded && state != InjuryState.Dead) continue;
                 // ⛔⛔ CE-14042 — another medic is already on his way to him: the next man has nobody. (The claim lives on the CLAIMER,
                 //   so this reads the medics, not the casualties — the CoverClaim pattern.)
                 if (ClaimedByAnother(repo, self, e, now)) continue;
@@ -95,10 +98,11 @@ namespace Fdp.Toolkit.Spatial.Eqs
             return false;
         }
 
-        /// <summary>⭐ The triage order in one comparable number: the TIER dominates (incapacitated before wounded), distance breaks the tie.</summary>
+        /// <summary>⭐ The triage order in one comparable number: the TIER dominates (incapacitated, then wounded, then ⭐ <c>CE-13354</c> the DEAD), distance breaks the tie.</summary>
         internal static long Key(InjuryState state, float metres)
         {
-            long tier = state == InjuryState.Incapacitated ? 0L : 1L;
+            // ⭐ CE-13354 — 0 incapacitated · 1 wounded · 2 DEAD: the body is carried only when nothing living is waiting.
+            long tier = state == InjuryState.Incapacitated ? 0L : state == InjuryState.Dead ? 2L : 1L;
             long near = (long)MathF.Round(MathF.Max(0f, metres) * 100f);   // cm, so the order is exact and has no float ties
             return (tier << 40) | Math.Min(near, (1L << 40) - 1);
         }

@@ -7808,7 +7808,8 @@ namespace Hrot.SimHost.Tests
         /// ⭐⭐ <c>CE-13049</c> / <c>CE-13018</c> (Trench Fighting §4a, stage A) — four AssaultRiflemen 30 m short of an enemy in a trench (three bays,
         /// 1.5 m deep, the bay ask answered at the enemy): #2 goes to a point 8 m back from the ENTRY bay (the bay nearest the squad) and throws an
         /// M67 (his frag mount) at its floor; the file holds until the bang; then each man gets a HOLE post at a bay (the climb in, CE-13040), #1 the
-        /// entry bay; #1 in it ⇒ the squad is in the trench. ✅ Red-proofs: the bang wait dropped ⇒ the posts before the bang; Hole left off ⇒ no climb.
+        /// entry bay; #1 in it ⇒ the squad is in the trench. First the whole file closes up to a line 8 m short of the entry bay (Approach). ✅ Red-proofs:
+        /// the bang wait dropped ⇒ the posts before the bang; Hole left off ⇒ no climb; the approach skipped ⇒ #2 walks up alone.
         /// </summary>
         [Fact]
         public void CE13049_TrenchClear_AGrenadeAtTheEntryBay_ThenTheFileJumpsIn_EachOnAHolePost()
@@ -7824,6 +7825,16 @@ namespace Hrot.SimHost.Tests
             s.Order("{}", BehaviorNames.TrenchClear);
             TickFor(s, 0.5);
             Assert.Equal(TrenchClearManeuver.PhaseGrenade, s.Phase);
+            // ⭐ APPROACH — the whole file closes up to a line 8 m short of the entry bay, square to it, before anyone throws
+            for (int k = 0; k < 4; k++)
+            {
+                var to = AdvanceOf(s, s.Members[k]);
+                Assert.InRange(to.X, 21f, 23f);
+                Assert.Equal(-(k - 1.5f) * TrenchClearPlay.ApproachSpacingMetres, to.Y, 1);   // a line square to the bay, #1 to #4 spaced 2.5 m
+                s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f));
+            }
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);
+            TickFor(s, 0.2);
             var throwFrom = AdvanceOf(s, s.Members[1]);
             Assert.InRange(Vector3.Distance(new Vector3(throwFrom.X, throwFrom.Y, 0f), new Vector3(30f, 0f, 0f)), 7.5f, 8.5f);
             Assert.True(throwFrom.X < 30f, "thrown from the squad's side of the entry bay");
@@ -7846,7 +7857,10 @@ namespace Hrot.SimHost.Tests
             Near(bays[0], lead.Post.Point, "#1 to the entry bay");
             for (int k = 1; k < 4; k++) Assert.True(PostureOf(s, s.Members[k]).Post.Hole, $"man {k} jumps in too");
             Near(bays[1], PostureOf(s, s.Members[1]).Post.Point, "#2 the next bay");
+            TickFor(s, 0.1);
+            Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);   // on the ground beside it is not IN it
             s.Teleport(s.Members[0], bays[0]);
+            InAFightingPosition(s, s.Members[0], bays[0]);
             TickFor(s, 0.1);
             Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
         }
@@ -7859,7 +7873,7 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>
         /// ⭐⭐ <c>CE-13049</c> stage B (Trench Fighting §4; CE-13043's <c>TrenchAhead</c>) — in the trench, the file walks it corner by corner: #1 asks the
-        /// corner ahead, holds 1.5 m short of it (the rest where he asked from, all kept to the works), no enemy known near it ⇒ straight round it onto the
+        /// corner ahead, holds 6 m short of it (the rest where he asked from, all kept to the works), no enemy known near it ⇒ straight round it onto the
         /// leg AWAY from him (never back along his own), asks again; the next answer is the trench's END ⇒ he goes there and the trench is cleared
         /// (Success). ✅ Red-proofs: the back-leg filter dropped ⇒ he turns back; KeepToWorks off ⇒ the file climbs out.
         /// </summary>
@@ -7880,28 +7894,39 @@ namespace Hrot.SimHost.Tests
             s.Pool(enemy, new Vector3(32f, 0f, -1.5f), reporters: 1);
             s.Order("{}", BehaviorNames.TrenchClear);
             TickFor(s, 0.5);
+            for (int k = 0; k < 4; k++) { var to = AdvanceOf(s, s.Members[k]); s.Teleport(s.Members[k], new Vector3(to.X, to.Y, 0f)); }   // the approach
+            TickFor(s, 0.3);
             Assert.Equal(TrenchClearManeuver.PhaseEntering, s.Phase);   // none carries a grenade here: straight in
-            for (int k = 0; k < 4; k++) s.Teleport(s.Members[k], bays[k]);
-            s.Pool(enemy, new Vector3(200f, 200f, 0f), reporters: 1);   // he has gone: nothing known near the corner
+            for (int k = 0; k < 4; k++) { s.Teleport(s.Members[k], bays[k]); InAFightingPosition(s, s.Members[k], bays[k]); }
             TickFor(s, 0.3);
             Assert.Equal(TrenchClearManeuver.PhaseInTrench, s.Phase);
             var hold = AdvanceToOf(s, s.Members[0]);
-            Near(new Vector3(40.5f, 0f, -1.5f), hold.Objective, "#1 holds 1.5 m short of the corner");
+            Near(new Vector3(36f, 0f, -1.5f), hold.Objective, "#1 holds 6 m short of the corner (past a grenade's lethal radius)");
             Assert.Equal(1, hold.KeepToWorks);
             Near(bays[0], AdvanceToOf(s, s.Members[2]).Objective, "the file follows to where #1 asked from");
             Assert.Equal(1, AdvanceToOf(s, s.Members[2]).KeepToWorks);
-            s.Teleport(s.Members[0], new Vector3(40.5f, 0f, -1.5f));
+            s.Teleport(s.Members[0], new Vector3(36f, 0f, -1.5f));
             TickFor(s, 0.3);
             Near(new Vector3(42f, 3f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "round the corner onto the leg away from him");
-            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);   // no enemy near it: no grenade
+            Assert.DoesNotContain(s.Orders, o => o.IntentId == BehaviorNames.FireAtPoint);   // nobody here carries a grenade: straight round
             s.Teleport(s.Members[0], new Vector3(42f, 3f, -1.5f));
             TickFor(s, 0.3);
-            Near(new Vector3(42f, 13.5f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "on to the trench's end");
-            s.Teleport(s.Members[0], new Vector3(42f, 13.5f, -1.5f));
+            Near(new Vector3(42f, 9f, -1.5f), AdvanceToOf(s, s.Members[0]).Objective, "on toward the trench's end: holds 6 m short of it too");
+            s.Teleport(s.Members[0], new Vector3(42f, 9f, -1.5f));
+            TickFor(s, 0.3);
+            Near(end, AdvanceToOf(s, s.Members[0]).Objective, "then into the end bay itself — its last 6 m are cleared, not assumed");
+            s.Teleport(s.Members[0], end);
             bool done = false; Fbt.NodeStatus result = default;
             for (int i = 0; i < 30 && !done; i++) { s.Tick(); done = s.Finished(out result); }
             Assert.True(done, "the trench's end reached: cleared");
             Assert.Equal(Fbt.NodeStatus.Success, result);
+        }
+
+        /// <summary>⭐ CE-13049 — the man holds the fighting position at <paramref name="at"/> (what the fighting-position system marks on him there).</summary>
+        private static void InAFightingPosition(Squad s, Entity m, Vector3 at)
+        {
+            if (!s.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) s.Repo.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+            s.Repo.AddComponent(m, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = at, LipFacing = new Vector2(1f, 0f), Depth = 1.5f });
         }
 
         private static AdvanceToParamsJsonDto AdvanceToOf(Squad s, Entity m)

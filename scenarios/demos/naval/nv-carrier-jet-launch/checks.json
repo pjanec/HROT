@@ -1,5 +1,5 @@
 {
- "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 38 - an A-10 launches from a carrier's 310 m deck. CE-14012 declares her catapult as an 1800 m take-off run AVAILABLE (acceptance); CE-14010 makes the ROLL reach Vr within her PHYSICAL deck (physics). R-3130: (R) realism strict, (F) feature.",
+ "$doc": "docs/designs/naval/DESIGN_Shipboard_Aviation.md section 38 - an A-10 launches from a carrier's 310 m deck. CE-14012 declares her catapult as an 1800 m take-off run AVAILABLE (acceptance); CE-14010 makes the ROLL reach Vr within her PHYSICAL deck (physics). R-3130: (R) realism strict, (F) feature. \u2b50 CE-3819 (R2), from unreal-ig's note of 2026-12-30: the IG dead-reckons between samples (P + V\u00b7dt), so a VELOCITY that disagrees with the POSITION is drawn - the jet appeared tens of metres above the carrier and fluttered. Measured cause: the aircraft was ANCHORED on the deck floor while its own model seated it on its gear, so CarrySystem and the airfield model fought over its z by exactly the gear height (1.75 m) every frame, and StepVelocity turned that into 1.75/dt - about 105 m/s at 60 Hz. \u26d4 A position-only row cannot see this: z never moved. \u26a0 The row is bounded by TIME (before 26 s, while it is still on her: it lifts about 27.5 s), not by a height anchor. Measured: a z-anchor at 25 m and then 22 m both still tripped at 27.75 s, because the jet crosses that height in the same moment it legitimately climbs - the anchor and the trip are simultaneous. The threshold is 20 m/s so a real climb (about 14 m/s at lift) can never trip it while the defect (24 m/s here, about 105 m/s at 60 Hz) always would.",
  "runFor": 120,
  "golden": false,
  "expect": [
@@ -30,6 +30,18 @@
     "op": "<",
     "value": 1.0
    }
+  },
+  {
+   "name": "(R2) REALISM CE-3819: while it rolls on her deck it is never SENT climbing \u2014 vertical velocity under 20 m/s before it lifts (the defect sent 24-105 m/s, scaling as 1.75 m / dt)",
+   "never": {
+    "on": "field",
+    "who": "Jet",
+    "path": "SimVelocity.Linear.2",
+    "op": ">",
+    "value": 20.0
+   },
+   "before": 26
   }
- ]
+ ],
+ "anchors": {}
 }
