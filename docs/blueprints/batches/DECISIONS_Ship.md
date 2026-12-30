@@ -277,3 +277,13 @@ which means EVERY move the order makes, until its objective is reached.
 | **who issues action 11** | ⛔ `WeaponSystemNodes.DeployWeapon` issues NO move at all; the deck walk (`DeckNodes.cs:254`) and the cabin moves (`CabinNodes.cs:79,143`) all pass `source: MoveSource.Embark`, which would print `(Embark)` — these do not. **Unidentified; the next step is to find it, not to patch around it** |
 
 ⭐ **(F7) "the missile boat turns away after the strike" fails at the base too** — pre-existing, not from this change (measured: same FAIL with the row stashed).
+
+### 📐 `CE-13359` — **the Deck Gunner's run-drop-run is REAL, and my `WalkAboard` fix was WRONG (reverted)** *(ship, `2026-12-30`)*
+
+| what I found | |
+|---|---|
+| ⭐ **who issues the untagged move — ANSWERED** | only `LocomotionMoveTo.Issue` ever calls `NoteMoveSource`, so an untagged journal line is a move that did NOT go through `Issue`. The Deck Gunner's is **`LocomotionMoveTo.WalkAboard`** (`CE-16000`), reached from `EmbarkNodes.cs:169` — *"on her deck … a gun on it is walked to over the deck"* (`CE-19039`). It writes the channel directly, bumps `ActionInstanceId` and notes no source |
+| ⛔⛔ **and fixing THAT did not fix the behaviour** | I gave `WalkAboard` the order's gait and had an upright order release the reflex. 📐 Re-measured live with a freshly built runner: he STILL cycles `Crouched/Moving → Prone/Down → Crouched/Moving` through the dash. ⇒ **reverted** — an unproven edit to shared code is exactly what four reverts today were about |
+| ⭐⭐ **so the defect is REAL and UNFIXED for him**, while the two quay gunners ARE fixed (Standing throughout, gun reached in 43 s instead of 75) | ⇒ the row stays 🔴 RED and honest. ⛔ Narrowing its `who` to the gunners that pass would be gaming it |
+| ⭐ **what the row's RED actually proves** | `UnderFireMove` is PRESENT on him with `Gait: 0` (`Tactical`) ⇒ **something still stamps him with a kept gait during the order**, and it is not the Embark move (gait `Upright`, measured: reflex ABSENT at first) nor the deck walk (never stamps at all). ⭐ THAT is the next thing to find |
+| ⚠ **a cue trap worth keeping** | `flicker`'s `over` is a **TRAILING** window, so `after: 62` still saw the t 58.5 missile drop. The row is anchored at **70**. ⭐ And a man at his post who drops as a missile lands is **CORRECT** — the realism claim is only about the man RUNNING TO HIS WEAPON |
