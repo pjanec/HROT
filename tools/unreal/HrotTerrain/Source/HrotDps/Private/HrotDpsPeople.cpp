@@ -24,6 +24,35 @@ namespace HrotDpsPeople
 
 		if (In.bInSeat && !In.bSeatExposed) { L.bHidden = true; L.Base = TEXT("Rifle.Stand.Idle"); return L; }   // inside a vehicle
 
+		// U-75 (user 2026-12-30: "HROT supports a man carrying another man ... we do not have any such animation yet"): the Mixamo pair -
+		// the CARRIER walks with the man in his arms (Carry.Walk; standing still, Carry.Stand), the CARRIED man lies in them (the first
+		// part of Being Carried, looped) - he is placed on his carrier's pose (UHrotDpsWorld::Place), so the two clips' roots meet. Put down,
+		// he plays the clip's laying-down part once, then lies as any casualty
+		if (In.CarryRole == CarryRoleCarried && In.Injury != InjuryDead && CarriedLoopEnd > 0.f)
+		{
+			L.Base = TEXT("Carry.Carried"); L.Stance = Prone; L.BlendTime = 0.4f;
+			L.WinFrom = 0.f; L.WinTo = CarriedLoopEnd; L.WinT0 = In.CarrySince; L.bWinLoop = false;   // 0.9 s held part drifts 8 cm at the head: played once and held, not looped
+			return L;
+		}
+		if (In.CarryRole == CarryRoleCarrying)
+		{
+			// standing still he holds the man in place (the user's Carrying clip, U-75 b), walking he carries him along
+			const bool bMoving = In.Speed > 0.2f;
+			L.Base = bMoving ? FName(TEXT("Carry.Walk")) : FName(TEXT("Carry.Stand")); L.BlendTime = 0.4f; L.Gait = bMoving ? EGait::Walk : EGait::Idle;
+			return L;
+		}
+		if (In.PutDownAt > 0 && In.Now - In.PutDownAt < PlaceEnd - PlaceFrom)
+		{
+			// U-75 b: put down - the carrier kneels and lays him down (Carry.PutDown), the casualty is laid (Carry.LaidDown): the matched pair, one clock
+			const bool bCasualty = In.PutDownRole == CarryRoleCarried;
+			if (!bCasualty || In.Injury != InjuryDead)
+			{
+				L.Base = bCasualty ? FName(TEXT("Carry.LaidDown")) : FName(TEXT("Carry.PutDown")); L.bLoops = false; L.BlendTime = 0.2f;
+				if (bCasualty) L.Stance = Prone; else L.Gait = EGait::Idle;
+				L.WinFrom = PlaceFrom; L.WinTo = PlaceEnd; L.WinT0 = In.PutDownAt; L.bWinLoop = false;
+				return L;
+			}
+		}
 		// U-69: on a STRETCHER he lies on it (the user: "the Laying Sleeping might fit also the laying on the medical stretcher") - before the injury:
 		// a casualty on a stretcher is incapacitated too
 		if (In.CarryMode == CarryStretcher && In.Injury != InjuryDead) { L.Base = TEXT("Wounded.Stretcher"); L.Stance = Prone; L.bLoops = true; L.BlendTime = 0.8f; return L; }
@@ -41,6 +70,15 @@ namespace HrotDpsPeople
 		{
 			if (In.bDownMoving) { L.Base = TEXT("Fall.Trip"); L.bLoops = false; L.BlendTime = 0.2f; L.Stance = Prone; return L; }
 			if (In.bDownCasualty && !In.bDownProne) { L.Base = TEXT("Transition.LieDown"); L.bLoops = false; L.bReverse = true; L.BlendTime = 0.4f; L.Stance = Prone; return L; }
+		}
+		// U-76: died where he lay - he stays on that side, STILL: the first frame of the face-down or the lying-still clip, held (no death clip: Death.Prone
+		// is face down and turned him over), crossfaded slowly from his living lying loop
+		if (In.Injury == InjuryDead && In.DeadLying != 0)
+		{
+			L.Base = In.DeadLying == LyingFaceDown ? FName(TEXT("Wounded.FaceDown")) : FName(TEXT("Wounded.Lying.5"));
+			L.Stance = Prone; L.bLoops = false; L.BlendTime = 1.2f;
+			L.WinFrom = 0.f; L.WinTo = 0.05f; L.WinT0 = 0; L.bWinLoop = false;
+			return L;
 		}
 		// down: dead plays its death ONCE and holds (by the stance he fell from); incapacitated lies dying
 		if (In.Injury == InjuryDead || In.Injury == InjuryIncapacitated)
@@ -104,6 +142,12 @@ namespace HrotDpsPeople
 		EGait G = L.Gait;
 		if (L.Stance != Standing && G == EGait::Run) G = EGait::Walk;   // a crouched or prone figure has no run: its walk, faster
 		L.Base = FName(*FString::Printf(TEXT("%s.%s.%s"), bArmed ? TEXT("Rifle") : TEXT("Unarmed"), StanceName(L.Stance), GaitName(G)));
+		// U-76: standing still with his weapon and HROT turns him - he steps round (the turn loop of his stance and side), not a frozen pose spun
+		if (bArmed && G == EGait::Idle && !In.bInSeat && !L.bTransition && FMath::Abs(In.YawRate) > (In.bLastTurning ? TurnOffDegPerSec : TurnOnDegPerSec))
+		{
+			L.Base = FName(*FString::Printf(TEXT("Rifle.%s.Turn%s"), StanceName(L.Stance), In.YawRate > 0 ? TEXT("R") : TEXT("L")));
+			L.TurnRate = In.YawRate; L.BlendTime = 0.2f;
+		}
 		// U-70: walking hurt (HROT Wounded) limps; a civilian CASUALTY on his feet staggers in shock (one of three, by his id)
 		if (L.Stance == Standing && G != EGait::Idle && In.Injury == InjuryWounded) L.Base = TEXT("Wounded.Walk");
 		else if (L.Stance == Standing && G != EGait::Idle && In.CivilianMode == CivCasualty && !bArmed)
@@ -170,6 +214,7 @@ namespace HrotDpsPeople
 		if (S == TEXT("Descent.Hang") || S == TEXT("Descent.Rope") || S == TEXT("Descent.Seated")) return TEXT("Unarmed.Stand.Idle");
 		if (S == TEXT("Swim.Move")) return TEXT("Swim.Tread");   // U-43
 		if (S == TEXT("Swim.Tread")) return TEXT("Unarmed.Stand.Idle");
+		if (S.StartsWith(TEXT("Rifle.")) && (S.EndsWith(TEXT(".TurnL")) || S.EndsWith(TEXT(".TurnR")))) return FName(*(S.LeftChop(5) + TEXT("Idle")));   // U-76: a kit without the turn
 		if (S.StartsWith(TEXT("Unarmed.")) && !S.EndsWith(TEXT(".Idle"))) return FName(*(S.Left(S.Find(TEXT("."), ESearchCase::CaseSensitive, ESearchDir::FromEnd)) + TEXT(".Idle")));
 		if (S.StartsWith(TEXT("Unarmed.")) && S != TEXT("Unarmed.Stand.Idle")) return TEXT("Unarmed.Stand.Idle");
 		return NAME_None;

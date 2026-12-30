@@ -5,6 +5,7 @@ using Fbt;
 using Fbt.Compiler;
 using Fbt.Kernel;
 using Fdp.Core;
+using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Combat.Components;
@@ -90,6 +91,9 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13355</c> — the man he is stretchering to his vehicle (0 = none), and the step: 1 take, 2 seat him, 3 board.</summary>
             public long StretcherPacked;
             public byte StretcherStep;
+            /// <summary>⭐ <c>CE-13364</c> — getting him out of a wreck's seat: since when, and 1 once asked.</summary>
+            public byte ExtricateAsked;
+            public SimInstant ExtricateSince;
             public PickUpNodeParams Take;
             public LoadCasualtyNodeParams Load;
             public EmbarkNodeParams Board;
@@ -185,7 +189,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var status = TreatCasualtyNodes.Treat(world, self, casualty, treatFor, ref ws.Treating);
                 if (status == NodeStatus.Running) return NodeStatus.Running;
                 if (status == NodeStatus.Success && ws.Treated < byte.MaxValue) ws.Treated++;
-                if (status == NodeStatus.Success && WantsHim(world, p.Vehicle, casualty)) StartStretcher(ref ws, casualty, p.Vehicle);   // ⭐ CE-13355
+                if (status == NodeStatus.Success && WantsHim(world, p.Vehicle, casualty)) StartStretcher(ref ws, casualty, p.Vehicle, world);   // ⭐ CE-13355
                 ws.CasualtyPacked = 0;          // ⭐ treated, or he is gone: ask again — he is stabilised now, so the answer skips him
                 ws.FromCcs = 0;
                 ws.Treating = default;
@@ -332,7 +336,7 @@ namespace Hrot.AI.Behaviors.Brains
                 //   refuses a man someone else already holds, so the second goes on to the next.
                 if (Stabilised(world, man))
                 {
-                    StartStretcher(ref ws, man, p.Vehicle);
+                    StartStretcher(ref ws, man, p.Vehicle, world);
                     return true;
                 }
                 ws.CasualtyPacked = found[i].EntityId;
@@ -353,12 +357,30 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13355</c> — his vehicle is still here, carries no casualty yet, and the man is down and in nobody's hands.</summary>
         private static bool WantsHim(EntityRepository world, Entity vehicle, Entity casualty)
             => !vehicle.IsNull && world.IsAlive(vehicle) && world.IsAlive(casualty) && !EmergencyRunBehavior.CarriesCasualty(world, vehicle)
-               && !(world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(casualty));
+               && (!world.IsComponentTypeRegistered<IsEmbarkedTag>() || !world.HasComponent<IsEmbarkedTag>(casualty) || SeatedInAWreck(world, casualty, vehicle, out _));
 
-        private static void StartStretcher(ref MedicalResponseState ws, Entity casualty, Entity vehicle)
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — he sits in the seat of ANOTHER vehicle that is no ambulance (a crashed car): the medic
+        /// gets him out before he is carried. ⛔ Never a man in somebody's hands, nor one an ambulance already has.</summary>
+        private static bool SeatedInAWreck(EntityRepository world, Entity casualty, Entity ambulance, out Entity wreck)
+        {
+            wreck = Entity.Null;
+            if (!SeatedInAVehicle(world, casualty)) return false;
+            wreck = world.GetComponentRO<IsEmbarkedTag>(casualty).VehicleEntity;
+            return !wreck.IsNull && world.IsAlive(wreck) && !wreck.Equals(ambulance) && !Embarkation.IsPersonCarrier(world, wreck)
+                   && SupportCommandBehavior.ServiceOf(world, wreck)?.Service != Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance;
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — how long the medic works to get him out of his seat (s), and how long he waits for him to be out before he gives him up.</summary>
+        public const float ExtricateSeconds = 6f, ExtricateTimeoutSeconds = 12f;
+
+        /// <summary>The stretcher step before the three nodes: out of the wreck.</summary>
+        private const byte ExtricateStep = 9;
+
+        private static void StartStretcher(ref MedicalResponseState ws, Entity casualty, Entity vehicle, EntityRepository world)
         {
             ws.StretcherPacked = (long)casualty.PackedValue;
-            ws.StretcherStep = 1;
+            ws.StretcherStep = SeatedInAWreck(world, casualty, vehicle, out _) ? ExtricateStep : (byte)1;   // ⭐ CE-13364 — out of his seat first
+            ws.ExtricateSince = default; ws.ExtricateAsked = 0;
             ws.Take = new PickUpNodeParams { Casualty = casualty, Mode = CarryMode.Carried };   // ⭐ carried, as StretcherToVehicle's default
             ws.Load = new LoadCasualtyNodeParams { Vehicle = vehicle };
             ws.Board = new EmbarkNodeParams { Vehicle = vehicle };
@@ -368,6 +390,22 @@ namespace Hrot.AI.Behaviors.Brains
         private static NodeStatus Stretcher(ref MedicalResponseState ws, Entity self, EntityRepository world)
         {
             if (ws.StretcherStep == 1 && EmergencyRunBehavior.CarriesCasualty(world, ws.Load.Vehicle)) return NodeStatus.Failure;
+            if (ws.StretcherStep == ExtricateStep)
+            {
+                var man = new Entity((ulong)ws.StretcherPacked);
+                double now = world.SimulationTime;
+                if (ws.ExtricateSince <= 0d) ws.ExtricateSince = (SimInstant)Math.Max(now, 1e-3);
+                if (!SeatedInAWreck(world, man, ws.Load.Vehicle, out var wreck)) { ws.StretcherStep = 1; return NodeStatus.Running; }   // he is out
+                if (now - ws.ExtricateSince > ExtricateTimeoutSeconds) return NodeStatus.Failure;
+                Gestures.Set(world, self, GestureKind.Treating);
+                if (ws.ExtricateAsked == 0 && now - ws.ExtricateSince >= ExtricateSeconds)
+                {
+                    ws.ExtricateAsked = 1;
+                    Gestures.Set(world, self, GestureKind.None);
+                    world.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = man, Vehicle = wreck });   // the wreck's owner applies it, as PutDown's
+                }
+                return NodeStatus.Running;
+            }
             var step = ws.StretcherStep switch
             {
                 1 => CarryNodes.PickUp(ref ws.Take, self, world),

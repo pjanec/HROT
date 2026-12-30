@@ -100,6 +100,8 @@ public sealed class TrafficPack : INodeCapability, IDisposable
         }
         if (!context.World.IsComponentTypeRegistered<TrafficShadowFollow>())
             context.World.RegisterComponent<TrafficShadowFollow>();   // ⭐ R-3039 S1 — the follow's memory, on the body
+        if (!context.World.IsComponentTypeRegistered<Hrot.Map.Common.Components.LaneClosure>())
+            context.World.RegisterComponent<Hrot.Map.Common.Components.LaneClosure>();   // ⭐ CE-13364 — the lane the police closed
         if (!context.World.IsComponentTypeRegistered<Hrot.Map.Common.Components.CordonState>())
             context.World.RegisterComponent<Hrot.Map.Common.Components.CordonState>();   // ⭐ CE-13320 — the cordon the closure source reads
         // ⭐⭐ CE-13320 (PD-5, §22.2) — NO TRAFFIC INSIDE A POLICE CORDON: the cordon source joins the writer's list. ⛔ Never a second

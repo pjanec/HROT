@@ -328,7 +328,9 @@ namespace Hrot.AI.Behaviors.Brains
                     // ⭐ CE-13122 — a BOAT WAVE's group is a unit of boats, never an infantry squad: no squad SOP of its own (📌 sr-raid-opposed: the default squad SOP
                     //   reacted to the beach sentry — ReactToContact over BoatWave — gave the RHIBs a man's AdvanceTo / CombatPosture and they drifted back to the ship; the
                     //   men aboard keep their own squads' SOPs). Set at Superior, so the type's default cannot take it back.
-                    if (ShipToShore.IsWaveName(p.GroupName) && world.Bus.IsRegisteredManaged<AssignSopEvent>())
+                    // ⭐ CE-18114 (tutorial, the Living City showcase) — and a STATION's group is a car and its crew, no infantry squad either: 📌 lc-showcase-square — the squad SOP's SquadHold gave
+                    //   the police car CombatPosture over the HQ's EmergencyRun, it stopped in the open 170 m short and the ambulance behind drove into it. Its orders come from the HQ alone.
+                    if ((ShipToShore.IsWaveName(p.GroupName) || DroneStrikeGroups.IsStation(world, hq)) && world.Bus.IsRegisteredManaged<AssignSopEvent>())
                         world.Bus.PublishManaged(new AssignSopEvent { Entity = group, BehaviorName = Hrot.Map.Definitions.Behavior.BehaviorNames.InertSop, JsonParams = "{}", Origin = BehaviorOrigin.Superior });
                     if (p.Play.Length > 0 && world.Bus.IsRegisteredManaged<AssignBehaviorEvent>())
                         world.Bus.PublishManaged(new AssignBehaviorEvent { Entity = group, BehaviorName = p.Play, JsonParams = p.ParamsJson.Length > 0 ? p.ParamsJson : "{}", Origin = BehaviorOrigin.Superior });

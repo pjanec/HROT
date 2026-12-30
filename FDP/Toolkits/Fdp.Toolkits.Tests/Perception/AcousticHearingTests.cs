@@ -324,11 +324,27 @@ namespace Fdp.Toolkit.Tests.Perception
             Assert.Equal(heard ? 1 : 0, Solve(w, Vector3.Zero, viaRing ? null : walker));
         }
 
+        /// <summary>⭐⭐ <c>CE-13364</c> — a heard sound keeps its CLASS, all of them: the flag bits held three bits and the classes run to 11 (📐 a crash was heard as a tracked
+        /// engine, a flamethrower's roar as footsteps). And the class's bits touch no other field's. 🔴 Red-proof (compiles): the high bit dropped from <c>ClassBits</c>.</summary>
+        [Fact]
+        public void CE13364_EverySoundClass_SurvivesTheAnswersFlagBits()
+        {
+            foreach (var cls in Enum.GetValues<SoundSourceClass>())
+            {
+                int bits = AcousticPerception.ClassBits((byte)cls);
+                Assert.Equal((byte)cls, AcousticPerception.ClassOf(unchecked((short)bits)));
+                Assert.Equal((byte)cls, AcousticPerception.ClassOf(unchecked((short)(bits | AcousticPerception.KindMask | AcousticPerception.FamilyMask | AcousticPerception.ViaMask))));
+                Assert.Equal(0, bits & (AcousticPerception.KindMask | AcousticPerception.ViaMask | (0x7 << AcousticPerception.FamilyShift)));
+            }
+        }
+
         /// <summary>⭐⭐ <c>CE-2629</c> (Living City SD-2) — a CIVILIAN hears his own side's BLAST: a bomb frightens him whoever
         /// set it off; his own side's shots and steps stay no contact, and a SOLDIER still drops his own side's blast. The explainer gives the same verdict.
         /// 🔴 Red-proof: drop the civilian clause from <c>AcousticPerception.HisOwnSide</c> ⇒ the Neutral crowd never hears the Neutral bomber's blast.</summary>
         [Theory]
         [InlineData(true,  SoundSourceClass.Explosion, true)]
+        [InlineData(true,  SoundSourceClass.Crash, true)]        // ⭐ CE-13364 — a car crash too: the witness who calls it in
+        [InlineData(false, SoundSourceClass.Crash, false)]
         [InlineData(true,  SoundSourceClass.SmallArms, false)]   // ⛔ narrowed: a celebration's shots into the air frighten no guest
         [InlineData(true,  SoundSourceClass.Footsteps, false)]
         [InlineData(false, SoundSourceClass.Explosion, false)]

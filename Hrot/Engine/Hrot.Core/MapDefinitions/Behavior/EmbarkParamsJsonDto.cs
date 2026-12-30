@@ -27,6 +27,17 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ CE-13165 (Airborne §11.14) — the seat to take (0 = a passenger's; Driver, Gunner — CE-2176's <c>EmbarkNodeParams.Role</c>). Appended.</summary>
         [JsonPropertyName("role"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]   // a passenger's order reads as it did
         public Fdp.Toolkit.Behavior.Components.SeatRole Role;
+
+        /// <summary>⭐⭐⭐ <c>CE-13359</c> (R-4465) — HOW he goes, authored with the order. 🔒 User, 2026-12-30: <i>"as part of the order to get to the
+        /// weapons, the scenario can specify not just the speed but also the gait … it's part of the order. And the order ends when its objective is
+        /// reached. So when the weapon has been seated, the order was fulfilled, and the gait settings goes away."</i>
+        /// ⭐ <c>Upright</c> is the ordered dash: the under-fire reflex does not keep an upright move, so he RUNS to the gun instead of bounding
+        /// (up 3-5 s, prone, up again) — <i>"being pinned down, cannot defend because he has NOT REACHED THE GUN"</i>. ⚠ Its cost: he does not hit the
+        /// deck for a near miss either (the reflex's drop is in the same system); his brain still reacts (stress Break, FightFromCover).
+        /// ⭐ Default <c>Tactical</c> — an order that does not say keeps today's behaviour. The gait lives only as long as the order: it is passed with
+        /// that task's moves, so when the task ends the next task's own gait applies.</summary>
+        public Fdp.Toolkit.Behavior.Components.MoveGait Gait;
+
     }
 
     /// <summary>
@@ -60,6 +71,17 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Walking speed to it (m/s); 0 ⇒ the node's default.</summary>
         [JsonPropertyName("speed")]
         public float Speed;
+
+        /// <summary>⭐⭐⭐ <c>CE-13359</c> (R-4465) — HOW he goes, authored with the order. 🔒 User, 2026-12-30: <i>"as part of the order to get to the
+        /// weapons, the scenario can specify not just the speed but also the gait … it's part of the order. And the order ends when its objective is
+        /// reached. So when the weapon has been seated, the order was fulfilled, and the gait settings goes away."</i>
+        /// ⭐ <c>Upright</c> is the ordered dash: the under-fire reflex does not keep an upright move, so he RUNS to the gun instead of bounding
+        /// (up 3-5 s, prone, up again) — <i>"being pinned down, cannot defend because he has NOT REACHED THE GUN"</i>. ⚠ Its cost: he does not hit the
+        /// deck for a near miss either (the reflex's drop is in the same system); his brain still reacts (stress Break, FightFromCover).
+        /// ⭐ Default <c>Tactical</c> — an order that does not say keeps today's behaviour. The gait lives only as long as the order: it is passed with
+        /// that task's moves, so when the task ends the next task's own gait applies.</summary>
+        public Fdp.Toolkit.Behavior.Components.MoveGait Gait;
+
     }
 
     /// <summary>⭐ WS-6 (📄 docs/designs/weapons/DESIGN_Weapon_Systems.md §10) — the authored contract of the library <c>PackUpWeapon</c>: pack it up (Stowed), then step off it.</summary>

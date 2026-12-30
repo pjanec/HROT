@@ -214,5 +214,7 @@ namespace Fdp.Toolkit.Tkb.Domain
         /// <summary>⭐ <c>CE-4634</c> (DESIGN_Dragon, the ui NOTE's sound) — a great BEAST's roar and wingbeat (a dragon): heard while it flies, far; the
         /// listener's side plays the wingbeat by the wing pose and the roar on its own cues.</summary>
         Roar          = 10,
+        /// <summary>⭐ <c>CE-13364</c> — two hulls crashing into each other: a civilian of any side turns to it and may call the emergency services; it is no violence.</summary>
+        Crash         = 11,
     }
 }

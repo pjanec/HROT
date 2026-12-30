@@ -145,6 +145,7 @@ namespace Fdp.Toolkit.Perception.Signatures
 
             HearDoors(repo, ring);
             HearBreaks(repo, ring);   // ⭐ CE-4600 (B-3b, V-17) — a vehicle breaking a barrier is heard
+            HearCrashes(repo, ring);  // ⭐ CE-13364 — two hulls running into each other are heard
             HearGlass(repo, ring);    // ⭐ CE-5033 (glass windows D-8) — a pane shattering is heard
 
             // ⭐ CE-3315/CE-3316 — the world's count of this timeline's sounds and the newest of them, kept beside the ring (a checkpoint
@@ -190,6 +191,25 @@ namespace Fdp.Toolkit.Perception.Signatures
                 var e = Emission(repo, actor.IsNull ? d : actor, SoundKind.Movement, (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Footsteps, at, carry, ring.Now, 0L, 0);
                 if (actor.IsNull) e.Force = 0;
                 ring.Append(e);
+            }
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — how far a crash of two hulls is heard (m).</summary>
+        public const float CrashAudibleMetres = 200f;
+
+        /// <summary>⭐ <c>CE-13364</c> — a hull-to-hull contact (<see cref="Fdp.Toolkit.Combat.HitEffect.Collision"/>) is one sound: each hull is hit once, the one of the lower
+        /// index speaks for both. The people aboard are hit by the same effect and make none.</summary>
+        private static void HearCrashes(EntityRepository repo, SoundEmissionRing ring)
+        {
+            if (!repo.Bus.IsRegistered<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>()) return;
+            foreach (ref readonly var hit in repo.ReadEvents<Fdp.Toolkit.Combat.Events.DamageAssessedEvent>())
+            {
+                if (hit.Effect != Fdp.Toolkit.Combat.HitEffect.Collision || hit.IsRemote || !repo.IsAlive(hit.HitEntity) || !repo.HasComponent<SimTransform>(hit.HitEntity)) continue;
+                if (repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>() && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(hit.HitEntity)) continue;
+                if (repo.IsAlive(hit.Source) && hit.Source.Index < hit.HitEntity.Index) continue;
+                var p = repo.GetComponentRO<SimTransform>(hit.HitEntity).Position;
+                ring.Append(Emission(repo, hit.HitEntity, SoundKind.Movement, (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Crash, new System.Numerics.Vector3(p.X, p.Y, p.Z),
+                                     CrashAudibleMetres, ring.Now, TypeOf(repo, hit.HitEntity), 0));
             }
         }
 

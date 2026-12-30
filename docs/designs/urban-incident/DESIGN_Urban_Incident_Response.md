@@ -2262,6 +2262,8 @@ cordon's own report (unchanged) is what moves the incident on.*
 own civilian brain flees the blast instead of taking the cordon (📐 one walked 55 m away and stood, one stood idle by the car); and the DRIVER's seat is not a `PassengerBuffer`
 rider (one man counted of two). ⇒ a police-officer person type (a crew that obeys its commander) is a content decision — reported, not built.
 
+⭐ **A station's group has no infantry drill (CE-18114, tutorial, `2026-12-30`):** the group is created as TKB 302, whose type brings `BasicSquadSop`; at the hand-over it gets `InertSop` (`DroneStrikeGroupSystem`, the boat waves' rule). Its orders come from the HQ alone. Without it a drill replaced the vehicle's `EmergencyRun` mid-way (`lc-showcase-square`).
+
 ### 21.6b AS BUILT — CE-13355: the HQ starts the medics *(backend, `2026-12-30`; [handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Backend_Incident_Missing_Links.md); build-state: BUILT, its scenario ⛔ KNOWN RED on two mechanics outside the HQ)*
 
 ```mermaid
@@ -2397,6 +2399,15 @@ dies; the scene is secure with one man on a post; the medics come at ~125 s and 
 CCS at 235 s. ⛔ **KNOWN RED:** ① the ambulance with him aboard cannot LEAVE its scene-plan stand (152, 167) — its own-path exit move fails every ~3 s without
 moving; the same stand held the empty ambulance for ever in `ir-dispatch` before any of this work, while the police car drives the identical exit from its
 own stand ⇒ a defect of the stand / the run's exit, not of the hand-over · ② the walking man is not yet treated at the CCS.
+
+### 21.6f AS BUILT — CE-13364: the SMALL incident, and three fixes to the run *(drone, `2026-12-30`; [Everyday Calls §9](../city-life/DESIGN_Living_City_Everyday_Calls.md) owns it)*
+
+| | |
+|---|---|
+| a call of kind `TrafficAccident` | the picture's `Kind` sizes the answer: no cordon, no rendezvous, no staging, no helicopters; Assessing goes straight to Working; the police close ONE lane (`CloseLane`). Every other call: unchanged |
+| ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). Where SUMO runs the leg is passed at once; a vehicle SUMO refuses drives on by itself |
+| ⭐ a crew gets out only of an ambulance that STANDS | `OrderMedics` ordered them out of one that drove past its stand |
+| ⭐ within 4 m of its stand a vehicle stops | its move could still fail there and be retried round the block |
 
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 

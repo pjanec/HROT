@@ -1,0 +1,349 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "Kind": "macro",
+  "description": "What: Living City E1 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9; CE-13364) - a TRAFFIC ACCIDENT: a civilian car (key @FrontCar) and a pickup (@RearCar), each with a driver, drive in the town's traffic one behind the other along the anchor's heading. The car stops at @Stop, 38 m ahead; the pickup, driven by a man who did not see it stop, runs into it at 7.8 m/s: the car's driver is badly hurt, the pickup's can walk; with `burns` on at 9.5 m/s: the car is wrecked and burns (RamTarget with Accident 1: nobody meant it, no hostile act). Both stand as wrecks and everyone aboard is hurt. Place it in a car lane, facing the way the lane drives, 100 m or more before a junction. Nobody is called: a witness who hears the crash does it (PL-8). Judge: the pickup hits the car, both stop and stay, the traffic queues behind them. Fail: they pass each other, or a car drives on.",
+  "Anchor": {
+   "Position": [
+    0,
+    0,
+    0
+   ],
+   "Heading": 90
+  },
+  "Params": [
+   {
+    "Name": "burns",
+    "TypeId": "bool",
+    "Default": false
+   }
+  ]
+ },
+ "entities": {
+  "13364000-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     14,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1002
+   },
+   "EntityInfo": {
+    "Name": "Accident front car",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "FrontCar"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "13364000-0000-4000-8000-000000000011"
+    ],
+    "Seats": [
+     0
+    ]
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13364000-0000-4000-8000-000000000901",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "target": "@Stop",
+        "speed": 10,
+        "arrivalRadius": 3,
+        "roadUse": "InTraffic"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "13364000-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     14,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Front driver",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "FrontDriver"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13364000-0000-4000-8000-000000000001",
+    "Seat": 0
+   }
+  },
+  "13364000-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 106
+   },
+   "EntityInfo": {
+    "Name": "Accident pickup",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "RearCar"
+   },
+   "PassengerBuffer": {
+    "Count": 1,
+    "Passengers": [
+     "13364000-0000-4000-8000-000000000012"
+    ],
+    "Seats": [
+     0
+    ]
+   },
+   "MissionPlan": {
+    "PlanData": {
+     "activeTaskId": "00000000-0000-0000-0000-000000000000",
+     "tasks": [
+      {
+       "taskId": "13364000-0000-4000-8000-000000000921",
+       "executingEngine": "",
+       "behaviorName": "MoveToLocation",
+       "behaviorParams": {
+        "target": "@Beyond",
+        "speed": 12,
+        "arrivalRadius": 3,
+        "roadUse": "InTraffic"
+       },
+       "triggers": [
+        {
+         "type": "BehaviorFinished",
+         "params": ""
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "13364000-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     0,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Rear driver",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "RearDriver"
+   },
+   "IsEmbarkedTag": {
+    "Vehicle": "13364000-0000-4000-8000-000000000002",
+    "Seat": 0
+   }
+  },
+  "13364000-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     38,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Accident stop",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "Stop"
+   }
+  },
+  "13364000-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     56,
+     0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8816
+   },
+   "EntityInfo": {
+    "Name": "Accident beyond",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "Beyond"
+   }
+  },
+  "13364000-0000-4000-8000-000000000005": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Accident",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Accident",
+      "startActive": true
+     },
+     "when": {
+      "$type": "TaskFinished",
+      "Unit": {
+       "NetworkId": 0,
+       "Ref": "13364000-0000-4000-8000-000000000001"
+      },
+      "Task": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "13364000-0000-4000-8000-000000000002",
+        "behavior": "RamTarget",
+        "params": {
+         "Target": "@FrontCar",
+         "Speed": 7.8,
+         "Accident": 1
+        }
+       }
+      }
+     ]
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13364000-0000-4000-8000-000000000006": {
+   "TkbIdentity": {
+    "TkbType": 8861
+   },
+   "EntityInfo": {
+    "Name": "Accident, hard",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "Trigger",
+    "Params": {
+     "common": {
+      "title": "Accident, hard",
+      "startActive": false
+     },
+     "when": {
+      "$type": "TaskFinished",
+      "Unit": {
+       "NetworkId": 0,
+       "Ref": "13364000-0000-4000-8000-000000000001"
+      },
+      "Task": 1
+     },
+     "do": [
+      {
+       "act": "Order",
+       "args": {
+        "target": "13364000-0000-4000-8000-000000000002",
+        "behavior": "RamTarget",
+        "params": {
+         "Target": "@FrontCar",
+         "Speed": 9.5,
+         "Accident": 1
+        }
+       }
+      }
+     ],
+     "delay": 0.1
+    },
+    "Origin": "Superior"
+   },
+   "ParamBindings": {
+    "Bindings": {
+     "Behavior.Params.common.startActive": "burns"
+    }
+   }
+  }
+ }
+}

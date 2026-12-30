@@ -393,7 +393,7 @@ namespace Fdp.Toolkit.Terrain
                 fraction *= ArmourShare(ArmorModel.ArmourFor(platform, face));
             }
             float max = MathF.Max(1f, repo.GetComponentRO<Health>(target).Max);
-            repo.Bus.Publish(new DamageAssessedEvent { HitEntity = target, TotalDamage = fraction * max, Effect = HitEffect.Kinetic, Source = source });
+            repo.Bus.Publish(new DamageAssessedEvent { HitEntity = target, TotalDamage = fraction * max, Effect = HitEffect.Collision, Source = source });
         }
 
         private static float MassOr(EntityRepository repo, Entity e, float otherwise)

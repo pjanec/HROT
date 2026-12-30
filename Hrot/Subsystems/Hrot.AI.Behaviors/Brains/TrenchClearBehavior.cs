@@ -51,6 +51,8 @@ namespace Hrot.AI.Behaviors.Brains
         public Vector3 ApproachAt, ApproachSide;
         public SimInstant ApproachSince;
         public Vector3 Corner, Leg, HoldAt, Behind, Toward;
+        /// <summary>⭐ The heading (unit, flat) of the leg he came by, from the corner back toward him — the hold and the file's stack lie ON it.</summary>
+        public Vector3 Back;
         public byte AtEnd, Corners;
         public SimInstant StepAt;
 
@@ -130,18 +132,21 @@ namespace Hrot.AI.Behaviors.Brains
         public const byte GrenadeUndecided = 0, GrenadeToThrow = 1, GrenadeThrowing = 2, GrenadeThrown = 3, GrenadeDone = 4;
 
         /// <summary>⭐ Stage B — the file's steps in the trench (Trench Fighting §4: File → HoldAtCorner → Grenade → Advance → File … → Cleared).</summary>
-        public const byte StepAsk = 0, StepToCorner = 1, StepHold = 2, StepCornerGrenade = 3, StepRound = 4, StepCleared = 5;
+        public const byte StepAsk = 0, StepToCorner = 1, StepHold = 2, StepCornerGrenade = 3, StepRound = 4, StepCleared = 5, StepAskBack = 6;
         /// <summary>How far along the trench (m) #1 looks for the next corner; how far short of it he holds; how far round it he goes.</summary>
         public const float AheadMetres = 40f, RoundMetres = 3f;
-        /// <summary>⭐ How far short of the corner (m) the file holds while #2's grenade goes round it: just past an M67's lethal radius (~5 m,
-        /// <c>GrenadeRules.LethalRadius</c>). ⛔ WAS 1.5 m — 📐 front-trench-clear: on its ~67° bends the friend check (rightly) refused every throw with #1
-        /// 3.4 m from the burst, and the file rounded the corners ungrenaded (the R1 realism rows red).</summary>
-        public const float HoldShortMetres = 6f;
+        /// <summary>⭐ How far short of the corner (m), back along the leg he came by, the file holds while #2's grenade goes round it: past an M67's lethal
+        /// radius. 📐 MEASURED (front-trench-clear, a logged run): <c>GrenadeRules.LethalRadius</c> of the M67 is 7.6 m by the fragment law, not the 5 m
+        /// assumed — ⛔ WAS 1.5 m, then 6 m: the friend check (rightly) refused every corner throw, and the file rounded the corners ungrenaded.</summary>
+        public const float HoldShortMetres = 9f;
         /// <summary>A step not reached in this long is given up (s); a corner count past this ends the clear.</summary>
         public const double StepTimeoutSeconds = 40.0;
         public const int MaxCorners = 12;
         /// <summary>The corner ask's site.</summary>
         public const int CornerSite = 0x13049002;
+        /// <summary>⭐ The back-leg ask's site: <see cref="TrenchCornersNear"/> from #1, for the heading of the leg he came by — <see cref="TrenchAhead"/> never answers
+        /// it ("never back by the leg he came", CE-13043). 📐 logged: without it the hold and the throwing point lay 2.5 m off the trench, on the surface.</summary>
+        public const int BackSite = 0x13049003;
 
         private static readonly SquadHsmShell s_shell = new(TrenchClearManeuver.BuildTransitionTable(), TrenchClearManeuver.PhaseAborted);
 
@@ -257,7 +262,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (p.GrenadeStep == GrenadeThrowing)
                     return new MemberOrder { Kind = MemberOrderKind.FireAtPoint, Point = p.Aim, Mount = p.Mount, Rounds = 1, RoleId = role, Speed = speed };
             }
-            if (phase == TrenchClearManeuver.PhaseInTrench && p.Step != StepAsk && p.Step != StepCleared)
+            if (phase == TrenchClearManeuver.PhaseInTrench && p.Step != StepAsk && p.Step != StepAskBack && p.Step != StepCleared)
             {
                 if (p.Step == StepCornerGrenade && member == p.Thrower)
                 {
@@ -268,10 +273,11 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 // ⭐ the file along the boards, never over the edge (KeepToWorks, CE-6605): #1 leads (to his hold point short of the corner, then round it),
                 //   #2 close behind him, the rest where #1 stood when he asked
+                // ⭐ the file stacks behind #1 ON the leg it came by: #2 a metre behind him (he throws from there), the rest StackMetres apart — past
+                //   the grenade's lethal radius while it goes round, then up to the corner behind #1 as he rounds it
                 Vector3 to = rank == 0 ? (p.Step == StepRound ? p.Corner + p.Leg * RoundMetres : p.HoldAt)
-                           : rank == 1 ? (p.Step == StepRound ? p.HoldAt : p.Behind)
-                           : p.Behind;
-                if (rank == 1 && p.Step == StepCornerGrenade) to = p.ThrowFrom;
+                           : p.Step == StepRound ? StackPoint(ref p, rank - 1)
+                           : StackPoint(ref p, rank);
                 return new MemberOrder { Kind = MemberOrderKind.AdvanceTo, Point = to, Speed = speed, RoleId = role, ArrivalRadius = rank == 0 ? 1f : 2f, KeepToWorks = 1 };
             }
             if (phase == TrenchClearManeuver.PhaseEntering && p.BayCount > 0
@@ -432,8 +438,19 @@ namespace Hrot.AI.Behaviors.Brains
                     var span = answer.GetSpanRO();
                     if (!PickCorner(ref p, span[..Math.Clamp(answer.Count, 0, span.Length)], at)) { Next(ref p, ref ws, in ctx, StepCleared); return; }
                     p.Behind = at;
-                    var approach = Flat2(p.Corner - at);
-                    p.HoldAt = Vector3.Distance(p.Corner, at) > HoldShortMetres + 0.5f ? p.Corner - approach * HoldShortMetres : at;
+                    Next(ref p, ref ws, in ctx, StepAskBack);   // the heading of the leg he came by, from the trench graph
+                    return;
+                }
+                case StepAskBack:
+                {
+                    // ⭐ the hold point ON the leg he came by (the trench's own line), even when he stands nearer the corner (he steps back). ⛔ WAS back along
+                    //   the line from HIM to the corner — 📐 logged on front-trench-clear: #1 1.2 m off the centre line, 9 m along that skew ended 2.3 m off
+                    //   the trench and he climbed out and walked the top to it
+                    float reach = Flat(p.Corner - at) + 3f;
+                    if (!SquadManeuverRunner.AskTerrainAll(ref ws, in ctx, TrenchCornersNear.BlueprintId, BackSite, reach, lead, p.Corner, out var near)) return;
+                    var span = near.GetSpanRO();
+                    BackLeg(ref p, span[..Math.Clamp(near.Count, 0, span.Length)], at);
+                    p.HoldAt = p.Corner + p.Back * HoldShortMetres;
                     Next(ref p, ref ws, in ctx, StepToCorner);
                     return;
                 }
@@ -458,6 +475,13 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
+        /// <summary>The file's stack spacing behind #1 on the leg (m), and the most a stack runs back past the hold (m).</summary>
+        public const float StackMetres = 1.5f, StackMaxMetres = 7f;
+
+        /// <summary>⭐ Where the man of rank <paramref name="rank"/> stands behind the hold point, on the leg the file came by (rank 0 = the hold itself).</summary>
+        public static Vector3 StackPoint(ref TrenchClearParams p, int rank)
+            => rank <= 0 ? p.HoldAt : p.HoldAt + p.Back * MathF.Min(1f + StackMetres * (rank - 1), StackMaxMetres);
+
         private static void Next(ref TrenchClearParams p, ref SquadPlayState ws, in SquadPlayContext ctx, byte step)
         {
             p.Step = step;
@@ -481,12 +505,13 @@ namespace Hrot.AI.Behaviors.Brains
             var back = Flat2(lead - corner);
             var on = Flat2(p.Toward - corner);
             int leg = -1; float bestDot = float.MinValue;
+            p.Back = back;   // until the back-leg ask answers (StepAskBack): toward him
             for (int i = 0; i < answers.Length; i++)
             {
                 if (Flat(new Vector3(answers[i].PositionX, answers[i].PositionY, answers[i].PositionZ) - corner) > 0.75f) continue;
                 var h = Fdp.Toolkit.Terrain.TrenchSections.DecodeHeading(answers[i].SignatureToken);
                 var hv = new Vector3(h.X, h.Y, 0f);
-                if (Vector3.Dot(hv, back) > 0.7f) continue;   // the leg he came by
+                if (Vector3.Dot(hv, back) > 0.7f) continue;   // the leg he came by (TrenchAhead does not answer it — StepAskBack does)
                 float d = Vector3.Dot(hv, on);
                 if (d > bestDot) { bestDot = d; leg = i; }
             }
@@ -496,6 +521,22 @@ namespace Hrot.AI.Behaviors.Brains
             if (leg >= 0) { var h = Fdp.Toolkit.Terrain.TrenchSections.DecodeHeading(answers[leg].SignatureToken); p.Leg = new Vector3(h.X, h.Y, 0f); }
             else p.Leg = default;
             return true;
+        }
+
+        /// <summary>⭐ The leg he came by, from a <see cref="TrenchCornersNear"/> answer: at the corner's vertex, the leg whose heading points most toward him. No answer
+        /// there (he stands at the vertex itself) keeps the heading toward him. No allocation.</summary>
+        public static void BackLeg(ref TrenchClearParams p, ReadOnlySpan<EqsResult> answers, Vector3 lead)
+        {
+            var toward = Flat2(lead - p.Corner);
+            float best = 0.3f;
+            for (int i = 0; i < answers.Length; i++)
+            {
+                if (Flat(new Vector3(answers[i].PositionX, answers[i].PositionY, answers[i].PositionZ) - p.Corner) > 0.75f) continue;
+                var h = Fdp.Toolkit.Terrain.TrenchSections.DecodeHeading(answers[i].SignatureToken);
+                var hv = new Vector3(h.X, h.Y, 0f);
+                float d = Vector3.Dot(hv, toward);
+                if (d > best) { best = d; p.Back = hv; }
+            }
         }
 
         /// <summary>⭐ HoldAtCorner → Grenade (Trench Fighting §4, CB-67…70): EVERY corner — #2 throws a FRAGMENTATION grenade (the backend note: a stun round a shallow bend stuns the file) from where he stands
@@ -514,11 +555,13 @@ namespace Hrot.AI.Behaviors.Brains
                 }
             if (slot < 0) return false;
             var aim = p.Corner + p.Leg * RoundMetres + new Vector3(0f, 0f, 0.3f);   // an END (no leg on): the end bay itself
-            var from = p.HoldAt - Flat2(p.Corner - p.HoldAt) * 1f;
+            var from = StackPoint(ref p, 1);
+            // ⭐ where every man WILL stand at the bang — his stack point on the leg (as the room drill judges by its stack points), never where he happens
+            //   to be: 📐 some of the file were still crowding the entry near the corner
             Span<Vector3> men = stackalloc Vector3[Fdp.Core.CommandHierarchy.UnitRoster.Capacity];
             int n = 0;
             for (int i = 0; i < ctx.Roster.Count && n < men.Length; i++)
-                if (ctx.Live(i, out var m)) men[n++] = i == slot ? from : ctx.At(m);
+                if (ctx.Live(i, out _)) men[n++] = i == slot ? from : StackPoint(ref p, RankOf(in ctx, i));
             var query = Fdp.Toolkit.World.WorldQuery.Of(ctx.World);
             var scratch = new System.Collections.Generic.List<Fdp.Toolkit.World.TraceCrossing>();
             if (!GrenadeCheck.SafeFor(query, warhead, aim, men[..n], scratch)) return false;
