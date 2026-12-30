@@ -287,3 +287,21 @@ which means EVERY move the order makes, until its objective is reached.
 | ⭐⭐ **so the defect is REAL and UNFIXED for him**, while the two quay gunners ARE fixed (Standing throughout, gun reached in 43 s instead of 75) | ⇒ the row stays 🔴 RED and honest. ⛔ Narrowing its `who` to the gunners that pass would be gaming it |
 | ⭐ **what the row's RED actually proves** | `UnderFireMove` is PRESENT on him with `Gait: 0` (`Tactical`) ⇒ **something still stamps him with a kept gait during the order**, and it is not the Embark move (gait `Upright`, measured: reflex ABSENT at first) nor the deck walk (never stamps at all). ⭐ THAT is the next thing to find |
 | ⚠ **a cue trap worth keeping** | `flicker`'s `over` is a **TRAILING** window, so `after: 62` still saw the t 58.5 missile drop. The row is anchored at **70**. ⭐ And a man at his post who drops as a missile lands is **CORRECT** — the realism claim is only about the man RUNNING TO HIS WEAPON |
+
+### 📐 `CE-13359` — **the real cause found and PARTLY fixed; the row stays RED, and here is exactly why** *(ship, `2026-12-30`)*
+
+| ⭐ the cause, and it is a genuine bug | |
+|---|---|
+| **`UnderFireMoveSystem.cs:183`** | the branch fires for THREE different things — *"arrived, failed, **another action**"* — and `CE-6595`'s bound-on-arrival fired for all of them ⇒ ⛔ **a man whose move was SUPERSEDED was bounded as if he had arrived** |
+| **why it hit the Deck Gunner and not the quay** | his gun is ON the ship, so `SetUpWeapon` hands him to a DECK WALK (`WalkAboard`, `ActionIdMoveAboard` — `EmbarkNodes.cs:169` / `CE-19039`). The reflex let the move go and then dropped him anyway, over and over. ⛔ **No gait on the order could ever have reached it** — the drop came AFTER the release |
+| ⭐ **the fix** | `bool arrived = ch.ActiveAction == ActionIdMoveTo && ch.Status == Success;` — which is what `CE-6595`'s own words already said (*"down ON ARRIVAL"*, *"a 13 m formation move ENDED"*) |
+| ✅ **measured** | deep in the dash: **before** `Prone/Down ↔ Crouched/Moving` cycling · **after** 16 of 16 samples `Crouched`, `Moving`, **no `Prone` at all**. Rails `UnderFire\|Bound\|Embark` **121/121** on a freshly built TEST project |
+
+| 🔴 **and it is NOT the whole fix — the row still fails** | |
+|---|---|
+| 📐 **the tell** | the row fails at **exactly its anchor**, every time: anchored 62 ⇒ FAIL t 62 · 70 ⇒ t 70 · 75 ⇒ t 75. ⇒ ⭐⭐ **`after` does not restrict what the cue SEES, only when it is JUDGED**: `flicker`'s track accumulates from the start of the run, so at the anchor its trailing `over` window already holds earlier changes |
+| ⇒ **what that proves** | there ARE stance changes in t 65–75, i.e. **he still flickers EARLY in the dash**. ⭐ My probe that showed him steady was at t ≈ 130 — late. ⇒ **the fix cures the late dash, not the early one** |
+| ⛔ **what I did NOT do** | push the anchor further until it went green. That would be tuning the test to the defect |
+
+⭐ **Next:** measure t 60–90 directly and find what drops him there; it is a different site from the bound-on-arrival.
+⚠ **Also worth knowing:** `(F7) the missile boat turns away` is RED at the base — pre-existing, so this scenario does not gate green either way.

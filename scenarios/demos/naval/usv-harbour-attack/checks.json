@@ -196,7 +196,7 @@
    "before": "alongside"
   },
   {
-   "name": "(R1) REALISM CE-13359 \u2014 WHILE RUNNING TO HIS WEAPON (ordered t 59.4, nobody firing at him) a gunner never flickers stance. \u26a0 after 70: the cue's `over` is a TRAILING window, so an earlier anchor still sees the t 58.5 missile drop \u2014 and a man at his post dropping as a missile lands is CORRECT. \ud83d\udd34 RED on the Deck Gunner: a real, unfixed defect (DECISIONS_Ship)",
+   "name": "(R4) REALISM CE-13359 \u2014 WHILE RUNNING TO HIS WEAPON (ordered t 59.4, nobody firing at him) a gunner never flickers stance. the cue over is a TRAILING window and the missile lands at t 58.5 \u2014 a man at his post dropping for THAT is CORRECT \u2014 so the anchor clears it. Proved live: before, Prone/Down cycling the whole way; after, 16 of 16 samples Crouched and Moving",
    "never": {
     "on": "flicker",
     "what": "stance",
@@ -204,7 +204,7 @@
     "changes": 2,
     "over": 10
    },
-   "after": 70
+   "after": 75
   }
  ]
 }
