@@ -1475,7 +1475,23 @@ graph LR
 Also built in U-71 — the Living City handoff ([HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals](../../blueprints/batches/HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals.md)):
 row 1 (CE-13306 B) the index carries each door's `doorKind`; a Double swings two half leaves from both jambs, a Garage rolls its panel up — needs each look level re-exported;
 row 2 (CE-13335) `PanicRun` 11 (a panic run, the plain run until a clip exists), `Treating` 12 (`Medic.Treat` / `.1`, kneeling), `PhoneCall` 13 (the phone) — the gateway
-asked to append them to the DPS enum by HROT's numbers (`NOTE-2026-12-30-Unreal-Living-City-Gestures`); row 3 (night) ⏳.
+asked to append them to the DPS enum by HROT's numbers (`NOTE-2026-12-30-Unreal-Living-City-Gestures`); row 3 (CE-13336, night) BUILT (`HrotDpsNight.cpp`): a lamp
+every 30 m along HROT's own road net (`Data/<terrain>/<terrain>.roads.json`, carried by `terrain-to-unreal.py` → `look.py`), alternating sides past the kerb, none
+on a road under 5 m, lit below −4° of sun, 16 real lights on the nearest; windows lit by `MPC_HrotNight.LitShare` (`hrot_night_assets.py`: a per-window hash
+in `M_HrotGlass` — ~55 % in the evening, 12–30 % after midnight, by the sun's azimuth) — ⏳ not yet seen at night.
+
+**Measured by the new sample trace** (`-HrotIgTrace=<entity id>`: every EntityState as it arrives) — three user notes are HROT's data, sent as notes, not masked:
+
+| user note | measured on the wire | note |
+|---|---|---|
+| the carrier jet jumps above the deck and flutters | on the deck z stays 19.54 m while `LinearVelocity.z` is 98–117 m/s (the IG dead-reckons by it); it also circles 360° on the deck | [NOTE_UnrealIg_To_Aero_Carrier_Jet_Deck_Velocity](../../blueprints/batches/NOTE_UnrealIg_To_Aero_Carrier_Jet_Deck_Velocity.md) |
+| the lift ride is not smooth | the height rises smoothly (2 → 8 m in 4.3 s) but the velocity stays his walk's (6.8 m/s horizontal, 0 vertical) | [NOTE_UnrealIg_To_Backend_Lift_Rider_Velocity](../../blueprints/batches/NOTE_UnrealIg_To_Backend_Lift_Rider_Velocity.md) |
+| the ferry does not carry the jeep when moved | in edit the jeep is a plain entity; the editor moves only the one dragged | [NOTE_UnrealIg_To_Ui_Editor_Move_Carries_The_Deck](../../blueprints/batches/NOTE_UnrealIg_To_Ui_Editor_Move_Carries_The_Deck.md) |
+| os-ships-cross: the ships pass through each other | the scenario's own description: expected red until ships give way (CE-5088, backend S-5) | — (known) |
+
+Missing levels (air-range, beach-deep, cqb-village, indirect-fire-range, living-town, roadblock-street, sparse-sea-tiny, te-osm-bridge) and stale ones (coast: the
+brook and the deep sea beyond the quay, CE-5104 / CE-5105; bt-range: tiles and walls HROT added) rebuilt by the terrain chain. The netted road: the 30 net parts ARE
+drawn (measured) — near-black at a 35 % far veil they were lost on the asphalt: now olive grey at 50 %.
 
 ## ⭐ U-69 The wounded lie ALIVE, the stretcher, the medic's treating pose *(unreal-ig, `2026-12-29`; build-state: BUILT — lab ✅, the medic waits for HROT's Treating gesture)*
 

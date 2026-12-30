@@ -536,6 +536,15 @@ void UHrotDpsWorld::OnState(const FHrotDpsSample& S)
 	else { E.BlendStart = -1; E.Shown = HrotDpsMotion::Extrapolate(K, Clock.Now(R)); }
 	E.SampleReal = R;
 	E.Track = K;
+	{   // U-71: -HrotIgTrace=<entity id> logs every EntityState sample of that entity as it arrives (the wire's own numbers) - to tell HROT's data from ours
+		static int32 TraceId = [] { int32 Id = 0; FParse::Value(FCommandLine::Get(), TEXT("HrotIgTrace="), Id); return Id; }();
+		if (TraceId != 0 && D.EntityId == TraceId)
+		{
+			const FRotator Rt = FQuat(K.Q).Rotator();
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("TRACE %d t %.3f P (%.2f %.2f %.2f) V (%.2f %.2f %.2f) A (%.2f %.2f %.2f) ypr (%.1f %.1f %.1f) W (%.3f %.3f %.3f) WDot (%.3f %.3f %.3f) bank %.3f"),
+				D.EntityId, K.T, K.P.X, K.P.Y, K.P.Z, K.V.X, K.V.Y, K.V.Z, K.A.X, K.A.Y, K.A.Z, Rt.Yaw, Rt.Pitch, Rt.Roll, K.W.X, K.W.Y, K.W.Z, K.WDot.X, K.WDot.Y, K.WDot.Z, double(D.Bank));
+		}
+	}
 	// DIAGNOSTIC ONLY (never corrects the orientation: the client shows HROT's data as sent): a PERSON that ARRIVES tilted - from the wire's quaternion, before any client transform
 	if ((E.bHasPerson || E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson) && R - E.TiltLoggedAt >= 10.0)
 	{
@@ -1007,6 +1016,7 @@ void UHrotDpsWorld::OnWeather(const FHrotDpsSample& S)
 	{
 		FHrotSkyIn Sky;
 		Sky.SunElevationDeg = D.SunElevationDeg; Sky.SunAzimuthDeg = D.SunAzimuthDeg;
+		NightSunEl = D.SunElevationDeg; NightSunAz = D.SunAzimuthDeg; bHaveSun = true;   // U-71: the night look's sun
 		Sky.MoonElevationDeg = D.MoonElevationDeg; Sky.MoonAzimuthDeg = D.MoonAzimuthDeg; Sky.MoonIllumination = D.MoonIllumination;
 		Sky.CloudOctasTotal = D.CloudOctasTotal; Sky.CloudOctasAbove = D.CloudOctasAbove; Sky.CloudBaseM = D.CloudBaseM;
 		Sky.VisibilityM = D.VisibilityM; Sky.FogTopM = D.FogTopM; Sky.FogVisibilityM = D.FogVisibilityM;
@@ -3969,7 +3979,7 @@ void UHrotDpsWorld::Tick(float)
 		ApplyFlight(E, float(Dt));
 		if (E.bJet || E.JetComp.IsValid() || E.bPersonBurning != E.bShownBurning || (!E.bFlamerLook && E.bHasPerson && !E.bFlamerChecked)) { ApplyFlame(E); E.bFlamerChecked = true; }
 	}
-	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickLiquids(); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); TickWaves(Placed); TickWakes(Placed, float(Dt)); TickOpenings(Placed); }
+	{ CSV_SCOPED_TIMING_STAT(HrotDps, StreamsSpots); DrawStreams(Placed); TickLiquids(); TickSpots(Placed); TickWallMarks(Placed); TickHouseFires(Placed); TickClouds(Placed, float(Dt)); TickWaves(Placed); TickWakes(Placed, float(Dt)); TickOpenings(Placed); TickNight(); }
 	TickFlyOuts(R);
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Movers); TickMovers(R); }
 	{ CSV_SCOPED_TIMING_STAT(HrotDps, Gizmos); SendGizmoView(R);   // U-18z
@@ -4225,7 +4235,9 @@ void UHrotDpsWorld::DefaultLife()
 			// stand-ins (no model of their own yet): 132 the 60 m small ship - the 64 m feeder; 2001 the urban APC - the VAB; 107 the M109 - the Leclerc's
 			// hull and turret (a tracked gun); 155 Foxhound - the M-ATV; 143 AAV7 - the VAB; 177 the news van - the city van
 			{ 132, TEXT("Boats/DA_Ship_Coaster") }, { 2001, TEXT("DA_FR_VAB_Green") }, { 107, TEXT("DA_FR_Leclerc_Green") }, { 155, TEXT("DA_MRAP_MATV") },
-			{ 143, TEXT("DA_FR_VAB_Green") }, { 177, TEXT("DA_City_vehicle01_Van") } };
+			{ 143, TEXT("DA_FR_VAB_Green") }, { 177, TEXT("DA_City_vehicle01_Van") },
+			// 428 the police helicopter, 429 the news helicopter (CE-13296, lc-new-types): both H135-class like the air ambulance - the EC 135 for now
+			{ 428, TEXT("DA_Air_EC135") }, { 429, TEXT("DA_Air_EC135") } };
 		for (const TPair<int64, const TCHAR*>& T : Routed)
 			if (!KitsByType.Contains(T.Key))
 			{
