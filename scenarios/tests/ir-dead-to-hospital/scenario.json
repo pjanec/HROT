@@ -1,0 +1,199 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: an ambulance carries TWO WOUNDED and ONE DEAD MAN to the town hospital on living-town. Judge: all three leave the ambulance \u2014 the wounded are admitted to BEDS, the body is taken in as DEAD ON ARRIVAL and takes NO bed. \u2b50 CE-13354 (R-4462). \ud83d\udd12 User: \"i think they should be taken to hospital for simplicity (no special coroner service with different car and body bags)\". \u26d4 SUPERSEDES C4 'the dead stay for police' \u2014 bodies used to lie on the scene forever."
+ },
+ "entities": {
+  "956b12da-59b9-4fd7-b33e-bd566d1c0035": {
+   "SimTransform": {
+    "Position": [
+     55.0,
+     55.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Town Hospital",
+    "ForceId": "Friend"
+   }
+  },
+  "dc912875-a658-4dfc-8783-e0c8931c31e2": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Casualty P2",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 45,
+    "Max": 100
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0
+   },
+   "IsEmbarkedTag": {
+    "VehicleEntity": "bf919451-4722-422c-972a-a778120ed395",
+    "Seat": 0
+   }
+  },
+  "bf919451-4722-422c-972a-a778120ed395": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 176
+   },
+   "EntityInfo": {
+    "Name": "Ambulance 1",
+    "ForceId": "Friend"
+   },
+   "PassengerBuffer": {
+    "Passengers": [
+     "dc912875-a658-4dfc-8783-e0c8931c31e2",
+     "581ded0a-68d2-45a7-acbc-84d26f9aca58",
+     "33744155-b4ed-497c-b532-148f57aed80c"
+    ],
+    "Count": 3
+   },
+   "Behavior": {
+    "Name": "EmergencyRun",
+    "Origin": "Superior",
+    "Params": {
+     "Rvp": [
+      150.0,
+      150.0,
+      0
+     ],
+     "Stand": [
+      150.0,
+      150.0,
+      0
+     ],
+     "ExitRoad": [
+      150.0,
+      150.0,
+      0
+     ],
+     "Home": [
+      55.0,
+      55.0,
+      0
+     ],
+     "CalledIn": 1,
+     "Speed": 10
+    }
+   }
+  },
+  "581ded0a-68d2-45a7-acbc-84d26f9aca58": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "Casualty P1",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 20,
+    "Max": 100
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0
+   },
+   "IsEmbarkedTag": {
+    "VehicleEntity": "bf919451-4722-422c-972a-a778120ed395",
+    "Seat": 0
+   }
+  },
+  "33744155-b4ed-497c-b532-148f57aed80c": {
+   "SimTransform": {
+    "Position": [
+     150.0,
+     150.0,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 200
+   },
+   "EntityInfo": {
+    "Name": "The Dead Man",
+    "ForceId": "Friend"
+   },
+   "Health": {
+    "Current": 0,
+    "Max": 100
+   },
+   "InjuryThresholds": {
+    "WoundedBelow": 0.6,
+    "IncapacitatedBelow": 0.3,
+    "BleedPerSecond": 0.0
+   },
+   "IsEmbarkedTag": {
+    "VehicleEntity": "bf919451-4722-422c-972a-a778120ed395",
+    "Seat": 0
+   }
+  }
+ }
+}
