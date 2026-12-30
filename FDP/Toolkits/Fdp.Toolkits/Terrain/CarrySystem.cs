@@ -257,15 +257,35 @@ namespace Fdp.Toolkit.Terrain
             }
             ref readonly var at = ref repo.GetComponentRO<SimTransform>(e);
             Quaternion atRot = at.Rotation;
-            if (at.Position.AsVector3 != pos || atRot != rot)   // written only when it moved (a paused world re-stamps nothing — CE-1480 G4's rule)
+            var was = at.Position.AsVector3;
+            if (was != pos || atRot != rot)   // written only when it moved (a paused world re-stamps nothing — CE-1480 G4's rule)
             {
                 ref var t = ref repo.GetComponentRW<SimTransform>(e);
                 t.Position = pos;
                 t.Rotation = rot;
             }
+            if (_dt > 0f && RidesALift(repo, e)) LiftVelocity(repo, e, (pos - was) / _dt);
             Placed++;
             if (stance && kinds && Upright(repo, e, stance, kinds)) Jolts.Check(repo, _world, e, frame, pos, repo.SimulationTime);   // ⭐ CE-3763 — a hard stop, a low bridge
             return true;
+        }
+
+        /// <summary>⭐ <c>CE-3929</c> (unreal-ig's NOTE, <c>mb-lift-ride</c> live: <i>"almost teleported … nothing smooth"</i>) — a man RIDING A LIFT moves only by the carry (his step writes
+        /// nothing in <see cref="Fdp.Toolkit.Navigation.LiftRide.Ride"/>), so his velocity is the car's: the carry's own move of him this tick. 📐 Before: his last walk's 6.8 m/s sideways, 0 up,
+        /// for the whole ride — the IG dead-reckoned by it, slid him sideways, lagged him in height and snapped. ⚠ Read from his placement, never the car's <c>SimVelocity</c>
+        /// (a car TYPE may carry none, TrackMotionSystem). ⛔ Only a lift ride: a man walking on a moving deck writes his own motion.</summary>
+        private static bool RidesALift(EntityRepository repo, Entity e)
+            => repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(e)
+               && repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(e) is { Kind: Fdp.Toolkit.Navigation.TraversalKind.Lift, Phase: Fdp.Toolkit.Navigation.LiftRide.Ride };
+
+        /// <summary>A jump larger than this (m/s) is a re-seat, not motion — no velocity is made of it.</summary>
+        public const float LiftVelocityCapMps = 20f;
+
+        private void LiftVelocity(EntityRepository repo, Entity e, Vector3 v)
+        {
+            if (!_velocities || !repo.HasComponent<SimVelocity>(e) || v.LengthSquared() > LiftVelocityCapMps * LiftVelocityCapMps) return;
+            ref var sv = ref repo.GetComponentRW<SimVelocity>(e);
+            sv.Linear = v; sv.Angular = Vector3.Zero;
         }
 
         /// <summary>⭐ CE-3763 — the carry meets the world: hard stops and low bridges knock a standing rider down (Vehicles_With_Decks §5o).</summary>
