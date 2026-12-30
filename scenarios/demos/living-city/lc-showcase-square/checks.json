@@ -123,9 +123,9 @@
    "name": "the police report the scene secure",
    "on": "field",
    "who": "Dispatch",
-   "path": "IncidentPicture.State",
+   "path": "IncidentPicture.Secure",
    "op": "==",
-   "value": "Working",
+   "value": 1,
    "after": "the call reaches the HQ"
   },
   {

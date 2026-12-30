@@ -63,3 +63,16 @@ With §1 and CE-18111 out of the way the HQ sends the vehicles to the right plac
 ## 7. The variant terrain
 
 `assets/terrain/demo-city-roads` is a copy of `demo-city`'s net and ground (1.6 MB, as `demo-city-green` is) plus `roads.json`. Pointing at demo-city's files instead was tried and fails in the scenario harness: a node stages only the terrain's own folder.
+
+## 8. The first scored run *(`2026-12-30`, regression harness, 480 s sim, no step faults)*
+
+10 of 18 rows green; one of them falsely, so **9**. Green: the ram, the blast, the fire, the hurt and the prone, the call (55 s), both launches. Red:
+
+| row | |
+|---|---|
+| the first police car is lost at **88 s** | as §6, in the harness too |
+| no beacon and siren, never, on the first police car | `ir-dispatch` has them; fits §6 item 3: it never drives in traffic |
+| neither the police car nor the ambulance reaches its stand | |
+| the fire engine, medics, news helicopter, the fire out at the end | your CE-13355, 13356, 13357 |
+
+⚠ `IncidentPicture.State` reached *Working* at 445 s with no policeman on scene, by the timeout. A scenario that checks *Working* for "secure" passes for the wrong reason; the showcase checks `Secure` now.
