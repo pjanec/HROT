@@ -198,6 +198,33 @@ namespace Hrot.AI.Behaviors.Brains
             return Standing(world, e);
         }
 
+        /// <summary>⭐ <c>CE-13364</c> — how far beside a vehicle's line a wreck still blocks it, and how much room it leaves before one (m, centre to centre); how hard it brakes (m/s²).</summary>
+        public const float WreckBesideM = 3.5f, WreckRoomM = 7f, WreckBrake = 4f;
+
+        /// <summary>
+        /// ⭐ <c>CE-13364</c> — a wreck stands in front of <paramref name="vehicle"/>, inside the distance it needs to stop. 📐 <c>pl-witness</c>: a police car drove at 10 m/s into a car
+        /// the bomb had wrecked beside its stand. Only wrecks: a queue is the traffic's.
+        /// </summary>
+        public static bool WreckAhead(EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>() || !world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.Health>()) return false;
+            var t = world.GetComponentRO<SimTransform>(vehicle);
+            var f = Vector3.Transform(Vector3.UnitX, t.Rotation);
+            var way = Vector2.Normalize(new Vector2(f.X, f.Y));
+            var here = new Vector2(t.Position.X, t.Position.Y);
+            float speed = world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(vehicle) ? world.GetComponentRO<SimVelocity>(vehicle).Linear.Length() : 0f;
+            float reach = WreckRoomM + speed * speed / (2f * WreckBrake);
+            foreach (var e in Wrecks(world))
+            {
+                if (e == vehicle || !IsWreck(world, e)) continue;
+                var at = world.GetComponentRO<SimTransform>(e).Position;
+                var d = new Vector2(at.X, at.Y) - here;
+                float along = Vector2.Dot(d, way);
+                if (along > 0f && along <= reach && MathF.Abs(d.X * way.Y - d.Y * way.X) <= WreckBesideM) return true;
+            }
+            return false;
+        }
+
         private static bool Standing(EntityRepository world, Entity e)
             => !world.IsComponentTypeRegistered<SimVelocity>() || !world.HasComponent<SimVelocity>(e) || world.GetComponentRO<SimVelocity>(e).Linear.LengthSquared() < 0.25f;
 
