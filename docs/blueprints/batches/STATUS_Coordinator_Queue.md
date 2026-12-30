@@ -11,6 +11,8 @@ related-designs:
 Decisions that need the user go to `DECISIONS_Coordinator.md` and the row is SKIPPED, never guessed.
 
 ## 1. Now
+⭐ **`2026-12-30` 12:20 — R-4465** (user): [ship: CE-13359](HANDOFF_Coordinator_To_Ship_Run_To_Weapon_Drops_Prone.md) — a man running to his weapon drops prone and rises again with no fire on him (`usv-harbour-attack`, a gangway run); cause from the brain journal first.
+
 ⭐ **`2026-12-30` 12:04 hourly check** — merged behaviors 4, drone 6; checks OK. behaviors: realism steer row 1 (a grenade at EVERY corner before it is rounded) and row 2's basis ("in the trench" = the fighting-position marker); **CE-13358 started** with the user's two active-defender cases (Trench Fighting §9.3a: the fight heard down the trench; an attacker behind him) — TrenchAlert + FaceHeard for trench positions. drone: **CE-13334 DONE** (`call: auto | none` on the three attack macros, `ce13334-call-none` 2/2). ship: hand-back, every row green, SMOKE 78/78 — idle (CE-16039 recorded, not built). Idle: ship, ui, terrain. ⏳ USER: nothing open.
 
 ⭐ **`2026-12-30` 11:30 — R-4464** (user): [TrenchDefend → behaviors](HANDOFF_Coordinator_To_Behaviors_TrenchDefend.md) (CE-13358, after the realism steer) — defenders fight inside the trench; `front-trench-defend`; `front-trench-clear` against a living defence; the supported-assault scenario DROPPED; `front-trench-assault` reworded as outcomes (behaviors' lean). ⏳ USER: nothing open.
