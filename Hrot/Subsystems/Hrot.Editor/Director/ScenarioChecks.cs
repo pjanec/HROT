@@ -137,6 +137,10 @@ namespace Hrot.Editor.Director
         public float Max { get; init; } = 180f;
         /// <summary><c>bearing</c>: the distance to that unit is at most this (m); null = any.</summary>
         public float? WithinM { get; init; }
+        /// <summary>⭐ <c>CE-13049</c> (the trench realism steer row 3) — <c>blast</c>: the burst counts only when a live unit named <see cref="VictimsWho"/>
+        /// stood within <see cref="VictimsWithinM"/> of its point when it burst (hurt or not) — <c>never</c> it says "no friend in its radius".</summary>
+        public string? VictimsWho { get; init; }
+        public float VictimsWithinM { get; init; }
         /// <summary><c>bearing</c>: the distance to that unit is at least this (m); null = any.</summary>
         public float? BeyondM { get; init; }
         /// <summary><c>share</c>: the state cue whose share of the window's time is judged.</summary>
@@ -1525,7 +1529,7 @@ namespace Hrot.Editor.Director
             JsonNode? value = null;
             string? inVehicle = null, of = null, how = null, throughText = null, notThrough = null;   // ⭐ CE-13146
             float min = 0f, max = 180f; bool minGiven = false, maxGiven = false, atLeastGiven = false;
-            float? withinM = null, beyondM = null; double atLeast = 5d;
+            string? victimsWho = null; float victimsWithin = 0f; float? withinM = null, beyondM = null; double atLeast = 5d;
             CheckCue? inner = null, gateCue = null;
             string? pointKey = null, edge = null, door = null; System.Numerics.Vector2? fromPoint = null; double growBy = 0d;   // ⭐ CE-13290 (§25)
             foreach (var (k, v) in o)
@@ -1657,6 +1661,13 @@ namespace Hrot.Editor.Director
                     case "quantifier": quantifier = v?.ToString() ?? "any"; break;
                     case "elements":
                         if (v is JsonValue ev && ev.TryGetValue<int>(out var en) && en >= 1) elements = en; else problems.Add($"{where}: elements is an integer >= 1");
+                        break;
+                    case "victims":   // ⭐ CE-13049 — {"who": names, "within": m}: only the bursts with such a unit that near
+                        if (v is not JsonObject vo || vo["who"]?.ToString() is not { Length: > 0 } vw
+                            || vo["within"] is not JsonValue vwv || !vwv.TryGetValue<double>(out var vwd) || vwd <= 0d || vwd > ConditionBook.VictimsReachMetres
+                            || vo.Count != 2)
+                        { problems.Add($"{where}: victims is {{\"who\": names, \"within\": m (0..{ConditionBook.VictimsReachMetres})}}"); break; }
+                        victimsWho = vw; victimsWithin = (float)vwd;
                         break;
                     case "where":
                         if (v is not JsonObject w) { problems.Add($"{where}: where is an object"); break; }
@@ -1929,9 +1940,10 @@ namespace Hrot.Editor.Director
             if (where_.Count > 0 && on is not ("shot" or "blast" or "field")) problems.Add($"{where}: where filters a shot or a blast row (or, on a field cue, the elements of a * path)");
             if (where_.Count > 0 && on == "field" && !(path ?? "").Contains(".*.", StringComparison.Ordinal)) problems.Add($"{where}: where on a field cue filters the elements of a path with a * part");
             if (hit != null && on != "shot") problems.Add($"{where}: hit belongs to a shot cue");
+            if (victimsWho != null && on != "blast") problems.Add($"{where}: victims belongs to a blast cue");
             return new CheckCue { Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Men = men,
                                  Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
-                                 In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
+                                 In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }
     }
 }
