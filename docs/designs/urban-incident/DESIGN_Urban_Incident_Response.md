@@ -2438,7 +2438,7 @@ sequenceDiagram
   HQ->>T: Take(ambulance 2)
   T-->>HQ: a free place kept for its service, else one kept for nobody
   HQ->>A: EmergencyRun, its own Rvp and Stand
-  Note over HQ,A: called in: Take answers the SAME place
+  Note over HQ,A: called in: the same order again, so the same places; a second trip: Take answers the place it holds
 ```
 
 | decision | why |

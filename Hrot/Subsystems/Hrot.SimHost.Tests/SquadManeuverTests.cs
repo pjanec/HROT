@@ -6148,7 +6148,7 @@ namespace Hrot.SimHost.Tests
         /// <summary>
         /// ⭐⭐ <c>CE-13370</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6g) — two ambulances and two police cars: every one its own stand and its own waiting place, at least
         /// 12 m apart, the first of each service on the stand it always had; called in, an ambulance gets the SAME places again; an answer too near another is nobody's place.
-        /// 🔴 Red-proofs (compiling): Take answers the first place of the service whoever holds it ⇒ two share one · the places not kept ⇒ the call-in sends it elsewhere.
+        /// 🔴 Red-proofs (compiling): Take answers the first place of the service whoever holds it ⇒ two share one · the held place not looked up ⇒ a second trip takes another one.
         /// </summary>
         [Fact]
         public void CE13370_EveryVehicle_HasItsOwnStand_AndItsOwnWaitingPlace()
@@ -6190,6 +6190,8 @@ namespace Hrot.SimHost.Tests
             Assert.Contains(runs.Take(2), r => Vector3.Distance((Vector3)r.Stand, ambulanceStand) < 0.1f);
             Assert.Contains(runs.Skip(2), r => Vector3.Distance((Vector3)r.Stand, policeStand) < 0.1f);
 
+            Assert.Equal((0, 0), (runs[0].CalledIn, runs[1].CalledIn));   // both wait
+            Assert.Equal((1, 1), (p.OrdersTo(ambulance1, BehaviorNames.EmergencyRun), p.OrdersTo(ambulance2, BehaviorNames.EmergencyRun)));
             // the scene is secure: both ambulances are called in, each to the places it had
             foreach (var v in all) Running(p, v, BehaviorNames.EmergencyRun);
             Drive(p, police1, (Vector3)runs[2].Stand); Drive(p, police2, (Vector3)runs[3].Stand);
@@ -6203,10 +6205,18 @@ namespace Hrot.SimHost.Tests
             for (int i = 0; i < 2; i++)
             {
                 var again = RunTo(p, all[i]);
-                Assert.Equal(1, again.CalledIn);
+                Assert.Equal((2, 1), (p.OrdersTo(all[i], BehaviorNames.EmergencyRun), again.CalledIn));
                 Near((Vector3)runs[i].Stand, again.Stand, "the same stand");
                 Near((Vector3)runs[i].Rvp, again.Rvp, "the same waiting place");
             }
+
+            // a vehicle sent a second time (an ambulance back from the hospital) takes the place it had, not another one; a full table gives none
+            var table = new Fdp.Toolkit.Squad.Command.IncidentPlaces();
+            table.Add(Vector3.Zero, Fdp.Toolkit.Squad.Command.IncidentPlaces.Any, 0f);
+            table.Add(new Vector3(20f, 0f, 0f), Fdp.Toolkit.Squad.Command.IncidentPlaces.Any, 12f);
+            Assert.False(table.Add(new Vector3(25f, 0f, 0f), Fdp.Toolkit.Squad.Command.IncidentPlaces.Any, 12f));
+            var service = Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance;
+            Assert.Equal((0, 0, 1, -1), (table.Take(7, service), table.Take(7, service), table.Take(8, service), table.Take(9, service)));
         }
 
         /// <summary>
