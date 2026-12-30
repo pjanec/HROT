@@ -557,3 +557,35 @@ separable: this one is the LOOK, that one is the DISTANCE, and the distance one 
 | ✅ **measured after** | `0.98 m → 0.00 m`, and he still boards (`pc-side-climb` 4/4) |
 
 ⚠ **Two defects looked like one on camera** — ⭐ **where the climb STARTS** (`CE-16042`, fixed) and **where it ENDS** (`CE-16039`, the 16 m / 80 m run to a seat far along a hull, **still open**).
+
+### 🔵 `CE-16039` — **the climb ENDS at the seat, which is why a man flies 80 m up a long hull** *(ship, `2026-12-30`; `build-state: READY-TO-BUILD`)*
+
+⭐ `CE-16042` fixed where the climb STARTS. ⛔ This is where it ENDS, and it is the other half of the same thing the user saw.
+
+#### ⭐⭐ The cause, measured
+
+📐 `CarrySystem.cs:161` — `StartOverSide(repo, p, start, pos)` — and **`pos` is the SEAT POSE** (`EmbarkedStateSystem.SeatPose`, `CarrySystem.cs:137`).
+⇒ 🔒 **the crossing is a straight line from the water to the seat.** ⭐ On a speedboat the seat is at her side, so it looks right; ⛔ on a **130 m hull
+whose seat is 80 m along**, the man climbs out of the water and **flies the length of the ship** — the *"16 m / 80 m flight"* of the tracker row.
+⚠ The crossing is deliberately retargeted each tick (the boat moves), so this is by design, not a slip.
+
+```mermaid
+graph LR
+  W["man in the water"] -->|"OverSide crossing — TODAY: straight to the seat"| S["his seat, 80 m along the hull"]
+  W -->|"⭐ PROPOSED: climb to the rail beside him"| R["the rail / boarding point, at deck height"]
+  R -->|"then WALK, by the existing aboard machinery"| S
+```
+
+#### ⭐⭐⭐ The lean — **split it by whether men can WALK ABOUT aboard her, a test that already exists**
+
+| her kind | the test | the climb ends at |
+|---|---|---|
+| ⭐ a walkable ship (a framed deck) | `VehicleCabins.Of(repo, vehicle) != null` — ⭐ it already means *"a vehicle men walk about in"* (`VehicleCabins.cs:27`, `PathsAboard`) | ⭐⭐ **the RAIL beside him** (`Embarkation.BoardingPointForSeat`, built and unwired for exactly this — `CE-16039`'s own seam), then the EXISTING aboard-walking takes him to his seat |
+| ⭐ a small boat (no walkable deck) | the same test, null | ⛔ **unchanged** — the seat, as today. 📐 All three points coincide there, so there is nothing to fix |
+
+| why this shape | |
+|---|---|
+| ⭐⭐ **it changes nothing where nothing is wrong** | a speedboat keeps today's behaviour exactly ⇒ `pc-side-climb` 4/4 must stay 4/4 |
+| ⭐⭐ **it reuses two existing seams** | the walk-about test, and `BoardingPointForSeat`, which was built, railed and KEPT UNWIRED awaiting this decision |
+| ⚠ **the risk it carries** | he becomes a walking passenger mid-crossing: the handover from `LinkTraversal` to aboard-walking is the part to design carefully, and `StandUpAboard` (`CE-3759`) is the precedent to copy |
+| ⛔ **what I did NOT measure** | whether the 130 m hull in `pc-side-climb` actually has `PathsAboard`. ⇒ **first step of the build: measure that**, because if she has no walkable deck the lean's own test says "unchanged" and the fix must be different |

@@ -9,20 +9,23 @@ related-designs:
 -->
 # STATUS — ship lane queue
 
-## 1. Now
+## 1. Now — ⭐ **IDLE, waiting for a handoff** *(`2026-12-30`)*
 
-**Batch: `CE-13349` incendiary + `CE-13350` the house goes out** — 📄 [REPORT](REPORT_Ship_Fire_Response_And_Incendiary.md)
+⭐ Batch **`CE-13349` + `CE-13350`** handed back: 📄 [REPORT](REPORT_Ship_Fire_Response_And_Incendiary.md) · **SMOKE 77 / 78, 0 VOID, 62 min**
+(the one red, `ua-rpg-window`, **measured PRE-EXISTING** at base `706b850284`).
 
 | row | state |
 |---|---|
-| **CE-13349** a small incendiary | ✅ **DONE** (`002cf984ec`, rail `ab03278718`) |
-| **CE-13350** water outside · stand 15 m · the monitor's aim | ✅ **DONE** (`e5deec1a90`) — **the house goes OUT**, `ir-fire-response` 7/7 |
-| **CE-13331** FireResponse | ✅ DONE — `ir-blast-fire` restored to backend's 6/6 |
-| **CE-13332** rescue first | 🟡 4/5 — the carry row is **drone's** now (STEER, same as their CE-15038) |
-| **CE-13348** hospital admission | 🟡 rail-proved 6/6, scenario red — DECISIONS_Ship §2 |
+| **CE-13349** a small incendiary | ✅ **DONE** — and its premise re-verified: the 8 kg charge kills the man at t 3.25 s, the incendiary does not |
+| **CE-13350** water outside · stand 15 m · the monitor's aim | ✅ **DONE** — **the house goes OUT** (`ir-fire-response` 7/7) |
+| **CE-13331** FireResponse | ✅ **DONE** — `ir-blast-fire` back to backend's 6/6 |
+| **CE-13332** rescue first | 🟡 `ir-fire-rescue` **4 / 5** — the one red is the carry order, **drone's `CE-15038`** |
+| **CE-13348** hospital admission | 🟡 rail-proved 6/6, scenario red — [DECISIONS_Ship §2](DECISIONS_Ship.md) |
 
-⭐ **SMOKE** running at hand-back (tree `e5deec1a90`, `artifacts/smoke-ce13350/run.log`).
-⚠ **Parked:** CE-16038, CE-16039, CE-16028/29/30.
+⚠ **Read before trusting any of my earlier rows:** the REPORT's correction table — one malformed `health` cue produced a false green, a phantom
+regression and a wrong explanation for both. ⭐ **A cue row that cannot be red-proved is not evidence.**
+
+⚠ **Parked** (take when the queue is empty): CE-16038, CE-16039, CE-16028/29/30.
 
 ## 2. Previous batch — DONE
 

@@ -33,7 +33,7 @@ related-designs:
 | `fw-fire-engine-monitor` · `fw-hose-douses-house` (T-1, the water path's own) | PASS · PASS |
 | `tracker-counts.py --check` · `rulings-check.py` · `mermaid-check.mjs` | OK (5462 rows) · **910 / 910** · **55 / 55** |
 | `design-digest.py --check` | ⚠ 3 reds, all `docs/projects/FDP/**` from the coordinator merge (`CE-13274`) — ⛔ not files I touched |
-| **SMOKE** (R-4443) | running at hand-back, tree `e5deec1a90` — see the status |
+| **SMOKE** (R-4443) | ✅ **77 / 78 PASS, 0 VOID, 62 min** (tree `e5deec1a90`). ⭐ The one red, `ua-rpg-window` 4/5, is **PRE-EXISTING**: the same row fails at the pre-batch base `706b850284` in a clean worktree |
 
 ## The findings worth keeping
 
@@ -44,3 +44,18 @@ related-designs:
 | ⭐⭐ **`exists` and `health` do NOT see a passenger** | two of my rows were vacuous green. The honest observable is `aboard` → not `aboard`. Noted to aero and drone |
 | ⭐ **R-3130 in practice** | a working fire service put the fire out at 31 s, so backend's *"spreads up the stair"* (34.25 s) could not fire. ⛔ The behaviour was not bent — the two claims got one scenario each, with a NOTE to backend |
 | ⭐ **a drifted constant deleted, not synced** | the EQS template's `MonitorStreamMps = 32f` against the catalogue's 24.3: its only user was the filter this row drops |
+
+## ⛔⛔ A correction I owe the record — FOUR claims of mine were wrong, and ONE malformed cue caused three of them
+
+⭐ `ir-fire-rescue`'s survival row read `{"on":"health","is":"alive"}`; the `health` cue takes **`below`**, a fraction of max. ⇒ it never meant what its
+name said, and the grammar gate did not catch it.
+
+| I claimed | truth |
+|---|---|
+| *"4 / 5, the man survives"* (`edfad6514a`) | ⛔ the row was never a true green |
+| *"the man dies again — a regression"* | ⛔ **withdrawn**: he was always alive |
+| *"the cause is a stale binary"* | ⛔ **a guess, and wrong** — it was the cue. ⚠ I offered a mechanism I had not measured, inside a note correcting myself |
+| *"§1's premise is suspect"* | ⛔ **over-corrected**: re-measured, it HOLDS (charge ⇒ dead at t 3.25 s, incendiary ⇒ alive) |
+
+⭐ **The habit that found it, worth keeping:** run the scenario with the CAUSE REMOVED — the row still failed with **no incendiary in the scenario at
+all**. ⇒ 🔒 **a cue row that cannot be red-proved is not evidence.**
