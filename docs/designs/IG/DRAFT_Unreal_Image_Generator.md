@@ -1478,7 +1478,7 @@ row 2 (CE-13335) `PanicRun` 11 (a panic run, the plain run until a clip exists),
 asked to append them to the DPS enum by HROT's numbers (`NOTE-2026-12-30-Unreal-Living-City-Gestures`); row 3 (CE-13336, night) BUILT (`HrotDpsNight.cpp`): a lamp
 every 30 m along HROT's own road net (`Data/<terrain>/<terrain>.roads.json`, carried by `terrain-to-unreal.py` → `look.py`), alternating sides past the kerb, none
 on a road under 5 m, lit below −4° of sun, 16 real lights on the nearest; windows lit by `MPC_HrotNight.LitShare` (`hrot_night_assets.py`: a per-window hash
-in `M_HrotGlass` — ~55 % in the evening, 12–30 % after midnight, by the sun's azimuth) — ⏳ not yet seen at night.
+in `M_HrotGlass` — ~55 % in the evening, 12–30 % after midnight, by the sun's azimuth) — ✅ live `2026-12-30` (test-town at 22:30: lamps on at sun −6.6°, 42 % of windows lit; 600 cd / 18 m after the first look read as floodlights); the windows' glow not yet seen up close.
 
 **Measured by the new sample trace** (`-HrotIgTrace=<entity id>`: every EntityState as it arrives) — three user notes are HROT's data, sent as notes, not masked:
 
