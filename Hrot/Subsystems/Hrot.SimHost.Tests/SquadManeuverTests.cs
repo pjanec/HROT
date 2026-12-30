@@ -5837,6 +5837,34 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-15042</c> (IR-26, SD-13) — a police call NEAR A PATROLLING CAR sends THAT car: a patrol car on its beat (a bare police car the HQ adopted,
+        /// running <c>CityPatrol</c> from above) is free for the HQ — a beat is a move, the CE-5047 ruling's own example — so it gets the run and the station's
+        /// stock is not touched. 🔴 Red-proofs (compiling): <c>CityPatrol</c> out of the move list ⇒ the car is busy and the station launches · the bare-car
+        /// branch of <c>KindOf</c> dropped ⇒ no police car is found.
+        /// </summary>
+        [Fact]
+        public void CE15042_ACallNearAPatrollingCar_SendsThatCar_NotTheStationsStock()
+        {
+            var p = Headquarters();
+            EmergencyTypes(p);
+            var repo = p.S.Repo;
+            var station = Station(p, CallPoliceStation, CallPoliceCar, new Vector3(0f, 200f, 0f));
+            var car = repo.CreateEntity();
+            repo.AddComponent(car, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (Fdp.Core.TkbTypeId)CallPoliceCar });
+            repo.AddComponent(car, new SimTransform { Position = Blast + new Vector3(0f, -150f, 0f), Rotation = System.Numerics.Quaternion.Identity });
+            if (!repo.IsComponentTypeRegistered<BehaviorState>()) repo.RegisterComponent<BehaviorState>();
+            repo.AddComponent(car, new BehaviorState { Origin = BehaviorOrigin.Superior, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.CityPatrol) });   // on its beat
+            Join(p, car);
+            Assert.Equal(SupportAsset.Police, SupportCommandBehavior.KindOf(repo, car));
+
+            Ask(p, Fdp.Toolkit.Squad.Command.RequestKind.Police, Blast);
+            SceneTimesOut(p);
+            p.Ticks(8);
+            Assert.Equal(1, p.OrdersTo(car, BehaviorNames.EmergencyRun));          // ★ THAT car leaves its beat
+            Assert.Equal(0, p.OrdersTo(station, BehaviorNames.StationLaunch));      // the stock is not touched
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-13315</c> — a Police call takes a police car and a police station, never an ambulance. 🔴 Red-proof (compiles): <c>KindOf</c> answering
         /// Ambulance for every emergency vehicle ⇒ no police car is found (and no order).
         /// </summary>

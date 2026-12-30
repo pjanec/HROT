@@ -351,6 +351,11 @@ namespace Hrot.AI.Behaviors.Brains
             return true;
         }
 
+        /// <summary>⭐ <c>CE-15042</c> — a police or ambulance CAR that is not in a unit (a patrol car on its beat): ⛔ not a unit, not an aircraft, not a station.</summary>
+        public static bool BareCar(EntityRepository world, Entity e)
+            => !SquadManeuverRunner.IsUnit(world, e) && ServiceOf(world, e)?.Service is EmergencyService.Police or EmergencyService.Ambulance
+               && !DroneStrikeGroups.IsStation(world, e) && !IsAircraft(world, e);
+
         /// <summary>⭐ <c>CE-13357</c> — an aircraft (a rotorcraft): never a road run's vehicle.</summary>
         public static bool IsAircraft(EntityRepository world, Entity v)
             => Fdp.Toolkit.Motion.Locomotions.Of(world, v) == LocomotionClass.Rotorcraft;
@@ -441,7 +446,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var g = roster.SubordinateEntities[i];
                 if (g.IsNull || !world.IsAlive(g) || KindOf(world, g) != kind) continue;
-                var v = VehicleOf(world, g);
+                var v = BareCar(world, g) ? g : VehicleOf(world, g);   // ⭐ CE-15042 — an adopted patrol car is its own vehicle
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || CommandOrders.Busy(world, self, v) || OnFireMission(world, v) || JustOrdered(world, self, v)) continue;
                 if (IsAircraft(world, v)) continue;   // ⭐ CE-13357 — a road run is a CAR's: the police helicopter is the police too, but it watches (Helicopters)
                 if (!world.HasComponent<SimTransform>(v)) { if (best.IsNull) best = v; continue; }
@@ -511,7 +516,10 @@ namespace Hrot.AI.Behaviors.Brains
             var here = world.GetComponentRO<SimTransform>(self).Position;
             foreach (var e in world.Query().With<Fdp.Toolkit.Replication.Components.TkbIdentity>().With<EntityInfo>().With<SimTransform>().Build())
             {
-                if (e.Equals(self) || world.GetComponentRO<EntityInfo>(e).ForceId != force || !CombatLife.IsAlive(world, e) || !DroneStrikeGroups.IsStation(world, e)) continue;
+                // ⭐ CE-15042 — its stations AND its own emergency CARS on the street (a patrol car on its beat, no commander): 📐 the HQ never had them, so a call
+                //   near a patrolling car was answered from a station's stock (ir-patrol)
+                if (e.Equals(self) || world.GetComponentRO<EntityInfo>(e).ForceId != force || !CombatLife.IsAlive(world, e)
+                    || !(DroneStrikeGroups.IsStation(world, e) || BareCar(world, e))) continue;
                 if (world.IsComponentTypeRegistered<UnitSubordinate>() && world.HasComponent<UnitSubordinate>(e)
                     && !world.GetComponentRO<UnitSubordinate>(e).Commander.IsNull) continue;
                 var at = world.GetComponentRO<SimTransform>(e).Position;
@@ -748,6 +756,7 @@ namespace Hrot.AI.Behaviors.Brains
             BehaviorHash.FromName(BehaviorNames.InfantrySquadMove), BehaviorHash.FromName(BehaviorNames.PersonMove),
             BehaviorHash.FromName(BehaviorNames.PlatformMove), BehaviorHash.FromName(BehaviorNames.AirPlatformMove),
             BehaviorHash.FromName(BehaviorNames.PlatoonConvoy), BehaviorHash.FromName(BehaviorNames.PlatformConvoy),
+            BehaviorHash.FromName(BehaviorNames.CityPatrol),   // ⭐ CE-15042 — a beat is a move: the HQ re-tasks a patrolling car (IR-26, the CE-5047 ruling's "a patrol")
         };
 
         /// <summary>
@@ -786,6 +795,8 @@ namespace Hrot.AI.Behaviors.Brains
             if (SquadManeuverRunner.IsUnit(world, a) && DroneTeamBehavior.IsDroneTeam(world, a)) return SupportAsset.DroneHq;   // ⭐ CE-13023 — before GroundUnit
             if (DroneStrikeGroups.IsStation(world, a)) return SupportAsset.EmergencyStation;   // ⭐ CE-13315 — before the drone post
             if (CombatTkb.TryGetTemplate(world, a, out var hqType) && Fdp.Toolkit.Motion.DroneHqs.IsDronePost(hqType)) return SupportAsset.DroneHq;   // the post (⛔ not an emergency station, CE-13294)
+            if (BareCar(world, a))   // ⭐ CE-15042 — a car of the service standing alone in the roster (a patrol car the HQ adopted)
+                return ServiceOf(world, a)!.Service == EmergencyService.Ambulance ? SupportAsset.Ambulance : SupportAsset.Police;
             if (SquadManeuverRunner.IsUnit(world, a) && VehicleOf(world, a) is var vehicle && !vehicle.IsNull
                 && ServiceOf(world, vehicle)!.Service is EmergencyService.Ambulance or EmergencyService.Police or EmergencyService.Fire or EmergencyService.News)   // ⭐ CE-13315 — before GroundUnit
                 return ServiceOf(world, vehicle)!.Service switch
