@@ -27,6 +27,44 @@ HQ cannot send it — ⛔ not a defect, and nothing refuses an order (`CE-15038`
 
 ⇒ ⭐ **Lean: A**, because it needs no code and uses only mechanisms now measured to work. ⛔ Not built unasked: it changes what `ir-patrol` demonstrates, which is coordinator's row to shape.
 
+## 9. `CE-13334` (WC-5) — the user chose the "starts active" switch; ⛔ **MEASURED: IT DOES NOT DISARM THIS TRIGGER**
+
+**Status: ⏳ OPEN — built up to the point where one measurement stopped it (drone, `2026-12-30`). Nothing committed; the macros are back as they were.**
+
+🔒 User, `2026-12-30`: *"go with the starts active switch on the trigger"* (R-4463).
+
+| ⭐ what WORKS, measured | |
+|---|---|
+| ⭐⭐ **binding a BOOL macro param onto a non-link slot** — and the engine told me how | ⛔ `"startActive": "^call"` is refused LOUDLY at load: *"holds '^call' in a Boolean slot — only link slots bind a '^' value … bind it with ParamBindings (\"Behavior.Params.common.startActive\": \"call\")"*. ⭐ Done exactly that |
+| ⭐⭐ **existing macro users are unchanged** | `ir-bomb-macros` **6/6** with the param declared (`call`, default `true`) and the binding in place — its four calls still reach the HQ |
+
+| ⛔ what STOPS it | |
+|---|---|
+| ⭐⭐⭐ **`startActive: false` does not stop the macro's Emergency-call trigger from firing** | 📐 **measured with a LITERAL `false` in the macro — no parameter in play, one variable** — and the call still reached the HQ (a `never` row on `by: "Emergency call", target: "Emergency dispatch"` went red) |
+
+⇒ ⛔ **The chosen mechanism's premise is unverified at the point it matters.** ⚠ Candidates, none measured: the macro EXPANDER drops `common.startActive`;
+the objective host RE-ARMS a disarmed trigger; or `startActive` is honoured only on some objective kinds. ⭐ **The next step is one query, not a guess:** load the
+scenario in the headless editor and read the trigger's own objective state (`GET /entities/{id}/brain`) — the instrument that settled `CE-15038`…`CE-15041`.
+
+⚠ **I did not build around it** (e.g. a second mechanism to switch the call off): the user chose this one, and a workaround would be exactly the duplicate the
+ruling against two implementations forbids.
+
+## 10. `CE-13316` — THE HQ SENDS ONLY CARS ON ITS ROSTER, SO A PATROLLING CAR CANNOT BE SENT
+
+**Status: ⏳ OPEN — a design call, measured `2026-12-30`, not guessed.**
+
+⭐ **The fact:** the dispatch HQ answers a call from the vehicles its STATION holds (`DroneStock` → `FreeVehicle`). ⭐ An AUTHORED patrol car is not in that stock, so the
+HQ cannot send it — ⛔ not a defect, and nothing refuses an order (`CE-15038` refuted).
+⚠ **The consequence for IR-26:** *"a call near one sends THAT patrolling car"* needs the patrol cars to BE the station's cars.
+
+| the options | |
+|---|---|
+| ⭐ **A (drone's lean)** — the station launches its cars at t=0 and a trigger orders each `CityPatrol`; ⭐ **both halves are now proved to work** (the launch, and a trigger's order landing on a launched car) | ⭐ one mechanism, no new code; the roster and the beat are the same cars. ⚠ the scenario carries two more triggers |
+| **B** — `StationLaunch` gains an `OnLaunch` behaviour param, so a launched car starts patrolling by construction | ⭐ tidier to author; ⛔ new surface on a shared behaviour, for one scenario's benefit |
+| **C** — the HQ may send any free vehicle of the right kind, roster or not | ⛔ widest blast radius: changes who answers every call in every scenario |
+
+⇒ ⭐ **Lean: A**, because it needs no code and uses only mechanisms now measured to work. ⛔ Not built unasked: it changes what `ir-patrol` demonstrates, which is coordinator's row to shape.
+
 ## 9. `CE-13334` (WC-5) — `call: auto | none` — ⛔⛔ **OPTION A IS REFUTED BY MEASUREMENT. BACK TO YOU.**
 
 **Status: ⏳ OPEN — coordinator APPROVED option A (`2026-12-29`); drone MEASURED it on `2026-12-30` and it does not work. Nothing built.**
