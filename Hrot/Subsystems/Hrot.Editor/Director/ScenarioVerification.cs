@@ -464,7 +464,7 @@ namespace Hrot.Editor.Director
                 }
                 case "blast":
                 {
-                    var rows = _blasts.Where(r => (a.By == null || Is(r["shooter"], a.By)) && WhereOk(r, c.Where))
+                    var rows = _blasts.Where(r => (a.By == null || Is(r["shooter"], a.By)) && WhereOk(r, c.Where) && VictimsOk(r, c))
                         .Select(r => Num(r["seenAt"])!.Value).Where(t => InWhile(c, t) && (from is null || t >= from - 1e-9)).ToList();
                     return rows.Count >= a.N ? rows[a.N - 1] : null;
                 }
@@ -2083,6 +2083,7 @@ namespace Hrot.Editor.Director
                     foreach (var x in fx.OfType<JsonObject>())
                         if (Num(x["entity"]) is { } eid && _nameEver.TryGetValue((int)eid, out var en)) x["entity"] = en;
                 row["seenAt"] = Math.Round(_rel, 4);
+                row["near"] = NearBurst(row["burst"]);   // ⭐ CE-13049 — who stood near it as it burst (the victims cue)
                 fresh.Add(row);
             }
             foreach (var row in fresh.OrderBy(r => Num(r["seq"])))
@@ -2091,6 +2092,29 @@ namespace Hrot.Editor.Director
                 _blastSeen = Math.Max(_blastSeen, (long)(Num(row["seq"]) ?? -1));
             }
         }
+
+        /// <summary>⭐ <c>CE-13049</c> — how far from a burst (m) the verifier records who stood there (the victims cue's reach).</summary>
+        public const float VictimsReachMetres = 15f;
+
+        /// <summary>⭐ <c>CE-13049</c> — the live units within <see cref="VictimsReachMetres"/> of a burst when it is first seen: <c>[{entity, d}]</c>.</summary>
+        private JsonArray NearBurst(JsonNode? burst)
+        {
+            var near = new JsonArray();
+            if (burst is not JsonArray b || b.Count < 3 || Num(b[0]) is not { } bx || Num(b[1]) is not { } by || Num(b[2]) is not { } bz) return near;
+            var at = new System.Numerics.Vector3((float)bx, (float)by, (float)bz);
+            foreach (var (id, name) in _nameEver)
+            {
+                if (HealthOf(id) is <= 0f || PositionOf(id) is not { } p) continue;
+                float d = System.Numerics.Vector3.Distance(at, p);
+                if (d <= VictimsReachMetres) near.Add(new JsonObject { ["entity"] = name, ["d"] = Math.Round(d, 2) });
+            }
+            return near;
+        }
+
+        /// <summary>⭐ <c>CE-13049</c> — a blast row passes the cue's <c>victims</c> filter (none set ⇒ every row).</summary>
+        private bool VictimsOk(JsonObject row, CheckCue c)
+            => c.VictimsWho == null
+               || row["near"] is JsonArray near && near.OfType<JsonObject>().Any(x => Is(x["entity"], c.VictimsWho) && Num(x["d"]) <= c.VictimsWithinM);
 
         private static long MaxSeq(JsonArray rows) => rows.OfType<JsonObject>().Select(r => (long)(Num(r["seq"]) ?? -1)).DefaultIfEmpty(-1).Max();
 
