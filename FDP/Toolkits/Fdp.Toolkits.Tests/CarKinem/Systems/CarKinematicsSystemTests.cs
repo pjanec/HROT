@@ -4622,9 +4622,9 @@ namespace CarKinem.Tests.Systems
         [Fact]
         public void CE13369_BlockedFartherOn_ItStillPassesTheFirst()
         {
-            var r = DrivePastParked(6f, 0f, blockedAtX: 42f);
+            var r = DrivePastParked(6f, 0f, blockedAtX: 34f);
             Assert.False(r.Touched, "it touched the parked car:" + r.Log);
-            Assert.True(r.EndX is > 28f and < 40f, $"ended at x={r.EndX:F1}:" + r.Log);
+            Assert.True(r.EndX is > 25f and < 32f, $"ended at x={r.EndX:F1}:" + r.Log);
         }
 
         /// <summary>⭐ <c>CE-13369</c> — no room between the house fronts (6 m): it stays behind the parked car and never pushes into it. 🔴 Red-proof: the cow nudge given to vehicles again ⇒ touched.</summary>
