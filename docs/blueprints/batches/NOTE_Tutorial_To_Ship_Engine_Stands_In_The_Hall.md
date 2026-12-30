@@ -24,6 +24,6 @@ The showcase has a row for it now: *REALISM: it never drives into the burning ha
 - It also moves a *placed* engine with the 25 m default back by the room's radius.
 - ② **The engine also missed its point.** `ir-incident-fire`, red with and without the first half: it had to come within 3 m, passed 4 to 7 m to the side, drove on along the burning wall and came round again, damaged at 126 s. It stops 15 m off any fire of the house now, whatever road it is on.
 - ③ **The monitor never changed its fire.** The running fire order keeps the point it was started with, and `Firefight` only wrote the new one into its own copy. It now gives a new order when its aim moves by more than 1 m. Rail `CE18115_TheMonitor_GoesOnToTheNextFire`.
-- ⚠ **Still open:** `ir-fire-response` (the house goes out) has been red since ②, where the engine stops earlier. It is running again on ③; the result goes here.
+- ✅ **Result:** `ir-fire-response`, `ir-incident-fire`, `ir-fire-rescue`, `ir-blast-fire` and `fw-fire-engine-monitor` pass on all three. Only `ff-crew-puts-out-house` (below) is red.
 
 **Yours to look at:** `ff-crew-puts-out-house` is red on *the crew spends water*, also without my change. The house goes out and nobody is hurt; no fireman uses his own water. I did not look into it.
