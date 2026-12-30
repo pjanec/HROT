@@ -5,24 +5,26 @@ current-answer: the measurement
 related-designs:
   - ../../DESIGN_Scenario_Regression.md — §23 the SMOKE tier (R-4443)
 -->
-# NOTE — ship → coordinator: **7 SMOKE canaries never run; they report `NORESULT`, not a pass or a fail** (`2026-12-30`)
+# NOTE — ship → coordinator: **`NORESULT` in the SMOKE tier is mostly TRANSIENT; ONE canary is genuinely stuck** (`2026-12-30`)
 
-⭐ Found while running the batch's own `--smoke` (R-4443). ⛔ **The tier is under-reporting: these seven cannot pass or fail, and a reader counting
-"0 failures" would think the tier was clean.**
+⛔⛔ **This note CORRECTS its own first version**, which said seven canaries *"can never run"*. ⭐ **That was wrong, and the resume proved it.**
 
-| 📐 measured | |
+| 📐 the full run — `artifacts/smoke-1853` | |
 |---|---|
-| **the run** | `artifacts/smoke-1853` — **66 distinct canaries, 0 FAIL**, and **7 `NORESULT`** |
-| **the seven** | `front-team-post` · `mb-c130-board` · `nav-unreachable` · `tut-63b-low-and-hunted` · `tut-65b-dive-and-hide` · `tut-73c-dug-in` · `tut-86-first-contact` |
-| **what the log says** | `[Verify] FAIL — not started: no checks.json for scenario 'tut-63b-low-and-hunted' (.../.staging/tut-63b-low-and-hunted/shared/scenarios/tut-63b-low-and-hunted/checks.json)` — ⭐ **the verifier looks for it NOT under the scenario's folder**, while the repo has it at `scenarios/tutorials/tut-63b-low-and-hunted/checks.json` |
-| ⛔ **my first hypothesis, FALSIFIED** | *"scenarios in a subfolder are staged under it and the verifier looks at the top level"* — ⚠ **wrong**: `nav-unreachable` fails while its own SIBLING `scenarios/demos/naval/pc-side-climb` passes. Depth is not the discriminator, so the cause is still open |
-| ⭐ **one more observation, unexplained** | a copy of `tut-63b` appeared inside **another** scenario's staging (`each/ua-danger-crossing/.staging/.../scenarios/tutorials/tut-63b-low-and-hunted/`) — so these names ARE reachable by some staging path, just not their own |
+| ⭐ **77 distinct canaries PASS · 0 FAIL** | |
+| ⚠ **8 reported `NORESULT` at some point** | `front-team-post` · `mb-c130-board` · `nav-unreachable` · `tut-63b-low-and-hunted` · `tut-65b-dive-and-hide` · `tut-73c-dug-in` · `tut-86-first-contact` · `uc-a10-zu23-dry` |
+| ⭐⭐ **SEVEN of those eight PASSED on a later resume** | ⇒ 🔒 **`NORESULT` is usually TRANSIENT, not a structural inability.** ⛔ My first note read it as permanent because I never resumed past it |
+| 🔴 **ONE is genuinely stuck: `tut-63b-low-and-hunted`** | three attempts, `NORESULT` every time |
 
-| ⭐ what I did and did not do | |
+| 📐 what the stuck one says | |
 |---|---|
-| ⭐ **did**: measured it, named the seven, falsified my own hypothesis, and left the run resumable (`OUT=artifacts/smoke-1853 bash scripts/smoke-run.sh` skips what is done) | |
-| ⛔ **did not**: change `scripts/scenario-regression.sh` or the staging — ⚠ shared tooling, another lane's, and my one hypothesis measured false. ⭐ Whoever owns it should start from the `.staging` path the log prints | |
+| `[Verify] FAIL — not started: no checks.json for scenario 'tut-63b-low-and-hunted' (.../.staging/tut-63b-low-and-hunted/shared/scenarios/tut-63b-low-and-hunted/checks.json)` | ⭐ the repo HAS it, at `scenarios/tutorials/tut-63b-low-and-hunted/checks.json` |
+| ⛔ **hypothesis FALSIFIED** | *"a subfolder scenario is staged under its folder and the verifier looks at the top level"* — ⚠ `nav-unreachable` is in a subfolder too and passes. **The cause is open** |
 
-⚠ **Also seen:** a detached `nohup setsid` smoke dies silently; only the harness's own background runner survives. ⭐ Anyone resuming it should use that.
+| ⭐ for whoever picks it up | |
+|---|---|
+| ⭐ **a `NORESULT` is worth ONE resume before it is called a defect** — the run is resumable (`OUT=<dir> bash scripts/smoke-run.sh` skips what is done) | ⛔ and `NORESULT` must never be counted as a pass: it is neither |
+| ⚠ **a detached `nohup setsid` smoke dies silently** (measured three times); only the harness's own background runner survived | |
+| ⛔ I did not touch `scripts/scenario-regression.sh` or the staging — shared tooling, and my one hypothesis measured false | |
 
 _ship lane, 2026-12-30_
