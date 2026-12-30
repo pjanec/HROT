@@ -586,6 +586,7 @@
      "scenarios": [
       "scenarios/demos/air/ac-gcas-inverted",
       "scenarios/demos/air/ac-gcas-ridge",
+      "scenarios/demos/air/ac-gcas-route-ridge",
       "scenarios/demos/air/ac-gcas-steep-ridge"
      ]
     },

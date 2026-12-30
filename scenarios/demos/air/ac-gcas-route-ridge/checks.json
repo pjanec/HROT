@@ -1,0 +1,35 @@
+{
+ "$doc": "ac-gcas-route-ridge (CE-6705) - ui's exact repro from tutorial T115, as a regression test. \u2b50 The REALISM row is the last one: a jet does not fly into a hill. GcasCount proves the avoidance actually took the stick rather than the jet happening to miss the ground; MinAgl proves it never got closer than 8 m. \u26d4 Before the fix the jet was at health 0 with no weapon and no blast - the ground.",
+ "runFor": 60,
+ "golden": {
+  "every": 10
+ },
+ "expect": [
+  {
+   "name": "REALISM: the jet never flies into the ground (lowest height above ground >= 8 m)",
+   "on": "field",
+   "who": "Viper Route",
+   "path": "FighterPilotState.MinAgl",
+   "op": ">=",
+   "value": 8,
+   "atEnd": true
+  },
+  {
+   "name": "GCAS takes the stick on a ROUTE order, as it does on a point one",
+   "on": "field",
+   "who": "Viper Route",
+   "path": "FighterPilotState.GcasCount",
+   "op": ">=",
+   "value": 1
+  },
+  {
+   "name": "the jet is still alive at the end",
+   "on": "field",
+   "who": "Viper Route",
+   "path": "Health.Current",
+   "op": ">",
+   "value": 0,
+   "atEnd": true
+  }
+ ]
+}
