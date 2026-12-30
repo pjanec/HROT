@@ -44,6 +44,8 @@ namespace Fdp.Toolkit.Squad.Command
         public byte AmbulancesCalledIn;
         /// <summary>⭐ <c>CE-13315</c> slice C — how many times an empty rendezvous answer was asked again with a smaller ring (<c>IncidentScene</c>).</summary>
         public byte RvpTries;
+        /// <summary>⭐ <c>CE-13356</c> (SD-12) — 1 once a responder on scene has reported the incident's fire to the HQ (a FireService request, once).</summary>
+        public byte FireReported;
     }
 
     /// <summary>⭐ <c>CE-13315</c> — how a request report lands in the incident picture.</summary>

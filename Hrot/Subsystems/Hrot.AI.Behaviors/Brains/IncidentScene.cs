@@ -187,6 +187,8 @@ namespace Hrot.AI.Behaviors.Brains
                 ExitRoad = picture.Rvp,
                 Home = HomeOf(world, self, vehicle),
                 CalledIn = service == EmergencyService.Police || picture.State >= IncidentState.Working ? 1 : 0,
+                // ⭐ CE-13355 (§21.8) — an ambulance holds its stand until a casualty is aboard (CE-13330): 📐 the HQ's run left it unset, so it drove off empty
+                WaitsForCasualty = service == EmergencyService.Ambulance ? (byte)1 : (byte)0,
             };
             CommandOrders.Assign(world, self, vehicle, BehaviorNames.EmergencyRun,
                 JsonSerializer.Serialize(order, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
@@ -220,6 +222,79 @@ namespace Hrot.AI.Behaviors.Brains
                 var scene = picture.Point;
                 string json = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]}}");
                 CommandOrders.Assign(world, self, g, BehaviorNames.SecureScene, json, newOrder: true);
+                return;
+            }
+        }
+
+        /// <summary>An ambulance within this (m) of its stand is on it: its crew get out and work the scene.</summary>
+        public const float MedicStandM = 10f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13355</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §3: <i>HQ -&gt;&gt; Amb: MedicalResponse</i>; §21.8) — once an
+        /// ambulance the HQ called in stands at its ambulance stand, its CREW (every live rider) are ordered out (<see cref="BehaviorNames.Disembark"/>), then,
+        /// once out, <see cref="BehaviorNames.MedicalResponse"/> round the incident point with THEIR OWN ambulance as the vehicle: the first man a medic
+        /// treats while it is still empty he stretchers aboard, and the run (<c>WaitsForCasualty</c>) takes them to the hospital. Each order ONCE (the
+        /// HQ's last order to him). 📐 Before: nothing outside the scenarios ordered a medic — every scenario authored its own.
+        /// </summary>
+        public static void OrderMedics(Entity self, EntityRepository world)
+        {
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)) return;
+            ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
+            if (picture.State < IncidentState.Working || picture.HasAmbulanceStand == 0) return;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g) || SupportCommandBehavior.KindOf(world, g) != SupportAsset.Ambulance) continue;
+                var v = SupportCommandBehavior.VehicleOf(world, g);
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
+                var at = world.GetComponentRO<SimTransform>(v).Position;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.AmbulanceStand.X, picture.AmbulanceStand.Y)) > MedicStandM) continue;
+                var scene = picture.Point;
+                string json = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}],\"vehicle\":{CommandPictureOps.NetIdOf(world, v)}}}");   // ⭐ a bare network id (EntityLinkJsonConverter)
+                for (int seat = 0; VehicleRiders.Next(world, v, ref seat, out var man);)
+                {
+                    // a casualty aboard is no medic
+                    if (Fdp.Toolkit.Combat.Injury.StateOf(world, man) is Fdp.Toolkit.Combat.InjuryState.Incapacitated or Fdp.Toolkit.Combat.InjuryState.Wounded) continue;
+                    if (CommandOrders.LastOrder(world, self, man, out var last, out _) && last == BehaviorNames.MedicalResponse) continue;   // once
+                    CommandOrders.Assign(world, self, man, BehaviorNames.MedicalResponse, json, newOrder: true);   // ⭐ he gets out himself (MedicalResponse's first step)
+                }
+            }
+        }
+
+        /// <summary>How far a responder on scene sees a fire from its vehicle, and how near the incident point the fire is (m).</summary>
+        public const float FireSightM = 60f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13356</c> (SD-12, closing Water_Jets F-5's first cut) — a responder of the HQ standing on scene (its vehicle within
+        /// <see cref="FireSightM"/> of the incident point) that SEES a burning room near the point REPORTS it: a <c>FireService</c> request from that
+        /// responder's group to the HQ, through the one report path (<c>ReportInjection</c>, as <c>RaiseRequest</c> does), ONCE per incident.
+        /// ⛔ Never an HQ that knows every fire (F-5): nobody of its own on scene ⇒ no report.
+        /// </summary>
+        public static void ReportFire(Entity self, EntityRepository world, SimInstant now)
+        {
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self) || !world.HasComponent<UnitRoster>(self)
+                || !world.Bus.IsRegisteredManaged<SquadReportNotification>()) return;
+            ref var picture = ref world.GetComponentRW<IncidentPicture>(self);
+            if (picture.FireReported != 0 || picture.State < IncidentState.Assessing) return;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g)) continue;
+                var v = SupportCommandBehavior.VehicleOf(world, g);
+                if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
+                var at = (Vector3)world.GetComponentRO<SimTransform>(v).Position;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.Point.X, picture.Point.Y)) > FireSightM) continue;   // not on scene
+                if (!ExtinguishBehavior.PriorityFire(world, now, picture.Point, FireSightM, at, out var fire)) continue;
+                picture.FireReported = 1;   // ⭐ a self-write; the report itself goes out after the phase
+                var report = new CommandReport { Kind = ReportKind.Request, Subtype = (byte)RequestKind.FireService, At = fire };
+                var from = g;
+                Objectives.RuleAfterPhase.Run(world, self, w =>
+                {
+                    if (ReportInjection.InjectTo(w, from, self, report) is { } why) Fdp.Toolkit.ScenarioRules.Actions.ActionFailure.Set(w, self, "the fire report was refused: " + why);
+                });
                 return;
             }
         }
