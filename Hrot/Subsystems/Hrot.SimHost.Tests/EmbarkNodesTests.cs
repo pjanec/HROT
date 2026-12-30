@@ -388,7 +388,8 @@ namespace Hrot.SimHost.Tests
 
         /// <summary>What the interaction dispatcher does for the action the node just put on the channel: enter, execute, let the
         /// owner apply the raised command next frame, execute again.</summary>
-        private void Dispatch(Entity soldier, IActionExecutor<InteractionChannel> executor)
+        /// <param name="seconds">⭐ CE-3932 — then keep the executor running this long (0.1 s steps) while it holds (the lift / the lay of a man in the arms).</param>
+        private void Dispatch(Entity soldier, IActionExecutor<InteractionChannel> executor, float seconds = 0f)
         {
             ref var ch = ref _w.GetComponentRW<InteractionChannel>(soldier);
             executor.OnEnter(soldier, ref ch, _w);
@@ -397,6 +398,8 @@ namespace Hrot.SimHost.Tests
             _owner.Execute(_w, 0f);
             ref var ch2 = ref _w.GetComponentRW<InteractionChannel>(soldier);
             if (ch2.Status == NodeStatus.Running) executor.Execute(soldier, ref ch2, _w, 0f);
+            for (float t = 0f; t < seconds + 0.2f && _w.GetComponentRO<InteractionChannel>(soldier).Status == NodeStatus.Running; t += 0.1f)
+                executor.Execute(soldier, ref _w.GetComponentRW<InteractionChannel>(soldier), _w, 0.1f);
         }
 
         [Fact]
@@ -842,7 +845,7 @@ namespace Hrot.SimHost.Tests
             _w.GetComponentRW<SimTransform>(carrier).Position = Embarkation.BoardingPoint(_w, vehicle);       // the walk arrives
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
             Assert.Equal(BehaviorConstants.ActionIdPutDown, _w.GetComponentRO<InteractionChannel>(carrier).ActiveAction);   // first: down
-            Dispatch(carrier, new PutDownExecutor());
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);   // ⭐ CE-3932 — laid down over 6.6 s
             Assert.True(Embarkation.LoadOf(_w, carrier).IsNull);
             // ⭐ CE-2225 — he lies a body-length from his carrier, on the far side from the vehicle: OUTSIDE the boarding range himself
             //   (live ua-air-rescue). The loader is in range, so the loading goes on.
@@ -916,7 +919,7 @@ namespace Hrot.SimHost.Tests
             Run(2);
             Assert.Equal((1f, 1f), (Open(0), Open(1)));                                        // open before he is in
             Assert.Equal((0f, 0f), (Open(2), Open(4)));                                        // the cab's doors are not asked for
-            Dispatch(carrier, new PutDownExecutor());
+            Dispatch(carrier, new PutDownExecutor(), PutDownExecutor.PutDownSeconds);   // ⭐ CE-3932 — laid down over 6.6 s
             Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
             Dispatch(carrier, new EmbarkExecutor());
             Assert.Equal(NodeStatus.Success, CarryNodes.LoadCasualty(ref p, carrier, _w));

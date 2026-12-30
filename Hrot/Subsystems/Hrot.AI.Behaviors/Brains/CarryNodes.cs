@@ -85,6 +85,9 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-2152</c> R-e — at most this many walks to him per pick-up.</summary>
         public const int MaxWalks = 3;
 
+        /// <summary>⭐ <c>CE-3932</c> — how near the carry-in-the-arms stop the walk ends (m).</summary>
+        public const float ArmsStopArrival = 0.3f;
+
         [SharedAiAction]
         public static unsafe NodeStatus PickUp(ref PickUpNodeParams p, Entity self, EntityRepository world)
         {
@@ -97,7 +100,12 @@ namespace Hrot.AI.Behaviors.Brains
             if (world.HasComponent<IsEmbarkedTag>(casualty))
             {
                 bool mine = world.GetComponentRO<IsEmbarkedTag>(casualty).VehicleEntity == self;
-                if (mine && p.Started != 0 && EmbarkNodes.OwnsInteraction(world, self, p.Started, BehaviorConstants.ActionIdPickUp)) EmbarkNodes.Release(world, self);
+                if (mine && p.Started != 0 && EmbarkNodes.OwnsInteraction(world, self, p.Started, BehaviorConstants.ActionIdPickUp))
+                {
+                    // ⭐ CE-3932 — in his arms, still LIFTING him (PickUpExecutor.PickUpSeconds): stand there until the lift is done
+                    if (world.GetComponentRO<InteractionChannel>(self).Status == NodeStatus.Running) return NodeStatus.Running;
+                    EmbarkNodes.Release(world, self);
+                }
                 if (mine) { EndWalk(ref p, self, world); p.Started = 0; return NodeStatus.Success; }
                 if (p.Started == 0) { EndWalk(ref p, self, world); return NodeStatus.Failure; }   // C-b4: someone else has him
             }
@@ -117,8 +125,15 @@ namespace Hrot.AI.Behaviors.Brains
 
             var at = world.GetComponentRO<SimTransform>(self).Position;
             var him = world.GetComponentRO<SimTransform>(casualty).Position;
-            if (Vector3.Distance(at, him) > PickUpRange)
+            bool arms = p.Mode == CarryMode.Carried && !Fdp.Toolkit.Combat.Items.IsMountable(world, casualty);   // ⛔ a weapon is picked up where it lies
+            float range = arms ? PickUpExecutor.CarriedReach : PickUpRange;
+            // ⭐ CE-3932 (unreal-ig's carry note B) — to take him in his ARMS he stops with the casualty's pelvis 1.2 m ahead and 0.55 m to his right
+            Vector3 stop = arms ? Embarkation.ArmsCarryStop(at, him) : (Vector3)him;
+            bool outOfReach = Vector3.Distance(at, him) > range;
+            bool offStop = arms && p.Walks < MaxWalks && Vector3.Distance(at, stop) > ArmsStopArrival;   // in reach, not yet at the lift's spot
+            if (outOfReach || offStop)
             {
+                bool walkOn = true;
                 if (p.Walking != 0)
                 {
                     var walk = LocomotionMoveTo.Status(world, self);
@@ -126,12 +141,19 @@ namespace Hrot.AI.Behaviors.Brains
                     EndWalk(ref p, self, world);
                     // ⭐ CE-2152 R-e — 📐 measured live (ua-casualty-care): the medic arrived 1.7 m from the man (his body had been
                     //   nudged as he came) and the node gave up for good. Close, and not walked too often ⇒ walk to him again.
-                    if (p.Walks >= MaxWalks || Vector3.Distance(at, him) > RewalkMetres) return NodeStatus.Failure;   // still out of reach
+                    if (p.Walks >= MaxWalks || Vector3.Distance(at, him) > RewalkMetres)
+                    {
+                        if (outOfReach) return NodeStatus.Failure;   // still out of reach
+                        walkOn = false;                              // ⭐ CE-3932 — in reach, walks spent: take him from here
+                    }
                 }
-                if (!LocomotionMoveTo.Issue(world, self, him, p.Speed > 0f ? p.Speed : DefaultSpeed, WalkArrival, source: MoveSource.Casualty)) return NodeStatus.Failure;
-                p.Walking = 1;
-                p.Walks++;
-                return NodeStatus.Running;
+                if (walkOn)
+                {
+                    if (!LocomotionMoveTo.Issue(world, self, stop, p.Speed > 0f ? p.Speed : DefaultSpeed, arms ? ArmsStopArrival : WalkArrival, source: MoveSource.Casualty)) return NodeStatus.Failure;
+                    p.Walking = 1;
+                    p.Walks++;
+                    return NodeStatus.Running;
+                }
             }
 
             EndWalk(ref p, self, world);
@@ -141,7 +163,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 Casualty = casualty,
                 Mode = p.Mode == CarryMode.Carried ? CarryMode.Carried : CarryMode.Dragged,   // C-b3
-                Reach = PickUpRange,
+                Reach = range,
             };
             p.Started = channel.ActionInstanceId;
             return NodeStatus.Running;
