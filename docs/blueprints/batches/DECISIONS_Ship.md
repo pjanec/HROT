@@ -257,3 +257,23 @@ as a defect.**
 
 ⭐ **The honest note:** I spent four attempts on ②→③ and reported each failure. The decision that retired it took one sentence of the user's domain
 knowledge — ⚠ a reminder to surface a *"is this worth doing at all?"* question earlier, instead of trying harder.
+
+## 🔴 `CE-13359` — **the realism row is RED on the DECK GUNNER: the order's gait reaches ONE of its moves, not all of them** *(ship, `2026-12-30`)*
+
+⭐ The row the user asked for (`usv-harbour-attack` `(R1)`) **works and found a case the live probe missed.** 📐 Measured:
+
+| | |
+|---|---|
+| ⭐ **West / East Gunner** | ✅ Standing throughout; the row passes for them |
+| 🔴 **Deck Gunner** | ⛔ flickers ⇒ `(R1)` FAILS at t 58.75 s |
+| 📐 **his journal** | `t 59.42 move action 1 to (1525,822) **(Embark)**` — the ordered dash, carrying the authored `Upright` · then `t 86.39 move action **11** to (1525,816)` and `t 91.22 move action 11 to (1537,813)` — **no source tag, and not the order's gait** · `t 115.98 SetUpWeapon ended: Success` |
+
+⇒ ⭐⭐ **The gait rides the EMBARK move only.** The order makes other moves and they take the default `Tactical`, so the reflex keeps them and he bounds.
+⚠ **That is a gap in the design as built, not a one-off** — 🔒 the user's words were *"the order itself contains the parameters of how it should be executed"*,
+which means EVERY move the order makes, until its objective is reached.
+
+| ⛔ what I could NOT name, and did not guess | |
+|---|---|
+| **who issues action 11** | ⛔ `WeaponSystemNodes.DeployWeapon` issues NO move at all; the deck walk (`DeckNodes.cs:254`) and the cabin moves (`CabinNodes.cs:79,143`) all pass `source: MoveSource.Embark`, which would print `(Embark)` — these do not. **Unidentified; the next step is to find it, not to patch around it** |
+
+⭐ **(F7) "the missile boat turns away after the strike" fails at the base too** — pre-existing, not from this change (measured: same FAIL with the row stashed).
