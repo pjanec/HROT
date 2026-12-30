@@ -507,3 +507,4 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 
 ## 2026-12-30 — CE-3928 dispatch cordon ([handoff](HANDOFF_Coordinator_To_Backend_Dispatch_Cordon.md), dispatched `c44473512f`; both leans approved by the coordinator)
 - 🔧 started: coordinator merged. ① the HQ orders the police group SecureScene · ② a small crew secures the posts it can hold.
+- 🟡 **CE-3928** ① + ② BUILT ([REPORT](REPORT_Backend_To_Coordinator_Dispatch_Cordon.md)): the HQ orders the police group's cordon; a small crew (its car's riders, out first) secures the posts it can hold. `ir-police-cordon` + `ir-no-run-over` PASS. ⛔ `ir-dispatch` still red on a BLOCKER: the cruiser's crew are `Civilian_AdultMale` (they flee the blast) and the driver isn't a rider — a police-officer type is content, reported. NOTE to aero (an undeclared `Utterance` read, theirs). **idle — waiting for the blocker's answer / a handoff.**

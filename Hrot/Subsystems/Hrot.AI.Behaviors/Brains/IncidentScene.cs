@@ -192,6 +192,38 @@ namespace Hrot.AI.Behaviors.Brains
                 JsonSerializer.Serialize(order, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed), newOrder: true);
         }
 
+        /// <summary>A police vehicle within this (m) of its police stand is on it: its crew is ordered to ring the scene.</summary>
+        public const float CordonStandM = 10f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-3928</c> ① (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §3: <i>HQ -&gt;&gt; Pol: SecureScene</i> … <i>Pol -&gt;&gt; HQ: scene secure</i>) — once
+        /// the incident is Securing and the police LEAD's vehicle stands at its police stand, the HQ orders that police GROUP <see cref="BehaviorNames.SecureScene"/> round the
+        /// incident's point, ONCE (its last order already a cordon ⇒ nothing sent). The group's scene-secure report (<c>SecureSceneBehavior</c>, a progress report) is what moves the
+        /// incident to Working (<c>IncidentMachine</c>) — and the staged ambulances are called in. 📐 Before: nothing in production ordered a cordon, so Securing ended only by the
+        /// 120 s standoff (<c>ir-dispatch</c>: the ambulance stood at its RVP to the end).
+        /// </summary>
+        public static void OrderCordon(Entity self, EntityRepository world)
+        {
+            if (!world.IsComponentTypeRegistered<IncidentPicture>() || !world.HasComponent<IncidentPicture>(self)) return;
+            ref readonly var picture = ref world.GetComponentRO<IncidentPicture>(self);
+            if (picture.State != IncidentState.Securing || picture.PoliceLeadNetId == 0 || picture.HasPoliceStand == 0 || !world.HasComponent<UnitRoster>(self)) return;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g) || CommandPictureOps.NetIdOf(world, g) != picture.PoliceLeadNetId) continue;
+                var v = SupportCommandBehavior.VehicleOf(world, g);
+                if (v.IsNull || !world.HasComponent<SimTransform>(v)) return;
+                var at = world.GetComponentRO<SimTransform>(v).Position;
+                if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.PoliceStand.X, picture.PoliceStand.Y)) > CordonStandM) return;
+                if (CommandOrders.LastOrder(world, self, g, out var behaviour, out _) && behaviour == BehaviorNames.SecureScene) return;   // once
+                var scene = picture.Point;
+                string json = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{\"scene\":[{scene.X:R},{scene.Y:R},{scene.Z:R}]}}");
+                CommandOrders.Assign(world, self, g, BehaviorNames.SecureScene, json, newOrder: true);
+                return;
+            }
+        }
+
         /// <summary>⭐ Once the incident is Working, every ambulance the HQ sent to wait at the rendezvous is called in (its order again, CalledIn 1), once.</summary>
         public static void CallIn(Entity self, EntityRepository world)
         {
