@@ -300,7 +300,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float OnStandM = 4f;
 
         /// <summary>⭐ <c>CE-13364</c> — this near its stand, a wreck in its way ends the drive (m).</summary>
-        public const float StopShortM = 25f;
+        public const float StopShortM = 30f;
 
         /// <summary>⭐ <c>CE-13364</c> — how fast it drives beside an accident (m/s), how near a point beside the wrecks counts as reached, and how close to the wrecks its straight
         /// way may pass (m).</summary>

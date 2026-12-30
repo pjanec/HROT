@@ -2406,7 +2406,7 @@ own stand ⇒ a defect of the stand / the run's exit, not of the hand-over · �
 | | |
 |---|---|
 | a call of kind `TrafficAccident` | the picture's `Kind` sizes the answer: no cordon, no rendezvous, no staging, no helicopters; Assessing goes straight to Working; the police close ONE lane (`CloseLane`). Every other call: unchanged |
-| ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). ⭐ To an ACCIDENT, where SUMO runs, the leg is passed at once; a vehicle SUMO refuses drives on by itself. ⛔ Every other run: unchanged — 📐 `ir-incident-medics`: the road route to the rendezvous runs through the bombed square, medics in the scene before it was secure |
+| ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). Where SUMO runs the leg is passed at once; a vehicle SUMO refuses drives on by itself. ⭐ From the call on no road leads through a major incident's inner 50 m (`CordonClosureSource`, CE-15046) — never a traffic accident's |
 | ⭐ a crew gets out only of an ambulance that STANDS | `OrderMedics` ordered them out of one that drove past its stand |
 | ⭐ within 4 m of its stand a vehicle stops | its move could still fail there and be retried round the block |
 
