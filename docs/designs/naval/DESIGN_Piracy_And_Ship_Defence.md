@@ -590,3 +590,15 @@ graph LR
 | ⚠ **the risk it carries** | he becomes a walking passenger mid-crossing: the handover from `LinkTraversal` to aboard-walking is the part to design carefully, and `StandUpAboard` (`CE-3759`) is the precedent to copy |
 | ✅⭐⭐ **MEASURED `2026-12-30`, and the split is REAL** | `assets/buildings/damen-lsv-deck.building.json` and `cvn65-flight-deck.building.json` both carry **`pathsAboard: true`** ⇒ a big vessel HAS a walkable deck. ⛔ `pc-side-climb` holds only a **Low Craft (TKB 158)**, which has no such deck ⇒ the small-boat arm is the one that scenario exercises, and it is UNCHANGED. ⇒ 🔒 **the lean's test discriminates exactly as intended** |
 | ⚠ **the correction that came with it** | ⛔ I had written *"the 130 m hull in `pc-side-climb`"* — **she is not in that scenario at all.** The 80 m flight was seen on a different vessel; ⇒ **the build needs a scenario with a WALKABLE-DECK ship**, and `pc-side-climb` cannot prove this row either way |
+
+#### ⛔⛔⛔ `2026-12-30` — **THE FIXTURE FOUND A BIGGER DEFECT: a swimmer CANNOT BOARD a walkable-deck ship AT ALL**
+
+⭐ `scenarios/tests/pc-deck-climb` is `pc-side-climb` with a **Damen LSV (163)** in place of the Low Craft — the first fixture that can exercise this row.
+📐 **Measured: *"he gets aboard her at all"* FAILS.** ⇒ 🔒 **the 80 m flight does not even reproduce here, because boarding never happens.**
+
+| ⇒ what this changes | |
+|---|---|
+| ⛔ **my design's premise above is INCOMPLETE** | it assumed the climb happens and only ENDS in the wrong place. ⭐ On the one vessel class the fix targets, **there is no climb to re-aim** |
+| ⭐⭐ **and it likely JOINS `CE-16038`** — *"the freeboard gate let a man onto a 2.13 m deck"* | 📐 the LSV's main deck is **z +3.7** (`NedTkbCatalog.cs:2891`). ⇒ **the freeboard gate is the common mechanism**: too low and a man boards what he should not (`CE-16038`), too high and he cannot board what he should (here). ⛔ **One gate, two rows, opposite symptoms** |
+| ⚠ **so where was the user's 80 m flight?** | ⛔ **not measured.** It was on a vessel he COULD board — ⇒ **find that vessel before building either fix**, because the two rows may be one |
+| ⚠ **the fixture's second row is VACUOUS** | *"he ends near where he started"* passes **because he never moves.** ⭐ Labelled so in the file — ⛔ it proves nothing until the first row is green |

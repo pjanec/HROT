@@ -1,0 +1,27 @@
+{
+ "$doc": "CE-16039's fixture, and it found something BIGGER: a swimmer CANNOT BOARD a Damen LSV at all (walkable deck, freeboard z +3.7). \u26a0 Committed EXPECTED RED. The second row passes only because he never moves \u2014 it is VACUOUS until the first row is green, and it is labelled so. See DESIGN_Piracy_And_Ship_Defence \u00a7CE-16039.",
+ "runFor": 90,
+ "golden": null,
+ "expect": [
+  {
+   "name": "(R) he gets aboard her at all",
+   "on": "aboard",
+   "who": "Swimmer",
+   "of": "Blue LSV",
+   "is": true,
+   "before": 80
+  },
+  {
+   "name": "(R) DIAG he ends near where he started \u2014 \u26a0 VACUOUS while the row above fails: he never moves, so this proves nothing yet",
+   "on": "close",
+   "who": "Swimmer",
+   "point": [
+    250,
+    984,
+    0
+   ],
+   "m": 12,
+   "atEnd": true
+  }
+ ]
+}
