@@ -1,72 +1,94 @@
 {
- "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md \u00a724 (CE-13316) \u2014 the police patrol.",
- "runFor": 300,
- "golden": false,
- "do": [],
- "later": [
-  "Dispatch",
-  "Police station strike 1",
-  "Police station strike 1 #1",
-  "Hospital strike 1",
-  "Hospital strike 1 #1"
- ],
- "expect": [
-  {
-   "name": "a patrol car DRIVES its beat - it does not sit at the kerb",
-   "on": "far",
-   "who": "Patrol 1",
-   "point": [
-    200.0,
-    157.0
-   ],
-   "m": 40,
-   "after": 10.0
-  },
-  {
-   "name": "the other car patrols too, on its own street",
-   "on": "far",
-   "who": "Patrol 2",
-   "point": [
-    120.0,
-    200.0
-   ],
-   "m": 40,
-   "after": 10.0
-  },
-  {
-   "name": "neither leaves its district",
-   "on": "close",
-   "who": "Patrol 1",
-   "point": [
-    200.0,
-    157.0
-   ],
-   "m": 420,
-   "for": 150,
-   "after": 40.0
-  },
-  {
-   "name": "nor does the second",
-   "on": "close",
-   "who": "Patrol 2",
-   "point": [
-    120.0,
-    200.0
-   ],
-   "m": 420,
-   "for": 150,
-   "after": 40.0
-  },
-  {
-   "name": "the call is answered - a police car reaches the scene",
-   "on": "close",
-   "who": "Police station strike 1 #1",
-   "point": [
-    120.0,
-    200.0
-   ],
-   "m": 40,
-   "after": 125.0
-  }
- ]
+  "$doc": "docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §24 (CE-13316) — the police patrol. · CE-15042 (backend, 2026-12-30): the call now sends THAT patrolling car (the HQ adopts its patrol cars; a beat is a move); it goes by the rendezvous before the stand, so it reaches the scene at ~290 s.",
+  "runFor": 300,
+  "golden": false,
+  "do": [],
+  "later": [
+    "Dispatch",
+    "Police station strike 1",
+    "Police station strike 1 #1",
+    "Hospital strike 1",
+    "Hospital strike 1 #1"
+  ],
+  "expect": [
+    {
+      "name": "a patrol car DRIVES its beat - it does not sit at the kerb",
+      "on": "far",
+      "who": "Patrol 1",
+      "point": [
+        200.0,
+        157.0
+      ],
+      "m": 40,
+      "after": 10.0
+    },
+    {
+      "name": "the other car patrols too, on its own street",
+      "on": "far",
+      "who": "Patrol 2",
+      "point": [
+        120.0,
+        200.0
+      ],
+      "m": 40,
+      "after": 10.0
+    },
+    {
+      "name": "neither leaves its district",
+      "on": "close",
+      "who": "Patrol 1",
+      "point": [
+        200.0,
+        157.0
+      ],
+      "m": 420,
+      "for": 150,
+      "after": 40.0
+    },
+    {
+      "name": "nor does the second",
+      "on": "close",
+      "who": "Patrol 2",
+      "point": [
+        120.0,
+        200.0
+      ],
+      "m": 420,
+      "for": 150,
+      "after": 40.0
+    },
+    {
+      "name": "the call sends THAT patrolling car - Patrol 2, on its beat nearest the scene, takes the run (CE-15042, IR-26)",
+      "on": "task",
+      "who": "Patrol 2",
+      "is": "EmergencyRun",
+      "after": 120.0
+    },
+    {
+      "name": "and it reaches the scene",
+      "on": "close",
+      "who": "Patrol 2",
+      "point": [
+        120.0,
+        200.0
+      ],
+      "m": 40,
+      "after": 125.0
+    },
+    {
+      "name": "the farther patrol keeps its beat",
+      "never": {
+        "on": "task",
+        "who": "Patrol 1",
+        "is": "EmergencyRun"
+      }
+    },
+    {
+      "name": "no car is launched from the station's stock - a free car was out",
+      "never": {
+        "on": "exists",
+        "who": "Police station strike 1 #1"
+      }
+    }
+  ]
 }

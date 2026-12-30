@@ -317,7 +317,9 @@ namespace Hrot.AI.Behaviors.Brains
             var shelter = builder.State("Shelter")
                 .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Shelter);
             builder.State("Inside")
-                .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Inside);
+                .Activity<CivilianBlackboard, CivilianParams, PanicState>(bb => bb.Params, bb => bb.Panic, Inside)
+                // ⭐ CE-15049 — he phones from in there too (📐 pl-witness: hidden, he never called and was then taken out of the world); after it he is alarmed, no longer hiding
+                .On(0).GoTo("Calling").Guard<CivilianBlackboard, CivilianParams, CallState>(bb => bb.Params, bb => bb.Call, WitnessDue).Polled().Priority(1);
             var cower = builder.State("Cower")
                 .Activity<CivilianBlackboard, CivilianParams>(bb => bb.Params, Cower);
             builder.State("Casualty")
@@ -693,6 +695,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Panic(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Panic);
+            RememberBlast(in p, self, world);   // ⭐ CE-15049 — a man the blast HIT panics before he "hears" it: he never drops, and must still remember what he will report
             double now = world.SimulationTime;
             if (ws.Since == 0)
             {
@@ -787,7 +790,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var rng = SimRng.FromSim((int)self.Index, 0x22361, (float)now);
                 ws.HideUntil = (SimInstant)(now + p.HideMinSeconds + rng.NextSingle() * (p.HideMaxSeconds - p.HideMinSeconds));
             }
-            if (ws.Deleted == 0 && now >= ws.HideUntil && world.HasComponent<NetworkIdentity>(self))
+            if (ws.Deleted == 0 && now >= ws.HideUntil && !OwesACall(world, self) && world.HasComponent<NetworkIdentity>(self))
             {
                 world.Bus.PublishManaged(new DestroyEntityCommand
                 {
@@ -805,6 +808,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Cower(ref CivilianParams p, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Cower);
+            RememberBlast(in p, self, world);   // ⭐ CE-15049
             LocomotionMoveTo.Stop(world, self);
             StanceRequest.Set(world, self, StanceId.Crouched, CrouchSeconds);
             Effects.SetCowering(world, self, true);
@@ -1253,6 +1257,11 @@ namespace Hrot.AI.Behaviors.Brains
             ref readonly var fear = ref world.GetComponentRO<Fear>(self);
             return fear.LastClass == (byte)SoundSourceClass.Explosion && fear.HeardAt > 0 && world.SimulationTime - (double)fear.HeardAt <= BlastFreshSeconds;
         }
+
+        /// <summary>⭐ <c>CE-15049</c> — he remembers a blast or a crash he has not phoned in yet.</summary>
+        private static bool OwesACall(EntityRepository world, Entity self)
+            => world.IsComponentTypeRegistered<Hrot.Map.Common.Components.WitnessCall>() && world.HasComponent<Hrot.Map.Common.Components.WitnessCall>(self)
+               && world.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(self).Called == 0;
 
         /// <summary>
         /// ⭐⭐ <c>CE-13333</c> (PL-8, WC-1; 📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §9) — IS HE A WITNESS WITH A CALL DUE? He heard an

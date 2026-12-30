@@ -1489,6 +1489,58 @@ namespace Hrot.SimHost.Tests
             Assert.True(w.Repo.IsAlive(w.Unit));
         }
 
+        /// <summary>⭐ <c>CE-15049</c> — a witness hiding INSIDE a building phones from in there, and is not taken out of the world before he has. 🔴 Red-proofs (compile): the
+        /// OwesACall wait dropped ⇒ he is deleted first; the Inside → Calling edge pointed elsewhere ⇒ the edge row.</summary>
+        [Fact]
+        public void CE15049_AWitnessHiddenInside_PhonesBeforeHeIsGone()
+        {
+            var w = new World();
+            w.Repo.AddComponent(w.Unit, new Fdp.Toolkit.Replication.Components.NetworkIdentity(4242));
+            w.Repo.AddComponent(w.Unit, new Hrot.Map.Common.Components.WitnessCall { HasFrom = 1, Due = (Fdp.Core.SimInstant)1e6 });
+            var p = CivilianBehavior.Defaults();
+            p.HideMinSeconds = 1f;
+            p.HideMaxSeconds = 1.5f;
+            var ws = new CivilianBehavior.PanicState();
+            int Destroys(int ticks)
+            {
+                int n = 0;
+                for (int i = 0; i < ticks; i++)
+                {
+                    CivilianBehavior.Inside(ref p, ref ws, w.Unit, w.Repo);
+                    w.Tick();
+                    n += w.Repo.Bus.ReadManaged<Fdp.Toolkit.NetworkSpawning.Events.DestroyEntityCommand>().Count;
+                }
+                return n;
+            }
+            Assert.Equal(0, Destroys(150));
+            w.Repo.GetComponentRW<Hrot.Map.Common.Components.WitnessCall>(w.Unit).Called = 1;
+            Assert.Equal(1, Destroys(150));
+
+            bool phones = false;
+            foreach (var st in CivilianBehavior.BuildCivilianMachine().States.Values)
+                if (st.Name == "Inside")
+                    foreach (var t in st.Transitions) phones |= t.Target?.Name == "Calling" && (t.GuardFunction ?? "").Contains("WitnessDue");
+            Assert.True(phones, "no way from Inside to the phone");
+        }
+
+        /// <summary>⭐ <c>CE-15049</c> — a man the blast HITS panics at once and hears it a frame later: he never drops flat, and still remembers the blast he will phone in.
+        /// 📐 <c>pl-witness</c>: two bystanders hurt by the bomb called or never called by which came first. 🔴 Red-proof (compiles): Panic does not remember ⇒ red.</summary>
+        [Fact]
+        public void CE15049_AManWhoPanicsBeforeHeHearsTheBlast_StillRemembersIt()
+        {
+            var w = Walking(_ => true);
+            w.Fear(1f);                                                   // hit: his fear is full, nothing heard yet
+            for (int i = 0; i < 5; i++) w.Tick();
+            Assert.Equal("Panic", w.State());
+            ref var fear = ref w.Repo.GetComponentRW<Fdp.Toolkit.Creatures.Fear>(w.Unit);
+            fear.FrightFrom = new Vector3(100f, 180f, 0f);
+            fear.HasFrightFrom = 1;
+            fear.LastClass = (byte)Fdp.Toolkit.Tkb.Domain.SoundSourceClass.Explosion;
+            fear.HeardAt = (Fdp.Core.SimInstant)w.Repo.SimulationTime;
+            for (int i = 0; i < 5; i++) w.Tick();
+            Assert.True(w.Repo.HasComponent<Hrot.Map.Common.Components.WitnessCall>(w.Unit), $"he forgot the blast; he is in {w.State()}");
+        }
+
         /// <summary>⭐⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — a CAR CRASH alarms nobody and is still called in, as what it is and sooner
         /// than a bomb: he stays in his routine, remembers a crash, and phones within a quarter of his shock. 🔴 Red-proofs (compiling): Routine does not remember ⇒ no
         /// call · the delay share dropped ⇒ too late.</summary>

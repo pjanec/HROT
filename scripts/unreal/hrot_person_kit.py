@@ -70,6 +70,18 @@ ROLES = {
     "Shock.Walk.0": "RTG_Walking-uncontrolled.*", "Shock.Walk.1": "RTG_Drunk_Walking_Turn.*", "Shock.Walk.2": "RTG_Walking-drunk-2.*",
     "Fall.Trip": "RTG_Tripping.*", "Wounded.FaceDown": "RTG_lying-face-down.*", "Wounded.Lying.6": "RTG_Laying-head-tilted-up.*",
     "Transition.LieDown": "RTG_Idle_To_Situp.*", "Wounded.Walk": "RTG_Walking-broken-leg.*", "Medic.Treat.1": "RTG_Working_On_Device.*",
+    # U-75 (user 2026-12-30: "HROT supports a man carrying another man ... a man who carries someone on both hands and walking, and the guy being
+    # carried" - a Mixamo pair, one take): Carry.Walk = the carrier (HROT CarryRole Carrying), Carry.Carried = the casualty in his arms, then (its
+    # second part) laid down - the client plays its parts by time (HrotDpsPeople)
+    "Carry.Walk": "RTG_Carry_Walking.*", "Carry.Stand": "RTG_Carry_Standing.*", "Carry.Carried": "RTG_Being_Carried.*",
+    "Carry.PutDown": "RTG_Placement_Carrier.*", "Carry.LaidDown": "RTG_Placement_Carried.*",   # U-75: the matched put-down pair (Mixamo Tender Placement)
+    "Carry.PickUp": "RTG_Lifting_Object.*",   # U-75: the carrier lifts him (the casualty plays Carry.LaidDown backwards)
+    "GetUp.Shocked": "RTG_Getting_Up_Shocked.*",
+    # U-76 (user 2026-12-30: "now we play just smooth heading change with frozen posture which looks weird"): turning on the spot with the weapon
+    # aimed, per stance and side - looped while HROT turns him (HrotDpsPeople: the yaw rate)
+    "Rifle.Stand.TurnL": "RTG_Turn_Stand_Left.*", "Rifle.Stand.TurnR": "RTG_Turn_Stand_Right.*",
+    "Rifle.Crouch.TurnL": "RTG_Turn_Crouch_Left.*", "Rifle.Crouch.TurnR": "RTG_Turn_Crouch_Right.*",
+    "Rifle.Prone.TurnL": "RTG_Turn_Prone_Left.*", "Rifle.Prone.TurnR": "RTG_Turn_Prone_Right.*",   # U-75: back on his feet after being knocked down (HROT EffectState.KnockedDownUntil)
 }
 
 

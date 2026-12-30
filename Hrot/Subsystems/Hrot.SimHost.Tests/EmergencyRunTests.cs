@@ -218,6 +218,31 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(there ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
+        /// <summary>⭐ <c>CE-13364</c> — near its stand it stops short of a WRECK in its way; a whole car, one beside its line, or one far from the stand does not stop it.
+        /// 🔴 Red-proof (compiles): the WreckAhead stop dropped ⇒ the first row stays on ToStand (📐 <c>pl-witness</c>: into the bombed car at 10 m/s).</summary>
+        [Theory]
+        [InlineData(20f, 10f, 0f, 40, true)]
+        [InlineData(20f, 10f, 0f, 100, false)]
+        [InlineData(20f, 10f, 5f, 40, false)]
+        [InlineData(20f, -10f, 0f, 40, false)]
+        [InlineData(60f, 10f, 0f, 40, false)]
+        public void CE13364_NearItsStand_ItStopsShortOfAWreck(float metresOff, float ahead, float beside, int health, bool stops)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            w.AddComponent(v, new SimVelocity { Linear = new Vector3(8f, 0, 0) });   // it needs 8 m to stop
+            var wreck = w.CreateEntity();
+            w.AddComponent(wreck, new SimTransform { Position = new Vector3(200f - metresOff + ahead, beside, 0), Rotation = Quaternion.Identity });
+            w.AddComponent(wreck, new CarKinem.Core.VehicleParams { Length = 4.5f, Class = CarKinem.Core.VehicleClass.PersonalCar });
+            w.AddComponent(wreck, new Fdp.Toolkit.Combat.Components.Health { Current = health, Max = 100 });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
+            channel.Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-13364</c> — near an accident, a vehicle the traffic let go of starts the careful approach; one still in the traffic, or far off, keeps its leg.
         /// 🔴 Red-proof (compiles): the hand-over dropped ⇒ it stays on ToRvp (📐 live: the ambulance ended in a yard).</summary>
         [Theory]
