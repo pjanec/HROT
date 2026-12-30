@@ -2363,6 +2363,15 @@ nothing makes them at runtime yet (the scene plan's HLS is IR-37's). ⭐ Lean: i
 stands, §21.6), the HQ builds the route to it, and C4's trigger (a P1 with the hospital's road time over the threshold, or P1s outnumbering the
 ambulances) sends it.
 
+### 21.6e AS BUILT — CE-13364: the SMALL incident, and three fixes to the run *(drone, `2026-12-30`; [Everyday Calls §9](../city-life/DESIGN_Living_City_Everyday_Calls.md) owns it)*
+
+| | |
+|---|---|
+| a call of kind `TrafficAccident` | the picture's `Kind` sizes the answer: no cordon, no rendezvous, no staging, no helicopters; Assessing goes straight to Working; the police close ONE lane (`CloseLane`). Every other call: unchanged |
+| ⭐ the run starts IN the traffic (§16a as meant) | `OutOfBay` had the rendezvous for its goal, so every vehicle drove its whole way out by itself, siren dark (CE-15046). Where SUMO runs the leg is passed at once; a vehicle SUMO refuses drives on by itself |
+| ⭐ a crew gets out only of an ambulance that STANDS | `OrderMedics` ordered them out of one that drove past its stand |
+| ⭐ within 4 m of its stand a vehicle stops | its move could still fail there and be retried round the block |
+
 ## 22. S4 — the police cordon, designed *(aero, `2026-12-29`; R-4456; [the handoff](../../blueprints/batches/HANDOFF_Coordinator_To_Aero_Living_City_S4_Cordon.md))*
 
 ### 22.1 Row 1 — `SecureScene` (CE-13319, PD-4) *(build-state: READY-TO-BUILD — R-4456)*

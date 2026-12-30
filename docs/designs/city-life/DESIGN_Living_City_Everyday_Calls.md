@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-30 (E15 / E16 armed crime; E17 / E18 + three shared pieces from the open-world games survey; NOTICING and the HUMAN PLAYER, user)
-build-state: BUILDING — §9 (E1) only; every other row is DESIGN: recorded and inventoried (user `2026-12-30`), nothing approved to build, its UML comes before dispatch
-current-answer: §9 E1 the traffic accident (being built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
+build-state: §9 (E1) BUILT; every other row is DESIGN: recorded and inventoried (user `2026-12-30`), nothing approved to build, its UML comes before dispatch
+current-answer: §9 E1 the traffic accident (built) · §2 the picture · §3 the calls and situations (what each needs) · §4 the shared pieces (NOTICING first) · §5 risks to measure first · §6 suggested order · §8 the human player
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -199,7 +199,7 @@ IG (join, pick a side and a unit, deploy, possess) already drives, aims and fire
 Sources: gtabase.com (GTA V random events) · gamepressure.com (GTA 5 random events) · insider-gaming.com (GTA 6 reactive NPCs, police) · games.gg (GTA 6 NPC system) ·
 gta.wiki (Roadblocks, Spike Strip) · gta5-mods.com (Police Remastered; PEV dispatch and tactics) · gamespot.com (RDR2 witnesses) · gamesradar.com (RDR2 wanted level; GTA 6 crowds) · allkeyshop.com (GTA 6 police fitness).
 
-## 9. E1 — the traffic accident (CE-13364) *(drone, `2026-12-30`; build-state: BUILDING)*
+## 9. E1 — the traffic accident (CE-13364) *(drone, `2026-12-30`; build-state: BUILT — `ir-traffic-accident` 21 / 21, `ir-traffic-accident-fire` 15 / 15)*
 
 ### 9.1 INVENTORY
 
@@ -232,11 +232,14 @@ classDiagram
   class LaneClosure { <<NEW component on the police group>> +Vector3 From +Vector3 To +float Shift +byte Go }
   class TrafficBodyFeedSystem { <<existing>> }
   class TrafficMirror { <<existing>> }
-  class LaneDetour { <<NEW>> Gather, Shift }
+  class LaneDetour { <<NEW>> AddGates, Hides, ShiftOf }
+  class EmergencyRunBehavior { <<existing, ship>> +HoldsStand +WayRound NEW }
+  class MedicalResponseBehavior { <<existing>> +out of the wreck's seat NEW }
   IncidentPictureOps --> IncidentPicture
   IncidentPicture --> IncidentKind
   SupportCommandBehavior --> IncidentScene
   IncidentScene ..> CloseLaneBehavior : orders the group
+  IncidentScene ..> EmergencyRunBehavior : the stands, the wrecks to go round
   CloseLaneBehavior --> LaneClosure : writes
   CloseLaneBehavior ..> DirectTrafficBehavior : orders its officers
   DirectTrafficBehavior ..> LaneClosure : reads whose turn it is
@@ -310,7 +313,7 @@ graph TD
 | everybody is called in at once, by the rendezvous | no rendezvous at all: the ambulance drove PAST the wrecks to one and its crew jumped out on the way. The run goes straight to the stand; a crew gets out only of a vehicle that STANDS |
 | the police car stands before the wrecks | ⛔ it reached its stand and drove home (`EmergencyRun` leaves a stand nobody loads at) ⇒ `HoldsStand`; ⛔ coming from ahead it drove INTO the burning car ⇒ `WayRound`: its own driving passes the wrecks in the oncoming lane, at 6 m/s |
 | — | ⛔ every emergency vehicle drove its WHOLE way out by itself, across yards, siren dark: `EmergencyRun`'s first leg ("out of the bay") had the rendezvous for its goal ⇒ where SUMO runs, the run starts in the traffic with right of way (Urban Incident §16a as it was meant) |
-| it stands on its stand | ⛔ 3 m from it the move still ran, failed on the queue beside it, and the retry drove it round the block ⇒ within 4 m it stops |
+| it stands on its stand | ⛔ 3 m from it the move still ran, failed on the queue beside it, and the retry drove it round the block ⇒ within 4 m it stops; ⛔ and where SUMO let go of the ambulance in the queue, the same move drove straight on for the point, missed it and ended in a yard with the hurt man aboard ⇒ within 60 m the careful approach takes over |
 | the medics treat him | ⛔ they circled the car: his seat is out of reach through the hull ⇒ they work from BESIDE it; then 6 s to get him out (`DisembarkEntityCommand`), then the stretcher as built |
 | — | ⛔ a vehicle told to drive in the traffic and never taken by SUMO stayed HELD after its next order (`TrafficShadowFollowSystem`), so the pickup stood for good — an older defect, fixed |
 
