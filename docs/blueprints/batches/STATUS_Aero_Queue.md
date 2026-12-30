@@ -118,4 +118,17 @@ Self-wake-up: ✅ hourly at **:31**, `aero self-wake-up` (`trig_0118K5A3N32mQ7eB
 
 ⚠⚠ **A smoke failure I CAUSED, reported rather than buried:** `tr-nav-proficiency-fade` aborted (exit 134, 7 s) with **`HttpListenerException: Address already in use`** — the debug API port. ⛔ **That is my doing**: I ran `ir-triage-transport` alongside the smoke to satisfy the commit hook, reasoning that verdicts are sim-time based and contention costs only wall time. True of verdicts; ⛔ **I did not account for the PORT being a shared resource**, and R-4443 says the smoke runs one process at a time for exactly this reason. ⇒ that canary's verdict is VOID, not red, and it needs a clean re-run alone.
 
-⏳ **Next:** let the smoke finish, re-run `tr-nav-proficiency-fade` ALONE for a true verdict, then add `ac-gcas-route-ridge` — the S4 handoff's three rows (CE-13319, CE-13329, CE-13330) and CE-13320 are all done.
+⭐⭐ **THE SMOKE HAND-BACK GATE: 74 / 76** (`scripts/scenario-regression.sh --smoke`, ~45 min). Both reds are now accounted for, neither by argument:
+
+| red | verdict |
+|---|---|
+| `tr-nav-proficiency-fade` | ⭐ **VOID, and MINE procedurally** — `HttpListenerException: Address already in use` on the debug API port, because I ran a scenario alongside the smoke to satisfy the commit hook. ✅ **Re-run alone: PASSES.** ⇒ the gate is effectively **75 / 76** |
+| `ua-rpg-window` | ⛔ **a real red, and NOT mine — BISECTED to the DRONE merge** `44c164f23` (their `f5f3ebabd`, CE-13333 / CE-15037). ✅ passes at `b043a276a`, at my CE-13329 and CE-14042, and at my SHIP merge `997d2c02e`; ⛔ fails from the drone merge onward. [Note sent](NOTE_Aero_To_Drone_UaRpgWindow_Red_From_Your_Merge.md) |
+
+⚠ **On `ua-rpg-window` I proved WHOSE, not WHY, and the note says so.** My first mechanism was wrong and I did not send it: CE-13333's new *"from every state → `Calling`"* edge cannot reach the RPG Man, who is TkbType 2003 on `WindowDuel` with no `CivilianState`. ⭐ The candidate I left them is the **`[JsonIgnore]` moved between warhead properties** (CE-3926) — this scenario is about a rocket — but it is theirs to judge.
+
+✅ **`ac-gcas-route-ridge` PASSES 3/3 — CE-6705 is now DONE, not code-done.** Ui's exact repro as a regression test (an F-16 on a 50 m route through air-range's hills), golden captured, registered in the air group beside `ac-gcas-ridge`. 🔴 **Red-proved at the pre-fix commit `38f5b7eb3`: the jet flies into the ground and DIES there.**
+
+⚠⚠ **A nuance worth keeping, which only the two runs show:** `GcasCount >= 1` **passes on BOTH sides**, at t 9.5 s. ⛔ **Avoidance was never absent — it was LATE.** ⇒ the rows that discriminate are `MinAgl` and *still alive*; a row asking *"did GCAS fire?"* would have been **green on the broken build**. 📌 That is the same trap as the `exists` cue ship warned me about, in another dress.
+
+⏳ **Next:** idle — the S4 handoff's four rows, CE-14042 and CE-6705 are all done; `ua-rpg-window` is with drone. — the S4 handoff's three rows (CE-13319, CE-13329, CE-13330) and CE-13320 are all done.

@@ -90,7 +90,7 @@ Derived from every scenario's description and check rows. ⚠ = no proving scena
 | water-boats | `BOAT-COMBAT` | Fighting from and between boats | 9 | 8 |
 | water-boats | ⚠ `SUBMARINES` | Submarines | 3 | 0 |
 | water-boats | `WATER-NAVIGATION` | Boats and ships navigating | 12 | 8 |
-| living-city | `LIVING-CITY` | Living City — the town's services, buildings and people | 13 | 13 |
+| living-city | `LIVING-CITY` | Living City — the town, its emergency services and incidents | 24 | 19 |
 
 ## `AGG-COMBAT` — Aggregate units fighting
 
@@ -131,7 +131,7 @@ A unit held as one stochastic aggregate splits into squads and men near the enem
 
 Fighters search by radar, dogfight with missiles and guns, and defeat inbound missiles by beaming, notching and decoys.
 
-- ⚠ `AIR-DOGFIGHT` — Opposing fighters merge and fight until one is shot down, staying inside the arena. · `ac-dogfight-1v1`, `ac-dogfight-2v2`
+- ⚠ `AIR-DOGFIGHT` — Opposing fighters merge and fight until one is shot down, staying inside the arena. · `ac-dogfight-1v1`, `ac-dogfight-2v2`, `tut-107c-the-dogfight`
 - ⚠ `AIR-CAP-TARGET-SEARCH` — Fighters on air patrol find bandits by radar and split targets between wingmen. · `ac-cap`, `tut-52-air-to-air`, `tut-52b-out-of-missiles`
 - `AIR-MISSILE-RANGE` — Fighters fire air-to-air missiles only inside the allowed maximum shot range. · `ac-dogfight-2v2`, `ac-head-on-shot`, `tut-52-air-to-air`, `tut-52b-out-of-missiles`
 - `AIR-AIR-GUN` — A fighter hits an air target with its gun, leading a drone or a hard-turning jet. · `ac-attack-evades`, `ac-guns-drone`, `ac-guns-turning`, `tut-52-air-to-air` …
@@ -176,9 +176,9 @@ Helicopters and jets ride, launch from and recover onto a moving carrier deck.
 
 Jets and rotorcraft hold safe altitude, recover from dives, fly beyond the map edge and fly aerobatic and formation displays.
 
-- `AIR-CRUISE-ALTITUDE` — A jet holds one terrain-clearing altitude per route leg and starts climbing before higher ground. · `ac-cruise-altitude`
+- `AIR-CRUISE-ALTITUDE` — A jet holds one terrain-clearing altitude per route leg and starts climbing before higher ground. · `ac-cruise-altitude`, `tut-115-the-jet-and-the-ground`
 - `AIR-GCAS` — Ground-collision avoidance takes the stick and recovers a jet from a dive, inversion, ridge or unclimbable wall. · `ac-gcas-inverted`, `ac-gcas-ridge`, `ac-gcas-steep-ridge`
-- `AIR-BEYOND-MAP-EDGE` — A jet flies beyond the terrain grid edge and returns without trouble. · `ac-map-edge`
+- `AIR-BEYOND-MAP-EDGE` — A jet flies beyond the terrain grid edge and returns without trouble. · `ac-map-edge`, `tut-115-the-jet-and-the-ground`
 - `PEOPLE-ROTOR-FLIGHT` — A rotorcraft (dragon) flies a route, lands and takes off again · `dr-dragon-flight`
 - ⚠ `AIR-AEROBATIC-FIGURES` — An aircraft flies named aerobatic figures where its route puts them, with correct attitude and speed. · `as-full-show`, `as-solo`
 - ⚠ `AIR-DISPLAY-SMOKE` — Display aircraft switch coloured smoke on and off at route waypoints. · `as-solo`, `as-trio`
@@ -188,7 +188,7 @@ Jets and rotorcraft hold safe altitude, recover from dives, fly beyond the map e
 
 SAMs, MANPADS and AA guns engage aircraft, warn them, and lose their track when their radar is knocked out.
 
-- `AIR-SAM-ENGAGE` — A cued radar SAM turns its radar on, warns aircraft it searches and tracks, fires a salvo, shuts down and ignores targets below its lock floor. · `sam-site`
+- `AIR-SAM-ENGAGE` — A cued radar SAM turns its radar on, warns aircraft it searches and tracks, fires a salvo, shuts down and ignores targets below its lock floor. · `sam-site`, `tut-107b-the-air-threat`
 - `AIR-SAM-RADAR-KNOCKOUT` — Damaging a SAM's radar mast makes it lose its track and stop warning and firing. · `ad-radar-hit`
 - `PEOPLE-AIR-DEFENCE` — Ground air defence (missile and gun) engages aircraft, which get a missile warning and take damage · `stechovice-battle`, `air-defence`, `shootdown-eject`
 - `AIR-GROUND-AIR-DEFENCE` — Ground MANPADS and anti-aircraft guns engage aircraft, and a helicopter warned of a missile breaks away low. · `ac-attack-evades`, `ac-sam-dodge`, `ua-air-defence`, `ua-shootdown-eject` …
@@ -203,7 +203,7 @@ Helicopters land or fast-rope squads, and rescue squads pick up pilots who eject
 - `AIR-EJECT` — A pilot ejects from a failing or shot-up aircraft, gets a canopy and lands alive. · `ua-eject`, `ua-shootdown-eject`, `tut-68-eject-and-evade`, `tut-68b-fast-rope`
 - `PEOPLE-EJECTION` — A shot-down jet's pilot ejects · `shootdown-eject`
 - `AIR-PILOT-EVADE` — A downed pilot moves away from the enemy after landing and stays hidden. · `ua-eject`, `tut-68-eject-and-evade`, `tut-68b-fast-rope`
-- `AIR-HELI-RESCUE` — A squad lands by helicopter, carries a wounded pilot aboard and leaves with everyone. · `ua-air-rescue`
+- `AIR-HELI-RESCUE` — A squad lands by helicopter, carries a wounded pilot aboard and leaves with everyone. · `ua-air-rescue`, `tut-107-rescue-and-the-air-threat`
 - `PEOPLE-CSAR` — A helicopter brings a squad to pick up a downed pilot, seat them and lift off with all aboard · `air-rescue`
 
 ## `PARACHUTING` — Parachute drops
@@ -326,7 +326,7 @@ Units request fire, air, reinforcement or drone strikes up the chain and the HQ 
 - ⚠ `AIR-HQ-AIR-SUPPORT` — A headquarters sends its parked strike plane on a platoon's fire request and reuses it only after turnaround. · `af-hq-sortie`
 - ⚠ `PEOPLE-CAS-SORTIE` — An HQ calls a jet sortie that bombs the enemy artillery battery · `tut-15-the-sortie`
 - `FIRES-AIR-SEAD-ORDER` — The HQ sends a fast jet against reported air defence first and holds the helicopter back. · `uc-a10-zu23-dry`
-- `FIRES-REQUEST-FIRE-SUPPORT` — A platoon relays a spot and requests fire support, and the HQ sends an aircraft only after the request. · `uc-a10-zu23-dry`, `uc-request-chain`, `uc-request-chain-dry`
+- `FIRES-REQUEST-FIRE-SUPPORT` — A platoon relays a spot and requests fire support, and the HQ sends an aircraft only after the request. · `uc-a10-zu23-dry`, `uc-request-chain`, `uc-request-chain-dry`, `tut-106-calling-for-help`
 - `FIRES-INDIRECT-SPOTTER-CALL` — A covert spotter or observer calls indirect fire onto a distant enemy, even from off the terrain. · `ua-indirect-fire`, `uc-request-chain`
 - `FIRES-REINFORCE` — A platoon under crisis asks to be reinforced and the HQ sends a free reserve squad to it. · `uc-reinforce-dry`
 - `FRONT-KILL-CHAIN` — A sighting is reported up, HQ waits its delay and tasks a drone team whose FPV strikes the mortar · `front-seen-then-struck`
@@ -1001,9 +1001,9 @@ Troops and vehicles board and leave boats and ships over quays, ramps and sides,
 
 - ⚠ `SEA-SHIP-LOADS-AT-QUAY` — Troops board a ship from a quay over a ramp and sail away with it · `os-carrier-loads`, `os-carrier-sails`
 - `SEA-BOARD-BOAT-FROM-BEACH` — Soldiers wade and swim out to a boat and climb over its side · `nv-board-speedboat`, `tut-50-boarding-by-sea`
-- `SEA-JET-SKI-RIDE` — A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899) · `nv-jet-ski-ride`, `nv-jet-ski-carves`, `nv-jet-ski-carve-g`
-- ⚠ `SEA-TANKER-HOLDS-COURSE` — A 322 m crude tanker works up to its service speed and holds a straight course on the open sea (CE-3908) · `nv-tanker-holds-course`
-- `SEA-PATROL-BOAT-ENGAGES` — An 18 m patrol boat runs a leg at 30 kn, then its 12.7 mm bow turret engages a hostile boat (CE-3908) · `nv-patrol-boat-engages`
+- `SEA-JET-SKI-RIDE` — A soldier swims to a jet ski, takes its driver's seat and rides it to a point (CE-3899) · `nv-jet-ski-ride`, `nv-jet-ski-carves`, `nv-jet-ski-carve-g`, `tut-116-craft-at-sea`
+- ⚠ `SEA-TANKER-HOLDS-COURSE` — A 322 m crude tanker works up to its service speed and holds a straight course on the open sea (CE-3908) · `nv-tanker-holds-course`, `tut-116-craft-at-sea`
+- `SEA-PATROL-BOAT-ENGAGES` — An 18 m patrol boat runs a leg at 30 kn, then its 12.7 mm bow turret engages a hostile boat (CE-3908) · `nv-patrol-boat-engages`, `tut-116-craft-at-sea`
 - `SEA-BOARD-CRAFT-OVER-RAMP` — Soldiers walk up a landing craft's ramp, taking seats or standing on the deck when seats are full · `nv-board-and-stand`, `tut-50-boarding-by-sea`
 - `SEA-LEAVE-BOAT-OVER-SIDE` — Seated soldiers leave a boat over the side and get ashore, wading in shallows and swimming in deep water · `nv-speedboat-to-beach`, `nv-wade-ashore`
 - `SEA-DISEMBARK-OVER-RAMP` — A landing craft lowers its ramp and troops walk off the bow onto the beach, not before the ramp is down · `nv-landing-craft-beach-standing`, `nv-landing-craft-seated`, `ar-beach-landing`, `tut-50-boarding-by-sea`
@@ -1121,13 +1121,13 @@ Boats run rivers and harbours, ships take open-sea routes, avoid each other, doc
 - `SEA-USV-CREWLESS-SAIL` — A sea drone with nobody aboard (Magura V5 / V5 carrier / V7) sails an ordered point and stops there without grounding · `usv-boats-sail`, `tut-28-sea-drones`
 - `SEA-USV-PLANS-WAIT` — Crewless boats coordinate by mission plans that wait for each other's legs · `usv-plans-wait`, `tut-55-harbour-attack`
 
-## `LIVING-CITY` — Living City — the town's services, buildings and people
+## `LIVING-CITY` — Living City — the town, its emergency services and incidents
 
-Stations, emergency vehicles and helicopters, door kinds, car parks and underground garages, beacon and siren, and population areas (S1, terrain living-town).
+Stations, emergency vehicles and helicopters, door kinds, car parks and underground garages, beacon and siren, population areas (S1); and the emergency services at an incident (S3–S5): attack macros, civilians after a blast, the dispatch HQ, the emergency run, the police cordon and patrols, medics with triage, stretcher, ambulance and hospital, the fire service with rescue first, police / news / air-ambulance helicopters and the witnesses who call it in. Terrain living-town.
 
-- `CITY-DOOR-KINDS` — Single, double and garage doors open and close on an operator's command · `lc-door-kinds`
-- `CITY-VEHICLE-RAMP` — A vehicle drives a car park's ramp to the upper deck · `lc-carpark-ramp`
-- `CITY-UNDERGROUND-GARAGE` — A vehicle drives out of an underground garage up its ramp · `lc-underground`
+- `CITY-DOOR-KINDS` — Single, double and garage doors open and close on an operator's command · `lc-door-kinds`, `tut-117-doors-garages-and-ramps`
+- `CITY-VEHICLE-RAMP` — A vehicle drives a car park's ramp to the upper deck · `lc-carpark-ramp`, `tut-117-doors-garages-and-ramps`
+- `CITY-UNDERGROUND-GARAGE` — A vehicle drives out of an underground garage up its ramp · `lc-underground`, `tut-117-doors-garages-and-ramps`
 - `CITY-SERVICE-TYPES` — Stations, ambulance, news van and the three civil helicopters exist and travel · `lc-new-types`
 - `CITY-BEACON-SIREN` — A crew switches the beacon on; a priority drive lights it and sounds the siren · `lc-beacon`
 - `CITY-ROOF-LANDING` — A helicopter lands on a building's flat roof and lifts off again · `lc-roof-landing`
@@ -1136,5 +1136,16 @@ Stations, emergency vehicles and helicopters, door kinds, car parks and undergro
 - `CITY-STATION-PAD-AIRCRAFT` — A station launches its aircraft from the roof pad and takes it back when it has landed there · `lc-station-heli-launch`
 - `CITY-ATTACK-MACROS` — An attack macro (car ram then blast, bomb, car bomb) placed anywhere hurts people where it goes off and calls the dispatch HQ (Casevac and Police) · `ir-ram-then-blast`, `ir-bomb-macros`
 - `CITY-BLAST-CIVILIANS` — Civilians after a blast hear it, drop flat, one in five freezes, the rest run 60 m clear and then take shelter away from it; the walking wounded walk to the collection point · `ir-blast-civilians`
-- `CITY-BLAST-FIRE` — A bomb sets alight the burnable rooms within its ignition reach; the fire then spreads through the house · `ir-blast-fire`
+- ⚠ `CITY-BLAST-FIRE` — A bomb sets alight the burnable rooms within its ignition reach and the fire spreads through the house; the fire commander sends the engine to its stand and the crews put the fire out room by room · `ir-blast-fire`
 - `CITY-DISPATCH-HQ` — A dispatch HQ (one macro) takes the town's stations under it and answers an emergency call: the nearest station launches an ambulance or a police car, which drives to the scene with beacon and siren; it keeps one incident picture (casualties, the lead) and moves it from Called to Working by reports and SOP timeouts, the police taking the lead · `ir-dispatch`, `ir-command-handover`
+- `CITY-GARAGE-DRIVE` — A car drives out of a house garage through its garage door, which opens for it, and back in — never through a single door · `lc-garage-drive`
+- `CITY-EMERGENCY-RUN` — An emergency vehicle runs out with beacon and siren to the rendezvous point, waits there until it is called in, and goes home with priority only while it carries a casualty — in traffic, beacon off, when empty · `ir-priority-run`, `ir-staging`, `ir-station-run`
+- `CITY-POLICE-CORDON` — The police secure the scene: a post on every road crossing into it, the inside warned and cleared, no traffic driving through · `ir-police-cordon`, `ir-no-run-over`
+- ⚠ `CITY-POLICE-PATROL` — Police cars patrol their district in traffic and never leave it; a call is answered by a police car that can reach the scene in time · `ir-patrol`
+- `CITY-MEDICS-TRIAGE` — Paramedics search the scene, triage the casualties, stabilise the most urgent first and never take a casualty another medic already has · `ir-medics-treat`
+- ⚠ `CITY-STRETCHER-AMBULANCE` — Two medics carry a stabilised casualty on a stretcher to the ambulance, which waits at its stand until he is aboard and then drives to the hospital · `ir-triage-transport`
+- `CITY-HOSPITAL-ADMISSION` — A casualty brought to a hospital is unloaded and admitted: a bed of his priority is taken and the admission counted · `ir-hospital-admission`
+- `CITY-FIRE-RESCUE` — The fire service rescues first: no water on the house while a man is trapped in the fire, a firefighter is sent in to carry him out, a small incendiary lights a room without killing the man beside it · `ir-fire-rescue`
+- `CITY-HELICOPTER-WATCH` — Police and news helicopters fly to an incident and circle it · `ir-helicopters`
+- ⚠ `CITY-AIR-AMBULANCE` — The air ambulance flies to a landing site, a casualty is stretchered aboard and it lands on the hospital roof · `ir-air-ambulance`
+- ⚠ `CITY-WITNESS-CALL` — A civilian who sees an incident calls it in with a phone-call gesture, and the dispatch HQ answers his call · `pl-witness`

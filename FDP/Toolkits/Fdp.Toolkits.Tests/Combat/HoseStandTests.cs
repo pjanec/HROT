@@ -29,7 +29,7 @@ namespace Fdp.Toolkit.Tests.Combat
 
         /// <summary>
         /// ⭐ <c>CE-2615</c> — the stream from in front of a ground-floor room's outside opening lands INSIDE that room; from a ring of points round the house some
-        /// do and some do not (a blank wall stops the water — and water on the outside wall douses nothing, <c>FireDousing.SameSide</c>); a man INSIDE the house is
+        /// do and some do not (a blank wall stops the water. ⚠ CE-13350 / R-4460: water on the outside wall no longer douses NOTHING — it douses at <c>FireDousing.ExteriorShare</c> — but this rail is about the HAND LINE's stand, which still aims through an opening); a man INSIDE the house is
         /// never a stand (never inside a burning house); 55 m out the hose falls short (its reach is v²/g ≈ 41 m). 🔒 Red-proofs: the inside-the-room test replaced by "landed anywhere" ⇒ the
         /// blank-wall points pass ⇒ the "some do not" row fails; the in-the-house exclusion removed ⇒ the inside row fails.
         /// </summary>

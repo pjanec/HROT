@@ -179,6 +179,18 @@ from real places (a coarse outer land and sea carrying high-resolution insets su
 | ✅ **Hostile intent** | "is he armed?" judged per observer; a man who aimed and hid his weapon is remembered; celebratory fire, suicide bombers, command-wire IEDs, vehicle-borne threats |
 | ✅ **Regional dress** | people dressed from a catalogue of garments per region and role, with seeded variety |
 
+### The Living City — a town and its emergency services
+
+| | |
+|---|---|
+| ✅ **The town** | stations (police, fire, hospital, news), ambulances, fire engines, police cars and helicopters; single, double and garage doors; car parks and underground garages; population areas that fill a district with people |
+| ✅ **An incident** | a car ram, a bomb or a car bomb placed anywhere; people drop, freeze or run and take shelter; the walking wounded make for the casualty collection point; a witness phones it in |
+| ✅ **The dispatch** | one HQ takes the town's stations under it, answers the call and sends the nearest vehicles — beacon and siren on, through live traffic that gives way; they wait at the rendezvous until called in |
+| ✅ **Police** | a cordon with a post on every road into the scene, the inside cleared and closed to traffic; patrol cars working their district answer the nearest call |
+| ✅ **Medics** | triage — the most urgent first; treatment on the spot; a stretcher to the waiting ambulance; the air ambulance lands on the hospital roof (🚧 the hospital admitting him) |
+| 🚧 **Firefighters** | the engine and crews set to work, water on the house knocking the fire down wherever it lands, rescue first — no water while a man is trapped (✅); the engine reaching its stand and the house put out, a firefighter sent in for him (🚧) |
+| ✅ **In the air** | police and news helicopters circle the scene |
+
 ### Sensors and the environment
 | | |
 |---|---|

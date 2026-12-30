@@ -1443,6 +1443,34 @@ def drone_war():
     s.footer("DESIGN_Drone_War_Behaviours · docs/CAPABILITIES.md §2c, §10 · ✅ built (scenario or rails) · 🚧 in development · 📋 designed")
     s.save("38-the-drone-war.svg")
 
+
+# ── 39. the Living City — the emergency services at an incident ───────────────────────────────────────
+def living_city():
+    s = Svg("HROT — the Living City")
+    s.header("The Living City — a town and its emergency services at an incident",
+             "One call, one HQ: police, medics, firefighters and helicopters arrive through live traffic and do their jobs")
+    card_list(s, 60, 140, 360, 400, "THE INCIDENT", MUSCLE, MUSCLE_BG,
+              ["✅ car ram · bomb · car bomb", "✅ people drop, freeze, run", "✅ shelter away from the fire",
+               "✅ the wounded walk to the CCS", "✅ a witness phones it in", "✅ one HQ, one incident picture",
+               "✅ beacon, siren, traffic yields"], 16.5, 40)
+    card_list(s, 440, 140, 340, 400, "POLICE", BRAIN, BRAIN_BG,
+              ["✅ a post on every road in", "✅ the inside warned, cleared", "✅ no traffic through it",
+               "✅ patrols in their district", "✅ the nearest car answers", "✅ the police take the lead", "✅ helicopters circle the scene"], 16.5, 40)
+    card_list(s, 800, 140, 360, 400, "MEDICS", GOOD, GOOD_BG,
+              ["✅ triage: most urgent first", "✅ treated where he lies", "✅ stretcher to the ambulance",
+               "✅ it waits until he is aboard", "✅ the air ambulance — roof pad", "🚧 the hospital admits him"], 16.5, 40)
+    card_list(s, 1180, 140, 360, 400, "FIREFIGHTERS", CUST, CUST_BG,
+              ["✅ the engine to its stand", "✅ crews room by room", "✅ no water while a man is inside",
+               "🚧 a firefighter carries him out", "🚧 water anywhere knocks it down"], 16.5, 40)
+    s.box(60, 565, 1480, 110, BRAIN_BG, BRAIN, shadow=False)
+    bullets(s, 90, 610, ["nothing scripted: the HQ, the cordon, triage and the fire play are behaviours — place a bomb anywhere in town and they respond",
+                         "every vehicle and person is a real entity — seen, recorded, replayed, and drawn by your image generator"], INK, 18, 38, BRAIN)
+    s.box(60, 700, 1480, 75, GOOD_BG, GOOD, shadow=False)
+    s.text(90, 745, "Proven by: ir-dispatch · ir-blast-civilians · ir-police-cordon · ir-patrol · ir-medics-treat · ir-triage-transport · ir-blast-fire · ir-air-ambulance · pl-witness",
+           INK, 15, weight="bold")
+    s.footer("PLAN_Living_City · DESIGN_Urban_Incident_Response · docs/CAPABILITIES.md §12e · ✅ built (scenario) · 🚧 in development")
+    s.save("39-the-living-city.svg")
+
 if __name__ == "__main__":
     brain_muscle(); deployment(); apis(); replaceable(); middleware(); animated_loop()
     capabilities(); command_chain(); review(); authoring(); editor_modes(); numbers(); centralized(); flexible(); network_plugin()
@@ -1452,4 +1480,4 @@ if __name__ == "__main__":
     observability(); terrain_osm(); sumo_traffic()
     component_catalogue(); component_model()
     devices(); debriefs()
-    sea_and_rivers(); fighting_aboard(); airfields(); drone_war()
+    sea_and_rivers(); fighting_aboard(); airfields(); drone_war(); living_city()
