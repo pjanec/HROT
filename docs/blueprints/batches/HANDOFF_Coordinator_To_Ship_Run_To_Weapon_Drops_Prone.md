@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: a man running to his weapon keeps dropping prone when nobody fires at him (`2026-12-30`, R-4465)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ An investigation first.
+Dispatched at `e9f0bfa350`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ An investigation first.
 
 🔒 User, `2026-12-30`: *"In the harbor attack scenario, when the mooring ship is attacked by a missile, this alarms the soldiers on the ground, and they are rushing
 towards the weapons. One of them is rushing to the board of the moored ship. And I noticed that he runs and then goes prone for a while, then stands up and runs
