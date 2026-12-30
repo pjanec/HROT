@@ -11,6 +11,22 @@ related-designs:
 -->
 # DECISIONS — drone lane (newest first)
 
+## 10. `CE-13316` — THE HQ SENDS ONLY CARS ON ITS ROSTER, SO A PATROLLING CAR CANNOT BE SENT
+
+**Status: ⏳ OPEN — a design call, measured `2026-12-30`, not guessed.**
+
+⭐ **The fact:** the dispatch HQ answers a call from the vehicles its STATION holds (`DroneStock` → `FreeVehicle`). ⭐ An AUTHORED patrol car is not in that stock, so the
+HQ cannot send it — ⛔ not a defect, and nothing refuses an order (`CE-15038` refuted).
+⚠ **The consequence for IR-26:** *"a call near one sends THAT patrolling car"* needs the patrol cars to BE the station's cars.
+
+| the options | |
+|---|---|
+| ⭐ **A (drone's lean)** — the station launches its cars at t=0 and a trigger orders each `CityPatrol`; ⭐ **both halves are now proved to work** (the launch, and a trigger's order landing on a launched car) | ⭐ one mechanism, no new code; the roster and the beat are the same cars. ⚠ the scenario carries two more triggers |
+| **B** — `StationLaunch` gains an `OnLaunch` behaviour param, so a launched car starts patrolling by construction | ⭐ tidier to author; ⛔ new surface on a shared behaviour, for one scenario's benefit |
+| **C** — the HQ may send any free vehicle of the right kind, roster or not | ⛔ widest blast radius: changes who answers every call in every scenario |
+
+⇒ ⭐ **Lean: A**, because it needs no code and uses only mechanisms now measured to work. ⛔ Not built unasked: it changes what `ir-patrol` demonstrates, which is coordinator's row to shape.
+
 ## 9. `CE-13334` (WC-5) — HOW `call: auto | none` SWITCHES THE MACRO'S OWN CALL OFF
 
 **Status: ⏳ OPEN — a decision about a SHARED macro's authoring surface, so drone will not pick it silently. Measured `2026-12-29`.**
