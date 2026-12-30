@@ -362,3 +362,23 @@ serves both cases.
 | ⚠ **`Embarkation.Disembark` also MOVES him** (`StepOut` ⇒ *"beside the hull"*) and `Leave` writes his position too (`Leave(repo, p, StandAt(...))`) — ⛔ both would fight the over-side crossing, which is already carrying him from the rail into the sea | ⇒ 🔒 **the question is who owns his position while a crossing is playing** |
 | ⭐ **my lean** | unseat him from the vehicle's list at the rail and let `EmbarkedStateSystem` do the rest — ⭐ its designed job, no second path (ruling 9) — **but `Leave` must not move a man whose `LinkTraversal` is in flight**: the crossing owns his position until it ends. ⚠ That is a real change to `Leave`, so it gets a rail that red-proves on the old behaviour |
 | ⛔ **not built** — I named the cause (the steer's row 1) and stopped at the point where it needs that decision rather than guessing it at the end of a long run | |
+
+### ⚖ `CE-13365` — **the decision is BUILT and red-proved; the scenario shows the fix is PARTIAL** *(ship, `2026-12-30`)*
+
+> 🔒 **User, `2026-12-30`:** *"agreed, the crossing owns his position - build it"*
+
+| ✅ built, and proved | |
+|---|---|
+| **`Embarkation.Leave`** | while a `LinkTraversal` is in flight it declines the MOVE only — the tag, the capabilities and the turrets are still released, which is the whole point of calling it |
+| **`CarrySystem`, over the rail** | now calls `Embarkation.Disembark` as well, so he is UNSEATED: `EmbarkedStateSystem`'s rule (*"tagged and no longer listed ⇒ Leave"*) can finally fire |
+| **the rail** | `FrameContactTests.CE13365_AManMidCrossing_IsNotMovedByLeave_ButStillStopsBeingAboard` — ⭐ **RED-PROVED**: with the guard mutated to `false` it FAILS, with it PASSES. Suite **103/103** |
+
+| 🔴 and the scenario says it is NOT the whole fix | |
+|---|---|
+| ⭐ **a new row pins the tag to his POSITION** — `(C2)`: at the end he is within 6 m of her (`close`, `from`, `m`, `atEnd`) — which is exactly what the steer asked for: *"the aboard row reads a fact that matches his position"* | |
+| 🔴 **it FAILS** while the `aboard` row PASSES ⇒ **the false pass is real and still there**: he ends tagged aboard and NOT near her (the steer measured 16 m) | |
+| ⇒ **what that means** | my change clears the tag on the **over-the-rail** path (`CarrySystem`, `GoesOverTheRail`). ⛔ `pc-side-climb`'s disembark does NOT go that way — **another route leaves a man untagged-but-listed, or listed-but-away**, and it is unmeasured |
+| ⭐ **next** | find which path ends his ride in that scenario — the `crossing` cue (`CE-13366`) can now show the disembark crossing itself, which is the handle the earlier measurement lacked |
+
+⚠ **The `(C2)` row is committed RED on purpose** (R-3130): it states a true realism fact and fails on today's behaviour. ⛔ Removing it would restore the false pass.
+⭐ **Cue trap #7, now in `DESIGN_Scenario_Regression` §26's family:** a `close` cue takes **`from`**, not `of` — the gate names it precisely.
