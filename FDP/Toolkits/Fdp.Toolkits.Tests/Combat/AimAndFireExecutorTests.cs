@@ -1501,6 +1501,29 @@ namespace Fdp.Toolkit.Combat.Tests
         [InlineData(3f, 6f, 0, 0, false, false)]      // a vague estimate
         [InlineData(3f, 2f, 0, 0, true, false)]       // in a fight of his own (an identified enemy, engaged): his fight drives the weapon
         public unsafe void CE2583_AnIdleManWhoHearsAnEnemyClose_AimsAtHim(float x, float radius, byte via, int ageFrames, bool fighting, bool aims)
+            => FaceHeardCase(x, radius, via, ageFrames, fighting, aims, Fdp.Toolkit.Terrain.FightingPositionKind.None);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13358</c> (Trench Fighting §9.3a; user <c>2026-12-30</c>) — ⛔ TRENCH ONLY: a man holding a TRENCH fighting position also aims at a contact heard
+        /// ROUND A CORNER (TrenchAlert's corner he will come round) out to 30 m, and turns on a clear one within 4 m EVEN IN A FIGHT (the man who landed
+        /// behind him). A straight one past 8 m, a corner past 30 m, an old one, or one 6 m off while fighting do not; and ⛔ a FOXHOLE man keeps the
+        /// building rule (the corner row does not aim). The CE-2583 theory above is the same rule for every man not in a trench — unchanged.
+        /// 🔴 Red-proofs: the trench test dropped (everyone trench) ⇒ the foxhole row aims; the beside override dropped ⇒ the fighting row does not.
+        /// </summary>
+        [Theory]
+        [InlineData(3f, 2f, 0, 0, false, true, 2)]
+        [InlineData(3f, 2f, 1, 0, false, true, 2)]       // round a corner, near
+        [InlineData(20f, 2f, 1, 0, false, true, 2)]      // the corner he will come round, 20 m along
+        [InlineData(20f, 2f, 0, 0, false, false, 2)]     // straight and 20 m off: still too far (his eyes have it)
+        [InlineData(40f, 2f, 1, 0, false, false, 2)]     // a corner past the reach
+        [InlineData(3f, 2f, 0, 120, false, false, 2)]    // two seconds old
+        [InlineData(3f, 2f, 0, 0, true, true, 2)]        // landed beside him while he fights: he turns
+        [InlineData(6f, 2f, 0, 0, true, false, 2)]       // 6 m off while he fights: his fight drives the weapon
+        [InlineData(20f, 2f, 1, 0, false, false, 1)]     // a FOXHOLE man: the building rule (no corner aim)
+        public unsafe void CE13358_AManInATrench_TurnsOnTheCornerAndOnTheManBesideHim(float x, float radius, byte via, int ageFrames, bool fighting, bool aims, int kind)
+            => FaceHeardCase(x, radius, via, ageFrames, fighting, aims, (Fdp.Toolkit.Terrain.FightingPositionKind)kind);
+
+        private unsafe void FaceHeardCase(float x, float radius, byte via, int ageFrames, bool fighting, bool aims, Fdp.Toolkit.Terrain.FightingPositionKind position)
         {
             _world.RegisterComponent<WeaponPosture>();
             if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Perception.Components.TargetMemory>())
@@ -1516,6 +1539,11 @@ namespace Fdp.Toolkit.Combat.Tests
                 Fdp.Toolkit.Perception.Components.TargetMemory.AddOrUpdateTarget(ref mem, (long)_world.CreateEntity().PackedValue, 80f, 0f, 1f, 570,
                     Fdp.Toolkit.Perception.Components.SensorModality.Visual);
             _world.AddComponent(man, mem);
+            if (position != Fdp.Toolkit.Terrain.FightingPositionKind.None)
+            {
+                if (!_world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.FightingPositionOccupant>()) _world.RegisterComponent<Fdp.Toolkit.Terrain.FightingPositionOccupant>();
+                _world.AddComponent(man, new Fdp.Toolkit.Terrain.FightingPositionOccupant { At = Vector3.Zero, LipFacing = new Vector2(0f, 1f), Depth = 1.5f, Kind = position });
+            }
 
             Assert.Equal(aims, Fdp.Toolkit.Combat.WeaponPostureOf.FaceHeard(_world, man));
             var p = _world.GetComponent<WeaponPosture>(man);

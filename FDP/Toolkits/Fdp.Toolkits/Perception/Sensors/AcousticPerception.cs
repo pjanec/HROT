@@ -309,6 +309,10 @@ namespace Fdp.Toolkit.Perception.Sensors
             bool everyForceMovement = Fdp.Toolkit.Animals.Animals.IsAnimal(view, unit);   // ⭐ CE-4871 — an animal listener hears every animal's movement
             // ⭐⭐ CE-2583 — the "6th sense": a man in a room hears clearly an enemy COMING INTO it or a room one walkable portal away (RoomAlert)
             var roomAlert = everyForceMovement ? default : RoomAlert.At(ears.Terrain, ears.At);
+            // ⭐⭐ CE-13358 — the trench's: a man ON A TRENCH'S BOARDS feels an enemy who lands beside him and hears one coming along it (TrenchAlert);
+            //   ⛔ trench only — never built for a man in a room or off the boards, so the building's sixth sense is untouched
+            var trenchAlert = everyForceMovement || roomAlert.Active || !view.HasComponent<SimTransform>(unit)
+                ? default : TrenchAlert.At(ears.Terrain, view.GetComponentRO<SimTransform>(unit).Position);
             foreach (var (_, source) in broadphase.Select(view, unit, range, fovCos: -1f))
             {
                 if (roomAlert.Active && !Fdp.Toolkit.Animals.Animals.IsAnimal(view, source))
@@ -319,6 +323,17 @@ namespace Fdp.Toolkit.Perception.Sensors
                     {
                         Clear(candidates, ref n, at);
                         continue;   // one clear answer for him: his steps and voice add nothing but scatter (the ring's shots still come)
+                    }
+                }
+                if (trenchAlert.Active && !Fdp.Toolkit.Animals.Animals.IsAnimal(view, source))
+                {
+                    var at = view.GetComponentRO<SimTransform>(source).Position;
+                    var v = view.HasComponent<SimVelocity>(source) ? view.GetComponentRO<SimVelocity>(source).Linear : Vector3.Zero;
+                    if (trenchAlert.Alerts(at, v, out var heardAt, out bool roundACorner))
+                    {
+                        Clear(candidates, ref n, heardAt);
+                        if (roundACorner && n > 0) candidates[n - 1].Flags |= AcousticPerception.ViaMask;   // the corner he will come round: where to LOOK (D-8)
+                        continue;
                     }
                 }
                 // ⭐ AQ105 D — a SHOUT (his replicated Utterance, on whichever node hears): heard while he speaks, like his steps
