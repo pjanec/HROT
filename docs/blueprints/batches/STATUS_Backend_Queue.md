@@ -509,3 +509,6 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 - 🔧 started: coordinator merged. ① the HQ orders the police group SecureScene · ② a small crew secures the posts it can hold.
 - 🟡 **CE-3928** ① + ② BUILT ([REPORT](REPORT_Backend_To_Coordinator_Dispatch_Cordon.md)): the HQ orders the police group's cordon; a small crew (its car's riders, out first) secures the posts it can hold. `ir-police-cordon` + `ir-no-run-over` PASS. ⛔ `ir-dispatch` still red on a BLOCKER: the cruiser's crew are `Civilian_AdultMale` (they flee the blast) and the driver isn't a rider — a police-officer type is content, reported. NOTE to aero (an undeclared `Utterance` read, theirs). **idle — waiting for the blocker's answer / a handoff.**
 - `2026-12-30 05:1x` self-wake-up: nothing new addressed to backend. **idle — waiting for a handoff** (CE-3928's crew-type blocker with the coordinator).
+
+## 2026-12-30 — CE-13351 the patrol policeman ([handoff](HANDOFF_Coordinator_To_Backend_Police_Officer_Crew.md), dispatched `135a984d4d`)
+- 🔧 started: coordinator merged. One new person type (the `Security(...)` template), the crew of the cruiser (178), the police Defender (166) and the police station.
