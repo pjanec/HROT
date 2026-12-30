@@ -34,7 +34,8 @@ related-designs:
 |---|---|
 | **CE-15044** | a heard sound's class was cut to three bits: a flamethrower was heard as footsteps |
 | **CE-15045** | a vehicle the traffic never took stayed held after its next order |
-| **CE-15046** | every emergency vehicle drove its whole way out by itself, across yards, siren dark (ship's `EmergencyRun`) — ⚠ fixed for an accident only: to a bomb the road route runs through the unsecured scene; the rest is open |
+| **CE-15046** | every emergency vehicle drove its whole way out by itself, across yards, siren dark (ship's `EmergencyRun`) — ✅ fixed for every incident: no road through a major incident's inner 50 m from the call; the police car stays on its stand |
+| **CE-15049** | a witness who panicked or hid never phoned it in |
 
 ⭐ Cross-lane edits: `EmergencyRunBehavior` (ship) · `IncidentScene` / `IncidentMachine` / `SupportCommandBehavior` / `MedicalResponseBehavior` / `TreatCasualtyNodes` (backend, behaviors) · `CivilianBehavior`,
 `RamTargetBehavior`, `EmbarkedStateSystem` (behaviors) · `Hrot.Traffic` (convoy) · two tests that were red at the base (below).
