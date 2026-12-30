@@ -194,6 +194,7 @@ same grenade step the entry uses.*
 | as built | |
 |---|---|
 | the steps | `TrenchClearPlay.InTrench` runs **inside `PhaseInTrench`** (Ask → ToCorner → Hold → CornerGrenade → Round → Ask … → Cleared), as the room drill runs its grenade inside a phase — the phase table is unchanged |
+| ONE entry point | the file takes the bays within 6 m of the entry bay and stacks in them (⛔ WAS every bay within 20 m of the threat — 📐 men were posted round the next corner while jumping in) |
 | the END | held short and grenaded like a corner, then entered — the clear ends AT the end bay (⛔ WAS: cleared from the hold point, its last 6 m never checked) |
 | the leg | `PickCorner`: the nearest vertex at least 1 m off #1; of its legs, not the one back toward him (dot > 0.7), the one most toward where he is going; none left, or a `TrenchEnd` ⇒ he goes there and the trench is cleared |
 | every corner | grenaded before it is rounded (`2026-12-30`, the realism steer row 1) — ⛔ WAS: only when an identified enemy was within 25 m of it; 📐 measured on `front-trench-clear`: with the remnant down or unseen the file rounded every corner blind |
