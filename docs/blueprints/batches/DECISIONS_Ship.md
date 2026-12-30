@@ -382,3 +382,24 @@ serves both cases.
 
 ⚠ **The `(C2)` row is committed RED on purpose** (R-3130): it states a true realism fact and fails on today's behaviour. ⛔ Removing it would restore the false pass.
 ⭐ **Cue trap #7, now in `DESIGN_Scenario_Regression` §26's family:** a `close` cue takes **`from`**, not `of` — the gate names it precisely.
+
+### 📐 `CE-13365` — **the remaining half has a NAMED cause: he leaves her by a NAVMESH SHORE LINK, which no `Embarkation` call touches** *(ship, `2026-12-30`)*
+
+📐 **Probed live at t 168 s on `pc-side-climb`** (the run with the approved fix in):
+
+| | |
+|---|---|
+| **Swimmer Low** | `[234, 989.2, 0.9]` — ⛔ **`IsEmbarkedTag` STILL ON**, `Aboard` gone, no `LinkTraversal` in flight |
+| **Low Craft** | `[250, 992, 0]` ⇒ **16.2 m apart** — the steer's 16 m, reproduced exactly |
+| ⭐ **and his position IS the crossing's `To`** from the steer's reading (`[234, 989.2]`) | ⇒ the disembark crossing **ran and finished**, and left the tag behind |
+
+| ⭐ the cause, by elimination and by code | |
+|---|---|
+| `Embarkation.StartOverSide` has **exactly two callers** | `CarrySystem:161` — the BOARDING crossing (water → seat, `CE-16040`) · `CarrySystem:254` — over the rail, **which this change already unseats** |
+| ⇒ **neither started this one** | ⭐ an `OverSide` traversal also comes from the NAVMESH: `DotRecastNavmeshProvider.cs:638` — *"a shore link: up out of the water / down into it, the OverSide crossing"* (`CE-3826`), and `ShoreLinks.cs:11` describes exactly this climb |
+| 🔒 **so he walks off her by a shore link, and no `Embarkation` code runs at all** — nothing unseats him, so `EmbarkedStateSystem` never sees *"no longer listed"* and the tag rides with him | |
+
+| ⭐ where the fix belongs — a design call, stated not guessed | |
+|---|---|
+| ⭐ **my lean**: when a crossing ENDS and the man is tagged to a vehicle he is no longer on, unseat him there — one place, every link kind (board, shore, ladder, lift), rather than a second rule per caller (ruling 9) | ⚠ the end-of-crossing step is `CarrySystem`'s (`CE-3737`, *"at its end it is removed and he sits"*) — so the check costs nothing extra |
+| ⛔ **not built**: it changes what every crossing means for the tag, and the approved decision covered the rail, not this | ⭐ the `(C2)` row stays RED and now fails for a cause with a name |
