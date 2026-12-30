@@ -186,7 +186,10 @@ namespace Hrot.AI.Behaviors.Brains
             //   1.8 m reach (CE-16038). ⭐ Swimming to her SIDE first puts him inside TryBeginSideClimb's 0.6 m, so the reach-gated climb takes him and
             //   the order of the three movements holds BY CONSTRUCTION. ⛔ Land vehicles keep the centre test, untouched.
             bool far = Embarkation.SideDistance(world, vehicle, at.AsVector3, out float side)
-                     ? side > Embarkation.BoardingSlack          // ⭐ her SIDE, plus the same slack the centre test uses
+                     // ⭐⭐⭐ MEASURED `2026-12-30`: the two thresholds MUST MEET. A first build stopped him at `BoardingSlack` (1.0 m) and a probe
+                     //   showed him sitting at **sd 0.97 m** while the muscle's side climb needs `StartReachM` **0.6 m** — 0.37 m too far, every
+                     //   tick, so the climb NEVER fired and he fell through to the seated flight. ⇒ he swims INSIDE the climb's own window.
+                     ? side > Fdp.Toolkit.Navigation.LinkTraversals.StartReachM * 0.5f
                      : Vector3.Distance(at, centre) > range;     // ⭐ everything else: exactly as before
             if (far)
             {

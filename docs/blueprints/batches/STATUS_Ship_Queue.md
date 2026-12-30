@@ -9,7 +9,7 @@ related-designs:
 -->
 # STATUS — ship lane queue
 
-## 1. Now — ⭐⭐ **HANDED BACK: every row DONE, SMOKE 78 / 78** *(`2026-12-30`)*
+## 1. Now — ⭐⭐ **batch HANDED BACK (SMOKE 78 / 78); `CE-16039` half-built and honestly open** *(`2026-12-30`)*
 
 | row | state |
 |---|---|
@@ -18,7 +18,7 @@ related-designs:
 | **CE-13332** rescue first | ✅ **DONE** — `ir-fire-rescue` **5/5**. The carry's cause was my own scenario: the hierarchy is `UnitSubordinate {CommanderGuid}`, never a `UnitRoster` on the commander |
 | **CE-13354** the dead to the hospital | ✅ **DONE** (`d3e5902d6c`) — `ir-dead-to-hospital` 3/3 |
 | backend's NOTE: type 632 picker rails | ✅ **answered** — 54/54 (photo packed, golden line, and a third rail I broke while fixing the two) |
-| **CE-16039** the flight to a seat | ⭐ **EXPLAINED + DECIDED by the user** (side-distance, water vessels only) — ⛔ **NOT BUILT**, as instructed |
+| **CE-16039** the flight to a seat | 🟡 **side-distance BUILT** (the user's decided change, regression-free). ⛔ **The walk-to-seat is NOT built** — four attempts, none with a measured effect, all reverted ([DECISIONS_Ship §6](DECISIONS_Ship.md)). ⚠ **The fixture is BLIND**: every row reads the embark TAG or a position, and a `field` row on the transient crossing is accepted then always red. ⭐ A threshold rail now pins the measured gap (`CarrySystemTests.CE16039_*`); **the next attempt starts from a RAIL, not a scenario** |
 
 ⭐ **SMOKE 78/78, 0 VOID, 50 min** (tree `d3e5902d6c`); ⚠ `ua-rpg-window`, red twice earlier and green here, is FLAKY — noted for its owner, not marked by me.
 

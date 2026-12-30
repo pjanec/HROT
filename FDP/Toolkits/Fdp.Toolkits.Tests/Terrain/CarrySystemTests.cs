@@ -43,6 +43,31 @@ namespace Fdp.Toolkit.Terrain.Tests
         }
 
 
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-16039</c> — **THE APPROACH MUST END INSIDE THE CLIMB'S OWN WINDOW.** The sibling of <c>CE-16042</c> (which pins where the climb
+        /// STARTS): this pins the relationship that decides whether the reach-gated side climb can fire at ALL.
+        /// <para>📐 MEASURED `2026-12-30` on `pc-side-climb`, by probing the brain: the approach parked him at **0.97 m** from her side while
+        /// <see cref="Fdp.Toolkit.Navigation.LinkTraversals.StartReachM"/> is **0.6 m** ⇒ 0.37 m too far, every tick, so <c>TryBeginSideClimb</c> never
+        /// fired and the un-gated seated crossing flew him to a seat ~16 m along the hull.</para>
+        /// ⚠ This rail does NOT assert the fix (it is not built — four attempts, none with a measured effect, DECISIONS_Ship §6). It pins the two
+        /// CONSTANTS and their relationship, so that whoever changes either SEES the gap instead of rediscovering it in a 20-minute scenario run.
+        /// </summary>
+        [Fact]
+        public void CE16039_TheClimbsOwnWindow_IsNarrowerThanTheBoardingSlack_WhichIsWhyTheApproachMustTighten()
+        {
+            float window = Fdp.Toolkit.Navigation.LinkTraversals.StartReachM;
+            float slack = Fdp.Toolkit.Behavior.Embarkation.BoardingSlack;
+
+            Assert.True(window > 0f, "the side climb must have a window at all");
+            // ⭐⭐ the measured gap, pinned: a man stopped at the BOARDING slack is OUTSIDE the climb's window
+            Assert.True(slack > window,
+                $"CE-16039: boarding slack {slack} m vs the climb's window {window} m — if this ever reverses, the approach reaches the climb " +
+                "by itself and the seated flight stops being the only route (that is the FIX, and this rail should then be reworded)");
+            // ⭐ and the measured live number sat between them, which is the whole defect
+            Assert.True(0.97f > window && 0.97f <= slack,
+                "CE-16039: the live approach parked him at 0.97 m — between the climb's window and the boarding slack, so neither route could claim him well");
+        }
+
         private static TerrainWorld Flat()
             => TerrainWorldParser.Parse("""{"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-2000,-2000,2000,2000],"groundZ":0},"features":[]}""", "c4",
                 TerrainAssets.ForFolder(Path.Combine(ContentLayout.TerrainAssets(ContentLayout.TryFindSourceTree()!), "bt-range")));
