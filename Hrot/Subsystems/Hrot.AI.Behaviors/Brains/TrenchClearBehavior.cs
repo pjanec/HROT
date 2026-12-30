@@ -129,7 +129,11 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ Stage B — the file's steps in the trench (Trench Fighting §4: File → HoldAtCorner → Grenade → Advance → File … → Cleared).</summary>
         public const byte StepAsk = 0, StepToCorner = 1, StepHold = 2, StepCornerGrenade = 3, StepRound = 4, StepCleared = 5;
         /// <summary>How far along the trench (m) #1 looks for the next corner; how far short of it he holds; how far round it he goes.</summary>
-        public const float AheadMetres = 40f, HoldShortMetres = 1.5f, RoundMetres = 3f;
+        public const float AheadMetres = 40f, RoundMetres = 3f;
+        /// <summary>⭐ How far short of the corner (m) the file holds while #2's grenade goes round it: just past an M67's lethal radius (~5 m,
+        /// <c>GrenadeRules.LethalRadius</c>). ⛔ WAS 1.5 m — 📐 front-trench-clear: on its ~67° bends the friend check (rightly) refused every throw with #1
+        /// 3.4 m from the burst, and the file rounded the corners ungrenaded (the R1 realism rows red).</summary>
+        public const float HoldShortMetres = 6f;
         /// <summary>A step not reached in this long is given up (s); a corner count past this ends the clear.</summary>
         public const double StepTimeoutSeconds = 40.0;
         public const int MaxCorners = 12;
@@ -431,8 +435,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 case StepToCorner:
                     if (Flat(at - p.HoldAt) > 1.2f) return;
-                    if (p.AtEnd != 0) { Next(ref p, ref ws, in ctx, StepCleared); return; }   // the trench's end, reached: the line is held
-                    Next(ref p, ref ws, in ctx, StepHold);
+                    Next(ref p, ref ws, in ctx, StepHold);   // ⭐ an END too: its last bay is grenaded and entered like any corner
                     return;
                 case StepHold:
                     if (DecideCorner(ref p, in ctx)) { p.GrenadeStep = GrenadeToThrow; p.StepSince = (SimInstant)ctx.Now; Next(ref p, ref ws, in ctx, StepCornerGrenade); }
@@ -443,6 +446,7 @@ namespace Hrot.AI.Behaviors.Brains
                     return;
                 case StepRound:
                     if (Flat(at - (p.Corner + p.Leg * RoundMetres)) > 1.5f) return;
+                    if (p.AtEnd != 0) { Next(ref p, ref ws, in ctx, StepCleared); return; }   // ⭐ at the trench's END itself: the line is held
                     p.Corners++;
                     p.Toward = at + p.Leg * AheadMetres;   // on along the leg he turned onto
                     Next(ref p, ref ws, in ctx, p.Corners >= MaxCorners ? StepCleared : StepAsk);
@@ -494,7 +498,6 @@ namespace Hrot.AI.Behaviors.Brains
         /// behind #1, aimed <see cref="RoundMetres"/> down the leg — if it spares every friend (the earth counted since CE-13042).</summary>
         private static bool DecideCorner(ref TrenchClearParams p, in SquadPlayContext ctx)
         {
-            if (p.Leg == default) return false;
             // ⭐ every corner is grenaded before it is rounded (the drill: "bomb every bay and corner"; the realism steer row 1) — a corner seen to be empty
             //   is still blind round its bend, so the known contacts do not decide it; only no grenade, or a throw that would hurt a friend, skips it
             int slot = -1, mount = -1;
@@ -506,7 +509,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (GrenadeCheck.Carried(ctx.World, m, RoomGrenadeKind.Fragmentation, out mount, out _, out warhead)) slot = i;
                 }
             if (slot < 0) return false;
-            var aim = p.Corner + p.Leg * RoundMetres + new Vector3(0f, 0f, 0.3f);
+            var aim = p.Corner + p.Leg * RoundMetres + new Vector3(0f, 0f, 0.3f);   // an END (no leg on): the end bay itself
             var from = p.HoldAt - Flat2(p.Corner - p.HoldAt) * 1f;
             Span<Vector3> men = stackalloc Vector3[Fdp.Core.CommandHierarchy.UnitRoster.Capacity];
             int n = 0;
