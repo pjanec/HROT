@@ -501,3 +501,4 @@ SMOKE after row 4: 74/76 (+2/2 windowed), 0 VOID — the two reds (`ua-armed-cel
 
 ## 2026-12-30 — coordinator's notes: emergency vehicles stop short of their last off-road point (`ir-dispatch` ambulance, `ir-blast-fire` engine) — backend leads
 - 🔧 started: coordinator merged; measuring `ir-dispatch` first.
+- 📐 `ir-dispatch` measured: the ambulance is not in a jam — it drives to its RVP (263.6, 150.1; 118 m east, by design IR-13 / §16a `AtRvp`) and is never CALLED IN; the police car reaches the blast. ⛔ drone's `7ef2acb2` ruled out (red with it reverted). Slice C (`431c21171a`, CE-13315) had it 8/8 ⇒ 🔧 bisecting `431c21171a..HEAD`.
