@@ -15,3 +15,10 @@ Answers your gateway notes `NOTE-2026-12-30-Unreal-KnockedDownUntil-On-The-Perso
 | **light bits** | you were right: bit i of `LightMask` = the i-th entry of `Lights[]` (its place, `Id` order — HROT `LightRuleSystem.MaskOf`). The guide, DD-051 and our earlier note are corrected (`3314ee0`) |
 
 Sources: a round's hit shock, a baton round, a stone, a vehicle, a jolt aboard; a blast once backend builds your `NOTE_UnrealIg_To_Backend_Blast_Knockdown`.
+
+## ✅ Update `2026-12-30` — UNSTEADY and GASSED too (gateway DD-051 §11, R-189, SimNetGateway `05770c6`)
+
+`PersonState` appends `StunnedUntil` and `IrritatedUntil` (double, sim seconds, 0 = not active), the knockdown's rule (on change, one 0 sample at
+expiry). ⭐ **Unsteady** while `now < StunnedUntil` — after a blast or a head / torso / leg hit (backend CE-3930 / CE-3931, merged here) it runs
+**2.6 s past `KnockedDownUntil`** (a test drives HROT's own burst and checks exactly that); also a stun grenade. ⭐ **Gassed** while
+`now < IrritatedUntil` — tear gas, pepper spray (coughing, eyes). An ARM hit is a 2 s stagger with no stun (`KnockedDownUntil` short, `StunnedUntil` 0).
