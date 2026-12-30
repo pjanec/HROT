@@ -156,9 +156,10 @@ namespace Hrot.SimHost.Tests
         /// <summary>⭐⭐ <c>CE-13364</c> — a run STARTS in the traffic with right of way where SUMO drives: the way out of the bay is no trip of its own. 🔴 Red-proof (compiles): the
         /// OutOfBay pass dropped ⇒ the first move goes to the rendezvous with RoadUse Never (📐 live: the whole way across yards, siren dark). With no traffic: as before.</summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void CE13364_WhereTrafficRuns_TheRunStartsInIt(bool traffic)
+        [InlineData(true, true, true)]
+        [InlineData(false, true, false)]
+        [InlineData(true, false, false)]   // to a bomb: by itself, as before (📐 ir-incident-medics: the road route ran through the bombed square before it was secure)
+        public void CE13364_ToAnAccident_WhereTrafficRuns_TheRunStartsInIt(bool traffic, bool accident, bool inTraffic)
         {
             var w = World();
             if (traffic)
@@ -167,11 +168,12 @@ namespace Hrot.SimHost.Tests
                 w.AddComponent(w.CreateEntity(), Fdp.Toolkit.Traffic.TrafficDemand.Default);
             }
             var v = Vehicle(w, new Vector3(0, 0, 0));
-            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(100, 0, 0), Speed = 12f };
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(100, 0, 0), Speed = 12f,
+                RoundStep = accident ? new Vector3(0, 3.5f, 0) : Vector3.Zero };
             var s = default(EmergencyRunBehavior.EmergencyRunState);
             for (int i = 0; i < 3 && s.Issued == 0; i++) EmergencyRunBehavior.Tick(ref p, ref s, v, w);
             Assert.Equal(1, s.Issued);
-            Assert.Equal(traffic ? (byte)EmergencyRunBehavior.Leg.ToRvp : (byte)EmergencyRunBehavior.Leg.OutOfBay, s.Leg);
+            Assert.Equal(inTraffic ? (byte)EmergencyRunBehavior.Leg.ToRvp : (byte)EmergencyRunBehavior.Leg.OutOfBay, s.Leg);
         }
 
         /// <summary>⭐⭐ <c>CE-13364</c> — its own way to the stand goes ROUND the wrecks: coming from ahead it is sent beside their near end, then beside their far end, then to the

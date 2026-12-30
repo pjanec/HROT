@@ -324,7 +324,7 @@ graph TD
 | "trapped in the car" | nobody is ever trapped: a medic gets anyone out in 6 s; the engine is sent for a FIRE only |
 | the pickup's driver | walking wounded, treated at his car, not taken: the walking wounded's way is CE-13361 (backend) |
 
-⭐ **What driving out through the traffic uncovered** (CE-15046 brings every emergency vehicle in from the traffic's side, not across the yards):
+⭐ **What driving out through the traffic uncovered** (tried for every emergency vehicle, kept for an accident only: 📐 to a bomb the road route ran through the bombed square before it was secure, CE-15046). The two rules it left behind hold for every run:
 
 | 📐 measured | ⭐ rule |
 |---|---|
