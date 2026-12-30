@@ -308,6 +308,9 @@ private:
 		FHrotDpsTrackPoint Track;
 		float Bank = 0, MeshYaw = 0, MeshZ = 0;
 		bool bGunSaid = false;   // GunOnCarrier logged its numbers once
+		TArray<TWeakObjectPtr<class UStaticMeshComponent>> RackShells; int32 RackShown = -1; TSet<int32> RackDropped; int32 PutDownOtherId = 0;
+		double NextMoanAt = 0; double ScreamedFor = 0;   // U-76: the wounded man's voice - his next moan (sim s), the DownSince he screamed for   // U-75: the rounds HROT says it released (Round.ShooterId), one sample may repeat
+		int32 CarryOtherId = 0;   // U-75: PersonState.CarryOtherId - a carried man's carrier, a carrier's casualty   // U-75: a bomber drone's grenades on its rack
 		bool bNoDrawnSeat = false;   // a person HROT seats on a vehicle whose drawn model has no such seat: drawn as inside (UpdateRiding)
 		bool bGunRoofDone = false; double GunRoofAboveCarrierCm = 0.0; bool bGunOnDrawnRoof = false;   // live 2026-12-11: the drawn roof under the gun, found once
 		float StepPhase = 0;   // U-18n: the stride, a footstep at each whole number
@@ -322,6 +325,7 @@ private:
 		double TiltLoggedAt = -1e9;   // the "arrives tilted" diagnostic: last log (real s)
 		HrotDpsPeople::FIn Person;
 		HrotDpsPeople::EGait LastGait = HrotDpsPeople::EGait::Idle;
+		double LastYawDeg = 1e9; float YawRate = 0.f; bool bTurning = false;   // U-76: his drawn heading's rate (deg/s, Unreal: + = to his right), smoothed
 		int32 AimTargetId = 0;
 		FVector3d AimPoint = FVector3d::ZeroVector;
 		double AimTwist = 0, AimPitchNow = 0;   // eased, degrees
@@ -578,6 +582,7 @@ private:
 	struct FRoundLook { float Length = 0, Diameter = 0; bool bSmokeTrail = false, bTracer = false; };
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
+	TMap<int64, int32> BombRack;   // U-75: a type's drop-rack rounds (WeaponSuiteDto: a bomb mount's ammunition)
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
 	 *  kit (feet at its origin) is drawn at position + rotate(orientation, (0, 0, drop)). HROT note Dragon_Height_Answer (ui 1d35c4fcb) */
 	TMap<int64, float> RestDropCm;
@@ -684,6 +689,8 @@ private:
 	void UpdateCrews();
 	TSet<int32> CrewScratch;   // reused: no allocation in the steady state
 	void ApplyDamage(FEnt& E);
+	void ShowRack(FEnt& E);   // U-75: a bomber drone's grenades left on its rack (EntityStatus.AmmoShare)
+	void VoiceWounded(FEnt& E, double SimNow);   // U-76: a wounded man's moans (HROT: incapacitated), the IG's own schedule
 	void ApplyLights(FEnt& E);   // U-68: VehicleLook.LightMask -> the kit's light kinds (the beacon)
 	/** U-68: per type, light group i's kind ("Beacon" ...) - filled from DPS_TkbType once the gateway sends a type's groups (⏳ not on the wire yet) */
 	TMap<int64, TArray<FName>> LightGroupKinds;

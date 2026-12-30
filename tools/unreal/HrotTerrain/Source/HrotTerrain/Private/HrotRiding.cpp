@@ -18,7 +18,7 @@ TArray<FHrotSeat> UHrotRiding::SeatsOf(AActor* Mount)
 	return {};
 }
 
-bool UHrotRiding::SitOn(AActor* Rider, AActor* Mount, int32 Seat)
+bool UHrotRiding::SitOn(AActor* Rider, AActor* Mount, int32 Seat, float BodyYawDeg, float BodyZCm)
 {
 	if (!Rider || !Mount) return false;
 	const TArray<FHrotSeat> Seats = SeatsOf(Mount);
@@ -38,8 +38,9 @@ bool UHrotRiding::SitOn(AActor* Rider, AActor* Mount, int32 Seat)
 	const FTransform MountX = Mount->GetActorTransform();
 	// ⚠ measured (U-18i, live): a horse is the stag at ×1.15 (UHrotDpsWorld::AnimalScales) and the rider sat 15 % too low, legs under the
 	// belly — the seat is part of the mount's BODY, so its offset scales with the mount (TransformVector, not …NoScale)
-	const FVector At = (Socket.IsNone() ? MountX.GetLocation() : Parent->GetSocketLocation(Socket)) + MountX.TransformVector(S.Offset.GetLocation());
-	const FQuat Rot = MountX.GetRotation() * S.Offset.GetRotation();
+	const FVector At = (Socket.IsNone() ? MountX.GetLocation() : Parent->GetSocketLocation(Socket)) + MountX.TransformVector(S.Offset.GetLocation())
+		+ MountX.GetRotation().RotateVector(FVector(0, 0, BodyZCm));   // U-75: his body's origin, unscaled (a body offset is not the mount's)
+	const FQuat Rot = MountX.GetRotation() * S.Offset.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(BodyYawDeg));
 	Rider->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	Rider->SetActorLocationAndRotation(At, Rot);
 	Rider->AttachToComponent(Parent, FAttachmentTransformRules::KeepWorldTransform, Socket);

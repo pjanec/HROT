@@ -497,6 +497,23 @@ void UHrotDpsWorld::OnEntity(const FHrotDpsSample& S)
 	SpawnIfReady(D.EntityId, E);
 }
 
+// U-75: a bomber drone's rack shows the grenades HROT says it still carries - AmmoShare (EntityStatus) of the rack's count; with no status
+// yet it shows the full rack (HROT launches it loaded); the dropped grenade itself is HROT's round (DPS_Round), drawn as any round
+void UHrotDpsWorld::ShowRack(FEnt& E)
+{
+	if (E.RackShells.Num() == 0) return;
+	// HROT's share when it knows one; a drone's is NOT known (UnitCardFacts.AmmoShare: NaN, sent as -1 - measured 2026-12-30: read as 0, the rack
+	// looked empty while it carried three 81 mm bombs) - then the rack less the rounds HROT says this drone released
+	const int32 N = E.RackShells.Num();
+	const int32 Left = (E.Status.bHas && E.Status.AmmoShare >= 0.f) ? FMath::Clamp(FMath::RoundToInt(E.Status.AmmoShare * N), 0, N) : FMath::Max(0, N - E.RackDropped.Num());
+	if (Left == E.RackShown) return;
+	if (E.RackShown >= 0) UE_LOG(LogHrotDpsWorld, Display, TEXT("bomber drone %s: %d of %d grenades on its rack"), *E.Name, Left, E.RackShells.Num());
+	E.RackShown = Left;
+	for (int32 i = 0; i < E.RackShells.Num(); ++i)
+		if (UStaticMeshComponent* C = E.RackShells[i].Get()) C->SetVisibility(i < Left);
+	Count(TEXT("drawn: bomber rack"));
+}
+
 void UHrotDpsWorld::OnStatus(const FHrotDpsSample& S)
 {
 	const FEntityStatusSample& D = *static_cast<const FEntityStatusSample*>(S.Data);
@@ -515,6 +532,7 @@ void UHrotDpsWorld::OnStatus(const FHrotDpsSample& S)
 	F.MindBand = HrotCards::EMindBand(uint8(D.MindBand));
 	E.UnitId = D.UnitId;   // T-068
 	E.StatusKey = F.Hash();
+	ShowRack(E);   // U-75: a bomber drone's grenades still on its rack
 }
 
 void UHrotDpsWorld::OnState(const FHrotDpsSample& S)
@@ -934,6 +952,44 @@ void UHrotDpsWorld::OnUtterance(const FHrotDpsSample& S)
 	if (!S.bValid) return;
 	const auto& D = *static_cast<const SimNetGateway_Protocol_DdsPlayer_Utterance*>(S.Data);
 	Clock.OnSample(D.SimTime, RealNow());
+	// U-75 (user 2026-12-30: "dog barking sounds, we were missing them - the attacking dog, the hunting dog chasing its prey" · "hen, cow moo and
+	// pigs"): HROT voices its animals itself - Bark (AnimalBehavior: the guard dog at every re-aim while it warns, when it goes in to bite; the
+	// hunting dog as it chases what it flushed), AnimalCall (a calm animal on AnimalCalls' schedule, a few per herd), AnimalAlarm (as it bolts).
+	// Played at the animal, as far as HROT hears it (AnimalCalls: call 300 m, alarm 600 m, bark 800 m); an animal HROT voices is tagged
+	// HrotVoiced and the soundscape's own random calls leave it alone (one schedule, HROT's)
+	const FString Kind = UTF8_TO_TCHAR(D.Kind);
+	const bool bBark = Kind.Equals(TEXT("Bark"), ESearchCase::IgnoreCase), bCall = Kind.Equals(TEXT("AnimalCall"), ESearchCase::IgnoreCase),
+		bAlarm = Kind.Equals(TEXT("AnimalAlarm"), ESearchCase::IgnoreCase);
+	if (bBark || bCall || bAlarm)
+	{
+		const FEnt* E = Ents.Find(D.SpeakerId);
+		AActor* Beast = E ? E->Actor.Get() : nullptr;
+		UHrotSoundscape* Sc = UHrotSoundscape::Get(this);
+		if (!Beast || !Sc) { Count(TEXT("animal call: not drawn")); return; }
+		Beast->Tags.AddUnique(TEXT("HrotVoiced"));
+		using HrotDpsLife::EFamily;
+		const EFamily F = EFamily(E->Family);
+		const float Speed = float(FVector2d(E->Track.V.X, E->Track.V.Y).Size());
+		const float R = FMath::FRand();
+		const TCHAR* Set = nullptr;
+		switch (F)
+		{
+		case EFamily::Dog: Set = E->bDangerous ? TEXT("animal/dog_attack") : (bBark && Speed > 2.5f) ? TEXT("animal/dog_barks") : TEXT("animal/dog_bark"); break;
+		case EFamily::Cattle: Set = bAlarm ? TEXT("animal/cow_alarm") : TEXT("animal/cow"); break;
+		case EFamily::Pig: Set = bAlarm ? TEXT("animal/pig") : R < 0.6f ? TEXT("animal/pig_b") : R < 0.9f ? TEXT("animal/pig") : TEXT("animal/pig_c"); break;
+		case EFamily::Poultry: Set = R < 0.06f ? TEXT("animal/rooster") : R < 0.7f ? TEXT("animal/hen") : TEXT("animal/chicken"); break;
+		case EFamily::Horse: Set = R < 0.5f ? TEXT("animal/horse_snort") : TEXT("animal/horse_snort_b"); break;
+		case EFamily::Sheep: case EFamily::Goat: Set = TEXT("animal/sheep"); break;
+		default: break;
+		}
+		USoundBase* Snd = Set ? Sc->Pick(Set) : nullptr;
+		if (!Snd) { Count(FString::Printf(TEXT("animal call: no sound (%s %s)"), HrotDpsLife::FamilyName(F), *Kind)); return; }
+		const float Reach = bBark ? 800.f : bAlarm ? 600.f : 300.f;
+		UGameplayStatics::SpawnSoundAttached(Snd, Beast->GetRootComponent(), NAME_None, FVector(0, 0, 60), EAttachLocation::KeepRelativeOffset, true,
+			Sc->AnimalVolume, FMath::FRandRange(0.94f, 1.06f), 0.f, Sc->Falloff(5.f, Reach));
+		Count(FString::Printf(TEXT("animal call: %s"), Set));
+		return;
+	}
 	const FVoiceCue Cue = HrotVoiceLines::ForUtterance(UTF8_TO_TCHAR(D.Kind));
 	if (Cue.IsEmpty()) { Count(TEXT("voice: no line (utterance)")); return; }
 	SayCue(Cue, D.SpeakerId, 0, true, FString::Printf(TEXT("{who} Utterance %s"), *FString(UTF8_TO_TCHAR(D.Kind))));
@@ -1210,6 +1266,7 @@ void UHrotDpsWorld::OnRound(const FHrotDpsSample& S)
 	E.Muzzle = FVector3d(D.Muzzle.X, D.Muzzle.Y, D.Muzzle.Z);
 	E.LaunchedAt = D.LaunchedAt; E.BurnSeconds = D.BurnSeconds; E.bLying = D.Lying;
 	if (++RoundsSeen <= 20) UE_LOG(LogHrotDpsWorld, Display, TEXT("Round %d arrived: munition %lld shooter %d burn %.1f"), D.EntityId, (long long)D.MunitionTypeId, D.ShooterId, D.BurnSeconds);
+	if (FEnt* Bomber = Ents.Find(D.ShooterId); Bomber && Bomber->RackShells.Num() > 0) { Bomber->RackDropped.Add(D.EntityId); ShowRack(*Bomber); }   // U-75: one off its rack
 	for (int32 I = 0; I < FlyOuts.Num(); ++I)   // HROT's own round: no stand-in for that shot
 		if (FlyOuts[I].Shooter == D.ShooterId && FlyOuts[I].Munition == D.MunitionTypeId && !FlyOuts[I].M.IsValid() && FlyOuts[I].EndAt == 0) { FlyOuts.RemoveAt(I); break; }
 	SpawnIfReady(D.EntityId, E);
@@ -1418,6 +1475,7 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 	static const TCHAR* Categories[] = { TEXT("unknown"), TEXT("smallarms"), TEXT("machinegun"), TEXT("autocannon"), TEXT("tankgun"), TEXT("atgm"),
 		TEXT("mortar"), TEXT("grenade"), TEXT("bomb"), TEXT("rocket"), TEXT("howitzer"), TEXT("sam") };
 	TArray<FString> Mounts;
+	BombRack.Remove(D.TypeId);   // U-75: counted afresh from this record
 	bool bOutfit = false, bUniformTop = false;   // U-32: an outfit whose top options name no "Uniform" = an irregular
 	const TSharedPtr<FJsonValue> Ds = Field(Root, TEXT("descriptors"));
 	// CE-11089 (DD-039): a shooting-range target's face (ScoringFaceDto / ArcheryTargetDto) - its entities, waiting as "domain Other", are drawn now
@@ -1500,6 +1558,9 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 				if (C.IsValid() && C->Type == EJson::String) Cat = C->AsString().ToLower();
 				else if (C.IsValid() && C->Type == EJson::Number) { const int32 N = int32(C->AsNumber()); if (N >= 0 && N < UE_ARRAY_COUNT(Categories)) Cat = Categories[N]; }
 				Mounts.Add(Cat);
+				if (Cat == TEXT("bomb"))   // U-75: the drop rack's rounds
+					if (const TSharedPtr<FJsonValue> Am = Field(M->AsObject(), TEXT("ammunition")); Am.IsValid() && Am->Type == EJson::Number)
+						BombRack.Add(D.TypeId, BombRack.FindRef(D.TypeId) + int32(Am->AsNumber()));
 			}
 		}
 	MountCategories.Add(D.TypeId, Mounts);
@@ -1575,17 +1636,37 @@ void UHrotDpsWorld::OnPersonState(const FHrotDpsSample& S)
 	P.StanceChangedAt = D.StanceChangedAt; P.StanceSeconds = D.StanceSeconds;
 	if (uint8(D.Injury) == HrotDpsPeople::InjuryIncapacitated && P.Injury != HrotDpsPeople::InjuryIncapacitated)   // U-69: when he went down; U-70: how
 	{
-		P.DownSince = D.SimTime;
-		P.bDownMoving = E.Person.Speed > 0.5f;   // walking or faster P.bDownProne = uint8(D.Stance) == HrotDpsPeople::Prone;
+		P.DownSince = FMath::Max(D.SimTime, 1e-3);   // ⚠ > 0 IS "down": a man authored down at the start (sim 0) read as not down (measured 2026-12-30)
+		P.bDownMoving = E.Person.Speed > 0.5f;   // walking or faster
+		P.bDownProne = uint8(D.Stance) == HrotDpsPeople::Prone;   // ⚠ was inside the comment above (never set): a man down from prone lay face UP
 		P.bDownCasualty = uint8(D.CivilianMode) == HrotDpsPeople::CivCasualty;
 		UE_LOG(LogHrotDpsWorld, Display, TEXT("person %d down: moving %d (%.1f m/s) prone %d casualty %d"), D.EntityId, int32(P.bDownMoving), E.Person.Speed, int32(P.bDownProne), int32(P.bDownCasualty));
 	}
-	else if (uint8(D.Injury) != HrotDpsPeople::InjuryIncapacitated) P.DownSince = 0;
+	// U-76 (user 2026-12-30: "when character is laying on back wounded and it dies, it goes into face down pose which turns him wildly"): dying where
+	// he LIES, he stays on the side he lies on - face down (he fell forward or from prone) or on his back
+	if (uint8(D.Injury) == HrotDpsPeople::InjuryDead && P.Injury == HrotDpsPeople::InjuryIncapacitated && P.DownSince > 0)
+		P.DeadLying = (P.bDownMoving || P.bDownProne) ? HrotDpsPeople::LyingFaceDown : HrotDpsPeople::LyingFaceUp;
+	else if (uint8(D.Injury) != HrotDpsPeople::InjuryDead) P.DeadLying = 0;
+	if (uint8(D.Injury) != HrotDpsPeople::InjuryIncapacitated) P.DownSince = 0;
 	if (uint8(D.CarryMode) != P.CarryMode) UE_LOG(LogHrotDpsWorld, Display, TEXT("person %d: carry mode %d (other %d)"), D.EntityId, int32(D.CarryMode), D.CarryOtherId);
 	P.CarryMode = uint8(D.CarryMode); P.EntityId = D.EntityId;   // U-69
+	{   // U-75: who carries whom - since when; a casualty no longer Carried is laid down (the clip's second part)
+		const uint8 Role = uint8(D.CarryRole);
+		if (Role != P.CarryRole)
+		{
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("person %d: carry role %d -> %d (other %d)"), D.EntityId, int32(P.CarryRole), int32(Role), D.CarryOtherId);
+			// put down: BOTH men play the matched Tender Placement pair from now (U-75 b); the casualty stays drawn on his carrier for it
+			if ((P.CarryRole == HrotDpsPeople::CarryRoleCarried || P.CarryRole == HrotDpsPeople::CarryRoleCarrying) && Role != P.CarryRole)
+			{ P.PutDownAt = D.SimTime; P.PutDownRole = P.CarryRole; E.PutDownOtherId = E.CarryOtherId; }
+			if (Role == HrotDpsPeople::CarryRoleCarried || Role == HrotDpsPeople::CarryRoleCarrying) P.PutDownAt = 0;
+			P.CarrySince = D.SimTime;
+			Count(FString::Printf(TEXT("carry role %d"), int32(Role)));
+		}
+		P.CarryRole = Role; E.CarryOtherId = D.CarryOtherId;
+	}
 	P.CivilianMode = uint8(D.CivilianMode);   // U-70
 	P.Posture = uint8(D.Posture); P.Held = uint8(D.Held); P.Injury = uint8(D.Injury); P.Gesture = uint8(D.Gesture);
-	P.bInSeat = D.SeatVehicleId != 0; P.bSeatExposed = D.SeatExposed && !E.bNoDrawnSeat;   // live 2026-12-11: no drawn seat for him ⇒ inside (UpdateRiding)
+	P.bInSeat = D.SeatVehicleId != 0 && P.CarryRole != HrotDpsPeople::CarryRoleCarried; P.bSeatExposed = D.SeatExposed && !E.bNoDrawnSeat;   // U-75: a carried man is in arms, not inside   // live 2026-12-11: no drawn seat for him ⇒ inside (UpdateRiding)
 	if (D.Swimming != P.bSwimming) { Count(D.Swimming ? TEXT("swimming: in") : TEXT("swimming: out")); UE_LOG(LogHrotDpsWorld, Display, TEXT("swimming: person %d %s"), D.EntityId, D.Swimming ? TEXT("in the water") : TEXT("out of it")); }
 	P.bSwimming = D.Swimming;   // U-43 (DD-045 §10)
 	if (uint8(D.DescentKind) != P.DescentKind || uint8(D.DescentPhase) != P.DescentPhase)   // U-49 (DD-047): on change only
@@ -1717,6 +1798,37 @@ namespace
 	}
 }
 
+// U-76 (user 2026-12-30: the wounded moaning sounds, CC0, cut into single moans - sound_cut.py --set wounded): HROT says nothing for a wounded man
+// (no pain utterance: Fdp.Toolkits Civilians/Speech.cs UtteranceKind), so the IG voices HROT's STATE - INCAPACITATED and alive: one scream as he goes
+// down, then a moan (sometimes a cough) every 4-12 s, at random per man; silent once dead or back up. Heard to ~60 m
+void UHrotDpsWorld::VoiceWounded(FEnt& E, double SimNow)
+{
+	const HrotDpsPeople::FIn& P = E.Person;
+	AActor* A = E.Actor.Get();
+	if (!A || P.Injury != HrotDpsPeople::InjuryIncapacitated || P.DownSince <= 0) { E.NextMoanAt = 0; return; }
+	UHrotSoundscape* Sc = UHrotSoundscape::Get(this);
+	if (!Sc) return;
+	const TCHAR* Set = nullptr;
+	if (E.ScreamedFor != P.DownSince && SimNow - P.DownSince < 1.0)
+	{
+		E.ScreamedFor = P.DownSince; Set = TEXT("pain/scream");
+		E.NextMoanAt = SimNow + FMath::FRandRange(4.f, 8.f);
+	}
+	else if (E.NextMoanAt <= 0) { E.NextMoanAt = SimNow + FMath::FRandRange(2.f, 8.f); return; }   // first seen already down: start later, not in step
+	else if (SimNow >= E.NextMoanAt)
+	{
+		const float R = FMath::FRand();
+		Set = R < 0.15f ? TEXT("pain/cough") : R < 0.55f ? TEXT("pain/moan") : R < 0.9f ? TEXT("pain/moan_b") : TEXT("pain/moan_c");
+		E.NextMoanAt = SimNow + FMath::FRandRange(4.f, 12.f);
+	}
+	if (!Set) return;
+	USoundBase* Snd = Sc->Pick(Set);
+	if (!Snd) { Count(FString::Printf(TEXT("pain: no sound (%s)"), Set)); return; }
+	UGameplayStatics::SpawnSoundAttached(Snd, A->GetRootComponent(), NAME_None, FVector(0, 0, 30), EAttachLocation::KeepRelativeOffset, true,
+		1.f, FMath::FRandRange(0.95f, 1.05f), 0.f, Sc->Falloff(3.f, 60.f));
+	Count(FString::Printf(TEXT("pain: %s"), Set));
+}
+
 void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 {
 	UHrotPersonKit* K = E.Kit.IsValid() ? E.Kit.Get() : PersonKit.Get();
@@ -1725,6 +1837,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	if (!K || !St) return;
 	HrotDpsPeople::FIn In = E.Person;
 	In.Now = SimNow;
+	VoiceWounded(E, SimNow);
 	// ⚠ measured LIVE (U-18g): HROT's WeaponPosture.HeldItem is the CIVILIANS' (CE-3234: a phone, binoculars, a stone; only HeldItems.Set
 	// writes it) — a soldier's stays None while HROT's map draws his rifle from his MOUNTS (BlockFigureWeapons: the active mount's look).
 	// ⇒ None + his type has a weapon on the selected mount (TkbType's WeaponSuiteDto) = the weapon in his hands
@@ -1741,8 +1854,18 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		}
 	In.Speed = float(FVector2D(E.Track.V.X, E.Track.V.Y).Size());
 	In.LastGait = E.LastGait;
+	{   // U-76: how fast HROT turns him (the drawn pose's heading), smoothed over ~0.25 s - the turn-on-the-spot clips are looped while he turns
+		const double Yaw = HrotDpsMotion::ToUnreal(E.Shown.Q).Rotator().Yaw;
+		if (E.LastYawDeg < 1e8 && Dt > 1e-4)
+		{
+			const float Raw = float(FMath::FindDeltaAngleDegrees(E.LastYawDeg, Yaw) / Dt);
+			E.YawRate += (Raw - E.YawRate) * float(FMath::Min(1.0, Dt / 0.25));
+		}
+		E.LastYawDeg = Yaw;
+	}
+	In.YawRate = E.YawRate; In.bLastTurning = E.bTurning;
 	const HrotDpsPeople::FLook L = HrotDpsPeople::Look(In);
-	E.LastGait = L.Gait;
+	E.LastGait = L.Gait; E.bTurning = L.TurnRate != 0.f;
 	// U-18n — his boots: a step per stride while he walks or runs on his feet (not prone, not riding, not inside), near the view only
 	if (L.Gait != HrotDpsPeople::EGait::Idle && !L.bHidden && !E.bRiding && L.Stance != HrotDpsPeople::Prone && Dt > 0)
 	{
@@ -1798,6 +1921,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	else if (L.bCrossing)   // U-42: a ladder - the climbing loop (Mixamo's, one hand-over-hand cycle ~0.8 m) slowed to HROT's 0.5 m/s rise; down = reversed (the guide)
 		Rate = (E.Person.LinkTo.Z < E.Person.LinkFrom.Z ? -1.f : 1.f) * (Base ? float(Base->GetPlayLength()) * 0.5f / 0.8f : 1.f);
 	else if (L.bTransition && !L.bLoops && Base && E.Person.StanceSeconds > 0) Rate = float(Base->GetPlayLength()) / E.Person.StanceSeconds;
+	else if (L.TurnRate != 0.f)   // U-76: one ~1 s step cycle per TurnClipDegPerSec of HROT's turn, in a sane band
+		Rate = FMath::Clamp(FMath::Abs(L.TurnRate) / HrotDpsPeople::TurnClipDegPerSec, 0.6f, 1.8f);
 	else if (L.Gait != HrotDpsPeople::EGait::Idle && L.bLoops)
 	{
 		const float Native = L.Stance == HrotDpsPeople::Prone ? K->CrawlSpeed : L.Stance == HrotDpsPeople::Crouched ? K->CrouchSpeed
@@ -2085,6 +2210,13 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	}
 	else if (L.bReverse && St->BaseAnim && E.Person.DownSince > 0)   // U-70: played backwards once from when he went down, then held at its start
 		St->BaseTimeForced = FMath::Max(0.f, float(St->BaseAnim->GetPlayLength() - (SimNow - E.Person.DownSince)));
+	else if (L.WinFrom >= 0.f && St->BaseAnim)   // U-75: a window of the clip, looped or once (the carried casualty, the carrier standing)
+	{
+		const float Len = float(St->BaseAnim->GetPlayLength());
+		const float To = L.WinTo > L.WinFrom ? FMath::Min(L.WinTo, Len) : Len, From = FMath::Min(L.WinFrom, To);
+		const float D = FMath::Max(0.f, float(SimNow - L.WinT0));
+		St->BaseTimeForced = (L.bWinLoop && To - From > 0.05f) ? From + FMath::Fmod(D, To - From) : FMath::Min(From + D, To * 0.999f);
+	}
 	else if (!bClimb && !bLadderRim) St->BaseTimeForced = -1.f;
 	// ⚠ measured live: moving the LEADER mesh alone left the body in the air - the soldier's outfit parts copy its pose but keep their own
 	// place - so the drop goes onto the whole actor, in Place() (E.CrossDrop), measured here from the posed bones
@@ -2382,27 +2514,73 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 			UStaticMesh* Disc = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 			UStaticMeshComponent* Root = B->GetStaticMeshComponent();   // the root stays unscaled and empty: a rotated part under a stretched parent would shear
 			Root->SetStaticMesh(nullptr);
-			auto Part = [&](UStaticMesh* Mesh, const FVector& AtCm, const FRotator& Rot, const FVector& SizeCm)   // engine shapes are 100 cm
+			auto Part = [&](UStaticMesh* Mesh, const FVector& AtCm, const FRotator& Rot, const FVector& SizeCm, UMaterialInterface* M = nullptr)   // engine shapes are 100 cm
 			{
 				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(B);
 				C->SetStaticMesh(Mesh); C->SetMobility(EComponentMobility::Movable); C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				C->SetupAttachment(Root); C->SetRelativeTransform(FTransform(Rot, AtCm, SizeCm / 100.0));
-				if (Mat) C->SetMaterial(0, Mat);
+				if (M ? M : Mat) C->SetMaterial(0, M ? M : Mat);
 				C->RegisterComponent();
 				B->AddInstanceComponent(C);
+				return C;
 			};
-			Part(Cube, FVector::ZeroVector, FRotator::ZeroRotator, FVector(Span * 0.3, Span * 0.18, Span * 0.12));   // the hub (battery, camera, charge)
-			for (const double Yaw : { 45.0, -45.0 })
-				Part(Cube, FVector::ZeroVector, FRotator(0, Yaw, 0), FVector(2 * Arm, Span * 0.05, Span * 0.04));
-			for (const FVector2D D : { FVector2D(1, 1), FVector2D(1, -1), FVector2D(-1, 1), FVector2D(-1, -1) })
-				Part(Disc, FVector(D.X * Arm * 0.7071, D.Y * Arm * 0.7071, Span * 0.06), FRotator::ZeroRotator, FVector(Rotor, Rotor, 1.0));
-			E.DrawnAs = FString::Printf(TEXT("drone quadcopter %.2f m"), DroneSpanM);
+			const bool bBomber = DroneSpanM >= 1.f;
+			if (bBomber)
+			{
+				// U-75 (user 2026-12-30: "make the bomber drone bigger, more realistic"): a heavy HEXACOPTER at HROT's own span (NedTkbCatalog
+				// DroneKinds.BomberSize 1.2 m - its hit body; the client never draws it another size): six arms, motors, translucent prop discs
+				// (the helicopters' M_HrotRotorDisc), a battery on top, two landing skids and its drop rack under the hub with the grenades HROT says
+				// it still carries (EntityStatus.AmmoShare x the rack: U-75 RackShells, OnStatus). Hexagon: arm R, prop radius r, R + r = span / 2, R = 2.1 r
+				const double Pr = Span * 0.5 / 3.1, R = 2.1 * Pr;
+				// ⛔ never a static raw pointer: GC unloads the material between two spawns and the second bomber crashed on it (measured 2026-12-30)
+				UMaterialInterface* DiscMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Hrot/Fx/M_HrotRotorDisc.M_HrotRotorDisc"));
+				UMaterialInstanceDynamic* Olive = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")), B);
+				if (Olive) Olive->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.11f, 0.13f, 0.06f));
+				UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+				Part(Disc, FVector::ZeroVector, FRotator::ZeroRotator, FVector(Span * 0.3, Span * 0.3, Span * 0.11));            // the hub (flight controller)
+				Part(Cube, FVector(0, 0, Span * 0.09), FRotator::ZeroRotator, FVector(Span * 0.22, Span * 0.12, Span * 0.08));   // the battery
+				for (int32 i = 0; i < 6; ++i)
+				{
+					const double Yaw = 30.0 + 60.0 * i, Rad = FMath::DegreesToRadians(Yaw);
+					const FVector Dir(FMath::Cos(Rad), FMath::Sin(Rad), 0);
+					Part(Cube, Dir * R * 0.5, FRotator(0, Yaw, 0), FVector(R, Span * 0.028, Span * 0.028));                   // the arm (a carbon tube)
+					Part(Disc, Dir * R + FVector(0, 0, Span * 0.035), FRotator::ZeroRotator, FVector(Span * 0.06, Span * 0.06, Span * 0.05));   // the motor
+					Part(Disc, Dir * R + FVector(0, 0, Span * 0.065), FRotator::ZeroRotator, FVector(2 * Pr, 2 * Pr, 0.6), DiscMat ? DiscMat : nullptr);   // the prop
+				}
+				for (const double Y : { -1.0, 1.0 })   // two skids, each on two struts
+				{
+					for (const double X : { -1.0, 1.0 })
+						Part(Cube, FVector(X * Span * 0.1, Y * Span * 0.12, -Span * 0.13), FRotator(0, 0, -Y * 12.0), FVector(Span * 0.018, Span * 0.018, Span * 0.22));
+					Part(Cube, FVector(0, Y * Span * 0.14, -Span * 0.24), FRotator::ZeroRotator, FVector(Span * 0.36, Span * 0.02, Span * 0.02));
+				}
+				Part(Cube, FVector(0, 0, -Span * 0.075), FRotator::ZeroRotator, FVector(Span * 0.2, Span * 0.05, Span * 0.025));   // the drop rack
+				const int32 Rack = BombRack.Contains(E.TypeId) ? BombRack[E.TypeId] : 2;   // HROT's bomber: two M67 (DefineBomberDrone)
+				E.RackShells.Reset();
+				for (int32 i = 0; i < FMath::Clamp(Rack, 1, 6); ++i)   // M67: a 6.4 cm ball, hung under the rack
+				{
+					const double X = (i - (FMath::Clamp(Rack, 1, 6) - 1) * 0.5) * 8.0;
+					E.RackShells.Add(Part(Ball, FVector(X, 0, -Span * 0.075 - 5.0), FRotator::ZeroRotator, FVector(6.4, 6.4, 7.5), Olive));
+				}
+				E.RackShown = -1;
+				ShowRack(E);
+			}
+			else
+			{
+				Part(Cube, FVector::ZeroVector, FRotator::ZeroRotator, FVector(Span * 0.3, Span * 0.18, Span * 0.12));   // the hub (battery, camera, charge)
+				for (const double Yaw : { 45.0, -45.0 })
+					Part(Cube, FVector::ZeroVector, FRotator(0, Yaw, 0), FVector(2 * Arm, Span * 0.05, Span * 0.04));
+				for (const FVector2D D : { FVector2D(1, 1), FVector2D(1, -1), FVector2D(-1, 1), FVector2D(-1, -1) })
+					Part(Disc, FVector(D.X * Arm * 0.7071, D.Y * Arm * 0.7071, Span * 0.06), FRotator::ZeroRotator, FVector(Rotor, Rotor, 1.0));
+			}
+			E.DrawnAs = FString::Printf(TEXT("drone %s %.2f m"), bBomber ? TEXT("hexacopter") : TEXT("quadcopter"), DroneSpanM);
 			// U-71 (user 2026-12-30, front-drone-house-look: "quadrocopter drone does no sounds in unreal"): the drone is not an AHrotVehicle, so the
 			// soundscape's engines never saw it - its own looping buzz (veh/drone: the steady flight of a drone take), heard to ~250 m, pitched by its size
 			if (UHrotSoundscape* Sc = UHrotSoundscape::Get(this))
 				if (USoundBase* Buzz = Sc->One(TEXT("veh/drone")))
 					UGameplayStatics::SpawnSoundAttached(Buzz, Root, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true,
-						0.8f, FMath::Clamp(0.6f / FMath::Max(DroneSpanM, 0.2f), 0.7f, 1.4f), FMath::FRandRange(0.f, 5.f), Sc->Falloff(4.f, 250.f));
+						bBomber ? 1.f : 0.8f, bBomber ? 0.5f : FMath::Clamp(0.6f / FMath::Max(DroneSpanM, 0.2f), 0.7f, 1.6f), FMath::FRandRange(0.f, 5.f),
+						// U-75: heard as far as HROT says (NedTkbCatalog DroneKinds: FPV 400 m, recon 100 m, bomber 500 m - its big props a low hum, x0.5)
+						Sc->Falloff(bBomber ? 8.f : 4.f, bBomber ? 500.f : DroneSpanM <= 0.4f ? 400.f : 100.f));
 		}
 		else if (Gun)
 		{
@@ -3957,7 +4135,24 @@ FHrotDpsPose UHrotDpsWorld::PoseAt(const FEnt& E, double Real) const
 
 void UHrotDpsWorld::Place(FEnt& E, double Real)
 {
-	const FHrotDpsPose Pose = PoseAt(E, Real);
+	FHrotDpsPose Pose = PoseAt(E, Real);
+	// U-75: a man CARRIED in another's arms is drawn on his carrier's pose - the Mixamo pair (Carry Walking / Being Carried) is one take, its two
+	// roots at one point - so he lies in the arms however HROT places him on the carrier (HROT's own map draws him over the shoulders)
+	const bool bLaidDown = E.Person.PutDownAt > 0 && E.Person.PutDownRole == HrotDpsPeople::CarryRoleCarried && E.PutDownOtherId != 0
+		&& SimNow() - E.Person.PutDownAt < HrotDpsPeople::PlaceEnd - HrotDpsPeople::PlaceFrom;
+	if (bLaidDown)   // U-75 b: laid down by his carrier - the Placement pair's roots differ by PlacedForwardCm (measured), drawn on the carrier for its length
+		if (const FEnt* C = Ents.Find(E.PutDownOtherId); C && C->bHasState)
+		{ Pose = PoseAt(*C, Real); Pose.P += Pose.Q.GetForwardVector() * (HrotDpsPeople::PlacedForwardCm * 0.01); }
+	if (E.Person.CarryRole == HrotDpsPeople::CarryRoleCarried && E.CarryOtherId != 0)
+		if (const FEnt* C = Ents.Find(E.CarryOtherId); C && C->bHasState)
+		{
+			// the two clips were exported with separate roots (measured 2026-12-30, S/carry/carry_clips.json): the carrier's hands are ~30 cm
+			// in front of his root, the carried man's shoulders ~50 cm BEHIND his own - so he is drawn forward of the carrier's root by
+			// HrotDpsPeople::CarriedForwardCm (-HrotIgCarryFwd=<cm> to tune it live)
+			static const float Fwd = [] { float F = HrotDpsPeople::CarriedForwardCm; FParse::Value(FCommandLine::Get(), TEXT("HrotIgCarryFwd="), F); return F; }();
+			Pose = PoseAt(*C, Real);
+			Pose.P += Pose.Q.GetForwardVector() * (Fwd * 0.01);   // the pose is the CONTRACT one: metres
+		}
 	if (E.BlendStart >= 0 && Real - E.BlendStart >= HrotDpsMotion::BlendSeconds) E.BlendStart = -1;
 	E.Shown = Pose;
 	if (E.bRiding) return;   // U-18i: attached to its mount's seat — the mount carries it
@@ -5384,7 +5579,24 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	if (E.bRiding && E.AimPoint.SquaredLength() > 1.0)
 		if (AHrotVehicle* GunOn = Cast<AHrotVehicle>(E.RidingOn.Get()))
 			GunOn->AimSeatGun(E.SeatIndex, HrotDpsMotion::ToUnreal(E.AimPoint, OriginCm));
-	if (!E.bRiding && bCan && UHrotRiding::SitOn(A, Mount, Seat))
+	// U-75 (user 2026-12-30, war-party: "the horse riders are turned right by 90 degrees and they sit too high"): the seats are fitted on the
+	// US soldier's body (the labs: hips at the seat, facing +X); another body has its own mesh yaw / origin on its actor (its kit's YawOffset /
+	// ZOffset, E.MeshYaw / MeshZ) - SitOn placed the ACTOR, so that body sat turned and offset by the difference
+	float BodyYaw = 0.f, BodyZ = 0.f;
+	if (!E.bRiding && bCan)
+	{
+		static TWeakObjectPtr<UHrotPersonKit> RefKit;
+		if (!RefKit.IsValid()) RefKit = LoadObject<UHrotPersonKit>(nullptr, TEXT("/Game/Hrot/People/DA_Person_USSoldier.DA_Person_USSoldier"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (const UHrotPersonKit* Ref = RefKit.Get(); Ref && E.Kit.IsValid() && E.Kit.Get() != Ref)
+		{
+			BodyYaw = E.MeshYaw - (-90.f - Ref->YawOffset);
+			BodyZ = E.MeshZ - (-Ref->ZOffset);
+			if (FMath::Abs(BodyYaw) > 1.f || FMath::Abs(BodyZ) > 1.f)
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("rider %d (%s, body %s): seated turned %.0f deg, %.0f cm against the US soldier the seats fit"),
+					int32(EntityOfActor(A)), *E.Name, *E.Kit->GetName(), BodyYaw, BodyZ);
+		}
+	}
+	if (!E.bRiding && bCan && UHrotRiding::SitOn(A, Mount, Seat, BodyYaw, BodyZ))
 	{
 		E.bRiding = true; E.RidingOn = Mount; E.RidingSeat = E.SeatIndex; E.SeatPose = Seats[Seat].Pose.Get();
 		Count(FString::Printf(TEXT("rider on %s seat %d"), bAnimal ? TEXT("an animal") : TEXT("a vehicle"), Seat));
