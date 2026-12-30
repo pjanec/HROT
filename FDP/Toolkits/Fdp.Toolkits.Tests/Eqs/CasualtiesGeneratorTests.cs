@@ -76,7 +76,7 @@ namespace Fdp.Toolkit.Tests.Eqs
         /// 🔴 Red-proof (compiles): drop the Stabilised test ⇒ the treated man is offered again and the medics loop on him for ever.
         /// </summary>
         [Fact]
-        public void CE13329_TheDead_TheWell_AndTheAlreadyStabilised_AreNotOffered()
+        public void CE13329_TheWell_AndTheAlreadyStabilised_AreNotOffered_AndTheDeadComeLAST()
         {
             var medic = Man(0f, Max);
             var dead = Man(5f, 0f);
@@ -89,10 +89,13 @@ namespace Fdp.Toolkit.Tests.Eqs
             Span<EqsResult> found = stackalloc EqsResult[8];
             int n = new CasualtiesGenerator().Generate(medic, ref sensor, _w, found);
 
-            Assert.Equal(1, n);
-            Assert.Equal((long)live.PackedValue, found[0].EntityId);
-            Assert.NotEqual((long)dead.PackedValue, found[0].EntityId);
-            Assert.NotEqual((long)treated.PackedValue, found[0].EntityId);
+            // ⭐⭐ CE-13354 (R-4462) — the DEAD are now OFFERED, but LAST: the well and the stabilised are still not offered at all.
+            //   ⚠ This rail used to assert the dead were skipped entirely ("TheDead_...AreNotOffered"); that half is wrong BY DESIGN now
+            //   (🔒 user: the dead go to the hospital too), so it is SPLIT rather than deleted — the live man must still come FIRST.
+            Assert.Equal(2, n);                                                  // the living casualty AND the body
+            Assert.Equal((long)live.PackedValue, found[0].EntityId);             // ⭐ the LIVING first, always
+            Assert.Equal((long)dead.PackedValue, found[1].EntityId);             // ⭐ the body only after him
+            Assert.DoesNotContain(found.ToArray().Take(n), r => r.EntityId == (long)treated.PackedValue);
         }
 
         /// <summary>
