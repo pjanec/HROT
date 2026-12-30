@@ -162,11 +162,12 @@ def net_materials(logf=log):
             leaves = one(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionMultiply, op(unreal.MaterialExpressionSubtract, nz, c1(0.45, -1700, 520), -1600, 400),
                                                                c1(12.0, -1600, 520), -1500, 400), -1400, 400)
             mask = op(unreal.MaterialExpressionMax, cord, leaves, -900, 200)
-        # far away: a dithered coverage (35 % for the net, 65 % for the camouflage net) instead of the cord mask
+        # far away: a dithered coverage (50 % for the net, 65 % for the camouflage net) instead of the cord mask - U-71 (user 2026-12-30, front-netted-road:
+        # "unreal is not rendering any netted road"): it was 35 % of a near-black cord, lost on the dark asphalt under it; now 50 % of an olive grey
         depth = E(unreal.MaterialExpressionPixelDepth, -1100, 300)
         far = one(unreal.MaterialExpressionSaturate, op(unreal.MaterialExpressionDivide, op(unreal.MaterialExpressionSubtract, depth, c1(2000.0, -1000, 380), -900, 300),
                                                          c1(4000.0, -900, 380), -800, 300), -700, 300)
-        lp = E(unreal.MaterialExpressionLinearInterpolate, -600, 100); link(mask, lp, "A"); link(c1(0.65 if garland else 0.35, -700, 200), lp, "B"); link(far, lp, "Alpha")
+        lp = E(unreal.MaterialExpressionLinearInterpolate, -600, 100); link(mask, lp, "A"); link(c1(0.65 if garland else 0.5, -700, 200), lp, "B"); link(far, lp, "Alpha")
         # the engine's DitherTemporalAA FUNCTION (no expression class of that name in Python): the coverage dithered per pixel, TAA blends it
         dith = E(unreal.MaterialExpressionMaterialFunctionCall, -450, 100)
         dith.set_editor_property("material_function", unreal.load_asset("/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA"))
@@ -180,7 +181,7 @@ def net_materials(logf=log):
             base = op(unreal.MaterialExpressionMultiply, ct, tint, -500, -250)
         else:
             base = E(unreal.MaterialExpressionConstant3Vector, -500, -250)
-            base.set_editor_property("constant", unreal.LinearColor(0.035, 0.042, 0.03, 1.0) if not garland else unreal.LinearColor(0.12, 0.14, 0.08, 1.0))
+            base.set_editor_property("constant", unreal.LinearColor(0.10, 0.11, 0.085, 1.0) if not garland else unreal.LinearColor(0.12, 0.14, 0.08, 1.0))
         MEL.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
         MEL.connect_material_property(c1(0.95, -500, -100), "", unreal.MaterialProperty.MP_ROUGHNESS)
         MEL.recompile_material(m)
