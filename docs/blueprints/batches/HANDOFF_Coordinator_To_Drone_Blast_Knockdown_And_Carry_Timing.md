@@ -10,7 +10,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → drone: unreal-ig's two notes — a blast knocks men down; the carry and the get-up take the time the animations take (`2026-12-30`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ After CE-13364's report and the merge NOTE.
+Dispatched at `8f755b076f`. Your scope is FROZEN at that sha; documents that change after it are FYI only. ⭐ After CE-13364's report and the merge NOTE.
 
 🔒 User, `2026-12-30`: *"yes, give both notes to drone"* (both were addressed to backend, which is on CE-15042). ⭐ The notes are the spec — read them; every number there
 is measured on the clips.
