@@ -9,6 +9,15 @@ namespace Fdp.Toolkit.Squad.Command
     /// <summary>⭐ <c>CE-13315</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.5, IR-24) — where an incident stands. It never goes back.</summary>
     public enum IncidentState : byte { None = 0, Called = 1, Dispatched = 2, Assessing = 3, Securing = 4, Working = 5 }
 
+    /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — what the call said it is: it sizes the response.</summary>
+    public enum IncidentKind : byte
+    {
+        /// <summary>An attack, a blast, an unknown danger: the full response (cordon, staging, helicopters).</summary>
+        Major = 0,
+        /// <summary>A traffic accident: no attacker, so no cordon, nobody waits at the rendezvous, no helicopters; the police close one lane.</summary>
+        TrafficAccident = 1,
+    }
+
     /// <summary>
     /// ⭐⭐ <c>CE-13315</c> (§21.5) — the dispatch HQ's picture of the incident it answers: the FOLD of an emergency request writes the point and the counts
     /// (<see cref="IncidentPictureOps.FoldRequest"/>), the HQ's own brain the state and the leads. Both on the HQ's own entity; brain-local, never saved.
@@ -46,6 +55,15 @@ namespace Fdp.Toolkit.Squad.Command
         public byte RvpTries;
         /// <summary>⭐ <c>CE-13356</c> (SD-12) — 1 once a responder on scene has reported the incident's fire to the HQ (a FireService request, once).</summary>
         public byte FireReported;
+        /// <summary>⭐ <c>CE-13364</c> — what the call said it is.</summary>
+        public IncidentKind Kind;
+        /// <summary>⭐ <c>CE-13364</c> — the accident's stands were taken from the wrecks: which way their lane runs (unit vector) and where its rear and front ends are.</summary>
+        public Vector2 LaneWay;
+        public Vector3 WreckRear, WreckFront;
+        /// <summary>⭐ <c>CE-13360</c> (§3.1, IR-14) — the scene plan's CASUALTY CLEARING STATION (<c>FindCasualtyClearingStation</c>), where the police carry the
+        /// urgent cases and the walking wounded go; <see cref="CcsPublished"/> 1 once it stands on the map as a <c>CCS</c> Point marker.</summary>
+        public System.Numerics.Vector3 Ccs;
+        public byte HasCcs, CcsPublished;
     }
 
     /// <summary>⭐ <c>CE-13315</c> — how a request report lands in the incident picture.</summary>
@@ -62,11 +80,12 @@ namespace Fdp.Toolkit.Squad.Command
         public static void FoldRequest(EntityRepository repo, Entity toUnit, in CommandReport r, SimInstant now)
         {
             var kind = (RequestKind)r.Subtype;
-            if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService)) return;
+            if (kind is not (RequestKind.Casevac or RequestKind.Police or RequestKind.FireService or RequestKind.TrafficAccident)) return;
             if (!repo.IsComponentTypeRegistered<IncidentPicture>()) return;
             if (!repo.HasComponent<IncidentPicture>(toUnit))
             {
-                var fresh = new IncidentPicture { Id = 1, State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At };
+                var fresh = new IncidentPicture { Id = 1, State = IncidentState.Called, StateSince = now, CalledAt = now, Point = r.At,
+                    Kind = kind == RequestKind.TrafficAccident ? IncidentKind.TrafficAccident : IncidentKind.Major };
                 Count(ref fresh, kind, in r);
                 repo.AddComponent(toUnit, fresh);
                 return;
@@ -77,9 +96,25 @@ namespace Fdp.Toolkit.Squad.Command
             Count(ref p, kind, in r);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-13364</c> — a <see cref="RequestKind.TrafficAccident"/> call is answered by the requests that exist: which ones it still ASKS for. Called BEFORE
+        /// <see cref="FoldRequest"/>: the first call asks for the police and, with hurt people, an ambulance; a later caller of the SAME accident adds only the
+        /// ambulance nobody asked for yet — five callers never bring five cars.
+        /// </summary>
+        public static void Split(EntityRepository repo, Entity toUnit, in CommandReport r, out bool police, out bool casevac)
+        {
+            police = true; casevac = r.Wia > 0;
+            if (!repo.IsComponentTypeRegistered<IncidentPicture>() || !repo.HasComponent<IncidentPicture>(toUnit)) return;
+            ref readonly var p = ref repo.GetComponentRO<IncidentPicture>(toUnit);
+            float merge = p.MergeMetres > 0f ? p.MergeMetres : DefaultMergeMetres;
+            if (Vector2.Distance(new Vector2(p.Point.X, p.Point.Y), new Vector2(r.At.X, r.At.Y)) > merge) return;
+            police = false;
+            casevac &= p.Wia == 0 && p.Casualties == 0;
+        }
+
         private static void Count(ref IncidentPicture p, RequestKind kind, in CommandReport r)
         {
-            if (kind != RequestKind.Casevac) return;
+            if (kind is not (RequestKind.Casevac or RequestKind.TrafficAccident)) return;
             p.Casualties = Math.Max(p.Casualties, r.Count);
             p.Wia = Math.Max(p.Wia, r.Wia);
             p.Kia = Math.Max(p.Kia, r.Kia);

@@ -45,6 +45,7 @@ namespace Hrot.SimHost
             world.RegisterManagedComponent<Fdp.Toolkit.Behavior.Components.PendingStrikeGroups>();   // ⭐ CE-13088 (Drone_War §14.10) — a drone HQ waiting for the strike groups it asked for
             world.RegisterComponent<Fdp.Toolkit.Squad.CalloutState>();   // ⭐ CE-2372 (AQ105) — a man's last squad call and the edges his calls watch
             world.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();   // ⭐ CE-2235 — a civilian's fear and mode (brain-local, never replicated)
+            world.RegisterComponent<Hrot.Map.Common.Components.LaneClosure>();   // ⭐ CE-13364 — the lane a police group closed
             world.RegisterComponent<Hrot.Map.Common.Components.WitnessCall>();   // ⭐ CE-13333 — what a witness remembers of a blast he will phone in (PL-8)
             world.RegisterComponent<Hrot.Map.Common.Components.StationLaunchPlan>();   // ⭐ CE-13316 — what a station's launched vehicles do once out
             world.RegisterComponent<Fdp.Toolkit.Civilians.Crowd>();           // ⭐ CE-2237 — a crowd of civilians (brain-local, never replicated)

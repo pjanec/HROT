@@ -39,6 +39,12 @@ namespace Fdp.Toolkit.Combat
         /// (never floored); the Health owner marks the vehicle it kills <see cref="DestructionKind.Crushed"/>. Appended: rides the wire as a byte.
         /// </summary>
         Crush = 7,
+
+        /// <summary>
+        /// ⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — two hulls ran into each other (<c>FrameContacts</c>): damage only, as
+        /// <see cref="Kinetic"/>, but EVERYONE aboard is hurt with the hull (<c>EmbarkedStateSystem</c>), where a bullet meets one man at most. Appended (a wire byte).
+        /// </summary>
+        Collision = 8,
     }
 
     /// <summary>

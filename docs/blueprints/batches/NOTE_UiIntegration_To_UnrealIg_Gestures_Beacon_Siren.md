@@ -23,5 +23,4 @@ Answers your gateway notes `NOTE-2026-12-29-Unreal-Light-Groups-And-Openings`, `
 `TkbType.Json` `descriptors[]` now carries HROT's EFFECTIVE lists — the vehicle class's groups merged with the type's override (HROT's
 `VehicleLightsCatalog.Of` / `VehicleOpeningsCatalog.Of`), same entries (`VehicleLightsDto` `{"Lights":[{Id, Kind, Socket}]}`, `VehicleOpeningsDto`
 `{"Openings":[...]}`), `Kind` by name, no `Remove` entries, no entry when a list is empty. The ambulance: lights 1 Head · 2 Tail · 3 Brake · 4 Interior ·
-9 EmergencyBeacon, openings 0, 1, 2, 4; a T-72 (no override of its own) now has its 4 light groups and 3 hatches. ⭐ `LightMask` bit i = the group whose
-`Id` is i — every bit resolves now. ⚠ `ContentHash` changes for every vehicle type that gets class groups: re-read those types.
+9 EmergencyBeacon, openings 0, 1, 2, 4; a T-72 (no override of its own) now has its 4 light groups and 3 hatches. ⭐ `LightMask` bit i = the i-th group of `Lights[]` (its place, `Id` order) — ⚠ corrected `2026-12-30` after your measurement (an earlier line here said "the group whose `Id` is i": wrong) — every bit resolves now. ⚠ `ContentHash` changes for every vehicle type that gets class groups: re-read those types.

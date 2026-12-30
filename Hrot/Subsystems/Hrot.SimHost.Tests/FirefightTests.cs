@@ -31,6 +31,37 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(25f, Vector2.Distance(new Vector2(diag.X, diag.Y), new Vector2(house.X, house.Y)), 3);
         }
 
+        /// <summary>
+        /// ⭐ <c>CE-18115</c> (R-4459) — the stand is clear of the EDGE of every fire of the house, on the line the engine comes by: a big room pushes it back by its radius, a second burning
+        /// room on the near side pushes it further, one far off counts for nothing; no fire ⇒ the plain stand-off. 🔴 Red-proofs: the spot's radius dropped · only the first spot kept.
+        /// </summary>
+        [Fact]
+        public void CE18115_TheEngineStandsClearOfTheEdgeOfEveryFireOfTheHouse()
+        {
+            using var w = FireWorld(out var house);   // (100, 100)
+            var from = new Vector3(300f, 100f, 0f);
+            float Back() => FirefightBehavior.ClearOfFires(w, 100.0, from, house, 25f, 15f);
+            Assert.Equal(15f, Back(), 3);                                        // nothing burns
+
+            void Fire(float x, float y, float radius)
+            {
+                var e = w.CreateEntity();
+                w.AddComponent(e, new SimTransform { Position = Vector3.Zero, Rotation = Quaternion.Identity });
+                var f = new FireState();
+                f.TryAdd(new FireSpot(x, y, 1f, radius, (SimInstant)90.0, 300f, 1f), 90.0);
+                w.AddComponent(e, f);
+            }
+            Fire(100f, 100f, 14f);                                               // the market hall: half of its 24 x 16 m diagonal
+            Assert.Equal(29f, Back(), 2);
+            Fire(200f, 100f, 14f);                                               // another house, 100 m on
+            Assert.Equal(29f, Back(), 2);
+            Fire(112f, 104f, 5f);                                                // the next room, on the engine's side
+            float back = Back();
+            Assert.True(back > 30f, $"{back}");
+            var stand = FirefightBehavior.StandOff(from, house, back);
+            Assert.Equal(20f, Vector2.Distance(new Vector2(stand.X, stand.Y), new Vector2(112f, 104f)), 2);   // 5 m room + 15 m
+        }
+
         // ───────────────────────── CE-13331 FR-4 — the water order ─────────────────────────
 
         private static EntityRepository FireWorld(out Vector3 house)

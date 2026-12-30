@@ -26,5 +26,12 @@ say so in their own descriptions.
 ⚠ **And twice the engine had already said it in words** (the load's *"admitted disabled"* WARN; the macro's *"only link slots bind a '^' value … bind it with
 ParamBindings"*) — ⛔ **read the refusal before designing around it.**
 
-## 3. Queue
-⭐ **IDLE — waiting for a handoff.** Coordinator’s 13:04 check agrees: *"drone’s Living City done bar CE-15042, which joins backend’s queue"*. ⭐ **Empty.** Nothing from any lane is addressed to drone beyond what is done above. ✅ **`--smoke` after the shared-macro change: 76 / 76, 0 VOID, 0 build errors** (`20261230-120735`), and the new disabled-slot gate fired on NOTHING — so no existing scenario was silently running with a dead behaviour. ⚠ The FIRST attempt at this run exited in 45 s on a half-merged build and left an earlier run’s `summary.json` behind: the trap and its tell (read the COUNT, not the exit code) are in DESIGN_Scenario_Regression.
+## 3. Queue — ⚠ **TWO SESSIONS ARE ON THIS BRANCH; S6 ROW 2 IS THE OTHER ONE'S**
+⭐ **`CE-13363` (S6 row 1, risk 3) — ANSWERED**, and the authoritative measurement is the other session's (`df4600da4e`, `DESIGN_Living_City_Everyday_Calls` §5.1):
+two STAGED cars, **each with a driver**, crash in SUMO traffic on `living-town` and stay as wrecks. ⚠ **My own probe's answer was WRONG and is retracted** — its
+cars had no crew, so they ran their driving behaviour and went nowhere (`CE-15043`, refuted).
+⛔ **`CE-13364` (S6 row 2, the E1 scenario) is BEING BUILT by the other session** — `50c043558b` (WIP, 15:24) and `edaf2b7fee` (*"marked as being built on
+drone"*, 15:26). ⇒ ⭐ **this session does NOT touch it**: two sessions building one scenario is the duplicate ruling 9 forbids, and the merge cost would be worse
+than the work.
+⭐ **This session is IDLE and will stay off S6 until that row lands.** ⚠ Anything new addressed to drone that is NOT CE-13364 is still mine to take.
+

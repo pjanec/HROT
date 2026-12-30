@@ -25,6 +25,8 @@ namespace Hrot.Map.Common.Components
         public SimInstant Due;
         /// <summary>1 once <see cref="From"/> holds the blast he is going to report.</summary>
         public byte HasFrom;
+        /// <summary>⭐ <c>CE-13364</c> — 1 = what he heard was a CAR CRASH: he reports a traffic accident, not an attack.</summary>
+        public byte Crash;
         /// <summary>1 once he has picked up the phone: he calls once.</summary>
         public byte Called;
         /// <summary>⭐ WC-4 — when he puts the phone down. ⚠ Without it the machine left <c>Calling</c> on the SAME tick the call was sent (the

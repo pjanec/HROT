@@ -153,6 +153,106 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0, s.CarriesCasualty);
         }
 
+        /// <summary>⭐⭐ <c>CE-13364</c> — a run STARTS in the traffic with right of way where SUMO drives: the way out of the bay is no trip of its own. 🔴 Red-proof (compiles): the
+        /// OutOfBay pass dropped ⇒ the first move goes to the rendezvous with RoadUse Never (📐 live: the whole way across yards, siren dark). With no traffic: as before.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13364_WhereTrafficRuns_TheRunStartsInIt(bool traffic)
+        {
+            var w = World();
+            if (traffic)
+            {
+                w.SetSingletonManaged(new Fdp.Toolkit.Terrain.TerrainDefinition { Name = "t", SumoNet = new Fdp.Toolkit.Terrain.TerrainSumoNet("t.net.xml", 0, 0) });
+                w.AddComponent(w.CreateEntity(), Fdp.Toolkit.Traffic.TrafficDemand.Default);
+            }
+            var v = Vehicle(w, new Vector3(0, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(100, 0, 0), Speed = 12f };
+            var s = default(EmergencyRunBehavior.EmergencyRunState);
+            for (int i = 0; i < 3 && s.Issued == 0; i++) EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(1, s.Issued);
+            Assert.Equal(traffic ? (byte)EmergencyRunBehavior.Leg.ToRvp : (byte)EmergencyRunBehavior.Leg.OutOfBay, s.Leg);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13364</c> — its own way to the stand goes ROUND the wrecks: coming from ahead it is sent beside their near end, then beside their far end, then to the
+        /// stand behind them; a way that clears them is straight; a run with no wrecks is untouched. 🔴 Red-proof (compiles): <c>WayRound</c> returning the goal ⇒ red (📐 live:
+        /// the police car hit the burning car).</summary>
+        [Fact]
+        public void CE13364_TheWayToTheStand_GoesRoundTheWrecks()
+        {
+            var p = new EmergencyRunBehavior.EmergencyRunParams { RoundFrom = new Vector3(95, 0, 0), RoundTo = new Vector3(105, 0, 0), RoundStep = new Vector3(0, 3.5f, 0) };
+            var stand = new Vector3(80, 0, 0);
+            var here = new Vector3(130, 0, 0);
+            int legs = 0;
+            while (true)
+            {
+                var next = EmergencyRunBehavior.WayRound(here, stand, in p);
+                for (int i = 0; i <= 50; i++)
+                {
+                    var x = Vector3.Lerp(here, next, i / 50f);
+                    Assert.False(x.X is > 94f and < 106f && MathF.Abs(x.Y) < 2.5f, $"through the wrecks at {x}");
+                }
+                here = next;
+                if (next == stand) break;
+                Assert.True(++legs <= 3, "it never gets there");
+            }
+            Assert.Equal(2, legs);
+            Assert.Equal(stand, EmergencyRunBehavior.WayRound(new Vector3(60, 0, 0), stand, in p));                                        // from behind: straight
+            Assert.Equal(stand, EmergencyRunBehavior.WayRound(new Vector3(130, 0, 0), stand, new EmergencyRunBehavior.EmergencyRunParams()));   // nothing to go round
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — a vehicle that has come to its stand stops there though its move still runs. 🔴 Red-proof (compiles): the OnStandM stop dropped ⇒ it stays on
+        /// ToStand (📐 live: the move failed beside a queue and the retry drove it round the block).</summary>
+        [Theory]
+        [InlineData(3f, true)]
+        [InlineData(6f, false)]
+        public void CE13364_AtItsStand_ItStops_ThoughItsMoveStillRuns(float metresOff, bool there)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1, HoldsStand = 1 };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToStand, Issued = 1 };
+            ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
+            channel.Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(there ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — near an accident, a vehicle the traffic let go of starts the careful approach; one still in the traffic, or far off, keeps its leg.
+        /// 🔴 Red-proof (compiles): the hand-over dropped ⇒ it stays on ToRvp (📐 live: the ambulance ended in a yard).</summary>
+        [Theory]
+        [InlineData(30f, false, true)]
+        [InlineData(30f, true, false)]
+        [InlineData(100f, false, false)]
+        public void CE13364_WhereTheTrafficLetsGo_TheCarefulApproachBegins(float metresOff, bool inTraffic, bool approaches)
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200f - metresOff, 0, 0));
+            w.AddComponent(v, new NavigationIntent { Mode = inTraffic ? NavigationMode.Traffic : NavigationMode.PathToPoint });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(200, 0, 0), Stand = new Vector3(200, 0, 0), Speed = 12f, CalledIn = 1, RoundStep = new Vector3(0, 3.5f, 0) };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToRvp, Issued = 1 };
+            ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
+            channel.Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(approaches ? (byte)EmergencyRunBehavior.Leg.AtRvp : (byte)EmergencyRunBehavior.Leg.ToRvp, s.Leg);
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — a run that HOLDS its stand (the police car shielding an accident) stays whatever is aboard. 🔴 Red-proof (compiles): the HoldsStand clause
+        /// dropped ⇒ it drives home from the scene (📐 measured live).</summary>
+        [Fact]
+        public void CE13364_APoliceCarAtAnAccident_HoldsItsStand()
+        {
+            var w = World();
+            var v = Vehicle(w, new Vector3(200, 0, 0));
+            var p = new EmergencyRunBehavior.EmergencyRunParams
+            {
+                Rvp = new Vector3(100, 0, 0), Stand = new Vector3(200, 0, 0), ExitRoad = new Vector3(150, 0, 0), Speed = 12f, CalledIn = 1, HoldsStand = 1,
+            };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.Working };
+            for (int i = 0; i < 20; i++) Assert.Equal(NodeStatus.Running, EmergencyRunBehavior.Tick(ref p, ref s, v, w));
+            Assert.Equal((byte)EmergencyRunBehavior.Leg.Working, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-13315</c> slice C — a vehicle re-ordered while it stands ON its RVP (the HQ calling it in: the run restarts at OutOfBay) passes the
         /// legs whose goal it is already at, without a move, and goes on to its stand. 🔴 Red-proof (compiles): the "already there" pass dropped ⇒ it asks a
         /// move to where it stands, stays on OutOfBay (📌 ir-command-handover: the ambulance never went in).</summary>

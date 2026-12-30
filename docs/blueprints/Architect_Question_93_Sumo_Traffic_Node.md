@@ -1112,6 +1112,9 @@ node), so the feed reads the same `SimTransform` there as the embedded editor re
 
 ### 13.7 As built *(SumoSharp H12 = `f91c0f4`, vendored; HROT `TrafficBodyFeedSystem` → `TrafficRuntime.SetBodies` → `TrafficSession.ApplyBodies` → `LiveCitySim.SetExternalBodies`)*
 
+⭐ **CE-13364 (drone, `2026-12-30`) — a lane the police closed (`LaneClosure`).** Our bodies standing in the closed stretch are not told; a GATE body holds the side without its turn; a car of the closed lane that
+passes is drawn one lane to its left (`LaneDetour`, applied in `TrafficMirror`). ⛔ SumoSharp's `lcOpposite` needs `bidi` lanes, no net of ours has them. 📄 `docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md` §9.
+
 | decision | as built | ⛔ deviation from §13.2, and why |
 |---|---|---|
 | F1 | `Sim.Ingest.LaneSpatialIndex` (`LanesNear(x, y, r, out)`, every lane within r, ascending handle, 10 m min cell) + `Sim.Core.Bridge.ExternalBodyFeed : ICrowdFootprintSource` (owns the obstacle handles and the discs) + `LiveCitySim.SetExternalBodies(span)` / `.ExternalBodies` | the feed sits in `Sim.Core.Bridge`, not `Sim.LiveCity` — it needs only the engine, and takes the engine's own loaded net so lane handles always match · the index is a new class: `SumoRouteGraphNav`'s grid is private, over pedestrian route nodes, and `Sim.Ingest` cannot reference `Sim.Pedestrians` |

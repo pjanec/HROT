@@ -83,7 +83,7 @@ namespace Fdp.Toolkit.Combat.Systems
         /// </summary>
         public static float NonLethalFloor(EntityRepository repo, Entity entity, in Health health, HitEffect effect)
         {
-            if (effect is HitEffect.Kinetic or HitEffect.Impact or HitEffect.Crush) return 0f;   // ⭐ CE-1967 — a vehicle's impact is lethal force, not a baton
+            if (effect is HitEffect.Kinetic or HitEffect.Impact or HitEffect.Crush or HitEffect.Collision) return 0f;   // ⭐ CE-1967 — a vehicle's impact is lethal force, not a baton
             float line = repo.IsComponentTypeRegistered<InjuryThresholds>() && repo.HasComponent<InjuryThresholds>(entity)
                 ? repo.GetComponentRO<InjuryThresholds>(entity).IncapacitatedBelow * health.Max
                 : 0.01f * health.Max;
@@ -159,7 +159,7 @@ namespace Fdp.Toolkit.Combat.Systems
 
                 // ⭐⭐ CE-3219 (civilians B-1, CV-6 ⓑ) — the hit's non-lethal effect is STORED beside Health by the same owner (never derived
                 //   from Health, rule I1): until when the man is knocked down, irritated, stunned. Replicated as dtEffectState.
-                if (evt.Effect != HitEffect.Kinetic && repo.IsComponentTypeRegistered<EffectState>())
+                if (evt.Effect is not (HitEffect.Kinetic or HitEffect.Collision) && repo.IsComponentTypeRegistered<EffectState>())
                 {
                     if (!repo.HasComponent<EffectState>(targetEntity)) repo.AddComponent(targetEntity, default(EffectState));
                     Effects.Apply(ref repo.GetComponentRW<EffectState>(targetEntity), evt.Effect, evt.EffectSeconds, HitModel.Now(repo));

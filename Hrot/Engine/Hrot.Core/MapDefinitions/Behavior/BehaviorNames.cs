@@ -287,6 +287,11 @@ namespace Hrot.Map.Definitions.Behavior
         /// commander plans an outer ring round the scene, puts one of his men on every road that crosses it facing OUT, fills a gap wider
         /// than <c>MaxGap</c>, and reports the scene secure once EVERY post is held.</summary>
         public const string SecureScene = "SecureScene";
+        /// <summary>⭐ <c>CE-13364</c> (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — a police GROUP closes one lane round an accident: its officers
+        /// stand at the two ends and wave the two sides past in turn.</summary>
+        public const string CloseLane = "CloseLane";
+        /// <summary>⭐ <c>CE-13364</c> — one officer at an end of a closed lane: he walks to his place, looks at his side and waves it on when it has its turn.</summary>
+        public const string DirectTraffic = "DirectTraffic";
         /// <summary>⭐ <c>CE-13329</c> (MD-2; docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6) — the civil medic at a
         /// scene: he searches, triages (the incapacitated first, then the wounded, nearest first) and treats each in turn until nobody is
         /// left; the dead, the already stabilised and anyone beside a fire are passed by.</summary>

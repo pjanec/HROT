@@ -5,6 +5,7 @@ using Fbt;
 using Fbt.Compiler;
 using Fbt.Kernel;
 using Fdp.Core;
+using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Behavior;
 using Fdp.Toolkit.Behavior.Components;
 using Fdp.Toolkit.Combat.Components;
@@ -59,6 +60,9 @@ namespace Hrot.AI.Behaviors.Brains
             public byte HasScene;
             /// <summary>⭐ <c>CE-13355</c> — his own vehicle (Null = he only treats).</summary>
             public Entity Vehicle;
+            /// <summary>⭐ <c>CE-13362</c> — the CCS, where the waiting are loaded first (<see cref="HasCcs"/> 0 = none).</summary>
+            public Vector3 Ccs;
+            public byte HasCcs;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -87,12 +91,22 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13355</c> — the man he is stretchering to his vehicle (0 = none), and the step: 1 take, 2 seat him, 3 board.</summary>
             public long StretcherPacked;
             public byte StretcherStep;
+            /// <summary>⭐ <c>CE-13364</c> — getting him out of a wreck's seat: since when, and 1 once asked.</summary>
+            public byte ExtricateAsked;
+            public SimInstant ExtricateSince;
             public PickUpNodeParams Take;
             public LoadCasualtyNodeParams Load;
             public EmbarkNodeParams Board;
             /// <summary>⭐ <c>CE-13355</c> — the crew get out first (§2 <i>"crew out"</i>): his own disembark, while he still sits in a vehicle.</summary>
             public DisembarkNodeParams Out;
             public byte IsOut;
+            /// <summary>⭐ <c>CE-13362</c> — the CCS ask, and 1 while the man in hand came from it (a short re-check, not a full treatment).</summary>
+            public EqsSensorHandle WaitSensor;
+            public uint WaitTick;
+            public byte FromCcs;
+            /// <summary>⭐ <c>CE-13361</c> — the walking casualty he last sent to the CCS, and when (he is not told again within <see cref="TellAgainSeconds"/>).</summary>
+            public long ToldPacked;
+            public SimInstant ToldAt;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -113,6 +127,8 @@ namespace Hrot.AI.Behaviors.Brains
                 Scene = scene,
                 HasScene = scene == Vector3.Zero ? (byte)0 : (byte)1,
                 Vehicle = authored.Vehicle.Ref.Resolve(world),   // ⭐ CE-13355
+                Ccs = authored.Ccs.Local,                         // ⭐ CE-13362
+                HasCcs = authored.Ccs.Local == Vector3.Zero ? (byte)0 : (byte)1,
             };
             block.State = default;
         }
@@ -173,8 +189,9 @@ namespace Hrot.AI.Behaviors.Brains
                 var status = TreatCasualtyNodes.Treat(world, self, casualty, treatFor, ref ws.Treating);
                 if (status == NodeStatus.Running) return NodeStatus.Running;
                 if (status == NodeStatus.Success && ws.Treated < byte.MaxValue) ws.Treated++;
-                if (status == NodeStatus.Success && WantsHim(world, p.Vehicle, casualty)) StartStretcher(ref ws, casualty, p.Vehicle);   // ⭐ CE-13355
+                if (status == NodeStatus.Success && WantsHim(world, p.Vehicle, casualty)) StartStretcher(ref ws, casualty, p.Vehicle, world);   // ⭐ CE-13355
                 ws.CasualtyPacked = 0;          // ⭐ treated, or he is gone: ask again — he is stabilised now, so the answer skips him
+                ws.FromCcs = 0;
                 ws.Treating = default;
                 Unclaim(world, self);           // ⭐ CE-14042 — my claim dies with my interest in him
                 return NodeStatus.Running;
@@ -183,6 +200,10 @@ namespace Hrot.AI.Behaviors.Brains
             double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
             if (ws.HasStarted == 0) { ws.Started = (SimInstant)now; ws.HasStarted = 1; }
             if (ws.Asking == 0) { ws.Asking = 1; ws.Since = (SimInstant)now; }
+
+            // ⭐⭐ CE-13362 — THE CCS HAND-OVER: with room in his own vehicle, the worst man WAITING at the CCS first (stabilised or not, P1 before P2),
+            //   a short re-check, then the stretcher (the step below, as for a man he treated himself)
+            if (Waiting(in p, ref ws, self, world)) return NodeStatus.Running;
 
             bool got = SquadManeuverRunner.AskTerrainAll(world, self, ref ws.Sensor, ref ws.LastAnswerTick, FindCasualties.BlueprintId,
                                                    CasualtiesSite, search, self, ws.Scene, out var answers);
@@ -208,7 +229,22 @@ namespace Hrot.AI.Behaviors.Brains
             ws.EmptyAsks = 0;   // ⭐ somebody is there: the count starts afresh
 
             // ⭐ the top of the triage: the ask already put him there
-            ws.CasualtyPacked = found[0].EntityId;
+            // ⭐⭐ CE-13361 (C4, IR-14) — at an incident (a CCS), a WOUNDED man can walk (P3): he is TOLD to go to the CCS and is treated there, never followed.
+            //   📐 Why the medic used to follow him: the triage offers the wounded in one tier whether he lies or walks, and the treatment step re-issues its walk
+            //   to wherever he is — a man on the move never comes within reach (ir-incident-medics, 125–175 s, ~2 m behind). ⛔ No CCS (ir-medics-treat) ⇒ as before.
+            int pick = 0;
+            if (p.HasCcs != 0)
+            {
+                pick = -1;
+                for (int i = 0; i < answered && pick < 0; i++)
+                {
+                    var c = new Entity((ulong)found[i].EntityId);
+                    if (Fdp.Toolkit.Combat.Injury.StateOf(world, c) != Fdp.Toolkit.Combat.InjuryState.Wounded || NearCcs(world, c, p.Ccs)) { pick = i; continue; }
+                    Tell(ref ws, self, world, c, now);
+                }
+                if (pick < 0) return NodeStatus.Running;   // only walking casualties: they are on their way; ⛔ not "the scene is clear"
+            }
+            ws.CasualtyPacked = found[pick].EntityId;
             ws.Treating = default;
             Claim(world, self, ws.CasualtyPacked, now);   // ⭐⭐ CE-14042 — so a second medic goes to the NEXT man, not to mine
             return NodeStatus.Running;
@@ -245,6 +281,74 @@ namespace Hrot.AI.Behaviors.Brains
             ws = default;
         }
 
+        /// <summary>⭐ <c>CE-13361</c> — how long before the same walking casualty is told again, and how long the call is heard (s).</summary>
+        public const float TellAgainSeconds = 15f, TellSeconds = 2f;
+
+        /// <summary>⭐ <c>CE-13362</c> — already stabilised (by the police, a firefighter, another medic): a short re-check, not a full treatment.</summary>
+        private static bool Stabilised(EntityRepository world, Entity man)
+            => world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.EffectState>() && world.HasComponent<Fdp.Toolkit.Combat.EffectState>(man) && world.GetComponentRO<Fdp.Toolkit.Combat.EffectState>(man).Stabilised != 0;
+
+        private static bool NearCcs(EntityRepository world, Entity man, Vector3 ccs)
+        {
+            if (!world.HasComponent<SimTransform>(man)) return false;
+            var at = world.GetComponentRO<SimTransform>(man).Position;
+            return Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(ccs.X, ccs.Y)) <= WaitAtCcsMetres;
+        }
+
+        /// <summary>⭐ <c>CE-13361</c> — "go to the collection point": <see cref="Fdp.Toolkit.Civilians.UtteranceKind.CmdMove"/> ADDRESSED to him, said after the phase through the data's one
+        /// door (<c>Utterances.Say</c>; ⛔ not the squad callout policy — a paramedic has no squad in earshot), at most once per <see cref="TellAgainSeconds"/>.</summary>
+        private static void Tell(ref MedicalResponseState ws, Entity self, EntityRepository world, Entity man, double now)
+        {
+            if (ws.ToldPacked == (long)man.PackedValue && now - ws.ToldAt < TellAgainSeconds) return;
+            ws.ToldPacked = (long)man.PackedValue;
+            ws.ToldAt = (SimInstant)now;
+            if (Fdp.Core.ParallelReadCheck.Defers(world)) { Fdp.Core.ParallelReadCheck.CurrentBatch!.Later(TellAfterPhase.Instance, self, 0, (long)man.PackedValue); return; }
+            Fdp.Toolkit.Civilians.Utterances.Say(world, self, Fdp.Toolkit.Civilians.UtteranceKind.CmdMove, man, now, TellSeconds);
+        }
+
+        private sealed class TellAfterPhase : Fdp.Core.Jobs.IPhaseFollowUp
+        {
+            public static readonly TellAfterPhase Instance = new();
+            public void Apply(EntityRepository repo, Entity e, int code, long arg)
+                => Fdp.Toolkit.Civilians.Utterances.Say(repo, e, Fdp.Toolkit.Civilians.UtteranceKind.CmdMove, new Entity((ulong)arg),
+                       repo.HasSingleton<GlobalTime>() ? repo.GetSingleton<GlobalTime>().TotalTime : 0.0, TellSeconds);
+        }
+
+        /// <summary>⭐ <c>CE-13362</c> — the CCS ask's site, and how far round the CCS a man waits there (m).</summary>
+        public const int WaitSite = 0x13362001;
+        public const float WaitAtCcsMetres = 8f;
+
+        /// <summary>⭐ <c>CE-13362</c> — takes the first living man the CCS ask offers (the triage order: P1 first) as the man in hand, from the CCS; true when he did.</summary>
+        private static bool Waiting(in MedicalResponseParams p, ref MedicalResponseState ws, Entity self, EntityRepository world)
+        {
+            if (p.HasCcs == 0 || p.Vehicle.IsNull || !world.IsAlive(p.Vehicle) || EmergencyRunBehavior.CarriesCasualty(world, p.Vehicle)) return false;
+            if (!SquadManeuverRunner.AskTerrainAll(world, self, ref ws.WaitSensor, ref ws.WaitTick, FindWaitingCasualties.BlueprintId,
+                                                   WaitSite, WaitAtCcsMetres, self, p.Ccs, out var answers)) return false;
+            var found = answers.GetSpanRO();
+            int count = Math.Clamp(answers.Count, 0, found.Length);
+            for (int i = 0; i < count; i++)
+            {
+                var man = new Entity((ulong)found[i].EntityId);
+                if (!world.IsAlive(man) || Fdp.Toolkit.Combat.Injury.StateOf(world, man) == Fdp.Toolkit.Combat.InjuryState.Dead) continue;   // the living first
+                if (world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(man)) continue;
+                // ⭐ already STABILISED (the police, a firefighter, another medic): straight to the stretcher — ⛔ no second kneel. 📐 Both medics of one
+                //   ambulance took the same man in one frame and their two kneels crowded each other out of reach for ever; the stretcher's pick-up
+                //   refuses a man someone else already holds, so the second goes on to the next.
+                if (Stabilised(world, man))
+                {
+                    StartStretcher(ref ws, man, p.Vehicle, world);
+                    return true;
+                }
+                ws.CasualtyPacked = found[i].EntityId;
+                ws.Treating = default;
+                ws.FromCcs = 1;
+                double now = world.HasSingleton<GlobalTime>() ? world.GetSingleton<GlobalTime>().TotalTime : 0.0;
+                Claim(world, self, ws.CasualtyPacked, now);   // ⭐ CE-14042 — the second medic takes the next man
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>⭐ <c>CE-13355</c> — he sits in a vehicle's seat (embarked, seated — never a man being carried).</summary>
         private static bool SeatedInAVehicle(EntityRepository world, Entity self)
             => world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self)
@@ -253,12 +357,30 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13355</c> — his vehicle is still here, carries no casualty yet, and the man is down and in nobody's hands.</summary>
         private static bool WantsHim(EntityRepository world, Entity vehicle, Entity casualty)
             => !vehicle.IsNull && world.IsAlive(vehicle) && world.IsAlive(casualty) && !EmergencyRunBehavior.CarriesCasualty(world, vehicle)
-               && !(world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(casualty));
+               && (!world.IsComponentTypeRegistered<IsEmbarkedTag>() || !world.HasComponent<IsEmbarkedTag>(casualty) || SeatedInAWreck(world, casualty, vehicle, out _));
 
-        private static void StartStretcher(ref MedicalResponseState ws, Entity casualty, Entity vehicle)
+        /// <summary>⭐ <c>CE-13364</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — he sits in the seat of ANOTHER vehicle that is no ambulance (a crashed car): the medic
+        /// gets him out before he is carried. ⛔ Never a man in somebody's hands, nor one an ambulance already has.</summary>
+        private static bool SeatedInAWreck(EntityRepository world, Entity casualty, Entity ambulance, out Entity wreck)
+        {
+            wreck = Entity.Null;
+            if (!SeatedInAVehicle(world, casualty)) return false;
+            wreck = world.GetComponentRO<IsEmbarkedTag>(casualty).VehicleEntity;
+            return !wreck.IsNull && world.IsAlive(wreck) && !wreck.Equals(ambulance) && !Embarkation.IsPersonCarrier(world, wreck)
+                   && SupportCommandBehavior.ServiceOf(world, wreck)?.Service != Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance;
+        }
+
+        /// <summary>⭐ <c>CE-13364</c> — how long the medic works to get him out of his seat (s), and how long he waits for him to be out before he gives him up.</summary>
+        public const float ExtricateSeconds = 6f, ExtricateTimeoutSeconds = 12f;
+
+        /// <summary>The stretcher step before the three nodes: out of the wreck.</summary>
+        private const byte ExtricateStep = 9;
+
+        private static void StartStretcher(ref MedicalResponseState ws, Entity casualty, Entity vehicle, EntityRepository world)
         {
             ws.StretcherPacked = (long)casualty.PackedValue;
-            ws.StretcherStep = 1;
+            ws.StretcherStep = SeatedInAWreck(world, casualty, vehicle, out _) ? ExtricateStep : (byte)1;   // ⭐ CE-13364 — out of his seat first
+            ws.ExtricateSince = default; ws.ExtricateAsked = 0;
             ws.Take = new PickUpNodeParams { Casualty = casualty, Mode = CarryMode.Carried };   // ⭐ carried, as StretcherToVehicle's default
             ws.Load = new LoadCasualtyNodeParams { Vehicle = vehicle };
             ws.Board = new EmbarkNodeParams { Vehicle = vehicle };
@@ -268,6 +390,22 @@ namespace Hrot.AI.Behaviors.Brains
         private static NodeStatus Stretcher(ref MedicalResponseState ws, Entity self, EntityRepository world)
         {
             if (ws.StretcherStep == 1 && EmergencyRunBehavior.CarriesCasualty(world, ws.Load.Vehicle)) return NodeStatus.Failure;
+            if (ws.StretcherStep == ExtricateStep)
+            {
+                var man = new Entity((ulong)ws.StretcherPacked);
+                double now = world.SimulationTime;
+                if (ws.ExtricateSince <= 0d) ws.ExtricateSince = (SimInstant)Math.Max(now, 1e-3);
+                if (!SeatedInAWreck(world, man, ws.Load.Vehicle, out var wreck)) { ws.StretcherStep = 1; return NodeStatus.Running; }   // he is out
+                if (now - ws.ExtricateSince > ExtricateTimeoutSeconds) return NodeStatus.Failure;
+                Gestures.Set(world, self, GestureKind.Treating);
+                if (ws.ExtricateAsked == 0 && now - ws.ExtricateSince >= ExtricateSeconds)
+                {
+                    ws.ExtricateAsked = 1;
+                    Gestures.Set(world, self, GestureKind.None);
+                    world.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = man, Vehicle = wreck });   // the wreck's owner applies it, as PutDown's
+                }
+                return NodeStatus.Running;
+            }
             var step = ws.StretcherStep switch
             {
                 1 => CarryNodes.PickUp(ref ws.Take, self, world),
@@ -283,6 +421,8 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId)) EqsChildSensor.Destroy(world, ws.Sensor.ChildId);
             ws.Sensor = default;
+            if (ws.WaitSensor.IsValid && world.IsAlive(ws.WaitSensor.ChildId)) EqsChildSensor.Destroy(world, ws.WaitSensor.ChildId);   // ⭐ CE-13362
+            ws.WaitSensor = default;
         }
     }
 }

@@ -1,0 +1,120 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "city-battle",
+    "description": "What: one BOMBER drone (TKB 408: a heavy rotorcraft with a drop rack of two M67 grenades, NedTkbCatalog DefineBomberDrone) carrying, by this scenario's own AmmoLoadout, THREE 81 mm mortar bombs (6002) instead of its type's two M67 - sent at a Blue man crouched in an open foxhole at (670,60) (AirPlatformAttack: a rotorcraft whose only weapon is a drop rack flies HoverDrop - it hovers ~30 m over him and drops one grenade, CE-7027), from 360 m out at 50 m. Judge: (1) the drone drops - its rack goes from two grenades to one (the gateway's AmmoShare; in Unreal the rack under it shows one grenade fewer and the grenade falls and bursts); (2) the man in the open hole is wounded by the burst at some time (an outcome, R-3130: a near miss is realistic, so this row may be red on a seed). Made for the IG (U-75): the bomber's look, its rack and the drop seen in Unreal. Check: scripts/scenario-regression.sh front-bomber-drop"
+  },
+  "entities": {
+    "f1307501-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "TerrainFeature": {
+        "Kind": 13,
+        "Template": "foxhole",
+        "HeadingDeg": 0,
+        "Pad": 0,
+        "Seed": 49690021
+      },
+      "SimTransform": {
+        "Position": [
+          670,
+          60,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      },
+      "EntityInfo": {
+        "Name": "Foxhole pit",
+        "ForceId": "Neutral"
+      }
+    },
+    "f1307501-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          670,
+          60,
+          0.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Blue Foxhole",
+        "ForceId": "Friend"
+      },
+      "TargetMemory": {
+        "Entries": []
+      }
+    },
+    "f1307501-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          670,
+          420,
+          50
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 408
+      },
+      "EntityInfo": {
+        "Name": "Bomber",
+        "ForceId": "Hostile"
+      },
+      "Behavior": {
+        "Name": "AirPlatformAttack",
+        "Params": {
+          "Target": "f1307501-0000-4000-8000-000000000002"
+        },
+        "Origin": "Superior"
+      },
+      "AmmoLoadout": {
+        "Count": 1,
+        "Loaded": 0,
+        "SwitchRemaining": 0,
+        "ChosenFor": "00000000-0000-0000-0000-000000000000",
+        "Ammo0": 6002,
+        "Ammo1": 0,
+        "Ammo2": 0,
+        "Ammo3": 0,
+        "Rounds0": 3,
+        "Rounds1": 0,
+        "Rounds2": 0,
+        "Rounds3": 0
+      }
+    }
+  }
+}

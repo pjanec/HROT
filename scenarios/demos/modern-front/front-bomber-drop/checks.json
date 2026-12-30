@@ -1,0 +1,23 @@
+{
+  "$doc": "U-75 (unreal-ig): the bomber drone's hover drop, made to see it in Unreal. Row (1) is the drop itself; row (2) an outcome (R-3130).",
+  "runFor": 60,
+  "golden": false,
+  "expect": [
+    {
+      "name": "(1) the bomber drops a grenade: its rack (WeaponAmmo.Ammo0, 2 at the start) holds fewer than two at some time",
+      "on": "field",
+      "who": "Bomber",
+      "path": "WeaponAmmo.Ammo0",
+      "op": "<",
+      "value": 1.5
+    },
+    {
+      "name": "(2) outcome: the man in the open foxhole is wounded at some time (health below its start, 25)",
+      "on": "field",
+      "who": "Blue Foxhole",
+      "path": "Health.Current",
+      "op": "<",
+      "value": 24.5
+    }
+  ]
+}

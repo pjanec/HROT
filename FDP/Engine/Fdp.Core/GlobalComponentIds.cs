@@ -1811,6 +1811,9 @@ namespace Fdp.Core
         /// civilian REMEMBERS of a blast he is about to phone in (where, when his shock ends, whether he has called). ⚠ 487 was measured the only free id
         /// in the "coordinator / a new lane" block 476–495 (NOTE_Backend_To_All_Lanes_Component_Id_Space); drone has no block of its own.</summary>
         public const int WitnessCall = 500;
+        /// <summary>⭐ <c>CE-13364</c> (drone; 📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §9) — <c>LaneClosure</c>: the stretch of lane the police closed
+        /// round an accident and which side passes it now. Measured free 2026-12-30 on every pushed lane.</summary>
+        public const int LaneClosure = 508;
         /// <summary>⭐ CE-13316 (drone) — what a station's launched vehicles do once out (the launch's play).</summary>
         public const int StationLaunchPlan = 507;
         /// <summary>⭐ <c>CE-14042</c> (aero, 2026-12-29) — the casualty a MEDIC has taken, so a second medic skips him and goes to the next

@@ -19,7 +19,7 @@ Reads WAVs (PCM 16/24/32, float 32; mono, stereo, ambisonic AmbiX or surround), 
   bed     - a whole recording (one file, matched by its EXACT name) kept whole, stereo, RMS-levelled (a loud one is held at a -0.4 dBFS peak):
             the war ambience layers (U-19d); the output index is the recipe's count field (amb/<set>_NN)
 
-Usage: python sound_cut.py <raw root> <out root> [--set gdc|gdc23|pro|vox|burst|amb|siren] [--only <name substring>]
+Usage: python sound_cut.py <raw root> <out root> [--set gdc|gdc23|pro|vox|burst|amb|siren|dog|farm|wounded] [--only <name substring>]
 The recipes are below; a recipe's `src` is a substring of the file's path under the raw root. Nothing here reads the network.
 """
 import math, os, struct, sys
@@ -285,6 +285,45 @@ R_SIREN = [
     ("veh/siren", "guitarguy1985__wail", "cycle", 8, 1, 0, -14),
     ("veh/siren_yelp", "guitarguy1985__yelp", "cycle", 0.33, 1, 0, -14),
     ("veh/siren_hilo", "guitarguy1985__hilo", "cycle", 1.0, 1, 0, -14),
+]
+
+# ---- U-75: the dogs (freesound pack 34609 by abhisheky948, CC0; pack 23626 by crazymonke9, CC-BY 4.0 - credit "crazymonke9 (freesound.org)";
+# raw WAVs in D:\\Work\\Unreal\\sounds\\dogs_cc). `--set dog`. Whole recordings, trimmed and levelled (`whole`: the count field is the variant index).
+_D1, _D2 = "__abhisheky948__animal-dog-", "__crazymonke9__"
+R_DOG = [
+    ("animal/dog_bark", "625498" + _D1 + "bark-01", "whole", 0, 1, 1, -3),
+    ("animal/dog_bark", "625497" + _D1 + "bark-08", "whole", 0, 1, 2, -3),
+    ("animal/dog_bark", "625496" + _D1 + "bark-21", "whole", 0, 1, 3, -3),
+    ("animal/dog_bark", "418107" + _D2 + "single-dog-bark-1", "whole", 0, 1, 4, -3),
+    ("animal/dog_bark", "418106" + _D2 + "single-dog-bark-2", "whole", 0, 1, 5, -3),
+    ("animal/dog_bark", "418105" + _D2 + "single-dog-bark-3", "whole", 0, 1, 6, -3),
+    ("animal/dog_barks", "418108" + _D2 + "dog-tripple-bark", "whole", 0, 1, 1, -3),
+    ("animal/dog_attack", "625501" + _D1 + "bark-and-growl-01", "whole", 0, 1, 1, -3),
+    ("animal/dog_attack", "625500" + _D1 + "growl-01", "whole", 0, 1, 2, -3),
+    ("animal/dog_howl", "625499" + _D1 + "hound-howl-01", "whole", 0, 1, 1, -3),
+]
+
+# ---- U-75: the farm (raw WAVs in D:\\Work\\Unreal\\sounds\\farm_cc): cows - freesound pack 28868 by spurioustransients, CC0; hens - pack 7533 by
+# dobroide, CC-BY 4.0 (credit "dobroide (freesound.org)"); pigs - 467572 / 467573 by SamuelGremaud, CC0, and 174614 by yottasounds, CC-BY 3.0
+# (credit "yottasounds (freesound.org)"). `--set farm`. Shots: each call from its onset until it decays, at most the recipe's seconds.
+R_FARM = [
+    ("animal/cow", "spurioustransients__cow-moo", "shots", 4, 1, 10, -3, 1.0),
+    ("animal/cow_alarm", "cows-lowing-and-snorting", "shots", 3, 1, 5, -3, 0.6),
+    ("animal/hen", "dobroide__20110503_clucking", "shots", 2.5, 1, 10, -3, 0.4),
+    ("animal/pig_b", "samuelgremaud__pigs", "shots", 3, 1, 8, -3, 0.5),
+    ("animal/pig_c", "yottasounds__pig004", "shots", 1, 1, 1, -3),
+]
+
+# ---- U-76: the WOUNDED (raw WAVs in D:\\Work\\Unreal\\sounds\\wounded_cc0, converted from the user's freesound downloads 2026-12-30): all CC0 -
+# 592988 JalynCatbtg, 867172 Lord_Bennelengtone, 166943 qubodup (credit asked on his profile: "qubodup (freesound.org)"), 556006 Morshuman,
+# 811265 M0nsterHD. `--set wounded`. The takes are SEQUENCES (user: "might need cutting out the single moans"): shots, each from its onset until it
+# decays, at most the recipe's seconds - a moan while he lies, a scream as he goes down, a cough now and then
+R_WOUNDED = [
+    ("pain/moan", "lord_bennelengtone__man-pain-moans", "shots", 3.0, 1, 4, -6, 0.8),
+    ("pain/moan_b", "jalyncatbtg__moaning-and-groaning", "shots", 3.0, 1, 6, -6, 0.6),
+    ("pain/moan_c", "m0nsterhd__hurt-sound-man-moaning", "shots", 1.2, 1, 1, -6),
+    ("pain/scream", "qubodup__moans-and-screams", "shots", 4.6, 1, 2, -3, 2.0),
+    ("pain/cough", "morshuman__wounded-coughing", "shots", 2.0, 1, 6, -8, 0.2),
 ]
 
 OUT_RATE = 48000
@@ -577,7 +616,7 @@ def main():
         for f in fs:
             if f.lower().endswith(".wav"): files.append(os.path.join(d, f))
     total = 0
-    recipes = {"gdc": R, "pro": R_PRO, "gdc23": R_GDC23, "vox": R_VOX, "burst": R_BURST, "amb": R_AMB, "siren": R_SIREN}[sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "gdc"]
+    recipes = {"gdc": R, "pro": R_PRO, "gdc23": R_GDC23, "vox": R_VOX, "burst": R_BURST, "amb": R_AMB, "siren": R_SIREN, "dog": R_DOG, "farm": R_FARM, "wounded": R_WOUNDED}[sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "gdc"]
     for rec in recipes:
         name, src, mode, seconds, want, count, target = rec[:7]
         min_s = rec[7] if len(rec) > 7 else 0.0

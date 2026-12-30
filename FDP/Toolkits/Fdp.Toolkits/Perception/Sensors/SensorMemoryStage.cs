@@ -131,7 +131,7 @@ namespace Fdp.Toolkit.Perception.Sensors
                     Observer = unit, X = r.PositionX, Y = r.PositionY, Z = r.PositionZ,
                     Radius   = r.Score,   // the radius the generator drew the error in (AcousticSensorGenerator)
                     Kind     = (byte)((r.Flags & AcousticPerception.KindMask) >> AcousticPerception.KindShift),
-                    SourceClass = (byte)((r.Flags & AcousticPerception.ClassMask) >> AcousticPerception.ClassShift),
+                    SourceClass = AcousticPerception.ClassOf(r.Flags),
                     Family      = (byte)((r.Flags >> AcousticPerception.FamilyShift) & 0x7),   // ⭐ CE-3283 — the top 3 bits (the mask keeps the sign out)
                     Signature   = ring?.TypeOf(r.SignatureToken) ?? 0L,
                     Via         = (r.Flags & AcousticPerception.ViaMask) != 0 ? (byte)1 : (byte)0,   // ⭐ CE-4666 (D-8)

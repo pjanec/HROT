@@ -125,6 +125,19 @@ namespace Hrot.AI.Behaviors.Orders
         [JsonPropertyName("WaitsForCasualty")]
         public byte WaitsForCasualty;
 
+        /// <summary>⭐ <c>CE-13364</c> — 1 = it stays on its stand until it gets another order (a police car shielding an accident); 0 = as <see cref="WaitsForCasualty"/> says.</summary>
+        [JsonPropertyName("HoldsStand")]
+        public byte HoldsStand;
+
+        /// <summary>⭐ <c>CE-13364</c> — wrecks on the way (their rear and front ends) and the sideways step past them (m, x and y): its own driving goes round them, never
+        /// through. A zero step = nothing to go round.</summary>
+        [JsonPropertyName("RoundFrom")]
+        public Fdp.Toolkit.Replication.PointLink RoundFrom;
+        [JsonPropertyName("RoundTo")]
+        public Fdp.Toolkit.Replication.PointLink RoundTo;
+        [JsonPropertyName("RoundStep")]
+        public System.Numerics.Vector3 RoundStep;
+
         /// <summary>Driving speed (m/s); 0 = the default.</summary>
         [JsonPropertyName("Speed")]
         public float Speed;

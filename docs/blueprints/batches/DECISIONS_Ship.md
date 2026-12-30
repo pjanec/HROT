@@ -208,3 +208,82 @@ reach-gated. ⇒ a swimmer coming in from 16 m always gets the seated route and 
 
 ⚠ **Not yet done:** a live log of both gates at the deciding tick. ⭐ The route that fires was measured `2026-12-28`; the WHY above is read from the two
 conditions and their constants.
+
+## 6. ⛔⛔ `CE-16039` clause ②→③ (*"climb up to the board, THEN the seat"*) — **I BUILT IT FOUR WAYS AND NONE CHANGED THE BEHAVIOUR. Reverted.** *(`2026-12-30`)*
+
+⭐ The user asked for the walk to the seat. ⛔ **I could not deliver it, and I am not leaving speculative behaviour code in a shared branch to look busy.**
+
+| what I tried | measured result |
+|---|---|
+| ① aim his approach at her **deck** so the muscle's climb fires | ⛔ crossing unchanged: `From [250,988] → To [234,989.2]` |
+| ② drop `byGangway` from the *"he stands aboard → take his seat"* branch | ⛔ unchanged |
+| ③ **hold the embark** while he is in the water beside a walkable-deck vessel, and `WalkAboard` to her deck instead | ⛔ unchanged — ⭐ but a probe showed the branch DOES fire: `water=True standsIn=False walks=1,2,3 side=True sd=0.98 deck=True` |
+| ④ tighten the side gate so he stops INSIDE the climb's `StartReachM` 0.6 m (he was parking at **0.97 m**, 0.37 m too far) | ⛔ he swims one step closer and **still** becomes a seated passenger and flies to the seat |
+
+### ⭐ What IS established, and what is left
+
+| | |
+|---|---|
+| ✅ **kept** | `Embarkation.SideDistance` + the `EmbarkNodes` side gate — the user's DECIDED change, narrow, regression-free (`pc-side-climb` 4/4) |
+| ⛔ **reverted** | ①②③ — four lines of hypothesis each, none with a measured effect. ⚠ They change how EVERY man boards EVERY vessel; unproven is not shippable |
+| ⭐⭐ **the measured chain, for whoever takes it next** | the hold-branch fires · he reaches 0.96–0.98 m · tightening to 0.3 m did NOT make `TryBeginSideClimb` fire ⇒ 🔒 **proximity is NOT the only thing it wants** — its other conditions (`deck < NoDeck` — *"the BRAIN did not send him aboard"* — and the `rise`/`reach` pair) are where the next measurement belongs |
+| ⚠ **and the fixture cannot see any of it** | `pc-side-climb`'s rows pass in all five variants, because *"ends up ABOARD her"* reads the TAG. ⭐ **A row on the crossing's own `To` is the first thing to build** — ⛔ without it this row cannot be worked on honestly |
+
+### ⭐⭐ `2026-12-30` — **and the row I promised cannot be written: the CROSSING IS NOT OBSERVABLE from the checks grammar**
+
+⭐ I said *"a row on the crossing's own `To` is the first thing to build"*. 📐 Measured: `{"on":"field","who":…,"path":"LinkTraversal.To.X","op":"<","value":240}`
+is **ACCEPTED by the grammar gate** (it is not refused) and then **FAILS** — while a live probe at the same moment shows `To = [234, 989.2, 0.85]`,
+which satisfies it. ⇒ 🔒 **the `field` cue does not resolve a path into a TRANSIENT component** (the crossing lives ~3 s), so it reads as absent and the
+row is red whatever the simulation does. ⛔ **That is a fifth vacuous-row shape, and the worst kind: it fails rather than passes, so it would be chased
+as a defect.**
+
+| ⇒ what this means for `CE-16039` | |
+|---|---|
+| ⛔ **it cannot be scenario-proved today** | every row available reads the EMBARK TAG or a POSITION, and both are satisfied by the defect |
+| ⭐⭐ **so the next attempt starts with a RAIL, not a scenario** | a unit rail that calls the boarding path and asserts WHERE `StartOverSide` aims — ⭐ that is directly testable, needs no cue, and would have caught all four of my failed attempts in seconds instead of ~20 minutes a run |
+| ⚠ **do not take another swing at the behaviour first** | 📌 four attempts, four scenario runs, zero signal — because the fixture could not see the thing being changed |
+
+## ✅ `CE-16039` / `CE-16038` — **DECIDED `2026-12-30` by the user: the water route is swim-to-the-side then the seat crossing; the deck walk is PARKED**
+
+> 🔒 **User, verbatim:** *"regarding the boarding from the water to the seat. i lean to the following: 1. swim to the side, then use the existing seat
+> crossing which flies the map like on an invisible ramp directly to his seat. 2. Park the deck walk as a later polish for big ships with walkable
+> decks. In real life, boarding from the water is mostly small boats, where the hop is short and looks fine."*
+
+| | |
+|---|---|
+| ⭐⭐ **①, the accepted route, IS ALREADY BUILT** | `Embarkation.SideDistance` (`Embarkation.cs:631`) measures to the HULL, not the centre, and `EmbarkNodes.cs:193` gates the approach on it ⇒ he swims to the SIDE; the existing seat crossing then carries him to his seat. ⇒ **nothing to build; the row closes** |
+| ⭐ **②, the deck walk, is PARKED — not abandoned** | the climb-then-walk clause (`CE-16039` ②→③) was attempted four times and reverted every time; the user's reasoning retires the need: boarding from the water is small boats, where the hop is short and reads fine. ⭐ It returns as polish **for big ships with walkable decks** |
+| ⚠ **what this means for `CE-16038`** | the freeboard question (a man onto a 2.13 m deck) is part of the same parked polish — ⛔ it is NOT a live defect to chase |
+
+⭐ **The honest note:** I spent four attempts on ②→③ and reported each failure. The decision that retired it took one sentence of the user's domain
+knowledge — ⚠ a reminder to surface a *"is this worth doing at all?"* question earlier, instead of trying harder.
+
+## 🔴 `CE-13359` — **the realism row is RED on the DECK GUNNER: the order's gait reaches ONE of its moves, not all of them** *(ship, `2026-12-30`)*
+
+⭐ The row the user asked for (`usv-harbour-attack` `(R1)`) **works and found a case the live probe missed.** 📐 Measured:
+
+| | |
+|---|---|
+| ⭐ **West / East Gunner** | ✅ Standing throughout; the row passes for them |
+| 🔴 **Deck Gunner** | ⛔ flickers ⇒ `(R1)` FAILS at t 58.75 s |
+| 📐 **his journal** | `t 59.42 move action 1 to (1525,822) **(Embark)**` — the ordered dash, carrying the authored `Upright` · then `t 86.39 move action **11** to (1525,816)` and `t 91.22 move action 11 to (1537,813)` — **no source tag, and not the order's gait** · `t 115.98 SetUpWeapon ended: Success` |
+
+⇒ ⭐⭐ **The gait rides the EMBARK move only.** The order makes other moves and they take the default `Tactical`, so the reflex keeps them and he bounds.
+⚠ **That is a gap in the design as built, not a one-off** — 🔒 the user's words were *"the order itself contains the parameters of how it should be executed"*,
+which means EVERY move the order makes, until its objective is reached.
+
+| ⛔ what I could NOT name, and did not guess | |
+|---|---|
+| **who issues action 11** | ⛔ `WeaponSystemNodes.DeployWeapon` issues NO move at all; the deck walk (`DeckNodes.cs:254`) and the cabin moves (`CabinNodes.cs:79,143`) all pass `source: MoveSource.Embark`, which would print `(Embark)` — these do not. **Unidentified; the next step is to find it, not to patch around it** |
+
+⭐ **(F7) "the missile boat turns away after the strike" fails at the base too** — pre-existing, not from this change (measured: same FAIL with the row stashed).
+
+### 📐 `CE-13359` — **the Deck Gunner's run-drop-run is REAL, and my `WalkAboard` fix was WRONG (reverted)** *(ship, `2026-12-30`)*
+
+| what I found | |
+|---|---|
+| ⭐ **who issues the untagged move — ANSWERED** | only `LocomotionMoveTo.Issue` ever calls `NoteMoveSource`, so an untagged journal line is a move that did NOT go through `Issue`. The Deck Gunner's is **`LocomotionMoveTo.WalkAboard`** (`CE-16000`), reached from `EmbarkNodes.cs:169` — *"on her deck … a gun on it is walked to over the deck"* (`CE-19039`). It writes the channel directly, bumps `ActionInstanceId` and notes no source |
+| ⛔⛔ **and fixing THAT did not fix the behaviour** | I gave `WalkAboard` the order's gait and had an upright order release the reflex. 📐 Re-measured live with a freshly built runner: he STILL cycles `Crouched/Moving → Prone/Down → Crouched/Moving` through the dash. ⇒ **reverted** — an unproven edit to shared code is exactly what four reverts today were about |
+| ⭐⭐ **so the defect is REAL and UNFIXED for him**, while the two quay gunners ARE fixed (Standing throughout, gun reached in 43 s instead of 75) | ⇒ the row stays 🔴 RED and honest. ⛔ Narrowing its `who` to the gunners that pass would be gaming it |
+| ⭐ **what the row's RED actually proves** | `UnderFireMove` is PRESENT on him with `Gait: 0` (`Tactical`) ⇒ **something still stamps him with a kept gait during the order**, and it is not the Embark move (gait `Upright`, measured: reflex ABSENT at first) nor the deck walk (never stamps at all). ⭐ THAT is the next thing to find |
+| ⚠ **a cue trap worth keeping** | `flicker`'s `over` is a **TRAILING** window, so `after: 62` still saw the t 58.5 missile drop. The row is anchored at **70**. ⭐ And a man at his post who drops as a missile lands is **CORRECT** — the realism claim is only about the man RUNNING TO HIS WEAPON |

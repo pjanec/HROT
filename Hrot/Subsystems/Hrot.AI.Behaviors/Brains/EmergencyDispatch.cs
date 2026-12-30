@@ -51,6 +51,13 @@ namespace Hrot.AI.Behaviors.Brains
         /// and the count decides whether the call is a <c>Casevac</c> or just <c>Police</c>.
         /// </summary>
         public static byte WoundedHeNoticed(EntityRepository world, Entity self, Vector3 from, float radiusM)
+            => Noticed(world, self, from, radiusM, walkingToo: false);
+
+        /// <summary>⭐ <c>CE-13364</c> — as <see cref="WoundedHeNoticed"/>, the walking wounded counted too: at a car crash he says who is hurt, not only who is down.</summary>
+        public static byte HurtHeNoticed(EntityRepository world, Entity self, Vector3 from, float radiusM)
+            => Noticed(world, self, from, radiusM, walkingToo: true);
+
+        private static byte Noticed(EntityRepository world, Entity self, Vector3 from, float radiusM, bool walkingToo)
         {
             if (!world.IsComponentTypeRegistered<Health>() || radiusM <= 0f) return 0;
             if (!ReferenceEquals(t_hqsFor, world) || t_hqs == null)
@@ -63,7 +70,7 @@ namespace Hrot.AI.Behaviors.Brains
             foreach (var e in t_hqs)
             {
                 if (e == self || !world.IsAlive(e) || !world.HasComponent<Health>(e)) continue;
-                if (!Injury.IsIncapacitated(world, e)) continue;
+                if (!Injury.IsIncapacitated(world, e) && !(walkingToo && Injury.StateOf(world, e) == InjuryState.Wounded)) continue;
                 var p = (Vector3)world.GetComponentRO<SimTransform>(e).Position;
                 if (new Vector2(from.X - p.X, from.Y - p.Y).LengthSquared() <= r2 && ++n >= byte.MaxValue) break;
             }

@@ -1,0 +1,24 @@
+{
+  "Name": "FindWaitingCasualties",
+  "BlueprintId": 698691020,
+  "Count": 2,
+  "Rows": [
+    {
+      "EntityId": 4294967302,
+      "PositionX": 12,
+      "PositionY": 2,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 4294967303,
+      "PositionX": 8,
+      "PositionY": -3,
+      "Score": 0,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 0
+}

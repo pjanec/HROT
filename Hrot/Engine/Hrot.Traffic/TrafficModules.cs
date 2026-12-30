@@ -223,7 +223,7 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
         if (own is not null)
         {
             own.Source.Pump();
-            Mirror(_localNodeId, (uint)_localNodeId.Value, own.Source, own.Lanes, at, resolve);
+            Mirror(world, _localNodeId, (uint)_localNodeId.Value, own.Source, own.Lanes, at, resolve);
             own.Pedestrians.Pump(now);
             MirrorPeds(_localNodeId, (uint)_localNodeId.Value, own.Pedestrians, at, resolve);
         }
@@ -236,7 +236,7 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
             {
                 if (_runtime is not null && src == (uint)_localNodeId.Value) continue;   // our own steps, already read in memory (N7)
                 int owner = _dds.SenderAppInstanceOf(src) ?? (int)src;
-                Mirror(owner, src, source, _netLanes!, at, resolve);
+                Mirror(world, owner, src, source, _netLanes!, at, resolve);
             }
             // ⭐ §15 K3 — every traffic node's pedestrians (SumoSharp H14: one reconstructor per sender, sim-time poses)
             _pedDds ??= new DdsMultiSourcePedSubscriber(_participant, SilentSourceSeconds, () => _wireNow);
@@ -259,12 +259,17 @@ public sealed class TrafficMirrorSystem : IEcsModuleSystem, Fdp.Interfaces.IRepl
         Publish(world);
     }
 
-    private void Mirror(int owner, uint src, IReplicationSource source, ILaneShapeSource lanes, double at, bool resolve)
+    private void Mirror(EntityRepository world, int owner, uint src, IReplicationSource source, ILaneShapeSource lanes, double at, bool resolve)
     {
         var k = (owner, src);
         _liveMirrors.Add(k);
         if (!_mirrors.TryGetValue(k, out var mirror)) _mirrors[k] = mirror = new TrafficMirror(_net!.Placement, owner);
-        if (resolve) mirror.Resolve(source, lanes, at, _cars, _net!.Drape);
+        if (resolve)
+        {
+            Span<Hrot.Map.Common.Components.LaneClosure> closed = stackalloc Hrot.Map.Common.Components.LaneClosure[LaneDetour.Max];   // ⭐ CE-13364
+            int n = LaneDetour.Gather(world, closed);
+            mirror.Resolve(source, lanes, at, _cars, _net!.Drape, closed[..n]);
+        }
         if (_lights.Count == 0) _lights = source.TlStateByLane;
     }
 
