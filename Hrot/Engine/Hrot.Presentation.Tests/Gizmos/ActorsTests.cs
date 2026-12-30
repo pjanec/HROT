@@ -41,6 +41,7 @@ public sealed class ActorsTests
         Assert.False(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.Trigger)));
         Assert.False(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.Objective)));
         Assert.False(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.ScenarioMacro)));
+        Assert.False(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.AnimalArea)));
         Assert.True(Actors.IsActor(w, Of(Hrot.Map.Common.TkbEntityTypes.Infantry_Rifleman)));
     }
 }
