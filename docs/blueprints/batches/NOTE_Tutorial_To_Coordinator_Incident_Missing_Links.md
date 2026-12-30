@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2026-12-30
-current-answer: §1 the links · §2 what I ask
+current-answer: §1 the links · §2 what I ask · §3 later news
 related-designs:
   - HANDOFF_Coordinator_To_Tutorial_Living_City_Showcase.md — the showcase that needs them (CE-13352)
   - ../../designs/urban-incident/DESIGN_Urban_Incident_Response.md — §2 the intended sequence · §16b fire · §21.4–§21.6a the HQ · §21.7–§21.8 medics · §23 helicopters
@@ -46,3 +46,9 @@ showcase orders the services from triggers. The handoff rules out stand-ins, and
 
 **Meanwhile** I go on with the showcase: the square, the traffic, the stations, the HQ and the attack do not depend on this. The rows of the missing
 services stay red and name this note, as the handoff asks. I will correct this note if the run shows something the reading missed.
+
+## 3. Later news
+
+- `2026-12-30`: the user says **backend is working on the missing links**. §2's question is answered.
+- ⚠ **Another one, unrelated, from the merge's registry rails:** `CasualtyClaim` (aero, CE-14042, `Fdp.Toolkits/Combat/CasualtyClaim.cs:17`) declares no `[DataPolicy]`, so
+  `EveryRegistrableType_DeclaresItsDataPolicy` is red on `coordinator` too. Owner: aero. The other three rail projects are green (461, 2, 4).
