@@ -89,6 +89,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "HROT|Fire") void ApplyState();
 	UFUNCTION(BlueprintCallable, Category = "HROT|Fire") void SetFire(float NewRadius, float NewIntensity);
+	/** U-71 (user 2026-12-30: "stechovice-battle is 1 FPS in unreal, maybe because of the fire spread"): the detail by the camera's distance - 0 full
+	 *  (the flame spiral, up to 24 emitters, embers), 1 mid (up to 4 flames, no embers), 2 far (one flame for the patch), 3 culled (only the scorch) */
+	void SetDetail(int32 NewDetail);
+	int32 GetDetail() const { return Detail; }
+	/** the flame emitters it runs now (the budget's count) */
+	int32 Emitters() const { return Fx.Num(); }
 
 	virtual void BeginPlay() override;
 
@@ -98,6 +104,7 @@ public:
 private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UFXSystemComponent>> Fx;
 	float ShownRadius = -1.f, ShownIntensity = -1.f;
+	int32 Detail = 0, ShownDetail = -1;
 };
 
 /** ⭐ A FLAMETHROWER: attach it to any point (a soldier's weapon muzzle, a helicopter's nose, the dragon's mouth) — X = the stream's

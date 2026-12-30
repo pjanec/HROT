@@ -18,7 +18,9 @@ namespace
 	constexpr float CylinderHalfCm = 50.f;   // /Engine/BasicShapes/Cylinder: 100 cm tall (Z, centred), radius 50 cm
 	const TCHAR* CylinderPath = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
 	const TCHAR* MaterialPath = TEXT("/Game/Hrot/Fx/M_HrotLiquidStream.M_HrotLiquidStream");
-	const TCHAR* MistPath = TEXT("/Game/Realistic_Starter_VFX_Pack_Vol2/Particles/Hit/P_Steam_A.P_Steam_A");
+	// U-71 (user 2026-12-30, fw-*: "the water stream is missing a splash particle effect where the stream hits the obstacle"): the steam is under Smoke/,
+	// not Hit/ - the load failed silently and no puff was ever drawn
+	const TCHAR* MistPath = TEXT("/Game/Realistic_Starter_VFX_Pack_Vol2/Particles/Smoke/P_Steam_A.P_Steam_A");
 }
 
 AHrotLiquidStream::AHrotLiquidStream()
