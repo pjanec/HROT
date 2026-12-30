@@ -622,3 +622,21 @@ implementation.
 
 ⭐ **Next measurement:** in a run where the flight happens, which of the two fires, and why the other does not *(reach? `Aboard`? the man's target not being
 on her deck — the muscle's own precondition?)*. ⛔ **Not another fixture until that is known.**
+
+#### ⭐⭐⭐ `2026-12-30` — **THE PICTURE, after three of my own claims were withdrawn.** Measured vs read, kept apart
+
+⚠ **A third correction first:** I wrote that `pc-side-climb` holds *"only a Low Craft, which has no walkable deck"*. ⛔ **Both halves are wrong.**
+📐 TKB **158 is `Ship_CarFerryLct`** — a car ferry — and its `lct-cardeck` carries **`pathsAboard: true`**. ⇒ ⭐ **that scenario DOES have a walkable-deck
+vessel, and it DOES exercise this row** (the tracker's own *"to-seat 16.17 m"*).
+
+| # | fact | how I know it |
+|---|---|---|
+| ① | **two routes to a deck exist** — `TryBeginSideClimb` (`CE-16032`: muscle, reach-gated, ends **WALKING**) and `CarrySystem:161 → StartOverSide` (`CE-3737`: ends **SEATED** at the seat pose, not reach-gated) | ⭐ **read**, both files |
+| ② | in `pc-side-climb` the **SEATED** route fires | ⭐⭐ **MEASURED** `2026-12-28` by instrumenting every `OverSide` creator in a live run |
+| ③ | her deck is walkable, so ① is available to her | ⭐⭐ **MEASURED** today: `lct-cardeck` `pathsAboard: true` |
+| ④ | ⭐ **the likely selector: the walking climb fires *"only where the man's OWN TARGET — set by the brain — already lies on her deck"*.** A man boarding AS A PASSENGER has a **SEAT** for a target, not a spot on deck ⇒ the muscle excludes him and the seated route takes him | ⛔⛔ **READ, NOT MEASURED** — this is the one load-bearing claim still unproven, and it is exactly the kind I have been wrong about three times tonight |
+
+⇒ ⭐⭐ **If ④ holds, `CE-16039` is not a bug in either route**: it is that *"board her"* is expressed as *"sit in seat N"*, and a seat 16 m away is then flown to.
+⇒ 🔒 **The fix would be about what the ORDER asks for, not about the crossing** — and that is a design question for the user, ⛔ not a thing to build tonight.
+
+⭐ **The one measurement that settles ④:** log the man's target at the tick `StartOverSide` fires in `pc-side-climb`. ⛔ Until then, ④ stays marked READ.
