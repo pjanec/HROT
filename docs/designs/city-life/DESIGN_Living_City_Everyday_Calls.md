@@ -148,9 +148,16 @@ IG (join, pick a side and a unit, deploy, possess) already drives, aims and fire
 | ⭐ **ABOVE the world** — the instructor / game master in the editor or the operator UI | drops a SITUATION on the running map from Add Entity ▸ Macros: a fire in THIS building, a buffalo loose HERE, a fight outside THIS bar, a crash at THIS junction, a gang shootout in THIS street — each a macro over the situation plays | the situation runs, is NOTICED (or not), and the town responds — or it is just watched from a UAV (R-4467) |
 | the pattern of life (no human) | low-rate everyday situations by place and hour (E18) | the same |
 
+🔒 User, then: *"A human player can probably switch the weapon and threaten someone, or trying to using his use key something that induces the crime scene situation."*
+
+| ⭐ the player's two crime inputs | what it does | basis |
+|---|---|---|
+| **switch to a weapon and point it at someone** | the weapon in view is already a cue (people edge away); AIMED at a man it is a THREAT — he raises his hands, freezes or flees (his fear), the people round him notice it as a crime | ✅ weapon keys 1–4, aiming, the civilians' fear; ⭐ "aimed at a person" as a threat cue and the victim's reaction |
+| **the USE key on something** — on a threatened man: take his bag / wallet (a mugging) · on a parked car not his: break in and take it · on a shop's counter: demand the till (a robbery) · on a locked door: force it (a break-in) | each is a crime ACT with its own cue, noticed or not like any other | ✅ the use key CHOOSES one of the existing executors (`OperatorUseActions`, Entity Control §8h, U-1…U-5); ⭐ the crime verbs as new choices of that same rule, ⛔ never a second use key |
+
 | ⭐ new for the player | basis |
 |---|---|
-| player ACTS that give cues — draw a weapon in view, a threat, taking a car that is not his, a punch (melee for a possessed body), setting a fire | ✅ fire, drive, board; ⚠ measure which acts a possessed body can already do and whether civilians' fear reads them (risk 7) |
+| player ACTS that give cues — draw a weapon in view, AIM it at a man (a threat), the use-key crime verbs (mug, take a car, rob a till, force a door), a punch (melee for a possessed body), setting a fire | ✅ fire, drive, board; ⚠ measure which acts a possessed body can already do and whether civilians' fear reads them (risk 7) |
 | the player as the SUSPECT in the incident picture — known only by witnesses' descriptions, lost when out of sight | the description + last-known-position search (§4) |
 | the player's surrender and arrest — an input (hands up / comply), then the same arrest as for an AI man | the arrest (§4) |
 | the situation macros for the game master (one per E-row that can be staged) | ✅ the macro library and Add Entity ▸ Macros |
