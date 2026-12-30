@@ -328,5 +328,5 @@ graph TD
 
 | 📐 measured | ⭐ rule |
 |---|---|
-| `ir-incident-fire`: the engine missed its 3 m stopping point, circled for it, and ended beside the burning room | `Firefight` stops as soon as it is within its stand-off of the house |
+| `ir-incident-fire`: the engine missed its 3 m stopping point, circled for it, and ended beside the burning room | the tutorial lane's CE-18115 owns it: `Firefight` stops at its stand-off from the EDGE of a fire (a second rule built here was taken out at the merge) |
 | `pl-witness`: a police car drove at 10 m/s into a car the bomb had wrecked beside its stand, and a bystander phoned THAT in as an accident | within 25 m of its stand a run stops short of a WRECK ahead, inside its braking distance (`IncidentScene.WreckAhead`); a queue does not stop it |

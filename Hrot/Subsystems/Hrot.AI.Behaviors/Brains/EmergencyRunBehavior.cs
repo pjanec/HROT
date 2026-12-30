@@ -157,9 +157,8 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐⭐ CE-13364 — out of the bay is a SHORT way to the road (§16a), never the trip. Where SUMO drives, the traffic takes it from beside its lane, or refuses it and it
             //   drives on by itself (CE-9020 ③), so the leg has nothing to do. 📐 Its goal was the rendezvous: every emergency vehicle drove its WHOLE way out by itself, across
             //   yards, beacon and siren dark (`SUMO took vehicle` never named one)
-            //   ⛔ Only to an ACCIDENT: 📐 to a bomb (`ir-incident-medics`) the road route from the hospital to its rendezvous runs through the bombed square — the medics were in the
-            //   scene before it was secure, and the police came late. Until a route can keep out of an incident's ring, every other run drives out as before (CE-15046)
-            if (leg == Leg.OutOfBay && s.Issued == 0 && p.RoundStep != Vector3.Zero && TrafficRuns(world)) { Advance(ref s, Leg.ToRvp); return NodeStatus.Running; }
+            //   ⚠ The roads keep out of a major incident's inner area from the call on (CordonClosureSource, CE-15046): 📐 the hospital's route ran through the bombed square
+            if (leg == Leg.OutOfBay && s.Issued == 0 && TrafficRuns(world)) { Advance(ref s, Leg.ToRvp); return NodeStatus.Running; }
 
             // ⭐ AtRvp is a WAIT, not a move: staged, engine running, until CALLED IN. ⛔ Never a timer — the dispatch HQ (CE-13315) orders it
             //   through the same entry, and a sleep would race it.
