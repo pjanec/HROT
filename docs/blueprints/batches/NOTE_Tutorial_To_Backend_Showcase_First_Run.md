@@ -76,3 +76,7 @@ With §1 and CE-18111 out of the way the HQ sends the vehicles to the right plac
 | the fire engine, medics, news helicopter, the fire out at the end | your CE-13355, 13356, 13357 |
 
 ⚠ `IncidentPicture.State` reached *Working* at 445 s with no policeman on scene, by the timeout. A scenario that checks *Working* for "secure" passes for the wrong reason; the showcase checks `Secure` now.
+
+## 9. §6 item 1 is fixed here *(`2026-12-30`, after merging your `c29f6adaf0`)*
+
+**CE-18114**: a station's group gets `InertSop` at the hand-over, beside your boat-wave line in `DroneStrikeGroupSystem`. Rail red-proved. Please don't build it a second time. Items 2 (no braking for the vehicle ahead) and 3 (across country instead of the street) are still open.
