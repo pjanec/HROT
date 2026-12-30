@@ -1,5 +1,5 @@
 {
- "$doc": "docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Living_City_Showcase.md (CE-13352). Rows marked (open: link n) wait for docs/blueprints/batches/NOTE_Tutorial_To_Coordinator_Incident_Missing_Links.md; the police helicopter's row is added when it is known what a launched one is called.",
+ "$doc": "docs/blueprints/batches/HANDOFF_Coordinator_To_Tutorial_Living_City_Showcase.md (CE-13352). Red rows wait for their owners: docs/blueprints/batches/NOTE_Tutorial_To_Backend_Showcase_First_Run.md.",
  "runFor": 480,
  "golden": false,
  "later": [
@@ -11,7 +11,8 @@
   "Police post strike 1 #1",
   "Hospital post strike 1 #1",
   "Fire post strike 1 #1",
-  "News post strike 1 #1"
+  "News post strike 1 #1",
+  "Police post strike 2 #1"
  ],
  "expect": [
   {
@@ -147,20 +148,51 @@
    "after": "the police report the scene secure"
   },
   {
-   "name": "(open: medics and stretchers, NOTE Incident_Missing_Links 4 + 5) a casualty is taken aboard an ambulance",
+   "name": "a casualty is taken aboard an ambulance",
    "on": "embark",
    "who": "*Market crowd",
    "is": true,
    "after": "the call reaches the HQ"
   },
   {
-   "name": "(open: links 1 + 2) a fire engine leaves the fire station",
+   "name": "a fire engine leaves the fire station",
    "on": "exists",
    "who": "Fire post strike 1 #1",
    "after": "the call reaches the HQ"
   },
   {
-   "name": "(open: links 1 - 3) the hall is out at the end",
+   "name": "it comes to the fire",
+   "on": "near",
+   "who": "Fire post strike 1 #1",
+   "point": [
+    700,
+    454,
+    0
+   ],
+   "within": 40,
+   "after": "a fire engine leaves the fire station"
+  },
+  {
+   "name": "REALISM: it never drives into the burning hall",
+   "never": {
+    "on": "near",
+    "who": "Fire post strike 1 #1",
+    "point": [
+     700,
+     454,
+     0
+    ],
+    "within": 12
+   }
+  },
+  {
+   "name": "the police helicopter comes",
+   "on": "exists",
+   "who": "Police post strike 2 #1",
+   "after": "the call reaches the HQ"
+  },
+  {
+   "name": "the hall is out at the end",
    "never": {
     "on": "fire",
     "point": [
@@ -173,7 +205,7 @@
    "after": 470
   },
   {
-   "name": "(open: link 6) the news helicopter comes",
+   "name": "the news helicopter comes",
    "on": "exists",
    "who": "News post strike 1 #1",
    "after": "the call reaches the HQ"
