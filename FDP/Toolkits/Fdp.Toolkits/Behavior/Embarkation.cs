@@ -840,7 +840,14 @@ namespace Fdp.Toolkit.Behavior
 
         public static void Leave(EntityRepository repo, Entity passenger, Vector3 at)
         {
-            if (Has<SimTransform>(repo, passenger) && OwnsPosition(repo, passenger))
+            // ⭐⭐⭐ CE-13365 (user, 2026-12-30: "agreed, the crossing owns his position") — A MAN MID-CROSSING IS NOT PUT ANYWHERE.
+            // 📐 The defect this completes: a man who goes OVER THE RAIL (CarrySystem, CE-16001) kept `IsEmbarkedTag` 16 m out in the water, because
+            //   nothing unseated him and `EmbarkedStateSystem`'s rule is "tagged and NO LONGER LISTED ⇒ Leave". The rail now unseats him — and then
+            //   this method would have teleported him to a stand-at point, fighting the `LinkTraversal` that is carrying him from the rail into the sea.
+            // ⇒ ⭐ while a crossing plays, it owns the position: the tag, the capabilities and the turrets are still released below, which is the whole
+            //   point of calling Leave. ⛔ Only the MOVE is declined.
+            bool crossing = repo.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && repo.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(passenger);
+            if (!crossing && Has<SimTransform>(repo, passenger) && OwnsPosition(repo, passenger))
             {
                 repo.GetComponentRW<SimTransform>(passenger).Position = at;
                 // ⭐ CE-3459 — aboard, EmbarkedStateSystem copied the CARRIER's velocity in; set down, it stands. ⛔ Before, a thing with no mover
