@@ -1,0 +1,72 @@
+{
+  "Name": "TrenchCornersNear",
+  "BlueprintId": 3802672889,
+  "Count": 8,
+  "Rows": [
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 0,
+      "Score": 30,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 0,
+      "Score": 30,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 10,
+      "Score": 20,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 10,
+      "Score": 20,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 10,
+      "Score": 20,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": -20,
+      "PositionY": 0,
+      "Score": 10,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 0,
+      "PositionY": 20,
+      "Score": 10,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    },
+    {
+      "EntityId": 0,
+      "PositionX": 12,
+      "PositionY": 10,
+      "Score": 8,
+      "Flags": 0,
+      "FlagsMeaningful": 0
+    }
+  ],
+  "MaxAbsPositionZ": 1.5
+}
