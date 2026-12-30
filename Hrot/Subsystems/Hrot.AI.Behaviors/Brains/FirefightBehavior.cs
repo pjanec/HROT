@@ -119,7 +119,7 @@ namespace Hrot.AI.Behaviors.Brains
                 default:  // fight: every man out gets Extinguish; the monitor plays on the nearest fire
                 {
                     // ⭐ CE-13331 FR-4 — the MONITOR follows the same water order as the crew
-                    if (!ExtinguishBehavior.PriorityFire(world, now, p.Target, p.SearchMetres, at, out var fire))
+                    if (!ExtinguishBehavior.PrioritySpot(world, now, p.Target, p.SearchMetres, at, out Vector4 fire))   // ⭐ CE-13350 — W is the spot radius
                     {
                         ExtinguishBehavior.ReleaseFire(world, self, ref s.Monitor);
                         return NodeStatus.Success;
@@ -131,7 +131,7 @@ namespace Hrot.AI.Behaviors.Brains
                         if (man.IsNull || !world.IsAlive(man) || Riding(world, self, man)) continue;
                         if (!CommandOrders.Gave(world, self, man, BehaviorNames.Extinguish, json)) CommandOrders.Assign(world, self, man, BehaviorNames.Extinguish, json, newOrder: true);
                     }
-                    s.Monitor.Point = fire;
+                    s.Monitor.Point = OutsideFace(in fire, at);   // ⭐ CE-13350 (R-4460) — play on the OUTSIDE of the burning room, nearest the engine
                     s.Monitor.Mount = 0;
                     s.Monitor.Rounds = int.MaxValue / 2;
                     s.Monitor.CooldownSeconds = new SimDuration(0.1f);
@@ -139,6 +139,25 @@ namespace Hrot.AI.Behaviors.Brains
                     return NodeStatus.Running;
                 }
             }
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13350</c> (R-4460) — WHERE THE MONITOR PLAYS: the face of the burning room NEAREST THE ENGINE, not the spot's centre deep inside it.
+        /// <para>🔒 The user: <i>"Our goal is to show the rescue services in action and actually extinguishing the fire of the house."</i> ⇒ the stream
+        /// visibly hits the HOUSE. ⭐ It still douses, because <see cref="Fdp.Toolkit.Combat.FireDousing.ExteriorShare"/> now gives outside water half
+        /// strength instead of blocking it — ⛔ before this row, aiming here would have doused NOTHING.</para>
+        /// ⭐ Hot path (R-2084): pure vector maths on a struct, no allocation, no LINQ, no terrain lookup — the near face is one spot-radius back along
+        /// the line from the fire toward the engine. ⚠ The engine ON the spot (distance ~0) keeps the centre.
+        /// </summary>
+        public static Vector3 OutsideFace(in Vector4 fire, Vector3 engine)
+        {
+            float r = fire.W;
+            var centre = new Vector3(fire.X, fire.Y, fire.Z);
+            if (!(r > 0f)) return centre;
+            float dx = engine.X - fire.X, dy = engine.Y - fire.Y;
+            float d = MathF.Sqrt(dx * dx + dy * dy);
+            if (!(d > 0.01f)) return centre;
+            return new Vector3(fire.X + dx / d * r, fire.Y + dy / d * r, fire.Z);
         }
 
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.FirefightBehavior.Run")]
