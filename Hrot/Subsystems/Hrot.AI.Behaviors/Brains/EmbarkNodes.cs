@@ -212,7 +212,19 @@ namespace Hrot.AI.Behaviors.Brains
                     if (p.Walks >= MaxWalks) { p.Walks = 0; return NodeStatus.Failure; }   // walked MaxWalks times, still out of reach
                     // ⭐ WS-6 — the walk ended (arrived short, or failed) and the unit is out of reach: walk again (below)
                 }
-                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.5f, source: MoveSource.Embark,
+                // ⭐⭐⭐ CE-13359 (R-4465) — GOING TO A FIGHTING STATION IS AN ORDERED DASH, NOT A TACTICAL BOUND.
+                // 🔒 User, 2026-12-30: "getting to the gun under attack is exactly the right use case for the upright. Man, being pinned down, cannot
+                //   defend because he has NOT REACHED THE GUN, so it makes no sense."
+                // 📐 The defect: this move took the default `Tactical` gait, which the under-fire reflex KEEPS, so with his unit in contact (CE-8328 —
+                //   contact is a UNIT state, "also the man whose own memory is empty") he bounded: up 3-5 s, prone, up again. Measured on
+                //   usv-harbour-attack: Standing -> Prone -> Crouched while the brain journal stayed clean (one SetUpWeapon, no interruption).
+                // ⭐ `Upright` is the established idiom — `BreakBehavior` already runs a man "upright, flat out — the under-fire reflex does not keep an
+                //   upright move". ⚠ ITS COST, measured and accepted by the user: the reflex's NEAR-MISS drop (CE-2366) is in the same system, so he
+                //   does not hit the deck for a round either. The brain still reacts (stress `Break`, `FightFromCover`).
+                // ⛔ A PASSENGER IS NOT INCLUDED: he is not going to a weapon, so being pinned is an ordinary tactical outcome. ⚠ Open with the user.
+                bool toAFightingStation = p.Role is SeatRole.Gunner or SeatRole.Station;
+                if (!LocomotionMoveTo.Issue(world, self, point, p.Speed > 0f ? p.Speed : DefaultSpeed, 0.5f,
+                                            gait: toAFightingStation ? MoveGait.Upright : MoveGait.Tactical, source: MoveSource.Embark,
                                             layerMask: Embarkation.BoardingWaterMask(world, vehicle)))   // ⭐ CE-3824 (R3 ②) — a vessel in the water: the walk may swim to it
                 {
                     Fdp.Core.Logging.FdpLog<EmbarkNodesLog>.Warn($"Embark: the entity has no LocomotionChannel. (entity {self.Index})");
